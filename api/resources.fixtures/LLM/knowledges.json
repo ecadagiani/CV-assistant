@@ -1,0 +1,7 @@
+[
+  { "key": "identity", "text": "Robin Example is a fictional freelance developer used only in automated tests." },
+  { "key": "location", "text": "Robin Example lives in a fictional town and works remotely." },
+  { "key": "skills", "text": "Robin Example masters JavaScript and knows Python." },
+  { "key": "experience_acme", "text": "Robin Example worked at Acme Robotics from 2018 to 2022 on robot dashboards." },
+  { "key": "hobbies", "text": "Robin Example enjoys fictional hiking and board games." }
+]

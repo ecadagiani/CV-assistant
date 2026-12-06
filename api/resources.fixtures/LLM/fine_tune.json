@@ -1,0 +1,7 @@
+[
+  { "messages": [
+    { "role": "system", "content": "You are the test assistant of Robin Example." },
+    { "role": "user", "content": "Who is Robin?" },
+    { "role": "assistant", "content": "Robin Example is a fictional developer." }
+  ] }
+]
