@@ -165,8 +165,10 @@ async function connectVisitor(): Promise<{ conversationId: string; socket: Clien
  * sent in between is dropped without an answer. A visitor never types that fast, a test does.
  */
 async function waitForReplyLock(userId: string): Promise<void> {
+  const { oneReplyAtTimePerUser } = rateLimiters;
+  if (!oneReplyAtTimePerUser) throw new Error('The oneReplyAtTimePerUser rate limiter does not exist');
   await vi.waitFor(async () => {
-    const limit = await rateLimiters.oneReplyAtTimePerUser.rateLimiter.get(userId);
+    const limit = await oneReplyAtTimePerUser.rateLimiter.get(userId);
     expect(limit?.consumedPoints ?? 0).toBeLessThanOrEqual(0);
   });
 }
@@ -338,7 +340,7 @@ describe('chat over the socket', () => {
     });
 
     // the settings are cached and shared: shorten the timeout, then restore it
-    const settings = (await getAllSettings()) as Record<string, unknown>;
+    const settings = (await getAllSettings()) as { LLM_TIMEOUT?: unknown };
     const defaultTimeout = settings.LLM_TIMEOUT;
     settings.LLM_TIMEOUT = 100;
     try {
