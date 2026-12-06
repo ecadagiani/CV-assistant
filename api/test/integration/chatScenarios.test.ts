@@ -20,6 +20,7 @@ import {
   connectSocket,
   connectVisitor,
   contentOf,
+  EVENT_TIMEOUT_MS,
   eventsDuring,
   nextEvent,
   scriptFallbackIntent,
@@ -135,12 +136,15 @@ describe('company experience', () => {
     const answer = await ask(visitor, { text: 'Did Robin work at Hooli?' });
 
     expect(answer.responses.map(contentOf)).toStrictEqual(['An error occurred.']);
-    expect(
-      await Message.findOne({ conversation: visitor.conversationId }).sort({ createdAt: -1 }).lean(),
-    ).toMatchObject({
-      error: { name: 'TypeError' },
-      responseId: RESPONSE_ID.R_ERROR,
-    });
+    // the error middleware sends the response, then saves the message
+    await expect
+      .poll(
+        async () =>
+          (await Message.findOne({ conversation: visitor.conversationId, responseId: RESPONSE_ID.R_ERROR }).lean())
+            ?.error,
+        { timeout: EVENT_TIMEOUT_MS },
+      )
+      .toMatchObject({ name: 'TypeError' });
   });
 });
 

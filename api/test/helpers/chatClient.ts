@@ -209,7 +209,10 @@ export async function waitForReplyLock(userId: string): Promise<void> {
   }, EVENT_TIMEOUT_MS);
 }
 
-/** Sends a message and resolves with the answer, once the user can send the next one. */
+/**
+ * Sends a message and resolves with the answer once the reply chain has finished: the server
+ * sends the answer before it saves the message, and frees the reply lock at the end of the chain.
+ */
 export async function ask(
   visitor: Visitor,
   content: Record<string, string>,
@@ -218,7 +221,9 @@ export async function ask(
   await waitForReplyLock(visitor.userId);
   const answerPromise = nextEvent(visitor.socket);
   visitor.socket.emit('send_userMessage', { content, type });
-  return answerPromise;
+  const answer = await answerPromise;
+  await waitForReplyLock(visitor.userId);
+  return answer;
 }
 
 /** The next free text is recognized by Dialogflow as this intent (a fallback when isFallback). */

@@ -230,10 +230,11 @@ describe('history and errors', () => {
     const answer = await ask(visitor, { text: 'Is Dialogflow up?' });
 
     expect(answer.responses.map(contentOf)).toStrictEqual(['An error occurred.']);
-    expect(await savedMessage(visitor, 'Is Dialogflow up?')).toMatchObject({
-      error: { message: 'DEADLINE_EXCEEDED' },
-      responseId: RESPONSE_ID.R_ERROR,
-    });
+    // the error middleware sends the response, then saves the message
+    await expect
+      .poll(async () => (await savedMessage(visitor, 'Is Dialogflow up?'))?.error, { timeout: EVENT_TIMEOUT_MS })
+      .toMatchObject({ message: 'DEADLINE_EXCEEDED' });
+    expect((await savedMessage(visitor, 'Is Dialogflow up?'))?.responseId).toBe(RESPONSE_ID.R_ERROR);
   });
 });
 
