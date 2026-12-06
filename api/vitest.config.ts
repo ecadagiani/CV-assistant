@@ -16,6 +16,9 @@ export default defineConfig({
   test: {
     env: {
       API_URL: 'http://localhost:3000',
+      // pinned so that a shell exporting the real values does not change the tests
+      DIALOGFLOW_ENVIRONMENT_ID: 'test-environment',
+      DIALOGFLOW_PROJECT_ID: 'test-project',
       ENVIRONMENT: 'TEST',
       FRONT_URL: 'http://localhost:3000',
       NODE_APP_PATH: apiPath,
@@ -32,9 +35,10 @@ export default defineConfig({
       {
         extends: true,
         test: {
-          // next to the code, nothing external: every dependency is mocked in the test file
+          // next to the code, nothing external: settings and logger mocked in setup.ts, the rest in the test file
           include: ['src/**/*.test.ts'],
           name: 'unit',
+          setupFiles: ['test/unit/setup.ts'],
         },
       },
       {

@@ -49,7 +49,8 @@ export const fakeRedisClient = {
       return Promise.resolve(documents.get(key) ?? null);
     },
     set(key: string, _path: string, value: StoredDocument): Promise<string> {
-      documents.set(key, value);
+      // RedisJSON stores JSON: an ObjectId comes back as a string, nothing is kept by reference
+      documents.set(key, JSON.parse(JSON.stringify(value)) as StoredDocument);
       return Promise.resolve('OK');
     },
   },
@@ -75,8 +76,4 @@ export function fakeQuerySimilarVectorByKNN(
 
 export function storedKeys(): string[] {
   return [...documents.keys()];
-}
-
-export function clearFakeVectorStore(): void {
-  documents.clear();
 }

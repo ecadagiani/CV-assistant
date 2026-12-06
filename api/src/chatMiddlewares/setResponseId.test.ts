@@ -82,6 +82,7 @@ describe('setResponseId middleware', () => {
       stringParameter('technology2', 'rust'),
       'R_CAN_WORK_TECHNOLOGY-UNFAMILIAR_INTERESTED',
     ],
+    // characterization: a technology missing from the skills gives an id without a level
     [INTENTS.Q_CAN_WORK_TECHNOLOGY, stringParameter('technology', 'brainfuck'), 'R_CAN_WORK_TECHNOLOGY-undefined'],
     [INTENTS.Q_DID_WORK_TECHNOLOGY, stringParameter('technology', 'python'), 'R_DID_WORK_TECHNOLOGY-python'],
     [INTENTS.Q_COMPANY_EXPERIENCE, stringParameter('company', 'globex'), 'R_COMPANY_EXPERIENCE-globex'],

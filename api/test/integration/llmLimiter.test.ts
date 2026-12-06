@@ -74,6 +74,15 @@ describe('getLlmUserLimit', () => {
     expect(await getLlmUserLimit(NOW)).toStrictEqual({ largeModelLimit: expected, slimModelLimit: 15 });
   });
 
+  it('counts the days until the end of the month from the clock, not from the date argument', async () => {
+    vi.setSystemTime(new Date(2026, 2, 30, 12)); // 1 day left by the clock, 20 by the date argument
+    await createLimiters(13);
+    await createLimiters(1, { largeModelCount: 950 });
+
+    // characterization of a bug: with the 20 days of NOW the limit would be 3, as in the table above
+    expect(await getLlmUserLimit(NOW)).toStrictEqual({ largeModelLimit: 5, slimModelLimit: 15 });
+  });
+
   it('lowers the slim model limit the same way', async () => {
     await createLimiters(13);
     await createLimiters(1, { slimModelCount: 5800 });

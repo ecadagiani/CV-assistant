@@ -31,8 +31,9 @@ vi.mock(import('../../src/redisClient.js'), async (importOriginal) => {
   };
 });
 
-// LLM: each test scripts the stream, see scriptLlmStream in test/helpers/chatClient.ts
-vi.mock(import('../../src/controllers/llmController/openai.js'), async (importOriginal) => ({
+// LLM: each test scripts the stream, see scriptLlmStream in test/helpers/chatClient.ts. Mocked
+// where the chat middleware imports it, so that the fake does not depend on the provider module.
+vi.mock(import('../../src/controllers/llmController/index.js'), async (importOriginal) => ({
   ...(await importOriginal()),
   streamLlmResponse: vi.fn(),
 }));

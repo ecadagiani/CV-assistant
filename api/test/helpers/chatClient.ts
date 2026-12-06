@@ -4,17 +4,18 @@
  */
 import type { AddressInfo } from 'node:net';
 
-import { createServer, type Server as HttpServer } from 'node:http';
+import { createServer } from 'node:http';
 import { type Socket as ClientSocket, io as connectClient } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 
 import { USER_MESSAGE_TYPE } from '../../src/constants.js';
-import { streamLlmResponse } from '../../src/controllers/llmController/openai.js';
+import { streamLlmResponse } from '../../src/controllers/llmController/index.js';
 import { DFdetectIntent } from '../../src/controllers/nluController.js';
 import Conversation from '../../src/models/conversation.js';
 import User from '../../src/models/user.js';
 import rateLimiters from '../../src/rateLimiters.js';
 import createSocket from '../../src/socket.js';
+import { fakeLlmStream } from './llmStream.ts';
 
 export interface FrontResponse {
   content: unknown;
@@ -22,7 +23,7 @@ export interface FrontResponse {
   type: string;
 }
 
-export interface FrontButton {
+interface FrontButton {
   payload: string;
   text: { en: string; fr: string };
 }
@@ -39,13 +40,6 @@ export interface StreamEvent {
   content: string;
   isDone: boolean;
   messageId: string;
-}
-
-interface LlmChunk {
-  isDone: boolean;
-  isStreamDone: boolean;
-  response: string;
-  totalTokens?: number;
 }
 
 export interface Visitor {
@@ -67,12 +61,11 @@ const openSockets: ClientSocket[] = [];
 
 /** Starts the socket server for the test file. Call it after useTestDatabase. */
 export function useChatServer(): void {
-  let httpServer: HttpServer | undefined;
+  let socketServer: ReturnType<typeof createSocket> | undefined;
 
   beforeAll(async () => {
     const server = createServer();
-    httpServer = server;
-    createSocket(server);
+    socketServer = createSocket(server);
     await new Promise<void>((resolve) => {
       server.listen(0, resolve);
     });
@@ -85,9 +78,10 @@ export function useChatServer(): void {
   });
 
   afterAll(async () => {
+    // closes the Socket.IO server and the HTTP server under it
     await new Promise<void>((resolve) => {
-      if (httpServer)
-        httpServer.close(() => {
+      if (socketServer)
+        socketServer.close(() => {
           resolve();
         });
       else resolve();
@@ -144,10 +138,20 @@ export function collectStream(socket: ClientSocket): Promise<StreamEvent[]> {
   });
 }
 
-/** Creates a visitor and a conversation, as the POST /api/start route does. */
+let visitorCount = 0;
+
+function nextVisitorIp(): string {
+  visitorCount += 1;
+  return `10.250.${String(Math.floor(visitorCount / 250))}.${String(visitorCount % 250)}`;
+}
+
+/**
+ * Creates a visitor and a conversation, as the POST /api/start route does. Each visitor gets its
+ * own IP by default: the LLM quota and the bans are per IP.
+ */
 export async function createVisitor({
   country,
-  ipAddress = '127.0.0.1',
+  ipAddress = nextVisitorIp(),
   language = 'en',
 }: VisitorOptions = {}): Promise<{ conversationId: string; userId: string }> {
   const user = await User.create({});
@@ -162,7 +166,7 @@ export async function createVisitor({
 }
 
 /** Every test socket comes from the loopback address, limited to 10 connections per second by the server. */
-async function resetConnectionLimit(): Promise<void> {
+export async function resetConnectionLimit(): Promise<void> {
   const limiter = rateLimiters.socketConnectionPerIp?.rateLimiter;
   if (!limiter) throw new Error('The socketConnectionPerIp rate limiter does not exist');
   await Promise.all(['127.0.0.1', '::1', '::ffff:127.0.0.1'].map((address) => limiter.delete(address)));
@@ -201,7 +205,7 @@ export async function waitForReplyLock(userId: string): Promise<void> {
   await vi.waitFor(async () => {
     const limit = await oneReplyAtTimePerUser.rateLimiter.get(userId);
     expect(limit?.consumedPoints ?? 0).toBeLessThanOrEqual(0);
-  });
+  }, EVENT_TIMEOUT_MS);
 }
 
 /** Sends a message and resolves with the answer, once the user can send the next one. */
@@ -217,7 +221,10 @@ export async function ask(
 }
 
 /** The next free text is recognized by Dialogflow as this intent (a fallback when isFallback). */
-export function scriptIntent(displayName: string, { isFallback = false, parameters = null } = {}): void {
+export function scriptIntent(
+  displayName: string,
+  { isFallback = false, parameters = null }: { isFallback?: boolean; parameters?: unknown } = {},
+): void {
   vi.mocked(DFdetectIntent).mockResolvedValueOnce({ intent: { displayName, isFallback }, parameters });
 }
 
@@ -226,15 +233,7 @@ export function scriptFallbackIntent(): void {
 }
 
 export function scriptLlmStream(chunks: string[], totalTokens: number): void {
-  vi.mocked(streamLlmResponse).mockImplementation(async function* fakeStream(): AsyncGenerator<LlmChunk> {
-    let response = '';
-    for (const [index, chunk] of chunks.entries()) {
-      response += chunk;
-      await Promise.resolve();
-      yield { isDone: false, isStreamDone: index === chunks.length - 1, response };
-    }
-    yield { isDone: true, isStreamDone: true, response, totalTokens };
-  });
+  vi.mocked(streamLlmResponse).mockImplementation(fakeLlmStream(chunks, totalTokens));
 }
 
 export function contentOf(response: FrontResponse | undefined): unknown {

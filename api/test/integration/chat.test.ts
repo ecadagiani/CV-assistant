@@ -12,7 +12,7 @@ import { PAYLOADS } from '#resources/constants/payloads.js';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.js';
-import { streamLlmResponse } from '../../src/controllers/llmController/openai.js';
+import { streamLlmResponse } from '../../src/controllers/llmController/index.js';
 import { getAllSettings } from '../../src/controllers/settingController.js';
 import Message from '../../src/models/message.js';
 import {
@@ -81,7 +81,7 @@ describe('chat over the socket', () => {
       type: USER_MESSAGE_TYPE.DEFAULT,
     });
 
-    const llmAnswer = await llmPromise;
+    const [llmAnswer, stream] = await Promise.all([llmPromise, streamPromise]);
     const llmResponse = llmAnswer.responses[0];
     expect(llmAnswer.responses).toHaveLength(1);
     expect(llmResponse?.type).toBe(RESPONSE_TYPE.LLM_RESPONSE);
@@ -91,7 +91,6 @@ describe('chat over the socket', () => {
       PAYLOADS.ALL_POSSIBILITIES,
     ]);
 
-    const stream = await streamPromise;
     // Characterization: the llmResponse middleware probes the first chunk under a timeout, so
     // that chunk is never sent. Each chunk carries the whole text so far, so the client still
     // ends with the full answer. If the probe changes, update this expectation.

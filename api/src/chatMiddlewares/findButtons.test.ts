@@ -97,6 +97,7 @@ describe('selectRandomButtons', () => {
 
       expect(keys).toHaveLength(3);
       expect(keys.some((key) => avoidKeys.includes(key as string))).toBe(false);
+      expect(keys.filter((key) => unrecommendedKeys.includes(key as string))).toHaveLength(2);
     }
   });
 

@@ -35,7 +35,7 @@ describe('setQuestionId middleware', () => {
     [INTENTS.Q_CAN_WORK_TECHNOLOGY, stringParameter('technology', 'rust'), 'Q_CAN_WORK_TECHNOLOGY-rust'],
     [INTENTS.Q_DID_WORK_TECHNOLOGY, stringParameter('technology', 'cobol'), 'Q_DID_WORK_TECHNOLOGY-cobol'],
     [INTENTS.Q_COMPANY_EXPERIENCE, stringParameter('company', 'globex'), 'Q_COMPANY_EXPERIENCE-globex'],
-    [INTENTS.Q_COMPANY_EXPERIENCE, null, 'Q_COMPANY_EXPERIENCE-undefined'],
+    [INTENTS.Q_COMPANY_EXPERIENCE, null, 'Q_COMPANY_EXPERIENCE-undefined'], // characterization: no entity, no fallback id
     [INTENTS.Q_ACHIEVEMENTS, null, QUESTION_ID.Q_ACHIEVEMENTS],
     [INTENTS.TEST, null, QUESTION_ID.Q_TEST],
     ['Default Fallback Intent', null, QUESTION_ID.Q_UNKNOWN],

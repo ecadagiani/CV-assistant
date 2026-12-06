@@ -8,7 +8,7 @@ describe('limitStringByDelimitor', () => {
   });
 
   it('caps the onward overflow at maxOnwardSize', () => {
-    expect(limitStringByDelimitor(`ab ${'c'.repeat(50)}`, 4, ' ', true, 3)).toBe('ab cccc'); // limit 4 + 3 characters;
+    expect(limitStringByDelimitor(`ab ${'c'.repeat(50)}`, 4, ' ', true, 3)).toBe('ab cccc'); // limit 4 + 3 characters
   });
 
   it('stops before the word that would cross the limit when not onward', () => {

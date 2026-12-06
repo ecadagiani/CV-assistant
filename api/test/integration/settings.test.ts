@@ -8,10 +8,9 @@ import { getAllSettings, getSetting, getSettings, saveNewSetting } from '../../s
 import { initMongo } from '../../src/db.js';
 import Setting from '../../src/models/setting.js';
 import { useTestDatabase } from '../helpers/database.ts';
+import { HOUR } from '../helpers/time.ts';
 
 useTestDatabase();
-
-const HOUR = 60 * 60 * 1000;
 
 afterEach(() => {
   vi.useRealTimers();

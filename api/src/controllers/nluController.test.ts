@@ -22,8 +22,6 @@ vi.mock('@google-cloud/translate', () => ({
     },
   },
 }));
-vi.mock(import('./settingController.js'), () => import('../../test/helpers/fakeSettings.ts'));
-vi.mock(import('../utils/logger.js'));
 
 const conversation = { _id: 'conversation-id', user: { _id: 'user-id' } };
 
@@ -47,7 +45,7 @@ describe('DFdetectIntent', () => {
     expect(await DFdetectIntent(conversation, 'fr', 'Tes loisirs ?')).toStrictEqual({ intent, parameters: { a: 1 } });
     expect(detectIntent).toHaveBeenCalledWith({
       queryInput: { text: { languageCode: 'fr', text: 'Tes loisirs ?' } },
-      session: '//user-id/conversation-id', // project and environment come from unset environment variables
+      session: 'test-project/test-environment/user-id/conversation-id',
     });
   });
 

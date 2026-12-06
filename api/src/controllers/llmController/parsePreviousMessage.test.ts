@@ -8,8 +8,6 @@ import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants.js';
 import { sliceAddEllipsis } from '../../utils/string.js';
 import { parsePreviousMessagesForLLM } from './parsePreviousMessage.js';
 
-vi.mock(import('../settingController.js'), () => import('../../../test/helpers/fakeSettings.ts'));
-
 function previous(text: string, responseId: string, responses: unknown[] = []) {
   return { responseId, responses, userMessage: { content: { text }, type: USER_MESSAGE_TYPE.DEFAULT } };
 }

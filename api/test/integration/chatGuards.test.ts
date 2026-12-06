@@ -19,6 +19,7 @@ import {
   eventsDuring,
   nextEvent,
   openSocket,
+  resetConnectionLimit,
   useChatServer,
 } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
@@ -48,22 +49,24 @@ describe('banned visitors', () => {
 
   it('matches the IP against the IP_REGEX bans', async () => {
     await Ban.create({ reason: 'test', type: 'IP_REGEX', value: '^10\\.1\\.' });
-    const { socket } = await connectVisitor({ ipAddress: '10.1.2.3' });
+    const { conversationId, socket } = await connectVisitor({ ipAddress: '10.1.2.3' });
 
     const received = eventsDuring(socket, SILENCE_MS);
     socket.emit('send_userMessage', SUMMARY);
 
     expect(await received).toStrictEqual([]);
+    expect(await Message.countDocuments({ conversation: conversationId })).toBe(0);
   });
 
   it('drops the messages of a banned country, whatever its case', async () => {
     await Ban.create({ reason: 'test', type: 'COUNTRY', value: 'zz' });
-    const { socket } = await connectVisitor({ country: 'ZZ', ipAddress: '10.2.0.1' });
+    const { conversationId, socket } = await connectVisitor({ country: 'ZZ', ipAddress: '10.2.0.1' });
 
     const received = eventsDuring(socket, SILENCE_MS);
     socket.emit('send_userMessage', SUMMARY);
 
     expect(await received).toStrictEqual([]);
+    expect(await Message.countDocuments({ conversation: conversationId })).toBe(0);
   });
 
   it('ignores an inactive ban', async () => {
@@ -137,10 +140,15 @@ describe('connections', () => {
 
   it.each<[string, { conversationId?: string; userId?: string }]>([
     ['an unknown user', { conversationId: '000000000000000000000000', userId: '000000000000000000000000' }],
-    ['no credentials', {}],
-  ])('disconnects a socket with %s', async (_label, auth) => {
-    const { conversationId } = await createVisitor();
-    const socket = openSocket(auth.conversationId ?? conversationId, auth.userId ?? '');
+    ['no userId', { userId: '' }],
+    ['no conversationId', { conversationId: '' }],
+  ])('disconnects a socket with %s, without a ready or blocked event', async (_label, auth) => {
+    const visitor = await createVisitor();
+    await resetConnectionLimit(); // the previous test spent the connection limit
+    const socket = openSocket(auth.conversationId ?? visitor.conversationId, auth.userId ?? visitor.userId);
+    const events: string[] = [];
+    socket.on('ready', () => events.push('ready'));
+    socket.on('blocked', () => events.push('blocked'));
 
     await new Promise<void>((resolve) => {
       socket.once('disconnect', () => {
@@ -149,5 +157,6 @@ describe('connections', () => {
     });
 
     expect(socket.connected).toBe(false);
+    expect(events).toStrictEqual([]);
   });
 });

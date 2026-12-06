@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
 import { MODEL_SIZE, RESPONSE_TYPE } from '../../src/constants.js';
-import { streamLlmResponse } from '../../src/controllers/llmController/openai.js';
+import { streamLlmResponse } from '../../src/controllers/llmController/index.js';
 import { DFdetectIntent } from '../../src/controllers/nluController.js';
 import LlmLimiter from '../../src/models/llmLimiter.js';
 import Message from '../../src/models/message.js';
@@ -18,10 +18,10 @@ import {
   collectStream,
   connectVisitor,
   contentOf,
-  nextEvent,
   scriptFallbackIntent,
   scriptIntent,
   scriptLlmStream,
+  type ServerResponses,
   useChatServer,
   type Visitor,
 } from '../helpers/chatClient.ts';
@@ -30,21 +30,11 @@ import { useTestDatabase } from '../helpers/database.ts';
 useTestDatabase();
 useChatServer();
 
-let ipCounter = 0;
-
-/** The LLM quota is per user or per IP: each visitor gets its own IP. */
-function connectNewVisitor(language = 'en'): Promise<Visitor> {
-  ipCounter += 1;
-  return connectVisitor({ ipAddress: `10.20.0.${String(ipCounter)}`, language });
-}
-
 /** Asks a question that Dialogflow does not know, and waits for the end of the LLM stream. */
 async function askLlm(visitor: Visitor, text: string, chunks: string[]): Promise<void> {
   scriptFallbackIntent();
   scriptLlmStream(chunks, 10);
-  const streamDone = collectStream(visitor.socket);
-  await ask(visitor, { text });
-  await streamDone;
+  await Promise.all([collectStream(visitor.socket), ask(visitor, { text })]);
   await vi.waitFor(async () => {
     const saved = await Message.findOne({ conversation: visitor.conversationId, 'userMessage.content.text': text });
     expect(saved?.semanticCache).toBeDefined();
@@ -60,7 +50,7 @@ describe('semantic cache', () => {
   const question = 'Does Robin like fictional mountains?';
 
   it('creates an unverified cache entry for a new question', async () => {
-    const visitor = await connectNewVisitor();
+    const visitor = await connectVisitor();
 
     await askLlm(visitor, question, ['Robin ', 'loves them.']);
 
@@ -80,7 +70,7 @@ describe('semantic cache', () => {
   });
 
   it('asks the LLM again while the cache entry is not marked usable, and records the query', async () => {
-    const visitor = await connectNewVisitor();
+    const visitor = await connectVisitor();
 
     await askLlm(visitor, question, ['Robin ', 'still loves them.']);
 
@@ -99,7 +89,7 @@ describe('semantic cache', () => {
 
   it('answers from the cache, without calling the LLM, once the entry is usable', async () => {
     await SemanticCache.updateOne({ question }, { isVerified: true, shouldUseCache: true });
-    const visitor = await connectNewVisitor();
+    const visitor = await connectVisitor();
     scriptFallbackIntent();
 
     const answer = await ask(visitor, { text: question });
@@ -117,7 +107,7 @@ describe('semantic cache', () => {
   });
 
   it('asks the LLM when the usable entry has no answer in the language of the question, then stores it', async () => {
-    const visitor = await connectNewVisitor('fr');
+    const visitor = await connectVisitor({ language: 'fr' });
 
     await askLlm(visitor, question, ['Robin ', 'les adore.']);
 
@@ -129,7 +119,7 @@ describe('semantic cache', () => {
   });
 
   it('sanitizes the HTML of the answer before saving it', async () => {
-    const visitor = await connectNewVisitor();
+    const visitor = await connectVisitor();
     const text = 'Can Robin write some HTML for me?';
 
     await askLlm(visitor, text, ['<b>Sure</b>', '<script>alert(1)</script>']);
@@ -141,7 +131,7 @@ describe('semantic cache', () => {
 
 describe('LLM quota', () => {
   it('uses the slim model once the large model quota is spent', async () => {
-    const visitor = await connectNewVisitor();
+    const visitor = await connectVisitor();
     await LlmLimiter.create({
       ipAddress: '10.20.0.99',
       largeModelCount: 5,
@@ -152,13 +142,16 @@ describe('LLM quota', () => {
 
     await askLlm(visitor, 'Which slim model answers me?', ['The slim one.']);
 
-    expect(vi.mocked(streamLlmResponse).mock.calls[0]?.[4]).toStrictEqual({ model: 'test-slim-model' });
+    expect(await SemanticCache.findOne({ question: 'Which slim model answers me?' }).lean()).toMatchObject({
+      model: 'test-slim-model',
+      modelSize: MODEL_SIZE.SLIM,
+    });
     const limiter = await LlmLimiter.findOne({ user: visitor.userId }).lean();
     expect(limiter).toMatchObject({ largeModelCount: 5, slimModelCount: 1 });
   });
 
   it('answers with the fallback text once both quotas are spent', async () => {
-    const visitor = await connectNewVisitor();
+    const visitor = await connectVisitor();
     await LlmLimiter.create({
       ipAddress: '10.20.0.98',
       largeModelCount: 5,
@@ -181,7 +174,7 @@ describe('LLM quota', () => {
 
 describe('history and errors', () => {
   it('sends the previous messages of the conversation to the LLM', async () => {
-    const visitor = await connectNewVisitor();
+    const visitor = await connectVisitor();
     scriptIntent('question.hobbies');
     await ask(visitor, { text: 'What are your hobbies?' });
 
@@ -195,7 +188,7 @@ describe('history and errors', () => {
   });
 
   it('sends the error response after the LLM answer when the stream fails midway', async () => {
-    const visitor = await connectNewVisitor();
+    const visitor = await connectVisitor();
     scriptFallbackIntent();
     vi.mocked(streamLlmResponse).mockImplementation(async function* failingStream() {
       yield { isDone: false, isStreamDone: false, response: 'Robin ' };
@@ -215,7 +208,7 @@ describe('history and errors', () => {
   });
 
   it('answers with the error response when Dialogflow fails', async () => {
-    const visitor = await connectNewVisitor();
+    const visitor = await connectVisitor();
     vi.mocked(DFdetectIntent).mockRejectedValueOnce(new Error('DEADLINE_EXCEEDED'));
 
     const answer = await ask(visitor, { text: 'Is Dialogflow up?' });
@@ -228,9 +221,16 @@ describe('history and errors', () => {
   });
 });
 
-/** Collects the next `count` send_responses events of the visitor. */
-async function eventsAfter(visitor: Visitor, count: number) {
-  const events = [];
-  for (let index = 0; index < count; index += 1) events.push(await nextEvent(visitor.socket));
-  return events;
+/** Collects the next `count` send_responses events of the visitor, with one listener so that none is missed. */
+function eventsAfter(visitor: Visitor, count: number): Promise<ServerResponses[]> {
+  return new Promise((resolve) => {
+    const events: ServerResponses[] = [];
+    const onEvent = (event: ServerResponses): void => {
+      events.push(event);
+      if (events.length < count) return;
+      visitor.socket.off('send_responses', onEvent);
+      resolve(events);
+    };
+    visitor.socket.on('send_responses', onEvent);
+  });
 }

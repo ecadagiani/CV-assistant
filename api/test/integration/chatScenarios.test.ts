@@ -6,6 +6,7 @@ import { verifyEmail } from '@devmehq/email-validator-js';
 import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 
+import { INTENTS } from '#resources/constants/intents.js';
 import { PAYLOADS } from '#resources/constants/payloads.js';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
@@ -28,11 +29,10 @@ import {
   type Visitor,
 } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
+import { HOUR } from '../helpers/time.ts';
 
 useTestDatabase();
 useChatServer();
-
-const HOURS = 60 * 60 * 1000;
 
 function init(visitor: Visitor, args: Record<string, unknown> = {}): Promise<ServerResponses> {
   const answer = nextEvent(visitor.socket);
@@ -68,8 +68,8 @@ describe('opening the chat', () => {
     const visitor = await connectVisitor();
     await init(visitor);
     await Message.collection.updateMany(
-      { conversation: new Conversation({ _id: visitor.conversationId })._id },
-      { $set: { createdAt: new Date(Date.now() - 13 * HOURS) } },
+      { conversation: new mongoose.Types.ObjectId(visitor.conversationId) },
+      { $set: { createdAt: new Date(Date.now() - 13 * HOUR) } },
     );
     // the conversation document of the socket holds the messages loaded at connection: reconnect
     visitor.socket.disconnect();
@@ -123,6 +123,24 @@ describe('languages', () => {
 
     expect(vi.mocked(DFdetectIntent)).not.toHaveBeenCalled();
     expect(answer.responses.map(contentOf)).toStrictEqual(['Test received.']);
+  });
+});
+
+describe('company experience', () => {
+  it('answers with the error response for a company unknown to the company entity', async () => {
+    // characterization of a bug: companyExperience reads the title of the company without a check
+    const visitor = await connectVisitor();
+    scriptIntent(INTENTS.Q_COMPANY_EXPERIENCE, { parameters: { company: { stringValue: 'hooli' } } });
+
+    const answer = await ask(visitor, { text: 'Did Robin work at Hooli?' });
+
+    expect(answer.responses.map(contentOf)).toStrictEqual(['An error occurred.']);
+    expect(
+      await Message.findOne({ conversation: visitor.conversationId }).sort({ createdAt: -1 }).lean(),
+    ).toMatchObject({
+      error: { name: 'TypeError' },
+      responseId: RESPONSE_ID.R_ERROR,
+    });
   });
 });
 

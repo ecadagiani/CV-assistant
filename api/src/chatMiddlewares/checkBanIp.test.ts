@@ -8,7 +8,6 @@ vi.mock(import('../controllers/ipController.js'), () => ({
   isCountryBanned: vi.fn((country: string) => Promise.resolve(country === 'ZZ')),
   isIpBanned: vi.fn((ip: string) => Promise.resolve(ip === '10.66.0.1')),
 }));
-vi.mock(import('../utils/logger.js'));
 
 function run(conversationIp: Record<string, string>, socketAddress = '10.0.0.1') {
   const socket = { ...fakeSocket(), handshake: { address: socketAddress } };

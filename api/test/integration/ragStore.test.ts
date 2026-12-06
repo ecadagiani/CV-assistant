@@ -4,7 +4,7 @@
  * test/helpers/fakeVectorStore.ts. Default setting: LLM_SEMANTIC_CACHE_MAX_DISTANCE = 0.19.
  */
 import mongoose from 'mongoose';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MODEL_SIZE } from '../../src/constants.js';
 import { getKnowledges, populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.js';
@@ -40,6 +40,7 @@ const createCacheEntry = createSemanticCache as unknown as (
 const findKnowledges = getKnowledges as unknown as (query: {
   question?: string;
   questionEmbedding?: number[];
+  resultCount?: number;
 }) => ReturnType<typeof getKnowledges>;
 const checkCache = checkSemanticCache as (
   question: string,
@@ -85,7 +86,7 @@ describe('semantic cache', () => {
       shouldUseCache: false,
     });
     expect(await fakeRedisClient.json.get(`semanticCache:${String(cache._id)}`)).toStrictEqual({
-      semanticCacheId: cache._id,
+      semanticCacheId: String(cache._id),
       semanticCacheQuestion: 'What is the stored question?',
       semanticCacheVector: [0.5, 0.5],
     });
@@ -172,7 +173,16 @@ describe('semantic cache', () => {
   });
 });
 
+/** Removes the knowledges the tests added, so that each test starts from the five of the fixtures. */
+async function removeTestKnowledges(): Promise<void> {
+  const added = await Knowledge.find({ key: /^test_/ });
+  await Promise.all(added.map((knowledge) => fakeRedisClient.del(`knowledges:${String(knowledge._id)}`)));
+  await Knowledge.deleteMany({ key: /^test_/ });
+}
+
 describe('knowledge base', () => {
+  beforeEach(removeTestKnowledges);
+
   it('holds the five knowledges of the fixtures after startup', async () => {
     expect(await Knowledge.countDocuments()).toBe(5);
     expect(storedKeys().filter((key) => key.startsWith('knowledges:'))).toHaveLength(5);
@@ -219,21 +229,37 @@ describe('knowledge base', () => {
     ).toBe(2);
   });
 
-  it('rejects the whole call when a knowledge has no key or no text', async () => {
+  it('rejects when a knowledge has no key or no text, while the valid ones already started are still written', async () => {
     await expect(
       populateKnowledgeBase([
         { key: 'test_valid', text: 'Valid.' },
         { key: '', text: 'No key.' },
       ]),
     ).rejects.toThrow('Invalid knowledge');
+
+    // characterization: the call rejects, but the valid knowledge finishes in the background
+    await vi.waitFor(async () => {
+      const knowledge = await Knowledge.findOne({ key: 'test_valid' });
+      expect(storedKeys()).toContain(`knowledges:${String(knowledge?._id)}`);
+    });
   });
 
   it('returns the nearest knowledges, as many as LLM_KNOWLEDGE_COUNT by default', async () => {
+    await populateKnowledgeBase([{ key: 'test_cat', text: 'Robin owns a fictional cat.' }]);
+
     const { knowledges, totalTokens } = await findKnowledges({ question: 'Robin owns a fictional cat.' });
 
     expect(totalTokens).toBe(5);
+    expect(knowledges).toHaveLength(6); // the five of the fixtures and test_cat, fewer than LLM_KNOWLEDGE_COUNT
     expect(knowledges[0]).toMatchObject({ knowledgeText: 'Robin owns a fictional cat.', score: 0 });
-    expect(knowledges.length).toBeLessThanOrEqual(10);
+    expect(vi.mocked(querySimilarVectorByKNN)).toHaveBeenLastCalledWith(
+      expect.any(Array),
+      expect.objectContaining({ resultCount: 10 }),
+    );
+  });
+
+  it('returns at most the given count of knowledges', async () => {
+    expect((await findKnowledges({ question: 'Anything', resultCount: 2 })).knowledges).toHaveLength(2);
   });
 
   it('needs a question or its embedding', async () => {

@@ -160,8 +160,9 @@ export default defineConfig([
         { format: ['camelCase', 'PascalCase'], selector: 'function' },
         { format: ['PascalCase'], selector: 'typeLike' },
         { format: null, modifiers: ['requiresQuotes'], selector: 'property' },
-        // leading underscore: MongoDB's _id
-        { format: ['camelCase', 'UPPER_CASE', 'PascalCase'], leadingUnderscore: 'allow', selector: 'property' },
+        // MongoDB's _id
+        { filter: { match: true, regex: '^_id$' }, format: null, selector: 'property' },
+        { format: ['camelCase', 'UPPER_CASE', 'PascalCase'], selector: 'property' },
         { format: ['camelCase', 'PascalCase'], selector: 'import' },
       ],
       '@typescript-eslint/no-import-type-side-effects': 'error',

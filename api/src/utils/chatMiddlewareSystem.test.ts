@@ -3,8 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 import ChatMiddlewareSystem from './chatMiddlewareSystem.js';
 import { logError } from './logger.js';
 
-vi.mock(import('./logger.js'));
-
 type Next = (value: unknown) => Promise<void>;
 type Middleware = (socket: unknown, conversation: unknown) => (next: Next) => (value: unknown) => Promise<void>;
 
@@ -62,8 +60,14 @@ describe('ChatMiddlewareSystem', () => {
     ]);
   });
 
-  it('resolves with the argument when no middleware is registered', async () => {
-    expect(await new ChatMiddlewareSystem(null, null).execute('alone')).toBe('alone');
+  it('resolves with the argument when no middleware is registered, but reports a TypeError', async () => {
+    const system = new ChatMiddlewareSystem(null, null);
+    const caught = errorCatcher(system);
+
+    expect(await system.execute('alone')).toBe('alone');
+    // characterization: with an empty chain, compose returns resolve itself, whose undefined
+    // result has no .catch: the error middlewares receive that TypeError
+    expect((await caught).error).toBeInstanceOf(TypeError);
   });
 
   it('stops the chain when a middleware does not call next, and never resolves', async () => {
@@ -93,10 +97,14 @@ describe('ChatMiddlewareSystem', () => {
     system.use(failing(error));
     system.use(step('c', calls));
 
-    void system.execute('start');
+    const execution = system.execute('start').then(() => 'resolved');
 
     expect(await caught).toStrictEqual({ args: ['start>a'], error });
     expect(calls).toStrictEqual(['a']);
+    // characterization: after an error, execute() never resolves either
+    expect(await Promise.race([execution, new Promise((resolve) => setTimeout(resolve, 50, 'pending'))])).toBe(
+      'pending',
+    );
   });
 
   it('gives no arguments to the error middlewares when the first middleware fails', async () => {

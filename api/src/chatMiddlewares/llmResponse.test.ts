@@ -1,7 +1,6 @@
 /**
  * The LLM fallback middleware, with every dependency mocked: limiter, semantic cache, knowledge
- * base, prompt and stream. The step-3 LLM layer replaces streamLlmResponse: these tests pin what
- * the middleware expects from it.
+ * base, prompt and stream. These tests pin what the middleware expects from streamLlmResponse.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,6 +14,7 @@ import {
   textMessage,
 } from '../../test/helpers/chatFakes.ts';
 import { TEST_SETTINGS } from '../../test/helpers/fakeSettings.ts';
+import { fakeLlmStream, type LlmChunk } from '../../test/helpers/llmStream.ts';
 import { MODEL_SIZE, RESPONSE_TYPE } from '../constants.js';
 import {
   checkSemanticCache,
@@ -28,8 +28,6 @@ import { addResponseToSemanticCache, createSemanticCache } from '../controllers/
 import { handleError } from './errorChat.js';
 import llmResponseMiddleware from './llmResponse.js';
 
-vi.mock(import('../controllers/settingController.js'), () => import('../../test/helpers/fakeSettings.ts'));
-vi.mock(import('../utils/logger.js'));
 vi.mock(import('./errorChat.js'), () => ({ handleError: vi.fn(() => Promise.resolve()) }));
 vi.mock(import('../controllers/responsesController/responses.js'), () => ({
   getResponse: vi.fn((id: string) => (language: string) => [
@@ -57,25 +55,10 @@ vi.mock('../controllers/llmController/semanticCache.js', () => ({
   createSemanticCache: vi.fn(() => Promise.resolve({ _id: 'new-cache' })),
 }));
 
-interface Chunk {
-  isDone: boolean;
-  isStreamDone: boolean;
-  response: string;
-  totalTokens?: number;
-}
-
 const QUESTION = 'Where does Robin work?';
 
 function scriptStream(chunks: string[], totalTokens = 30): void {
-  vi.mocked(streamLlmResponse).mockImplementation(async function* stream(): AsyncGenerator<Chunk> {
-    let response = '';
-    for (const [index, chunk] of chunks.entries()) {
-      response += chunk;
-      await Promise.resolve();
-      yield { isDone: false, isStreamDone: index === chunks.length - 1, response };
-    }
-    yield { isDone: true, isStreamDone: true, response, totalTokens };
-  });
+  vi.mocked(streamLlmResponse).mockImplementation(fakeLlmStream(chunks, totalTokens));
 }
 
 function scriptCache(semanticCache: Record<string, unknown>): void {
@@ -91,8 +74,8 @@ function fallbackMessage(fields: Record<string, unknown> = {}): FakeMessage {
 }
 
 /** Runs the middleware and waits for the end of the stream, which goes on after next. */
-async function runToEnd(message: FakeMessage, socket = fakeSocket()) {
-  const result = await runMiddleware(llmResponseMiddleware, message, { conversation: fakeConversation(), socket });
+async function runToEnd(message: FakeMessage, socket = fakeSocket(), conversation = fakeConversation()) {
+  const result = await runMiddleware(llmResponseMiddleware, message, { conversation, socket });
   await vi.waitFor(() => {
     expect(message.save).toHaveBeenCalled();
   });
@@ -156,12 +139,14 @@ describe('llmResponse middleware', () => {
   });
 
   it('builds the prompt from the nearest knowledges and sends the history to the LLM', async () => {
-    await runToEnd(fallbackMessage());
+    const message = fallbackMessage();
+    const conversation = fakeConversation();
+    await runToEnd(message, fakeSocket(), conversation);
 
     expect(vi.mocked(checkSemanticCache)).toHaveBeenCalledWith(QUESTION, 'message-id');
     expect(vi.mocked(getKnowledges)).toHaveBeenCalledWith({ questionEmbedding: [0.1, 0.2] });
     expect(vi.mocked(createPrompt)).toHaveBeenCalledWith([{ knowledgeText: 'a knowledge' }], QUESTION);
-    expect(vi.mocked(parsePreviousMessagesForLLM)).toHaveBeenCalled();
+    expect(vi.mocked(parsePreviousMessagesForLLM)).toHaveBeenCalledWith(conversation, message);
     expect(vi.mocked(streamLlmResponse)).toHaveBeenCalledWith(
       'the prompt',
       QUESTION,
@@ -246,7 +231,7 @@ describe('llmResponse middleware', () => {
   it('answers with the timeout response when the first chunk takes longer than LLM_TIMEOUT, quota spent', async () => {
     const defaultTimeout = TEST_SETTINGS.LLM_TIMEOUT;
     TEST_SETTINGS.LLM_TIMEOUT = 20;
-    vi.mocked(streamLlmResponse).mockImplementation(async function* silent(): AsyncGenerator<Chunk> {
+    vi.mocked(streamLlmResponse).mockImplementation(async function* silent(): AsyncGenerator<LlmChunk> {
       await new Promise<never>(() => undefined);
       yield { isDone: true, isStreamDone: true, response: '' };
     });
@@ -267,7 +252,7 @@ describe('llmResponse middleware', () => {
 
   it('lets an error of the first chunk reach the error middleware', async () => {
     // eslint-disable-next-line require-yield -- the stream fails before its first chunk
-    vi.mocked(streamLlmResponse).mockImplementation(async function* failing(): AsyncGenerator<Chunk> {
+    vi.mocked(streamLlmResponse).mockImplementation(async function* failing(): AsyncGenerator<LlmChunk> {
       await Promise.resolve();
       throw new Error('401 Unauthorized');
     });
@@ -276,7 +261,7 @@ describe('llmResponse middleware', () => {
   });
 
   it('hands an error in the middle of the stream to handleError, after next', async () => {
-    vi.mocked(streamLlmResponse).mockImplementation(async function* failing(): AsyncGenerator<Chunk> {
+    vi.mocked(streamLlmResponse).mockImplementation(async function* failing(): AsyncGenerator<LlmChunk> {
       yield { isDone: false, isStreamDone: false, response: 'Robin ' };
       await Promise.resolve();
       throw new Error('connection reset');

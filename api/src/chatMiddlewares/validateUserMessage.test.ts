@@ -1,11 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { runMiddleware } from '../../test/helpers/chatFakes.ts';
 import { TEST_SETTINGS } from '../../test/helpers/fakeSettings.ts';
 import { USER_MESSAGE_TYPE } from '../constants.js';
 import validateUserMessageMiddleware from './validateUserMessage.js';
-
-vi.mock(import('../controllers/settingController.js'), () => import('../../test/helpers/fakeSettings.ts'));
 
 async function cleaned(userMessage: unknown): Promise<unknown> {
   return (await runMiddleware(validateUserMessageMiddleware, userMessage)).passed;

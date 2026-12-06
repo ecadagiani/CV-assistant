@@ -10,6 +10,8 @@ import {
   fakeSocket,
   runMiddleware,
 } from '../../test/helpers/chatFakes.ts';
+import { TEST_SETTINGS } from '../../test/helpers/fakeSettings.ts';
+import { HOUR } from '../../test/helpers/time.ts';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants.js';
 import Message from '../models/message.js';
 import createInitMessageMiddleware from './createInitMessage.js';
@@ -18,13 +20,9 @@ import sendResponseMiddleware from './sendResponse.js';
 import setInitBooleanMiddleware from './setInitBoolean.js';
 import waitingMessageMiddleware from './waitingMessage.js';
 
-vi.mock(import('../controllers/settingController.js'), () => import('../../test/helpers/fakeSettings.ts'));
 vi.mock(import('../controllers/responsesController/responses.js'), () => ({
   getResponse: vi.fn(() => () => [{ content: 'Let me think...', type: 'TEXT_RESPONSE' }]),
 }));
-vi.mock(import('../utils/logger.js'));
-
-const HOUR = 60 * 60 * 1000;
 
 afterEach(() => {
   vi.useRealTimers();
@@ -135,10 +133,11 @@ describe('waitingMessage middleware', () => {
   it('sends the waiting message when the rest of the chain takes longer than WAITING_MESSAGE_TIMEOUT', async () => {
     vi.useFakeTimers();
     const socket = fakeSocket();
-    const slowNext = vi.fn(() => new Promise<void>((resolve) => setTimeout(resolve, 5000)));
+    const waitingTimeout = TEST_SETTINGS.WAITING_MESSAGE_TIMEOUT;
+    const slowNext = vi.fn(() => new Promise<void>((resolve) => setTimeout(resolve, waitingTimeout + 2000)));
 
     const run = (waitingMessageMiddleware as ChatMiddleware)(socket, fakeConversation())(slowNext)(fakeMessage());
-    await vi.advanceTimersByTimeAsync(3000);
+    await vi.advanceTimersByTimeAsync(waitingTimeout);
     expect(socket.sendResponses).toHaveBeenCalledExactlyOnceWith({
       keepWaiting: true,
       responses: [expect.objectContaining({ content: 'Let me think...', type: 'TEXT_RESPONSE' })],
@@ -152,7 +151,7 @@ describe('waitingMessage middleware', () => {
     const socket = fakeSocket();
 
     await runMiddleware(waitingMessageMiddleware, fakeMessage(), { socket });
-    await vi.advanceTimersByTimeAsync(5000);
+    await vi.advanceTimersByTimeAsync(TEST_SETTINGS.WAITING_MESSAGE_TIMEOUT * 2);
 
     expect(socket.sendResponses).not.toHaveBeenCalled();
   });

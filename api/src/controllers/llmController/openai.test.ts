@@ -7,8 +7,6 @@ import { getEmbedding } from './embedding.js';
 import * as openai from './openai.js';
 import * as token from './token.js';
 
-vi.mock(import('../settingController.js'), () => import('../../../test/helpers/fakeSettings.ts'));
-
 const { getLlmResponse, openAiClient, streamLlmResponse } = openai;
 // the JSDoc of these async functions does not say they return a promise
 const createPrompt = openai.createPrompt as unknown as (
@@ -101,8 +99,6 @@ describe('streamLlmResponse', () => {
     }
 
     expect(create).toHaveBeenCalledWith(expect.objectContaining({ model: 'test-slim-model', stream: true }));
-    const promptTokens =
-      (await getTokensLength('System.', 'test-slim-model')) + (await getTokensLength('Question?', 'test-slim-model'));
     expect(results).toStrictEqual([
       { content: 'Robin ', isDone: false, isStreamDone: false, response: 'Robin ' },
       { content: 'works.', isDone: false, isStreamDone: true, response: 'Robin works.' },
@@ -110,7 +106,7 @@ describe('streamLlmResponse', () => {
         isDone: true,
         isStreamDone: true,
         response: 'Robin works.',
-        totalTokens: promptTokens + 11 + (await getTokensLength('Robin works.', 'test-slim-model')),
+        totalTokens: 18, // o200k: 2 for the system prompt, 2 for the question, 3 for the answer, plus 11
       },
     ]);
   });
@@ -118,8 +114,10 @@ describe('streamLlmResponse', () => {
 
 describe('getTokensLength', () => {
   it('counts the tokens with the tokenizer of the model', async () => {
-    expect(await getTokensLength('Hello world', 'test-large-model')).toBe(2);
-    expect(await getTokensLength('Hello world', 'test-embedding-model')).toBe(2);
+    const text = "Bonjour, comment allez-vous aujourd'hui ?";
+
+    expect(await getTokensLength(text, 'test-large-model')).toBe(8); // o200k_base
+    expect(await getTokensLength(text, TEST_SETTINGS.OPENAI_EMBEDDING_MODEL)).toBe(9); // cl100k_base
   });
 
   it('throws on a model that is not one of the three model settings', async () => {

@@ -8,8 +8,6 @@ import Conversation from '../models/conversation.js';
 import Message from '../models/message.js';
 import errorChatMiddleware, { handleError } from './errorChat.js';
 
-vi.mock(import('../utils/logger.js'));
-
 beforeAll(async () => {
   await initI18n();
 });

@@ -1,45 +1,34 @@
 /**
- * Stand-in for src/controllers/settingController.js in unit tests, with the default values of
- * src/db.js that the tested code reads. Use it as the factory of a module mock:
- *
- *   vi.mock(import('../controllers/settingController.js'), () => import('../../test/helpers/fakeSettings.ts'));
+ * Stand-in for src/controllers/settingController.js in unit tests: the defaults of
+ * src/defaultSettings.js, as a database freshly initialized would hold them, with a short prompt
+ * template. Mocked for every unit test in test/unit/setup.ts.
  *
  * A test may change TEST_SETTINGS; restore the value afterwards.
  */
-export const TEST_SETTINGS = {
-  DETECT_LANGUAGE_MAX_CHAR: 40,
-  DETECT_LANGUAGE_TIMEOUT: 1000,
-  DIALOGFLOW_TIMEOUT: 5000,
-  EMBEDDING_MODEL_TOKENIZER: 'cl100k_base.json',
-  LARGE_MODEL_TOKENIZER: 'o200k_base.json',
-  LLM_KNOWLEDGE_COUNT: 10,
-  LLM_PREVIOUS_MESSAGE_MAX_LENGTH: 1024,
-  LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH: 512,
-  LLM_PREVIOUS_MESSAGES_MAX: 5,
-  LLM_PREVIOUS_MESSAGES_SUMMARIZED: 2,
-  LLM_PROMPT: 'Date: {{datetime}}\nContext:\n{{knowledges}}\nQuestion: {{userQuestion}}',
-  LLM_SEMANTIC_CACHE_MAX_DISTANCE: 0.19,
-  LLM_TIMEOUT: 10_000,
-  NO_SEE_DURATION: 1000 * 60 * 60 * 12,
-  OPENAI_EMBEDDING_MODEL: 'test-embedding-model',
-  OPENAI_LARGE_MODEL: 'test-large-model',
-  OPENAI_SLIM_MODEL: 'test-slim-model',
-  SLIM_MODEL_TOKENIZER: 'o200k_base.json',
-  USER_CONTACT_BODY_MAX_LENGTH: 8192,
-  USER_TEXT_INTENT_MAX_LENGTH: 256,
-  USER_TEXT_MAX_LENGTH: 256,
-  WAITING_MESSAGE_TIMEOUT: 3000,
-};
+import { DEFAULT_SETTINGS } from '../../src/defaultSettings.js';
 
-const settings: Record<string, unknown> = TEST_SETTINGS;
+// the keys the tests read or change, typed; any other default stays reachable through getSetting
+interface TypedSettings {
+  LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH: number;
+  LLM_PROMPT: string;
+  LLM_TIMEOUT: number;
+  OPENAI_EMBEDDING_MODEL: string;
+  USER_TEXT_INTENT_MAX_LENGTH: number;
+  WAITING_MESSAGE_TIMEOUT: number;
+}
+
+export const TEST_SETTINGS = {
+  ...Object.fromEntries(DEFAULT_SETTINGS.map(({ key, value }) => [key, value])),
+  LLM_PROMPT: 'Date: {{datetime}}\nContext:\n{{knowledges}}\nQuestion: {{userQuestion}}',
+} as Record<string, unknown> & TypedSettings;
 
 function read(key: string): unknown {
-  if (!(key in settings)) throw new Error(`Setting '${key}' not found`);
-  return settings[key];
+  if (!(key in TEST_SETTINGS)) throw new Error(`Setting '${key}' not found`);
+  return TEST_SETTINGS[key];
 }
 
 export function getAllSettings(): Promise<Record<string, unknown>> {
-  return Promise.resolve(settings);
+  return Promise.resolve(TEST_SETTINGS);
 }
 
 export function getSetting(key: string): Promise<unknown> {
@@ -48,4 +37,11 @@ export function getSetting(key: string): Promise<unknown> {
 
 export function getSettings(...keys: string[]): Promise<Record<string, unknown>> {
   return Promise.resolve().then(() => Object.fromEntries(keys.map((key) => [key, read(key)])));
+}
+
+/** Same contract as the real saveNewSetting: adds the key only when it does not exist yet. */
+export function saveNewSetting(key: string, value: unknown): Promise<boolean> {
+  if (key in TEST_SETTINGS) return Promise.resolve(false);
+  TEST_SETTINGS[key] = value;
+  return Promise.resolve(true);
 }

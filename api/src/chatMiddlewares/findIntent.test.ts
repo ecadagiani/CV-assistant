@@ -14,8 +14,6 @@ import { USER_MESSAGE_TYPE } from '../constants.js';
 import { detectLanguageGT, detectLanguageLocal, DFdetectIntent } from '../controllers/nluController.js';
 import findIntentMiddleware from './findIntent.js';
 
-vi.mock(import('../controllers/settingController.js'), () => import('../../test/helpers/fakeSettings.ts'));
-vi.mock(import('../utils/logger.js'));
 vi.mock(import('../controllers/nluController.js'), async (importOriginal) => ({
   ...(await importOriginal()),
   detectLanguageGT: vi.fn(() => Promise.resolve(null)),
@@ -74,8 +72,8 @@ describe('findIntent middleware', () => {
   it('does not detect the language of a text under 10 characters or 3 words', async () => {
     dialogflowAnswers(fallback, fallback);
 
-    await runMiddleware(findIntentMiddleware, textMessage('two words here'.slice(0, 9)));
-    await runMiddleware(findIntentMiddleware, textMessage('only twowordshere'));
+    await runMiddleware(findIntentMiddleware, textMessage('a b c d')); // 4 words, 7 characters
+    await runMiddleware(findIntentMiddleware, textMessage('only twowordshere')); // 2 words, 17 characters
 
     expect(vi.mocked(detectLanguageLocal)).not.toHaveBeenCalled();
   });

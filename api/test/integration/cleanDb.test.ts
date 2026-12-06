@@ -10,10 +10,9 @@ import LlmLimiter from '../../src/models/llmLimiter.js';
 import Message from '../../src/models/message.js';
 import User from '../../src/models/user.js';
 import { useTestDatabase } from '../helpers/database.ts';
+import { DAY } from '../helpers/time.ts';
 
 useTestDatabase();
-
-const DAY = 24 * 60 * 60 * 1000;
 
 function daysAgo(days: number): Date {
   return new Date(Date.now() - days * DAY);
