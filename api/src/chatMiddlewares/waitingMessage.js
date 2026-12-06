@@ -1,5 +1,5 @@
 
-import { RESPONSE_ID } from '../../resources/constants/responseId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.js';
 import { formatWaitingMessageToFront } from '../controllers/formatController.js';
 import { getResponse } from '../controllers/responsesController/responses.js';
 import { getSetting } from '../controllers/settingController.js';

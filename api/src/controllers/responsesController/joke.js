@@ -1,6 +1,6 @@
 import i18next from 'i18next';
 import _ from 'lodash';
-import JOKES_DATA from '../../../resources/constants/responseJokesData.js';
+import JOKES_DATA from '#resources/constants/responseJokesData.js';
 import { RESPONSE_TYPE } from '../../constants.js';
 import { getImageUrl } from '../../utils/files.js';
 

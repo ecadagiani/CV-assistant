@@ -6,7 +6,7 @@ import { createServer } from 'http';
 
 import { startAdminJS } from './src/admin/admin.js';
 import {
-  ADMIN_ROOT_PATH, FRONT_URL, IS_PRODUCTION, PORT,
+  ADMIN_ROOT_PATH, FRONT_URL, IS_PRODUCTION, PORT, RESOURCES_DIR,
 } from './src/config.js';
 import connectToMongo from './src/db.js';
 import initI18n from './src/i18n.js';
@@ -56,8 +56,8 @@ async function main() {
 
   app.use('/api', router);
 
-  app.use('/images', express.static('resources/images'));
-  app.use('/documents', express.static('resources/documents'));
+  app.use('/images', express.static(`${RESOURCES_DIR}/images`));
+  app.use('/documents', express.static(`${RESOURCES_DIR}/documents`));
   app.use('/', express.static('client-build'));
 
   // Handle SIGINT and SIGTERM signals (usually sent by the 'kill' command)

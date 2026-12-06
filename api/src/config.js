@@ -2,6 +2,8 @@
 export const PORT = 3000;
 export const { ENVIRONMENT } = process.env;
 export const { NODE_APP_PATH } = process.env;
+// folder of the CV resources, relative to the api folder: the private submodule, or resources.fixtures in tests
+export const RESOURCES_DIR = process.env.RESOURCES_DIR || 'resources';
 export const IS_DEBUG = process.env.ENVIRONMENT !== 'PRODUCTION';
 export const IS_PRODUCTION = process.env.ENVIRONMENT === 'PRODUCTION';
 

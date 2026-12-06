@@ -1,6 +1,6 @@
 import i18next from 'i18next';
 import _ from 'lodash';
-import { PAYLOADS } from '../../resources/constants/payloads.js';
+import { PAYLOADS } from '#resources/constants/payloads.js';
 import { INPUT_TYPE, RESPONSE_TYPE } from '../constants.js';
 
 export const getMessageId = (message, index) => `${message._id}_response${index}`;

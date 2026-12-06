@@ -1,0 +1,287 @@
+/**
+ * Reference conversation played over a real Socket.IO connection.
+ *
+ * Real: the socket server, the whole middleware chain, MongoDB (in memory), i18n and the
+ * public fixtures of `resources.fixtures`.
+ * Faked: Dialogflow and Google Translate, the embedding API, the Redis vector store,
+ * the LLM stream, and the email sending.
+ */
+import { createServer, type Server as HttpServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import mongoose from 'mongoose';
+import { io as connectClient, type Socket as ClientSocket } from 'socket.io-client';
+import {
+  afterAll, afterEach, beforeAll, describe, expect, it, vi,
+} from 'vitest';
+import { PAYLOADS } from '#resources/constants/payloads.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.js';
+import { DFdetectIntent } from '../../src/controllers/nluController.js';
+import { streamLlmResponse } from '../../src/controllers/llmController/openai.js';
+import connectToMongo from '../../src/db.js';
+import initI18n from '../../src/i18n.js';
+import Conversation from '../../src/models/conversation.js';
+import Message from '../../src/models/message.js';
+import User from '../../src/models/user.js';
+import createSocket from '../../src/socket.js';
+
+vi.mock(import('../../src/controllers/nluController.js'), async (importOriginal) => ({
+  ...await importOriginal(),
+  DFdetectIntent: vi.fn(),
+  detectLanguageGT: vi.fn(() => Promise.resolve(null)),
+}));
+
+vi.mock(import('../../src/controllers/llmController/embedding.js'), () => ({
+  getEmbedding: vi.fn(() => Promise.resolve({ embedding: [0.1, 0.2, 0.3], totalTokens: 3 })),
+}));
+
+vi.mock(import('../../src/controllers/llmController/openai.js'), async (importOriginal) => ({
+  ...await importOriginal(),
+  streamLlmResponse: vi.fn(),
+}));
+
+vi.mock(import('../../src/redisClient.js'), async (importOriginal) => {
+  const fakeRedisClient = {
+    json: {
+      get: () => Promise.resolve(null),
+      set: () => Promise.resolve('OK'),
+    },
+    del: () => Promise.resolve(1),
+  };
+  return {
+    ...await importOriginal(),
+    default: vi.fn(() => Promise.resolve(fakeRedisClient)),
+    initRedis: vi.fn(() => Promise.resolve()),
+    querySimilarVectorByKNN: vi.fn(() => Promise.resolve([])),
+  };
+});
+
+vi.mock(import('../../src/controllers/emailController.js'), () => ({
+  sendContactSimpleMail: vi.fn(() => Promise.resolve()),
+  sendEmail: vi.fn(() => Promise.resolve()),
+  createTransporter: vi.fn(),
+  testMail: vi.fn(),
+}));
+
+interface FrontResponse {
+  id: string;
+  type: string;
+  content: unknown;
+}
+
+interface FrontButton {
+  text: { en: string; fr: string };
+  payload: string;
+}
+
+interface ServerResponses {
+  language: string;
+  input: { type: string };
+  buttons: FrontButton[];
+  responses: FrontResponse[];
+}
+
+interface StreamEvent {
+  messageId: string;
+  content: string;
+  isDone: boolean;
+}
+
+interface LlmChunk {
+  response: string;
+  isDone: boolean;
+  isStreamDone: boolean;
+  totalTokens?: number;
+}
+
+const EVENT_TIMEOUT_MS = 5000;
+
+let mongoServer: MongoMemoryServer;
+let httpServer: HttpServer;
+let serverUrl: string;
+const openSockets: ClientSocket[] = [];
+
+function nextEvent<T>(socket: ClientSocket, event: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`No '${event}' event within ${String(EVENT_TIMEOUT_MS)} ms`));
+    }, EVENT_TIMEOUT_MS);
+    socket.once(event, (payload: T) => {
+      clearTimeout(timer);
+      resolve(payload);
+    });
+  });
+}
+
+function collectStream(socket: ClientSocket): Promise<StreamEvent[]> {
+  return new Promise((resolve, reject) => {
+    const events: StreamEvent[] = [];
+    const timer = setTimeout(() => {
+      reject(new Error('The LLM stream did not finish'));
+    }, EVENT_TIMEOUT_MS);
+    const onStream = (event: StreamEvent): void => {
+      events.push(event);
+      if (event.isDone) {
+        clearTimeout(timer);
+        socket.off('send_stream', onStream);
+        resolve(events);
+      }
+    };
+    socket.on('send_stream', onStream);
+  });
+}
+
+/** Creates a visitor and a conversation, as the POST /api/start route does. */
+async function createVisitor(): Promise<{ userId: string; conversationId: string }> {
+  const user = await User.create({});
+  const conversation = await Conversation.create({
+    user: user._id,
+    ip: { address: '127.0.0.1' },
+    language: 'en',
+  });
+  user.conversations.push(conversation._id);
+  await user.save();
+  return { userId: user._id.toString(), conversationId: conversation._id.toString() };
+}
+
+async function connectVisitor(): Promise<{ socket: ClientSocket; conversationId: string }> {
+  const { userId, conversationId } = await createVisitor();
+  const socket = connectClient(serverUrl, {
+    auth: { userId, conversationId },
+    transports: ['websocket'],
+    reconnection: false,
+  });
+  openSockets.push(socket);
+  await nextEvent(socket, 'ready');
+  return { socket, conversationId };
+}
+
+function textOf(response: FrontResponse | undefined): unknown {
+  return response?.content;
+}
+
+function scriptLlmStream(chunks: string[], totalTokens: number): void {
+  vi.mocked(streamLlmResponse).mockImplementation(async function* fakeStream(): AsyncGenerator<LlmChunk> {
+    let response = '';
+    for (const [index, chunk] of chunks.entries()) {
+      response += chunk;
+      await Promise.resolve();
+      yield { response, isDone: false, isStreamDone: index === chunks.length - 1 };
+    }
+    yield {
+      response, isDone: true, isStreamDone: true, totalTokens,
+    };
+  });
+}
+
+beforeAll(async () => {
+  mongoServer = await MongoMemoryServer.create();
+  await initI18n();
+  await connectToMongo(mongoServer.getUri());
+
+  httpServer = createServer();
+  createSocket(httpServer);
+  await new Promise<void>((resolve) => {
+    httpServer.listen(0, resolve);
+  });
+  const { port } = httpServer.address() as AddressInfo;
+  serverUrl = `http://localhost:${String(port)}`;
+});
+
+afterEach(() => {
+  for (const socket of openSockets.splice(0)) socket.disconnect();
+  vi.mocked(DFdetectIntent).mockReset();
+  vi.mocked(streamLlmResponse).mockReset();
+});
+
+afterAll(async () => {
+  await new Promise<void>((resolve) => {
+    httpServer.close(() => {
+      resolve();
+    });
+  });
+  await mongoose.disconnect();
+  await mongoServer.stop();
+});
+
+describe('chat over the socket', () => {
+  it('plays the reference conversation: welcome, button, intent, LLM answer in streaming', async () => {
+    const { socket, conversationId } = await connectVisitor();
+
+    // 1. Welcome message of a new visitor
+    const welcomePromise = nextEvent<ServerResponses>(socket, 'send_responses');
+    socket.emit('send_init', { conversationId });
+    const welcome = await welcomePromise;
+
+    expect(welcome.responses.map((r) => r.type)).toEqual([RESPONSE_TYPE.TEXT_RESPONSE, RESPONSE_TYPE.TEXT_RESPONSE]);
+    expect(textOf(welcome.responses[0])).toEqual({
+      en: 'Hello, I am the assistant of Robin Example, a fictional developer used for tests.',
+      fr: "Bonjour, je suis l'assistant de Robin Example, un développeur fictif utilisé pour les tests.",
+    });
+    expect(welcome.buttons.map((b) => b.payload)).toEqual([PAYLOADS.SUMMARY, PAYLOADS.PDF_CV, PAYLOADS.ALL_POSSIBILITIES]);
+    expect(welcome.buttons[0]?.text).toEqual({ en: 'Summary', fr: 'Résumé' });
+
+    // 2. Click on the "Summary" button
+    const summaryPromise = nextEvent<ServerResponses>(socket, 'send_responses');
+    socket.emit('send_userMessage', {
+      type: USER_MESSAGE_TYPE.DEFAULT,
+      content: { text: 'Summary', payload: PAYLOADS.SUMMARY },
+    });
+    const summary = await summaryPromise;
+
+    expect(textOf(summary.responses[0])).toBe('Robin Example builds fictional software.');
+    expect(summary.buttons).toHaveLength(3);
+    expect(summary.buttons.map((b) => b.payload)).not.toContain(PAYLOADS.SUMMARY);
+
+    // 3. Free text recognized by Dialogflow
+    vi.mocked(DFdetectIntent).mockResolvedValueOnce({
+      intent: { displayName: 'question.hobbies', isFallback: false },
+      parameters: null,
+    });
+    const hobbiesPromise = nextEvent<ServerResponses>(socket, 'send_responses');
+    socket.emit('send_userMessage', {
+      type: USER_MESSAGE_TYPE.DEFAULT,
+      content: { text: 'What are your hobbies?' },
+    });
+    const hobbies = await hobbiesPromise;
+
+    expect(textOf(hobbies.responses[0])).toBe('Robin enjoys fictional hiking.');
+
+    // 4. Free text not recognized: the LLM answers in streaming
+    vi.mocked(DFdetectIntent).mockResolvedValueOnce({
+      intent: { displayName: 'Default Fallback Intent', isFallback: true },
+      parameters: null,
+    });
+    scriptLlmStream(['Robin ', 'works ', 'remotely.'], 42);
+    const llmPromise = nextEvent<ServerResponses>(socket, 'send_responses');
+    const streamPromise = collectStream(socket);
+    socket.emit('send_userMessage', {
+      type: USER_MESSAGE_TYPE.DEFAULT,
+      content: { text: 'Where does Robin work from these days?' },
+    });
+
+    const llmAnswer = await llmPromise;
+    const llmResponse = llmAnswer.responses[0];
+    expect(llmAnswer.responses).toHaveLength(1);
+    expect(llmResponse?.type).toBe(RESPONSE_TYPE.LLM_RESPONSE);
+    expect(llmResponse?.content).toEqual({ text: '', isVerified: false });
+    expect(llmAnswer.buttons.map((b) => b.payload).slice(0, 2)).toEqual([PAYLOADS.CONTACT_SIMPLE, PAYLOADS.ALL_POSSIBILITIES]);
+
+    const stream = await streamPromise;
+    // Current behavior: the first chunk is consumed by the timeout probe and never sent;
+    // each chunk carries the whole text so far, so the client still ends with the full answer.
+    expect(stream.map((e) => e.content)).toEqual(['Robin works ', 'Robin works remotely.']);
+    expect(stream.every((e) => e.messageId === llmResponse?.id)).toBe(true);
+
+    const prompt = vi.mocked(streamLlmResponse).mock.calls[0]?.[0];
+    expect(prompt).toContain('You are a professional AI assistant');
+
+    // the final answer is saved once the stream is done
+    await vi.waitFor(async () => {
+      const saved = await Message.findOne({ conversation: conversationId, responseId: RESPONSE_ID.R_LLM });
+      expect(saved?.responses[0]?.content).toEqual({ text: 'Robin works remotely.', isVerified: false });
+      expect(saved?.tokens).toEqual({ embedding: 3, completion: 42 });
+    });
+  });
+});

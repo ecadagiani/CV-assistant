@@ -2,9 +2,9 @@
 /* eslint-disable no-await-in-loop */
 import _ from 'lodash';
 import mongoose from 'mongoose';
-import { PAYLOADS } from '../resources/constants/payloads.js';
-import { QUESTION_ID } from '../resources/constants/questionId.js';
-import { RESPONSE_ID } from '../resources/constants/responseId.js';
+import { PAYLOADS } from '#resources/constants/payloads.js';
+import { QUESTION_ID } from '#resources/constants/questionId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.js';
 import { selectRandomButtons } from '../src/chatMiddlewares/findButtons.js';
 import {
   DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME,

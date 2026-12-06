@@ -1,6 +1,6 @@
 import i18next from 'i18next';
 import _ from 'lodash';
-import RESPONSE_DATA from '../../../resources/constants/responsesData.js';
+import RESPONSE_DATA from '#resources/constants/responsesData.js';
 import { RESPONSE_TYPE } from '../../constants.js';
 import { getDocumentUrl, getImageUrl } from '../../utils/files.js';
 import getCanWorkTechnologyResponse from './canWorkTechnology.js';

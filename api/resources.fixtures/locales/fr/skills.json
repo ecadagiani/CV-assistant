@@ -1,0 +1,10 @@
+{
+  "javascript": "JavaScript",
+  "python": "Python",
+  "php": "PHP",
+  "cobol": "COBOL",
+  "rust": "Rust",
+  "haskell": "Haskell",
+  "fortran": "Fortran",
+  "python_tooltip": "Utilisé pour des scripts"
+}

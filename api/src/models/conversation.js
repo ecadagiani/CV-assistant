@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import RESPONSE_ID from '../../resources/constants/responseId.js';
+import RESPONSE_ID from '#resources/constants/responseId.js';
 import Message from './message.js';
 
 const { Schema } = mongoose;

@@ -1,5 +1,4 @@
 import AdminJSExpress from '@adminjs/express';
-// eslint-disable-next-line import/no-unresolved
 import * as AdminJSMongoose from '@adminjs/mongoose';
 import AdminJS from 'adminjs';
 import MongoStore from 'connect-mongo';

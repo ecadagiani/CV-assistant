@@ -1,4 +1,3 @@
-/* eslint-disable import/prefer-default-export */
 import { parse } from 'date-fns';
 
 /**

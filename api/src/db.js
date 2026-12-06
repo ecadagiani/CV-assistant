@@ -5,7 +5,7 @@ import cachegoose from 'recachegoose';
 
 import {
   DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME,
-  OPENAI_DEFAULT_LARGE_MODEL, OPENAI_DEFAULT_SLIM_MODEL,
+  OPENAI_DEFAULT_LARGE_MODEL, OPENAI_DEFAULT_SLIM_MODEL, RESOURCES_DIR,
 } from './config.js';
 import { populateKnowledgeBase } from './controllers/llmController/knowledge.js';
 import { saveNewSetting } from './controllers/settingController.js';
@@ -20,7 +20,11 @@ import UserModel from './models/user.js';
 import { readJson } from './utils/files.js';
 import { logError, logInfo } from './utils/logger.js';
 
-async function initMongo() {
+/**
+ * Syncs the indexes, inserts the missing settings and the new knowledges.
+ * Called on the first connection; exported for the integration tests.
+ */
+export async function initMongo() {
   logInfo({ withStdOut: true }, 'Syncing indexes...');
   await UserModel.syncIndexes();
   await ConversationModel.syncIndexes();
@@ -95,18 +99,24 @@ You are a professional AI assistant representing Eden in a webchat designed to i
   logInfo({ withStdOut: true }, 'Settings initialized');
 
   logInfo({ withStdOut: true }, 'Initializing knowledges...');
-  const knowledges = readJson('/resources/LLM/knowledges.json');
+  const knowledges = readJson(`/${RESOURCES_DIR}/LLM/knowledges.json`);
   await populateKnowledgeBase(knowledges, { forceEmbedding: false, updateIfTextChanged: false });
   logInfo({ withStdOut: true }, 'Knowledges initialized');
 }
 
-async function connectToMongo() {
+/**
+ * Connects mongoose to the database, then runs initMongo.
+ *
+ * @param {string} [uri] - MongoDB connection string, built from the DB_* environment variables by default.
+ * @returns {Promise<void>}
+ */
+async function connectToMongo(uri = `mongodb://${DB_USERNAME}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}`) {
   cachegoose(mongoose, {
     engine: 'memory',
   });
   return new Promise((resolve, reject) => {
     logInfo({ withStdOut: true }, 'Connecting to database...');
-    mongoose.connect(`mongodb://${DB_USERNAME}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}`);
+    mongoose.connect(uri);
     mongoose.connection.on('error', (err) => {
       logError({ withStdOut: true }, 'Error on mongoose.connection', err);
       reject(err);

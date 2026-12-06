@@ -1,6 +1,6 @@
 // Imports the Dialogflow library
 import dialogflow from '@google-cloud/dialogflow';
-import entity from '../resources/NLU/entity.company.js';
+import entity from '#resources/NLU/entity.company.js';
 
 // Instantiates the Intent Client
 const entityClient = new dialogflow.EntityTypesClient();

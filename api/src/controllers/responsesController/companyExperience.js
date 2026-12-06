@@ -1,6 +1,6 @@
 import i18next from 'i18next';
-import { COMPANY_ENTITY } from '../../../resources/constants/entity.js';
-import { PAYLOADS, getCompanyPayloadCompanyExperience } from '../../../resources/constants/payloads.js';
+import { COMPANY_ENTITY } from '#resources/constants/entity.js';
+import { PAYLOADS, getCompanyPayloadCompanyExperience } from '#resources/constants/payloads.js';
 import { RESPONSE_TYPE } from '../../constants.js';
 import { getEntityValue } from '../nluController.js';
 import { getTimelineData } from './timeline.js';

@@ -1,0 +1,6 @@
+{
+  "intentName": "question.hobbies",
+  "explanation": "The visitor asks about the hobbies.",
+  "en": ["What are your hobbies?", "What do you do in your free time?"],
+  "fr": ["Quels sont tes loisirs ?", "Que fais-tu de ton temps libre ?"]
+}

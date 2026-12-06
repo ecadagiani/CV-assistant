@@ -115,8 +115,8 @@ export async function getLlmResponse(prompt, userQuestion, userId, previousMessa
  * @param {number} [options.frequencyPenalty=0] - Number between -2.0 and 2.0. Positive values penalize new tokens based on their existing frequency in the text so far, decreasing the model's likelihood to repeat the same line verbatim.
  * @param {number} [options.presencePenalty=0] - Number between -2.0 and 2.0. Positive values penalize new tokens based on whether they appear in the text so far, increasing the model's likelihood to talk about new topics.
  * @param {number} [options.temperature=1] - What sampling temperature to use, between 0 and 2. Higher values like 0.8 will make the output more random, while lower values like 0.2 will make it more focused and deterministic.
- * @yields {Object} An object containing the current content, full response, and a boolean indicating if the stream is done.
- * @returns {Promise<{response: string, totalTokens: number}>} A promise that resolves when the streaming is complete.
+ * @returns {AsyncGenerator<{response: string, isDone: boolean, isStreamDone: boolean, content?: string, totalTokens?: number}>}
+ *   Yields the full response so far after each chunk, then a last item with isDone and the total number of tokens.
  * @throws Will throw an error if the OpenAI API request fails.
  */
 export async function* streamLlmResponse(

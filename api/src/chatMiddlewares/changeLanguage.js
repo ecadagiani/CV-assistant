@@ -1,5 +1,5 @@
-import { INTENTS } from '../../resources/constants/intents.js';
-import { PAYLOADS } from '../../resources/constants/payloads.js';
+import { INTENTS } from '#resources/constants/intents.js';
+import { PAYLOADS } from '#resources/constants/payloads.js';
 import { getEntityValue } from '../controllers/nluController.js';
 
 const changeLanguageMiddleware = (socket, conversation) => (next) => async (message) => {

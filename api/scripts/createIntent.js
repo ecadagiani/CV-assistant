@@ -1,6 +1,6 @@
 // Imports the Dialogflow library
 import dialogflow from '@google-cloud/dialogflow';
-import intent from '../resources/NLU/question.hobbies.json' with { type: "json" };
+import intent from '#resources/NLU/question.hobbies.json' with { type: "json" };
 
 // Instantiates the Intent Client
 const intentsClient = new dialogflow.IntentsClient();
