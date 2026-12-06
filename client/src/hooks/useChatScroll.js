@@ -35,7 +35,6 @@ export const useCreateContextChatScroll = () => {
             messageListRef.current.scrollTop += 30;
           })
           .catch((err) => {
-            // eslint-disable-next-line no-console
             console.error('waitForScrollEnd error:', err);
           });
       } else {

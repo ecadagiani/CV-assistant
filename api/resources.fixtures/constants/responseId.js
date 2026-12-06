@@ -1,4 +1,3 @@
-/* eslint-disable max-len */
 import { INTENTS } from './intents.js';
 import { PAYLOADS } from './payloads.js';
 

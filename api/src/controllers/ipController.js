@@ -75,7 +75,6 @@ export async function getIpData(ip) {
   while (!ipData && index < shuffledIpDataBrokers.length) {
     // call each broker in random order, until one of them returns data
     logInfo({}, `Fetching IP data from ${shuffledIpDataBrokers[index].brockerName}`);
-    // eslint-disable-next-line no-await-in-loop
     ipData = await fetchIpDataGeneric(shuffledIpDataBrokers[index])(ip);
     index++;
   }

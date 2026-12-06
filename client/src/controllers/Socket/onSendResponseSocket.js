@@ -63,7 +63,6 @@ async function onSendResponseSocket(serverResponse) {
       type: message.type,
     });
   }).catch((err) => {
-    // eslint-disable-next-line no-console
     console.error(err);
   });
 }

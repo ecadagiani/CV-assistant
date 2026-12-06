@@ -42,7 +42,6 @@ const mobileSkillVar = {
 function getCssSkillVariables(v = desktopSkillVar) {
   const diagonalLength = Math.sqrt(v.ROW_SIZE ** 2 + v.COL_SIZE ** 2);
   const linkDiagonalLength = diagonalLength - (v.LINK_DIAG_OFFSET / v.ROW_SIZE) * diagonalLength;
-  // eslint-disable-next-line max-len
   const linkDiagonalOffsetLength = (v.LINK_DIAG_OFFSET / v.ROW_SIZE) * v.COL_SIZE - v.LINK_DIAG_OFFSET_DIRTY_ADJUSTMENT;
   const skillPointTranslate = v.SKILL_DIAMETER / 2 + v.SKILL_POINT_PADDING;
   const skillImageSize = Math.cos(Math.PI / 4) * v.SKILL_DIAMETER - v.SKILL_IMAGE_PADDING * 2;

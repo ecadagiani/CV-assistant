@@ -1,4 +1,3 @@
-/* eslint-disable react/no-unknown-property */
 import { useFrame, useThree } from '@react-three/fiber';
 import PropTypes from 'prop-types';
 import { useRef } from 'react';

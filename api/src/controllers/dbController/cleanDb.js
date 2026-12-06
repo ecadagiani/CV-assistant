@@ -137,13 +137,11 @@ export async function cleanDb() {
   while (dataSizeGB > MAX_DB_SIZE_GB && date < lastWeek) {
     // add 1 week to date, and clean
     date.setDate(date.getDate() + 7);
-    // eslint-disable-next-line no-await-in-loop
     const cleanedRes = await cleanOlderThanDate(date);
     accDeletedMessages += cleanedRes.deletedMessages;
     accDeletedConversations += cleanedRes.deletedConversations;
     accDeletedUsers += cleanedRes.deletedUsers;
     accDeletedLlmLimiter += cleanedRes.deletedLlmLimiter;
-    // eslint-disable-next-line no-await-in-loop
     dataSizeGB = await getDataSizeGB();
   }
 

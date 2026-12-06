@@ -107,7 +107,6 @@ const llmResponseMiddleware = (socket, conversation) => (next) => async (message
 
     const execStream = async () => {
       try {
-        // eslint-disable-next-line no-restricted-syntax
         for await (const chunk of streamGenerator) {
           const { isDone, isStreamDone, response, totalTokens } = chunk;
           // send stream update to client, with message id to update the correct message

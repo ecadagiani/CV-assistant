@@ -33,7 +33,6 @@ async function onConnection(socket) {
     await rateLimiters.socketConnectionPerIp.consume(socket);
   } catch (err) {
     if (err instanceof Error) {
-      // eslint-disable-next-line max-len
       logError(
         { userId: socket.handshake?.auth?.userId },
         `on consume socketConnectionPerIp rateLimiter ip[${socket.handshake.address}]`,

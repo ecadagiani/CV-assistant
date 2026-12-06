@@ -1,5 +1,3 @@
-/* eslint-disable react/no-unknown-property */
-
 import { RecoilRoot } from 'recoil';
 import RecoilNexus from 'recoil-nexus';
 

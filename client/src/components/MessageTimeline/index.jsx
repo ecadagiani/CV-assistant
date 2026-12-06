@@ -8,7 +8,6 @@ import Month from './Month';
 import * as Styled from './styles';
 import { getTimelineMonths, parseServerTimelineData } from './utils';
 
-// eslint-disable-next-line no-unused-vars
 function Timeline({ date: _, timelineData }) {
   const [modalEvent, setModalEvent] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);

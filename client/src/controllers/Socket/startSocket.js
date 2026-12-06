@@ -62,7 +62,6 @@ function startSocket({ allConversations, conversationId, language, userId }, can
       })
       .catch((err) => {
         if (err.code === 'ERR_CANCELED') return;
-        // eslint-disable-next-line no-console
         console.error(err);
         setRecoil(isInputDisabledState, false);
         setRecoil(isChatLoaderVisibleState, false);

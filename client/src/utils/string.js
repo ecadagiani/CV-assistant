@@ -7,7 +7,7 @@ export function regexIndexOf(string, regex, startpos) {
  * Finds the last index of a regex match in a string
  * @param string The string to search in
  * @param regex The regular expression to search for
- * @param startpos Optional starting position to search from (defaults to end of string)
+ * @param {number} [startpos] Optional starting position to search from (defaults to end of string)
  * @returns The index of the last match, or -1 if no match found
  */
 export function regexLastIndexOf(string, regex, startpos = undefined) {
@@ -27,7 +27,6 @@ export function regexLastIndexOf(string, regex, startpos = undefined) {
   let lastIndexOf = -1;
   let nextStop = 0;
   let result;
-  // eslint-disable-next-line no-cond-assign
   while ((result = cleanRegex.exec(stringToWorkWith)) != null) {
     lastIndexOf = result.index;
     cleanRegex.lastIndex = ++nextStop;
@@ -41,15 +40,18 @@ export function regexLastIndexOf(string, regex, startpos = undefined) {
  * @param start The starting index to slice from
  * @param end The ending index to slice to
  * @param ellipsis Optional ellipsis string to append (defaults to '...')
- * @returns The sliced string, trimmed to the last complete word, with optional ellipsis
+ * @returns The sliced string, trimmed to the last complete word (hard cut when it has no whitespace), with optional ellipsis
  */
 export function sliceWithoutBreakWord(str, start, end, ellipsis = '...') {
   if (str.length <= end) {
     return str;
   }
   let trimmedString = str.substring(start, end);
-  // re-trim if we are in the middle of a word
-  trimmedString = trimmedString.substring(0, Math.min(trimmedString.length, regexLastIndexOf(trimmedString, /\s/)));
+  // re-trim if we are in the middle of a word; without any whitespace (a long URL), keep the hard cut
+  const lastSpaceIndex = regexLastIndexOf(trimmedString, /\s/);
+  if (lastSpaceIndex > 0) {
+    trimmedString = trimmedString.substring(0, lastSpaceIndex);
+  }
   return `${trimmedString}${ellipsis}`;
 }
 

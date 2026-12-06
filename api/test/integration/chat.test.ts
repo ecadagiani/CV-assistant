@@ -1,7 +1,3 @@
-import type { AddressInfo } from 'node:net';
-
-import { MongoMemoryServer } from 'mongodb-memory-server';
-import mongoose from 'mongoose';
 /**
  * Reference conversation played over a real Socket.IO connection.
  *
@@ -10,6 +6,10 @@ import mongoose from 'mongoose';
  * Faked: Dialogflow and Google Translate, the embedding API, the Redis vector store,
  * the LLM stream, and the email sending.
  */
+import type { AddressInfo } from 'node:net';
+
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import mongoose from 'mongoose';
 import { createServer, type Server as HttpServer } from 'node:http';
 import { type Socket as ClientSocket, io as connectClient } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -20,6 +20,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.js';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.js';
 import { streamLlmResponse } from '../../src/controllers/llmController/openai.js';
 import { DFdetectIntent } from '../../src/controllers/nluController.js';
+import { getAllSettings } from '../../src/controllers/settingController.js';
 import connectToMongo from '../../src/db.js';
 import initI18n from '../../src/i18n.js';
 import Conversation from '../../src/models/conversation.js';
@@ -164,13 +165,15 @@ async function connectVisitor(): Promise<{ conversationId: string; socket: Clien
  * sent in between is dropped without an answer. A visitor never types that fast, a test does.
  */
 async function waitForReplyLock(userId: string): Promise<void> {
+  const { oneReplyAtTimePerUser } = rateLimiters;
+  if (!oneReplyAtTimePerUser) throw new Error('The oneReplyAtTimePerUser rate limiter does not exist');
   await vi.waitFor(async () => {
-    const limit = await rateLimiters.oneReplyAtTimePerUser?.rateLimiter.get(userId);
+    const limit = await oneReplyAtTimePerUser.rateLimiter.get(userId);
     expect(limit?.consumedPoints ?? 0).toBeLessThanOrEqual(0);
   });
 }
 
-function textOf(response: FrontResponse | undefined): unknown {
+function contentOf(response: FrontResponse | undefined): unknown {
   return response?.content;
 }
 
@@ -234,7 +237,7 @@ describe('chat over the socket', () => {
       RESPONSE_TYPE.TEXT_RESPONSE,
       RESPONSE_TYPE.TEXT_RESPONSE,
     ]);
-    expect(textOf(welcome.responses[0])).toStrictEqual({
+    expect(contentOf(welcome.responses[0])).toStrictEqual({
       en: 'Hello, I am the assistant of Robin Example, a fictional developer used for tests.',
       fr: "Bonjour, je suis l'assistant de Robin Example, un développeur fictif utilisé pour les tests.",
     });
@@ -253,7 +256,7 @@ describe('chat over the socket', () => {
     });
     const summary = await summaryPromise;
 
-    expect(textOf(summary.responses[0])).toBe('Robin Example builds fictional software.');
+    expect(contentOf(summary.responses[0])).toBe('Robin Example builds fictional software.');
     expect(summary.buttons).toHaveLength(3);
     expect(summary.buttons.map((b) => b.payload)).not.toContain(PAYLOADS.SUMMARY);
 
@@ -270,7 +273,7 @@ describe('chat over the socket', () => {
     });
     const hobbies = await hobbiesPromise;
 
-    expect(textOf(hobbies.responses[0])).toBe('Robin enjoys fictional hiking.');
+    expect(contentOf(hobbies.responses[0])).toBe('Robin enjoys fictional hiking.');
 
     // 4. Free text not recognized: the LLM answers in streaming
     vi.mocked(DFdetectIntent).mockResolvedValueOnce({
@@ -297,8 +300,9 @@ describe('chat over the socket', () => {
     ]);
 
     const stream = await streamPromise;
-    // Current behavior: the first chunk is consumed by the timeout probe and never sent;
-    // each chunk carries the whole text so far, so the client still ends with the full answer.
+    // Characterization: the llmResponse middleware probes the first chunk under a timeout, so
+    // that chunk is never sent. Each chunk carries the whole text so far, so the client still
+    // ends with the full answer. If the probe changes, update this expectation.
     expect(stream.map((e) => e.content)).toStrictEqual(['Robin works ', 'Robin works remotely.']);
     expect(stream.every((e) => e.messageId === llmResponse?.id)).toBe(true);
 
@@ -311,5 +315,50 @@ describe('chat over the socket', () => {
       expect(saved?.responses[0]?.content).toStrictEqual({ isVerified: false, text: 'Robin works remotely.' });
       expect(saved?.tokens).toStrictEqual({ completion: 42, embedding: 3 });
     });
+  });
+
+  it('answers with the error response when the message payload is invalid', async () => {
+    const { socket } = await connectVisitor();
+
+    const errorPromise = nextEvent<ServerResponses>(socket, 'send_responses');
+    socket.emit('send_userMessage', { content: { text: 'hello' }, type: 'NOT_A_MESSAGE_TYPE' });
+    const answer = await errorPromise;
+
+    expect(answer.responses.map((r) => r.type)).toStrictEqual([RESPONSE_TYPE.TEXT_RESPONSE]);
+    expect(contentOf(answer.responses[0])).toBe('An error occurred.');
+  });
+
+  it('answers with the timeout response when the LLM sends nothing in time', async () => {
+    const { conversationId, socket, userId } = await connectVisitor();
+    vi.mocked(DFdetectIntent).mockResolvedValueOnce({
+      intent: { displayName: 'Default Fallback Intent', isFallback: true },
+      parameters: null,
+    });
+    vi.mocked(streamLlmResponse).mockImplementation(async function* silentStream(): AsyncGenerator<LlmChunk> {
+      await new Promise<never>(() => undefined);
+      yield { isDone: true, isStreamDone: true, response: '' };
+    });
+
+    // getAllSettings() returns the live settings cache that getSetting reads, so this override reaches
+    // the LLM middleware. If it ever returns a copy, or LLM_TIMEOUT is renamed, this test waits 10 s and times out.
+    const settings = (await getAllSettings()) as { LLM_TIMEOUT?: unknown };
+    const defaultTimeout = settings.LLM_TIMEOUT;
+    settings.LLM_TIMEOUT = 100;
+    try {
+      const answerPromise = nextEvent<ServerResponses>(socket, 'send_responses');
+      socket.emit('send_userMessage', {
+        content: { text: 'Where does Robin work from these days?' },
+        type: USER_MESSAGE_TYPE.DEFAULT,
+      });
+      const answer = await answerPromise;
+
+      expect(answer.responses.map((r) => r.type)).toStrictEqual([RESPONSE_TYPE.TEXT_RESPONSE]);
+      expect(contentOf(answer.responses[0])).toBe('Sorry, I took too long to answer.');
+      await waitForReplyLock(userId);
+      const saved = await Message.findOne({ conversation: conversationId, responseId: RESPONSE_ID.R_LLM_TIMEOUT });
+      expect(saved).not.toBeNull();
+    } finally {
+      settings.LLM_TIMEOUT = defaultTimeout;
+    }
   });
 });

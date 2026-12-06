@@ -126,7 +126,6 @@ export async function* streamLlmResponse(prompt, userQuestion, userId, previousM
     stream: true,
   });
 
-  // eslint-disable-next-line no-restricted-syntax
   for await (const chunk of stream) {
     const content = chunk.choices[0]?.delta?.content || '';
     response += content;

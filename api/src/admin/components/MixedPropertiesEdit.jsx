@@ -48,7 +48,6 @@ function MixedPropertiesEdit({ onChange, property, record }) {
         onChange={(e) => setValue(e.target.value)}
         rows={(value.match(/\n/g) || []).length + 1}
         value={value}
-        // eslint-disable-next-line react/jsx-props-no-spreading
         {...property.props}
       />
       <FormMessage>{error && tm(error.message, property.resourceId)}</FormMessage>

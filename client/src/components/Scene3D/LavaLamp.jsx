@@ -69,9 +69,7 @@ export const MetaBall = React.forwardRef(
       if (!isPositionInitializedRef.current) {
         const { direction, position } = getInitialMetaBallMovement(strength, spawnMode, options);
         marchingCubeRef.current.position.copy(position);
-        // eslint-disable-next-line no-param-reassign
         directionRef.current = direction.clone();
-        // eslint-disable-next-line no-param-reassign
         isPositionInitializedRef.current = true;
       }
 
@@ -160,7 +158,6 @@ function LavaLamp({
           childsRef={metaBallsRef}
           color={metaBall.color}
           index={index}
-          // eslint-disable-next-line react/no-array-index-key
           key={index}
           options={options}
           ref={(el) => {

@@ -8,7 +8,6 @@ import MessageLine from 'src/components/MessageLine';
 import SkillColumn from './SkillColumn';
 import { SkillsContainer, SwiperContainer } from './styles';
 
-// eslint-disable-next-line no-unused-vars
 function Skills({ date, skillsData }) {
   return (
     <MessageLine>
