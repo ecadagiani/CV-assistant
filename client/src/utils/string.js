@@ -7,7 +7,7 @@ export function regexIndexOf(string, regex, startpos) {
  * Finds the last index of a regex match in a string
  * @param string The string to search in
  * @param regex The regular expression to search for
- * @param startpos Optional starting position to search from (defaults to end of string)
+ * @param {number} [startpos] Optional starting position to search from (defaults to end of string)
  * @returns The index of the last match, or -1 if no match found
  */
 export function regexLastIndexOf(string, regex, startpos = undefined) {
