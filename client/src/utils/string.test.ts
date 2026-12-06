@@ -21,6 +21,7 @@ describe('string utils', () => {
   it('cuts a text without whitespace at the length instead of dropping it', () => {
     expect(sliceWithoutBreakWord('abcdefghijklmnop', 0, 5)).toBe('abcde...');
     expect(sliceWithoutBreakWord('https://example.com/a-very-long-path', 0, 12)).toBe('https://exam...');
+    expect(sliceWithoutBreakWord(' abcdefghij', 0, 5)).toBe(' abcd...');
   });
 
   it('escapes a string for an html id', () => {

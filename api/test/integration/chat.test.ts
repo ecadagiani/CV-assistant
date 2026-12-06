@@ -339,7 +339,8 @@ describe('chat over the socket', () => {
       yield { isDone: true, isStreamDone: true, response: '' };
     });
 
-    // the settings are cached and shared: shorten the timeout, then restore it
+    // getAllSettings() returns the live settings cache that getSetting reads, so this override reaches
+    // the LLM middleware. If it ever returns a copy, or LLM_TIMEOUT is renamed, this test waits 10 s and times out.
     const settings = (await getAllSettings()) as { LLM_TIMEOUT?: unknown };
     const defaultTimeout = settings.LLM_TIMEOUT;
     settings.LLM_TIMEOUT = 100;
