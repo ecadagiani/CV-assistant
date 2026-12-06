@@ -1,7 +1,7 @@
 /**
  * LLM quotas stored in MongoDB (src/controllers/llmController/limiter.js): the per-user limits,
  * lowered when the month's global budget would be exceeded, and the limiter of a conversation.
- * Default settings (src/db.js): user limits 5 large / 15 slim, minimums 2 / 2, global limits 1000 / 6000.
+ * Default settings (src/defaultSettings.js): user limits 5 large / 15 slim, minimums 2 / 2, global limits 1000 / 6000.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 

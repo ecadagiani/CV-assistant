@@ -1,5 +1,5 @@
 /**
- * Settings stored in MongoDB (src/controllers/settingController.js, defaults in src/db.js):
+ * Settings stored in MongoDB (src/controllers/settingController.js, defaults in src/defaultSettings.js):
  * edited in AdminJS, cached in memory for one hour.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
