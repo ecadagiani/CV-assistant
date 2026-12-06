@@ -4,7 +4,12 @@ import { Components } from '../components.js';
 import { bulkDeleteAdminJSHandler, deleteAdminJSHandler } from '../utils/actionHandler.js';
 
 const categoryStyle = {
-  flexDirection: 'row', flexWrap: 'wrap', flex: true, borderBottom: '1px solid #e0e0e0', marginBottom: 40, paddingBottom: 20,
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  flex: true,
+  borderBottom: '1px solid #e0e0e0',
+  marginBottom: 40,
+  paddingBottom: 20,
 };
 
 const UserResource = {
@@ -15,30 +20,29 @@ const UserResource = {
       sortBy: 'updatedAt',
       direction: 'desc',
     },
-    listProperties: [
-      '_id', 'conversations', 'createdAt', 'updatedAt',
-    ],
+    listProperties: ['_id', 'conversations', 'createdAt', 'updatedAt'],
     actions: {
       show: {
         layout: [
-          [{ flexDirection: 'row', flex: true }, [
-            ['_id', { width: 1 / 2 }],
-            ['chatLinkUser', { width: 1 / 2 }],
-          ]],
-          [{ flexDirection: 'row', flex: true }, [
-            ['createdAt', { width: 1 / 2 }],
-            ['updatedAt', { width: 1 / 2 }],
-          ]],
+          [
+            { flexDirection: 'row', flex: true },
+            [
+              ['_id', { width: 1 / 2 }],
+              ['chatLinkUser', { width: 1 / 2 }],
+            ],
+          ],
+          [
+            { flexDirection: 'row', flex: true },
+            [
+              ['createdAt', { width: 1 / 2 }],
+              ['updatedAt', { width: 1 / 2 }],
+            ],
+          ],
           [
             ['@H4', { children: 'Conversations' }],
-            [categoryStyle, [
-              'conversations',
-            ]],
+            [categoryStyle, ['conversations']],
           ],
-          [
-            ['@H3', { children: 'JSON' }],
-            ['jsonDocument'],
-          ],
+          [['@H3', { children: 'JSON' }], ['jsonDocument']],
         ],
       },
       bulkDelete: {

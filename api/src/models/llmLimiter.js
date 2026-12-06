@@ -1,16 +1,20 @@
 import mongoose from 'mongoose';
+
 import { MODEL_SIZE } from '../constants.js';
 
 const { Schema } = mongoose;
 
-const LlmLimiter = new Schema({
-  user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-  ipAddress: { type: String, required: true },
-  largeModelLimit: { type: Number, required: true },
-  slimModelLimit: { type: Number, required: true },
-  largeModelCount: { type: Number, default: 0 },
-  slimModelCount: { type: Number, default: 0 },
-}, { timestamps: true, strict: false });
+const LlmLimiter = new Schema(
+  {
+    user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    ipAddress: { type: String, required: true },
+    largeModelLimit: { type: Number, required: true },
+    slimModelLimit: { type: Number, required: true },
+    largeModelCount: { type: Number, default: 0 },
+    slimModelCount: { type: Number, default: 0 },
+  },
+  { timestamps: true, strict: false },
+);
 
 LlmLimiter.index({ user: 1, ipAddress: 1 }); // can be unique, but it's not necessary, and it will cost some performance
 LlmLimiter.index({ updatedAt: 1 });

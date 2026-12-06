@@ -1,5 +1,6 @@
 import _ from 'lodash';
 import OpenAI from 'openai';
+
 import { OPENAI_API_KEY } from '../../config.js';
 import { getSetting } from '../settingController.js';
 import { getTokensLength } from './token.js';
@@ -50,30 +51,28 @@ export async function createPrompt(knowledgesMatch, userQuestion, promptTemplate
  * @returns {Promise<Stream<OpenAI.Chat.Completions.ChatCompletionChunk> | OpenAI.Chat.Completions.ChatCompletion>} The response from the OpenAI model.
  * @throws Will throw an error if the OpenAI API request fails.
  */
-export async function fetchLlmResponse(prompt, userQuestion, userId, previousMessages = [], {
-  model,
-  frequencyPenalty = 0,
-  presencePenalty = 0,
-  temperature = 1,
-  stream = false,
-} = {}) {
+export async function fetchLlmResponse(
+  prompt,
+  userQuestion,
+  userId,
+  previousMessages = [],
+  { frequencyPenalty = 0, model, presencePenalty = 0, stream = false, temperature = 1 } = {},
+) {
   return openAiClient.chat.completions.create({
-    model,
     frequency_penalty: frequencyPenalty,
+    messages: [
+      { content: prompt, role: 'system' },
+      ..._.flatMap(previousMessages, ({ assistant, user }) => [
+        { content: user, role: 'user' },
+        { content: assistant, role: 'assistant' },
+      ]),
+      { content: userQuestion, role: 'user' },
+    ],
+    model,
     presence_penalty: presencePenalty,
+    stream,
     temperature,
     user: userId,
-    stream,
-    messages: [
-      { role: 'system', content: prompt },
-      ...(
-        _.flatMap(previousMessages, ({ user, assistant }) => [
-          { role: 'user', content: user },
-          { role: 'assistant', content: assistant },
-        ])
-      ),
-      { role: 'user', content: userQuestion },
-    ],
   });
 }
 
@@ -119,13 +118,7 @@ export async function getLlmResponse(prompt, userQuestion, userId, previousMessa
  *   Yields the full response so far after each chunk, then a last item with isDone and the total number of tokens.
  * @throws Will throw an error if the OpenAI API request fails.
  */
-export async function* streamLlmResponse(
-  prompt,
-  userQuestion,
-  userId,
-  previousMessages = [],
-  options = {},
-) {
+export async function* streamLlmResponse(prompt, userQuestion, userId, previousMessages = [], options = {}) {
   let response = '';
 
   const stream = await fetchLlmResponse(prompt, userQuestion, userId, previousMessages, {
@@ -138,10 +131,10 @@ export async function* streamLlmResponse(
     const content = chunk.choices[0]?.delta?.content || '';
     response += content;
     yield {
-      response,
+      content,
       isDone: false,
       isStreamDone: !!chunk.choices[0]?.finish_reason,
-      content,
+      response,
     };
   }
 
@@ -151,9 +144,9 @@ export async function* streamLlmResponse(
   const responseToken = await getTokensLength(response, options.model);
 
   yield {
-    response,
     isDone: true,
     isStreamDone: true,
+    response,
     totalTokens: promptToken + responseToken,
   };
 }

@@ -1,4 +1,5 @@
 import { serializeError } from 'serialize-error';
+
 import { ERROR_CODES, USER_MESSAGE_TYPE } from '../constants.js';
 import { sendContactSimpleMail } from '../controllers/emailController.js';
 import { TooManySimpleContactByUser } from '../errors.js';
@@ -7,12 +8,12 @@ import rateLimiters from '../rateLimiters.js';
 const execActionsMiddleware = (socket, conversation) => (next) => async (message) => {
   // trigger actions (ex: send email, etc.)
   try {
-    const { userMessage, error } = message;
+    const { error, userMessage } = message;
     if (userMessage.type === USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND) {
-      if (error?.name && [
-        ERROR_CODES.INVALID_EMAIL_FORMAT_ERROR,
-        ERROR_CODES.INVALID_EMAIL_ADDRESS_ERROR,
-      ].includes(error?.name)) {
+      if (
+        error?.name &&
+        [ERROR_CODES.INVALID_EMAIL_ADDRESS_ERROR, ERROR_CODES.INVALID_EMAIL_FORMAT_ERROR].includes(error?.name)
+      ) {
         await next(message);
         return;
       }

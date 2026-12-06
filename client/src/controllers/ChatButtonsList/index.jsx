@@ -2,16 +2,16 @@ import PropTypes from 'prop-types';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRecoilValue } from 'recoil';
+
 import { useResponseWaitingWithTimeout } from 'src/hooks/inputHooks';
 import { useSocket } from 'src/hooks/useSocket';
 import { buttonsState } from 'src/store/buttons';
+
 import * as Styled from './styles';
 
-function ChatButton({
-  id, text, payload,
-}) {
+function ChatButton({ id, payload, text }) {
   const { i18n } = useTranslation();
-  const { sendDefaultMessage, isConnected } = useSocket();
+  const { isConnected, sendDefaultMessage } = useSocket();
   const disabledForResponseWaiting = useResponseWaitingWithTimeout();
 
   const textToDisplay = useMemo(() => {
@@ -25,17 +25,17 @@ function ChatButton({
     if (!isConnected || disabledForResponseWaiting) {
       return;
     }
-    sendDefaultMessage({ text: textToDisplay, payload });
+    sendDefaultMessage({ payload, text: textToDisplay });
   };
 
   return (
     <Styled.Button
-      key={id}
-      type="button"
       aria-label={textToDisplay}
-      role="button"
-      onClick={handleClick}
       disabled={!isConnected || disabledForResponseWaiting}
+      key={id}
+      onClick={handleClick}
+      role="button"
+      type="button"
     >
       {textToDisplay}
     </Styled.Button>
@@ -44,14 +44,14 @@ function ChatButton({
 
 ChatButton.propTypes = {
   id: PropTypes.string.isRequired,
+  payload: PropTypes.string.isRequired,
   text: PropTypes.oneOfType([
     PropTypes.string,
     PropTypes.shape({
-      fr: PropTypes.string,
       en: PropTypes.string,
+      fr: PropTypes.string,
     }),
   ]).isRequired,
-  payload: PropTypes.string.isRequired,
 };
 
 function ChatButtonsList() {
@@ -60,12 +60,7 @@ function ChatButtonsList() {
   return (
     <Styled.ButtonContainer>
       {buttons.map((button) => (
-        <ChatButton
-          key={button.id}
-          id={button.id}
-          text={button.text}
-          payload={button.payload}
-        />
+        <ChatButton id={button.id} key={button.id} payload={button.payload} text={button.text} />
       ))}
     </Styled.ButtonContainer>
   );

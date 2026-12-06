@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types';
 
-function SemanticCacheListResponseExample({record}) {
+function SemanticCacheListResponseExample({ record }) {
   return record.params['responses.0.response'];
 }
 

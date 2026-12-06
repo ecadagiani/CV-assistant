@@ -1,13 +1,15 @@
 import BPromise from 'bluebird';
 import { first, last, uniqueId } from 'lodash';
 import { getRecoil, setRecoil } from 'recoil-nexus';
+
 import { RESPONSE_TYPE } from 'src/constants';
 import i18n from 'src/i18n';
 import { emitEventChatReceiveMessage } from 'src/services/event';
 import { buttonsState } from 'src/store/buttons';
-import { isInputDisabledState, isChatLoaderVisibleState } from 'src/store/chat';
+import { isChatLoaderVisibleState, isInputDisabledState } from 'src/store/chat';
 import { inputTypeState } from 'src/store/input';
 import { addMessageStateSelector, messagesState } from 'src/store/messages';
+
 import resetSocket from './resetSocket';
 
 async function onSendResponseSocket(serverResponse) {
@@ -19,10 +21,13 @@ async function onSendResponseSocket(serverResponse) {
     setRecoil(inputTypeState, serverResponse.input);
   }
   if (serverResponse.buttons) {
-    setRecoil(buttonsState, serverResponse.buttons.map((button) => ({
-      ...button,
-      id: uniqueId('button-'),
-    })));
+    setRecoil(
+      buttonsState,
+      serverResponse.buttons.map((button) => ({
+        ...button,
+        id: uniqueId('button-'),
+      })),
+    );
   }
 
   // wait before first message (if noDelay is false) and we have a last message
@@ -50,12 +55,12 @@ async function onSendResponseSocket(serverResponse) {
     }
 
     setRecoil(addMessageStateSelector, {
-      id: message.id,
-      type: message.type,
       content: message?.content,
-      isOwn: false,
       date: new Date(message.date),
+      id: message.id,
+      isOwn: false,
       noScroll: message?.noScroll || false,
+      type: message.type,
     });
   }).catch((err) => {
     // eslint-disable-next-line no-console

@@ -1,60 +1,57 @@
 import Color from 'color';
-
-import { BubbleContainer } from 'src/components/MessageBubble/styles';
-import {
-  DEVICE, FONT_SIZE, GUTTER,
-} from 'src/styles';
-import { bubbleOpaqueStyle } from 'src/styles/base/bubble';
-import { colors } from 'src/styles/colors';
 import styled, { css } from 'styled-components';
 
+import { BubbleContainer } from 'src/components/MessageBubble/styles';
+import { DEVICE, FONT_SIZE, GUTTER } from 'src/styles';
+import { bubbleOpaqueStyle } from 'src/styles/base/bubble';
+import { colors } from 'src/styles/colors';
+
 const desktopSkillVar = {
-  UNIT: 'px',
-  ROW_SIZE: 100,
-  COL_SIZE: 105,
   BORDER_COLOR: '#101010',
+  COL_SIZE: 105,
   LINK_DIAG_OFFSET: 50,
   LINK_DIAG_OFFSET_DIRTY_ADJUSTMENT: 1,
   LINK_THICKNESS: 0.6,
+  ROW_SIZE: 100,
   SKILL_BORDER_THICKNESS: 1,
   SKILL_DIAMETER: 50,
+  SKILL_FONT_SIZE: FONT_SIZE.medium,
   SKILL_IMAGE_PADDING: 2,
   SKILL_NAME_PADDING: 1,
-  SKILL_POINT_SIZE: 12,
   SKILL_POINT_PADDING: 12,
-  SKILL_FONT_SIZE: FONT_SIZE.medium,
+  SKILL_POINT_SIZE: 12,
+  UNIT: 'px',
 };
 
 const mobileSkillVar = {
   ...desktopSkillVar,
-  ROW_SIZE: 70,
   COL_SIZE: 70,
   LINK_DIAG_OFFSET: 35,
   LINK_DIAG_OFFSET_DIRTY_ADJUSTMENT: 1,
   LINK_THICKNESS: 0.5,
+  ROW_SIZE: 70,
   SKILL_BORDER_THICKNESS: 0.8,
   SKILL_DIAMETER: 30,
+  SKILL_FONT_SIZE: FONT_SIZE.small,
   SKILL_IMAGE_PADDING: 2,
   SKILL_NAME_PADDING: 1,
-  SKILL_POINT_SIZE: 8,
   SKILL_POINT_PADDING: 8,
-  SKILL_FONT_SIZE: FONT_SIZE.small,
+  SKILL_POINT_SIZE: 8,
 };
 
 function getCssSkillVariables(v = desktopSkillVar) {
-  const diagonalLength = Math.sqrt((v.ROW_SIZE ** 2) + (v.COL_SIZE ** 2));
-  const linkDiagonalLength = diagonalLength - ((v.LINK_DIAG_OFFSET / v.ROW_SIZE) * diagonalLength);
+  const diagonalLength = Math.sqrt(v.ROW_SIZE ** 2 + v.COL_SIZE ** 2);
+  const linkDiagonalLength = diagonalLength - (v.LINK_DIAG_OFFSET / v.ROW_SIZE) * diagonalLength;
   // eslint-disable-next-line max-len
-  const linkDiagonalOffsetLength = ((v.LINK_DIAG_OFFSET / v.ROW_SIZE) * v.COL_SIZE) - v.LINK_DIAG_OFFSET_DIRTY_ADJUSTMENT;
-  const skillPointTranslate = (v.SKILL_DIAMETER / 2) + v.SKILL_POINT_PADDING;
-  const skillImageSize = (Math.cos(Math.PI / 4) * v.SKILL_DIAMETER) - (v.SKILL_IMAGE_PADDING * 2);
+  const linkDiagonalOffsetLength = (v.LINK_DIAG_OFFSET / v.ROW_SIZE) * v.COL_SIZE - v.LINK_DIAG_OFFSET_DIRTY_ADJUSTMENT;
+  const skillPointTranslate = v.SKILL_DIAMETER / 2 + v.SKILL_POINT_PADDING;
+  const skillImageSize = Math.cos(Math.PI / 4) * v.SKILL_DIAMETER - v.SKILL_IMAGE_PADDING * 2;
 
   return css`
     --row_size: ${v.ROW_SIZE}${v.UNIT};
     --col_size: ${v.COL_SIZE}${v.UNIT};
     --link_diagonal_length: ${linkDiagonalLength}${v.UNIT};
     --link_diagonal_offset_length: ${linkDiagonalOffsetLength}${v.UNIT};
-
     --link_thickness: ${v.LINK_THICKNESS}${v.UNIT};
     --skill_border_thickness: ${v.SKILL_BORDER_THICKNESS}${v.UNIT};
     --skill_diameter: ${v.SKILL_DIAMETER}${v.UNIT};
@@ -63,7 +60,6 @@ function getCssSkillVariables(v = desktopSkillVar) {
     --skill_name_padding: ${v.SKILL_NAME_PADDING}${v.UNIT};
     --skill_point_size: ${v.SKILL_POINT_SIZE}${v.UNIT};
     --skill_font_size: ${v.SKILL_FONT_SIZE};
-
     --border_color: ${v.BORDER_COLOR};
     --link_color: ${Color(v.BORDER_COLOR).lighten(10).hex()};
   `;
@@ -79,7 +75,7 @@ function getXOffset(x) {
 
 function getSkillPointAngle(position) {
   const skillPointAngle = 30;
-  return position * skillPointAngle - (180 + (skillPointAngle * 2));
+  return position * skillPointAngle - (180 + skillPointAngle * 2);
 }
 
 export const SkillsContainer = styled(BubbleContainer)`
@@ -94,34 +90,43 @@ export const SkillsContainer = styled(BubbleContainer)`
 
 export const SwiperContainer = styled.div`
   max-width: 250px;
+
   @media ${DEVICE.tablet} {
     max-width: 400px;
   }
 
   padding-bottom: calc(${GUTTER} + 25px);
+
   .swiper {
     margin: 0;
     overflow: visible;
   }
+
   .swiper-slide {
     overflow: visible;
   }
+
   .swiper-pagination {
     top: calc(100% + (${GUTTER} / 2));
     bottom: unset;
   }
-  .swiper-button-prev, .swiper-button-next {
+
+  .swiper-button-prev,
+  .swiper-button-next {
     top: 0;
     height: 100%;
     width: 50px;
-    &:after {
+
+    &::after {
       content: '';
     }
+
     &:focus {
       outline: none;
     }
 
     display: none;
+
     @media ${DEVICE.tablet} {
       display: block;
     }
@@ -142,7 +147,6 @@ export const SkillTree = styled.div`
 
 export const SkillTreeItem = styled.div`
   position: absolute;
-
   left: ${(props) => getXOffset(props.$x)};
   top: ${(props) => getYOffset(props.$y)};
   transform: translateX(-50%) translateY(-50%);
@@ -176,17 +180,18 @@ export const LinkDiagonal = styled(Link)`
     width: var(--link_diagonal_offset_length);
     height: var(--link_thickness);
     background-color: var(--link_color);
-    ${(props) => (
-    props.$fromPos.x < props.$toPos.x
-      ? `
+    ${(props) =>
+      props.$fromPos.x < props.$toPos.x
+        ? `
         left: 0;
         transform-origin: left;
         transform: rotate(45deg) translateY(-50%);
-      ` : `
+      `
+        : `
         right: 0;
         transform-origin: right;
         transform: rotate(-45deg) translateY(-50%);
-      `)}
+      `}
   }
 `;
 
@@ -196,12 +201,10 @@ export const SkillCircle = styled.div`
   border-radius: 50%;
   height: var(--skill_diameter);
   width: var(--skill_diameter);
-
   display: flex;
   justify-content: center;
   align-items: center;
   position: relative;
-
   font-size: ${FONT_SIZE.small};
 `;
 
@@ -216,13 +219,17 @@ export const SkillName = styled.p`
   color: var(--border_color);
   font-size: var(--skill_font_size);
 
-  ${({ $shrinkText }) => $shrinkText && `
+  ${({ $shrinkText }) =>
+    $shrinkText &&
+    `
     max-width: 200%;
     overflow: hidden;
     text-overflow: ellipsis;
   `}
 
-  ${({ $highlight }) => $highlight && `
+  ${({ $highlight }) =>
+    $highlight &&
+    `
     font-weight: bold;
   `}
 `;
@@ -243,10 +250,7 @@ export const SkillPoint = styled.span`
   width: var(--skill_point_size);
   border-radius: 50%;
   position: absolute;
-  top:  calc(50% - var(--skill_point_size) / 2); 
+  top: calc(50% - var(--skill_point_size) / 2);
   left: calc(50% - var(--skill_point_size) / 2);
-  
-  transform:
-      rotate(${({ $position }) => getSkillPointAngle($position)}deg)
-      translateY(var(--skill_point_translate));
+  transform: rotate(${({ $position }) => getSkillPointAngle($position)}deg) translateY(var(--skill_point_translate));
 `;

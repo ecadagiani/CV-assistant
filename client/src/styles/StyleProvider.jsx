@@ -1,22 +1,21 @@
 import PropTypes from 'prop-types';
 import { useEffect, useMemo, useState } from 'react';
-import useEventListener from 'src/hooks/useEventListener';
 import { createGlobalStyle, ThemeProvider } from 'styled-components';
+
+import useEventListener from 'src/hooks/useEventListener';
+
 import { FONT_FAMILY, FONT_SIZE } from '.';
 import { colors } from './colors';
 
 const GlobalStyle = createGlobalStyle`
   html {
-    -webkit-box-sizing: border-box;
-    -moz-box-sizing: border-box;
     box-sizing: border-box;
   }
 
-  *, *:before, *:after {
-    -webkit-box-sizing: inherit;
-    -moz-box-sizing: inherit;
+  *, *::before, *::after {
     box-sizing: inherit;
   }
+
   body {
     margin: 0;
     font-family: ${FONT_FAMILY};
@@ -51,11 +50,14 @@ function StyleProvider({ children }) {
     setBaseFontSize(measure.offsetHeight / 10);
     document.body.removeChild(measure);
   }, []);
-  const theme = useMemo(() => ({
-    isUsingKeyboard,
-    baseFontSize,
-    isBigFont: baseFontSize >= 30,
-  }), [isUsingKeyboard, baseFontSize]);
+  const theme = useMemo(
+    () => ({
+      baseFontSize,
+      isBigFont: baseFontSize >= 30,
+      isUsingKeyboard,
+    }),
+    [isUsingKeyboard, baseFontSize],
+  );
 
   return (
     <ThemeProvider theme={theme}>

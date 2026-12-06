@@ -1,15 +1,16 @@
 import { RateLimiterMemory } from 'rate-limiter-flexible';
+
 import { logInfo } from './utils/logger.js';
 
 class RateLimiterSocketConnectionPerIp {
   constructor() {
     // 10 connections per second per IP, with no block
     this.rateLimiter = new RateLimiterMemory({
+      blockDuration: 0,
+      duration: 1,
+      inMemoryBlockOnConsumed: 10,
       keyPrefix: 'socketConnectionPerIp',
       points: 10,
-      duration: 1,
-      blockDuration: 0,
-      inMemoryBlockOnConsumed: 10,
     });
   }
 
@@ -21,11 +22,11 @@ class RateLimiterStartPerIp {
   constructor() {
     // 3 connections per second per IP, with 5 seconds block
     this.rateLimiter = new RateLimiterMemory({
+      blockDuration: 5,
+      duration: 1,
+      inMemoryBlockOnConsumed: 10,
       keyPrefix: 'StartPerIp',
       points: 3,
-      duration: 1,
-      blockDuration: 5,
-      inMemoryBlockOnConsumed: 10,
     });
   }
 
@@ -38,11 +39,11 @@ class RateLimiterReplyPerUser {
   constructor() {
     // 2 message per 4 seconds per user, with 5 seconds block
     this.rateLimiter = new RateLimiterMemory({
+      blockDuration: 5,
+      duration: 4,
+      inMemoryBlockOnConsumed: 5,
       keyPrefix: 'replyPerUser',
       points: 3,
-      duration: 4,
-      blockDuration: 5,
-      inMemoryBlockOnConsumed: 5,
     });
   }
 
@@ -61,11 +62,11 @@ class RateLimiterOneReplyAtTimePerUser {
   constructor() {
     // 1 message per 6 seconds per user, with 6 seconds block. But reward at response
     this.rateLimiter = new RateLimiterMemory({
+      blockDuration: 6,
+      duration: 6,
+      inMemoryBlockOnConsumed: 6,
       keyPrefix: 'oneReplyAtTimePerUser',
       points: 1,
-      duration: 6,
-      blockDuration: 6,
-      inMemoryBlockOnConsumed: 6,
     });
   }
 
@@ -81,10 +82,10 @@ class RateLimiterOneReplyAtTimePerUser {
 class RateLimiterSimpleContactPerUser {
   constructor() {
     this.rateLimiter = new RateLimiterMemory({
+      blockDuration: 0, // do not block user for sending too many emails
+      duration: 30, // per 20 seconds
       keyPrefix: 'UserSimpleContact',
       points: 1, // 1 contact
-      duration: 30, // per 20 seconds
-      blockDuration: 0, // do not block user for sending too many emails
     });
   }
 
@@ -100,10 +101,10 @@ class RateLimiterSimpleContactPerUser {
 class RateLimiterSendEmail {
   constructor() {
     this.rateLimiter = new RateLimiterMemory({
+      blockDuration: 0, // do not block
+      duration: 1, // per 1 second
       keyPrefix: 'sendEmail',
       points: 5, // 5 emails
-      duration: 1, // per 1 second
-      blockDuration: 0, // do not block
     });
   }
 

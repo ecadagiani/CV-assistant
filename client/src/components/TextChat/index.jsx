@@ -4,12 +4,13 @@ import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 import remarkDirective from 'remark-directive';
 import remarkDirectiveRehype from 'remark-directive-rehype';
+
 import IntentLink from './IntentLink';
 import { TextContainer } from './styles';
 
 const DisabledIntentLink = ({ children }) => children;
 
-function TextChat({ text, disableIntentLink = false }) {
+function TextChat({ disableIntentLink = false, text }) {
   const { i18n } = useTranslation();
   const textToDisplay = useMemo(() => {
     if (typeof text === 'object') {
@@ -21,10 +22,10 @@ function TextChat({ text, disableIntentLink = false }) {
   return (
     <TextContainer>
       <ReactMarkdown
-        remarkPlugins={[remarkDirective, remarkDirectiveRehype]}
         components={{
           'intent-link': disableIntentLink ? DisabledIntentLink : IntentLink,
         }}
+        remarkPlugins={[remarkDirective, remarkDirectiveRehype]}
       >
         {textToDisplay}
       </ReactMarkdown>
@@ -33,14 +34,14 @@ function TextChat({ text, disableIntentLink = false }) {
 }
 
 TextChat.propTypes = {
+  disableIntentLink: PropTypes.bool,
   text: PropTypes.oneOfType([
     PropTypes.string,
     PropTypes.shape({
-      fr: PropTypes.string,
       en: PropTypes.string,
+      fr: PropTypes.string,
     }),
   ]).isRequired,
-  disableIntentLink: PropTypes.bool,
 };
 
 export default TextChat;

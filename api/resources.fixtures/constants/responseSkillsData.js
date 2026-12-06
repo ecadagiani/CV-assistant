@@ -5,15 +5,23 @@ export const SKILLS_DATA = [
     skills: {
       A1: {
         item: {
-          score: 5, name: 'javascript', image: 'icons/javascript.png', highlight: true,
+          score: 5,
+          name: 'javascript',
+          image: 'icons/javascript.png',
+          highlight: true,
         },
       },
       B1: {
         item: {
-          score: 3, name: 'python', image: 'icons/python.png', tooltipText: 'python_tooltip',
+          score: 3,
+          name: 'python',
+          image: 'icons/python.png',
+          tooltipText: 'python_tooltip',
         },
         variant: {
-          score: 2, name: 'php', image: 'icons/php.png',
+          score: 2,
+          name: 'php',
+          image: 'icons/php.png',
         },
       },
     },

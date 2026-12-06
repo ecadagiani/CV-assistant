@@ -1,4 +1,5 @@
 import _ from 'lodash';
+
 import { formatConversationToFront } from '../controllers/formatController.js';
 import { getIpData, isCountryBanned, isIpBanned } from '../controllers/ipController.js';
 import { getSetting } from '../controllers/settingController.js';
@@ -28,7 +29,7 @@ async function start(req, res) {
       const isIpBan = await isIpBanned(req.ip);
       if (isIpBan) {
         logInfo(
-          { userId: req.body?.userId, conversationId: req.body?.conversationId },
+          { conversationId: req.body?.conversationId, userId: req.body?.userId },
           `Banned IP detected - ${req.ip}`,
         );
         return res.status(403).json('Forbidden');
@@ -43,8 +44,10 @@ async function start(req, res) {
     const conversationId = req.body?.conversationId;
     const allConversations = req.body?.allConversations || false;
     if (userId) {
-      user = await User.findById(req.body.userId)
-        .populate({ path: 'conversations', populate: { path: 'messages', options: { sort: { createdAt: -1 } } } });
+      user = await User.findById(req.body.userId).populate({
+        path: 'conversations',
+        populate: { options: { sort: { createdAt: -1 } }, path: 'messages' },
+      });
       if (conversationId && user) {
         conversation = await Conversation.findOneWithPopulate({ _id: conversationId, user: userId });
       } else if (user && allConversations) {
@@ -53,8 +56,10 @@ async function start(req, res) {
     } else if (conversationId) {
       conversation = await Conversation.findByIdWithPopulate(req.body.conversationId);
       if (conversation) {
-        user = await User.findById(conversation.user)
-          .populate({ path: 'conversations', populate: { path: 'messages', options: { sort: { createdAt: -1 } } } });
+        user = await User.findById(conversation.user).populate({
+          path: 'conversations',
+          populate: { options: { sort: { createdAt: -1 } }, path: 'messages' },
+        });
       }
     }
 
@@ -72,7 +77,11 @@ async function start(req, res) {
           return res.status(403).json('Forbidden');
         }
       } catch (err) {
-        logError({ userId: req.body?.userId, conversationId: req.body?.conversationId }, 'start - getIpData error', err);
+        logError(
+          { conversationId: req.body?.conversationId, userId: req.body?.userId },
+          'start - getIpData error',
+          err,
+        );
         // do not return error, or block user
       }
     }
@@ -82,7 +91,7 @@ async function start(req, res) {
       return res.status(400).json('Missing language');
     }
 
-    logInfo({ userId: req.body.userId, conversationId: req.body.conversationId }, 'start');
+    logInfo({ conversationId: req.body.conversationId, userId: req.body.userId }, 'start');
 
     // CREATE USER
     if (!user) {
@@ -95,49 +104,49 @@ async function start(req, res) {
       const ORIGIN_QUERY_MAX_LENGTH = await getSetting('ORIGIN_QUERY_MAX_LENGTH');
       const origin = typeof req.body.origin === 'string' ? req.body.origin : '';
       conversation = await Conversation.create({
-        user: user._id,
         ip: {
           address: req.ip,
+          city: ipData?.city,
           country: ipData?.country,
           region: ipData?.region,
-          city: ipData?.city,
         },
-        userAgent: req.get('User-Agent'),
-        origin: origin.trim().slice(0, ORIGIN_QUERY_MAX_LENGTH),
         language: req.body.language,
+        origin: origin.trim().slice(0, ORIGIN_QUERY_MAX_LENGTH),
+        user: user._id,
+        userAgent: req.get('User-Agent'),
       });
 
       user.conversations.push(conversation._id);
       await user.save();
-      logInfo({ userId: user._id, conversationId: conversation._id }, 'start - conversation created');
+      logInfo({ conversationId: conversation._id, userId: user._id }, 'start - conversation created');
     }
 
     // send olds messages from all previous conversations
     if (allConversations && user.conversations.length > 0) {
       const conversations = user.conversations.map(formatConversationToFront);
-      const { input, buttons } = _.last(conversations);
+      const { buttons, input } = _.last(conversations);
       const responses = _.flatten(conversations.map((conv) => conv.responses));
-      logInfo({ userId: user._id, conversationId: conversation._id }, 'start - send all conversations');
+      logInfo({ conversationId: conversation._id, userId: user._id }, 'start - send all conversations');
       return res.json({
-        userId: user._id,
-        conversationId: conversation._id,
-        responses,
-        input,
         buttons,
+        conversationId: conversation._id,
+        input,
+        responses,
+        userId: user._id,
       });
     }
 
-    const { responses, input, buttons } = formatConversationToFront(conversation);
-    logInfo({ userId: user._id, conversationId: conversation._id }, 'start - send previous conversation');
+    const { buttons, input, responses } = formatConversationToFront(conversation);
+    logInfo({ conversationId: conversation._id, userId: user._id }, 'start - send previous conversation');
     return res.json({
-      userId: user._id,
-      conversationId: conversation._id,
-      responses,
-      input,
       buttons,
+      conversationId: conversation._id,
+      input,
+      responses,
+      userId: user._id,
     });
   } catch (error) {
-    logError({ userId: req.body.userId, conversationId: req.body.conversationId }, 'start route error', error);
+    logError({ conversationId: req.body.conversationId, userId: req.body.userId }, 'start route error', error);
     return res.status(500).json(error.toString());
   }
 }

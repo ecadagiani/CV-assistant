@@ -1,11 +1,20 @@
 import BPromise from 'bluebird';
-import { getNearestSemanticCache, updateSemanticCacheEmbedding } from '../../controllers/llmController/semanticCache.js';
+
+import {
+  getNearestSemanticCache,
+  updateSemanticCacheEmbedding,
+} from '../../controllers/llmController/semanticCache.js';
 import SemanticCacheModel from '../../models/semanticCache.js';
 import { logInfo } from '../../utils/logger.js';
 import { Components } from '../components.js';
 
 const categoryStyle = {
-  flexDirection: 'row', flexWrap: 'wrap', flex: true, borderBottom: '1px solid #e0e0e0', marginBottom: 40, paddingBottom: 20,
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  flex: true,
+  borderBottom: '1px solid #e0e0e0',
+  marginBottom: 40,
+  paddingBottom: 20,
 };
 
 const SemanticCacheResource = {
@@ -20,9 +29,7 @@ const SemanticCacheResource = {
       sortBy: 'createdAt',
       direction: 'desc',
     },
-    listProperties: [
-      'question', 'responseExample', 'isVerified', 'shouldUseCache', 'createdAt', 'updatedAt',
-    ],
+    listProperties: ['question', 'responseExample', 'isVerified', 'shouldUseCache', 'createdAt', 'updatedAt'],
     filterProperties: [
       '_id',
       'isVerified',
@@ -31,15 +38,10 @@ const SemanticCacheResource = {
       'prompt',
       'responses',
       'model',
-      'createdAt', 'updatedAt',
+      'createdAt',
+      'updatedAt',
     ],
-    editProperties: [
-      'isVerified',
-      'shouldUseCache',
-      'question',
-      'responses',
-      'queries',
-    ],
+    editProperties: ['isVerified', 'shouldUseCache', 'question', 'responses', 'queries'],
     actions: {
       new: {
         isAccessible: false,
@@ -63,7 +65,8 @@ const SemanticCacheResource = {
         component: false,
         icon: 'Package', // https://feathericons.com/
         // eslint-disable-next-line max-len
-        guard: 'Be careful this will re-embed all semanticCache ! And will cost some money (~0.13$ for 100 000 questions). Are you sure?',
+        guard:
+          'Be careful this will re-embed all semanticCache ! And will cost some money (~0.13$ for 100 000 questions). Are you sure?',
         handler: async (request, response, context) => {
           // // re-embed all semanticCache
           const allSemanticCache = await SemanticCacheModel.find();
@@ -80,56 +83,58 @@ const SemanticCacheResource = {
         },
       },
       edit: {
-        before: [async (request, context) => {
-          // update embedding if question is changed
-          if (request.method === 'post') {
-            const preSemanticCache = await SemanticCacheModel.findById(request.payload._id);
-            if (preSemanticCache && preSemanticCache.question !== request.payload.question) {
-              await updateSemanticCacheEmbedding(preSemanticCache._id.toString(), request.payload.question);
+        before: [
+          async (request, context) => {
+            // update embedding if question is changed
+            if (request.method === 'post') {
+              const preSemanticCache = await SemanticCacheModel.findById(request.payload._id);
+              if (preSemanticCache && preSemanticCache.question !== request.payload.question) {
+                await updateSemanticCacheEmbedding(preSemanticCache._id.toString(), request.payload.question);
+              }
             }
-          }
-          return request;
-        }],
+            return request;
+          },
+        ],
       },
       show: {
         layout: [
-          [{ flexDirection: 'row', flex: true }, [
-            ['_id', { width: 1 / 3 }],
-            ['createdAt', { width: 1 / 3 }],
-            ['updatedAt', { width: 1 / 3 }],
-          ]],
-          [categoryStyle, [
-            ['model', { width: 1 / 4 }],
-            ['modelSize', { width: 1 / 4 }],
-            ['isVerified', { width: 1 / 4 }],
-            ['shouldUseCache', { width: 1 / 4 }],
-          ]],
-          [categoryStyle, [
-            ['question', { width: 1 / 2 }],
-            ['responses', { width: 1 / 2 }],
-          ]],
+          [
+            { flexDirection: 'row', flex: true },
+            [
+              ['_id', { width: 1 / 3 }],
+              ['createdAt', { width: 1 / 3 }],
+              ['updatedAt', { width: 1 / 3 }],
+            ],
+          ],
+          [
+            categoryStyle,
+            [
+              ['model', { width: 1 / 4 }],
+              ['modelSize', { width: 1 / 4 }],
+              ['isVerified', { width: 1 / 4 }],
+              ['shouldUseCache', { width: 1 / 4 }],
+            ],
+          ],
+          [
+            categoryStyle,
+            [
+              ['question', { width: 1 / 2 }],
+              ['responses', { width: 1 / 2 }],
+            ],
+          ],
           [
             ['@H4', { children: 'Prompt' }],
-            [{ ...categoryStyle, flexDirection: 'column' }, [
-              ['prompt'],
-            ]],
+            [{ ...categoryStyle, flexDirection: 'column' }, [['prompt']]],
           ],
           [
             ['@H4', { children: 'Queries' }],
-            [{ ...categoryStyle, flexDirection: 'column' }, [
-              ['queries'],
-            ]],
+            [{ ...categoryStyle, flexDirection: 'column' }, [['queries']]],
           ],
           [
             ['@H4', { children: 'Debug Nearests' }],
-            [{ ...categoryStyle, flexDirection: 'column' }, [
-              ['nearests'],
-            ]],
+            [{ ...categoryStyle, flexDirection: 'column' }, [['nearests']]],
           ],
-          [
-            ['@H3', { children: 'JSON' }],
-            ['jsonDocument'],
-          ],
+          [['@H3', { children: 'JSON' }], ['jsonDocument']],
         ],
       },
     },

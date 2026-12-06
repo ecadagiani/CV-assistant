@@ -1,6 +1,7 @@
+import styled from 'styled-components';
+
 import { GUTTER, ZINDEX } from 'src/styles';
 import { timelineContainerStyle } from 'src/styles/base/timelineContainer';
-import styled from 'styled-components';
 
 export const ChatContainer = styled.div`
   padding: 0;

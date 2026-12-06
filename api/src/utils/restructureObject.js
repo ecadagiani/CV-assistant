@@ -15,12 +15,8 @@ export function restructureObject(obj) {
           target[part] = obj[key];
         } else {
           if (!target[part]) {
-            const nextPart = parts[i + 1];
-            if (/^\d+$/.test(nextPart)) {
-              target[part] = [];
-            } else {
-              target[part] = {};
-            }
+            // an array when the next part is an index
+            target[part] = /^\d+$/.test(parts[i + 1]) ? [] : {};
           }
           target = target[part]; // add a new level to the target
         }

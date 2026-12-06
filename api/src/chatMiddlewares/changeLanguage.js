@@ -1,16 +1,15 @@
 import { INTENTS } from '#resources/constants/intents.js';
 import { PAYLOADS } from '#resources/constants/payloads.js';
+
 import { getEntityValue } from '../controllers/nluController.js';
 
 const changeLanguageMiddleware = (socket, conversation) => (next) => async (message) => {
-  const {
-    intent, userMessage, parameters, detectedLanguage, isDifferentLanguage, isSupportedLanguage,
-  } = message;
+  const { detectedLanguage, intent, isDifferentLanguage, isSupportedLanguage, parameters, userMessage } = message;
 
   let newLanguage;
 
   if (intent?.displayName === INTENTS.Q_CHANGE_LANGUAGE || userMessage?.content?.payload === PAYLOADS.CHANGE_LANGUAGE) {
-  // if user ask to change language
+    // if user ask to change language
     const languageValue = getEntityValue(parameters, 'language')?.toLowerCase();
     const language2Value = getEntityValue(parameters, 'language2')?.toLowerCase();
 
@@ -18,7 +17,7 @@ const changeLanguageMiddleware = (socket, conversation) => (next) => async (mess
     if (languageValue || language2Value) {
       if (['francais', 'french'].includes(languageValue || language2Value)) {
         newLanguage = 'fr';
-      } else if (['english', 'anglais'].includes(languageValue || language2Value)) {
+      } else if (['anglais', 'english'].includes(languageValue || language2Value)) {
         newLanguage = 'en';
       }
     } else {

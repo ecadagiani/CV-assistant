@@ -2,13 +2,19 @@ import { INTENTS } from '#resources/constants/intents.js';
 import { PAYLOADS } from '#resources/constants/payloads.js';
 import { QUESTION_ID } from '#resources/constants/questionId.js';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
+
 import { FRONT_URL } from '../../config.js';
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../constants.js';
 import MessageModel from '../../models/message.js';
 import { Components } from '../components.js';
 
 const categoryStyle = {
-  flexDirection: 'row', flexWrap: 'wrap', flex: true, borderBottom: '1px solid #e0e0e0', marginBottom: 40, paddingBottom: 20,
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  flex: true,
+  borderBottom: '1px solid #e0e0e0',
+  marginBottom: 40,
+  paddingBottom: 20,
 };
 
 const MessageResource = {
@@ -20,9 +26,14 @@ const MessageResource = {
       direction: 'desc',
     },
     listProperties: [
-      'conversation', 'userMessage.content.text', 'userMessage.content.payload',
-      'intent.displayName', 'questionId', 'responseId',
-      'createdAt', 'updatedAt',
+      'conversation',
+      'userMessage.content.text',
+      'userMessage.content.payload',
+      'intent.displayName',
+      'questionId',
+      'responseId',
+      'createdAt',
+      'updatedAt',
     ],
     filterProperties: [
       'isFreeText_forFilter',
@@ -30,104 +41,148 @@ const MessageResource = {
       'isError_forFilter',
       'isFallback_forFilter',
       'isContact_forFilter',
-      '_id', 'conversation', 'questionId', 'responseId',
+      '_id',
+      'conversation',
+      'questionId',
+      'responseId',
       'intent.displayName',
-      'isInitiate', 'isNewUser', 'isNewConversation', 'isLongTimeNoSee',
-      'language', 'detectedLanguage', 'isDifferentLanguage', 'isSupportedLanguage',
-      'userMessage.type', 'userMessage.language', 'userMessage.content.payload',
+      'isInitiate',
+      'isNewUser',
+      'isNewConversation',
+      'isLongTimeNoSee',
+      'language',
+      'detectedLanguage',
+      'isDifferentLanguage',
+      'isSupportedLanguage',
+      'userMessage.type',
+      'userMessage.language',
+      'userMessage.content.payload',
       'input.type',
-      'semanticCache', 'model',
-      'createdAt', 'updatedAt',
+      'semanticCache',
+      'model',
+      'createdAt',
+      'updatedAt',
     ],
     actions: {
       show: {
         layout: [
-          [{ flexDirection: 'row', flex: true }, [
-            ['conversation', { width: 1 / 2 }],
-            ['chatLinkConversation', { width: 1 / 2 }],
-          ]],
-          [{ flexDirection: 'row', flex: true }, [
-            ['_id', { width: 1 / 3 }],
-            ['createdAt', { width: 1 / 3 }],
-            ['updatedAt', { width: 1 / 3 }],
-          ]],
-          [categoryStyle, [
-            ['questionId', { width: 1 / 2 }],
-            ['responseId', { width: 1 / 2 }],
-          ]],
-          [categoryStyle, [
-            ['receivedAt', { width: 1 / 2 }],
-            ['repliedAt', { width: 1 / 2 }],
-          ]],
-          [categoryStyle, [
-            ['userMessage.type', { width: 1 / 2 }],
-            ['userMessage.language', { width: 1 / 2 }],
-            ['userMessage.content.payload', { width: 1 / 2 }],
-            ['userMessage.content.text', { width: 1 / 2 }],
-            ['userMessage.content', { width: 1 }],
-          ]],
+          [
+            { flexDirection: 'row', flex: true },
+            [
+              ['conversation', { width: 1 / 2 }],
+              ['chatLinkConversation', { width: 1 / 2 }],
+            ],
+          ],
+          [
+            { flexDirection: 'row', flex: true },
+            [
+              ['_id', { width: 1 / 3 }],
+              ['createdAt', { width: 1 / 3 }],
+              ['updatedAt', { width: 1 / 3 }],
+            ],
+          ],
+          [
+            categoryStyle,
+            [
+              ['questionId', { width: 1 / 2 }],
+              ['responseId', { width: 1 / 2 }],
+            ],
+          ],
+          [
+            categoryStyle,
+            [
+              ['receivedAt', { width: 1 / 2 }],
+              ['repliedAt', { width: 1 / 2 }],
+            ],
+          ],
+          [
+            categoryStyle,
+            [
+              ['userMessage.type', { width: 1 / 2 }],
+              ['userMessage.language', { width: 1 / 2 }],
+              ['userMessage.content.payload', { width: 1 / 2 }],
+              ['userMessage.content.text', { width: 1 / 2 }],
+              ['userMessage.content', { width: 1 }],
+            ],
+          ],
           [
             ['@H4', { children: 'NLU' }],
-            [categoryStyle, [
-              ['intent.displayName', { width: 1 / 2 }],
-              ['intent.isFallback', { width: 1 / 2 }],
-              ['parameters', { width: 1 }],
-            ]],
+            [
+              categoryStyle,
+              [
+                ['intent.displayName', { width: 1 / 2 }],
+                ['intent.isFallback', { width: 1 / 2 }],
+                ['parameters', { width: 1 }],
+              ],
+            ],
           ],
           [
             ['@H4', { children: 'LLM' }],
-            [categoryStyle, [
-              ['semanticCache', { width: 1 / 3 }],
-              ['semanticCacheCreated', { width: 1 / 3 }],
-              ['generated', { width: 1 / 3 }],
-              ['model', { width: 1 / 4 }],
-              ['modelSize', { width: 1 / 4 }],
-              ['tokens', { width: 2 / 4 }],
-            ]],
+            [
+              categoryStyle,
+              [
+                ['semanticCache', { width: 1 / 3 }],
+                ['semanticCacheCreated', { width: 1 / 3 }],
+                ['generated', { width: 1 / 3 }],
+                ['model', { width: 1 / 4 }],
+                ['modelSize', { width: 1 / 4 }],
+                ['tokens', { width: 2 / 4 }],
+              ],
+            ],
           ],
           [
             ['@H4', { children: 'Language' }],
-            [categoryStyle, [
-              ['language', { width: 1 / 4 }],
-              ['detectedLanguage', { width: 1 / 4 }],
-              ['isDifferentLanguage', { width: 1 / 4 }],
-              ['isSupportedLanguage', { width: 1 / 4 }],
-            ]],
+            [
+              categoryStyle,
+              [
+                ['language', { width: 1 / 4 }],
+                ['detectedLanguage', { width: 1 / 4 }],
+                ['isDifferentLanguage', { width: 1 / 4 }],
+                ['isSupportedLanguage', { width: 1 / 4 }],
+              ],
+            ],
           ],
           [
             ['@H4', { children: 'Init booleans' }],
-            [categoryStyle, [
-              ['isInitiate', { width: 1 / 4 }],
-              ['isNewUser', { width: 1 / 4 }],
-              ['isNewConversation', { width: 1 / 4 }],
-              ['isLongTimeNoSee', { width: 1 / 4 }],
-            ]],
+            [
+              categoryStyle,
+              [
+                ['isInitiate', { width: 1 / 4 }],
+                ['isNewUser', { width: 1 / 4 }],
+                ['isNewConversation', { width: 1 / 4 }],
+                ['isLongTimeNoSee', { width: 1 / 4 }],
+              ],
+            ],
           ],
           [
             ['@H4', { children: 'Error' }],
-            [categoryStyle, [
-              ['error.name', { width: 1 / 3 }],
-              ['error.message', { width: 1 / 3 }],
-              ['error.stack', { width: 1 / 3 }],
-            ]],
+            [
+              categoryStyle,
+              [
+                ['error.name', { width: 1 / 3 }],
+                ['error.message', { width: 1 / 3 }],
+                ['error.stack', { width: 1 / 3 }],
+              ],
+            ],
           ],
           [
             ['@H4', { children: 'Response' }],
-            [{ ...categoryStyle, flexDirection: 'column' }, [
-              ['responses'],
-              ['buttons'],
+            [
+              { ...categoryStyle, flexDirection: 'column' },
               [
-                { flexDirection: 'row', flex: true, flexWrap: 'wrap' }, [
-                  ['input.type', { width: 1 / 3 }],
-                  ['input.data', { width: 2 / 3 }],
+                ['responses'],
+                ['buttons'],
+                [
+                  { flexDirection: 'row', flex: true, flexWrap: 'wrap' },
+                  [
+                    ['input.type', { width: 1 / 3 }],
+                    ['input.data', { width: 2 / 3 }],
+                  ],
                 ],
               ],
-            ]],
+            ],
           ],
-          [
-            ['@H3', { children: 'JSON' }],
-            ['jsonDocument'],
-          ],
+          [['@H3', { children: 'JSON' }], ['jsonDocument']],
         ],
       },
       list: {
@@ -158,14 +213,14 @@ const MessageResource = {
           // message answer by LLM
           if (query['filters.llm_forFilter']) {
             switch (query['filters.llm_forFilter']) {
-              case 'generated':
-                query['filters.responseId'] = RESPONSE_ID.R_LLM;
-                query['filters.generated'] = 'true';
-                break;
               case 'cached':
                 query['filters.responseId'] = RESPONSE_ID.R_LLM;
                 query['filters.generated'] = 'false';
                 query['filters.semanticCacheCreated'] = 'false';
+                break;
+              case 'generated':
+                query['filters.responseId'] = RESPONSE_ID.R_LLM;
+                query['filters.generated'] = 'true';
                 break;
               case 'timeout':
                 query['filters.responseId'] = RESPONSE_ID.R_LLM_TIMEOUT;
@@ -262,7 +317,8 @@ const MessageResource = {
       isError_forFilter: {
         type: 'boolean',
       },
-      isFallback_forFilter: { // because intent.isFallback, have a front error, the select cannot remember the value
+      isFallback_forFilter: {
+        // because intent.isFallback, have a front error, the select cannot remember the value
         type: 'boolean',
       },
       isContact_forFilter: {

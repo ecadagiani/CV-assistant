@@ -1,8 +1,9 @@
 import BPromise from 'bluebird';
 import PropTypes from 'prop-types';
 import React, { useState } from 'react';
-import { fadeSlide, horizontalShake } from 'src/styles/keyframes';
 import styled, { css } from 'styled-components';
+
+import { fadeSlide, horizontalShake } from 'src/styles/keyframes';
 
 const FADE_ANIMATION_DELAY = 300;
 
@@ -21,10 +22,14 @@ const SkillItemVariantContent = styled.div`
   display: ${({ $display }) => ($display ? 'block' : 'none')};
   animation: ${({ $fadeIn, $fadeOut }) => {
     if ($fadeIn) {
-      return css`${fadeSlide({ direction: 'left' })} ${FADE_ANIMATION_DELAY}ms ease-in-out forwards normal`;
+      return css`
+        ${fadeSlide({ direction: 'left' })} ${FADE_ANIMATION_DELAY}ms ease-in-out forwards normal
+      `;
     }
     if ($fadeOut) {
-      return css`${fadeSlide({ direction: 'right' })} ${FADE_ANIMATION_DELAY}ms ease-in-out forwards reverse`;
+      return css`
+        ${fadeSlide({ direction: 'right' })} ${FADE_ANIMATION_DELAY}ms ease-in-out forwards reverse
+      `;
     }
     return 'none';
   }};
@@ -34,9 +39,7 @@ const SkillItemVariantContent = styled.div`
   }
 `;
 
-function SkillItemVariant({
-  item, variant,
-}) {
+function SkillItemVariant({ item, variant }) {
   const [displayVariant, setDisplayVariant] = useState(false);
   const [shakeAnimation, setShakeAnimation] = useState(true);
   const [fadeOut, setFadeOut] = useState(false);
@@ -57,23 +60,20 @@ function SkillItemVariant({
   };
 
   return (
-    <SkillItemVariantContainer
-      $animationPaused={!shakeAnimation}
-      onClick={handleToggle}
-    >
+    <SkillItemVariantContainer $animationPaused={!shakeAnimation} onClick={handleToggle}>
       <SkillItemVariantContent
-        className="skillItem"
         $display={!displayVariant}
         $fadeIn={fadeIn && !displayVariant}
         $fadeOut={fadeOut && !displayVariant}
+        className="skillItem"
       >
         {item}
       </SkillItemVariantContent>
       <SkillItemVariantContent
-        className="skillItem"
         $display={displayVariant}
         $fadeIn={fadeIn && displayVariant}
         $fadeOut={fadeOut && displayVariant}
+        className="skillItem"
       >
         {variant}
       </SkillItemVariantContent>

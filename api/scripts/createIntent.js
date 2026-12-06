@@ -1,6 +1,7 @@
 // Imports the Dialogflow library
 import dialogflow from '@google-cloud/dialogflow';
-import intent from '#resources/NLU/question.hobbies.json' with { type: "json" };
+
+import intent from '#resources/NLU/question.hobbies.json' with { type: 'json' };
 
 // Instantiates the Intent Client
 const intentsClient = new dialogflow.IntentsClient();
@@ -18,15 +19,16 @@ function parseTrainingPhrase(phrase) {
       };
     }
     // "${text[entity](variable)}" (variable is optional)
+    // eslint-disable-next-line security/detect-unsafe-regex -- local script, run on our own intent files
     const res = part.match(/\$\{(?<sentence>.*)\[(?<entity>.*)\](\((?<alias>\w*)\))?\}/);
     if (!res.groups.sentence || !res.groups.entity) {
       throw new Error(`Invalid training phrase: ${phrase}`);
     }
 
     return {
-      text: res.groups.sentence,
-      entityType: `@${res.groups.entity}`,
       alias: res.groups?.alias || res.groups.entity,
+      entityType: `@${res.groups.entity}`,
+      text: res.groups.sentence,
       userDefined: true,
     };
   });
@@ -38,33 +40,33 @@ async function createIntent() {
   const agentPath = intentsClient.projectAgentPath(projectId);
 
   const englishTrainingPhrases = intent.en.map((trainingPhrase) => ({
-    type: 'EXAMPLE',
     parts: parseTrainingPhrase(trainingPhrase),
+    type: 'EXAMPLE',
   }));
 
   const frenchTrainingPhrases = intent.fr.map((trainingPhrase) => ({
-    type: 'EXAMPLE',
     parts: parseTrainingPhrase(trainingPhrase),
+    type: 'EXAMPLE',
   }));
 
   console.info(`Start create intent: ${intent.intentName}`);
 
   const [createdIntent] = await intentsClient.createIntent({
-    parent: agentPath,
-    languageCode: 'en',
     intent: {
       displayName: intent.intentName,
       trainingPhrases: englishTrainingPhrases,
     },
+    languageCode: 'en',
+    parent: agentPath,
   });
   console.info(`Intent ${createdIntent.name} created, with english training phrases`);
 
   const [updatedIntent] = await intentsClient.updateIntent({
-    languageCode: 'fr',
     intent: {
       ...createdIntent,
       trainingPhrases: frenchTrainingPhrases,
     },
+    languageCode: 'fr',
   });
   console.info(`Intent ${updatedIntent.name} updated, with french training phrases`);
 

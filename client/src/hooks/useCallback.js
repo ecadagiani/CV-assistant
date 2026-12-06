@@ -5,7 +5,7 @@ export const useMemoizedCallback = (callback, dependencies) => {
   const ref = useRef(callback);
   useEffect(() => {
     ref.current = callback;
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [callback, ...dependencies]);
   return useCallback((...args) => ref.current(...args), [ref]);
 };

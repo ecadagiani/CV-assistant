@@ -1,42 +1,42 @@
 import { Dialog } from '@headlessui/react';
-import {
-  BORDER_RADIUS,
-  DEVICE,
-  GUTTER,
-  SHADOWS,
-  ZINDEX,
-} from 'src/styles';
+import styled, { css } from 'styled-components';
+
+import { BORDER_RADIUS, DEVICE, GUTTER, SHADOWS, ZINDEX } from 'src/styles';
 import { buttonStyle } from 'src/styles/base/button';
 import { colors } from 'src/styles/colors';
-import styled, { css } from 'styled-components';
 
 const buttonSize = '2em';
 
 export const Overlay = styled.div`
-  background: rgba(255, 255, 255, 0.20);
+  background: rgb(255 255 255 / 20%);
   backdrop-filter: blur(5px);
   position: fixed;
   inset: 0;
   z-index: ${ZINDEX.modalOverlay};
 
   @media (prefers-reduced-motion: no-preference) {
-    &.transition-enter{
+    &.transition-enter {
       transition: all 300ms cubic-bezier(0.16, 1, 0.3, 1);
     }
-    &.transition-enterFrom{
-      opacity: 0;      
+
+    &.transition-enterFrom {
+      opacity: 0;
     }
-    &.transition-enterTo{
-      opacity: 1;      
+
+    &.transition-enterTo {
+      opacity: 1;
     }
-    &.transition-leave{
-      transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);      
+
+    &.transition-leave {
+      transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
     }
-    &.transition-leaveFrom{
-      opacity: 1;           
+
+    &.transition-leaveFrom {
+      opacity: 1;
     }
-    &.transition-leaveTo{
-      opacity: 0;      
+
+    &.transition-leaveTo {
+      opacity: 0;
     }
   }
 `;
@@ -55,9 +55,8 @@ export const CenterContainer = styled.div`
   align-items: center;
   overflow-x: clip;
   padding: ${GUTTER};
-
-
   padding-top: calc(${GUTTER} + ${buttonSize} + ${GUTTER});
+
   @media ${DEVICE.tablet} {
     padding-top: ${GUTTER};
   }
@@ -79,35 +78,38 @@ export const Panel = styled(Dialog.Panel)`
     if (props.$size === 'large') return 'max-width: 600px;';
     return '';
   }}
-
   gap: 1em;
   display: flex;
   flex-direction: column;
   align-items: center;
-  
+
   @media (prefers-reduced-motion: no-preference) {
-    &.transition-enter{
+    &.transition-enter {
       transition: all 300ms cubic-bezier(0.16, 1, 0.3, 1);
     }
-    &.transition-enterFrom{
-      opacity: 0;      
+
+    &.transition-enterFrom {
+      opacity: 0;
       transform: translate(0, -2%) scale(0.96);
     }
-    &.transition-enterTo{
-      opacity: 1;      
+
+    &.transition-enterTo {
+      opacity: 1;
       transform: scale(1);
     }
-    &.transition-leave{
-      transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);      
+
+    &.transition-leave {
+      transition: all 200ms cubic-bezier(0.16, 1, 0.3, 1);
     }
-    &.transition-leaveFrom{
-      opacity: 1;           
+
+    &.transition-leaveFrom {
+      opacity: 1;
     }
-    &.transition-leaveTo{
-      opacity: 0;      
+
+    &.transition-leaveTo {
+      opacity: 0;
     }
   }
-
 
   ${(props) => (props.$withPanelStyle ? modalStyle : '')}
 `;
@@ -116,7 +118,6 @@ export const ModalButtonsContainer = styled.div`
   position: absolute;
   display: flex;
   gap: ${GUTTER};
-
   bottom: calc(100% + ${GUTTER});
   right: 0;
   flex-direction: row-reverse;
@@ -140,7 +141,8 @@ export const ModalButton = styled.button`
   display: flex;
   justify-content: center;
   align-items: center;
-  svg{
+
+  svg {
     height: 70%;
     width: 70%;
     fill: ${colors.system.text};
@@ -152,7 +154,7 @@ export const ModalButton = styled.button`
 `;
 
 export const CloseModalButton = styled(ModalButton)`
-  svg{
+  svg {
     height: 80%;
     width: 80%;
   }

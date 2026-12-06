@@ -29,14 +29,10 @@ export const bulkDeleteAdminJSHandler = (onDelete) => async (request, response, 
 };
 
 export const deleteAdminJSHandler = (onDelete) => async (request, response, context) => {
-  const {
-    record, resource, currentAdmin, h,
-  } = context;
+  const { record, resource, currentAdmin, h } = context;
 
   if (!request.params.recordId || !record) {
-    throw new NotFoundError([
-      'You have to pass "recordId" to Delete Action',
-    ].join('\n'), 'Action#handler');
+    throw new NotFoundError(['You have to pass "recordId" to Delete Action'].join('\n'), 'Action#handler');
   }
 
   if (request.method === 'get') {
@@ -49,8 +45,7 @@ export const deleteAdminJSHandler = (onDelete) => async (request, response, cont
     await onDelete(request.params.recordId, context);
   } catch (error) {
     if (error instanceof ValidationError) {
-      const baseMessage = error.baseError?.message
-        || 'thereWereValidationErrors';
+      const baseMessage = error.baseError?.message || 'thereWereValidationErrors';
       return {
         record: record.toJSON(currentAdmin),
         notice: {

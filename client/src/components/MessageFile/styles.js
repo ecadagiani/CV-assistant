@@ -1,5 +1,6 @@
-import { FONT_WEIGHT, GUTTER } from 'src/styles';
 import styled from 'styled-components';
+
+import { FONT_WEIGHT, GUTTER } from 'src/styles';
 
 export const FileContainer = styled.div`
   display: flex;

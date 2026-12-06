@@ -1,15 +1,11 @@
 import axios from 'axios';
 import PropTypes from 'prop-types';
-import {
-  useEffect, useMemo, useState,
-} from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRecoilValue } from 'recoil';
-import {
-  conversationIdState,
-  incognitoState,
-  showAllConversationsState, userIdState,
-} from 'src/store/chat';
+
+import { conversationIdState, incognitoState, showAllConversationsState, userIdState } from 'src/store/chat';
+
 import useMount from '../../hooks/useMount';
 import { connect, emitInitializeConversation, socket } from '../../services/socket';
 import onSendResponseSocket from './onSendResponseSocket';
@@ -51,22 +47,28 @@ function SocketProvider({ children }) {
    **************** */
   useMount(() => {
     const source = axios.CancelToken.source();
-    startSocket({ // call /api/start to get userId and conversationId, and old messages
-      userId,
-      conversationId,
-      language: i18n.language,
-      allConversations: showAllConversations,
-    }, source.token).then((data) => {
-      // create a socket connection
-      connect(data.userId, data.conversationId);
-      // initialize the conversation
-      socket.once('ready', () => {
-        emitInitializeConversation(data.userId, data.conversationId, i18n.language, incognitoMode);
+    startSocket(
+      {
+        // call /api/start to get userId and conversationId, and old messages
+        allConversations: showAllConversations,
+        conversationId,
+        language: i18n.language,
+        userId,
+      },
+      source.token,
+    )
+      .then((data) => {
+        // create a socket connection
+        connect(data.userId, data.conversationId);
+        // initialize the conversation
+        socket.once('ready', () => {
+          emitInitializeConversation(data.userId, data.conversationId, i18n.language, incognitoMode);
+        });
+      })
+      .catch((err) => {
+        // eslint-disable-next-line no-console
+        console.error('initialize socket on mount', err);
       });
-    }).catch((err) => {
-      // eslint-disable-next-line no-console
-      console.error('initialize socket on mount', err);
-    });
 
     // disconnect the socket on unmount and cancel the request
     return () => {
@@ -78,11 +80,14 @@ function SocketProvider({ children }) {
   /** ***************
    * Provide the socket context
    **************** */
-  const contextValue = useMemo(() => ({
-    ...contextDefaultValue,
-    isConnected,
-  }), [isConnected]);
-    // reset]);
+  const contextValue = useMemo(
+    () => ({
+      ...contextDefaultValue,
+      isConnected,
+    }),
+    [isConnected],
+  );
+  // reset]);
   return <SocketContext.Provider value={contextValue}>{children}</SocketContext.Provider>;
 }
 SocketProvider.propTypes = {

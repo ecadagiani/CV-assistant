@@ -2,21 +2,13 @@ import { ValueGroup } from '@adminjs/design-system';
 import PropTypes from 'prop-types';
 import React from 'react';
 
-function ChatLink({
-  record,
-  property,
-}) {
-  const { idKey = 'user', queryKey = 'userId', frontUrl } = property.props;
+function ChatLink({ property, record }) {
+  const { frontUrl, idKey = 'user', queryKey = 'userId' } = property.props;
   const id = record.params[idKey];
   const link = `${frontUrl}?${queryKey}="${id}"&allConversations=true&incognito=true`;
   return (
     <ValueGroup label="Chat link for user">
-      <a
-        target="_blank"
-        aria-label="Open chat in new tab"
-        href={link}
-        rel="noreferrer"
-      >
+      <a aria-label="Open chat in new tab" href={link} rel="noreferrer" target="_blank">
         {link}
       </a>
     </ValueGroup>
@@ -24,15 +16,15 @@ function ChatLink({
 }
 
 ChatLink.propTypes = {
-  record: PropTypes.shape({
-    params: PropTypes.object,
-  }).isRequired,
   property: PropTypes.shape({
     props: PropTypes.shape({
+      frontUrl: PropTypes.string.isRequired,
       idKey: PropTypes.string,
       queryKey: PropTypes.string,
-      frontUrl: PropTypes.string.isRequired,
     }),
+  }).isRequired,
+  record: PropTypes.shape({
+    params: PropTypes.object,
   }).isRequired,
 };
 

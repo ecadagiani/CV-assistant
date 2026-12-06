@@ -1,7 +1,7 @@
 name: CI
 
-# Lint, typecheck and tests of the api and the client, without the private resources submodule:
-# the api tests run on api/resources.fixtures.
+# Checks, tests and production image build of the api and the client, without the private resources submodule:
+# the api tests and the image build use api/resources.fixtures.
 on:
   pull_request:
   workflow_call:
@@ -70,3 +70,19 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  docker:
+    name: Docker
+    # The deploy builds the real image right after its check: no need to build it twice
+    if: github.event_name != 'push'
+    # Dockerfile.prod targets linux/arm64, like the EC2 instance
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Use the public fixtures in place of the private resources submodule
+        run: rm -rf api/resources && cp -r api/resources.fixtures api/resources
+
+      - name: Build the production image
+        run: docker build --file Dockerfile.prod --build-arg VITE_API_URL=https://example.test .

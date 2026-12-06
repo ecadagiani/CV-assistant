@@ -1,11 +1,15 @@
 export function getNbMonthsBetweenDates(startDate, endDate, timeSkips = []) {
-  const nbMonth = (endDate.getMonth() - startDate.getMonth()
-    + (12 * (endDate.getFullYear() - startDate.getFullYear())));
+  const nbMonth = endDate.getMonth() - startDate.getMonth() + 12 * (endDate.getFullYear() - startDate.getFullYear());
 
-  return nbMonth - timeSkips.reduce((acc, timeSkip) => (
-    // deepcode ignore MissingArgument: last argument (timeSkips) is optional
-    acc + getNbMonthsBetweenDates(timeSkip.start, timeSkip.end) - 1
-  ), 0);
+  return (
+    nbMonth -
+    timeSkips.reduce(
+      (acc, timeSkip) =>
+        // deepcode ignore MissingArgument: last argument (timeSkips) is optional
+        acc + getNbMonthsBetweenDates(timeSkip.start, timeSkip.end) - 1,
+      0,
+    )
+  );
 }
 
 export function getDateDurationText(t, start, end) {
@@ -22,7 +26,7 @@ export function getDateDurationText(t, start, end) {
   }
   return t('eventDuration', {
     context: yearContext + monthContext,
-    years: Math.floor(eventDuration / 12),
     months: eventDuration % 12,
+    years: Math.floor(eventDuration / 12),
   });
 }

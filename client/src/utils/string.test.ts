@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { escapeForId, regexLastIndexOf, sliceWithoutBreakWord } from './string.js';
 
 describe('string utils', () => {

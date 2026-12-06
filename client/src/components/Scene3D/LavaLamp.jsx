@@ -3,146 +3,141 @@ import { MarchingCube, MarchingCubes } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { defaults } from 'lodash';
 import PropTypes from 'prop-types';
-import React, {
-  useEffect, useImperativeHandle, useMemo, useRef,
-} from 'react';
-import { useMobile } from 'src/hooks/useDevice';
+import React, { useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import { Vector3 } from 'three';
+
+import { useMobile } from 'src/hooks/useDevice';
+
 import { calculateMetaBallMovement, getInitialMetaBallMovement } from './movement';
 
+// eslint-disable-next-line react-refresh/only-export-components -- only slows hot reload in development
 export const defaultOptions = {
-  clampToEdges: true,
-  centeringForce: 0.001,
-  center: new Vector3(0, 0, 0),
   bounceForce: 0.01,
   bounceThreshold: -0.75,
-  noiseScale: 0.005,
-  edgeRepulsionForce: 0.05,
-  edgeDistanceThreshold: 0.15,
-  speed: 0.001,
+  center: new Vector3(0, 0, 0),
+  centeringForce: 0.001,
+  clampToEdges: true,
   directionChangeThreshold: 0.75,
   directionSmoothingFactor: 0.3,
+  edgeDistanceThreshold: 0.15,
+  edgeRepulsionForce: 0.05,
   edges: {
-    x: { min: -0.85, max: 0.85 },
-    y: { min: -0.6, max: 0.6 },
-    z: { min: -0.85, max: 0.6 },
+    x: { max: 0.85, min: -0.85 },
+    y: { max: 0.6, min: -0.6 },
+    z: { max: 0.6, min: -0.85 },
   },
+  noiseScale: 0.005,
+  speed: 0.001,
 };
 
 const optionsPropTypes = PropTypes.shape({
-  clampToEdges: PropTypes.bool,
-  centeringForce: PropTypes.number,
-  center: PropTypes.instanceOf(Vector3),
   bounceForce: PropTypes.number,
   bounceThreshold: PropTypes.number,
-  noiseScale: PropTypes.number,
-  edgeRepulsionForce: PropTypes.number,
-  edgeDistanceThreshold: PropTypes.number,
-  speed: PropTypes.number,
+  center: PropTypes.instanceOf(Vector3),
+  centeringForce: PropTypes.number,
+  clampToEdges: PropTypes.bool,
   directionChangeThreshold: PropTypes.number,
   directionSmoothingFactor: PropTypes.number,
+  edgeDistanceThreshold: PropTypes.number,
+  edgeRepulsionForce: PropTypes.number,
   edges: PropTypes.shape({
-    min: PropTypes.shape({ x: PropTypes.number, y: PropTypes.number, z: PropTypes.number }),
     max: PropTypes.shape({ x: PropTypes.number, y: PropTypes.number, z: PropTypes.number }),
+    min: PropTypes.shape({ x: PropTypes.number, y: PropTypes.number, z: PropTypes.number }),
   }),
+  noiseScale: PropTypes.number,
+  speed: PropTypes.number,
 });
 
-export const MetaBall = React.forwardRef(({
-  strength,
-  subtract,
-  color,
-  spawnMode,
-  index,
-  childsRef,
-  options: _options = undefined,
-  ...rest
-}, forwardRef) => {
-  const marchingCubeRef = useRef();
-  const directionRef = useRef();
-  const isPositionInitializedRef = useRef(false);
-  const options = useMemo(() => defaults({ ..._options }, defaultOptions), [_options]);
+export const MetaBall = React.forwardRef(
+  ({ childsRef, color, index, options: _options = undefined, spawnMode, strength, subtract, ...rest }, forwardRef) => {
+    const marchingCubeRef = useRef();
+    const directionRef = useRef();
+    const isPositionInitializedRef = useRef(false);
+    const options = useMemo(() => defaults({ ..._options }, defaultOptions), [_options]);
 
-  useImperativeHandle(forwardRef, () => {
-    marchingCubeRef.current.strength = strength;
-    marchingCubeRef.current.directionRef = directionRef;
-    return marchingCubeRef.current;
-  }, [strength]);
+    useImperativeHandle(forwardRef, () => {
+      marchingCubeRef.current.strength = strength;
+      marchingCubeRef.current.directionRef = directionRef;
+      return marchingCubeRef.current;
+    }, [strength]);
 
-  useFrame(({ clock }) => {
-    const time = clock.getElapsedTime();
-    if (!marchingCubeRef.current) return;
+    useFrame(({ clock }) => {
+      const time = clock.getElapsedTime();
+      if (!marchingCubeRef.current) return;
 
-    // on first render, set the position and direction of the ball
-    if (!isPositionInitializedRef.current) {
-      const { position, direction } = getInitialMetaBallMovement(strength, spawnMode, options);
+      // on first render, set the position and direction of the ball
+      if (!isPositionInitializedRef.current) {
+        const { direction, position } = getInitialMetaBallMovement(strength, spawnMode, options);
+        marchingCubeRef.current.position.copy(position);
+        // eslint-disable-next-line no-param-reassign
+        directionRef.current = direction.clone();
+        // eslint-disable-next-line no-param-reassign
+        isPositionInitializedRef.current = true;
+      }
+
+      const otherBalls = (childsRef?.current || [])
+        .filter((el) => el.uuid !== marchingCubeRef.current.uuid)
+        .map((ball) => ({
+          direction: ball.directionRef.current,
+          position: ball.position,
+          size: ball.strength,
+          uuid: ball.uuid,
+        }));
+
+      // update the position and direction of the ball
+      const { direction, position } = calculateMetaBallMovement(
+        {
+          direction: directionRef.current,
+          index,
+          otherBalls,
+          position: marchingCubeRef.current.position,
+          size: strength,
+          time,
+        },
+        options,
+      );
       marchingCubeRef.current.position.copy(position);
-      // eslint-disable-next-line no-param-reassign
       directionRef.current = direction.clone();
-      // eslint-disable-next-line no-param-reassign
-      isPositionInitializedRef.current = true;
-    }
+    });
 
-    const otherBalls = (childsRef?.current || [])
-      .filter((el) => el.uuid !== marchingCubeRef.current.uuid)
-      .map((ball) => ({
-        uuid: ball.uuid,
-        position: ball.position,
-        direction: ball.directionRef.current,
-        size: ball.strength,
-      }));
-
-    // update the position and direction of the ball
-    const { position, direction } = calculateMetaBallMovement({
-      position: marchingCubeRef.current.position,
-      direction: directionRef.current,
-      size: strength,
-      time,
-      index,
-      otherBalls,
-    }, options);
-    marchingCubeRef.current.position.copy(position);
-    directionRef.current = direction.clone();
-  });
-
-  return (
-    <MarchingCube
-      ref={marchingCubeRef}
-      strength={strength}
-      subtract={subtract}
-      color={color}
-      {...rest}
-    />
-  );
-});
+    return <MarchingCube color={color} ref={marchingCubeRef} strength={strength} subtract={subtract} {...rest} />;
+  },
+);
 
 MetaBall.propTypes = {
+  childsRef: PropTypes.oneOfType([PropTypes.shape({ current: PropTypes.arrayOf(PropTypes.object) }), PropTypes.func]),
+  color: PropTypes.string,
+  index: PropTypes.number,
+  options: optionsPropTypes,
+  spawnMode: PropTypes.oneOf(['inside', 'outside', 'center']),
   strength: PropTypes.number,
   subtract: PropTypes.number,
-  color: PropTypes.string,
-  spawnMode: PropTypes.oneOf(['inside', 'outside', 'center']),
-  index: PropTypes.number,
-  childsRef: PropTypes.oneOfType([
-    PropTypes.shape({ current: PropTypes.arrayOf(PropTypes.object) }),
-    PropTypes.func,
-  ]),
-  options: optionsPropTypes,
 };
 
 function LavaLamp({
   metaBalls = [
     {
-      strength: 0.4, subtract: 15, color: 'indianred', spawnMode: 'inside',
+      color: 'indianred',
+      spawnMode: 'inside',
+      strength: 0.4,
+      subtract: 15,
     },
     {
-      strength: 0.4, subtract: 15, color: 'skyblue', spawnMode: 'inside',
+      color: 'skyblue',
+      spawnMode: 'inside',
+      strength: 0.4,
+      subtract: 15,
     },
     {
-      strength: 0.4, subtract: 15, color: 'teal', spawnMode: 'inside',
+      color: 'teal',
+      spawnMode: 'inside',
+      strength: 0.4,
+      subtract: 15,
     },
   ],
-  thickness = 0.15,
-  roughness = 0.3,
   options,
+  roughness = 0.3,
+  thickness = 0.15,
 }) {
   const isMobile = useMobile();
 
@@ -154,40 +149,44 @@ function LavaLamp({
   return (
     <MarchingCubes
       castShadow
+      enableColors
+      enableUvs={false}
+      maxPolyCount={200000}
       receiveShadow
       resolution={isMobile ? 60 : 100}
-      maxPolyCount={200000}
-      enableUvs={false}
-      enableColors
     >
       {metaBalls.map((metaBall, index) => (
         <MetaBall
+          childsRef={metaBallsRef}
+          color={metaBall.color}
+          index={index}
           // eslint-disable-next-line react/no-array-index-key
           key={index}
-          index={index}
+          options={options}
+          ref={(el) => {
+            metaBallsRef.current[index] = el;
+          }}
+          spawnMode={metaBall.spawnMode}
           strength={metaBall.strength}
           subtract={metaBall.subtract}
-          color={metaBall.color}
-          spawnMode={metaBall.spawnMode}
-          ref={(el) => { metaBallsRef.current[index] = el; }}
-          childsRef={metaBallsRef}
-          options={options}
         />
       ))}
-      <meshStandardMaterial fog vertexColors thickness={thickness} roughness={roughness} />
+      <meshStandardMaterial fog roughness={roughness} thickness={thickness} vertexColors />
     </MarchingCubes>
   );
 }
 
 LavaLamp.propTypes = {
-  metaBalls: PropTypes.arrayOf(PropTypes.shape({
-    strength: PropTypes.number,
-    subtract: PropTypes.number,
-    color: PropTypes.string,
-    spawnMode: PropTypes.oneOf(['inside', 'outside', 'center']),
-  })),
-  thickness: PropTypes.number,
-  roughness: PropTypes.number,
+  metaBalls: PropTypes.arrayOf(
+    PropTypes.shape({
+      color: PropTypes.string,
+      spawnMode: PropTypes.oneOf(['inside', 'outside', 'center']),
+      strength: PropTypes.number,
+      subtract: PropTypes.number,
+    }),
+  ),
   options: optionsPropTypes,
+  roughness: PropTypes.number,
+  thickness: PropTypes.number,
 };
 export default LavaLamp;

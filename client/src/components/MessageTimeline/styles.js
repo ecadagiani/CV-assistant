@@ -1,71 +1,67 @@
 import styled, { css } from 'styled-components';
 
-import {
-  DEVICE,
-  FONT_SIZE, FONT_WEIGHT,
-  SHADOWS,
-} from 'src/styles';
+import { DEVICE, FONT_SIZE, FONT_WEIGHT, SHADOWS } from 'src/styles';
 import { bubbleGlassStyle } from 'src/styles/base/bubble';
 import { buttonStyle } from 'src/styles/base/button';
 import { timelineMessageContainerStyle } from 'src/styles/base/timelineContainer';
 import { colors } from 'src/styles/colors';
 
 export const zIndex = {
-  EVENT_LINK: 1,
-  EVENT_LINE: 1,
-  EVENT_POINT: 1,
-  EVENT_LINE_TITLE: 2,
   EVENT_CARD: 3,
+  EVENT_LINE: 1,
+  EVENT_LINE_TITLE: 2,
+  EVENT_LINK: 1,
+  EVENT_POINT: 1,
 };
 
 const desktopTimelineVar = {
-  UNIT: 'px',
-  PADDING_TOP: 20,
-  PADDING_BOTTOM: 0,
-  MONTH_HEIGHT: 140,
-  SCALE_THICKNESS: 1,
-  SCALE_COLOR: '#000',
-  SCALE_LEFT_PADDING: '5rem',
-  GRADUATIONS_WIDTH: 7,
-  GRADUATIONS_NAME_PADDING: 8,
+  EVENT_CARD_DURATION_SIZE: FONT_SIZE.small,
+  EVENT_CARD_GUTTER: '0.4rem',
+  EVENT_CARD_ICON_TITLE_SIZE: '1.5rem', // FONT_SIZE.large,
+  EVENT_CARD_LINK_OFFSET: -22,
+  EVENT_CARD_MAX_WIDTH: 600,
+  EVENT_CARD_MIN_WIDTH: 260,
+  EVENT_CARD_SKILL_ICON_SIZE: FONT_SIZE.large,
+  EVENT_CARD_TEXT_SIZE: FONT_SIZE.small,
+  EVENT_CARD_TITLE_SIZE: FONT_SIZE.medium,
+  EVENT_LINE_GAP: 10,
+  EVENT_LINE_SKIP_DASH_LENGTH: 12,
+  EVENT_LINE_SKIP_DASH_SPACE: 20,
+  EVENT_LINE_THICKNESS: 16,
+  EVENT_LINE_TITLE_COLOR: '#fff',
+  EVENT_LINE_TITLE_TRANSFORM: 'translateY(-50%)',
+  EVENT_LINE_TITLE_WRITING_MODE: 'lr',
+  EVENT_LINK_COLOR: '#000',
+  EVENT_LINK_MAX_WIDTH: 200,
+  EVENT_LINK_MIN_WIDTH: 50,
+  EVENT_LINK_THICKNESS: 1,
+  EVENT_POINT_COLOR: '#fff',
+  EVENT_POINT_SIZE: 12,
   GRADUATION_LIMIT_LENGTH: 5,
   GRADUATION_SKIP_DASH_LENGTH: 6,
   GRADUATION_SKIP_DASH_SPACE: 4,
-  EVENT_LINE_THICKNESS: 16,
-  EVENT_LINE_GAP: 10,
-  EVENT_LINE_TITLE_COLOR: '#fff',
-  EVENT_LINE_TITLE_WRITING_MODE: 'lr',
-  EVENT_LINE_TITLE_TRANSFORM: 'translateY(-50%)',
-  EVENT_LINE_SKIP_DASH_LENGTH: 12,
-  EVENT_LINE_SKIP_DASH_SPACE: 20,
-  EVENT_POINT_COLOR: '#fff',
-  EVENT_POINT_SIZE: 12,
-  EVENT_LINK_THICKNESS: 1,
-  EVENT_LINK_COLOR: '#000',
-  EVENT_LINK_MIN_WIDTH: 50,
-  EVENT_LINK_MAX_WIDTH: 200,
-  EVENT_CARD_LINK_OFFSET: -22,
-  EVENT_CARD_MIN_WIDTH: 260,
-  EVENT_CARD_MAX_WIDTH: 600,
-  EVENT_CARD_GUTTER: '0.4rem',
-  EVENT_CARD_TITLE_SIZE: FONT_SIZE.medium,
-  EVENT_CARD_ICON_TITLE_SIZE: '1.5rem', // FONT_SIZE.large,
-  EVENT_CARD_SKILL_ICON_SIZE: FONT_SIZE.large,
-  EVENT_CARD_DURATION_SIZE: FONT_SIZE.small,
-  EVENT_CARD_TEXT_SIZE: FONT_SIZE.small,
+  GRADUATIONS_NAME_PADDING: 8,
+  GRADUATIONS_WIDTH: 7,
+  MONTH_HEIGHT: 140,
+  PADDING_BOTTOM: 0,
+  PADDING_TOP: 20,
+  SCALE_COLOR: '#000',
+  SCALE_LEFT_PADDING: '5rem',
+  SCALE_THICKNESS: 1,
+  UNIT: 'px',
 };
 
 const mobileTimelineVar = {
   ...desktopTimelineVar,
-  MONTH_HEIGHT: 230,
-  SCALE_LEFT_PADDING: '1.5rem',
-  EVENT_LINE_TITLE_WRITING_MODE: 'tb-rl',
+  EVENT_CARD_MAX_WIDTH: 500,
+  EVENT_CARD_MIN_WIDTH: 180,
   EVENT_LINE_SKIP_DASH_LENGTH: 30,
   EVENT_LINE_SKIP_DASH_SPACE: 25,
-  EVENT_LINK_MIN_WIDTH: 30,
+  EVENT_LINE_TITLE_WRITING_MODE: 'tb-rl',
   EVENT_LINK_MAX_WIDTH: 200,
-  EVENT_CARD_MIN_WIDTH: 180,
-  EVENT_CARD_MAX_WIDTH: 500,
+  EVENT_LINK_MIN_WIDTH: 30,
+  MONTH_HEIGHT: 230,
+  SCALE_LEFT_PADDING: '1.5rem',
 };
 
 function getCssTimelineVariables(v = desktopTimelineVar) {
@@ -122,7 +118,7 @@ export function getEventPointLeft(timelinePosition) {
 }
 
 export const TimelineContainer = styled.div`
-  ${timelineMessageContainerStyle}  
+  ${timelineMessageContainerStyle}
   font-size: ${FONT_SIZE.small};
   padding-top: var(--padding_top);
   padding-bottom: var(--padding_bottom);
@@ -151,24 +147,27 @@ export const GraduationLine = styled.div`
   width: var(--scale_thickness);
   height: 100%;
 
-  ${({ $isSkip }) => !$isSkip && css`
-    background-color: var(--scale_color);
-  `}
-
-  ${({ $isFirst }) => $isFirst && css`
-    &::before {
-      content: '';
-      position: absolute;
-      bottom: 100%;
-      left: 0;
-      width: var(--scale_thickness);
-      height: var(--graduation_limit_length);
+  ${({ $isSkip }) =>
+    !$isSkip &&
+    css`
       background-color: var(--scale_color);
-      border-top-left-radius: calc(var(--scale_thickness) / 2);
-      border-top-right-radius: calc(var(--scale_thickness) / 2);
-    }
-  `}
+    `}
 
+  ${({ $isFirst }) =>
+    $isFirst &&
+    css`
+      &::before {
+        content: '';
+        position: absolute;
+        bottom: 100%;
+        left: 0;
+        width: var(--scale_thickness);
+        height: var(--graduation_limit_length);
+        background-color: var(--scale_color);
+        border-top-left-radius: calc(var(--scale_thickness) / 2);
+        border-top-right-radius: calc(var(--scale_thickness) / 2);
+      }
+    `}
 `;
 
 export const GraduationTick = styled.span`
@@ -189,11 +188,10 @@ export const GraduationName = styled.p`
   font-size: ${FONT_SIZE.small};
   line-height: ${FONT_SIZE.small};
   font-weight: ${FONT_WEIGHT.light};
-  
   transform: var(--event_line_title_transform);
   padding-right: var(--graduations_name_padding);
   writing-mode: var(--event_line_title_writing_mode);
-  `;
+`;
 
 export const GraduationNameYear = styled.span`
   display: block;
@@ -207,11 +205,14 @@ export const EventContainer = styled.div`
   justify-content: flex-start;
   align-items: flex-start;
 
-  ${(props) => (props.$isLine ? css`
-    left: ${getEventLineLeft(props.$timelinePosition)};
-  ` : css`
-    left: ${getEventPointLeft(props.$timelinePosition)};
-  `)}
+  ${(props) =>
+    props.$isLine
+      ? css`
+          left: ${getEventLineLeft(props.$timelinePosition)};
+        `
+      : css`
+          left: ${getEventPointLeft(props.$timelinePosition)};
+        `}
 
   ${(props) => props.$style}
 `;
@@ -224,22 +225,20 @@ export const EventLineContainer = styled.div`
   height: calc(var(--month_height) * ${(props) => props.$nbMonths});
   z-index: ${zIndex.EVENT_LINE};
   cursor: pointer;
+
   svg {
     overflow: visible;
     position: absolute;
     filter: ${SHADOWS.dropShadow.small};
   }
-  
 `;
 
 export const EventLineTitle = styled.span`
   position: absolute;
   top: 0;
   z-index: ${zIndex.EVENT_LINE_TITLE};
-
   text-align: center;
   writing-mode: vertical-rl;
-
   padding: 1em 0;
   text-transform: uppercase;
   font-weight: ${FONT_WEIGHT.bold};
@@ -256,12 +255,10 @@ export const Point = styled.span`
   transform: translate(-50%, -50%);
   width: var(--event_point_size);
   height: var(--event_point_size);
-  
   z-index: ${zIndex.EVENT_POINT};
   border-radius: 50%;
   border: ${(props) => (props.$timelinePosition > 0 ? 'none' : '1px solid var(--scale_color)')};
   background-color: var(--event_point_color);
-
 `;
 
 export const CardLink = styled.span`
@@ -286,8 +283,7 @@ export const CardTopContainer = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  flex-direction: row-reverse;
-  flex-wrap: wrap;
+  flex-flow: row-reverse wrap;
 `;
 
 export const CardTitleContainer = styled.div`
@@ -307,7 +303,6 @@ export const CardEventDuration = styled.span`
 export const CardIcon = styled.img`
   height: var(--event_card_icon_title_size);
   width: var(--event_card_icon_title_size);
-
 `;
 export const CardTitle = styled.h3`
   font-size: var(--event_card_title_size);
@@ -337,7 +332,7 @@ export const CardText = styled.div`
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
-  line-clamp: var(--event_card_text_lines); 
+  line-clamp: var(--event_card_text_lines);
   -webkit-line-clamp: var(--event_card_text_lines);
   -webkit-box-orient: vertical;
 `;
@@ -348,7 +343,7 @@ export const CardReadMoreButton = styled.button`
   color: ${colors.system.link};
   text-decoration: underline;
   text-decoration-color: ${colors.system.linkUnderline};
-  
+
   &:hover {
     text-decoration-color: inherit;
   }

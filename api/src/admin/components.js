@@ -12,5 +12,8 @@ export const Components = {
   MessagesList: componentLoader.add('MessagesList', './resourceConversation/MessagesList'),
   ConversationList: componentLoader.add('ConversationList', './resourceUser/ConversationList'),
   SemanticCacheNearest: componentLoader.add('SemanticCacheNearest', './resourceSemanticCache/SemanticCacheNearest'),
-  SemanticCacheListResponseExample: componentLoader.add('SemanticCacheListResponseExample', './resourceSemanticCache/SemanticCacheListResponseExample'),
+  SemanticCacheListResponseExample: componentLoader.add(
+    'SemanticCacheListResponseExample',
+    './resourceSemanticCache/SemanticCacheListResponseExample',
+  ),
 };

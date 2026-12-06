@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
 import DisconnectIcon from 'src/assets/icons/disconnect.svg?react';
 import { useSocket } from 'src/hooks/useSocket';
+
 import { DisconnectBlock, DisconnectContainer } from './style';
 
 function ChatDisconnectWarning() {

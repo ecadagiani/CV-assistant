@@ -1,7 +1,8 @@
+/* eslint-disable max-lines -- admin dashboard, split when it moves to TypeScript */
 import { Box } from '@adminjs/design-system';
+import { ApiClient, ViewHelpers } from 'adminjs';
 import React, { useEffect, useMemo, useState } from 'react';
 
-import { ApiClient, ViewHelpers } from 'adminjs';
 import ChartCard from './ChartCard';
 import ChartCardMultipleLine from './ChartCardMultipleLine';
 import Header from './Header';
@@ -32,69 +33,68 @@ function getCumulativeStatsList(stats, cumulativeKeys) {
 }
 
 const emptyStats = {
-  nbUsers: 0,
-  nbConversations: 0,
-  nbMessages: 0,
   averageConversationLength: 0,
   averageConversationLengthPerDayEvolution: [],
   ipCountryRepartition: [],
-  originRepartition: [],
-  originPerDayEvolution: [],
+  nbConversations: 0,
   nbFallbackNErrorPerDayEvolution: [],
   nbLiveConversationPerDayEvolutionLastMonth: [],
   nbLiveConversationPerDayEvolutionLastYear: [],
+  nbMessages: 0,
   nbNewUserPerDayEvolution: [],
-  nbUserAskContactPerDayEvolution: [],
   nbQuestionIdPerDayEvolution: [],
   nbResponseIdPerDayEvolution: [],
+  nbUserAskContactPerDayEvolution: [],
+  nbUsers: 0,
+  originPerDayEvolution: [],
+  originRepartition: [],
 };
 
 const getStatsBoxs = (stats) => [
   {
+    boxWidth: [1, 1 / 2, 1 / 3, 1 / 4],
+    data: stats.nbUsers,
+    getLink: (h) => h.resourceUrl({ resourceId: 'User' }),
+    isLink: true,
     title: "Nombre d'utilisateurs",
     type: 'number',
-    data: stats.nbUsers,
-    isLink: true,
-    getLink: (h) => h.resourceUrl({ resourceId: 'User' }),
-    boxWidth: [1, 1 / 2, 1 / 3, 1 / 4],
   },
   {
+    boxWidth: [1, 1 / 2, 1 / 3, 1 / 4],
+    data: stats.nbConversations,
+    getLink: (h) => h.resourceUrl({ resourceId: 'Conversation' }),
+    isLink: true,
     title: 'Nombre de conversations',
     type: 'number',
-    data: stats.nbConversations,
-    isLink: true,
-    getLink: (h) => h.resourceUrl({ resourceId: 'Conversation' }),
-    boxWidth: [1, 1 / 2, 1 / 3, 1 / 4],
   },
   {
+    boxWidth: [1, 1 / 2, 1 / 3, 1 / 4],
+    data: stats.nbMessages,
+    getLink: (h) => h.resourceUrl({ resourceId: 'Message' }),
+    isLink: true,
     title: 'Nombre de messages',
     type: 'number',
-    data: stats.nbMessages,
-    isLink: true,
-    getLink: (h) => h.resourceUrl({ resourceId: 'Message' }),
-    boxWidth: [1, 1 / 2, 1 / 3, 1 / 4],
   },
   {
+    boxWidth: [1, 1 / 2, 1 / 3, 1 / 4],
+    data: (stats?.averageConversationLength || 0).toFixed(1),
     title: 'Nombre moyen de messages par conversation',
     type: 'number',
-    data: (stats?.averageConversationLength || 0).toFixed(1),
-    boxWidth: [1, 1 / 2, 1 / 3, 1 / 4],
   },
   {
+    boxWidth: [1, 1 / 2],
+    data: (stats?.nbLlmLargeGenerationRemaining || 0).toFixed(0),
     title: 'Nombre de generation LLM Large restantes',
     type: 'number',
-    data: (stats?.nbLlmLargeGenerationRemaining || 0).toFixed(0),
-    boxWidth: [1, 1 / 2],
   },
   {
+    boxWidth: [1, 1 / 2],
+    data: (stats?.nbLlmSlimGenerationRemaining || 0).toFixed(0),
     title: 'Nombre de generation LLM Slim restantes',
     type: 'number',
-    data: (stats?.nbLlmSlimGenerationRemaining || 0).toFixed(0),
-    boxWidth: [1, 1 / 2],
   },
   {
-    title: 'Timeout, Fallbacks et Erreurs du dernier mois',
-    type: 'chart',
+    boxWidth: [1],
     chartType: 'LineChart',
     data: [
       ['Date', 'Nombre de fallbacks (sans llm)', 'Nombre de timeout (llm)', "Nombre d'erreurs"],
@@ -103,22 +103,22 @@ const getStatsBoxs = (stats) => [
     options: {
       legend: { position: 'bottom' },
     },
-    boxWidth: [1],
+    title: 'Timeout, Fallbacks et Erreurs du dernier mois',
+    type: 'chart',
   },
   {
-    title: 'Temps de calcul d\'un message pour le dernier mois',
-    type: 'chart',
+    boxWidth: [1],
     chartType: 'LineChart',
     data: [
       [
         'Date',
         'Mediane',
-        { id: 'max', type: 'number', role: 'interval' },
-        { id: 'min', type: 'number', role: 'interval' },
-        { id: 'firstQuartile', type: 'number', role: 'interval' },
-        { id: 'median', type: 'number', role: 'interval' },
-        { id: 'thirdQuartile', type: 'number', role: 'interval' },
-        { id: 'tooltip', type: 'string', role: 'tooltip' },
+        { id: 'max', role: 'interval', type: 'number' },
+        { id: 'min', role: 'interval', type: 'number' },
+        { id: 'firstQuartile', role: 'interval', type: 'number' },
+        { id: 'median', role: 'interval', type: 'number' },
+        { id: 'thirdQuartile', role: 'interval', type: 'number' },
+        { id: 'tooltip', role: 'tooltip', type: 'string' },
       ],
       ...(stats.messageProcessDurationPerDayEvolution || []).map((o) => [
         o.date,
@@ -129,23 +129,16 @@ const getStatsBoxs = (stats) => [
         o.processDurationPercentile?.[0],
         o.processDurationPercentile?.[1],
         o.processDurationPercentile?.[2],
-        `${o.date}\n`
-        + `Max: ${o.processDurationMax}ms\n`
-        + `3eme quartile: ${o.processDurationPercentile?.[2]}ms\n`
-        + `Mediane: ${o.processDurationPercentile?.[1]}ms\n`
-        + `1er quartile: ${o.processDurationPercentile?.[0]}ms\n`
-        + `Min: ${o.processDurationMin}ms\n`
-        + `Average: ${o.processDurationAvg}ms`,
+        `${o.date}\n` +
+          `Max: ${o.processDurationMax}ms\n` +
+          `3eme quartile: ${o.processDurationPercentile?.[2]}ms\n` +
+          `Mediane: ${o.processDurationPercentile?.[1]}ms\n` +
+          `1er quartile: ${o.processDurationPercentile?.[0]}ms\n` +
+          `Min: ${o.processDurationMin}ms\n` +
+          `Average: ${o.processDurationAvg}ms`,
       ]),
     ],
     options: {
-      legend: { position: 'bottom' },
-      intervals: {
-        barWidth: 1,
-        boxWidth: 1,
-        lineWidth: 2,
-        style: 'boxes',
-      },
       interval: {
         max: {
           style: 'bars',
@@ -154,20 +147,33 @@ const getStatsBoxs = (stats) => [
           style: 'bars',
         },
       },
+      intervals: {
+        barWidth: 1,
+        boxWidth: 1,
+        lineWidth: 2,
+        style: 'boxes',
+      },
+      legend: { position: 'bottom' },
       vAxis: {
         scaleType: 'log',
         viewWindow: { min: 0 },
       },
     },
-    boxWidth: [1],
+    title: "Temps de calcul d'un message pour le dernier mois",
+    type: 'chart',
   },
   {
-    title: 'Nombre de tokens (cumulés) du dernier mois',
-    type: 'chart',
+    boxWidth: [1],
     chartType: 'LineChart',
     data: [
-      ['Date', 'embeddingTokens', 'largeCompletionTokens', 'slimCompletionTokens', 'nbIntentRequest', 'price ($)',
-        { id: 'tooltip', type: 'string', role: 'tooltip' },
+      [
+        'Date',
+        'embeddingTokens',
+        'largeCompletionTokens',
+        'slimCompletionTokens',
+        'nbIntentRequest',
+        'price ($)',
+        { id: 'tooltip', role: 'tooltip', type: 'string' },
       ],
       ...getCumulativeStatsList(stats.pricePerDayEvolution || [], [
         'embeddingTokens',
@@ -176,13 +182,18 @@ const getStatsBoxs = (stats) => [
         'nbIntentRequest',
         'price',
       ]).map((o) => [
-        o.date, o.embeddingTokens, o.largeCompletionTokens, o.slimCompletionTokens, o.nbIntentRequest, o.price,
-        `${o.date}\n`
-        + `Embedding: ${o.embeddingTokens}\n`
-        + `Large completion: ${o.largeCompletionTokens}\n`
-        + `Slim completion: ${o.slimCompletionTokens}\n`
-        + `Intent request: ${o.nbIntentRequest}\n`
-        + `Price: $${o.price}`,
+        o.date,
+        o.embeddingTokens,
+        o.largeCompletionTokens,
+        o.slimCompletionTokens,
+        o.nbIntentRequest,
+        o.price,
+        `${o.date}\n` +
+          `Embedding: ${o.embeddingTokens}\n` +
+          `Large completion: ${o.largeCompletionTokens}\n` +
+          `Slim completion: ${o.slimCompletionTokens}\n` +
+          `Intent request: ${o.nbIntentRequest}\n` +
+          `Price: $${o.price}`,
       ]),
     ],
     options: {
@@ -197,18 +208,18 @@ const getStatsBoxs = (stats) => [
       },
       vAxes: {
         0: { title: 'Tokens / Requests' },
-        1: { title: 'Price ($)', format: 'currency' },
+        1: { format: 'currency', title: 'Price ($)' },
       },
       vAxis: {
-        0: { viewWindow: { min: 0 }, scaleType: 'log' },
+        0: { scaleType: 'log', viewWindow: { min: 0 } },
         1: { viewWindow: { min: 0 } },
       },
     },
-    boxWidth: [1],
+    title: 'Nombre de tokens (cumulés) du dernier mois',
+    type: 'chart',
   },
   {
-    title: "Nombre de nouveaux utilisateurs (cumulés) de l'année",
-    type: 'chart',
+    boxWidth: [1],
     chartType: 'LineChart',
     data: [
       ['Date', 'Nombre de nouveaux utilisateurs'],
@@ -218,37 +229,34 @@ const getStatsBoxs = (stats) => [
       curveType: 'function',
       legend: { position: 'bottom' },
     },
-    boxWidth: [1],
+    title: "Nombre de nouveaux utilisateurs (cumulés) de l'année",
+    type: 'chart',
   },
   {
-    title: 'Pays de provenance des conversations',
-    type: 'chart',
     chartType: 'PieChart',
     data: [
       ['Country', 'Nombre de conversations'],
       ...(stats.ipCountryRepartition || []).map((o) => [o.country, o.count]),
     ],
     options: {
-      pieHole: 0.4,
       is3D: false,
+      pieHole: 0.4,
     },
+    title: 'Pays de provenance des conversations',
+    type: 'chart',
   },
   {
+    chartType: 'PieChart',
+    data: [['Origine', 'Nombre de conversations'], ...(stats.originRepartition || []).map((o) => [o.origin, o.count])],
+    options: {
+      is3D: false,
+      pieHole: 0.4,
+    },
     title: 'Origine des conversations',
     type: 'chart',
-    chartType: 'PieChart',
-    data: [
-      ['Origine', 'Nombre de conversations'],
-      ...(stats.originRepartition || []).map((o) => [o.origin, o.count]),
-    ],
-    options: {
-      pieHole: 0.4,
-      is3D: false,
-    },
   },
   {
-    title: 'Activité du dernier mois',
-    type: 'chart',
+    boxWidth: [1],
     chartType: 'LineChart',
     data: [
       ['Date', 'Conversations avec au moins un message ce jour'],
@@ -257,43 +265,51 @@ const getStatsBoxs = (stats) => [
     options: {
       legend: { position: 'bottom' },
     },
-    boxWidth: [1],
+    title: 'Activité du dernier mois',
+    type: 'chart',
   },
   {
-    title: 'Activité (cumulé) de la dernière année',
-    type: 'chart',
+    boxWidth: [1],
     chartType: 'LineChart',
     data: [
       ['Date', 'Conversations avec au moins un message ce jour'],
-      ...getCumulativeStatsList(stats.nbLiveConversationPerDayEvolutionLastYear || [], 'count').map((o) => [o.date, o.count]),
+      ...getCumulativeStatsList(stats.nbLiveConversationPerDayEvolutionLastYear || [], 'count').map((o) => [
+        o.date,
+        o.count,
+      ]),
     ],
     options: {
       curveType: 'function',
       legend: { position: 'bottom' },
     },
-    boxWidth: [1],
+    title: 'Activité (cumulé) de la dernière année',
+    type: 'chart',
   },
   {
-    title: 'Nombre de réponses LLM des 3 derniers mois',
-    type: 'chart',
+    boxWidth: [1],
     chartType: 'LineChart',
     data: [
       ['Date', 'Large', 'Slim', 'Cache'],
-      ...(stats.nbLlmResponsePerDayEvolution || []).map((o) => [o.date, o.isLargeGenerated, o.isSlimGenerated, o.isCached]),
+      ...(stats.nbLlmResponsePerDayEvolution || []).map((o) => [
+        o.date,
+        o.isLargeGenerated,
+        o.isSlimGenerated,
+        o.isCached,
+      ]),
     ],
     options: {
       legend: { position: 'bottom' },
     },
-    boxWidth: [1],
+    title: 'Nombre de réponses LLM des 3 derniers mois',
+    type: 'chart',
   },
   {
-    title: "Longueur moyenne des conversations de l'année",
-    type: 'chart',
+    boxWidth: [1],
     chartType: 'LineChart',
     data: [
       ['Date', 'moyenne du nombre de messages'],
-      ...(
-        (stats.averageConversationLengthPerDayEvolution || []).reduce(({ list, previousAverage }, { date, average }) => {
+      ...(stats.averageConversationLengthPerDayEvolution || []).reduce(
+        ({ list, previousAverage }, { average, date }) => {
           // when average is null, we keep the previous average
           if (average) {
             return {
@@ -305,18 +321,19 @@ const getStatsBoxs = (stats) => [
             list: [...list, [date, previousAverage]],
             previousAverage,
           };
-        }, { list: [], previousAverage: 0 })
+        },
+        { list: [], previousAverage: 0 },
       ).list,
     ],
     options: {
       curveType: 'function',
       legend: { position: 'bottom' },
     },
-    boxWidth: [1],
+    title: "Longueur moyenne des conversations de l'année",
+    type: 'chart',
   },
   {
-    title: 'Utilisateurs ayant demandé un contact (cumulés) des 3 derniers mois',
-    type: 'chart',
+    boxWidth: [1],
     chartType: 'LineChart',
     data: [
       ['Date', 'Nombre de demandes de contact'],
@@ -326,7 +343,8 @@ const getStatsBoxs = (stats) => [
       curveType: 'function',
       legend: { position: 'bottom' },
     },
-    boxWidth: [1],
+    title: 'Utilisateurs ayant demandé un contact (cumulés) des 3 derniers mois',
+    type: 'chart',
   },
 ];
 
@@ -336,7 +354,8 @@ export function Dashboard() {
 
   useEffect(() => {
     const api = new ApiClient();
-    api.getDashboard()
+    api
+      .getDashboard()
       .then((response) => {
         console.info(response.data);
         setStats(response.data);
@@ -351,48 +370,48 @@ export function Dashboard() {
     <Box>
       <Header />
       <Box
-        mt={['xl', 'xl', '-100px']}
-        mb="xl"
-        mx={[0, 0, 0, 'auto']}
-        px={['default', 'lg', 'xxl', '0']}
-        position="relative"
         flex
         flexDirection="row"
         flexWrap="wrap"
+        mb="xl"
+        mt={['xl', 'xl', '-100px']}
+        mx={[0, 0, 0, 'auto']}
+        position="relative"
+        px={['default', 'lg', 'xxl', '0']}
         width={[1, 1, 1, 1024]}
       >
         {statsBoxs.map((box, index) => (
           <ChartCard
-            // eslint-disable-next-line react/no-array-index-key
-            key={index}
-            title={box.title}
-            type={box.type}
             boxWidth={box.boxWidth}
-            link={box.getLink ? box.getLink(h) : undefined}
-            data={box.data}
-            options={box.options}
+            chartHeight={box.chartHeight}
             chartType={box.chartType}
             chartWidth={box.chartWidth}
-            chartHeight={box.chartHeight}
+            data={box.data}
+            // eslint-disable-next-line react/no-array-index-key
+            key={index}
+            link={box.getLink ? box.getLink(h) : undefined}
+            options={box.options}
+            title={box.title}
+            type={box.type}
           />
         ))}
         <ChartCardMultipleLine
-          title="Origine des conversations (cumulés) des 3 derniers mois"
+          cumulative
           data={stats.originPerDayEvolution.map((o) => ({
             date: o.date,
             ids: o.origins,
           }))}
-          cumulative
+          title="Origine des conversations (cumulés) des 3 derniers mois"
         />
         <ChartCardMultipleLine
-          title="Nombre de questionId (cumulés) par jour des 3 derniers mois"
+          cumulative
           data={stats.nbQuestionIdPerDayEvolution}
-          cumulative
+          title="Nombre de questionId (cumulés) par jour des 3 derniers mois"
         />
         <ChartCardMultipleLine
-          title="Nombre de responseId (cumulés) par jour des 3 derniers mois"
-          data={stats.nbResponseIdPerDayEvolution}
           cumulative
+          data={stats.nbResponseIdPerDayEvolution}
+          title="Nombre de responseId (cumulés) par jour des 3 derniers mois"
         />
       </Box>
     </Box>

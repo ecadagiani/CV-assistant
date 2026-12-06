@@ -1,56 +1,45 @@
 import PropTypes from 'prop-types';
-import {
-  EffectCoverflow,
-  Keyboard,
-  Navigation,
-  Pagination,
-} from 'swiper/modules';
+import { EffectCoverflow, Keyboard, Navigation, Pagination } from 'swiper/modules';
 import { SwiperSlide } from 'swiper/react';
+
 import * as Styled from './styles';
 
-function EventSlide({
-  title,
-  captures = [],
-  capturesOptions = {},
-}) {
+function EventSlide({ captures = [], capturesOptions = {}, title }) {
   if (captures.length === 0) return null;
 
   return (
     <Styled.SlideContainer>
       <Styled.Slide
-        effect="coverflow"
-        grabCursor
-        modules={[Keyboard, Pagination, Navigation, EffectCoverflow]}
+        $width={capturesOptions && capturesOptions?.width}
+        centeredSlides
         coverflowEffect={{
-          rotate: 30,
-          stretch: 0,
           depth: -200,
           modifier: 0.7,
+          rotate: 30,
           slideShadows: true,
+          stretch: 0,
         }}
-        pagination={{
-          enabled: true,
-          clickable: true,
-        }}
+        effect="coverflow"
+        grabCursor
+        initialSlide={1}
         keyboard={{
           enabled: true,
           onlyInViewport: true,
         }}
+        modules={[Keyboard, Pagination, Navigation, EffectCoverflow]}
         navigation={{
           enabled: true,
         }}
-        $width={capturesOptions && capturesOptions?.width}
-        centeredSlides
-        slidesPerView="auto"
+        pagination={{
+          clickable: true,
+          enabled: true,
+        }}
         rewind={captures.length > 3}
-        initialSlide={1}
+        slidesPerView="auto"
       >
-        { captures.map((capture) => (
+        {captures.map((capture) => (
           <SwiperSlide key={capture}>
-            <img
-              src={capture}
-              alt={title}
-            />
+            <img alt={title} src={capture} />
           </SwiperSlide>
         ))}
       </Styled.Slide>
@@ -59,9 +48,9 @@ function EventSlide({
 }
 
 EventSlide.propTypes = {
-  title: PropTypes.string.isRequired,
-  capturesOptions: PropTypes.object,
   captures: PropTypes.arrayOf(PropTypes.string),
+  capturesOptions: PropTypes.object,
+  title: PropTypes.string.isRequired,
 };
 
 export default EventSlide;

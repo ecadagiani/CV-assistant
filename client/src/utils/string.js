@@ -1,6 +1,6 @@
 export function regexIndexOf(string, regex, startpos) {
   const indexOf = string.substring(startpos || 0).search(regex);
-  return (indexOf >= 0) ? (indexOf + (startpos || 0)) : indexOf;
+  return indexOf >= 0 ? indexOf + (startpos || 0) : indexOf;
 }
 
 /**
@@ -11,9 +11,10 @@ export function regexIndexOf(string, regex, startpos) {
  * @returns The index of the last match, or -1 if no match found
  */
 export function regexLastIndexOf(string, regex, startpos = undefined) {
-  const cleanRegex = (regex.global)
+  const cleanRegex = regex.global
     ? regex
-    : new RegExp(regex.source, `g${regex.ignoreCase ? 'i' : ''}${regex.multiline ? 'm' : ''}`);
+    : // eslint-disable-next-line security/detect-non-literal-regexp -- copy of a RegExp object, with the g flag
+      new RegExp(regex.source, `g${regex.ignoreCase ? 'i' : ''}${regex.multiline ? 'm' : ''}`);
 
   let cleanStartPos = startpos;
   if (cleanStartPos === undefined) {
@@ -21,7 +22,7 @@ export function regexLastIndexOf(string, regex, startpos = undefined) {
   } else if (cleanStartPos < 0) {
     cleanStartPos = 0;
   }
-  
+
   const stringToWorkWith = string.substring(0, cleanStartPos + 1);
   let lastIndexOf = -1;
   let nextStop = 0;

@@ -4,7 +4,7 @@ const createMessageMiddleware = (socket, conversation) => (next) => async (userM
   await conversation.populateAll();
 
   let messageLanguage = conversation.language;
-  if (userMessage.language && ['fr', 'en'].includes(userMessage.language)) {
+  if (userMessage.language && ['en', 'fr'].includes(userMessage.language)) {
     messageLanguage = userMessage.language;
     conversation.language = userMessage.language;
     await conversation.save();

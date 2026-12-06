@@ -5,9 +5,7 @@ import helmet from 'helmet';
 import { createServer } from 'http';
 
 import { startAdminJS } from './src/admin/admin.js';
-import {
-  ADMIN_ROOT_PATH, FRONT_URL, IS_PRODUCTION, PORT, RESOURCES_DIR,
-} from './src/config.js';
+import { ADMIN_ROOT_PATH, FRONT_URL, IS_PRODUCTION, PORT, RESOURCES_DIR } from './src/config.js';
 import connectToMongo from './src/db.js';
 import initI18n from './src/i18n.js';
 import { initRedis } from './src/redisClient.js';
@@ -36,21 +34,25 @@ async function main() {
 
   app.use(`${ADMIN_ROOT_PATH}-static`, express.static('src/admin/static'));
   if (IS_PRODUCTION) {
-    // in production, we use bin/bundle-admin.js to bundle the adminjs assets, and serve them from the API
+    // in production, we use bin/bundleAdmin.js to bundle the adminjs assets, and serve them from the API
     app.use(`${ADMIN_ROOT_PATH}-bundle`, express.static('.adminjs'));
   }
   const { adminRouter } = startAdminJS();
   app.use(ADMIN_ROOT_PATH, adminRouter);
 
-  app.use(helmet({
-    crossOriginResourcePolicy: {
-      policy: 'same-site',
-    },
-  }));
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: {
+        policy: 'same-site',
+      },
+    }),
+  );
 
-  app.use(cors({
-    origin: [FRONT_URL],
-  }));
+  app.use(
+    cors({
+      origin: [FRONT_URL],
+    }),
+  );
 
   app.use(express.json());
 
@@ -65,20 +67,20 @@ async function main() {
     logInfo({ withStdOut: true }, 'Received kill signal, shutting down gracefully...');
     server.close(() => {
       logInfo({ withStdOut: true }, 'Closed out remaining connections.');
-      process.exit();
+      process.exit(); // eslint-disable-line n/no-process-exit -- end of the graceful shutdown
     });
 
     // Force shutdown after 5 seconds
     setTimeout(() => {
       logError({ withStdOut: true }, 'Could not close connections in time, forcefully shutting down');
-      process.exit(1);
+      process.exit(1); // eslint-disable-line n/no-process-exit -- forced shutdown
     }, 5000);
   }
   process.on('SIGINT', gracefulShutdown);
   process.on('SIGTERM', gracefulShutdown);
 
   server.listen(PORT, () => {
-    logInfo({withStdOut: true}, `Server listening on port ${PORT}`);
+    logInfo({ withStdOut: true }, `Server listening on port ${PORT}`);
   });
 }
 

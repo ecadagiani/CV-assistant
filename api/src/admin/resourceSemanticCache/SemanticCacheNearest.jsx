@@ -1,8 +1,4 @@
-import {
-  Box, Button, ButtonCSS,
-  Text,
-  ValueGroup,
-} from '@adminjs/design-system';
+import { Box, Button, ButtonCSS, Text, ValueGroup } from '@adminjs/design-system';
 import { styled } from '@adminjs/design-system/styled-components';
 import { ApiClient, ViewHelpers } from 'adminjs';
 import _ from 'lodash';
@@ -11,9 +7,9 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 
 const StyledLink = styled(Link)`
-${ButtonCSS};
-padding-left: ${({ theme }) => theme.space.xs};
-padding-right: ${({ theme }) => theme.space.xs};
+  ${ButtonCSS};
+  padding-left: ${({ theme }) => theme.space.xs};
+  padding-right: ${({ theme }) => theme.space.xs};
 `;
 
 function SemanticCacheNearest({ record, resource }) {
@@ -22,29 +18,27 @@ function SemanticCacheNearest({ record, resource }) {
 
   const loadNearest = async () => {
     const api = new ApiClient();
-    api.recordAction({
-      resourceId: 'SemanticCache',
-      recordId: record.id,
-      actionName: 'getNearest',
-    }).then((response) => {
-      setNearest(response.data.nearest);
-      setTotalTokens(response.data.totalTokens);
-    });
+    api
+      .recordAction({
+        actionName: 'getNearest',
+        recordId: record.id,
+        resourceId: 'SemanticCache',
+      })
+      .then((response) => {
+        setNearest(response.data.nearest);
+        setTotalTokens(response.data.totalTokens);
+      });
   };
 
   const h = new ViewHelpers();
   return (
     <Box>
-      <Button
-        type="button"
-        onClick={loadNearest}
-        variant="contained"
-      >
+      <Button onClick={loadNearest} type="button" variant="contained">
         Load
       </Button>
       {totalTokens > 0 && (
         <Text style={{ paddingTop: '1em' }}>
-          <pre style={{ padding: '0.5em', display: 'inline' }}>
+          <pre style={{ display: 'inline', padding: '0.5em' }}>
             Total tokens=
             {totalTokens}
           </pre>
@@ -53,22 +47,20 @@ function SemanticCacheNearest({ record, resource }) {
       <ol className="semantic_cache-nearest">
         {nearest.map((item, index) => {
           const href = h.recordActionUrl({
-            resourceId: resource.id, recordId: item._id, actionName: 'show',
+            actionName: 'show',
+            recordId: item._id,
+            resourceId: resource.id,
           });
           return (
             <li className="semantic_cache-nearest-item" key={item._id}>
               <span className="semantic_cache-nearest-item-index">{index + 1}</span>
               <ValueGroup label="SemanticCache">
-                <StyledLink variant="text" to={href}>
+                <StyledLink to={href} variant="text">
                   {item._id}
                 </StyledLink>
               </ValueGroup>
-              <ValueGroup label="distance">
-                {_.round(item.score, 5)}
-              </ValueGroup>
-              <ValueGroup label="question">
-                {item.question}
-              </ValueGroup>
+              <ValueGroup label="distance">{_.round(item.score, 5)}</ValueGroup>
+              <ValueGroup label="question">{item.question}</ValueGroup>
             </li>
           );
         })}

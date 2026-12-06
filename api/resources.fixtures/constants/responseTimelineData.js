@@ -50,10 +50,16 @@ export const TIMELINE_DATA = {
       withSkillsDetails: true,
       skills: [
         {
-          id: 'javascript', name: 'javascript', icon: 'icons/javascript.png', usageRatio: 0.7,
+          id: 'javascript',
+          name: 'javascript',
+          icon: 'icons/javascript.png',
+          usageRatio: 0.7,
         },
         {
-          id: 'python', name: 'python', icon: 'icons/python.png', usageRatio: 0.3,
+          id: 'python',
+          name: 'python',
+          icon: 'icons/python.png',
+          usageRatio: 0.3,
         },
       ],
       captures: ['placeholder.png'],

@@ -3,11 +3,8 @@ export function limitStringByDelimitor(str, limit, delimitor = ' ', onward = tru
   let res = '';
   let iterator = 0;
   while (
-    iterator < splittedString.length
-    && (
-      (onward && res.length < limit)
-      || (!onward && `${res}${delimitor}${splittedString[iterator]}`.length < limit)
-    )
+    iterator < splittedString.length &&
+    ((onward && res.length < limit) || (!onward && `${res}${delimitor}${splittedString[iterator]}`.length < limit))
   ) {
     if (iterator === 0) res += splittedString[iterator];
     else res += `${delimitor}${splittedString[iterator]}`;

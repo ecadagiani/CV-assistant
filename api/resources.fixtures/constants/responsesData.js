@@ -48,11 +48,7 @@ export const RESPONSE_DATA = {
     ],
   },
   [RESPONSE_ID.R_SKILLS]: {
-    responses: [
-      text('present_skills'),
-      { type: RESPONSE_TYPE.SKILLS },
-      text('other_skills'),
-    ],
+    responses: [text('present_skills'), { type: RESPONSE_TYPE.SKILLS }, text('other_skills')],
   },
   [RESPONSE_ID.R_CONTACT_SIMPLE]: { responses: [text('contact_simple')] },
   [RESPONSE_ID.R_ERROR]: { responses: [text('error')] },

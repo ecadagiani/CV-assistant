@@ -6,10 +6,10 @@ export const SceneContainer = styled.div`
   position: fixed;
   overflow: hidden;
   z-index: -1;
-  
 
   @media (prefers-reduced-motion: reduce) {
     background-color: #f3f3f3;
+
     * {
       display: none;
     }

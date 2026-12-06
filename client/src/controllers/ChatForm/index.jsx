@@ -1,9 +1,11 @@
 import React from 'react';
 import { useRecoilValue } from 'recoil';
+
 import FormContactSimple from 'src/components/FormContactSimple';
 import FormDefault from 'src/components/FormDefault';
 import { INPUT_TYPE } from 'src/constants';
 import { inputTypeState } from 'src/store/input';
+
 import FormTransition from './FormTransition';
 import { FormContainer } from './styles';
 
@@ -22,14 +24,10 @@ function ChatForm() {
 
   return (
     <FormContainer>
-      <FormTransition
-        show={showedType === INPUT_TYPE.CONTACT_SIMPLE}
-      >
+      <FormTransition show={showedType === INPUT_TYPE.CONTACT_SIMPLE}>
         <FormContactSimple />
       </FormTransition>
-      <FormTransition
-        show={showedType === INPUT_TYPE.DEFAULT}
-      >
+      <FormTransition show={showedType === INPUT_TYPE.DEFAULT}>
         <FormDefault />
       </FormTransition>
     </FormContainer>

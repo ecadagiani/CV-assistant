@@ -1,5 +1,6 @@
-import { FONT_SIZE, GUTTER } from 'src/styles';
 import styled from 'styled-components';
+
+import { FONT_SIZE, GUTTER } from 'src/styles';
 
 export const DateContainer = styled.span`
   position: absolute;

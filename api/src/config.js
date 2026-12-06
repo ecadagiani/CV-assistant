@@ -27,7 +27,6 @@ export const { ADMIN_ROOT_PATH } = process.env;
 
 export const SUPPORTED_LANGUAGES = ['en', 'fr'];
 
-
 export const { AWS_CLOUDWATCH_GROUP } = process.env;
 export const { AWS_CLOUDWATCH_STREAM } = process.env;
 

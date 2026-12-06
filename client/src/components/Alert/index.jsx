@@ -1,32 +1,37 @@
 import PropTypes from 'prop-types';
+
 import Modal from 'src/components/Modal';
+
 import {
-  AlertButtonCancel, AlertButtonConfirm, AlertButtonContainer, AlertContainer, AlertText, AlertTitle,
+  AlertButtonCancel,
+  AlertButtonConfirm,
+  AlertButtonContainer,
+  AlertContainer,
+  AlertText,
+  AlertTitle,
 } from './styles';
 
 function Alert({
-  title,
-  isOpen,
-  confirmButtonText,
-  onConfirm,
-  onCancel,
-  text = null,
-  showCancelButton = false,
-  cancelButtonText = null,
   buttons = null,
+  cancelButtonText = null,
+  confirmButtonText,
+  isOpen,
+  onCancel,
+  onConfirm,
+  showCancelButton = false,
+  text = null,
+  title,
 }) {
   return (
-    <Modal isOpen={isOpen} onClose={onCancel} withCloseButton={false} size="small">
+    <Modal isOpen={isOpen} onClose={onCancel} size="small" withCloseButton={false}>
       <AlertContainer>
         <AlertTitle>{title}</AlertTitle>
-        {text && (<AlertText>{text}</AlertText>)}
+        {text && <AlertText>{text}</AlertText>}
         {buttons ? (
           <AlertButtonContainer>{buttons}</AlertButtonContainer>
         ) : (
           <AlertButtonContainer>
-            {showCancelButton && (
-            <AlertButtonCancel onClick={onCancel}>{cancelButtonText}</AlertButtonCancel>
-            )}
+            {showCancelButton && <AlertButtonCancel onClick={onCancel}>{cancelButtonText}</AlertButtonCancel>}
             <AlertButtonConfirm onClick={onConfirm}>{confirmButtonText}</AlertButtonConfirm>
           </AlertButtonContainer>
         )}
@@ -36,15 +41,15 @@ function Alert({
 }
 
 Alert.propTypes = {
-  title: PropTypes.node.isRequired,
-  text: PropTypes.node,
-  isOpen: PropTypes.bool.isRequired,
-  confirmButtonText: PropTypes.node.isRequired,
-  showCancelButton: PropTypes.bool,
-  cancelButtonText: PropTypes.node,
-  onConfirm: PropTypes.func.isRequired,
-  onCancel: PropTypes.func.isRequired,
   buttons: PropTypes.node,
+  cancelButtonText: PropTypes.node,
+  confirmButtonText: PropTypes.node.isRequired,
+  isOpen: PropTypes.bool.isRequired,
+  onCancel: PropTypes.func.isRequired,
+  onConfirm: PropTypes.func.isRequired,
+  showCancelButton: PropTypes.bool,
+  text: PropTypes.node,
+  title: PropTypes.node.isRequired,
 };
 
 export default Alert;

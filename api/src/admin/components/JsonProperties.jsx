@@ -2,10 +2,11 @@ import { ValueGroup } from '@adminjs/design-system';
 import _ from 'lodash';
 import PropTypes from 'prop-types';
 import React, { useMemo } from 'react';
+
 import { restructureObject } from '../../utils/restructureObject';
 import JsonSection from './JsonSection';
 
-function JsonProperties({ record, property, where }) {
+function JsonProperties({ property, record, where }) {
   const obj = useMemo(() => restructureObject(record.params), [record.params]);
 
   if (where === 'list') {
@@ -19,12 +20,12 @@ function JsonProperties({ record, property, where }) {
 }
 
 JsonProperties.propTypes = {
-  record: PropTypes.shape({
-    params: PropTypes.object,
-  }).isRequired,
   property: PropTypes.shape({
     label: PropTypes.string,
     path: PropTypes.string,
+  }).isRequired,
+  record: PropTypes.shape({
+    params: PropTypes.object,
   }).isRequired,
   where: PropTypes.string,
 };

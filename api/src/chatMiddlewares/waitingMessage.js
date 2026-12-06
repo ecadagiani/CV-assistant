@@ -1,5 +1,5 @@
-
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
+
 import { formatWaitingMessageToFront } from '../controllers/formatController.js';
 import { getResponse } from '../controllers/responsesController/responses.js';
 import { getSetting } from '../controllers/settingController.js';
@@ -10,9 +10,7 @@ const waitingMessageMiddleware = (socket, conversation) => (next) => async (mess
   // wait for LLM message, if it takes too long, send a message to the user
   const waitTimeoutId = setTimeout(async () => {
     const { language } = message;
-    socket.sendResponses(formatWaitingMessageToFront(
-      getResponse(RESPONSE_ID.R_WAITING)(language),
-    ));
+    socket.sendResponses(formatWaitingMessageToFront(getResponse(RESPONSE_ID.R_WAITING)(language)));
     // message.responses.push(...getResponse(RESPONSE_ID.R_WAITING)(language));
     // await message.save();
   }, WAITING_MESSAGE_TIMEOUT);

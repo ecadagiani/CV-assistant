@@ -1,5 +1,6 @@
 import Color from 'color';
 import { css } from 'styled-components';
+
 import { BORDER_RADIUS, GUTTER, SHADOWS } from '..';
 import { colors } from '../colors';
 
@@ -15,8 +16,7 @@ export const bubbleGlassStyle = css`
   background: ${Color(colors.system.bubble).fade(0.4).rgb().string()};
   box-shadow: ${SHADOWS.small};
   backdrop-filter: blur(7.3px);
-  -webkit-backdrop-filter: blur(7.3px);
-  border: 1px solid rgba(255, 255, 255, 0.19);
+  border: 1px solid rgb(255 255 255 / 19%);
 
   @media (prefers-reduced-transparency: reduce) {
     background: ${colors.system.bubble};

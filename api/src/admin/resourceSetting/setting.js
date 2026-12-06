@@ -2,7 +2,12 @@ import SettingModel from '../../models/setting.js';
 import { Components } from '../components.js';
 
 const categoryStyle = {
-  flexDirection: 'row', flexWrap: 'wrap', flex: true, borderBottom: '1px solid #e0e0e0', marginBottom: 40, paddingBottom: 20,
+  flexDirection: 'row',
+  flexWrap: 'wrap',
+  flex: true,
+  borderBottom: '1px solid #e0e0e0',
+  marginBottom: 40,
+  paddingBottom: 20,
 };
 
 function parseValue(value) {
@@ -13,7 +18,7 @@ function parseValue(value) {
     if (!Number.isNaN(Number(value))) {
       parsedValue = Number(value);
     } else if (value.toLowerCase() === 'true' || value.toLowerCase() === 'false') {
-      parsedValue = (value.toLowerCase() === 'true');
+      parsedValue = value.toLowerCase() === 'true';
     }
   }
   return parsedValue;
@@ -31,9 +36,7 @@ const SettingResource = {
       sortBy: 'key',
       direction: 'asc',
     },
-    listProperties: [
-      'key', 'value', 'description',
-    ],
+    listProperties: ['key', 'value', 'description'],
     properties: {
       key: {
         isTitle: true,
@@ -59,35 +62,35 @@ const SettingResource = {
     actions: {
       show: {
         layout: [
-          [{ flexDirection: 'row', flex: true }, [
-            ['key', { width: 1 / 2 }],
-            ['_id', { width: 1 / 2 }],
-          ]],
-          [{ flexDirection: 'row', flex: true }, [
-            ['createdAt', { width: 1 / 2 }],
-            ['updatedAt', { width: 1 / 2 }],
-          ]],
-          [categoryStyle, [
-            ['description', { width: 1 }],
-          ]],
-          [categoryStyle, [
-            ['value', { width: 1 }],
-          ]],
           [
-            ['@H3', { children: 'JSON' }],
-            ['jsonDocument'],
+            { flexDirection: 'row', flex: true },
+            [
+              ['key', { width: 1 / 2 }],
+              ['_id', { width: 1 / 2 }],
+            ],
           ],
+          [
+            { flexDirection: 'row', flex: true },
+            [
+              ['createdAt', { width: 1 / 2 }],
+              ['updatedAt', { width: 1 / 2 }],
+            ],
+          ],
+          [categoryStyle, [['description', { width: 1 }]]],
+          [categoryStyle, [['value', { width: 1 }]]],
+          [['@H3', { children: 'JSON' }], ['jsonDocument']],
         ],
       },
       edit: {
         layout: [
-          [{ flexDirection: 'row', flex: true }, [
-            ['key', { width: 1 / 2 }],
-            ['description', { width: 1 / 2 }],
-          ]],
-          [categoryStyle, [
-            ['value', { width: 1 }],
-          ]],
+          [
+            { flexDirection: 'row', flex: true },
+            [
+              ['key', { width: 1 / 2 }],
+              ['description', { width: 1 / 2 }],
+            ],
+          ],
+          [categoryStyle, [['value', { width: 1 }]]],
         ],
         before: async (request, context) => {
           if (request.method !== 'post') {
@@ -102,13 +105,14 @@ const SettingResource = {
       },
       new: {
         layout: [
-          [{ flexDirection: 'row', flex: true }, [
-            ['key', { width: 1 / 2 }],
-            ['description', { width: 1 / 2 }],
-          ]],
-          [categoryStyle, [
-            ['value', { width: 1 }],
-          ]],
+          [
+            { flexDirection: 'row', flex: true },
+            [
+              ['key', { width: 1 / 2 }],
+              ['description', { width: 1 / 2 }],
+            ],
+          ],
+          [categoryStyle, [['value', { width: 1 }]]],
         ],
         before: async (request, context) => {
           if (request.method !== 'post') {

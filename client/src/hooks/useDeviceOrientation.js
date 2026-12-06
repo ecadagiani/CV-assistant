@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+
 import { useMobile } from './useDevice';
 
 function useDeviceOrientation() {
@@ -15,7 +16,10 @@ function useDeviceOrientation() {
     };
 
     if (isPhone) {
-      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      if (
+        typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof DeviceOrientationEvent.requestPermission === 'function'
+      ) {
         // iOS 13+ requires user permission
         DeviceOrientationEvent.requestPermission()
           .then((permissionState) => {

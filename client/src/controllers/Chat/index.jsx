@@ -5,6 +5,7 @@ import SocketProvider from 'src/controllers/Socket';
 import { ChatInputFocusContext, useCreateContextChatInputFocus } from 'src/hooks/inputHooks';
 import { ScrollChatContext, useCreateContextChatScroll } from 'src/hooks/useChatScroll';
 import { useComponentHeight } from 'src/hooks/useComponentSize';
+
 import ChatDisconnectWarning from '../../components/ChatDisconnectWarning';
 import { BottomContainer, ChatContainer } from './styles';
 
@@ -17,7 +18,7 @@ function Chat() {
       <ScrollChatContext.Provider value={scrollChatContextValue}>
         <ChatInputFocusContext.Provider value={chatInputFocusContextValue}>
           <ChatContainer id="chat-container">
-            <ChatMessagesList ref={messageListRef} formHeight={bottomHeight} />
+            <ChatMessagesList formHeight={bottomHeight} ref={messageListRef} />
             <BottomContainer ref={bottomContainerRef}>
               <ChatDisconnectWarning />
               <ChatButtonsList />

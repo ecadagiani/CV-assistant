@@ -2,8 +2,10 @@
 
 import { RecoilRoot } from 'recoil';
 import RecoilNexus from 'recoil-nexus';
+
 import Scene3D from 'src/components/Scene3D';
 import StyleProvider from 'src/styles/StyleProvider';
+
 import Chat from '../Chat';
 import { AppContainer } from './styles';
 

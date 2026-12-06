@@ -1,23 +1,20 @@
 import { atom, selector } from 'recoil';
+
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 
 export const messagesState = atom({
-  key: 'MessagesState',
   default: [],
+  key: 'MessagesState',
 });
 
 export const addMessageStateSelector = selector({
-  key: 'AddMessageStateSelector',
   get: ({ get }) => get(messagesState),
+  key: 'AddMessageStateSelector',
   set: ({ set }, message) => {
     set(messagesState, (oldMessages) => {
       const existingIndex = oldMessages.findIndex((oldMessage) => oldMessage.id === message.id);
       if (existingIndex !== -1) {
-        return [
-          ...oldMessages.slice(0, existingIndex),
-          message,
-          ...oldMessages.slice(existingIndex + 1),
-        ];
+        return [...oldMessages.slice(0, existingIndex), message, ...oldMessages.slice(existingIndex + 1)];
       }
       return [...oldMessages, message];
     });
@@ -25,31 +22,30 @@ export const addMessageStateSelector = selector({
 });
 
 export const messageStateWithContent = selector({
-  key: 'MessageStateWithContent',
   get: ({ get }) => {
     const messages = get(messagesState);
     return messages.filter((message) => !!message.content);
   },
+  key: 'MessageStateWithContent',
 });
 
 export const lastMessageState = selector({
-  key: 'LastMessageState',
   get: ({ get }) => {
     const messages = get(messagesState);
     return messages[messages.length - 1];
   },
+  key: 'LastMessageState',
 });
 
 export const botMessageLengthState = selector({
-  key: 'botMessageLengthState',
   get: ({ get }) => {
     const messages = get(messagesState);
     return messages.filter((message) => message.type !== RESPONSE_TYPE.USER_MESSAGE).length;
   },
+  key: 'botMessageLengthState',
 });
 
 export const isChatJustOpenedState = selector({
-  key: 'isChatJustOpenedState',
   get: ({ get }) => {
     const messages = get(messagesState);
     const lastMessage = messages[messages.length - 1];
@@ -64,4 +60,5 @@ export const isChatJustOpenedState = selector({
     }
     return false;
   },
+  key: 'isChatJustOpenedState',
 });

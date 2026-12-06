@@ -6,17 +6,18 @@ import Tooltip from 'src/components/Tooltip';
 import { useUniqId } from 'src/hooks/useUniqId';
 import { applyColor } from 'src/styles/colors';
 import { getNbMonthsBetweenDates } from 'src/utils/date';
+
 import * as Styled from './styles';
 
 function EventLine({
-  start,
+  color,
   end = undefined,
+  onOpenEventModal,
+  start,
   timelinePosition,
+  timeSkips = [],
   title,
   titleLine = '',
-  color,
-  timeSkips = [],
-  onOpenEventModal,
 }) {
   const id = useUniqId('tooltip-eventline-');
   const nbMonths = useMemo(() => getNbMonthsBetweenDates(start, end, timeSkips), [start, end, timeSkips]);
@@ -32,78 +33,72 @@ function EventLine({
       // get the previous top date
       const previousTopDate = get(last(lines), 'timeSkip.start', end);
       const normalLineStartIndex = get(last(lines), 'endIndex', 0);
-      const normalLineEndIndex = get(last(lines), 'endIndex', 0) + getNbMonthsBetweenDates(timeSkip.end, previousTopDate);
+      const normalLineEndIndex =
+        get(last(lines), 'endIndex', 0) + getNbMonthsBetweenDates(timeSkip.end, previousTopDate);
       const skippedLineStartIndex = normalLineEndIndex;
       const skippedLineEndIndex = skippedLineStartIndex + 1;
 
-      lines.push({ startIndex: normalLineStartIndex, endIndex: normalLineEndIndex, isSkip: false });
+      lines.push({ endIndex: normalLineEndIndex, isSkip: false, startIndex: normalLineStartIndex });
       lines.push({
-        startIndex: skippedLineStartIndex, endIndex: skippedLineEndIndex, isSkip: true, timeSkip,
+        endIndex: skippedLineEndIndex,
+        isSkip: true,
+        startIndex: skippedLineStartIndex,
+        timeSkip,
       });
     });
 
-    lines.push({ startIndex: get(last(lines), 'endIndex', 0), endIndex: nbMonths, isSkip: false });
+    lines.push({ endIndex: nbMonths, isSkip: false, startIndex: get(last(lines), 'endIndex', 0) });
     return lines;
   }, [end, timeSkips, nbMonths]);
 
   return (
     <>
       <Styled.EventLineContainer
-        $timelinePosition={timelinePosition}
         $color={applyColor(color)}
         $nbMonths={nbMonths}
+        $timelinePosition={timelinePosition}
         data-tooltip-id={id}
         onClick={onOpenEventModal}
       >
-        <svg
-          width="100%"
-          height="100%"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          {memoizedLines.map(({ startIndex, endIndex, isSkip }) => (
+        <svg height="100%" width="100%" xmlns="http://www.w3.org/2000/svg">
+          {memoizedLines.map(({ endIndex, isSkip, startIndex }) => (
             <line
               key={`${startIndex}-${endIndex}`}
+              stroke={applyColor(color)}
+              strokeDasharray={
+                isSkip ? 'var(--event_line_skip_dash_length) var(--event_line_skip_dash_space)' : undefined
+              }
+              strokeDashoffset={isSkip ? '0' : undefined}
+              strokeLinecap="round"
+              strokeWidth="var(--event_line_thickness)"
               x1="50%"
               x2="50%"
               y1={`${(startIndex / nbMonths) * 100}%`}
               y2={`${(endIndex / nbMonths) * 100}%`}
-              stroke={applyColor(color)}
-              strokeWidth="var(--event_line_thickness)"
-              strokeLinecap="round"
-              strokeDashoffset={isSkip ? '0' : undefined}
-              strokeDasharray={
-              isSkip ? 'var(--event_line_skip_dash_length) var(--event_line_skip_dash_space)' : undefined
-            }
             />
           ))}
         </svg>
-        <Styled.EventLineTitle>
-          {titleLine || title}
-        </Styled.EventLineTitle>
+        <Styled.EventLineTitle>{titleLine || title}</Styled.EventLineTitle>
       </Styled.EventLineContainer>
-      <Tooltip
-        id={id}
-        content={title}
-        place="right"
-        noArrow
-        float
-      />
+      <Tooltip content={title} float id={id} noArrow place="right" />
     </>
   );
 }
 
 EventLine.propTypes = {
-  start: PropTypes.instanceOf(Date).isRequired,
-  end: PropTypes.instanceOf(Date),
-  timelinePosition: PropTypes.number.isRequired,
-  titleLine: PropTypes.string,
-  title: PropTypes.string.isRequired,
   color: PropTypes.string.isRequired,
-  timeSkips: PropTypes.arrayOf(PropTypes.shape({
-    start: PropTypes.instanceOf(Date).isRequired,
-    end: PropTypes.instanceOf(Date).isRequired,
-  })),
+  end: PropTypes.instanceOf(Date),
   onOpenEventModal: PropTypes.func.isRequired,
+  start: PropTypes.instanceOf(Date).isRequired,
+  timelinePosition: PropTypes.number.isRequired,
+  timeSkips: PropTypes.arrayOf(
+    PropTypes.shape({
+      end: PropTypes.instanceOf(Date).isRequired,
+      start: PropTypes.instanceOf(Date).isRequired,
+    }),
+  ),
+  title: PropTypes.string.isRequired,
+  titleLine: PropTypes.string,
 };
 
 const MemoizedEventLine = React.memo(EventLine);

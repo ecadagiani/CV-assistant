@@ -126,12 +126,26 @@ All scripts are run from the repository root with `npm run <script>`:
 
 ```bash
 npm run install_all   # once, installs the api and client dependencies
-npm run check         # lint, typecheck and tests of the api and the client
+npm run check         # format, lint, dead code, duplication, types and tests of the api and the client
 ```
+
+Each package runs, in order:
+
+| Script | Tool | What fails |
+| --- | --- | --- |
+| `format:check` (`format` fixes) | Prettier, config in `.prettierrc.json` | unformatted code |
+| `lint` | ESLint 9 | import cycles, undeclared dependencies, unsorted imports and keys (perfectionist), file and folder names, nesting over 4, files over 400 lines, security patterns, Node.js (api) or browser (client, `browserslist`) features not supported |
+| `lint:css` (client) | Stylelint on the CSS of styled-components | invalid or outdated CSS |
+| `knip` | Knip | unused files and dependencies, dependencies imported but not declared (unused exports are only listed) |
+| `duplicates` | jscpd | duplicated code over 5% (api) or 3% (client) |
+| `typecheck`, `test` | TypeScript 7, Vitest | type errors, failing tests |
+
+- **Naming.** Files and folders in camelCase; React components in PascalCase `.jsx` files, and in the client each component or controller is a PascalCase folder with `index.jsx` and `styles.js`. Tests sit next to the code (`*.test.ts`), integration tests of the api in `api/test/`.
+- **Key order that carries meaning.** `perfectionist/sort-objects` is off in the Mongoose models, the aggregation queries and the AdminJS resources, where the order of keys makes the index, the sort or the display order. Elsewhere, disable it around an object whose order matters.
 
 - **Without the private submodule.** The tests run on `api/resources.fixtures`, a public stand-in with fictional content (see its `README.md`). No secret, Docker or network service is needed: MongoDB runs in memory, Dialogflow, the LLM, Redis and the email are faked.
 - **TypeScript.** New code is written in TypeScript with the strictest settings (`tsconfig.base.json`); the existing JavaScript is not type-checked yet. `npm run typecheck` runs TypeScript 7 (alias `typescript-7`, called by its path because the `tsc` command of `node_modules/.bin` is TypeScript 6), while ESLint loads TypeScript 6 through the `typescript` alias, until typescript-eslint supports TypeScript 7. Do not name the TypeScript 7 alias `@typescript/native`: typescript-eslint declares an optional peer dependency of that name, and npm 10 (the one of `Dockerfile.prod`) then refuses `npm ci --omit=dev`.
-- **CI.** `.github/workflows/ci.yml` runs `npm run check` on every pull request, and the production deploy runs it before building.
+- **CI.** `.github/workflows/ci.yml` runs `npm run check` on every pull request, and the production deploy runs it before building. On pull requests, the `Docker` job also builds `Dockerfile.prod` for arm64, with `api/resources.fixtures` in place of the submodule. Its npm 10 is stricter than the npm 11 of Node 24: after changing a `package.json`, regenerate its lock with `npx npm@10 install` or build the image locally.
 
 ### Google Cloud Setup
 

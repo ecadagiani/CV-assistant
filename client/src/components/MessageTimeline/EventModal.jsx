@@ -1,4 +1,5 @@
 import PropTypes from 'prop-types';
+
 import OpenIcon from 'src/assets/icons/open.svg?react';
 import EventDescription from 'src/components//MessageEvent/EventDescription';
 import EventSkillsBubble from 'src/components/MessageEvent/EventSkillsBubble';
@@ -6,84 +7,80 @@ import EventSlide from 'src/components/MessageEvent/EventSlide';
 import Modal from 'src/components/Modal';
 
 function EventModal({
-  isOpen,
-  onClose,
-  title = '',
-  text = '',
-  skills = [],
   captures = [],
   capturesOptions = undefined,
-  withSkillsDetails = false,
-  projectLink = '',
-  start = undefined,
   end = undefined,
+  isOpen,
+  onClose,
+  projectLink = '',
+  skills = [],
+  start = undefined,
+  text = '',
+  title = '',
+  withSkillsDetails = false,
 }) {
   return (
     <Modal
+      buttons={
+        projectLink && (
+          <Modal.Button as="a" href={projectLink} target="_blank">
+            <OpenIcon />
+          </Modal.Button>
+        )
+      }
       isOpen={isOpen}
       onClose={onClose}
       size="large"
       withPanelStyle={false}
-      buttons={projectLink && (
-        <Modal.Button
-          as="a"
-          href={projectLink}
-          target="_blank"
-        >
-          <OpenIcon />
-        </Modal.Button>
-      )}
     >
       <Modal.Card>
         <EventDescription
-          title={title}
-          text={text}
+          DescriptionComponent="div"
+          end={end}
           skills={skills}
           start={start}
-          end={end}
-          withSkillsDetails={withSkillsDetails}
+          text={text}
+          title={title}
           TitleComponent={Modal.Title}
-          DescriptionComponent="div"
+          withSkillsDetails={withSkillsDetails}
         />
       </Modal.Card>
 
       {/* SKILL DETAILS */}
       {withSkillsDetails && (
-      <Modal.Card>
-        <EventSkillsBubble skills={skills} />
-      </Modal.Card>
+        <Modal.Card>
+          <EventSkillsBubble skills={skills} />
+        </Modal.Card>
       )}
 
       {/* PICTURE SLIDER */}
-      <EventSlide
-        title={title}
-        captures={captures}
-        capturesOptions={capturesOptions}
-      />
+      <EventSlide captures={captures} capturesOptions={capturesOptions} title={title} />
     </Modal>
   );
 }
 
 EventModal.propTypes = {
+  captures: PropTypes.arrayOf(PropTypes.string),
+  capturesOptions: PropTypes.object,
+  end: PropTypes.instanceOf(Date),
   isOpen: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
-  title: PropTypes.string,
-  text: PropTypes.string,
-  skills: PropTypes.arrayOf(PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    name: PropTypes.string.isRequired,
-    text: PropTypes.string,
-    icon: PropTypes.string.isRequired,
-    iconOutlined: PropTypes.string,
-    usageRatio: PropTypes.number,
-    color: PropTypes.string,
-  })),
-  capturesOptions: PropTypes.object,
-  captures: PropTypes.arrayOf(PropTypes.string),
-  withSkillsDetails: PropTypes.bool,
   projectLink: PropTypes.string,
+  skills: PropTypes.arrayOf(
+    PropTypes.shape({
+      color: PropTypes.string,
+      icon: PropTypes.string.isRequired,
+      iconOutlined: PropTypes.string,
+      id: PropTypes.string.isRequired,
+      name: PropTypes.string.isRequired,
+      text: PropTypes.string,
+      usageRatio: PropTypes.number,
+    }),
+  ),
   start: PropTypes.instanceOf(Date),
-  end: PropTypes.instanceOf(Date),
+  text: PropTypes.string,
+  title: PropTypes.string,
+  withSkillsDetails: PropTypes.bool,
 };
 
 export default EventModal;

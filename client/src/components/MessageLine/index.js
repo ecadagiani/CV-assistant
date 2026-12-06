@@ -16,7 +16,7 @@ const MessageLine = styled.div`
   width: 100%;
   animation: ${messageAppearAnimation} 0.4s ease-in-out;
   position: relative;
-  
+
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }

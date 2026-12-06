@@ -1,34 +1,31 @@
 import { atom, DefaultValue } from 'recoil';
+
 import { queryStringInitEffect } from 'src/utils/recoilEffect';
 
 export const isChatLoaderVisibleState = atom({
-  key: 'isChatLoaderVisibleState',
   default: true, // true to wait for the first message
+  key: 'isChatLoaderVisibleState',
 });
 
 export const isInputDisabledState = atom({
-  key: 'isInputDisabledState',
   default: true, // true to wait for the first message
+  key: 'isInputDisabledState',
 });
 
 export const showAllConversationsState = atom({
-  key: 'ShowAllConversationsState',
   default: false,
-  effects_UNSTABLE: [
-    queryStringInitEffect('allConversations'),
-  ],
+  effects_UNSTABLE: [queryStringInitEffect('allConversations')],
+  key: 'ShowAllConversationsState',
 });
 
 export const incognitoState = atom({
-  key: 'IncognitoState',
   default: false,
-  effects_UNSTABLE: [
-    queryStringInitEffect('incognito'),
-  ],
+  effects_UNSTABLE: [queryStringInitEffect('incognito')],
+  key: 'IncognitoState',
 });
 
 function chatIdEffect(key) {
-  return ({ setSelf, onSet, getPromise }) => {
+  return ({ getPromise, onSet, setSelf }) => {
     onSet(async (newValue) => {
       const incognitoMode = await getPromise(incognitoState);
       if (incognitoMode) return;
@@ -50,7 +47,9 @@ function chatIdEffect(key) {
           const value = JSON.parse(urlParams.get(key));
           setSelf(value);
           if (!incognitoMode) localStorage.setItem(key, JSON.stringify(value)); // save to local storage
-        } catch (error) { /* empty */ }
+        } catch (error) {
+          /* empty */
+        }
       } else if (!incognitoMode) {
         // if userId is not in query string remove from local storage
         localStorage.removeItem(key);
@@ -63,23 +62,21 @@ function chatIdEffect(key) {
       try {
         const value = JSON.parse(localStorage.getItem(key));
         setSelf(value);
-      } catch (error) { /* empty */ }
+      } catch (error) {
+        /* empty */
+      }
     }
   };
 }
 
 export const userIdState = atom({
-  key: 'UserIdState',
   default: null,
-  effects_UNSTABLE: [
-    chatIdEffect('userId'),
-  ],
+  effects_UNSTABLE: [chatIdEffect('userId')],
+  key: 'UserIdState',
 });
 
 export const conversationIdState = atom({
-  key: 'ConversationIdState',
   default: null,
-  effects_UNSTABLE: [
-    chatIdEffect('conversationId'),
-  ],
+  effects_UNSTABLE: [chatIdEffect('conversationId')],
+  key: 'ConversationIdState',
 });

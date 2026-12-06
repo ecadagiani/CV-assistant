@@ -1,6 +1,11 @@
 import BPromise from 'bluebird';
+
 import KnowledgeModel from '../../models/knowledge.js';
-import getRedisClient, { KNOWLEDGES_INDEX_KEY, KNOWLEDGES_KEY_PREFIX, querySimilarVectorByKNN } from '../../redisClient.js';
+import getRedisClient, {
+  KNOWLEDGES_INDEX_KEY,
+  KNOWLEDGES_KEY_PREFIX,
+  querySimilarVectorByKNN,
+} from '../../redisClient.js';
 import { getSetting } from '../settingController.js';
 import { getEmbedding } from './embedding.js';
 
@@ -36,10 +41,14 @@ export async function updateKnowledgeEmbedding(knowledgeId, key, text) {
 export async function reEmbedAllKnowledge() {
   const knowledges = await KnowledgeModel.find({});
   let totalTokens = 0;
-  await BPromise.map(knowledges, async (knowledge) => {
-    const tokens = await updateKnowledgeEmbedding(knowledge._id, knowledge.key, knowledge.text);
-    totalTokens += tokens;
-  }, { concurrency: 4 });
+  await BPromise.map(
+    knowledges,
+    async (knowledge) => {
+      const tokens = await updateKnowledgeEmbedding(knowledge._id, knowledge.key, knowledge.text);
+      totalTokens += tokens;
+    },
+    { concurrency: 4 },
+  );
   return totalTokens;
 }
 
@@ -53,64 +62,62 @@ export async function reEmbedAllKnowledge() {
  * @returns {Promise<{created: number, updated: number, errors: number, totalTokens: number}>} - An object containing the results of the operation.
  * @throws {Error} If a knowledge entry is invalid.
  */
-export async function populateKnowledgeBase(
-  knowledges,
-  {
-    forceEmbedding = false,
-    updateIfTextChanged = false,
-  } = {},
-) {
+export async function populateKnowledgeBase(knowledges, { forceEmbedding = false, updateIfTextChanged = false } = {}) {
   const redisClient = await getRedisClient();
   const result = {
     created: 0,
-    updated: 0,
     errors: 0,
     totalTokens: 0,
+    updated: 0,
   };
 
-  await BPromise.map(knowledges, async ({ key, text }) => {
-    if (!key || !text) {
-      throw new Error('Invalid knowledge');
-    }
-
-    try {
-      let knowledge = await KnowledgeModel.findOne({ key });
-      let needsEmbedding = false;
-
-      if (!knowledge) {
-        // Create new knowledge
-        knowledge = new KnowledgeModel({ key, text });
-        await knowledge.save();
-        result.created++;
-        needsEmbedding = true;
-      } else if (updateIfTextChanged && knowledge.text !== text) {
-        // check if text has changed
-        knowledge.text = text;
-        await knowledge.save();
-        result.updated++;
-        needsEmbedding = true;
+  await BPromise.map(
+    knowledges,
+    async ({ key, text }) => {
+      if (!key || !text) {
+        throw new Error('Invalid knowledge');
       }
 
-      // Check Redis
-      const redisKey = `${KNOWLEDGES_KEY_PREFIX}:${knowledge._id.toString()}`;
-      const redisData = await redisClient.json.get(redisKey);
+      try {
+        let knowledge = await KnowledgeModel.findOne({ key });
+        let needsEmbedding = false;
 
-      if (!redisData || forceEmbedding) {
-        needsEmbedding = true;
-      }
-      if (updateIfTextChanged && knowledge.text !== text) {
-        needsEmbedding = true;
-      }
+        if (!knowledge) {
+          // Create new knowledge
+          knowledge = new KnowledgeModel({ key, text });
+          await knowledge.save();
+          result.created++;
+          needsEmbedding = true;
+        } else if (updateIfTextChanged && knowledge.text !== text) {
+          // check if text has changed
+          knowledge.text = text;
+          await knowledge.save();
+          result.updated++;
+          needsEmbedding = true;
+        }
 
-      if (needsEmbedding) {
-        const tokens = await updateKnowledgeEmbedding(knowledge._id, key, text);
-        result.totalTokens += tokens;
+        // Check Redis
+        const redisKey = `${KNOWLEDGES_KEY_PREFIX}:${knowledge._id.toString()}`;
+        const redisData = await redisClient.json.get(redisKey);
+
+        if (!redisData || forceEmbedding) {
+          needsEmbedding = true;
+        }
+        if (updateIfTextChanged && knowledge.text !== text) {
+          needsEmbedding = true;
+        }
+
+        if (needsEmbedding) {
+          const tokens = await updateKnowledgeEmbedding(knowledge._id, key, text);
+          result.totalTokens += tokens;
+        }
+      } catch (error) {
+        console.error(`Error processing knowledge with key ${key}:`, error);
+        result.errors++;
       }
-    } catch (error) {
-      console.error(`Error processing knowledge with key ${key}:`, error);
-      result.errors++;
-    }
-  }, { concurrency: 2 });
+    },
+    { concurrency: 2 },
+  );
   return result;
 }
 
@@ -134,10 +141,10 @@ export async function getKnowledges({ question = null, questionEmbedding = null,
 
   return {
     knowledges: await querySimilarVectorByKNN(embedding, {
-      vectorField: 'knowledgeVector',
       indexKey: KNOWLEDGES_INDEX_KEY,
-      returnFields: ['knowledgeText', 'knowledgeId'],
       resultCount,
+      returnFields: ['knowledgeText', 'knowledgeId'],
+      vectorField: 'knowledgeVector',
     }),
     totalTokens,
   };

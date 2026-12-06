@@ -1,4 +1,5 @@
 import { Server } from 'socket.io';
+
 import changeLanguageMiddleware from './chatMiddlewares/changeLanguage.js';
 import checkBanIpSocketMiddleware from './chatMiddlewares/checkBanIp.js';
 import checkUserMessageMiddleware from './chatMiddlewares/checkUserMessage.js';
@@ -12,10 +13,7 @@ import findIntentMiddleware from './chatMiddlewares/findIntent.js';
 import findTextResponsesMiddleware from './chatMiddlewares/findTextResponses.js';
 import llmResponseMiddleware from './chatMiddlewares/llmResponse.js';
 import populateConversationMiddleware from './chatMiddlewares/populateConversation.js';
-import {
-  rateLimiteOneReplyAtTimeMiddleware,
-  rateLimitSocketMiddleware,
-} from './chatMiddlewares/rateLimiters.js';
+import { rateLimiteOneReplyAtTimeMiddleware, rateLimitSocketMiddleware } from './chatMiddlewares/rateLimiters.js';
 import sendResponseMiddleware from './chatMiddlewares/sendResponse.js';
 import setInitBooleanMiddleware from './chatMiddlewares/setInitBoolean.js';
 import setQuestionIdMiddleware from './chatMiddlewares/setQuestionId.js';
@@ -36,7 +34,11 @@ async function onConnection(socket) {
   } catch (err) {
     if (err instanceof Error) {
       // eslint-disable-next-line max-len
-      logError({ userId: socket.handshake?.auth?.userId }, `on consume socketConnectionPerIp rateLimiter ip[${socket.handshake.address}]`, err);
+      logError(
+        { userId: socket.handshake?.auth?.userId },
+        `on consume socketConnectionPerIp rateLimiter ip[${socket.handshake.address}]`,
+        err,
+      );
     } else {
       socket.emit('blocked', { 'retry-ms': err.msBeforeNext });
     }
@@ -58,14 +60,14 @@ async function onConnection(socket) {
     return;
   }
 
-  logInfo({ userId, conversationId }, 'connected');
+  logInfo({ conversationId, userId }, 'connected');
 
   socket.sendResponses = async (serverResponses) => {
     await socket.emit('send_responses', serverResponses);
   };
 
   socket.sendStream = async (messageId, content, isDone) => {
-    await socket.emit('send_stream', { messageId, content, isDone });
+    await socket.emit('send_stream', { content, isDone, messageId });
   };
 
   // INIT MIDDLEWARES
@@ -105,10 +107,10 @@ async function onConnection(socket) {
   chatMiddlewareReplyInstance.use(sendResponseMiddleware);
 
   socket.on('send_init', async (arg) => {
-    logInfo({ userId, conversationId: arg.conversationId }, 'send_init');
+    logInfo({ conversationId: arg.conversationId, userId }, 'send_init');
     const newConversation = await Conversation.findByIdWithPopulate(arg.conversationId);
     if (!newConversation) {
-      logError({ userId, conversationId: arg.conversationId }, 'send_init - conversation not found');
+      logError({ conversationId: arg.conversationId, userId }, 'send_init - conversation not found');
       socket.disconnect();
       return;
     }
@@ -118,19 +120,19 @@ async function onConnection(socket) {
   });
 
   socket.on('send_userMessage', async (arg) => {
-    logInfo({ userId, conversationId: chatMiddlewareReplyInstance.conversation._id }, 'send_userMessage', arg);
+    logInfo({ conversationId: chatMiddlewareReplyInstance.conversation._id, userId }, 'send_userMessage', arg);
     chatMiddlewareReplyInstance.execute(arg);
   });
 
   // deepcode ignore NoEffectExpression: because it is a socket event
-  socket.emit('ready', { userId, conversationId });
+  socket.emit('ready', { conversationId, userId });
 }
 
 function createSocket(server) {
   const io = new Server(server, {
     cors: {
-      origin: process.env.FRONT_URL,
       methods: ['GET', 'POST'],
+      origin: process.env.FRONT_URL,
     },
   });
   io.on('connection', async (socket) => {

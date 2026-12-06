@@ -1,4 +1,5 @@
 import { css } from 'styled-components';
+
 import { TIMELINE_WIDTH } from '..';
 
 export const timelineContainerStyle = css`

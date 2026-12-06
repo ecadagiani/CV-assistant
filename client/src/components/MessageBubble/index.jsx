@@ -1,15 +1,15 @@
 import PropTypes from 'prop-types';
 import React from 'react';
+
 import DateMessagePopover from 'src/components/DateMessagePopover';
 import MessageLine from 'src/components/MessageLine';
 import TextChat from 'src/components/TextChat';
 import useMessageDate from 'src/hooks/useMessageDate';
+
 import { Bubble, BubbleContainer } from './styles';
 
-function MessageBubble({
-  text, isOwn = false, date,
-}) {
-  const { toggleDate, displayDate } = useMessageDate();
+function MessageBubble({ date, isOwn = false, text }) {
+  const { displayDate, toggleDate } = useMessageDate();
 
   return (
     <MessageLine>
@@ -17,24 +17,22 @@ function MessageBubble({
         <Bubble onClick={toggleDate}>
           <TextChat text={text} />
         </Bubble>
-        {displayDate && (
-        <DateMessagePopover date={date} />
-        )}
+        {displayDate && <DateMessagePopover date={date} />}
       </BubbleContainer>
     </MessageLine>
   );
 }
 
 MessageBubble.propTypes = {
+  date: PropTypes.instanceOf(Date).isRequired,
+  isOwn: PropTypes.bool,
   text: PropTypes.oneOfType([
     PropTypes.string,
     PropTypes.shape({
-      fr: PropTypes.string,
       en: PropTypes.string,
+      fr: PropTypes.string,
     }),
   ]).isRequired,
-  date: PropTypes.instanceOf(Date).isRequired,
-  isOwn: PropTypes.bool,
 };
 
 const MemoizedMessageBubble = React.memo(MessageBubble);

@@ -5,48 +5,53 @@ import { ORIGIN_QUERY_PARAM } from 'src/constants';
 import api from 'src/services/api';
 import { emitEventChatStart } from 'src/services/event';
 import { buttonsState } from 'src/store/buttons';
-import { conversationIdState, isInputDisabledState, isChatLoaderVisibleState, userIdState } from 'src/store/chat';
+import { conversationIdState, isChatLoaderVisibleState, isInputDisabledState, userIdState } from 'src/store/chat';
 import { inputTypeState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
 
-function startSocket({
-  userId,
-  conversationId,
-  language,
-  allConversations,
-}, cancelToken = undefined) {
+function startSocket({ allConversations, conversationId, language, userId }, cancelToken = undefined) {
   return new Promise((resolve, reject) => {
     setRecoil(isInputDisabledState, true);
     setRecoil(isChatLoaderVisibleState, true);
     const searchParams = new URLSearchParams(window.location.search);
     const origin = searchParams.get(ORIGIN_QUERY_PARAM);
-    api.postStart({
-      userId,
-      conversationId,
-      origin,
-      language,
-      allConversations,
-    }, cancelToken)
+    api
+      .postStart(
+        {
+          allConversations,
+          conversationId,
+          language,
+          origin,
+          userId,
+        },
+        cancelToken,
+      )
       .then(({ data }) => {
         emitEventChatStart(data);
         setRecoil(userIdState, data.userId);
         setRecoil(conversationIdState, data.conversationId);
 
         if (data.responses) {
-          setRecoil(messagesState, data.responses.map((message) => ({
-            id: message.id,
-            type: message.type,
-            content: message?.content,
-            isOwn: message?.isUser || false,
-            date: new Date(message.date),
-            noScroll: false,
-          })));
+          setRecoil(
+            messagesState,
+            data.responses.map((message) => ({
+              content: message?.content,
+              date: new Date(message.date),
+              id: message.id,
+              isOwn: message?.isUser || false,
+              noScroll: false,
+              type: message.type,
+            })),
+          );
         }
         if (data.buttons) {
-          setRecoil(buttonsState, data.buttons.map((button) => ({
-            ...button,
-            id: uniqueId('button-'),
-          })));
+          setRecoil(
+            buttonsState,
+            data.buttons.map((button) => ({
+              ...button,
+              id: uniqueId('button-'),
+            })),
+          );
         }
         if (data.input) {
           setRecoil(inputTypeState, data.input);

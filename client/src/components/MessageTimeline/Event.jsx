@@ -1,87 +1,90 @@
 import PropTypes from 'prop-types';
 import React, { forwardRef } from 'react';
+
 import EventCard from './EventCard';
 import EventLine from './EventLine';
 import * as Styled from './styles';
 
-const Event = forwardRef(({
-  start,
-  end = undefined,
-  timelinePosition,
-  color = undefined,
-  timeSkips = [],
-  style = undefined,
-  title,
-  titleLine = '',
-  text,
-  summarizedText = undefined,
-  icon = undefined,
-  iconAlt = undefined,
-  skills = [],
-  withEventDetail = true,
-  onOpenEventModal,
-}, ref) => (
-  <Styled.EventContainer
-    $isLine={!!end}
-    $timelinePosition={timelinePosition}
-    $style={style}
-    ref={ref}
-  >
-    <Styled.CardLink />
-    {end ? (
-      <EventLine
-        start={start}
+const Event = forwardRef(
+  (
+    {
+      color = undefined,
+      end = undefined,
+      icon = undefined,
+      iconAlt = undefined,
+      onOpenEventModal,
+      skills = [],
+      start,
+      style = undefined,
+      summarizedText = undefined,
+      text,
+      timelinePosition,
+      timeSkips = [],
+      title,
+      titleLine = '',
+      withEventDetail = true,
+    },
+    ref,
+  ) => (
+    <Styled.EventContainer $isLine={!!end} $style={style} $timelinePosition={timelinePosition} ref={ref}>
+      <Styled.CardLink />
+      {end ? (
+        <EventLine
+          color={color}
+          end={end}
+          onOpenEventModal={onOpenEventModal}
+          start={start}
+          style={style}
+          timelinePosition={timelinePosition}
+          timeSkips={timeSkips}
+          title={title}
+          titleLine={titleLine}
+        />
+      ) : (
+        <Styled.Point $timelinePosition={timelinePosition} />
+      )}
+      <EventCard
         end={end}
-        timelinePosition={timelinePosition}
-        title={title}
-        titleLine={titleLine}
-        color={color}
-        timeSkips={timeSkips}
-        style={style}
+        icon={icon}
+        iconAlt={iconAlt}
         onOpenEventModal={onOpenEventModal}
+        skills={skills}
+        start={start}
+        summarizedText={summarizedText}
+        text={text}
+        title={title}
+        withEventDetail={withEventDetail}
       />
-    ) : (
-      <Styled.Point
-        $timelinePosition={timelinePosition}
-      />
-    )}
-    <EventCard
-      start={start}
-      end={end}
-      title={title}
-      text={text}
-      summarizedText={summarizedText}
-      icon={icon}
-      iconAlt={iconAlt}
-      skills={skills}
-      withEventDetail={withEventDetail}
-      onOpenEventModal={onOpenEventModal}
-    />
-  </Styled.EventContainer>
-));
+    </Styled.EventContainer>
+  ),
+);
 
 Event.propTypes = {
-  start: PropTypes.instanceOf(Date).isRequired,
-  end: PropTypes.instanceOf(Date),
-  timelinePosition: PropTypes.number.isRequired,
   color: PropTypes.string,
-  timeSkips: PropTypes.arrayOf(PropTypes.shape({
-    start: PropTypes.instanceOf(Date).isRequired,
-    end: PropTypes.instanceOf(Date).isRequired,
-  })),
-  style: PropTypes.instanceOf(Object),
-  title: PropTypes.string.isRequired,
-  titleLine: PropTypes.string,
-  text: PropTypes.string.isRequired,
-  summarizedText: PropTypes.string,
+  end: PropTypes.instanceOf(Date),
   icon: PropTypes.string,
   iconAlt: PropTypes.string,
-  skills: PropTypes.arrayOf(PropTypes.shape({
-    icon: PropTypes.string.isRequired,
-    name: PropTypes.string.isRequired,
-  })),
-  withEventDetail: PropTypes.bool,
   onOpenEventModal: PropTypes.func.isRequired,
+  skills: PropTypes.arrayOf(
+    PropTypes.shape({
+      icon: PropTypes.string.isRequired,
+      name: PropTypes.string.isRequired,
+    }),
+  ),
+  start: PropTypes.instanceOf(Date).isRequired,
+  style: PropTypes.instanceOf(Object),
+  summarizedText: PropTypes.string,
+  text: PropTypes.string.isRequired,
+  timelinePosition: PropTypes.number.isRequired,
+  timeSkips: PropTypes.arrayOf(
+    PropTypes.shape({
+      end: PropTypes.instanceOf(Date).isRequired,
+      start: PropTypes.instanceOf(Date).isRequired,
+    }),
+  ),
+  title: PropTypes.string.isRequired,
+  titleLine: PropTypes.string,
+  withEventDetail: PropTypes.bool,
 };
 
 const MemoizedEvent = React.memo(Event);

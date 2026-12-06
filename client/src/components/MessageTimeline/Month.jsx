@@ -2,26 +2,19 @@ import PropTypes from 'prop-types';
 import React from 'react';
 
 import { useComponentHeight } from 'src/hooks/useComponentSize';
+
 import Event from './Event';
 import Graduation from './Graduation';
 import * as Styled from './styles';
 
-function Month({
-  date, withName = false, isSkip = false, isFirst = false, isLast = false, events, onOpenEventModal,
-}) {
+function Month({ date, events, isFirst = false, isLast = false, isSkip = false, onOpenEventModal, withName = false }) {
   // to avoid new message to overlap with last event, we need to know the height of last event and add it to the last month container
   const [lastEventRef, lastEventHeight] = useComponentHeight();
 
   return (
     <>
       <Styled.MonthContainer data-month={`${date.getMonth() + 1}/${date.getFullYear()}`}>
-        <Graduation
-          date={date}
-          withName={withName}
-          isSkip={isSkip}
-          isFirst={isFirst}
-          isLast={isLast}
-        />
+        <Graduation date={date} isFirst={isFirst} isLast={isLast} isSkip={isSkip} withName={withName} />
         {events.map((event, index) => (
           <Event
             key={index} // eslint-disable-line react/no-array-index-key
@@ -33,13 +26,7 @@ function Month({
       </Styled.MonthContainer>
       {isLast && (
         <Styled.LastMonthContainer $lastEventHeight={lastEventHeight}>
-          <Graduation
-            date={date}
-            withName={false}
-            isSkip={false}
-            isFirst={false}
-            isLast
-          />
+          <Graduation date={date} isFirst={false} isLast isSkip={false} withName={false} />
         </Styled.LastMonthContainer>
       )}
     </>
@@ -48,31 +35,37 @@ function Month({
 
 Month.propTypes = {
   date: PropTypes.instanceOf(Date).isRequired,
-  withName: PropTypes.bool,
-  isSkip: PropTypes.bool,
+  events: PropTypes.arrayOf(
+    PropTypes.shape({
+      color: PropTypes.string,
+      end: PropTypes.instanceOf(Date),
+      skills: PropTypes.arrayOf(
+        PropTypes.shape({
+          color: PropTypes.string,
+          icon: PropTypes.string.isRequired,
+          id: PropTypes.string.isRequired,
+          name: PropTypes.string.isRequired,
+          text: PropTypes.string,
+          usageRatio: PropTypes.number,
+        }),
+      ),
+      start: PropTypes.instanceOf(Date).isRequired,
+      timelinePosition: PropTypes.number.isRequired,
+      timeSkips: PropTypes.arrayOf(
+        PropTypes.shape({
+          end: PropTypes.instanceOf(Date).isRequired,
+          start: PropTypes.instanceOf(Date).isRequired,
+        }),
+      ),
+      title: PropTypes.string.isRequired,
+      titleLine: PropTypes.string,
+    }),
+  ).isRequired,
   isFirst: PropTypes.bool,
   isLast: PropTypes.bool,
+  isSkip: PropTypes.bool,
   onOpenEventModal: PropTypes.func.isRequired,
-  events: PropTypes.arrayOf(PropTypes.shape({
-    start: PropTypes.instanceOf(Date).isRequired,
-    end: PropTypes.instanceOf(Date),
-    timelinePosition: PropTypes.number.isRequired,
-    titleLine: PropTypes.string,
-    title: PropTypes.string.isRequired,
-    color: PropTypes.string,
-    timeSkips: PropTypes.arrayOf(PropTypes.shape({
-      start: PropTypes.instanceOf(Date).isRequired,
-      end: PropTypes.instanceOf(Date).isRequired,
-    })),
-    skills: PropTypes.arrayOf(PropTypes.shape({
-      id: PropTypes.string.isRequired,
-      name: PropTypes.string.isRequired,
-      text: PropTypes.string,
-      icon: PropTypes.string.isRequired,
-      usageRatio: PropTypes.number,
-      color: PropTypes.string,
-    })),
-  })).isRequired,
+  withName: PropTypes.bool,
 };
 
 const MemoizedMonth = React.memo(Month);
