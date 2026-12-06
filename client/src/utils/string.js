@@ -40,15 +40,18 @@ export function regexLastIndexOf(string, regex, startpos = undefined) {
  * @param start The starting index to slice from
  * @param end The ending index to slice to
  * @param ellipsis Optional ellipsis string to append (defaults to '...')
- * @returns The sliced string, trimmed to the last complete word, with optional ellipsis
+ * @returns The sliced string, trimmed to the last complete word (hard cut when it has no whitespace), with optional ellipsis
  */
 export function sliceWithoutBreakWord(str, start, end, ellipsis = '...') {
   if (str.length <= end) {
     return str;
   }
   let trimmedString = str.substring(start, end);
-  // re-trim if we are in the middle of a word
-  trimmedString = trimmedString.substring(0, Math.min(trimmedString.length, regexLastIndexOf(trimmedString, /\s/)));
+  // re-trim if we are in the middle of a word; without any whitespace (a long URL), keep the hard cut
+  const lastSpaceIndex = regexLastIndexOf(trimmedString, /\s/);
+  if (lastSpaceIndex > 0) {
+    trimmedString = trimmedString.substring(0, lastSpaceIndex);
+  }
   return `${trimmedString}${ellipsis}`;
 }
 
