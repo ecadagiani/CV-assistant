@@ -1,5 +1,5 @@
-import { RESPONSE_ID, RESPONSE_ID_MAP } from '../../resources/constants/responseId.js';
-import { RESPONSE_DATA } from '../../resources/constants/responsesData.js';
+import { RESPONSE_ID, RESPONSE_ID_MAP } from '#resources/constants/responseId.js';
+import { RESPONSE_DATA } from '#resources/constants/responsesData.js';
 import { getResponse } from '../controllers/responsesController/responses.js';
 
 

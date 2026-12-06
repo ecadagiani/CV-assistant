@@ -2,7 +2,7 @@ import BPromise from 'bluebird';
 import express from 'express';
 import basicAuth from 'express-basic-auth';
 import {
-  ADMIN_PASSWORD, ADMIN_USER,
+  ADMIN_PASSWORD, ADMIN_USER, RESOURCES_DIR,
 } from '../config.js';
 import {
   createPrompt, getKnowledges,
@@ -110,7 +110,7 @@ routerLLM.post('/get_finetune', basicAuth({
   try {
     let fineTuneData = req.body?.data;
     if (!fineTuneData) {
-      fineTuneData = readJson('/resources/LLM/fine_tune.json');
+      fineTuneData = readJson(`/${RESOURCES_DIR}/LLM/fine_tune.json`);
     }
 
     // validate fineTuneData

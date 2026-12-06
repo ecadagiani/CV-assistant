@@ -1,4 +1,3 @@
-/* eslint-disable import/prefer-default-export */
 import { getSetting } from '../settingController.js';
 import { openAiClient } from './openai.js';
 

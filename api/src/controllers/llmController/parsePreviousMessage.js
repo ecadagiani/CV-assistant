@@ -1,6 +1,5 @@
-/* eslint-disable import/prefer-default-export */
 import _ from 'lodash';
-import { RESPONSE_ID } from '../../../resources/constants/responseId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.js';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants.js';
 import { sliceAddEllipsis } from '../../utils/string.js';
 import { getSettings } from '../settingController.js';

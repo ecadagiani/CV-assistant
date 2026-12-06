@@ -1,5 +1,5 @@
 import BPromise from 'bluebird';
-import { STATIC_INTENTS } from '../../resources/constants/intents.js';
+import { STATIC_INTENTS } from '#resources/constants/intents.js';
 import { SUPPORTED_LANGUAGES } from '../config.js';
 import { USER_MESSAGE_TYPE } from '../constants.js';
 import { DFdetectIntent, detectLanguageGT, detectLanguageLocal } from '../controllers/nluController.js';

@@ -1,10 +1,10 @@
-import { COMPANY_ENTITY, TECHNOLOGY_ENTITY } from '../../resources/constants/entity.js';
-import { INTENTS } from '../../resources/constants/intents.js';
-import { PAYLOADS, getCompanyPayloadCompanyExperience } from '../../resources/constants/payloads.js';
+import { COMPANY_ENTITY, TECHNOLOGY_ENTITY } from '#resources/constants/entity.js';
+import { INTENTS } from '#resources/constants/intents.js';
+import { PAYLOADS, getCompanyPayloadCompanyExperience } from '#resources/constants/payloads.js';
 import {
   QUESTION_ID, QUESTION_ID_MAP,
   makeQuestionIdCanWorkTechnology, makeQuestionIdCompanyExperience, makeQuestionIdDidWorkTechnology, makeQuestionIdSmalltalk,
-} from '../../resources/constants/questionId.js';
+} from '#resources/constants/questionId.js';
 import { USER_MESSAGE_TYPE } from '../constants.js';
 import { getEntityValue } from '../controllers/nluController.js';
 import { logInfo } from '../utils/logger.js';

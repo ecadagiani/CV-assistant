@@ -1,4 +1,3 @@
-/* eslint-disable import/prefer-default-export */
 import BPromise from 'bluebird';
 
 export function BPromisify(promise) {

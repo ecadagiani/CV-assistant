@@ -1,7 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { API_URL, IS_DEBUG, NODE_APP_PATH } from '../config.js';
+import {
+  API_URL, IS_DEBUG, NODE_APP_PATH, RESOURCES_DIR,
+} from '../config.js';
 
 export function getImageUrl(imageName) {
   // avoid double slash
@@ -9,7 +11,7 @@ export function getImageUrl(imageName) {
 
   if (IS_DEBUG) {
     // check if image exist, and get warning if not
-    if (!fs.existsSync(`resources/images/${imagePath}`)) {
+    if (!fs.existsSync(`${RESOURCES_DIR}/images/${imagePath}`)) {
       console.warn(`File: ${imagePath}, does not exist !`);
     }
   }
@@ -25,7 +27,7 @@ export function getDocumentUrl(imageName) {
 
   if (IS_DEBUG) {
     // check if image exist, and get warning if not
-    if (!fs.existsSync(`resources/documents/${imagePath}`)) {
+    if (!fs.existsSync(`${RESOURCES_DIR}/documents/${imagePath}`)) {
       console.warn(`File: ${imagePath}, does not exist !`);
     }
   }

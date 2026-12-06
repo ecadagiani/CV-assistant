@@ -1,6 +1,6 @@
 import BPromise from 'bluebird';
 import sanitizeHtml from 'sanitize-html';
-import { RESPONSE_ID } from '../../resources/constants/responseId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.js';
 import { RESPONSE_TYPE } from '../constants.js';
 import { getMessageId } from '../controllers/formatController.js';
 import {

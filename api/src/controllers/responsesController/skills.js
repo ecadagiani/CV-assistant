@@ -1,5 +1,5 @@
 import i18next from 'i18next';
-import { SKILLS_DATA } from '../../../resources/constants/responseSkillsData.js';
+import { SKILLS_DATA } from '#resources/constants/responseSkillsData.js';
 import { getImageUrl } from '../../utils/files.js';
 
 function parseSkillData(skillData, t) {

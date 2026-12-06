@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/no-unresolved
 import { bundle } from '@adminjs/bundler';
 import { componentLoader } from '../src/admin/components.js';
 

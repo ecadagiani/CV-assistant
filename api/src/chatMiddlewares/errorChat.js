@@ -1,5 +1,5 @@
 import { serializeError } from 'serialize-error';
-import { RESPONSE_ID } from '../../resources/constants/responseId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.js';
 import { formatErrorResponseToFront } from '../controllers/formatController.js';
 import Conversation from '../models/conversation.js';
 import Message from '../models/message.js';

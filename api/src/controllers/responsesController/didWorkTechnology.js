@@ -1,5 +1,5 @@
 import i18next from 'i18next';
-import { TECHNOLOGY_ENTITY } from '../../../resources/constants/entity.js';
+import { TECHNOLOGY_ENTITY } from '#resources/constants/entity.js';
 import { RESPONSE_TYPE } from '../../constants.js';
 import { getEntityValue } from '../nluController.js';
 import { getTimelineData } from './timeline.js';

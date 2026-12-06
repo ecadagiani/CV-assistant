@@ -1,4 +1,3 @@
-/* eslint-disable import/prefer-default-export */
 import { Tiktoken } from 'tiktoken/lite';
 import { readJson } from '../../utils/files.js';
 import { getSetting, getSettings } from '../settingController.js';

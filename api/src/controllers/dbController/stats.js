@@ -1,6 +1,5 @@
-/* eslint-disable import/prefer-default-export */
 import _ from 'lodash';
-import { RESPONSE_ID } from '../../../resources/constants/responseId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.js';
 import { MODEL_SIZE } from '../../constants.js';
 import Conversation from '../../models/conversation.js';
 import Message from '../../models/message.js';

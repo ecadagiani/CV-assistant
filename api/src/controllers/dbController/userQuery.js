@@ -1,6 +1,5 @@
 import UserModel from '../../models/user.js';
 
-// eslint-disable-next-line import/prefer-default-export
 export async function getAverageUserPerDayForResponse(updatedAtLimit, responseId) {
   const averageUserPerDay = await UserModel.aggregate([
     {

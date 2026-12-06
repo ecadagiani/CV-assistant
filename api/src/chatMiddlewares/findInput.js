@@ -1,5 +1,5 @@
-import { INTENTS } from '../../resources/constants/intents.js';
-import { PAYLOADS } from '../../resources/constants/payloads.js';
+import { INTENTS } from '#resources/constants/intents.js';
+import { PAYLOADS } from '#resources/constants/payloads.js';
 import { ERROR_CODES, INPUTS, USER_MESSAGE_TYPE } from '../constants.js';
 
 async function getInput(conversation, message) {
