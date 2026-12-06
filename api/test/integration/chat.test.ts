@@ -25,6 +25,7 @@ import initI18n from '../../src/i18n.js';
 import Conversation from '../../src/models/conversation.js';
 import Message from '../../src/models/message.js';
 import User from '../../src/models/user.js';
+import rateLimiters from '../../src/rateLimiters.js';
 import createSocket from '../../src/socket.js';
 
 vi.mock(import('../../src/controllers/nluController.js'), async (importOriginal) => ({
@@ -146,7 +147,7 @@ async function createVisitor(): Promise<{ conversationId: string; userId: string
   return { conversationId: conversation._id.toString(), userId: user._id.toString() };
 }
 
-async function connectVisitor(): Promise<{ conversationId: string; socket: ClientSocket }> {
+async function connectVisitor(): Promise<{ conversationId: string; socket: ClientSocket; userId: string }> {
   const { conversationId, userId } = await createVisitor();
   const socket = connectClient(serverUrl, {
     auth: { conversationId, userId },
@@ -155,7 +156,18 @@ async function connectVisitor(): Promise<{ conversationId: string; socket: Clien
   });
   openSockets.push(socket);
   await nextEvent(socket, 'ready');
-  return { conversationId, socket };
+  return { conversationId, socket, userId };
+}
+
+/**
+ * The server sends its responses, then frees the one-reply-at-a-time lock of the user: a message
+ * sent in between is dropped without an answer. A visitor never types that fast, a test does.
+ */
+async function waitForReplyLock(userId: string): Promise<void> {
+  await vi.waitFor(async () => {
+    const limit = await rateLimiters.oneReplyAtTimePerUser?.rateLimiter.get(userId);
+    expect(limit?.consumedPoints ?? 0).toBeLessThanOrEqual(0);
+  });
 }
 
 function textOf(response: FrontResponse | undefined): unknown {
@@ -211,7 +223,7 @@ afterAll(async () => {
 
 describe('chat over the socket', () => {
   it('plays the reference conversation: welcome, button, intent, LLM answer in streaming', async () => {
-    const { conversationId, socket } = await connectVisitor();
+    const { conversationId, socket, userId } = await connectVisitor();
 
     // 1. Welcome message of a new visitor
     const welcomePromise = nextEvent<ServerResponses>(socket, 'send_responses');
@@ -250,6 +262,7 @@ describe('chat over the socket', () => {
       intent: { displayName: 'question.hobbies', isFallback: false },
       parameters: null,
     });
+    await waitForReplyLock(userId);
     const hobbiesPromise = nextEvent<ServerResponses>(socket, 'send_responses');
     socket.emit('send_userMessage', {
       content: { text: 'What are your hobbies?' },
@@ -264,6 +277,7 @@ describe('chat over the socket', () => {
       intent: { displayName: 'Default Fallback Intent', isFallback: true },
       parameters: null,
     });
+    await waitForReplyLock(userId);
     scriptLlmStream(['Robin ', 'works ', 'remotely.'], 42);
     const llmPromise = nextEvent<ServerResponses>(socket, 'send_responses');
     const streamPromise = collectStream(socket);
