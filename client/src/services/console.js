@@ -12,6 +12,5 @@ window.creator = 'Eden Cadagiani';
 document.creator = 'Eden Cadagiani';
 
 export function displayWelcomeMessage() {
-  // eslint-disable-next-line no-console
   console.log(i18next.t('userMessage:console_welcome_message'));
 }

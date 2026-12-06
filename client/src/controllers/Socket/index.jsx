@@ -66,7 +66,6 @@ function SocketProvider({ children }) {
         });
       })
       .catch((err) => {
-        // eslint-disable-next-line no-console
         console.error('initialize socket on mount', err);
       });
 

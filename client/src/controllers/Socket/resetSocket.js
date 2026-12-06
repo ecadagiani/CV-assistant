@@ -31,7 +31,6 @@ function resetSocket() {
       emitInitializeConversation(data.userId, data.conversationId, i18n.language, incognitoMode);
     })
     .catch((err) => {
-      // eslint-disable-next-line no-console
       console.error('reset socket', err);
     });
 }

@@ -25,7 +25,6 @@ export function getEntityValue(parameters, entityName) {
     entityName = [entityName];
   }
 
-  // eslint-disable-next-line no-restricted-syntax
   for (const name of entityName) {
     const entityValue =
       _.get(parameters, `${name}.stringValue`, undefined) ||

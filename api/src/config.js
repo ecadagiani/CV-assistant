@@ -1,4 +1,3 @@
-/* eslint-disable max-len */
 export const PORT = 3000;
 export const { ENVIRONMENT } = process.env;
 export const { NODE_APP_PATH } = process.env;

@@ -34,7 +34,6 @@ export function getTimelineMonths(timelineData) {
   let months = [];
 
   // get first and last date of all events
-  // eslint-disable-next-line no-shadow, prefer-const
   let { firstDate, lastDate } = timelineData.events.reduce(
     ({ firstDate, lastDate }, event) => {
       const { end, start } = event;

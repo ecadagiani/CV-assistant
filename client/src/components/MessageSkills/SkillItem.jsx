@@ -22,11 +22,7 @@ function SkillItem({
         {Array(5)
           .fill(null)
           .map((_, index) => (
-            <SkillPoint
-              $isAchieve={index + 1 <= score}
-              $position={index}
-              key={index} // eslint-disable-line react/no-array-index-key
-            />
+            <SkillPoint $isAchieve={index + 1 <= score} $position={index} key={index} />
           ))}
         <SkillImage $transformImageSize={transformImageSize} alt={name} src={image} />
         <SkillName $highlight={highlight} $shrinkText={shrinkText}>

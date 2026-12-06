@@ -85,9 +85,7 @@ export function useTextAreaHeight(bodyInputRef, body) {
       // We then set the height directly, outside of the render loop
       // Trying to set this with state or a ref will product an incorrect value.
 
-      // eslint-disable-next-line no-param-reassign
       bodyInputRef.current.style.height = '0px';
-      // eslint-disable-next-line no-param-reassign
       bodyInputRef.current.style.height = `${bodyInputRef.current.scrollHeight}px`;
     }
   }, [bodyInputRef, body]);

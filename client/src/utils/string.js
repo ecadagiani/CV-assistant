@@ -27,7 +27,6 @@ export function regexLastIndexOf(string, regex, startpos = undefined) {
   let lastIndexOf = -1;
   let nextStop = 0;
   let result;
-  // eslint-disable-next-line no-cond-assign
   while ((result = cleanRegex.exec(stringToWorkWith)) != null) {
     lastIndexOf = result.index;
     cleanRegex.lastIndex = ++nextStop;

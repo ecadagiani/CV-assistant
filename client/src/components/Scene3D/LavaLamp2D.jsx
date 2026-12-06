@@ -197,14 +197,7 @@ function LavaLamp2D({
     <Container $background={backgroundColor}>
       <LavaContainer>
         {balls.map((ball, index) => (
-          <Ball
-            coordinate={coordinates[index]}
-            index={index}
-            // eslint-disable-next-line react/no-array-index-key
-            key={index}
-            setCoordinates={setCoordinates}
-            {...ball}
-          />
+          <Ball coordinate={coordinates[index]} index={index} key={index} setCoordinates={setCoordinates} {...ball} />
         ))}
       </LavaContainer>
       <svg version="1.1" xmlns="http://www.w3.org/2000/svg">

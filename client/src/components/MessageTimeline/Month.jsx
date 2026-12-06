@@ -17,7 +17,7 @@ function Month({ date, events, isFirst = false, isLast = false, isSkip = false, 
         <Graduation date={date} isFirst={isFirst} isLast={isLast} isSkip={isSkip} withName={withName} />
         {events.map((event, index) => (
           <Event
-            key={index} // eslint-disable-line react/no-array-index-key
+            key={index}
             onOpenEventModal={() => onOpenEventModal(event)}
             {...event}
             ref={isLast && index === events.length - 1 ? lastEventRef : null}

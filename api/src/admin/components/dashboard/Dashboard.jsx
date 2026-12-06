@@ -387,7 +387,6 @@ export function Dashboard() {
             chartType={box.chartType}
             chartWidth={box.chartWidth}
             data={box.data}
-            // eslint-disable-next-line react/no-array-index-key
             key={index}
             link={box.getLink ? box.getLink(h) : undefined}
             options={box.options}

@@ -1,4 +1,3 @@
-/* eslint-disable max-len */
 import BPromise from 'bluebird';
 import mongoose from 'mongoose';
 import cachegoose from 'recachegoose';

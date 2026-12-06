@@ -106,8 +106,8 @@ export default defineConfig([
   {
     files: ['**/*.{js,jsx}'],
     linterOptions: {
-      // directives left over from the former airbnb config
-      reportUnusedDisableDirectives: 'off',
+      // flags directives left over from the former airbnb config
+      reportUnusedDisableDirectives: 'error',
     },
     rules: {
       camelcase: ['error', { properties: 'never' }],

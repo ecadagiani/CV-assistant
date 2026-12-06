@@ -1,5 +1,3 @@
-/* eslint-disable max-len */
-/* eslint-disable no-await-in-loop */
 import _ from 'lodash';
 import mongoose from 'mongoose';
 
@@ -176,7 +174,6 @@ async function createLLMMessage({ conversation, date, responseText, userText }) 
   llmLimiter.updatedAt = date;
   await llmLimiter.save();
 
-  // eslint-disable-next-line consistent-return
   return message;
 }
 

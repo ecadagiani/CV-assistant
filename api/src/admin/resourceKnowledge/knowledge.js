@@ -74,7 +74,6 @@ const KnowledgeResource = {
         actionType: 'resource',
         component: false,
         icon: 'Package', // https://feathericons.com/
-        // eslint-disable-next-line max-len
         guard: 'Be careful this will re-embed all knowledge ! And will cost a little money. Are you sure?',
         handler: async (request, response, context) => {
           const knowledgesCount = await KnowledgeModel.countDocuments();

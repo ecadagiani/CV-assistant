@@ -104,7 +104,6 @@ function getCssTimelineVariables(v = desktopTimelineVar) {
 }
 
 export function getEventLineLeft(timelinePosition) {
-  // eslint-disable-next-line max-len
   return `calc(var(--scale_left_padding) + var(--event_line_gap) * ${timelinePosition} + var(--event_line_thickness) * ${timelinePosition - 1})`;
 }
 

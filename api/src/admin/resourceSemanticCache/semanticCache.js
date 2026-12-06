@@ -64,7 +64,6 @@ const SemanticCacheResource = {
         actionType: 'resource',
         component: false,
         icon: 'Package', // https://feathericons.com/
-        // eslint-disable-next-line max-len
         guard:
           'Be careful this will re-embed all semanticCache ! And will cost some money (~0.13$ for 100 000 questions). Are you sure?',
         handler: async (request, response, context) => {

@@ -20,13 +20,7 @@ function SkillColumn({ skillLinks, skills }) {
     <SkillCard>
       <SkillTree $nbColumns={nbColumns} $nbRows={nbRows}>
         {skillLinks.map((link, index) => (
-          <SkillLink
-            from={link.from}
-            key={index} // eslint-disable-line react/no-array-index-key
-            nbColumns={nbColumns}
-            nbRows={nbRows}
-            to={link.to}
-          />
+          <SkillLink from={link.from} key={index} nbColumns={nbColumns} nbRows={nbRows} to={link.to} />
         ))}
         {Object.keys(skills).map((skillKey) => (
           <SkillTreeItem
@@ -34,7 +28,7 @@ function SkillColumn({ skillLinks, skills }) {
             $nbRows={nbRows}
             $x={getSkillCoord(skillKey).x}
             $y={getSkillCoord(skillKey).y}
-            key={skillKey} // eslint-disable-line react/no-array-index-key
+            key={skillKey}
           >
             {skills[skillKey].variant ? (
               <SkillItemVariant

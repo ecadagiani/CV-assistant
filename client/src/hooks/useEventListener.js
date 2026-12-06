@@ -14,7 +14,6 @@ function useEventListener(eventName, handler, element = window, eventOptions = {
     const eventListener = (event) => savedHandler.current(event);
     element.addEventListener(eventName, eventListener, eventOptions);
 
-    // eslint-disable-next-line consistent-return
     return () => {
       element.removeEventListener(eventName, eventListener);
     };
