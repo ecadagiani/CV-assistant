@@ -114,21 +114,28 @@ describe('semantic cache', () => {
     expect(semanticCache?._id.toString()).toBe(matches ? String(cache._id) : undefined);
   });
 
-  it('records a new close question in the queries of the entry, with the message', async () => {
-    const cache = await newCache('Where is Robin based?');
-    const messageId = new mongoose.Types.ObjectId();
-    scriptKnnResult(0.1, cache._id);
+  it.each([
+    [false, 'Where is Robin based?'],
+    [true, 'Where does Robin come from?'],
+  ])(
+    'records a new close question in the queries of the entry, with the message, used: %s',
+    async (shouldUseCache, cachedQuestion) => {
+      const cache = await newCache(cachedQuestion);
+      await SemanticCache.updateOne({ _id: cache._id }, { shouldUseCache });
+      const messageId = new mongoose.Types.ObjectId();
+      scriptKnnResult(0.1, cache._id);
 
-    await checkCache('Where does Robin live?', messageId);
+      await checkCache('Where does Robin live?', messageId);
 
-    const saved = await SemanticCache.findById(cache._id).lean();
-    expect(saved?.queries[1]).toMatchObject({
-      distance: 0.1,
-      message: messageId,
-      question: 'Where does Robin live?',
-      wasUsed: false, // the entry is not usable yet
-    });
-  });
+      const saved = await SemanticCache.findById(cache._id).lean();
+      expect(saved?.queries[1]).toMatchObject({
+        distance: 0.1,
+        message: messageId,
+        question: 'Where does Robin live?',
+        wasUsed: shouldUseCache,
+      });
+    },
+  );
 
   it('removes from the store a vector whose MongoDB entry was deleted', async () => {
     const cache = await newCache('An orphan question?');

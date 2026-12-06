@@ -5,7 +5,13 @@ import { INTENTS } from '#resources/constants/intents.js';
 import { PAYLOADS } from '#resources/constants/payloads.js';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
-import { type FakeMessage, payloadMessage, runMiddleware, textMessage } from '../../test/helpers/chatFakes.ts';
+import {
+  type FakeMessage,
+  payloadMessage,
+  runMiddleware,
+  stringParameter,
+  textMessage,
+} from '../../test/helpers/chatFakes.ts';
 import { RESPONSE_TYPE } from '../constants.js';
 import initI18n from '../i18n.js';
 import findTextResponsesMiddleware from './findTextResponses.js';
@@ -32,8 +38,8 @@ function withIntent(responseId: string, displayName: string, parameters: unknown
   return textMessage('text', { intent: { displayName }, language, parameters, responseId });
 }
 
-const technology = (value: string) => ({ technology: { stringValue: value } });
-const company = (value: string) => ({ company: { stringValue: value } });
+const technology = (value: string) => stringParameter('technology', value);
+const company = (value: string) => stringParameter('company', value);
 
 describe('findTextResponses middleware', () => {
   it('translates the responses of a response id in the language of the message', async () => {

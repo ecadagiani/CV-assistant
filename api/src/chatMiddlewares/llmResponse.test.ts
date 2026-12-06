@@ -181,9 +181,16 @@ describe('llmResponse middleware', () => {
   it('saves the final answer, sanitized, with the tokens and a new cache entry', async () => {
     scriptStream(['<i>Remote</i>', '<img src=x onerror=alert(1)>'], 42);
     const message = fallbackMessage({ detectedLanguage: null, language: 'fr' });
+    const socket = fakeSocket();
 
-    await runToEnd(message);
+    await runToEnd(message, socket);
 
+    // characterization: the stream sends the raw text, only the saved answer is sanitized
+    expect(socket.sendStream).toHaveBeenLastCalledWith(
+      'message-id_response0',
+      '<i>Remote</i><img src=x onerror=alert(1)>',
+      true,
+    );
     expect(vi.mocked(createSemanticCache)).toHaveBeenCalledWith({
       language: 'fr',
       messageId: 'message-id',

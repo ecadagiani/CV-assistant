@@ -96,11 +96,34 @@ describe('parsePreviousMessagesForLLM', () => {
   });
 
   it.each([
+    [RESPONSE_TYPE.LLM_RESPONSE, RESPONSE_ID.R_LLM],
+    [RESPONSE_TYPE.TEXT_WITH_IMAGE, RESPONSE_ID.R_WHO_IS_EDEN],
+  ])('cuts the text of a %s answer, shorter when summarized', async (type, responseId) => {
+    const long = 'word '.repeat(300).trim(); // 1499 characters
+    const answer = { content: { text: long }, type };
+    const history = await parse([
+      previous('Old', responseId, [answer]),
+      ...filler(3),
+      previous('Recent', responseId, [answer]),
+    ]);
+
+    expect(history[0]?.assistant).toBe(
+      sliceAddEllipsis(long, TEST_SETTINGS.LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH),
+    );
+    expect(history[4]?.assistant).toBe(sliceAddEllipsis(long, TEST_SETTINGS.LLM_PREVIOUS_MESSAGE_MAX_LENGTH));
+  });
+
+  it.each([
     [RESPONSE_ID.R_SKILLS, '<skills_tree/>'],
     [RESPONSE_ID.R_TIMELINE, '<timeline_all/>'],
     [RESPONSE_ID.R_EXPERIENCES, '<timeline_all/>'],
     [RESPONSE_ID.R_DEGREE, '<timeline_degree/>'],
     [RESPONSE_ID.R_PRIVACY_POLICY, '<privacy_policy/>'],
+    [RESPONSE_ID.R_ACHIEVEMENTS, '<timeline_achievements/>'],
+    [RESPONSE_ID.R_REWARDS, '<timeline_rewards/>'],
+    [RESPONSE_ID.R_PORTFOLIO, '<timeline_portfolio/>'],
+    [RESPONSE_ID.R_EXPERIENCE_FREELANCE, '<timeline_freelance/>'],
+    [RESPONSE_ID.R_TERM_OF_USE, '<term_of_use/>'],
   ])('replaces the rich answer %s by the tag %s', async (responseId, tag) => {
     expect(
       await parse([previous('Show me', responseId, [{ content: {}, type: RESPONSE_TYPE.TIMELINE }])]),
@@ -121,14 +144,28 @@ describe('parsePreviousMessagesForLLM', () => {
     expect(await parse([message])).toStrictEqual([{ assistant: 'Answer.', user }]);
   });
 
-  it('leaves out the timeouts and the answers with an unsupported response type', async () => {
+  it('cuts a long contact body to USER_TEXT_MAX_LENGTH', async () => {
+    const body = 'word '.repeat(100).trim();
+    const message = {
+      responseId: RESPONSE_ID.R_SEND_CONTACT_SIMPLE,
+      responses: [textAnswer('Sent.')],
+      userMessage: { content: { body }, type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND },
+    };
+
+    expect((await parse([message]))[0]?.user).toBe(
+      `--send_mail--\n<body>${sliceAddEllipsis(body, TEST_SETTINGS.USER_TEXT_MAX_LENGTH)}</body>`,
+    );
+  });
+
+  it('leaves out the timeouts, the unknown message types and the unsupported response types', async () => {
     const history = await parse([
       previous('Slow', RESPONSE_ID.R_LLM_TIMEOUT, [textAnswer('Too slow.')]),
       previous('Picture?', RESPONSE_ID.R_LOOKS_LIKE, [{ content: {}, type: RESPONSE_TYPE.IMAGE }]),
+      { responseId: RESPONSE_ID.R_HOBBIES, responses: [textAnswer('?')], userMessage: { content: {}, type: 'OTHER' } },
       previous('Kept', RESPONSE_ID.R_HOBBIES, [textAnswer('Yes.')]),
-      ...filler(2), // 5 exchanges: see the slice bug above
+      previous('Also kept', RESPONSE_ID.R_HOBBIES, [textAnswer('Yes.')]), // 5 exchanges: see the slice bug above
     ]);
 
-    expect(history.map((exchange) => exchange.user)).toStrictEqual(['Kept', 'Q0', 'Q1']);
+    expect(history.map((exchange) => exchange.user)).toStrictEqual(['Kept', 'Also kept']);
   });
 });

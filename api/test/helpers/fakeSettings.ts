@@ -9,11 +9,13 @@ import { DEFAULT_SETTINGS } from '../../src/defaultSettings.js';
 
 // the keys the tests read or change, typed; any other default stays reachable through getSetting
 interface TypedSettings {
+  LLM_PREVIOUS_MESSAGE_MAX_LENGTH: number;
   LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH: number;
   LLM_PROMPT: string;
   LLM_TIMEOUT: number;
   OPENAI_EMBEDDING_MODEL: string;
   USER_TEXT_INTENT_MAX_LENGTH: number;
+  USER_TEXT_MAX_LENGTH: number;
   WAITING_MESSAGE_TIMEOUT: number;
 }
 
