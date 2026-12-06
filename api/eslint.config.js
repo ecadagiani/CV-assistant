@@ -53,6 +53,7 @@ export default defineConfig([
       'import-x/no-named-as-default': 'off', // modules export the same value as default and named
       'import-x/no-named-as-default-member': 'off', // i18next.t on the default instance is the documented use
       'import-x/no-self-import': 'error',
+      'import-x/no-unresolved': ['error', { ignore: ['/react-email/dist/'] }], // built by email:build
       'import-x/no-useless-path-segments': 'error',
       // Size and nesting
       'max-depth': ['error', 4],
@@ -70,7 +71,7 @@ export default defineConfig([
       'security/detect-object-injection': 'off',
     },
     settings: {
-      'import-x/resolver-next': [createNodeResolver({ conditions: ['fixtures', 'node', 'import', 'default'] })],
+      'import-x/resolver-next': [createNodeResolver({ conditionNames: ['fixtures', 'node', 'import', 'default'] })],
       node: { version: '>=20.19.0' },
     },
   },
@@ -137,7 +138,7 @@ export default defineConfig([
     settings: {
       'import-x/core-modules': ['@adminjs/design-system', '@adminjs/design-system/styled-components'],
       'import-x/resolver-next': [
-        createNodeResolver({ conditions: ['fixtures', 'node', 'import', 'default'], extensions: ['.js', '.jsx'] }),
+        createNodeResolver({ conditionNames: ['fixtures', 'node', 'import', 'default'], extensions: ['.js', '.jsx'] }),
       ],
     },
   },
