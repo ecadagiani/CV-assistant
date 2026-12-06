@@ -54,7 +54,8 @@ interface VisitorOptions {
   language?: string;
 }
 
-const EVENT_TIMEOUT_MS = 5000;
+/** How long a test waits for the server: an event, a saved document. */
+export const EVENT_TIMEOUT_MS = 5000;
 
 let serverUrl = '';
 const openSockets: ClientSocket[] = [];

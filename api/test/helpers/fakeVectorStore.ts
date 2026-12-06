@@ -4,8 +4,10 @@
  *
  * - The fake embedding is deterministic: the same text always gives the same vector, so asking
  *   the same question twice hits the semantic cache, as it does in production.
- * - The fake KNN search ranks the stored JSON documents of the index by L2 distance, the metric of
- *   the real indexes (src/redisClient.js).
+ * - The fake KNN search ranks the stored JSON documents of the index as Redis Stack does with the
+ *   L2 metric of the real indexes (src/redisClient.js): by squared Euclidean distance, returned
+ *   as a string (checked on redis-stack 7.4: vectors [0,0] and [3,4] give the score "25").
+ * - Limits: anagrams have the same embedding, and a text without a-z letters gives the zero vector.
  */
 
 type StoredDocument = Record<string, unknown>;
@@ -36,8 +38,12 @@ export function fakeGetEmbedding(text: string): Promise<{ embedding: number[]; t
   return Promise.resolve({ embedding: fakeEmbedding(text), totalTokens: text.split(' ').length });
 }
 
-function distance(a: number[], b: number[]): number {
-  return Math.hypot(...a.map((value, index) => value - (b[index] ?? 0)));
+function squaredDistance(a: number[], b: number[]): number {
+  return a.reduce((sum, value, index) => sum + (value - (b[index] ?? 0)) ** 2, 0);
+}
+
+function copy(document: StoredDocument): StoredDocument {
+  return JSON.parse(JSON.stringify(document)) as StoredDocument;
 }
 
 export const fakeRedisClient = {
@@ -46,11 +52,12 @@ export const fakeRedisClient = {
   },
   json: {
     get(key: string): Promise<null | StoredDocument> {
-      return Promise.resolve(documents.get(key) ?? null);
+      const document = documents.get(key);
+      return Promise.resolve(document ? copy(document) : null);
     },
     set(key: string, _path: string, value: StoredDocument): Promise<string> {
       // RedisJSON stores JSON: an ObjectId comes back as a string, nothing is kept by reference
-      documents.set(key, JSON.parse(JSON.stringify(value)) as StoredDocument);
+      documents.set(key, copy(value));
       return Promise.resolve('OK');
     },
   },
@@ -64,14 +71,14 @@ export function fakeQuerySimilarVectorByKNN(
   // 'idx:knowledges' indexes the keys 'knowledges:*', 'idx:semanticCache' the keys 'semanticCache:*'
   const prefix = `${indexKey.replace(/^idx:/, '')}:`;
   const results = [...documents.entries()]
-    .filter(([key]) => key.startsWith(prefix))
-    .map(([, document]) => {
-      const fields = Object.fromEntries(returnFields.map((field) => [field, document[field]]));
-      return { ...fields, score: distance(embedding, document[vectorField] as number[]) };
-    })
+    .filter(([key, document]) => key.startsWith(prefix) && Array.isArray(document[vectorField]))
+    .map(([, document]) => ({
+      fields: Object.fromEntries(returnFields.map((field) => [field, document[field]])),
+      score: squaredDistance(embedding, document[vectorField] as number[]),
+    }))
     .sort((a, b) => a.score - b.score)
     .slice(0, resultCount);
-  return Promise.resolve(results);
+  return Promise.resolve(results.map(({ fields, score }) => ({ ...fields, score: String(score) })));
 }
 
 export function storedKeys(): string[] {

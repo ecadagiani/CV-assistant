@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { getAllSettings, getSetting, getSettings, saveNewSetting } from '../../src/controllers/settingController.js';
 import { initMongo } from '../../src/db.js';
+import { DEFAULT_SETTINGS } from '../../src/defaultSettings.js';
 import Setting from '../../src/models/setting.js';
 import { useTestDatabase } from '../helpers/database.ts';
 import { HOUR } from '../helpers/time.ts';
@@ -24,6 +25,8 @@ describe('settings', () => {
       OPENAI_LARGE_MODEL: 'test-large-model', // from OPENAI_DEFAULT_LARGE_MODEL
     });
     expect(await getSetting('LLM_PROMPT')).toContain('{{knowledges}}');
+    const keys = DEFAULT_SETTINGS.map(({ key }) => key);
+    expect(await Setting.countDocuments({ key: { $in: keys } })).toBe(keys.length);
   });
 
   it('keeps a value edited in the database when the server starts again', async () => {

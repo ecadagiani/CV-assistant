@@ -75,6 +75,11 @@ export function textMessage(text: string, fields: Record<string, unknown> = {}):
   return fakeMessage({ userMessage: { content: { text }, type: USER_MESSAGE_TYPE.DEFAULT }, ...fields });
 }
 
+/** A Dialogflow parameter holding one string, as `parameters.fields` gives it. */
+export function stringParameter(name: string, value: string): Record<string, { stringValue: string }> {
+  return { [name]: { stringValue: value } };
+}
+
 /** A click on a button. */
 export function payloadMessage(payload: string, fields: Record<string, unknown> = {}): FakeMessage {
   return fakeMessage({ userMessage: { content: { payload, text: '' }, type: USER_MESSAGE_TYPE.DEFAULT }, ...fields });

@@ -8,11 +8,10 @@ import {
   type FakeMessage,
   payloadMessage,
   runMiddleware,
+  stringParameter,
   textMessage,
 } from '../../test/helpers/chatFakes.ts';
 import changeLanguageMiddleware from './changeLanguage.js';
-
-const languageParameter = (name: string, value: string) => ({ [name]: { stringValue: value } });
 
 async function languageAfter(message: FakeMessage, conversationLanguage = 'en') {
   const conversation = fakeConversation({ language: conversationLanguage });
@@ -29,9 +28,9 @@ describe('changeLanguage middleware', () => {
   it.each([
     ['en', null, 'fr'], // no language: toggles
     ['fr', null, 'en'],
-    ['en', languageParameter('language', 'French'), 'fr'],
-    ['fr', languageParameter('language', 'English'), 'en'],
-    ['en', languageParameter('language2', 'francais'), 'fr'],
+    ['en', stringParameter('language', 'French'), 'fr'],
+    ['fr', stringParameter('language', 'English'), 'en'],
+    ['en', stringParameter('language2', 'francais'), 'fr'],
   ])('switches a %s conversation on the change language intent %o to %s', async (from, parameters, to) => {
     const message = textMessage('change language', {
       intent: { displayName: INTENTS.Q_CHANGE_LANGUAGE },
@@ -45,7 +44,7 @@ describe('changeLanguage middleware', () => {
   it('keeps the language when the requested one is not supported', async () => {
     const message = textMessage('in German', {
       intent: { displayName: INTENTS.Q_CHANGE_LANGUAGE },
-      parameters: languageParameter('language', 'German'),
+      parameters: stringParameter('language', 'German'),
     });
 
     expect(await languageAfter(message)).toStrictEqual({ conversation: 'en', message: 'en', saved: false });

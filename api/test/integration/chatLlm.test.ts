@@ -18,6 +18,7 @@ import {
   collectStream,
   connectVisitor,
   contentOf,
+  EVENT_TIMEOUT_MS,
   scriptFallbackIntent,
   scriptIntent,
   scriptLlmStream,
@@ -35,21 +36,29 @@ async function askLlm(visitor: Visitor, text: string, chunks: string[]): Promise
   scriptFallbackIntent();
   scriptLlmStream(chunks, 10);
   await Promise.all([collectStream(visitor.socket), ask(visitor, { text })]);
-  await vi.waitFor(async () => {
-    const saved = await Message.findOne({ conversation: visitor.conversationId, 'userMessage.content.text': text });
-    expect(saved?.semanticCache).toBeDefined();
-  });
+  await vi.waitFor(
+    async () => {
+      const saved = await Message.findOne({ conversation: visitor.conversationId, 'userMessage.content.text': text });
+      expect(saved?.semanticCache).toBeDefined();
+    },
+    { timeout: EVENT_TIMEOUT_MS },
+  );
 }
 
 function savedMessage(visitor: Visitor, text: string) {
   return Message.findOne({ conversation: visitor.conversationId, 'userMessage.content.text': text }).lean();
 }
 
-// The tests of this block run in order on the same question: each one starts from the cache entry left by the previous one.
-describe('semantic cache', () => {
-  const question = 'Does Robin like fictional mountains?';
+/** Creates the cache entry of a question through a first visitor, usable or not. */
+async function seedCacheEntry(question: string, { usable = false } = {}): Promise<void> {
+  await askLlm(await connectVisitor(), question, ['Robin ', 'loves them.']);
+  if (usable) await SemanticCache.updateOne({ question }, { isVerified: true, shouldUseCache: true });
+  vi.mocked(streamLlmResponse).mockClear();
+}
 
+describe('semantic cache', () => {
   it('creates an unverified cache entry for a new question', async () => {
+    const question = 'Does Robin like fictional mountains?';
     const visitor = await connectVisitor();
 
     await askLlm(visitor, question, ['Robin ', 'loves them.']);
@@ -70,6 +79,8 @@ describe('semantic cache', () => {
   });
 
   it('asks the LLM again while the cache entry is not marked usable, and records the query', async () => {
+    const question = 'Which jazz quartet would Robin pick?';
+    await seedCacheEntry(question);
     const visitor = await connectVisitor();
 
     await askLlm(visitor, question, ['Robin ', 'still loves them.']);
@@ -88,7 +99,8 @@ describe('semantic cache', () => {
   });
 
   it('answers from the cache, without calling the LLM, once the entry is usable', async () => {
-    await SemanticCache.updateOne({ question }, { isVerified: true, shouldUseCache: true });
+    const question = 'Buy xylophones by kayak?';
+    await seedCacheEntry(question, { usable: true });
     const visitor = await connectVisitor();
     scriptFallbackIntent();
 
@@ -102,11 +114,13 @@ describe('semantic cache', () => {
       generated: false,
       responseId: RESPONSE_ID.R_LLM,
       semanticCacheCreated: false,
-      tokens: { completion: 0, embedding: 5 },
+      tokens: { completion: 0, embedding: 4 },
     });
   });
 
   it('asks the LLM when the usable entry has no answer in the language of the question, then stores it', async () => {
+    const question = 'Who owns zebu?';
+    await seedCacheEntry(question, { usable: true });
     const visitor = await connectVisitor({ language: 'fr' });
 
     await askLlm(visitor, question, ['Robin ', 'les adore.']);
@@ -203,7 +217,9 @@ describe('history and errors', () => {
     expect(llmAnswer?.responses[0]?.type).toBe(RESPONSE_TYPE.LLM_RESPONSE);
     expect(contentOf(errorAnswer?.responses[0])).toBe('An error occurred.');
     await expect
-      .poll(async () => (await savedMessage(visitor, 'Tell me a long story about Robin'))?.responseId)
+      .poll(async () => (await savedMessage(visitor, 'Tell me a long story about Robin'))?.responseId, {
+        timeout: EVENT_TIMEOUT_MS,
+      })
       .toBe(RESPONSE_ID.R_ERROR);
   });
 

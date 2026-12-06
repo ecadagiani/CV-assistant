@@ -3,7 +3,7 @@
  * and invalid payloads. Played over a real socket, see chat.test.ts.
  */
 import cachegoose from 'recachegoose';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PAYLOADS } from '#resources/constants/payloads.js';
 
@@ -16,10 +16,12 @@ import {
   connectVisitor,
   contentOf,
   createVisitor,
+  EVENT_TIMEOUT_MS,
   eventsDuring,
   nextEvent,
   openSocket,
   resetConnectionLimit,
+  type ServerResponses,
   useChatServer,
 } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
@@ -83,9 +85,16 @@ describe('rate limits', () => {
   it('answers the first of a burst of messages, warns once on the fourth, then stays silent', async () => {
     const { socket } = await connectVisitor({ ipAddress: '10.4.0.1' });
 
-    const received = eventsDuring(socket, 1500);
+    const answers: ServerResponses[] = [];
+    socket.on('send_responses', (answer: ServerResponses) => answers.push(answer));
     for (let index = 0; index < 5; index += 1) socket.emit('send_userMessage', SUMMARY);
-    const answers = await received;
+    await vi.waitFor(
+      () => {
+        expect(answers).toHaveLength(2);
+      },
+      { timeout: EVENT_TIMEOUT_MS },
+    );
+    expect(await eventsDuring(socket, SILENCE_MS)).toStrictEqual([]); // and no third one
 
     // 1st: answered. 2nd and 3rd: dropped by the one-reply-at-a-time lock while the 1st is processed.
     // 4th: over the limit of 3 messages per 4 seconds, warned. 5th: blocked silently.
@@ -110,7 +119,11 @@ describe('invalid messages', () => {
     const answer = await answerPromise;
 
     expect(contentOf(answer.responses[0])).toBe('An error occurred.');
-    await expect.poll(() => Message.countDocuments({ conversation: conversationId, responseId: 'R_ERROR' })).toBe(1);
+    await expect
+      .poll(() => Message.countDocuments({ conversation: conversationId, responseId: 'R_ERROR' }), {
+        timeout: EVENT_TIMEOUT_MS,
+      })
+      .toBe(1);
   });
 });
 

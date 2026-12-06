@@ -1,7 +1,8 @@
 /**
  * The RAG stores: the semantic cache (src/controllers/llmController/semanticCache.js) and the
  * knowledge base (knowledge.js), in MongoDB and in the fake vector store of
- * test/helpers/fakeVectorStore.ts. Default setting: LLM_SEMANTIC_CACHE_MAX_DISTANCE = 0.19.
+ * test/helpers/fakeVectorStore.ts. Default setting: LLM_SEMANTIC_CACHE_MAX_DISTANCE = 0.19, compared with
+ * the score of Redis, the squared L2 distance.
  */
 import mongoose from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -47,9 +48,10 @@ const checkCache = checkSemanticCache as (
   messageId?: unknown,
 ) => ReturnType<typeof checkSemanticCache>;
 
+/** Redis returns the score as a string, as the squared L2 distance. */
 function scriptKnnResult(score: number, semanticCacheId: unknown): void {
   vi.mocked(querySimilarVectorByKNN).mockResolvedValueOnce([
-    { score, semanticCacheId: String(semanticCacheId) },
+    { score: String(score), semanticCacheId: String(semanticCacheId) },
   ] as never);
 }
 
@@ -164,12 +166,12 @@ describe('semantic cache', () => {
     const far = await newCache('zzz');
 
     const { nearest } = (await getNearestSemanticCache('Nearest entries test', 50)) as {
-      nearest: { _id: unknown; score: number }[];
+      nearest: { _id: unknown; score: string }[];
     };
 
     const ids = nearest.map((entry) => String(entry._id));
     expect(ids.indexOf(String(near._id))).toBeLessThan(ids.indexOf(String(far._id)));
-    expect(nearest[0]?.score).toBe(0);
+    expect(nearest[0]?.score).toBe('0');
   });
 });
 
@@ -238,10 +240,13 @@ describe('knowledge base', () => {
     ).rejects.toThrow('Invalid knowledge');
 
     // characterization: the call rejects, but the valid knowledge finishes in the background
-    await vi.waitFor(async () => {
-      const knowledge = await Knowledge.findOne({ key: 'test_valid' });
-      expect(storedKeys()).toContain(`knowledges:${String(knowledge?._id)}`);
-    });
+    await vi.waitFor(
+      async () => {
+        const knowledge = await Knowledge.findOne({ key: 'test_valid' });
+        expect(storedKeys()).toContain(`knowledges:${String(knowledge?._id)}`);
+      },
+      { timeout: 5000 },
+    );
   });
 
   it('returns the nearest knowledges, as many as LLM_KNOWLEDGE_COUNT by default', async () => {
@@ -251,7 +256,7 @@ describe('knowledge base', () => {
 
     expect(totalTokens).toBe(5);
     expect(knowledges).toHaveLength(6); // the five of the fixtures and test_cat, fewer than LLM_KNOWLEDGE_COUNT
-    expect(knowledges[0]).toMatchObject({ knowledgeText: 'Robin owns a fictional cat.', score: 0 });
+    expect(knowledges[0]).toMatchObject({ knowledgeText: 'Robin owns a fictional cat.', score: '0' });
     expect(vi.mocked(querySimilarVectorByKNN)).toHaveBeenLastCalledWith(
       expect.any(Array),
       expect.objectContaining({ resultCount: 10 }),

@@ -9,6 +9,7 @@ import {
   type FakeMessage,
   payloadMessage,
   runMiddleware,
+  stringParameter,
   textMessage,
 } from '../../test/helpers/chatFakes.ts';
 import { ERROR_CODES, USER_MESSAGE_TYPE } from '../constants.js';
@@ -22,8 +23,6 @@ async function responseIdOf(message: FakeMessage): Promise<unknown> {
 function intent(displayName: string, parameters: unknown = null, fields: Record<string, unknown> = {}) {
   return textMessage('typed text', { intent: { displayName }, parameters, ...fields });
 }
-
-const stringParameter = (name: string, value: string) => ({ [name]: { stringValue: value } });
 
 describe('setResponseId middleware', () => {
   it.each([

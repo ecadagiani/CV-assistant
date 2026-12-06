@@ -34,7 +34,10 @@ vi.mock(import('../controllers/responsesController/responses.js'), () => ({
     { content: `${id} in ${language}`, type: 'TEXT_RESPONSE' },
   ]),
 }));
-vi.mock('../controllers/llmController/index.js', () => ({
+// The real modules stay behind the overrides, so that a new export used by the middleware does
+// not break every test. The string form of vi.mock accepts fakes that do not return documents.
+vi.mock('../controllers/llmController/index.js', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   checkSemanticCache: vi.fn(() =>
     Promise.resolve({ questionEmbedding: [0.1, 0.2], semanticCache: null, totalTokens: 4 }),
   ),
@@ -45,12 +48,14 @@ vi.mock('../controllers/llmController/index.js', () => ({
   ),
   streamLlmResponse: vi.fn(),
 }));
-vi.mock('../controllers/llmController/limiter.js', () => ({
+vi.mock('../controllers/llmController/limiter.js', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   getLlmLimiterForConversation: vi.fn(() => Promise.resolve({ id: 'limiter' })),
   getModelFromLimiter: vi.fn(() => Promise.resolve({ model: 'large-model', modelSize: MODEL_SIZE.LARGE })),
   incrementModelCount: vi.fn(() => Promise.resolve()),
 }));
-vi.mock('../controllers/llmController/semanticCache.js', () => ({
+vi.mock('../controllers/llmController/semanticCache.js', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   addResponseToSemanticCache: vi.fn(({ semanticCache }: { semanticCache: unknown }) => Promise.resolve(semanticCache)),
   createSemanticCache: vi.fn(() => Promise.resolve({ _id: 'new-cache' })),
 }));

@@ -21,6 +21,7 @@ export default defineConfig({
       DIALOGFLOW_PROJECT_ID: 'test-project',
       ENVIRONMENT: 'TEST',
       FRONT_URL: 'http://localhost:3000',
+      MAX_DB_SIZE_GB: '10', // read by cleanDb
       NODE_APP_PATH: apiPath,
       OPENAI_API_KEY: 'test-key',
       OPENAI_DEFAULT_LARGE_MODEL: 'test-large-model',

@@ -20,6 +20,7 @@ import {
   collectStream,
   connectVisitor,
   contentOf,
+  EVENT_TIMEOUT_MS,
   nextEvent,
   scriptFallbackIntent,
   scriptIntent,
@@ -101,11 +102,14 @@ describe('chat over the socket', () => {
     expect(prompt).toContain('You are a professional AI assistant');
 
     // the final answer is saved once the stream is done
-    await vi.waitFor(async () => {
-      const saved = await Message.findOne({ conversation: conversationId, responseId: RESPONSE_ID.R_LLM }).lean();
-      expect(saved?.responses[0]?.content).toStrictEqual({ isVerified: false, text: 'Robin works remotely.' });
-      expect(saved?.tokens).toStrictEqual({ completion: 42, embedding: 7 });
-    });
+    await vi.waitFor(
+      async () => {
+        const saved = await Message.findOne({ conversation: conversationId, responseId: RESPONSE_ID.R_LLM }).lean();
+        expect(saved?.responses[0]?.content).toStrictEqual({ isVerified: false, text: 'Robin works remotely.' });
+        expect(saved?.tokens).toStrictEqual({ completion: 42, embedding: 7 });
+      },
+      { timeout: EVENT_TIMEOUT_MS },
+    );
   });
 
   it('answers with the error response when the message payload is invalid', async () => {

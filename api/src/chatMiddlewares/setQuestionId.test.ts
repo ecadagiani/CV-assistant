@@ -9,6 +9,7 @@ import {
   type FakeMessage,
   payloadMessage,
   runMiddleware,
+  stringParameter,
   textMessage,
 } from '../../test/helpers/chatFakes.ts';
 import { USER_MESSAGE_TYPE } from '../constants.js';
@@ -18,8 +19,6 @@ async function questionIdOf(message: FakeMessage): Promise<unknown> {
   await runMiddleware(setQuestionIdMiddleware, message);
   return message.questionId;
 }
-
-const stringParameter = (name: string, value: string) => ({ [name]: { stringValue: value } });
 
 describe('setQuestionId middleware', () => {
   it.each([
