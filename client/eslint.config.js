@@ -1,53 +1,129 @@
 import js from '@eslint/js';
+import vitest from '@vitest/eslint-plugin';
+import prettier from 'eslint-config-prettier/flat';
+import checkFile from 'eslint-plugin-check-file';
+import compat from 'eslint-plugin-compat';
+import { createNodeResolver, importX } from 'eslint-plugin-import-x';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
+import perfectionist from 'eslint-plugin-perfectionist';
 import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
+import security from 'eslint-plugin-security';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
+import path from 'node:path';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
   globalIgnores(['node_modules/', 'dist/']),
 
+  // All files
   {
+    extends: [
+      js.configs.recommended,
+      importX.flatConfigs.recommended,
+      importX.flatConfigs.react,
+      react.configs.flat.recommended,
+      react.configs.flat['jsx-runtime'],
+      jsxA11y.flatConfigs.recommended,
+      compat.configs['flat/recommended'],
+      perfectionist.configs['recommended-alphabetical'],
+      security.configs.recommended,
+    ],
     files: ['**/*.{js,jsx,ts,tsx}'],
-    extends: [react.configs.flat.recommended, react.configs.flat['jsx-runtime']],
-    plugins: { 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     languageOptions: {
       ecmaVersion: 'latest',
-      sourceType: 'module',
       globals: { ...globals.browser },
+      sourceType: 'module',
     },
-    settings: { react: { version: '18.3' } },
+    plugins: { 'check-file': checkFile, 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     rules: {
-      'react-hooks/rules-of-hooks': 'error',
+      // Files and folders: a component or a controller is a PascalCase folder with index.jsx and styles.js
+      'check-file/filename-naming-convention': [
+        'error',
+        { '**/!(index).{jsx,tsx}': 'PASCAL_CASE', '**/*.{js,ts}': 'CAMEL_CASE' },
+        { ignoreMiddleExtensions: true },
+      ],
+      'check-file/folder-match-with-fex': ['error', { '*.{jsx,tsx}': 'src/{components,controllers,styles}/**/' }],
+      'check-file/folder-naming-convention': [
+        'error',
+        {
+          'src/!(components|controllers)/**/': 'CAMEL_CASE',
+          'src/components/*/': 'PASCAL_CASE',
+          'src/controllers/*/': 'PASCAL_CASE',
+        },
+      ],
+
+      // Imports
+      'import-x/no-cycle': 'error',
+      'import-x/no-extraneous-dependencies': 'error',
+      'import-x/no-named-as-default': 'off', // modules export the same value as default and named
+      'import-x/no-named-as-default-member': 'off',
+      'import-x/no-self-import': 'error',
+      'import-x/no-useless-path-segments': 'error',
+
+      // Size and nesting
+      'max-depth': ['error', 4],
+      'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
+
+      // Sorting: imports, named imports and exports, object keys, types, JSX props
+      'perfectionist/sort-classes': 'off',
+      'perfectionist/sort-imports': ['error', { internalPattern: ['^src/'] }],
+      'perfectionist/sort-modules': 'off',
+
+      // React
       'react-hooks/exhaustive-deps': 'warn',
+      'react-hooks/rules-of-hooks': 'error',
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+
+      // Too many false positives: flags every obj[key]
+      'security/detect-object-injection': 'off',
     },
+    settings: {
+      'import-x/resolver-next': [
+        createNodeResolver({
+          alias: { src: [path.resolve(import.meta.dirname, 'src')] },
+          extensions: ['.js', '.jsx', '.ts', '.tsx'],
+        }),
+      ],
+      react: { version: '18.3' },
+    },
+  },
+  {
+    files: ['src/main.jsx'],
+    rules: { 'check-file/filename-naming-convention': 'off', 'check-file/folder-match-with-fex': 'off' },
+  },
+
+  // Configuration files, run by Node.js
+  {
+    files: ['*.config.{js,ts}'],
+    languageOptions: { globals: { ...globals.node } },
+    rules: { 'check-file/filename-naming-convention': 'off', 'compat/compat': 'off' },
   },
 
   // JavaScript: the existing code, converted to TypeScript later
   {
     files: ['**/*.{js,jsx}'],
-    extends: [js.configs.recommended],
     linterOptions: {
       // directives left over from the former airbnb config
       reportUnusedDisableDirectives: 'off',
     },
     rules: {
-      'no-unused-vars': ['warn', { varsIgnorePattern: '^_', args: 'none', caughtErrors: 'none' }],
+      camelcase: ['error', { properties: 'never' }],
+      'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' }],
       'react/display-name': 'off',
     },
-  },
-  {
-    files: ['vite.config.js', 'eslint.config.js'],
-    languageOptions: { globals: { ...globals.node } },
   },
 
   // TypeScript: strictest typed rules
   {
+    extends: [
+      tseslint.configs.strictTypeChecked,
+      tseslint.configs.stylisticTypeChecked,
+      importX.flatConfigs.typescript,
+    ],
     files: ['**/*.{ts,tsx}'],
-    extends: [tseslint.configs.strictTypeChecked, tseslint.configs.stylisticTypeChecked],
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -55,9 +131,34 @@ export default defineConfig([
       },
     },
     rules: {
-      '@typescript-eslint/switch-exhaustiveness-check': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
+      '@typescript-eslint/naming-convention': [
+        'error',
+        { format: ['camelCase'], leadingUnderscore: 'allow', selector: 'default' },
+        { format: ['camelCase', 'UPPER_CASE', 'PascalCase'], selector: 'variable' },
+        { format: ['camelCase', 'PascalCase'], selector: 'function' },
+        { format: ['PascalCase'], selector: 'typeLike' },
+        { format: null, modifiers: ['requiresQuotes'], selector: 'property' },
+        { format: ['camelCase', 'UPPER_CASE', 'PascalCase'], selector: 'property' },
+        { format: ['camelCase', 'PascalCase'], selector: 'import' },
+      ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
+      '@typescript-eslint/switch-exhaustiveness-check': 'error',
     },
   },
+
+  // Tests: next to the code they test
+  {
+    extends: [vitest.configs.recommended],
+    files: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'check-file/folder-match-with-fex': ['error', { '*.test.{ts,tsx}': 'src/**/' }],
+      'vitest/consistent-test-it': ['error', { fn: 'it' }],
+      'vitest/no-conditional-tests': 'error',
+      'vitest/prefer-strict-equal': 'error',
+    },
+  },
+
+  // Formatting is Prettier's job
+  prettier,
 ]);

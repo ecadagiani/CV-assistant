@@ -6,7 +6,7 @@ import styled from 'styled-components';
 export const TextContainer = styled.div`
   blockquote {
     padding-left: ${GUTTER};
-    display: flex; // to avoid a strange space in top and bottom
+    display: flex; /* to avoid a strange space in top and bottom */
     flex-direction: column;
 
     p {

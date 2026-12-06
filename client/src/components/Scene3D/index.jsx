@@ -54,7 +54,7 @@ function getSkyBackgroundColor(date = new Date()) {
 }
 
 function Scene3D() {
-  const { ErrorBoundary, didCatch, error } = useErrorBoundary();
+  const { ErrorBoundary, didCatch } = useErrorBoundary();
   const [metaBalls, setMetaBalls] = useState([]);
   const [backgroundColor, setBackgroundColor] = useState(getSkyBackgroundColor());
 

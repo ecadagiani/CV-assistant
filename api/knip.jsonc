@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // Loaded by path: the AdminJS component loader and the react-email CLI
+  "entry": ["bin/*.js", "scripts/*.js", "src/admin/**/*.jsx", "src/react-email/emails/*.jsx"],
+  "ignore": ["resources/**", "resources.fixtures/**"],
+  "ignoreDependencies": [
+    "@adminjs/design-system", // provided by adminjs to the components it bundles
+    "@babel/preset-react", // named on the command line of email:build
+    "@react-email/preview-server", // loaded by `email dev`, not installed yet: email:dev may need it
+  ],
+  "ignoreExportsUsedInFile": true,
+  "project": ["**/*.{js,jsx,ts}"],
+  "rules": {
+    "duplicates": "off", // `export function x` plus `export default x` is the project's style
+    "exports": "warn", // dead exports are listed, they do not fail the check
+  },
+}

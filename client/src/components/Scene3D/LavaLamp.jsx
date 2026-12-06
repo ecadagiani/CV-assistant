@@ -10,6 +10,7 @@ import { useMobile } from 'src/hooks/useDevice';
 import { Vector3 } from 'three';
 import { calculateMetaBallMovement, getInitialMetaBallMovement } from './movement';
 
+// eslint-disable-next-line react-refresh/only-export-components -- only slows hot reload in development
 export const defaultOptions = {
   clampToEdges: true,
   centeringForce: 0.001,

@@ -104,6 +104,7 @@ export const isIpBanned = async (ip) => {
     if (ban.type === 'IP') {
       return ban.value === ip;
     } if (ban.type === 'IP_REGEX') {
+      // eslint-disable-next-line security/detect-non-literal-regexp -- pattern typed by the admin in the back-office
       const regex = new RegExp(ban.value);
       return regex.test(ip);
     }

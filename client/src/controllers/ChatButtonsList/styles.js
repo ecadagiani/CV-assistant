@@ -13,7 +13,7 @@ export const ButtonContainer = styled.div`
   align-items: stretch;
   overflow-x: auto;
 
-  // for shadow to escape from the container
+  /* for shadow to escape from the container */
   margin: -20px -20px;
   padding: 20px 20px calc(20px + ${GUTTER}) 20px;
   overflow-x: auto;

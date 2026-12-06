@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- admin dashboard queries, split when they move to TypeScript */
 import _ from 'lodash';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 import { MODEL_SIZE } from '../../constants.js';

@@ -67,7 +67,7 @@ export const SkillUsageBarContainer = styled.ul`
     border-top-left-radius: calc(${skillUsageBarHeight} / 2);
     border-bottom-left-radius: calc(${skillUsageBarHeight} / 2);
   }
-  // round last child
+  /* round last child */
   & > *:last-child {
     border-top-right-radius: calc(${skillUsageBarHeight} / 2);
     border-bottom-right-radius: calc(${skillUsageBarHeight} / 2);
@@ -97,7 +97,7 @@ export const SkillUsageBarIcons = styled.img`
   height: 2em;
   width: 2em;
   object-fit: contain;
-  // filter to update to white
+  /* filter to update to white */
   filter: invert(100%) grayscale(100%) brightness(800%);
 `;
 
@@ -113,7 +113,7 @@ export const SkillTextItem = styled.li`
   padding-bottom: ${GUTTER};
 
   &.highlighted{
-    // font-weight: ${FONT_WEIGHT.bold};
+    /* font-weight: ${FONT_WEIGHT.bold}; */
   }
 
   &:first-child {

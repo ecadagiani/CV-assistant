@@ -19,7 +19,7 @@ export const DisconnectBlock = styled.div`
   color: ${colors.system.warningText};
   font-weight: ${FONT_WEIGHT.bold};
   font-size: ${FONT_SIZE.medium};
-  // upper case 
+  /* upper case */
   text-transform: uppercase;
 
   svg {

@@ -214,13 +214,13 @@ describe('chat over the socket', () => {
     socket.emit('send_init', { conversationId });
     const welcome = await welcomePromise;
 
-    expect(welcome.responses.map((r) => r.type)).toEqual([RESPONSE_TYPE.TEXT_RESPONSE, RESPONSE_TYPE.TEXT_RESPONSE]);
-    expect(textOf(welcome.responses[0])).toEqual({
+    expect(welcome.responses.map((r) => r.type)).toStrictEqual([RESPONSE_TYPE.TEXT_RESPONSE, RESPONSE_TYPE.TEXT_RESPONSE]);
+    expect(textOf(welcome.responses[0])).toStrictEqual({
       en: 'Hello, I am the assistant of Robin Example, a fictional developer used for tests.',
       fr: "Bonjour, je suis l'assistant de Robin Example, un développeur fictif utilisé pour les tests.",
     });
-    expect(welcome.buttons.map((b) => b.payload)).toEqual([PAYLOADS.SUMMARY, PAYLOADS.PDF_CV, PAYLOADS.ALL_POSSIBILITIES]);
-    expect(welcome.buttons[0]?.text).toEqual({ en: 'Summary', fr: 'Résumé' });
+    expect(welcome.buttons.map((b) => b.payload)).toStrictEqual([PAYLOADS.SUMMARY, PAYLOADS.PDF_CV, PAYLOADS.ALL_POSSIBILITIES]);
+    expect(welcome.buttons[0]?.text).toStrictEqual({ en: 'Summary', fr: 'Résumé' });
 
     // 2. Click on the "Summary" button
     const summaryPromise = nextEvent<ServerResponses>(socket, 'send_responses');
@@ -265,13 +265,13 @@ describe('chat over the socket', () => {
     const llmResponse = llmAnswer.responses[0];
     expect(llmAnswer.responses).toHaveLength(1);
     expect(llmResponse?.type).toBe(RESPONSE_TYPE.LLM_RESPONSE);
-    expect(llmResponse?.content).toEqual({ text: '', isVerified: false });
-    expect(llmAnswer.buttons.map((b) => b.payload).slice(0, 2)).toEqual([PAYLOADS.CONTACT_SIMPLE, PAYLOADS.ALL_POSSIBILITIES]);
+    expect(llmResponse?.content).toStrictEqual({ text: '', isVerified: false });
+    expect(llmAnswer.buttons.map((b) => b.payload).slice(0, 2)).toStrictEqual([PAYLOADS.CONTACT_SIMPLE, PAYLOADS.ALL_POSSIBILITIES]);
 
     const stream = await streamPromise;
     // Current behavior: the first chunk is consumed by the timeout probe and never sent;
     // each chunk carries the whole text so far, so the client still ends with the full answer.
-    expect(stream.map((e) => e.content)).toEqual(['Robin works ', 'Robin works remotely.']);
+    expect(stream.map((e) => e.content)).toStrictEqual(['Robin works ', 'Robin works remotely.']);
     expect(stream.every((e) => e.messageId === llmResponse?.id)).toBe(true);
 
     const prompt = vi.mocked(streamLlmResponse).mock.calls[0]?.[0];
@@ -279,9 +279,9 @@ describe('chat over the socket', () => {
 
     // the final answer is saved once the stream is done
     await vi.waitFor(async () => {
-      const saved = await Message.findOne({ conversation: conversationId, responseId: RESPONSE_ID.R_LLM });
-      expect(saved?.responses[0]?.content).toEqual({ text: 'Robin works remotely.', isVerified: false });
-      expect(saved?.tokens).toEqual({ embedding: 3, completion: 42 });
+      const saved = await Message.findOne({ conversation: conversationId, responseId: RESPONSE_ID.R_LLM }).lean();
+      expect(saved?.responses[0]?.content).toStrictEqual({ text: 'Robin works remotely.', isVerified: false });
+      expect(saved?.tokens).toStrictEqual({ embedding: 3, completion: 42 });
     });
   });
 });

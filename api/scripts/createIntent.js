@@ -18,6 +18,7 @@ function parseTrainingPhrase(phrase) {
       };
     }
     // "${text[entity](variable)}" (variable is optional)
+    // eslint-disable-next-line security/detect-unsafe-regex -- local script, run on our own intent files
     const res = part.match(/\$\{(?<sentence>.*)\[(?<entity>.*)\](\((?<alias>\w*)\))?\}/);
     if (!res.groups.sentence || !res.groups.entity) {
       throw new Error(`Invalid training phrase: ${phrase}`);

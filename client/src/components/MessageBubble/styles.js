@@ -23,7 +23,7 @@ export const Bubble = styled.div`
   max-width: 80%;
   text-align: justify;
   overflow-wrap: break-word;
-  // white-space: pre-wrap; // this lead to big space (not resizable) between each line
+  /* white-space: pre-wrap; this lead to big space (not resizable) between each line */
 
   pre, code {
     overflow: hidden;

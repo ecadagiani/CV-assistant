@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- admin dashboard, split when it moves to TypeScript */
 import { Box } from '@adminjs/design-system';
 import React, { useEffect, useMemo, useState } from 'react';
 

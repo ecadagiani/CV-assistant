@@ -13,7 +13,8 @@ export function regexIndexOf(string, regex, startpos) {
 export function regexLastIndexOf(string, regex, startpos = undefined) {
   const cleanRegex = (regex.global)
     ? regex
-    : new RegExp(regex.source, `g${regex.ignoreCase ? 'i' : ''}${regex.multiline ? 'm' : ''}`);
+    : // eslint-disable-next-line security/detect-non-literal-regexp -- copy of a RegExp object, with the g flag
+      new RegExp(regex.source, `g${regex.ignoreCase ? 'i' : ''}${regex.multiline ? 'm' : ''}`);
 
   let cleanStartPos = startpos;
   if (cleanStartPos === undefined) {

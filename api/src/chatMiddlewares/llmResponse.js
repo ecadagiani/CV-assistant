@@ -120,6 +120,7 @@ const llmResponseMiddleware = (socket, conversation) => (next) => async (message
             } else {
               // save response in cache
               let createdSemanticCache;
+              // eslint-disable-next-line max-depth -- chat logic, split when it moves to TypeScript
               if (semanticCache) {
                 // save response with new language in cache
                 createdSemanticCache = await addResponseToSemanticCache({

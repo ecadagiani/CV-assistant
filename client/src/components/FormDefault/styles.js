@@ -120,8 +120,6 @@ export const SettingsPopoverPanel = styled.div`
   padding-bottom: ${GUTTER};
 
   @media (prefers-reduced-motion: no-preference) {
-    &.transition-enter{
-    }
     &.transition-enterFrom{
       opacity: 0;
       transform: translate(20%, 0);
@@ -129,8 +127,6 @@ export const SettingsPopoverPanel = styled.div`
     &.transition-enterTo{
       opacity: 1;
       transform: translate(0, 0);
-    }
-    &.transition-leave{
     }
     &.transition-leaveFrom{
       opacity: 1;

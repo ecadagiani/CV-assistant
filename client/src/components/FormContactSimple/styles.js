@@ -69,7 +69,7 @@ export const TextAreaBody = styled.textarea`
   font-family: ${FONT_FAMILY};
   padding: ${GUTTER};
   max-height: 25vh;
-  min-height: 6rem; // 3 rows
+  min-height: 6rem; /* 3 rows */
 `;
 
 export const ButtonContainer = styled.div`

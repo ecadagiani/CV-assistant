@@ -1,4 +1,5 @@
 import i18next from 'i18next';
+import { randomUUID } from 'node:crypto';
 import _ from 'lodash';
 import { PAYLOADS } from '#resources/constants/payloads.js';
 import { INPUT_TYPE, RESPONSE_TYPE } from '../constants.js';
@@ -50,7 +51,7 @@ export const formatErrorResponseToFront = ({
   text, input, buttons, language,
 } = {}) => ({
   responses: [{
-    id: `error_${crypto.randomUUID()}`,
+    id: `error_${randomUUID()}`,
     type: RESPONSE_TYPE.TEXT_RESPONSE,
     content: i18next.t(text || 'message:error', { lng: language }),
     date: (new Date()).toISOString(),
@@ -87,7 +88,7 @@ export const formatWaitingMessageToFront = (responses) => ({
   keepWaiting: true,
   responses: responses.map((r) => ({
     ...r,
-    id: `waiting_${crypto.randomUUID()}`,
+    id: `waiting_${randomUUID()}`,
     date: (new Date()).toISOString(),
   })),
 });

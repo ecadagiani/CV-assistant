@@ -42,6 +42,7 @@ function detectStaticIntent(text) {
         if (words.length > 0 && firstWord.includes(words[0].toLowerCase())) return true;
       }
       if (regex) {
+        // eslint-disable-next-line security/detect-non-literal-regexp -- patterns from the static intents of the resources
         if (regex.some((reg) => new RegExp(reg).test(text))) return true;
       }
       return false;

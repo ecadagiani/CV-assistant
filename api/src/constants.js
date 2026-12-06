@@ -35,6 +35,8 @@ export const MODEL_SIZE = {
   SLIM: 'SLIM',
 };
 
+// Ordered from the strongest to the weakest proficiency
+/* eslint-disable perfectionist/sort-objects */
 export const TECH_PROFICIENCY = {
   MASTER: 'MASTER', // I'm an expert
   FAMILIAR_INTERESTED: 'FAMILIAR_INTERESTED', // I know and i'm interested
@@ -43,7 +45,8 @@ export const TECH_PROFICIENCY = {
   UNFAMILIAR_INTERESTED: 'UNFAMILIAR_INTERESTED', // I'm not familiar, but i'm interested, i can learn
   UNFAMILIAR_COMPLEX_INTERESTED: 'UNFAMILIAR_COMPLEX_INTERESTED', // I'm not familiar and it seems complex, but i'm interested, i can learn, but i can't make a big project with it now
   UNFAMILIAR_UNINTERESTED: 'UNFAMILIAR_UNINTERESTED', // I'm not familiar, and i'm not interested
-};
+};/* eslint-enable perfectionist/sort-objects */
+
 
 export const INPUTS = {
   DEFAULT: () => ({

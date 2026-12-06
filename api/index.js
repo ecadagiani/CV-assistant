@@ -36,7 +36,7 @@ async function main() {
 
   app.use(`${ADMIN_ROOT_PATH}-static`, express.static('src/admin/static'));
   if (IS_PRODUCTION) {
-    // in production, we use bin/bundle-admin.js to bundle the adminjs assets, and serve them from the API
+    // in production, we use bin/bundleAdmin.js to bundle the adminjs assets, and serve them from the API
     app.use(`${ADMIN_ROOT_PATH}-bundle`, express.static('.adminjs'));
   }
   const { adminRouter } = startAdminJS();
@@ -65,13 +65,13 @@ async function main() {
     logInfo({ withStdOut: true }, 'Received kill signal, shutting down gracefully...');
     server.close(() => {
       logInfo({ withStdOut: true }, 'Closed out remaining connections.');
-      process.exit();
+      process.exit(); // eslint-disable-line n/no-process-exit -- end of the graceful shutdown
     });
 
     // Force shutdown after 5 seconds
     setTimeout(() => {
       logError({ withStdOut: true }, 'Could not close connections in time, forcefully shutting down');
-      process.exit(1);
+      process.exit(1); // eslint-disable-line n/no-process-exit -- forced shutdown
     }, 5000);
   }
   process.on('SIGINT', gracefulShutdown);
