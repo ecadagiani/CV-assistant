@@ -130,7 +130,7 @@ npm run check         # lint, typecheck and tests of the api and the client
 ```
 
 - **Without the private submodule.** The tests run on `api/resources.fixtures`, a public stand-in with fictional content (see its `README.md`). No secret, Docker or network service is needed: MongoDB runs in memory, Dialogflow, the LLM, Redis and the email are faked.
-- **TypeScript.** New code is written in TypeScript with the strictest settings (`tsconfig.base.json`); the existing JavaScript is not type-checked yet. `tsc` is TypeScript 7 (package `@typescript/native`), while ESLint loads TypeScript 6 through the `typescript` alias, until typescript-eslint supports TypeScript 7.
+- **TypeScript.** New code is written in TypeScript with the strictest settings (`tsconfig.base.json`); the existing JavaScript is not type-checked yet. `npm run typecheck` runs TypeScript 7 (alias `typescript-7`, called by its path because the `tsc` command of `node_modules/.bin` is TypeScript 6), while ESLint loads TypeScript 6 through the `typescript` alias, until typescript-eslint supports TypeScript 7. Do not name the TypeScript 7 alias `@typescript/native`: typescript-eslint declares an optional peer dependency of that name, and npm 10 (the one of `Dockerfile.prod`) then refuses `npm ci --omit=dev`.
 - **CI.** `.github/workflows/ci.yml` runs `npm run check` on every pull request, and the production deploy runs it before building.
 
 ### Google Cloud Setup
