@@ -1,4 +1,3 @@
-/* eslint import/no-extraneous-dependencies: 0 */
 import react from '@vitejs/plugin-react-swc';
 import { defineConfig } from 'vite';
 import svgr from 'vite-plugin-svgr';
@@ -14,5 +13,9 @@ export default defineConfig({
     alias: {
       src: '/src',
     },
+  },
+  test: {
+    include: ['src/**/*.test.{ts,tsx}'],
+    environment: 'node',
   },
 });

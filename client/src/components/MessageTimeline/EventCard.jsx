@@ -43,10 +43,8 @@ function EventCard({
           </CardEventDuration>
         )}
         <CardTitleContainer>
-          {/* eslint-disable-next-line import/namespace */}
           {icon && (
             <CardIcon
-              // eslint-disable-next-line import/namespace
               src={icon}
               alt={iconAlt}
             />

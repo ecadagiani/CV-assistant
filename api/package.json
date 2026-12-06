@@ -4,6 +4,12 @@
   "description": "The api of Eden Cadagiani's resume assistant",
   "exports": "./index.js",
   "type": "module",
+  "imports": {
+    "#resources/*": {
+      "fixtures": "./resources.fixtures/*",
+      "default": "./resources/*"
+    }
+  },
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
@@ -12,7 +18,11 @@
     "script:populate-db": "node ./scripts/populateDb.js",
     "email:dev": "email dev --port 3030 --dir ./src/react-email/emails",
     "email:build": "babel ./src/react-email/emails --presets=@babel/preset-react --out-dir ./src/react-email/dist",
-    "admin:build": "node ./bin/bundle-admin.js"
+    "admin:build": "node ./bin/bundle-admin.js",
+    "lint": "eslint .",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "check": "npm run lint && npm run typecheck && npm run test"
   },
   "private": true,
   "repository": {
@@ -72,13 +82,18 @@
     "tiktoken": "^1.0.16"
   },
   "devDependencies": {
-    "eslint": "^8.57.0",
-    "eslint-config-airbnb": "^19.0.4",
-    "eslint-plugin-import": "^2.29.1",
-    "eslint-plugin-jsx-a11y": "^6.9.0",
-    "eslint-plugin-react": "^7.35.0",
-    "eslint-plugin-react-hooks": "^4.6.2",
-    "eslint-plugin-react-refresh": "^0.4.9",
-    "nodemon": "^3.1.4"
+    "@eslint/js": "9.39.5",
+    "@types/node": "24.19.4",
+    "@typescript/native": "npm:typescript@7.0.2",
+    "eslint": "9.39.5",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "mongodb-memory-server": "11.4.0",
+    "nodemon": "^3.1.4",
+    "socket.io-client": "4.8.4",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
   }
 }
