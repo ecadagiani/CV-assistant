@@ -46,8 +46,6 @@ export default defineConfig([
         { ignoreMiddleExtensions: true },
       ],
       'check-file/folder-naming-convention': ['error', { '**/': 'CAMEL_CASE' }],
-
-      // Imports: import-x resolves them, n checks the Node.js version
       'import-x/no-cycle': 'error',
       'import-x/no-extraneous-dependencies': 'error',
       'import-x/no-named-as-default': 'off', // modules export the same value as default and named
@@ -55,15 +53,11 @@ export default defineConfig([
       'import-x/no-self-import': 'error',
       'import-x/no-unresolved': ['error', { ignore: ['/react-email/dist/'] }], // built by email:build
       'import-x/no-useless-path-segments': 'error',
-      // Size and nesting
       'max-depth': ['error', 4],
       'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
       'n/no-extraneous-import': 'off',
-
       'n/no-missing-import': 'off',
       'n/no-unpublished-import': 'off',
-
-      // Sorting: imports, named imports and exports, object keys, types
       'perfectionist/sort-classes': 'off',
       'perfectionist/sort-modules': 'off',
 
