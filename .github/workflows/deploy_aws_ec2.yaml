@@ -9,8 +9,13 @@ env:
   AWS_REGION: eu-west-3
 
 jobs:
+  check:
+    name: Check
+    uses: ./.github/workflows/ci.yml
+
   build:
     name: Build
+    needs: check
     runs-on: ubuntu-latest
     environment: production
 
