@@ -26,8 +26,29 @@ export default defineConfig({
       RESOURCES_DIR: 'resources.fixtures',
     },
     environment: 'node',
-    hookTimeout: 120_000, // the first run downloads the MongoDB binary
-    include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
+    // after each test: queued mock values are dropped and every vi.fn(impl) returns to impl
+    mockReset: true,
+    projects: [
+      {
+        extends: true,
+        test: {
+          // next to the code, nothing external: every dependency is mocked in the test file
+          include: ['src/**/*.test.ts'],
+          name: 'unit',
+        },
+      },
+      {
+        extends: true,
+        test: {
+          hookTimeout: 120_000, // the first run downloads the MongoDB binary
+          // MongoDB in memory, external services faked once for all files in setup.ts
+          include: ['test/**/*.test.ts'],
+          name: 'integration',
+          setupFiles: ['test/integration/setup.ts'],
+        },
+      },
+    ],
+    restoreMocks: true,
     silent: 'passed-only',
     testTimeout: 20_000,
   },

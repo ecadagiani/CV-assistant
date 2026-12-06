@@ -1,0 +1,135 @@
+/**
+ * POST /api/start (src/route/startRoute.js): the first call of the client, which creates or
+ * resumes the visitor and the conversation before the socket opens. The handler is called with
+ * a fake request and response, as Express would call it.
+ */
+import cachegoose from 'recachegoose';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { getIpData } from '../../src/controllers/ipController.js';
+import Ban from '../../src/models/ban.js';
+import Conversation from '../../src/models/conversation.js';
+import Message from '../../src/models/message.js';
+import User from '../../src/models/user.js';
+import rateLimiters from '../../src/rateLimiters.js';
+import startRoute from '../../src/route/startRoute.js';
+import { useTestDatabase } from '../helpers/database.ts';
+
+useTestDatabase();
+
+interface StartResponse {
+  buttons: unknown[];
+  conversationId: string;
+  input: unknown;
+  responses: { content: unknown; isUser: boolean }[];
+  userId: string;
+}
+
+const IP = '10.60.0.1';
+
+beforeEach(async () => {
+  cachegoose.clearCache(null, undefined);
+  await rateLimiters.startPerIp?.rateLimiter.delete(IP); // 3 calls per second per IP
+});
+
+async function start(body: Record<string, unknown>): Promise<{ body: unknown; status: number }> {
+  const result = { body: undefined as unknown, status: 200 };
+  const response = {
+    json(json: unknown) {
+      // the documents of the route are serialized as the client receives them
+      result.body = JSON.parse(JSON.stringify(json)) as unknown;
+      return response;
+    },
+    status(code: number) {
+      result.status = code;
+      return response;
+    },
+  };
+  const request = { body, get: (header: string) => (header === 'User-Agent' ? 'vitest' : undefined), ip: IP };
+  await startRoute(request, response);
+  return result;
+}
+
+async function startOk(body: Record<string, unknown>): Promise<StartResponse> {
+  const { body: json, status } = await start(body);
+  expect(status).toBe(200);
+  return json as StartResponse;
+}
+
+describe('POST /api/start', () => {
+  it('creates a visitor and a conversation with the location of the IP', async () => {
+    vi.mocked(getIpData).mockResolvedValueOnce({ city: 'Testville', country: 'FR', region: 'Test' });
+
+    const json = await startOk({ language: 'fr', origin: `  linkedin${'x'.repeat(300)}` });
+
+    expect(json).toMatchObject({ buttons: [], input: null, responses: [] });
+    const conversation = await Conversation.findById(json.conversationId).lean();
+    expect(conversation).toMatchObject({
+      ip: { city: 'Testville', country: 'FR', region: 'Test' },
+      language: 'fr',
+      userAgent: 'vitest',
+    });
+    expect(conversation?.origin).toHaveLength(256); // trimmed, then cut at ORIGIN_QUERY_MAX_LENGTH
+    expect(String(conversation?.user)).toBe(json.userId);
+  });
+
+  it('resumes the conversation of a returning visitor with its messages', async () => {
+    const first = await startOk({ language: 'en' });
+    const message = await Message.create({
+      conversation: first.conversationId,
+      responses: [{ content: 'Saved answer.', type: 'TEXT_RESPONSE' }],
+      userMessage: { content: { text: 'Saved question' }, type: 'DEFAULT' },
+    });
+    await Conversation.updateOne({ _id: first.conversationId }, { $push: { messages: message._id } });
+
+    const resumed = await startOk({ conversationId: first.conversationId, language: 'en', userId: first.userId });
+
+    expect([resumed.userId, resumed.conversationId]).toStrictEqual([first.userId, first.conversationId]);
+    expect(resumed.responses.map((response) => [response.isUser, response.content])).toStrictEqual([
+      [true, { content: { text: 'Saved question' }, type: 'DEFAULT' }],
+      [false, 'Saved answer.'],
+    ]);
+  });
+
+  it('opens a new conversation when the conversation belongs to another visitor', async () => {
+    const owner = await startOk({ language: 'en' });
+    const other = await startOk({ language: 'en' });
+
+    const json = await startOk({ conversationId: owner.conversationId, language: 'en', userId: other.userId });
+
+    expect(json.userId).toBe(other.userId);
+    expect(json.conversationId).not.toBe(owner.conversationId);
+    expect(json.conversationId).not.toBe(other.conversationId);
+    expect((await User.findById(other.userId).lean())?.conversations).toHaveLength(2);
+  });
+
+  it('refuses a call without language', async () => {
+    expect(await start({})).toStrictEqual({ body: 'Missing language', status: 400 });
+  });
+
+  it('refuses a banned IP', async () => {
+    await Ban.create({ reason: 'test', type: 'IP_REGEX', value: '^10\\.60\\.' });
+    try {
+      expect(await start({ language: 'en' })).toStrictEqual({ body: 'Forbidden', status: 403 });
+    } finally {
+      await Ban.deleteMany({});
+    }
+  });
+
+  it('refuses a new visitor from a banned country', async () => {
+    await Ban.create({ reason: 'test', type: 'COUNTRY', value: 'ZZ' });
+    vi.mocked(getIpData).mockResolvedValueOnce({ city: null, country: 'zz', region: null });
+    try {
+      expect(await start({ language: 'en' })).toStrictEqual({ body: 'Forbidden', status: 403 });
+    } finally {
+      await Ban.deleteMany({});
+    }
+  });
+
+  it('refuses the 4th call of an IP within a second', async () => {
+    const statuses = [];
+    for (let index = 0; index < 4; index += 1) statuses.push((await start({ language: 'en' })).status);
+
+    expect(statuses).toStrictEqual([200, 200, 200, 429]);
+  });
+});

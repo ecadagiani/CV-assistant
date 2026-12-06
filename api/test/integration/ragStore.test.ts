@@ -1,0 +1,251 @@
+/**
+ * The RAG stores: the semantic cache (src/controllers/llmController/semanticCache.js) and the
+ * knowledge base (knowledge.js), in MongoDB and in the fake vector store of
+ * test/helpers/fakeVectorStore.ts. Default setting: LLM_SEMANTIC_CACHE_MAX_DISTANCE = 0.19.
+ */
+import mongoose from 'mongoose';
+import { describe, expect, it, vi } from 'vitest';
+
+import { MODEL_SIZE } from '../../src/constants.js';
+import { getKnowledges, populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.js';
+import {
+  addResponseToSemanticCache,
+  checkSemanticCache,
+  createSemanticCache,
+  getNearestSemanticCache,
+} from '../../src/controllers/llmController/semanticCache.js';
+import Knowledge from '../../src/models/knowledge.js';
+import SemanticCache from '../../src/models/semanticCache.js';
+import { querySimilarVectorByKNN } from '../../src/redisClient.js';
+import { useTestDatabase } from '../helpers/database.ts';
+import { fakeEmbedding, fakeRedisClient, storedKeys } from '../helpers/fakeVectorStore.ts';
+
+useTestDatabase();
+
+// The JSDoc of these JavaScript functions types messageId as null (its default) and the KNN results
+// as Redis documents, while the functions take an id and return the documents' values.
+interface CacheEntryInput {
+  language: string;
+  messageId?: unknown;
+  model: string;
+  modelSize: string;
+  prompt: string;
+  question: string;
+  questionEmbedding: number[];
+  response: string;
+}
+const createCacheEntry = createSemanticCache as unknown as (
+  entry: CacheEntryInput,
+) => ReturnType<typeof createSemanticCache>;
+const findKnowledges = getKnowledges as unknown as (query: {
+  question?: string;
+  questionEmbedding?: number[];
+}) => ReturnType<typeof getKnowledges>;
+const checkCache = checkSemanticCache as (
+  question: string,
+  messageId?: unknown,
+) => ReturnType<typeof checkSemanticCache>;
+
+function scriptKnnResult(score: number, semanticCacheId: unknown): void {
+  vi.mocked(querySimilarVectorByKNN).mockResolvedValueOnce([
+    { score, semanticCacheId: String(semanticCacheId) },
+  ] as never);
+}
+
+function newCache(question: string, response = 'An answer.') {
+  return createCacheEntry({
+    language: 'en',
+    model: 'test-large-model',
+    modelSize: MODEL_SIZE.LARGE,
+    prompt: 'A prompt',
+    question,
+    questionEmbedding: fakeEmbedding(question),
+    response,
+  });
+}
+
+describe('semantic cache', () => {
+  it('stores a new entry in MongoDB and its vector in the store', async () => {
+    const messageId = new mongoose.Types.ObjectId();
+    const cache = await createCacheEntry({
+      language: 'en',
+      messageId,
+      model: 'test-large-model',
+      modelSize: MODEL_SIZE.LARGE,
+      prompt: 'A prompt',
+      question: 'What is the stored question?',
+      questionEmbedding: [0.5, 0.5],
+      response: 'This one.',
+    });
+
+    expect(cache.toObject()).toMatchObject({
+      isVerified: false,
+      queries: [{ distance: 0, message: messageId, question: 'What is the stored question?', wasUsed: true }],
+      responses: [{ language: 'en', response: 'This one.' }],
+      shouldUseCache: false,
+    });
+    expect(await fakeRedisClient.json.get(`semanticCache:${String(cache._id)}`)).toStrictEqual({
+      semanticCacheId: cache._id,
+      semanticCacheQuestion: 'What is the stored question?',
+      semanticCacheVector: [0.5, 0.5],
+    });
+  });
+
+  it('finds no entry when the store is far from the question', async () => {
+    const result = await checkSemanticCache('A question nobody asked before');
+
+    expect(result.semanticCache).toBeNull();
+    expect(result.questionEmbedding).toStrictEqual(fakeEmbedding('A question nobody asked before'));
+    expect(result.totalTokens).toBe(5);
+  });
+
+  it.each([
+    [0.19, true],
+    [0.2, false],
+  ])('matches an entry at the distance %f: %s', async (score, matches) => {
+    const cache = await newCache(`Distance ${String(score)}?`);
+    scriptKnnResult(score, cache._id);
+
+    const { semanticCache } = await checkSemanticCache('A close question');
+
+    expect(semanticCache?._id.toString()).toBe(matches ? String(cache._id) : undefined);
+  });
+
+  it('records a new close question in the queries of the entry, with the message', async () => {
+    const cache = await newCache('Where is Robin based?');
+    const messageId = new mongoose.Types.ObjectId();
+    scriptKnnResult(0.1, cache._id);
+
+    await checkCache('Where does Robin live?', messageId);
+
+    const saved = await SemanticCache.findById(cache._id).lean();
+    expect(saved?.queries[1]).toMatchObject({
+      distance: 0.1,
+      message: messageId,
+      question: 'Where does Robin live?',
+      wasUsed: false, // the entry is not usable yet
+    });
+  });
+
+  it('removes from the store a vector whose MongoDB entry was deleted', async () => {
+    const cache = await newCache('An orphan question?');
+    await SemanticCache.deleteOne({ _id: cache._id }); // deleteOne skips the findOneAndDelete hook
+
+    const { semanticCache } = await checkSemanticCache('An orphan question?');
+
+    expect(semanticCache).toBeNull();
+    expect(storedKeys()).not.toContain(`semanticCache:${String(cache._id)}`);
+  });
+
+  it('removes the vector when the entry is deleted with findOneAndDelete, as AdminJS does', async () => {
+    const cache = await newCache('A deleted question?');
+
+    await SemanticCache.findOneAndDelete({ _id: cache._id });
+
+    expect(storedKeys()).not.toContain(`semanticCache:${String(cache._id)}`);
+  });
+
+  it('adds an answer in a new language, and replaces the answer of a known language', async () => {
+    const cache = await newCache('A multilingual question?', 'First answer.');
+
+    await addResponseToSemanticCache({ language: 'fr', response: 'Réponse.', semanticCache: cache });
+    await addResponseToSemanticCache({ language: 'en', response: 'Second answer.', semanticCache: cache });
+
+    const saved = await SemanticCache.findById(cache._id).lean();
+    expect(saved?.responses).toMatchObject([
+      { language: 'en', response: 'Second answer.' },
+      { language: 'fr', response: 'Réponse.' },
+    ]);
+  });
+
+  it('lists the nearest entries, closest first', async () => {
+    const near = await newCache('Nearest entries test');
+    const far = await newCache('zzz');
+
+    const { nearest } = (await getNearestSemanticCache('Nearest entries test', 50)) as {
+      nearest: { _id: unknown; score: number }[];
+    };
+
+    const ids = nearest.map((entry) => String(entry._id));
+    expect(ids.indexOf(String(near._id))).toBeLessThan(ids.indexOf(String(far._id)));
+    expect(nearest[0]?.score).toBe(0);
+  });
+});
+
+describe('knowledge base', () => {
+  it('holds the five knowledges of the fixtures after startup', async () => {
+    expect(await Knowledge.countDocuments()).toBe(5);
+    expect(storedKeys().filter((key) => key.startsWith('knowledges:'))).toHaveLength(5);
+  });
+
+  it('creates a new knowledge and embeds it', async () => {
+    const result = await populateKnowledgeBase([{ key: 'test_new', text: 'Robin owns a fictional cat.' }]);
+
+    expect(result).toStrictEqual({ created: 1, errors: 0, totalTokens: 5, updated: 0 });
+    const knowledge = await Knowledge.findOne({ key: 'test_new' });
+    expect(await fakeRedisClient.json.get(`knowledges:${String(knowledge?._id)}`)).toMatchObject({
+      knowledgeKey: 'test_new',
+      knowledgeText: 'Robin owns a fictional cat.',
+    });
+  });
+
+  it('keeps the old text and embedding of an edited knowledge, unless updateIfTextChanged is set', async () => {
+    await populateKnowledgeBase([{ key: 'test_edit', text: 'Old text.' }]);
+
+    const ignored = await populateKnowledgeBase([{ key: 'test_edit', text: 'New text.' }]);
+    expect(ignored).toStrictEqual({ created: 0, errors: 0, totalTokens: 0, updated: 0 });
+    expect((await Knowledge.findOne({ key: 'test_edit' }))?.text).toBe('Old text.');
+
+    const updated = await populateKnowledgeBase([{ key: 'test_edit', text: 'New text.' }], {
+      updateIfTextChanged: true,
+    });
+    const knowledge = await Knowledge.findOne({ key: 'test_edit' });
+    expect(updated).toStrictEqual({ created: 0, errors: 0, totalTokens: 2, updated: 1 });
+    expect(knowledge?.text).toBe('New text.');
+    expect(await fakeRedisClient.json.get(`knowledges:${String(knowledge?._id)}`)).toMatchObject({
+      knowledgeText: 'New text.',
+    });
+  });
+
+  it('embeds again a knowledge missing from the store, or every knowledge with forceEmbedding', async () => {
+    await populateKnowledgeBase([{ key: 'test_embed', text: 'Embedded text.' }]);
+    const knowledge = await Knowledge.findOne({ key: 'test_embed' });
+    await fakeRedisClient.del(`knowledges:${String(knowledge?._id)}`);
+
+    expect((await populateKnowledgeBase([{ key: 'test_embed', text: 'Embedded text.' }])).totalTokens).toBe(2);
+    expect(
+      (await populateKnowledgeBase([{ key: 'test_embed', text: 'Embedded text.' }], { forceEmbedding: true }))
+        .totalTokens,
+    ).toBe(2);
+  });
+
+  it('rejects the whole call when a knowledge has no key or no text', async () => {
+    await expect(
+      populateKnowledgeBase([
+        { key: 'test_valid', text: 'Valid.' },
+        { key: '', text: 'No key.' },
+      ]),
+    ).rejects.toThrow('Invalid knowledge');
+  });
+
+  it('returns the nearest knowledges, as many as LLM_KNOWLEDGE_COUNT by default', async () => {
+    const { knowledges, totalTokens } = await findKnowledges({ question: 'Robin owns a fictional cat.' });
+
+    expect(totalTokens).toBe(5);
+    expect(knowledges[0]).toMatchObject({ knowledgeText: 'Robin owns a fictional cat.', score: 0 });
+    expect(knowledges.length).toBeLessThanOrEqual(10);
+  });
+
+  it('needs a question or its embedding', async () => {
+    await expect(findKnowledges({})).rejects.toThrow('Question or questionEmbedding must be provided');
+  });
+
+  it('removes the vector when a knowledge is deleted with findOneAndDelete', async () => {
+    await populateKnowledgeBase([{ key: 'test_delete', text: 'To delete.' }]);
+    const knowledge = await Knowledge.findOne({ key: 'test_delete' });
+
+    await Knowledge.findOneAndDelete({ key: 'test_delete' });
+
+    expect(storedKeys()).not.toContain(`knowledges:${String(knowledge?._id)}`);
+  });
+});

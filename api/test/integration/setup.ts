@@ -1,0 +1,56 @@
+/**
+ * Fakes every external service for the integration tests: no network, no secret, no Docker.
+ * Real: MongoDB (in memory, see test/helpers/database.ts), the socket server, the middlewares, i18n.
+ *
+ * The fakes are vi.fn: a test scripts them with vi.mocked(...), and mockReset (vitest.config.ts)
+ * restores the default behavior below after each test.
+ */
+import { vi } from 'vitest';
+
+// Dialogflow and Google Translate: each test scripts DFdetectIntent
+vi.mock(import('../../src/controllers/nluController.js'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  detectLanguageGT: vi.fn(() => Promise.resolve(null)),
+  DFdetectIntent: vi.fn(),
+}));
+
+// Embedding API and Redis Stack: a deterministic in-memory vector store
+vi.mock(import('../../src/controllers/llmController/embedding.js'), async () => {
+  const { fakeGetEmbedding } = await import('../helpers/fakeVectorStore.ts');
+  return { getEmbedding: vi.fn(fakeGetEmbedding) };
+});
+vi.mock(import('../../src/redisClient.js'), async (importOriginal) => {
+  const { fakeQuerySimilarVectorByKNN, fakeRedisClient } = await import('../helpers/fakeVectorStore.ts');
+  const original = await importOriginal();
+  return {
+    ...original,
+    default: vi.fn(() => Promise.resolve(fakeRedisClient)),
+    initRedis: vi.fn(() => Promise.resolve()),
+    // its JSDoc types the results as Redis documents, the function returns their values
+    querySimilarVectorByKNN: vi.fn(fakeQuerySimilarVectorByKNN) as unknown as typeof original.querySimilarVectorByKNN,
+  };
+});
+
+// LLM: each test scripts the stream, see scriptLlmStream in test/helpers/chatClient.ts
+vi.mock(import('../../src/controllers/llmController/openai.js'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  streamLlmResponse: vi.fn(),
+}));
+
+// Emails: nothing is sent, and the address check makes no DNS or SMTP call
+vi.mock(import('../../src/controllers/emailController.js'), () => ({
+  createTransporter: vi.fn(),
+  sendContactSimpleMail: vi.fn(() => Promise.resolve()),
+  sendEmail: vi.fn(() => Promise.resolve()),
+  testMail: vi.fn(),
+}));
+vi.mock(import('@devmehq/email-validator-js'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  verifyEmail: vi.fn(() => Promise.resolve({ validFormat: true, validMx: true, validSmtp: true })),
+}));
+
+// IP geolocation brokers (ipapi, ipinfo...): an unknown location
+vi.mock(import('../../src/controllers/ipController.js'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  getIpData: vi.fn(() => Promise.resolve({ city: null, country: null, region: null })),
+}));
