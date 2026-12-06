@@ -1,0 +1,81 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { RESPONSE_ID } from '#resources/constants/responseId.js';
+
+import { fakeConversation, fakeSocket } from '../../test/helpers/chatFakes.ts';
+import initI18n from '../i18n.js';
+import Conversation from '../models/conversation.js';
+import Message from '../models/message.js';
+import errorChatMiddleware, { handleError } from './errorChat.js';
+
+vi.mock(import('../utils/logger.js'));
+
+beforeAll(async () => {
+  await initI18n();
+});
+
+const ERROR_BUTTONS = ['who_is_eden', 'experience', 'skills'];
+
+describe('handleError', () => {
+  it('sends the error response in the language of the conversation, with three default buttons', async () => {
+    const socket = fakeSocket();
+
+    await handleError(new Error('boom'), [], socket, fakeConversation({ language: 'fr' }));
+
+    expect(socket.sendResponses).toHaveBeenCalledWith({
+      buttons: ERROR_BUTTONS.map((payload) => expect.objectContaining({ payload }) as unknown),
+      input: { data: {}, type: 'DEFAULT' },
+      responses: [expect.objectContaining({ content: 'Une erreur est survenue.', type: 'TEXT_RESPONSE' })],
+    });
+  });
+
+  it('saves the error and the error response on the message being answered', async () => {
+    const message = new Message({ language: 'en' });
+    const save = vi.spyOn(message, 'save').mockResolvedValue(message);
+
+    await handleError(new Error('boom'), [message], fakeSocket(), fakeConversation());
+
+    expect(save).toHaveBeenCalled();
+    expect(message.toObject()).toMatchObject({
+      error: { message: 'boom', name: 'Error' },
+      input: { type: 'DEFAULT' },
+      responseId: RESPONSE_ID.R_ERROR,
+      responses: [{ content: 'An error occurred.', type: 'TEXT_RESPONSE' }],
+    });
+    expect(message.buttons.map((button) => button.payload)).toStrictEqual(ERROR_BUTTONS);
+  });
+
+  it('creates an error message in the conversation when no message exists yet', async () => {
+    const conversation = new Conversation({ language: 'en' });
+    const saveConversation = vi.spyOn(conversation, 'save').mockResolvedValue(conversation);
+    const saveMessage = vi.spyOn(Message.prototype, 'save').mockImplementation(function save(this: unknown) {
+      return Promise.resolve(this);
+    } as never);
+
+    await handleError(new Error('invalid payload'), ['not a message'], fakeSocket(), conversation);
+
+    expect(saveMessage).toHaveBeenCalledOnce();
+    expect(saveConversation).toHaveBeenCalled();
+    expect(conversation.messages).toHaveLength(1);
+  });
+
+  it('ignores a value that is not an Error', async () => {
+    const socket = fakeSocket();
+
+    await handleError('a rate limiter rejection', [], socket, fakeConversation());
+
+    expect(socket.sendResponses).not.toHaveBeenCalled();
+  });
+});
+
+describe('errorChat middleware', () => {
+  it('saves the conversation, then handles the error', async () => {
+    const socket = fakeSocket();
+    const conversation = fakeConversation();
+
+    await errorChatMiddleware(socket, conversation)(vi.fn())(new Error('boom'), []);
+
+    expect(conversation.save).toHaveBeenCalled();
+    expect(socket.sendResponses).toHaveBeenCalledOnce();
+  });
+});
