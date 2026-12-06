@@ -1,5 +1,6 @@
 import BPromise from 'bluebird';
 import _ from 'lodash';
+
 import SemanticCacheModel from '../../models/semanticCache.js';
 import getRedisClient, {
   querySimilarVectorByKNN,
@@ -14,20 +15,24 @@ export async function checkSemanticCache(question, messageId = null) {
   const { embedding: questionEmbedding, totalTokens } = await getEmbedding(question);
 
   const result = {
-    semanticCache: null,
     questionEmbedding,
+    semanticCache: null,
     totalTokens,
   };
 
   const redisSemanticCache = await querySimilarVectorByKNN(questionEmbedding, {
-    vectorField: 'semanticCacheVector',
     indexKey: SEMANTIC_CACHE_INDEX_KEY,
-    returnFields: ['semanticCacheId', 'semanticCacheQuestion'],
     resultCount: 1,
+    returnFields: ['semanticCacheId', 'semanticCacheQuestion'],
+    vectorField: 'semanticCacheVector',
   });
 
   // If the distance is too far, we don't consider it as a match
-  if (!redisSemanticCache || !redisSemanticCache.length || redisSemanticCache[0].score > LLM_SEMANTIC_CACHE_MAX_DISTANCE) {
+  if (
+    !redisSemanticCache ||
+    !redisSemanticCache.length ||
+    redisSemanticCache[0].score > LLM_SEMANTIC_CACHE_MAX_DISTANCE
+  ) {
     return result;
   }
 
@@ -45,8 +50,8 @@ export async function checkSemanticCache(question, messageId = null) {
   // add question to queries
   if (!semanticCache.queries.find((query) => query.question === question)) {
     semanticCache.queries.push({
-      question,
       distance: redisSemanticCache[0].score,
+      question,
       wasUsed: semanticCache.shouldUseCache,
       ...(messageId && { message: messageId }),
     });
@@ -65,25 +70,36 @@ export async function checkSemanticCache(question, messageId = null) {
 }
 
 export async function createSemanticCache({
-  question, questionEmbedding, prompt, language, response, model, modelSize, messageId = null,
+  language,
+  messageId = null,
+  model,
+  modelSize,
+  prompt,
+  question,
+  questionEmbedding,
+  response,
 }) {
   const redisClient = await getRedisClient();
   // If cache doesn't exist, create a new one
   const semanticCache = await SemanticCacheModel.create({
-    question,
-    prompt,
-    queries: [{
-      question,
-      distance: 0,
-      wasUsed: true,
-      ...(messageId && { message: messageId }),
-    }],
-    responses: [{
-      language,
-      response,
-    }],
     model,
     modelSize,
+    prompt,
+    queries: [
+      {
+        distance: 0,
+        question,
+        wasUsed: true,
+        ...(messageId && { message: messageId }),
+      },
+    ],
+    question,
+    responses: [
+      {
+        language,
+        response,
+      },
+    ],
   });
 
   await redisClient.json.set(`${SEMANTIC_CACHE_KEY_PREFIX}:${semanticCache._id}`, '$', {
@@ -95,7 +111,7 @@ export async function createSemanticCache({
   return semanticCache;
 }
 
-export async function addResponseToSemanticCache({ semanticCache, language, response }) {
+export async function addResponseToSemanticCache({ language, response, semanticCache }) {
   // Check if the semanticCache already has a response for this language
   const existingResponseIndex = semanticCache.responses.findIndex((r) => r.language === language);
 
@@ -134,10 +150,10 @@ export async function getNearestSemanticCache(question, resultCount = 5) {
   const { embedding: questionEmbedding, totalTokens } = await getEmbedding(question);
 
   const redisSemanticCache = await querySimilarVectorByKNN(questionEmbedding, {
-    vectorField: 'semanticCacheVector',
     indexKey: SEMANTIC_CACHE_INDEX_KEY,
-    returnFields: ['semanticCacheId', 'semanticCacheQuestion'],
     resultCount,
+    returnFields: ['semanticCacheId', 'semanticCacheQuestion'],
+    vectorField: 'semanticCacheVector',
   });
 
   const nearest = await BPromise.map(redisSemanticCache, async (cache) => {

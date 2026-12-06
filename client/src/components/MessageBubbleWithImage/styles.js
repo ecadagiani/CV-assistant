@@ -1,22 +1,18 @@
-import { BubbleContainer } from 'src/components/MessageBubble/styles';
-
-import MessageLine from 'src/components/MessageLine';
-import {
-  DEVICE, GUTTER, TIMELINE_GAP, TIMELINE_WIDTH,
-} from 'src/styles';
-import { bubbleOpaqueStyle } from 'src/styles/base/bubble';
-import { timelineMessageContainerStyle } from 'src/styles/base/timelineContainer';
 import styled from 'styled-components';
 
-export const MessageLineWithProfilPics = styled(MessageLine)`
+import { BubbleContainer } from 'src/components/MessageBubble/styles';
+import MessageLine from 'src/components/MessageLine';
+import { DEVICE, GUTTER, TIMELINE_GAP, TIMELINE_WIDTH } from 'src/styles';
+import { bubbleOpaqueStyle } from 'src/styles/base/bubble';
+import { timelineMessageContainerStyle } from 'src/styles/base/timelineContainer';
 
+export const MessageLineWithProfilPics = styled(MessageLine)`
   gap: ${TIMELINE_GAP};
   display: flex;
   flex-direction: column;
 
   @media ${DEVICE.desktop} {
-    flex-direction: row;
-    flex-wrap: wrap;
+    flex-flow: row wrap;
     gap: 0;
   }
 
@@ -24,7 +20,6 @@ export const MessageLineWithProfilPics = styled(MessageLine)`
     @media ${DEVICE.desktop} {
       margin: 0;
     }
-
   }
 `;
 
@@ -45,7 +40,6 @@ export const ImageContainer = styled.div`
 export const Image = styled.img`
   ${bubbleOpaqueStyle}
   padding: 0;
-
   object-fit: cover;
   aspect-ratio: 2/3;
   max-width: 12rem;

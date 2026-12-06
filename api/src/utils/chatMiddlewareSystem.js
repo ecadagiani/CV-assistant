@@ -51,17 +51,14 @@ class ChatMiddlewareSystem {
   async execute(sessionArgs) {
     try {
       const middlewaresWithSocket = this.middlewares.map((middleware) => middleware(this.socket, this.conversation));
-      const res = await (new Promise((resolve) => {
+      const res = await new Promise((resolve) => {
         try {
-          const chainedMiddlewares = compose(
-            middlewaresWithSocket,
-            this.#handleError.bind(this),
-          )(resolve);
+          const chainedMiddlewares = compose(middlewaresWithSocket, this.#handleError.bind(this))(resolve);
           chainedMiddlewares(sessionArgs).catch((err) => this.#handleError(err));
         } catch (err) {
           this.#handleError(err);
         }
-      }));
+      });
       return res;
     } catch (err) {
       return this.#handleError(err);
@@ -73,7 +70,9 @@ class ChatMiddlewareSystem {
       logError({}, 'ChatMiddlewareSystem, ERROR on handleError: 0 ErrorMiddleware', err);
     }
     try {
-      const errorMiddlewaresWithSocket = this.errorMiddlewares.map((middleware) => middleware(this.socket, this.conversation));
+      const errorMiddlewaresWithSocket = this.errorMiddlewares.map((middleware) =>
+        middleware(this.socket, this.conversation),
+      );
       const chainedErrorMiddleware = compose(
         errorMiddlewaresWithSocket,
         this.#onErrorInErrorMiddleware.bind(this),
@@ -84,8 +83,7 @@ class ChatMiddlewareSystem {
     }
   }
 
-  #lastErrorMiddleware(err) {
-  }
+  #lastErrorMiddleware(err) {}
 
   #onErrorInErrorMiddleware(err, args) {
     logError({}, 'ChatMiddlewareSystem: ERROR on ErrorMiddleware:', err, args);

@@ -1,4 +1,5 @@
 import { findIndex, orderBy } from 'lodash';
+
 import { getNbMonthsBetweenDates } from 'src/utils/date';
 
 function createYearMonthDate(date) {
@@ -15,17 +16,18 @@ export function parseServerTimelineData(serverTimelineData) {
     ...serverTimelineData,
     events: serverTimelineData.events.map((event) => ({
       ...event,
-      start: createYearMonthDate(event.start),
       end: event.end ? createYearMonthDate(event.end) : undefined,
+      start: createYearMonthDate(event.start),
     })),
   };
 }
 
 export function findTimeSkipsForEvent(event, timeSkips) {
-  return timeSkips.filter((timeSkip) => (
-    (event.start <= timeSkip.start && timeSkip.start < event.end)
-    || (event.start < timeSkip.end && timeSkip.end <= event.end)
-  ));
+  return timeSkips.filter(
+    (timeSkip) =>
+      (event.start <= timeSkip.start && timeSkip.start < event.end) ||
+      (event.start < timeSkip.end && timeSkip.end <= event.end),
+  );
 }
 
 export function getTimelineMonths(timelineData) {
@@ -33,23 +35,26 @@ export function getTimelineMonths(timelineData) {
 
   // get first and last date of all events
   // eslint-disable-next-line no-shadow, prefer-const
-  let { firstDate, lastDate } = timelineData.events.reduce(({ firstDate, lastDate }, event) => {
-    const { start, end } = event;
-    return {
-      firstDate: start < firstDate ? start : (end && end < firstDate ? end : firstDate),
-      lastDate: end && end > lastDate ? end : (start > lastDate ? start : lastDate),
-    };
-  }, { firstDate: new Date(2500, 0), lastDate: new Date(1700, 0) });
+  let { firstDate, lastDate } = timelineData.events.reduce(
+    ({ firstDate, lastDate }, event) => {
+      const { end, start } = event;
+      return {
+        firstDate: start < firstDate ? start : end && end < firstDate ? end : firstDate,
+        lastDate: end && end > lastDate ? end : start > lastDate ? start : lastDate,
+      };
+    },
+    { firstDate: new Date(2500, 0), lastDate: new Date(1700, 0) },
+  );
 
   // Create all months between first and last event in months array
   // last month to first month
   const nbMonths = getNbMonthsBetweenDates(firstDate, lastDate) + 1;
   months = [...new Array(nbMonths)].map((_, index) => ({
     date: applyMonthOffset(lastDate, -index),
-    withName: false, // display month name
+    events: [],
     isEndOfLine: false, // if month is the last of the line
     isSkip: false, // display dotted line
-    events: [],
+    withName: false, // display month name
   }));
 
   // Add events to months, and set withName to true
@@ -71,11 +76,7 @@ export function getTimelineMonths(timelineData) {
   months = orderBy(months, ['date'], ['desc']);
 
   // remove and skip empty period
-  const {
-    skipMinLength = 2,
-    skipKeepStartMonth = true,
-    skipKeepEndMonth = false,
-  } = (timelineData.params || {});
+  const { skipKeepEndMonth = false, skipKeepStartMonth = true, skipMinLength = 2 } = timelineData.params || {};
 
   const monthsToSkip = []; // [{start, end}, ...]
   const skipLength = skipMinLength + (skipKeepEndMonth ? 1 : 0) + (skipKeepStartMonth ? 1 : 0);
@@ -88,8 +89,8 @@ export function getTimelineMonths(timelineData) {
     // month have event
     if (emptyMonthCount >= skipLength) {
       monthsToSkip.push({
-        start: applyMonthOffset(month.date, (skipKeepStartMonth ? +1 : 0)),
         end: applyMonthOffset(month.date, emptyMonthCount + (skipKeepEndMonth ? 0 : 1)),
+        start: applyMonthOffset(month.date, skipKeepStartMonth ? +1 : 0),
       });
     }
     emptyMonthCount = 0;

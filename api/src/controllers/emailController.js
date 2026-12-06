@@ -2,23 +2,23 @@ import { render } from '@react-email/render';
 import BPromise from 'bluebird';
 import nodemailer from 'nodemailer';
 import React from 'react';
+
 import { EMAIL_ADDRESS, EMAIL_APP_PASSWORD, EMAIL_APP_USER } from '../config.js';
 import { TooManyEmailsSendedAtTime } from '../errors.js';
 import Conversation from '../models/conversation.js';
 import rateLimiters from '../rateLimiters.js';
-
 import NewContactSimple from '../react-email/dist/NewContactSimple.js';
 
 export async function createTransporter() {
   const transporter = nodemailer.createTransport({
-    service: 'Gmail',
+    auth: {
+      pass: EMAIL_APP_PASSWORD,
+      user: EMAIL_APP_USER,
+    },
     host: 'smtp.gmail.com',
     port: 465,
     secure: true,
-    auth: {
-      user: EMAIL_APP_USER,
-      pass: EMAIL_APP_PASSWORD,
-    },
+    service: 'Gmail',
   });
   return transporter;
 }
@@ -27,8 +27,8 @@ export async function sendEmail(subject, html = '', text = '') {
   async function internalSendEmail() {
     const mailOptions = {
       from: EMAIL_ADDRESS,
-      to: EMAIL_ADDRESS,
       subject,
+      to: EMAIL_ADDRESS,
     };
     if (html) {
       mailOptions.html = html;
@@ -61,24 +61,24 @@ export async function sendEmail(subject, html = '', text = '') {
 
 export async function sendContactSimpleMail(user, email, name, body) {
   // Fetch conversations, and populate messages
-  const conversations = await Conversation
-    .find({ user: user._id })
-    .populate('messages')
-    .sort({ createdAt: -1 })
-    .exec();
+  const conversations = await Conversation.find({ user: user._id }).populate('messages').sort({ createdAt: -1 }).exec();
   const rawConversations = conversations.map((conv) => ({
     ...conv.toObject(),
     user: undefined,
   }));
   const subject = `Webchat CV - Un nouveau message de ${name}`;
   const emailHtml = render(
-    React.createElement(NewContactSimple, {
-      email,
-      name,
-      body,
-      userId: user._id.toString(),
-      messages: rawConversations,
-    }, null),
+    React.createElement(
+      NewContactSimple,
+      {
+        body,
+        email,
+        messages: rawConversations,
+        name,
+        userId: user._id.toString(),
+      },
+      null,
+    ),
   );
 
   await sendEmail(subject, emailHtml);

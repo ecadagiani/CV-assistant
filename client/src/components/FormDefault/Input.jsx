@@ -1,15 +1,12 @@
 import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+
 import { useRegisterChatInputFocus } from 'src/hooks/inputHooks';
+
 import { InputTextArea } from './styles';
 
-function InputForm({
-  value,
-  onChange,
-  onEnter,
-  maxLength,
-}) {
+function InputForm({ maxLength, onChange, onEnter, value }) {
   const { t } = useTranslation();
   const inputRef = useRef(null);
   const { registerInput } = useRegisterChatInputFocus();
@@ -35,29 +32,31 @@ function InputForm({
   const onKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      if (typeof onEnter === 'function') { onEnter(); }
+      if (typeof onEnter === 'function') {
+        onEnter();
+      }
     }
   };
 
   return (
     <InputTextArea
-      placeholder={t('Type a message...')}
-      rows={1}
-      ref={inputRef}
-      value={value}
-      onChange={onChange}
-      onKeyDown={onKeyDown}
       aria-label={t('Write a message to the chatbot')}
       maxLength={maxLength}
+      onChange={onChange}
+      onKeyDown={onKeyDown}
+      placeholder={t('Type a message...')}
+      ref={inputRef}
+      rows={1}
+      value={value}
     />
   );
 }
 
 InputForm.propTypes = {
-  value: PropTypes.string.isRequired,
+  maxLength: PropTypes.number,
   onChange: PropTypes.func.isRequired,
   onEnter: PropTypes.func,
-  maxLength: PropTypes.number,
+  value: PropTypes.string.isRequired,
 };
 
 export default InputForm;

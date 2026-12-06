@@ -7,7 +7,7 @@ import { parse } from 'date-fns';
 export function parseDateFromWeek(stringDateWeek) {
   const stingWeek = stringDateWeek.slice(5, 7);
   const stringYear = stringDateWeek.slice(0, 4);
-  const date = parse(stingWeek, 'II', (new Date()).setFullYear(stringYear));
+  const date = parse(stingWeek, 'II', new Date().setFullYear(stringYear));
   return date;
 }
 

@@ -3,15 +3,12 @@ import * as AdminJSMongoose from '@adminjs/mongoose';
 import AdminJS from 'adminjs';
 import MongoStore from 'connect-mongo';
 import mongoose from 'mongoose';
-import {
-  ADMIN_PASSWORD, ADMIN_ROOT_PATH, ADMIN_USER,
-  API_URL,
-  IS_PRODUCTION,
-} from '../config.js';
+
+import { ADMIN_PASSWORD, ADMIN_ROOT_PATH, ADMIN_USER, API_URL, IS_PRODUCTION } from '../config.js';
 import { getStats } from '../controllers/dbController/stats.js';
 import { logError } from '../utils/logger.js';
 import { genRandomString } from '../utils/string.js';
-import { Components, componentLoader } from './components.js';
+import { componentLoader, Components } from './components.js';
 import BanResource from './resourceBan/ban.js';
 import ConversationResource from './resourceConversation/conversation.js';
 import KnowledgeResource from './resourceKnowledge/knowledge.js';

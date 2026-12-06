@@ -9,6 +9,7 @@ import 'react-tooltip/dist/react-tooltip.css';
 import 'swiper/css';
 import 'swiper/css/navigation';
 import 'swiper/css/pagination';
+
 import './styles/reset.css';
 
 displayWelcomeMessage();

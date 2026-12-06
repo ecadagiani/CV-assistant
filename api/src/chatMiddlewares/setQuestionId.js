@@ -1,10 +1,15 @@
 import { COMPANY_ENTITY, TECHNOLOGY_ENTITY } from '#resources/constants/entity.js';
 import { INTENTS } from '#resources/constants/intents.js';
-import { PAYLOADS, getCompanyPayloadCompanyExperience } from '#resources/constants/payloads.js';
+import { getCompanyPayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.js';
 import {
-  QUESTION_ID, QUESTION_ID_MAP,
-  makeQuestionIdCanWorkTechnology, makeQuestionIdCompanyExperience, makeQuestionIdDidWorkTechnology, makeQuestionIdSmalltalk,
+  makeQuestionIdCanWorkTechnology,
+  makeQuestionIdCompanyExperience,
+  makeQuestionIdDidWorkTechnology,
+  makeQuestionIdSmalltalk,
+  QUESTION_ID,
+  QUESTION_ID_MAP,
 } from '#resources/constants/questionId.js';
+
 import { USER_MESSAGE_TYPE } from '../constants.js';
 import { getEntityValue } from '../controllers/nluController.js';
 import { logInfo } from '../utils/logger.js';
@@ -15,12 +20,12 @@ function findKey(value, searchKey = 'intents') {
 
 function setQuestionId(message) {
   switch (message?.userMessage?.type) {
-    case USER_MESSAGE_TYPE.INITIATE:
-      return QUESTION_ID.Q_INITIATE;
     case USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL:
       return QUESTION_ID.Q_CONTACT_SIMPLE_CANCEL;
     case USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND:
       return QUESTION_ID.Q_CONTACT_SIMPLE_SEND;
+    case USER_MESSAGE_TYPE.INITIATE:
+      return QUESTION_ID.Q_INITIATE;
     default:
   }
 
@@ -67,7 +72,7 @@ function setQuestionId(message) {
 
 const setQuestionIdMiddleware = (socket, conversation) => (next) => async (message) => {
   message.questionId = setQuestionId(message);
-  logInfo({ userId: conversation.user._id, conversationId: conversation._id }, `set questionId: ${message.questionId}`);
+  logInfo({ conversationId: conversation._id, userId: conversation.user._id }, `set questionId: ${message.questionId}`);
   await next(message);
 };
 

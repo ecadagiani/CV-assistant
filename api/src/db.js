@@ -4,8 +4,14 @@ import mongoose from 'mongoose';
 import cachegoose from 'recachegoose';
 
 import {
-  DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME,
-  OPENAI_DEFAULT_LARGE_MODEL, OPENAI_DEFAULT_SLIM_MODEL, RESOURCES_DIR,
+  DB_HOST,
+  DB_NAME,
+  DB_PASSWORD,
+  DB_PORT,
+  DB_USERNAME,
+  OPENAI_DEFAULT_LARGE_MODEL,
+  OPENAI_DEFAULT_SLIM_MODEL,
+  RESOURCES_DIR,
 } from './config.js';
 import { populateKnowledgeBase } from './controllers/llmController/knowledge.js';
 import { saveNewSetting } from './controllers/settingController.js';
@@ -38,44 +44,107 @@ export async function initMongo() {
   // Initialize settings
   logInfo({ withStdOut: true }, 'Initializing settings...');
   const initialSettings = [
-    { key: 'DIALOGFLOW_TIMEOUT', value: 5000, description: 'Timeout for Dialogflow API requests in milliseconds' },
-    { key: 'USER_TEXT_INTENT_MAX_LENGTH', value: 256, description: 'Maximum length of user default free text' },
-    { key: 'USER_TEXT_MAX_LENGTH', value: 256, description: 'Maximum length of user text (used in contact default, email and subject' },
-    { key: 'USER_CONTACT_BODY_MAX_LENGTH', value: 8192, description: 'Maximum length of user contact default body' },
-    { key: 'NO_SEE_DURATION', value: 1000 * 60 * 60 * 12, description: 'Duration in milliseconds to send "no see" message' },
-    { key: 'WAITING_MESSAGE_TIMEOUT', value: 3000, description: 'Duration in milliseconds to send waiting message' },
-    { key: 'DETECT_LANGUAGE_TIMEOUT', value: 1000, description: 'Timeout for language detection (Google Translate) in milliseconds' },
-    { key: 'DETECT_LANGUAGE_MAX_CHAR', value: 40, description: 'Maximum number of characters to use for language detection in google translate' },
-    { key: 'ORIGIN_QUERY_MAX_LENGTH', value: 256, description: 'Maximum length of origin query params' },
-    { key: 'OPENAI_EMBEDDING_MODEL', value: 'text-embedding-3-large', description: 'OpenAI embedding model to use' },
-    { key: 'OPENAI_EMBEDDING_SIZE', value: 3072, description: 'Size of OpenAI embeddings' },
-    { key: 'OPENAI_SLIM_MODEL', value: OPENAI_DEFAULT_SLIM_MODEL, description: 'OpenAI slim model to use' },
-    { key: 'OPENAI_LARGE_MODEL', value: OPENAI_DEFAULT_LARGE_MODEL, description: 'OpenAI large model to use' },
-    { key: 'EMBEDDING_MODEL_TOKENIZER', value: 'cl100k_base.json', description: 'Tokenizer for embedding model - https://stackoverflow.com/questions/75804599/openai-api-how-do-i-count-tokens-before-i-send-an-api-request' },
-    { key: 'LARGE_MODEL_TOKENIZER', value: 'o200k_base.json', description: 'Tokenizer for large model  - https://stackoverflow.com/questions/75804599/openai-api-how-do-i-count-tokens-before-i-send-an-api-request' },
-    { key: 'SLIM_MODEL_TOKENIZER', value: 'o200k_base.json', description: 'Tokenizer for slim model - https://stackoverflow.com/questions/75804599/openai-api-how-do-i-count-tokens-before-i-send-an-api-request' },
-    { key: 'LLM_TIMEOUT', value: 10000, description: 'Timeout for LLM requests in milliseconds. Max time to receive first stream response.' },
-    { key: 'LLM_PREVIOUS_MESSAGES_MAX', value: 5, description: 'Maximum number of previous messages to include in the prompt' },
-    { key: 'LLM_PREVIOUS_MESSAGES_SUMMARIZED', value: 2, description: 'In the message include in the prompt, the x oldest messages will be summarized' },
-    { key: 'LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH', value: 512, description: 'Maximum length of summarized previous messages' },
-    { key: 'LLM_PREVIOUS_MESSAGE_MAX_LENGTH', value: 1024, description: 'Maximum length of previous messages' },
-    { key: 'LLM_SEMANTIC_CACHE_MAX_DISTANCE', value: 0.19, description: 'Maximum semantic distance for cache hits' },
-    { key: 'LLM_KNOWLEDGE_COUNT', value: 10, description: 'Number of knowledge items to include in prompt' },
-    { key: 'LLM_LARGE_MODEL_USER_LIMIT', value: 5, description: 'User limit for large LLM model' },
-    { key: 'LLM_SLIM_MODEL_USER_LIMIT', value: 15, description: 'User limit for slim LLM model' },
-    { key: 'LLM_LARGE_MODEL_USER_MIN', value: 2, description: 'In case of planned reduction of user limits. Minimum for large LLM model' },
-    { key: 'LLM_SLIM_MODEL_USER_MIN', value: 2, description: 'In case of planned reduction of user limits. Minimum for slim LLM model' },
-    { key: 'LLM_LARGE_MODEL_GLOBAL_LIMIT', value: 1000, description: 'Global limit for use of large LLM model' },
-    { key: 'LLM_SLIM_MODEL_GLOBAL_LIMIT', value: 6000, description: 'Global limit for use of slim LLM model' },
+    { description: 'Timeout for Dialogflow API requests in milliseconds', key: 'DIALOGFLOW_TIMEOUT', value: 5000 },
+    { description: 'Maximum length of user default free text', key: 'USER_TEXT_INTENT_MAX_LENGTH', value: 256 },
+    {
+      description: 'Maximum length of user text (used in contact default, email and subject',
+      key: 'USER_TEXT_MAX_LENGTH',
+      value: 256,
+    },
+    { description: 'Maximum length of user contact default body', key: 'USER_CONTACT_BODY_MAX_LENGTH', value: 8192 },
+    {
+      description: 'Duration in milliseconds to send "no see" message',
+      key: 'NO_SEE_DURATION',
+      value: 1000 * 60 * 60 * 12,
+    },
+    { description: 'Duration in milliseconds to send waiting message', key: 'WAITING_MESSAGE_TIMEOUT', value: 3000 },
+    {
+      description: 'Timeout for language detection (Google Translate) in milliseconds',
+      key: 'DETECT_LANGUAGE_TIMEOUT',
+      value: 1000,
+    },
+    {
+      description: 'Maximum number of characters to use for language detection in google translate',
+      key: 'DETECT_LANGUAGE_MAX_CHAR',
+      value: 40,
+    },
+    { description: 'Maximum length of origin query params', key: 'ORIGIN_QUERY_MAX_LENGTH', value: 256 },
+    { description: 'OpenAI embedding model to use', key: 'OPENAI_EMBEDDING_MODEL', value: 'text-embedding-3-large' },
+    { description: 'Size of OpenAI embeddings', key: 'OPENAI_EMBEDDING_SIZE', value: 3072 },
+    { description: 'OpenAI slim model to use', key: 'OPENAI_SLIM_MODEL', value: OPENAI_DEFAULT_SLIM_MODEL },
+    { description: 'OpenAI large model to use', key: 'OPENAI_LARGE_MODEL', value: OPENAI_DEFAULT_LARGE_MODEL },
+    {
+      description:
+        'Tokenizer for embedding model - https://stackoverflow.com/questions/75804599/openai-api-how-do-i-count-tokens-before-i-send-an-api-request',
+      key: 'EMBEDDING_MODEL_TOKENIZER',
+      value: 'cl100k_base.json',
+    },
+    {
+      description:
+        'Tokenizer for large model  - https://stackoverflow.com/questions/75804599/openai-api-how-do-i-count-tokens-before-i-send-an-api-request',
+      key: 'LARGE_MODEL_TOKENIZER',
+      value: 'o200k_base.json',
+    },
+    {
+      description:
+        'Tokenizer for slim model - https://stackoverflow.com/questions/75804599/openai-api-how-do-i-count-tokens-before-i-send-an-api-request',
+      key: 'SLIM_MODEL_TOKENIZER',
+      value: 'o200k_base.json',
+    },
+    {
+      description: 'Timeout for LLM requests in milliseconds. Max time to receive first stream response.',
+      key: 'LLM_TIMEOUT',
+      value: 10000,
+    },
+    {
+      description: 'Maximum number of previous messages to include in the prompt',
+      key: 'LLM_PREVIOUS_MESSAGES_MAX',
+      value: 5,
+    },
+    {
+      description: 'In the message include in the prompt, the x oldest messages will be summarized',
+      key: 'LLM_PREVIOUS_MESSAGES_SUMMARIZED',
+      value: 2,
+    },
+    {
+      description: 'Maximum length of summarized previous messages',
+      key: 'LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH',
+      value: 512,
+    },
+    { description: 'Maximum length of previous messages', key: 'LLM_PREVIOUS_MESSAGE_MAX_LENGTH', value: 1024 },
+    { description: 'Maximum semantic distance for cache hits', key: 'LLM_SEMANTIC_CACHE_MAX_DISTANCE', value: 0.19 },
+    { description: 'Number of knowledge items to include in prompt', key: 'LLM_KNOWLEDGE_COUNT', value: 10 },
+    { description: 'User limit for large LLM model', key: 'LLM_LARGE_MODEL_USER_LIMIT', value: 5 },
+    { description: 'User limit for slim LLM model', key: 'LLM_SLIM_MODEL_USER_LIMIT', value: 15 },
+    {
+      description: 'In case of planned reduction of user limits. Minimum for large LLM model',
+      key: 'LLM_LARGE_MODEL_USER_MIN',
+      value: 2,
+    },
+    {
+      description: 'In case of planned reduction of user limits. Minimum for slim LLM model',
+      key: 'LLM_SLIM_MODEL_USER_MIN',
+      value: 2,
+    },
+    { description: 'Global limit for use of large LLM model', key: 'LLM_LARGE_MODEL_GLOBAL_LIMIT', value: 1000 },
+    { description: 'Global limit for use of slim LLM model', key: 'LLM_SLIM_MODEL_GLOBAL_LIMIT', value: 6000 },
     // in average, per message: 1300 input tokens (96.3%), 50 output tokens (3.7%) => 3.7%
-    { key: 'PRICE_LLM_LARGE_MODEL_M_TOKEN', value: 3.75 * 0.963 + 15 * 0.037, description: 'Price ($) for 1M tokens for large LLM model. Price=inputPrice*0.963 + outputPrice*0.037' },
-    { key: 'PRICE_LLM_SLIM_MODEL_M_TOKEN', value: 0.3 * 0.963 + 1.2 * 0.037, description: 'Price ($) for 1M tokens for slim LLM model. Price=inputPrice*0.963 + outputPrice*0.037' },
-    { key: 'PRICE_LLM_EMBEDDING_M_TOKEN', value: 0.13, description: 'Price ($) for 1M tokens for embedding' },
-    { key: 'PRICE_INTENT_REQUEST', value: 0.002, description: 'Price ($) for 1 intent request' },
+    {
+      description: 'Price ($) for 1M tokens for large LLM model. Price=inputPrice*0.963 + outputPrice*0.037',
+      key: 'PRICE_LLM_LARGE_MODEL_M_TOKEN',
+      value: 3.75 * 0.963 + 15 * 0.037,
+    },
+    {
+      description: 'Price ($) for 1M tokens for slim LLM model. Price=inputPrice*0.963 + outputPrice*0.037',
+      key: 'PRICE_LLM_SLIM_MODEL_M_TOKEN',
+      value: 0.3 * 0.963 + 1.2 * 0.037,
+    },
+    { description: 'Price ($) for 1M tokens for embedding', key: 'PRICE_LLM_EMBEDDING_M_TOKEN', value: 0.13 },
+    { description: 'Price ($) for 1 intent request', key: 'PRICE_INTENT_REQUEST', value: 0.002 },
 
     {
-      key: 'LLM_PROMPT',
       description: 'LLM prompt',
+      key: 'LLM_PROMPT',
       value: `CONTEXT:
 Eden Cadagiani is a full-stack engineer since 2016, specializing in application development. He focuses on Python, JavaScript and TypeScript, building clean, efficient, and scalable solutions.
 The actual date is {{datetime}}
@@ -95,7 +164,7 @@ You are a professional AI assistant representing Eden in a webchat designed to i
     },
   ];
 
-  await BPromise.map(initialSettings, ({ key, value, description }) => saveNewSetting(key, value, description));
+  await BPromise.map(initialSettings, ({ description, key, value }) => saveNewSetting(key, value, description));
   logInfo({ withStdOut: true }, 'Settings initialized');
 
   logInfo({ withStdOut: true }, 'Initializing knowledges...');

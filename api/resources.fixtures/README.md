@@ -8,9 +8,9 @@ Public stand-in for the private submodule `api/resources`, so that the API runs 
 
 ## How the API picks a folder
 
-| What | Real submodule (default) | Fixtures |
-| --- | --- | --- |
-| `import … from '#resources/…'` | `api/resources/…` | `api/resources.fixtures/…` with the `fixtures` condition: `node --conditions=fixtures`, or Vitest (see `vitest.config.ts`) |
-| Files read at runtime (locales, knowledge base, images, documents) | `RESOURCES_DIR` unset | `RESOURCES_DIR=resources.fixtures` |
+| What                                                               | Real submodule (default) | Fixtures                                                                                                                   |
+| ------------------------------------------------------------------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `import … from '#resources/…'`                                     | `api/resources/…`        | `api/resources.fixtures/…` with the `fixtures` condition: `node --conditions=fixtures`, or Vitest (see `vitest.config.ts`) |
+| Files read at runtime (locales, knowledge base, images, documents) | `RESOURCES_DIR` unset    | `RESOURCES_DIR=resources.fixtures`                                                                                         |
 
 Vitest sets both. To run the whole API on the fixtures: `RESOURCES_DIR=resources.fixtures node --conditions=fixtures index.js`.

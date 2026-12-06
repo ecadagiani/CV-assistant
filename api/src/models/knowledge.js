@@ -1,12 +1,16 @@
 import mongoose from 'mongoose';
+
 import getRedisClient, { KNOWLEDGES_KEY_PREFIX } from '../redisClient.js';
 
 const { Schema } = mongoose;
 
-const Knowledge = new Schema({
-  key: { type: String, required: true, unique: true },
-  text: { type: String },
-}, { timestamps: true, strict: false });
+const Knowledge = new Schema(
+  {
+    key: { type: String, required: true, unique: true },
+    text: { type: String },
+  },
+  { timestamps: true, strict: false },
+);
 
 Knowledge.post('findOneAndDelete', async (knowledge) => {
   const redisClient = await getRedisClient();

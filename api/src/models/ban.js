@@ -1,31 +1,37 @@
 import mongoose from 'mongoose';
 
-const BanSchema = new mongoose.Schema({
-  type: {
-    type: String,
-    enum: ['IP', 'IP_REGEX', 'COUNTRY'],
-    required: true,
+const BanSchema = new mongoose.Schema(
+  {
+    type: {
+      type: String,
+      enum: ['IP', 'IP_REGEX', 'COUNTRY'],
+      required: true,
+    },
+    value: {
+      type: String,
+      required: true,
+    },
+    reason: {
+      type: String,
+      required: true,
+    },
+    expiresAt: {
+      type: Date,
+      default: null,
+    },
+    active: {
+      type: Boolean,
+      default: true,
+    },
   },
-  value: {
-    type: String,
-    required: true,
-  },
-  reason: {
-    type: String,
-    required: true,
-  },
-  expiresAt: {
-    type: Date,
-    default: null,
-  },
-  active: {
-    type: Boolean,
-    default: true,
-  },
-}, { timestamps: true, strict: false });
+  { timestamps: true, strict: false },
+);
 
 BanSchema.index({
-  type: 1, value: 1, expiresAt: 1, active: 1,
+  type: 1,
+  value: 1,
+  expiresAt: 1,
+  active: 1,
 });
 
 // Index for efficient querying

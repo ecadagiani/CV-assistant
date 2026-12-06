@@ -1,30 +1,25 @@
 import { Dialog, Transition } from '@headlessui/react';
 import PropTypes from 'prop-types';
 import { Fragment } from 'react';
+
 import CloseIcon from 'src/assets/icons/close.svg?react';
 
 import * as Styled from './styles';
 
 function Modal({
+  buttons = null,
+  children = null,
   isOpen,
   onClose,
-  children = null,
-  withOverlay = true,
-  withCloseButton = true,
-  withPanelStyle = true,
   size = 'medium',
-  buttons = null,
+  withCloseButton = true,
+  withOverlay = true,
+  withPanelStyle = true,
   ...rest
 }) {
   return (
-    <Transition
-      show={isOpen}
-      as={Fragment}
-    >
-      <Dialog
-        onClose={onClose}
-        {...rest}
-      >
+    <Transition as={Fragment} show={isOpen}>
+      <Dialog onClose={onClose} {...rest}>
         {withOverlay && (
           <Transition.Child
             as={Fragment}
@@ -51,7 +46,7 @@ function Modal({
             >
               <Styled.Panel $size={size} $withPanelStyle={withPanelStyle}>
                 <Styled.ModalButtonsContainer>
-                  { withCloseButton && (
+                  {withCloseButton && (
                     <Styled.CloseModalButton onClick={onClose}>
                       <CloseIcon />
                     </Styled.CloseModalButton>
@@ -69,14 +64,14 @@ function Modal({
 }
 
 Modal.propTypes = {
+  buttons: PropTypes.node,
+  children: PropTypes.node,
   isOpen: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
-  children: PropTypes.node,
-  withOverlay: PropTypes.bool,
-  withCloseButton: PropTypes.bool,
-  withPanelStyle: PropTypes.bool,
   size: PropTypes.oneOf(['small', 'medium', 'large']),
-  buttons: PropTypes.node,
+  withCloseButton: PropTypes.bool,
+  withOverlay: PropTypes.bool,
+  withPanelStyle: PropTypes.bool,
 };
 
 Modal.Title = Dialog.Title;

@@ -1,5 +1,6 @@
-import { bubbleOpaqueStyle } from 'src/styles/base/bubble';
 import styled from 'styled-components';
+
+import { bubbleOpaqueStyle } from 'src/styles/base/bubble';
 
 export const ImageBubble = styled.div`
   ${bubbleOpaqueStyle}
@@ -17,9 +18,13 @@ export const ImageSkeleton = styled.div`
   height: 100%;
   width: 100%;
   backdrop-filter: blur(10px);
-
-  background: hsla(0, 0%, 92%, 0.8);
-  background: linear-gradient(110deg, hsla(0, 0%, 92%, 0.8) 8%, hsla(0, 0%, 96%, 0.8) 18%, hsla(0, 0%, 92%, 0.8) 33%);
+  background: hsl(0deg 0% 92% / 80%);
+  background: linear-gradient(
+    110deg,
+    hsl(0deg 0% 92% / 80%) 8%,
+    hsl(0deg 0% 96% / 80%) 18%,
+    hsl(0deg 0% 92% / 80%) 33%
+  );
   background-size: 200% 100%;
   animation: 2s shine linear infinite;
 
@@ -30,8 +35,9 @@ export const ImageSkeleton = styled.div`
   }
 
   @media (prefers-reduced-transparency: reduce) {
-    background: hsla(0, 0%, 92%, 1);
+    background: hsl(0deg 0% 92% / 100%);
   }
+
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }

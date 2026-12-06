@@ -1,5 +1,6 @@
 import PropTypes from 'prop-types';
 import React, { useMemo, useState } from 'react';
+
 import MessageLine from 'src/components/MessageLine';
 
 import EventModal from './EventModal';
@@ -24,25 +25,19 @@ function Timeline({ date: _, timelineData }) {
   return (
     <MessageLine>
       <Styled.TimelineContainer>
-        {months.map(({
-          date, withName, isSkip, events,
-        }, index) => (
+        {months.map(({ date, events, isSkip, withName }, index) => (
           <Month
-            key={date.getTime()}
             date={date}
-            withName={withName}
-            isSkip={isSkip}
             events={events}
             isFirst={index === 0}
             isLast={index === months.length - 1}
+            isSkip={isSkip}
+            key={date.getTime()}
             onOpenEventModal={onOpenEventModal}
+            withName={withName}
           />
         ))}
-        <EventModal
-          isOpen={isModalOpen}
-          onClose={() => setIsModalOpen(false)}
-          {...modalEvent}
-        />
+        <EventModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} {...modalEvent} />
       </Styled.TimelineContainer>
     </MessageLine>
   );

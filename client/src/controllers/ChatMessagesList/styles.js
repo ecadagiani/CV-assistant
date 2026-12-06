@@ -1,9 +1,9 @@
-import { GUTTER, TIMELINE_GAP } from 'src/styles';
 import styled from 'styled-components';
 
+import { GUTTER, TIMELINE_GAP } from 'src/styles';
+
 export const ScrollContainer = styled.div`
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: hidden auto;
   scroll-behavior: smooth;
   height: 100vh;
   padding: ${GUTTER};

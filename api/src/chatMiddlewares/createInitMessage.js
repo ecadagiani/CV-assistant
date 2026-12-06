@@ -8,8 +8,8 @@ const createInitMessageMiddleware = (socket, conversation) => (next) => async (a
   }
 
   const message = await Message.create({
-    language: conversation.language,
     conversation: conversation._id,
+    language: conversation.language,
     userMessage: {
       type: USER_MESSAGE_TYPE.INITIATE,
     },

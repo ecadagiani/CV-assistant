@@ -1,16 +1,20 @@
 import { verifyEmail } from '@devmehq/email-validator-js';
 import { serializeError } from 'serialize-error';
+
 import { USER_MESSAGE_TYPE } from '../constants.js';
 import { InvalidEmailAddressError, InvalidEmailFormatError } from '../errors.js';
 
 const checkUserMessage = async (conversation, userMessage) => {
-  const { type, content } = userMessage;
+  const { content, type } = userMessage;
 
   switch (type) {
     case USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND: {
       const { email } = content;
-      const { validFormat, validSmtp, validMx } = await verifyEmail({
-        emailAddress: email, verifyMx: true, verifySmtp: true, timeout: 500,
+      const { validFormat, validMx, validSmtp } = await verifyEmail({
+        emailAddress: email,
+        timeout: 500,
+        verifyMx: true,
+        verifySmtp: true,
       });
       if (validFormat === false) {
         throw new InvalidEmailFormatError();
@@ -20,9 +24,9 @@ const checkUserMessage = async (conversation, userMessage) => {
       }
       break;
     }
+    case USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL:
     case USER_MESSAGE_TYPE.DEFAULT:
     case USER_MESSAGE_TYPE.INITIATE:
-    case USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL:
     default:
       break;
   }

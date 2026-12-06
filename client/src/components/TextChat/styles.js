@@ -1,7 +1,8 @@
+import styled from 'styled-components';
+
 import { GUTTER } from 'src/styles';
 import { buttonStyle } from 'src/styles/base/button';
 import { colors } from 'src/styles/colors';
-import styled from 'styled-components';
 
 export const TextContainer = styled.div`
   blockquote {
@@ -10,23 +11,27 @@ export const TextContainer = styled.div`
     flex-direction: column;
 
     p {
-      border-left: 1px solid rgba(0, 0, 0, 0.3);
+      border-left: 1px solid rgb(0 0 0 / 30%);
       padding-left: calc(${GUTTER} / 2);
       flex-grow: 1;
     }
   }
+
   h1 {
     padding-top: calc(${GUTTER} * 0.8);
     padding-bottom: calc(${GUTTER} * 0.6);
   }
+
   h2 {
     padding-top: calc(${GUTTER} * 0.8);
     padding-bottom: calc(${GUTTER} * 0.6);
   }
+
   h3 {
     padding-top: calc(${GUTTER} * 0.6);
     padding-bottom: calc(${GUTTER} * 0.4);
   }
+
   h4 {
     padding-top: calc(${GUTTER} * 0.4);
     padding-bottom: calc(${GUTTER} * 0.2);

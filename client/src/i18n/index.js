@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import { initReactI18next } from 'react-i18next';
+
 import en from './en';
 import fr from './fr';
 
@@ -8,17 +9,18 @@ i18n
   .use(LanguageDetector) // detect user language: https://github.com/i18next/i18next-browser-languageDetector
   .use(initReactI18next) // passes i18n down to react-i18next
   .init({
-    resources: {
-      en, fr,
-    },
-    ns: ['common', 'userMessage'],
     defaultNS: 'common',
     fallbackLng: 'en',
-    supportedLngs: ['en', 'fr'],
-
     interpolation: {
       escapeValue: false, // react already safes from xss => https://www.i18next.com/translation-function/interpolation#unescape
     },
+    ns: ['common', 'userMessage'],
+    resources: {
+      en,
+      fr,
+    },
+
+    supportedLngs: ['en', 'fr'],
   });
 
 i18n.services.formatter.add('blockquote', (value, lng, options) => {

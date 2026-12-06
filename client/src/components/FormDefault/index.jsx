@@ -1,18 +1,17 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRecoilState, useRecoilValue } from 'recoil';
+
 import SendIcon from 'src/assets/icons/send.svg?react';
 import { DEFAULT_INPUT_MAX_LENGTH, INPUT_TYPE } from 'src/constants';
 import { useRegisterChatInputFocus, useResponseWaitingWithTimeout } from 'src/hooks/inputHooks';
 import { useSocket } from 'src/hooks/useSocket';
 import { incognitoState } from 'src/store/chat';
 import { inputValueStateFamily } from 'src/store/input';
+
 import Input from './Input';
 import SettingsButton from './SettingsButton';
-import {
-  Form, FormContainer,
-  SubmitButton,
-} from './styles';
+import { Form, FormContainer, SubmitButton } from './styles';
 
 function MemoizedFormDefault() {
   const { t } = useTranslation();
@@ -24,17 +23,20 @@ function MemoizedFormDefault() {
 
   const hasNoValue = !inputValue.value?.trim();
 
-  const { value, payload } = useMemo(() => ({
-    value: inputValue.value || '',
-    payload: inputValue.payload || '',
-  }), [inputValue]);
+  const { payload, value } = useMemo(
+    () => ({
+      payload: inputValue.payload || '',
+      value: inputValue.value || '',
+    }),
+    [inputValue],
+  );
 
   const submitMessage = () => {
     if (hasNoValue || disabledForResponseWaiting || !isConnected) {
       return;
     }
-    sendDefaultMessage({ text: value.trim(), payload });
-    setInputValue({ value: '', payload: '' });
+    sendDefaultMessage({ payload, text: value.trim() });
+    setInputValue({ payload: '', value: '' });
   };
 
   const handleSubmit = (e) => {
@@ -46,28 +48,28 @@ function MemoizedFormDefault() {
     if (e.target.value.length > DEFAULT_INPUT_MAX_LENGTH) {
       return;
     }
-    setInputValue({ value: e.target.value, payload: '' });
+    setInputValue({ payload: '', value: e.target.value });
     // reset payload, because if user change the question, we do not wan't to keep the old payload
   };
 
   return (
     <FormContainer>
       <Form
-        onSubmit={handleSubmit}
         $disabled={disabledForResponseWaiting || !isConnected || disabledForIncognito}
         $shake={formShake}
+        onSubmit={handleSubmit}
       >
         <Input
-          value={inputValue.value}
+          maxLength={DEFAULT_INPUT_MAX_LENGTH}
           onChange={handleInputChange}
           onEnter={submitMessage}
-          maxLength={DEFAULT_INPUT_MAX_LENGTH}
+          value={inputValue.value}
         />
         <SubmitButton
-          type="submit"
-          disabled={hasNoValue || disabledForResponseWaiting || !isConnected || disabledForIncognito}
           aria-label={t('Send a message to the chatbot')}
+          disabled={hasNoValue || disabledForResponseWaiting || !isConnected || disabledForIncognito}
           role="button"
+          type="submit"
         >
           <SendIcon />
         </SubmitButton>

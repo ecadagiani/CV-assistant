@@ -4,8 +4,8 @@ import { Vector3 } from 'three';
 export function getMetaBallEdges(metaBallSize, edges) {
   const radius = metaBallSize / 2;
   return {
-    min: new Vector3(edges.x.min + radius, edges.y.min + radius, edges.z.min + radius),
     max: new Vector3(edges.x.max - radius, edges.y.max - radius, edges.z.max - radius),
+    min: new Vector3(edges.x.min + radius, edges.y.min + radius, edges.z.min + radius),
   };
 }
 
@@ -13,7 +13,7 @@ export function calculateCenteringVector(position, direction, options) {
   const directionToCenter = options.center.clone().sub(position);
   const distanceToCenter = position.distanceTo(options.center);
   // strong when far, weak when close, weak when moving towards, strong when moving away. (angle=0 if aligned, 0.5 if perpendicular, 1 if opposite)
-  const centeringForce = (distanceToCenter * options.centeringForce) * (direction.angleTo(directionToCenter) / Math.PI);
+  const centeringForce = distanceToCenter * options.centeringForce * (direction.angleTo(directionToCenter) / Math.PI);
   return directionToCenter.normalize().multiplyScalar(centeringForce);
 }
 
@@ -22,30 +22,29 @@ export function getInitialMetaBallMovement(metaBallSize, spawnMode, options) {
   let position;
   let direction;
   switch (spawnMode) {
-    case 'outside': {
-      position = new Vector3(
-        random(0, 1, false)
-          ? random(edges.min.x - metaBallSize, edges.min.x, true) : random(edges.max.x, edges.max.x + metaBallSize, true),
-        random(0, 1, false)
-          ? random(edges.min.y - metaBallSize, edges.min.y, true) : random(edges.max.y, edges.max.y + metaBallSize, true),
-        random(0, 1, false)
-          ? random(edges.min.z - metaBallSize, edges.min.z, true) : random(edges.max.z, edges.max.z + metaBallSize, true),
-      );
-      direction = calculateCenteringVector(position, new Vector3(0, 0, 0), options);
-      direction.normalize().multiplyScalar(options.speed);
-      break;
-    }
     case 'center': {
       position = new Vector3(
         random(options.center.x - 0.001, options.center.x + 0.001, true),
         random(options.center.y - 0.001, options.center.y + 0.001, true),
         random(options.center.z - 0.001, options.center.z + 0.001, true),
       );
-      direction = new Vector3(
-        random(-1, 1, true),
-        random(-1, 1, true),
-        random(-1, 1, true),
+      direction = new Vector3(random(-1, 1, true), random(-1, 1, true), random(-1, 1, true));
+      direction.normalize().multiplyScalar(options.speed);
+      break;
+    }
+    case 'outside': {
+      position = new Vector3(
+        random(0, 1, false)
+          ? random(edges.min.x - metaBallSize, edges.min.x, true)
+          : random(edges.max.x, edges.max.x + metaBallSize, true),
+        random(0, 1, false)
+          ? random(edges.min.y - metaBallSize, edges.min.y, true)
+          : random(edges.max.y, edges.max.y + metaBallSize, true),
+        random(0, 1, false)
+          ? random(edges.min.z - metaBallSize, edges.min.z, true)
+          : random(edges.max.z, edges.max.z + metaBallSize, true),
       );
+      direction = calculateCenteringVector(position, new Vector3(0, 0, 0), options);
       direction.normalize().multiplyScalar(options.speed);
       break;
     }
@@ -56,19 +55,15 @@ export function getInitialMetaBallMovement(metaBallSize, spawnMode, options) {
         random(edges.min.y, edges.max.y),
         random(edges.min.z, edges.max.z),
       );
-      direction = new Vector3(
-        random(-1, 1, true),
-        random(-1, 1, true),
-        random(-1, 1, true),
-      );
+      direction = new Vector3(random(-1, 1, true), random(-1, 1, true), random(-1, 1, true));
       direction.normalize().multiplyScalar(options.speed);
       break;
     }
   }
 
   return {
-    position,
     direction,
+    position,
   };
 }
 
@@ -122,7 +117,7 @@ export function calculateOtherBallsRepulsionVector(position, size, otherBalls, o
 
   otherBalls.forEach((ball) => {
     const distance = position.distanceTo(ball.position);
-    if (distance <= (options.bounceThreshold + size + ball.size)) {
+    if (distance <= options.bounceThreshold + size + ball.size) {
       // Repulsion force is stronger when closer, and when the balls are bigger, but weaker when we have many balls
       const repulsionForce = (((size + ball.size) / distance) * options.bounceForce) / otherBalls.length;
       const reverseDirectionToBall = position.clone().sub(ball.position).normalize();
@@ -177,14 +172,17 @@ export function calculateOtherBallsRepulsionVector(position, size, otherBalls, o
  * @property {number} edges.max.y - The maximum y-coordinate of the scene.
  * @property {number} edges.max.z - The maximum z-coordinate of the scene.
  */
-export function calculateMetaBallMovement({
-  position, // Vector3
-  direction, // Vector3
-  size,
-  time,
-  index,
-  otherBalls, // [{ position, direction, size }]
-}, options) {
+export function calculateMetaBallMovement(
+  {
+    direction, // Vector3
+    index,
+    otherBalls, // [{ position, direction, size }]
+    position, // Vector3
+    size,
+    time,
+  },
+  options,
+) {
   const edges = getMetaBallEdges(size, options.edges);
   const newPosition = position.clone();
   const newDirection = direction.clone();
@@ -216,7 +214,7 @@ export function calculateMetaBallMovement({
   if (options.clampToEdges) newPosition.clamp(edges.min, edges.max);
 
   return {
-    position: newPosition,
     direction: newDirection,
+    position: newPosition,
   };
 }

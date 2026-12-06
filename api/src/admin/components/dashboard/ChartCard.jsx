@@ -2,39 +2,29 @@ import { Box, H5, Text } from '@adminjs/design-system';
 import PropTypes from 'prop-types';
 import React from 'react';
 import { Chart } from 'react-google-charts';
+
 import { Card, NumberChart } from './styles';
 
 export function ChartCard({
-  title,
-  type,
-  data,
-  controllers = undefined,
   boxWidth = [1, 1 / 2],
-  link = undefined,
+  chartHeight = '400px',
   chartType = '',
   chartWidth = '100%',
-  chartHeight = '400px',
+  controllers = undefined,
+  data,
+  link = undefined,
   options = {},
+  title,
+  type,
 }) {
   return (
-    <Box width={boxWidth} p="lg">
-      <Card
-        as={link && 'a'}
-        href={link}
-      >
+    <Box p="lg" width={boxWidth}>
+      <Card as={link && 'a'} href={link}>
         {controllers}
         <Text textAlign="center">
-          {type === 'number' && (
-            <NumberChart variant="lg">{data}</NumberChart>
-          )}
+          {type === 'number' && <NumberChart variant="lg">{data}</NumberChart>}
           {type === 'chart' && (
-            <Chart
-              chartType={chartType}
-              width={chartWidth}
-              height={chartHeight}
-              data={data}
-              options={options}
-            />
+            <Chart chartType={chartType} data={data} height={chartHeight} options={options} width={chartWidth} />
           )}
           <H5 mt="md">{title}</H5>
         </Text>
@@ -44,16 +34,16 @@ export function ChartCard({
 }
 
 ChartCard.propTypes = {
-  controllers: PropTypes.node,
   boxWidth: PropTypes.array,
-  link: PropTypes.string,
-  type: PropTypes.oneOf(['number', 'chart']).isRequired,
-  data: PropTypes.oneOfType([PropTypes.array, PropTypes.number, PropTypes.object]).isRequired,
+  chartHeight: PropTypes.string,
   chartType: PropTypes.string,
   chartWidth: PropTypes.string,
-  chartHeight: PropTypes.string,
+  controllers: PropTypes.node,
+  data: PropTypes.oneOfType([PropTypes.array, PropTypes.number, PropTypes.object]).isRequired,
+  link: PropTypes.string,
   options: PropTypes.object,
   title: PropTypes.string.isRequired,
+  type: PropTypes.oneOf(['number', 'chart']).isRequired,
 };
 
 export default ChartCard;

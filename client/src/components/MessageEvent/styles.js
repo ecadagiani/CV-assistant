@@ -1,13 +1,8 @@
 import styled from 'styled-components';
+import { Swiper } from 'swiper/react';
 
 import { BubbleContainer } from 'src/components/MessageBubble/styles';
-import {
-  DEVICE,
-  FONT_SIZE,
-  FONT_WEIGHT,
-  GUTTER,
-} from 'src/styles';
-import { Swiper } from 'swiper/react';
+import { DEVICE, FONT_SIZE, FONT_WEIGHT, GUTTER } from 'src/styles';
 
 export const BubbleEventContainer = styled(BubbleContainer)`
   padding-bottom: ${GUTTER};
@@ -34,10 +29,8 @@ export const Date = styled.span`
   text-align: right;
 `;
 
-export const LocaleDate = styled.span`
-`;
-export const DateDuration = styled.span`
-`;
+export const LocaleDate = styled.span``;
+export const DateDuration = styled.span``;
 
 export const TitleSkillIconContainer = styled.div`
   display: flex;
@@ -67,6 +60,7 @@ export const SkillUsageBarContainer = styled.ul`
     border-top-left-radius: calc(${skillUsageBarHeight} / 2);
     border-bottom-left-radius: calc(${skillUsageBarHeight} / 2);
   }
+
   /* round last child */
   & > *:last-child {
     border-top-right-radius: calc(${skillUsageBarHeight} / 2);
@@ -74,7 +68,8 @@ export const SkillUsageBarContainer = styled.ul`
   }
 
   display: none;
-  @media ${DEVICE.tablet}{
+
+  @media ${DEVICE.tablet} {
     display: flex;
   }
 `;
@@ -97,6 +92,7 @@ export const SkillUsageBarIcons = styled.img`
   height: 2em;
   width: 2em;
   object-fit: contain;
+
   /* filter to update to white */
   filter: invert(100%) grayscale(100%) brightness(800%);
 `;
@@ -112,7 +108,7 @@ export const SkillTextItem = styled.li`
   gap: calc(${GUTTER} / 2);
   padding-bottom: ${GUTTER};
 
-  &.highlighted{
+  &.highlighted {
     /* font-weight: ${FONT_WEIGHT.bold}; */
   }
 
@@ -145,39 +141,47 @@ export const SlideContainer = styled.div`
 
 export const Slide = styled(Swiper)`
   overflow: visible;
+
   .swiper-pagination {
     top: calc(100% + (${GUTTER} / 2));
     bottom: unset;
   }
-  .swiper-button-prev, .swiper-button-next {
 
-    &.swiper-button-prev{
+  .swiper-button-prev,
+  .swiper-button-next {
+    &.swiper-button-prev {
       right: 75%;
       left: unset;
     }
-    &.swiper-button-next{
+
+    &.swiper-button-next {
       left: 75%;
       right: unset;
     }
-      
+
     top: 0;
     height: 100%;
     width: 100%;
-    &:after {
+
+    &::after {
       content: '';
     }
+
     &:focus {
       outline: none;
     }
 
     display: none;
+
     @media ${DEVICE.tablet} {
       display: block;
     }
   }
 
-  .swiper-slide{
-    ${({ $width }) => $width && `
+  .swiper-slide {
+    ${({ $width }) =>
+      $width &&
+      `
       width: ${$width};
     `}
   }

@@ -1,24 +1,28 @@
 import io from 'socket.io-client';
+
 import { emitEventChatSendMessage } from './event';
 
 export const socket = io(import.meta.env.VITE_API_URL, { autoConnect: false });
 
 export function connect(userId, conversationId) {
-  socket.auth = { userId, conversationId };
+  socket.auth = { conversationId, userId };
   socket.connect();
 }
 
 export const emitInitializeConversation = (userId, conversationId, language, incognitoMode = false) => {
   if (socket) {
     socket.emit('send_init', {
-      userId, conversationId, language, incognitoMode,
+      conversationId,
+      incognitoMode,
+      language,
+      userId,
     });
   }
 };
 
-export const emitSendUserMessage = ({ type, content, language }) => {
+export const emitSendUserMessage = ({ content, language, type }) => {
   if (socket) {
-    emitEventChatSendMessage({ type, content, language });
-    socket.emit('send_userMessage', { type, content, language });
+    emitEventChatSendMessage({ content, language, type });
+    socket.emit('send_userMessage', { content, language, type });
   }
 };

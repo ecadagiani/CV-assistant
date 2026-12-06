@@ -92,7 +92,9 @@ export async function getLlmUserLimit(date = new Date()) {
       largeModelLimit = 0;
     } else {
       // the number of use of large model redistributed to all the remaining users
-      const largeModelLimitRedistributed = Math.round((LLM_LARGE_MODEL_GLOBAL_LIMIT - totalLarge) / estimatedUsersMonthEnd);
+      const largeModelLimitRedistributed = Math.round(
+        (LLM_LARGE_MODEL_GLOBAL_LIMIT - totalLarge) / estimatedUsersMonthEnd,
+      );
       // to avoid to go under the min_limit, we get the max between the redistributed_value and the min_limit
       largeModelLimit = Math.max(
         Math.min(largeModelLimitRedistributed, LLM_LARGE_MODEL_USER_LIMIT), // security - in case of bug, we don't want to go over LLM_LARGE_MODEL_USER_LIMIT
@@ -106,7 +108,9 @@ export async function getLlmUserLimit(date = new Date()) {
       slimModelLimit = 0;
     } else {
       // the number of use of slim model redistributed to all the remaining users
-      const slimModelLimitRedistributed = Math.round((LLM_SLIM_MODEL_GLOBAL_LIMIT - totalSlim) / estimatedUsersMonthEnd);
+      const slimModelLimitRedistributed = Math.round(
+        (LLM_SLIM_MODEL_GLOBAL_LIMIT - totalSlim) / estimatedUsersMonthEnd,
+      );
       // to avoid to go under the min_limit, we get the max between the redistributed_value and the min_limit
       slimModelLimit = Math.max(
         Math.min(slimModelLimitRedistributed, LLM_SLIM_MODEL_USER_LIMIT), // security - in case of bug, we don't want to go over LLM_SLIM_MODEL_USER_LIMIT

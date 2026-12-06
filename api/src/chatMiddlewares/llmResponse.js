@@ -1,12 +1,22 @@
 import BPromise from 'bluebird';
 import sanitizeHtml from 'sanitize-html';
+
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
+
 import { RESPONSE_TYPE } from '../constants.js';
 import { getMessageId } from '../controllers/formatController.js';
 import {
-  checkSemanticCache, createPrompt, getKnowledges, parsePreviousMessagesForLLM, streamLlmResponse,
+  checkSemanticCache,
+  createPrompt,
+  getKnowledges,
+  parsePreviousMessagesForLLM,
+  streamLlmResponse,
 } from '../controllers/llmController/index.js';
-import { getLlmLimiterForConversation, getModelFromLimiter, incrementModelCount } from '../controllers/llmController/limiter.js';
+import {
+  getLlmLimiterForConversation,
+  getModelFromLimiter,
+  incrementModelCount,
+} from '../controllers/llmController/limiter.js';
 import { addResponseToSemanticCache, createSemanticCache } from '../controllers/llmController/semanticCache.js';
 import { getResponse } from '../controllers/responsesController/responses.js';
 import { getSetting } from '../controllers/settingController.js';
@@ -21,7 +31,7 @@ const llmResponseMiddleware = (socket, conversation) => (next) => async (message
 
   // check limiter
   const llmLimiter = await getLlmLimiterForConversation(conversation);
-  const { modelSize, model } = await getModelFromLimiter(llmLimiter);
+  const { model, modelSize } = await getModelFromLimiter(llmLimiter);
   if (!modelSize || !model) {
     await next(message);
     return;
@@ -37,23 +47,25 @@ const llmResponseMiddleware = (socket, conversation) => (next) => async (message
   // Check semantic cache
   const {
     questionEmbedding,
-    totalTokens: embeddingTokens,
     semanticCache,
+    totalTokens: embeddingTokens,
   } = await checkSemanticCache(question, message._id);
   const semanticCacheResponse = (semanticCache?.responses || []).find((r) => r.language === questionLanguage);
   if (semanticCache && semanticCache.shouldUseCache && semanticCacheResponse) {
     // Response already exists in cache, and can be used. So, send it
     logInfo(
-      { userId: conversation.user._id, conversationId: conversation._id },
+      { conversationId: conversation._id, userId: conversation.user._id },
       'LLM Response - Semantic cache catch question',
       { question },
     );
 
-    message.responses = [{
-      type: RESPONSE_TYPE.LLM_RESPONSE,
-      content: { text: semanticCacheResponse.response, isVerified: semanticCache.isVerified },
-    }];
-    message.tokens = { embedding: embeddingTokens, completion: 0 };
+    message.responses = [
+      {
+        content: { isVerified: semanticCache.isVerified, text: semanticCacheResponse.response },
+        type: RESPONSE_TYPE.LLM_RESPONSE,
+      },
+    ];
+    message.tokens = { completion: 0, embedding: embeddingTokens };
     message.model = semanticCache.model;
     message.modelSize = semanticCache.modelSize;
     message.semanticCache = semanticCache._id;
@@ -70,29 +82,25 @@ const llmResponseMiddleware = (socket, conversation) => (next) => async (message
 
   // Create stream
   const LLM_TIMEOUT = await getSetting('LLM_TIMEOUT');
-  const streamGenerator = streamLlmResponse(
-    prompt,
-    question,
-    conversation.user._id,
-    previousMessages,
-    { model },
-  );
+  const streamGenerator = streamLlmResponse(prompt, question, conversation.user._id, previousMessages, { model });
 
   await incrementModelCount(llmLimiter, modelSize);
 
   try {
     // start the stream with a timeout
-    logInfo({ userId: conversation.user._id, conversationId: conversation._id }, 'LLM Response - Start stream', { question });
-    await (new BPromise((resolve, reject) => streamGenerator.next().then(resolve).catch(reject))).timeout(LLM_TIMEOUT);
+    logInfo({ conversationId: conversation._id, userId: conversation.user._id }, 'LLM Response - Start stream', {
+      question,
+    });
+    await new BPromise((resolve, reject) => streamGenerator.next().then(resolve).catch(reject)).timeout(LLM_TIMEOUT);
 
     // add LLM message to responses
     message.responseId = RESPONSE_ID.R_LLM;
     message.model = model;
     message.modelSize = modelSize;
     message.generated = true;
-    message.responses = [{ type: RESPONSE_TYPE.LLM_RESPONSE, content: { text: '', isVerified: false } }];
+    message.responses = [{ content: { isVerified: false, text: '' }, type: RESPONSE_TYPE.LLM_RESPONSE }];
 
-    logInfo({ userId: conversation.user._id, conversationId: conversation._id }, 'LLM Response - Stream started');
+    logInfo({ conversationId: conversation._id, userId: conversation.user._id }, 'LLM Response - Stream started');
 
     // Pass to next middleware
     await next(message);
@@ -101,9 +109,7 @@ const llmResponseMiddleware = (socket, conversation) => (next) => async (message
       try {
         // eslint-disable-next-line no-restricted-syntax
         for await (const chunk of streamGenerator) {
-          const {
-            response, isDone, isStreamDone, totalTokens,
-          } = chunk;
+          const { isDone, isStreamDone, response, totalTokens } = chunk;
           // send stream update to client, with message id to update the correct message
           const messageId = getMessageId(message, 0);
           socket.sendStream(messageId, response, isStreamDone);
@@ -124,21 +130,21 @@ const llmResponseMiddleware = (socket, conversation) => (next) => async (message
               if (semanticCache) {
                 // save response with new language in cache
                 createdSemanticCache = await addResponseToSemanticCache({
-                  semanticCache,
                   language: questionLanguage,
                   response: cleanedResponse,
+                  semanticCache,
                 });
               } else {
                 // create cache
                 createdSemanticCache = await createSemanticCache({
-                  question,
-                  questionEmbedding,
-                  prompt,
                   language: questionLanguage,
-                  response: cleanedResponse,
+                  messageId: message._id,
                   model,
                   modelSize,
-                  messageId: message._id,
+                  prompt,
+                  question,
+                  questionEmbedding,
+                  response: cleanedResponse,
                 });
               }
               message.semanticCache = createdSemanticCache._id;
@@ -148,16 +154,16 @@ const llmResponseMiddleware = (socket, conversation) => (next) => async (message
             // update message with final response
             message.responses[0].content.text = cleanedResponse;
             message.markModified('responses');
-            message.tokens = { embedding: embeddingTokens, completion: totalTokens };
+            message.tokens = { completion: totalTokens, embedding: embeddingTokens };
             await message.save();
             break;
           }
         }
       } catch (err) {
         logError(
-          { userId: conversation.user._id, conversationId: conversation._id },
+          { conversationId: conversation._id, userId: conversation.user._id },
           'LLM Response - Error in execStream',
-          { question, error: err },
+          { error: err, question },
         );
         await handleError(err, [message], socket, conversation);
       }
@@ -165,11 +171,9 @@ const llmResponseMiddleware = (socket, conversation) => (next) => async (message
     execStream(); // execute the stream, without waiting for it to finish
   } catch (error) {
     if (error instanceof BPromise.TimeoutError) {
-      logInfo(
-        { userId: conversation.user._id, conversationId: conversation._id },
-        'LLM Response - Timeout error',
-        { question },
-      );
+      logInfo({ conversationId: conversation._id, userId: conversation.user._id }, 'LLM Response - Timeout error', {
+        question,
+      });
       message.responseId = RESPONSE_ID.R_LLM_TIMEOUT;
       message.responses = getResponse(RESPONSE_ID.R_LLM_TIMEOUT)(message.language);
       await next(message);

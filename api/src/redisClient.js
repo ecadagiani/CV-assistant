@@ -1,11 +1,6 @@
-import {
-  createClient,
-  SchemaFieldTypes,
-  VectorAlgorithms,
-} from 'redis';
-import {
-  REDIS_HOST, REDIS_PASSWORD, REDIS_PORT,
-} from './config.js';
+import { createClient, SchemaFieldTypes, VectorAlgorithms } from 'redis';
+
+import { REDIS_HOST, REDIS_PASSWORD, REDIS_PORT } from './config.js';
 import { getSetting } from './controllers/settingController.js';
 import { float32Buffer } from './utils/buffer.js';
 import { logError, logInfo } from './utils/logger.js';
@@ -15,9 +10,8 @@ let redisClient = null;
 const getRedisClient = async () => {
   if (!redisClient) {
     redisClient = createClient({
-      url: `redis://${REDIS_HOST}:${REDIS_PORT}`,
-      password: REDIS_PASSWORD,
       connectTimeout: 10000, // in milliseconds
+      password: REDIS_PASSWORD,
       socket: {
         reconnectStrategy(retries) {
           if (retries > 20) {
@@ -27,6 +21,7 @@ const getRedisClient = async () => {
           return retries * 500;
         },
       },
+      url: `redis://${REDIS_HOST}:${REDIS_PORT}`,
     });
 
     redisClient.on('connect', () => {
@@ -57,56 +52,56 @@ const createRedisIndex = async () => {
 
   const knowledgeSchema = {
     '$.knowledgeId': {
-      type: SchemaFieldTypes.TEXT,
+      AS: 'knowledgeId',
       NOSTEM: true,
       SORTABLE: false,
-      AS: 'knowledgeId',
+      type: SchemaFieldTypes.TEXT,
     },
     '$.knowledgeKey': {
-      type: SchemaFieldTypes.TEXT,
+      AS: 'knowledgeKey',
       NOSTEM: true,
       SORTABLE: false,
-      AS: 'knowledgeKey',
+      type: SchemaFieldTypes.TEXT,
     },
     '$.knowledgeText': {
-      type: SchemaFieldTypes.TEXT,
+      AS: 'knowledgeText',
       NOSTEM: true,
       SORTABLE: false,
-      AS: 'knowledgeText',
+      type: SchemaFieldTypes.TEXT,
     },
     '$.knowledgeVector': {
-      type: SchemaFieldTypes.VECTOR,
-      TYPE: 'FLOAT32',
       ALGORITHM: VectorAlgorithms.FLAT,
+      AS: 'knowledgeVector',
+      BLOCK_SIZE: 111,
       DIM: OPENAI_EMBEDDING_SIZE,
       DISTANCE_METRIC: 'L2',
       INITIAL_CAP: 111,
-      BLOCK_SIZE: 111,
-      AS: 'knowledgeVector',
+      type: SchemaFieldTypes.VECTOR,
+      TYPE: 'FLOAT32',
     },
   };
   const semanticCacheSchema = {
     '$.semanticCacheId': {
-      type: SchemaFieldTypes.TEXT,
+      AS: 'semanticCacheId',
       NOSTEM: true,
       SORTABLE: false,
-      AS: 'semanticCacheId',
+      type: SchemaFieldTypes.TEXT,
     },
     '$.semanticCacheQuestion': {
-      type: SchemaFieldTypes.TEXT,
+      AS: 'semanticCacheQuestion',
       NOSTEM: true,
       SORTABLE: false,
-      AS: 'semanticCacheQuestion',
+      type: SchemaFieldTypes.TEXT,
     },
     '$.semanticCacheVector': {
-      type: SchemaFieldTypes.VECTOR,
-      TYPE: 'FLOAT32',
       ALGORITHM: VectorAlgorithms.FLAT,
+      AS: 'semanticCacheVector',
+      BLOCK_SIZE: 111,
       DIM: OPENAI_EMBEDDING_SIZE,
       DISTANCE_METRIC: 'L2',
       INITIAL_CAP: 111,
-      BLOCK_SIZE: 111,
-      AS: 'semanticCacheVector',
+      type: SchemaFieldTypes.VECTOR,
+      TYPE: 'FLOAT32',
     },
   };
 
@@ -143,12 +138,7 @@ export async function initRedis() {
  * @returns {Promise<Array<{id: string, value: {score: number, knowledgeText: string, knowledgeId: string}}>>} An object containing the search results and the total tokens used.
  * @throws {Error} If the search text is empty.
  */
-export const querySimilarVectorByKNN = async (embedding, {
-  vectorField,
-  indexKey,
-  returnFields,
-  resultCount = 5,
-}) => {
+export const querySimilarVectorByKNN = async (embedding, { indexKey, resultCount = 5, returnFields, vectorField }) => {
   // A KNN query will give us the top n documents that best match the query vector.
   // https://redis.io/docs/interact/search-and-query/query/
   if (!embedding) {
@@ -159,6 +149,8 @@ export const querySimilarVectorByKNN = async (embedding, {
 
   const searchQuery = `*=>[KNN ${resultCount} @${vectorField} $searchBlob AS score]`;
   const results = await redisClientKnn.ft.search(indexKey, searchQuery, {
+    DIALECT: 2,
+    LIMIT: { from: 0, size: resultCount },
     PARAMS: {
       searchBlob: float32Buffer(embedding),
     },
@@ -166,8 +158,6 @@ export const querySimilarVectorByKNN = async (embedding, {
     SORTBY: {
       BY: 'score',
     },
-    LIMIT: { from: 0, size: resultCount },
-    DIALECT: 2,
   });
 
   return results?.documents.map((d) => d.value);

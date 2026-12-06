@@ -1,15 +1,14 @@
-import {
-  createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
-} from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useRecoilValue, useSetRecoilState } from 'recoil';
+
 import { DISABLED_INPUT_TIMEOUT } from 'src/constants';
 import { isInputDisabledState } from 'src/store/chat';
 import { inputTypeState } from 'src/store/input';
 
 export const ChatInputFocusContext = createContext({
+  focusChatInput: () => {},
   formShake: false,
   registerFocusCallback: () => {},
-  focusChatInput: () => {},
 });
 
 export const useCreateContextChatInputFocus = () => {
@@ -44,25 +43,31 @@ export const useCreateContextChatInputFocus = () => {
     }
   }, [triggerShake]);
 
-  const value = useMemo(() => ({
-    formShake,
-    registerFocusCallback,
-    focusChatInput,
-  }), [formShake, registerFocusCallback, focusChatInput]);
+  const value = useMemo(
+    () => ({
+      focusChatInput,
+      formShake,
+      registerFocusCallback,
+    }),
+    [formShake, registerFocusCallback, focusChatInput],
+  );
   return value;
 };
 
 export const useRegisterChatInputFocus = () => {
-  const { registerFocusCallback, formShake } = useContext(ChatInputFocusContext);
+  const { formShake, registerFocusCallback } = useContext(ChatInputFocusContext);
 
   // shortcut function, to register the focus method and trigger the shake with the inputRef
-  const registerInput = useCallback((inputRef) => {
-    registerFocusCallback(() => {
-      if (inputRef?.current) {
-        inputRef.current.focus();
-      }
-    });
-  }, [registerFocusCallback]);
+  const registerInput = useCallback(
+    (inputRef) => {
+      registerFocusCallback(() => {
+        if (inputRef?.current) {
+          inputRef.current.focus();
+        }
+      });
+    },
+    [registerFocusCallback],
+  );
 
   return {
     formShake,
@@ -78,9 +83,12 @@ export const useChatInputFocus = () => {
 
 export const useSetInputType = () => {
   const setInput = useSetRecoilState(inputTypeState);
-  return useCallback((inputType, data = {}) => {
-    setInput({ type: inputType, data });
-  }, [setInput]);
+  return useCallback(
+    (inputType, data = {}) => {
+      setInput({ data, type: inputType });
+    },
+    [setInput],
+  );
 };
 
 export const useResponseWaitingWithTimeout = () => {

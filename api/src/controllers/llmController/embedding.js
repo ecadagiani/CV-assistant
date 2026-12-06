@@ -17,12 +17,12 @@ export async function getEmbedding(text, model = null) {
   }
 
   const response = await openAiClient.embeddings.create({
-    model,
-    input: text,
     encoding_format: 'float',
+    input: text,
+    model,
   });
   if (response?.data?.length === 0) {
-    return { };
+    return {};
   }
 
   return { embedding: response.data[0]?.embedding, totalTokens: response.usage?.total_tokens };

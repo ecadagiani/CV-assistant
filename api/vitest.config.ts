@@ -11,20 +11,20 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
+    env: {
+      API_URL: 'http://localhost:3000',
+      ENVIRONMENT: 'TEST',
+      FRONT_URL: 'http://localhost:3000',
+      NODE_APP_PATH: apiPath,
+      OPENAI_API_KEY: 'test-key',
+      OPENAI_DEFAULT_LARGE_MODEL: 'test-large-model',
+      OPENAI_DEFAULT_SLIM_MODEL: 'test-slim-model',
+      RESOURCES_DIR: 'resources.fixtures',
+    },
     environment: 'node',
+    hookTimeout: 120_000, // the first run downloads the MongoDB binary
+    include: ['src/**/*.test.ts', 'test/**/*.test.ts'],
     silent: 'passed-only',
     testTimeout: 20_000,
-    hookTimeout: 120_000, // the first run downloads the MongoDB binary
-    env: {
-      ENVIRONMENT: 'TEST',
-      NODE_APP_PATH: apiPath,
-      RESOURCES_DIR: 'resources.fixtures',
-      API_URL: 'http://localhost:3000',
-      FRONT_URL: 'http://localhost:3000',
-      OPENAI_API_KEY: 'test-key',
-      OPENAI_DEFAULT_SLIM_MODEL: 'test-slim-model',
-      OPENAI_DEFAULT_LARGE_MODEL: 'test-large-model',
-    },
   },
 });

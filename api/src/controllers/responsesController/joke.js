@@ -1,6 +1,8 @@
 import i18next from 'i18next';
 import _ from 'lodash';
+
 import JOKES_DATA from '#resources/constants/responseJokesData.js';
+
 import { RESPONSE_TYPE } from '../../constants.js';
 import { getImageUrl } from '../../utils/files.js';
 
@@ -18,24 +20,26 @@ function getJokeImageMessage(language) {
   // add a message before the joke, if any
   let messageBefore = [];
   if (randomJoke?.messageBefore) {
-    messageBefore = [{
-      type: RESPONSE_TYPE.TEXT_RESPONSE,
-      content: getMessageTranslation(randomJoke.messageBefore, language),
-    }];
+    messageBefore = [
+      {
+        content: getMessageTranslation(randomJoke.messageBefore, language),
+        type: RESPONSE_TYPE.TEXT_RESPONSE,
+      },
+    ];
   }
 
   return [
     ...messageBefore,
     {
-      type: RESPONSE_TYPE.IMAGE,
-      noScroll: true,
       content: {
-        id: jokesKeys[randomIndex],
-        src: getImageUrl(randomJoke.src),
         alt: randomJoke.alt,
         height: randomJoke.height,
+        id: jokesKeys[randomIndex],
+        src: getImageUrl(randomJoke.src),
         width: randomJoke.width,
       },
+      noScroll: true,
+      type: RESPONSE_TYPE.IMAGE,
     },
   ];
 }

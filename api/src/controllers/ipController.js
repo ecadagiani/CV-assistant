@@ -6,7 +6,7 @@ import { IPDATA_API_KEY } from '../config.js';
 import BanModel from '../models/ban.js';
 import { logError, logInfo } from '../utils/logger.js';
 
-function fetchIpDataGeneric({ brockerName, urlConstructor, dataExtractor }) {
+function fetchIpDataGeneric({ brockerName, dataExtractor, urlConstructor }) {
   return async (ip) => {
     try {
       const { data } = await axios.get(urlConstructor(ip));
@@ -23,39 +23,39 @@ function fetchIpDataGeneric({ brockerName, urlConstructor, dataExtractor }) {
 const ipDataBrokers = [
   {
     brockerName: 'ipapi',
-    urlConstructor: (ip) => `https://ipapi.co/${ip}/json/`,
     dataExtractor: (data) => ({
+      city: data?.city,
       country: data?.country,
       region: data?.region,
-      city: data?.city,
     }),
+    urlConstructor: (ip) => `https://ipapi.co/${ip}/json/`,
   },
   {
     brockerName: 'ip.guide',
-    urlConstructor: (ip) => `https://ip.guide/${ip}`,
     dataExtractor: (data) => ({
-      country: data?.network?.autonomous_system?.country || data?.location?.country,
       city: data?.location?.city,
+      country: data?.network?.autonomous_system?.country || data?.location?.country,
       region: null,
     }),
+    urlConstructor: (ip) => `https://ip.guide/${ip}`,
   },
   {
     brockerName: 'ipinfo',
-    urlConstructor: (ip) => `http://ipinfo.io/${ip}/json`,
     dataExtractor: (data) => ({
+      city: data?.city,
       country: data?.country,
       region: data?.region,
-      city: data?.city,
     }),
+    urlConstructor: (ip) => `http://ipinfo.io/${ip}/json`,
   },
   {
     brockerName: 'ipdata',
-    urlConstructor: (ip) => `https://api.ipdata.co/${ip}?api-key=${IPDATA_API_KEY}`,
     dataExtractor: (data) => ({
+      city: data?.city,
       country: data?.country_code,
       region: data?.region,
-      city: data?.city,
     }),
+    urlConstructor: (ip) => `https://api.ipdata.co/${ip}?api-key=${IPDATA_API_KEY}`,
   },
 ];
 
@@ -82,9 +82,9 @@ export async function getIpData(ip) {
 
   if (ipData) return ipData;
   return {
+    city: null,
     country: null,
     region: null,
-    city: null,
   };
 }
 
@@ -95,15 +95,14 @@ export async function getIpData(ip) {
  */
 export const isIpBanned = async (ip) => {
   // Fetch all active bans and cache for 30 seconds
-  const activeBans = await BanModel.find({ active: true })
-    .cache(30)
-    .exec();
+  const activeBans = await BanModel.find({ active: true }).cache(30).exec();
 
   // Check if IP matches any ban
   const isBanned = activeBans.some((ban) => {
     if (ban.type === 'IP') {
       return ban.value === ip;
-    } if (ban.type === 'IP_REGEX') {
+    }
+    if (ban.type === 'IP_REGEX') {
       // eslint-disable-next-line security/detect-non-literal-regexp -- pattern typed by the admin in the back-office
       const regex = new RegExp(ban.value);
       return regex.test(ip);
@@ -124,9 +123,7 @@ export const isCountryBanned = async (countryCode) => {
   if (!countryCode || typeof countryCode !== 'string') return false;
 
   // Fetch all active bans and cache for 30 seconds
-  const activeBans = await BanModel.find({ active: true })
-    .cache(30)
-    .exec();
+  const activeBans = await BanModel.find({ active: true }).cache(30).exec();
 
   // Check if country matches any ban
   const isBanned = activeBans.some(

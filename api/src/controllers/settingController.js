@@ -25,9 +25,9 @@ export async function saveNewSetting(key, value, description = '') {
 
   // Save the new setting in the database
   const newSetting = new SettingModel({
+    description,
     key,
     value,
-    description,
   });
   await newSetting.save();
 

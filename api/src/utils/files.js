@@ -1,9 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import {
-  API_URL, IS_DEBUG, NODE_APP_PATH, RESOURCES_DIR,
-} from '../config.js';
+
+import { API_URL, IS_DEBUG, NODE_APP_PATH, RESOURCES_DIR } from '../config.js';
 
 export function getImageUrl(imageName) {
   // avoid double slash

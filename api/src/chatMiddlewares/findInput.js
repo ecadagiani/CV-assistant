@@ -1,16 +1,17 @@
 import { INTENTS } from '#resources/constants/intents.js';
 import { PAYLOADS } from '#resources/constants/payloads.js';
+
 import { ERROR_CODES, INPUTS, USER_MESSAGE_TYPE } from '../constants.js';
 
 async function getInput(conversation, message) {
   const {
-    userMessage,
-    intent = null,
     error = null,
+    intent = null,
     isInitiate,
-    isNewUser,
-    isNewConversation,
     isLongTimeNoSee,
+    isNewConversation,
+    isNewUser,
+    userMessage,
   } = message;
 
   if (isInitiate) {

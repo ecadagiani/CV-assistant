@@ -1,12 +1,18 @@
 // file deepcode ignore AttrAccessOnNull: <please specify a reason of ignoring this>
 import _ from 'lodash';
+
 import { COMPANY_ENTITY, TECHNOLOGY_ENTITY } from '#resources/constants/entity.js';
 import { INTENTS } from '#resources/constants/intents.js';
-import { PAYLOADS, getCompanyPayloadCompanyExperience } from '#resources/constants/payloads.js';
+import { getCompanyPayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.js';
 import {
-  RESPONSE_ID, RESPONSE_ID_MAP, makeResponseIdCanWorkTechnology, makeResponseIdCompanyExperience, makeResponseIdDidWorkTechnology,
+  makeResponseIdCanWorkTechnology,
+  makeResponseIdCompanyExperience,
+  makeResponseIdDidWorkTechnology,
   makeResponseIdSmalltalk,
+  RESPONSE_ID,
+  RESPONSE_ID_MAP,
 } from '#resources/constants/responseId.js';
+
 import { ERROR_CODES, USER_MESSAGE_TYPE } from '../constants.js';
 import { getEntityValue } from '../controllers/nluController.js';
 
@@ -17,16 +23,16 @@ function findKey(value, searchKey = 'intents') {
 
 async function setResponseId(message) {
   const {
-    userMessage,
-    intent = null,
-    parameters = null,
     error = null,
-    isInitiate = false,
-    isNewUser = false,
-    isNewConversation = false,
-    isLongTimeNoSee = false,
+    intent = null,
     isDifferentLanguage = false,
+    isInitiate = false,
+    isLongTimeNoSee = false,
+    isNewConversation = false,
+    isNewUser = false,
     isSupportedLanguage = true,
+    parameters = null,
+    userMessage,
   } = message;
 
   if (isInitiate) {
@@ -41,18 +47,18 @@ async function setResponseId(message) {
 
   if (error?.name) {
     switch (error?.name) {
-      case ERROR_CODES.INVALID_EMAIL_FORMAT_ERROR:
-        // handle invalid email format error
-        return RESPONSE_ID.R_CONTACT_SIMPLE_EMAIL_FORMAT_INVALID;
       case ERROR_CODES.INVALID_EMAIL_ADDRESS_ERROR:
         // handle invalid email address error
         return RESPONSE_ID.R_CONTACT_SIMPLE_EMAIL_ADDRESS_INVALID;
-      case ERROR_CODES.TOO_MANY_SIMPLE_CONTACT_BY_USER:
-        // handle too many simple contact by language error
-        return RESPONSE_ID.R_TOO_MANY_CONTACT_SIMPLE_BY_USER;
+      case ERROR_CODES.INVALID_EMAIL_FORMAT_ERROR:
+        // handle invalid email format error
+        return RESPONSE_ID.R_CONTACT_SIMPLE_EMAIL_FORMAT_INVALID;
       case ERROR_CODES.TOO_MANY_EMAILS_SENDED_AT_TIME:
         // handle too many emails sended at time error
         return RESPONSE_ID.R_TOO_MANY_EMAIL_SENDED_AT_TIME;
+      case ERROR_CODES.TOO_MANY_SIMPLE_CONTACT_BY_USER:
+        // handle too many simple contact by language error
+        return RESPONSE_ID.R_TOO_MANY_CONTACT_SIMPLE_BY_USER;
       default:
         return RESPONSE_ID.R_ERROR;
     }
@@ -70,8 +76,9 @@ async function setResponseId(message) {
     const languageValue = getEntityValue(parameters, 'language');
     if (languageValue) {
       // if language is specified
-      if (['francais', 'french'].includes(languageValue.toLowerCase())
-        || ['english', 'anglais'].includes(languageValue.toLowerCase())
+      if (
+        ['francais', 'french'].includes(languageValue.toLowerCase()) ||
+        ['anglais', 'english'].includes(languageValue.toLowerCase())
       ) {
         // if language is supported
         return RESPONSE_ID.R_CHANGE_LANGUAGE;

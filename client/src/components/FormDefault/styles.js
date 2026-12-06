@@ -1,17 +1,11 @@
 import Color from 'color';
-import {
-  BORDER_RADIUS,
-  FONT_FAMILY,
-  FONT_SIZE,
-  GUTTER,
-  SHADOWS,
-  ZINDEX,
-} from 'src/styles';
+import styled, { css } from 'styled-components';
+
+import { BORDER_RADIUS, FONT_FAMILY, FONT_SIZE, GUTTER, SHADOWS, ZINDEX } from 'src/styles';
 import { bubbleOpaqueStyle } from 'src/styles/base/bubble';
 import { buttonStyle } from 'src/styles/base/button';
 import { colors } from 'src/styles/colors';
 import { verticalShake } from 'src/styles/keyframes';
-import styled, { css } from 'styled-components';
 
 export const FormContainer = styled.div`
   display: flex;
@@ -27,11 +21,10 @@ export const Form = styled.form`
   align-items: flex-end;
   padding: 0;
   flex-grow: 1;
-  
   animation: ${verticalShake({ durationRatio: 0.5, shakeSize: '5px' })} 1s ease-in-out infinite;
   animation-direction: alternate;
   animation-play-state: ${({ $shake }) => ($shake ? 'running' : 'paused')};
-  
+
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
@@ -66,11 +59,13 @@ export const InputTextArea = styled.textarea`
 `;
 
 export const SettingsContainer = styled.div`
-  ${({ $isMobile }) => $isMobile && css`
-    position: fixed;
-    right: calc(${GUTTER} / 2);
-    top: calc(${GUTTER} / 2);
-  `}
+  ${({ $isMobile }) =>
+    $isMobile &&
+    css`
+      position: fixed;
+      right: calc(${GUTTER} / 2);
+      top: calc(${GUTTER} / 2);
+    `}
 `;
 
 export const SettingsPopoverContainer = styled.div`
@@ -90,8 +85,8 @@ export const SettingsPopoverButton = styled.button`
   cursor: pointer;
   z-index: 1;
   padding: 0;
-  
-  svg{
+
+  svg {
     width: 1.8em;
     fill: ${colors.system.submitButton};
   }
@@ -100,15 +95,16 @@ export const SettingsPopoverButton = styled.button`
     box-shadow: ${SHADOWS.medium};
   }
 
+  ${({ $isMobile }) =>
+    $isMobile &&
+    css`
+      width: 2.5em;
+      height: 2.5em;
 
-  ${({ $isMobile }) => $isMobile && css`
-    width: 2.5em;
-    height: 2.5em;
-
-    svg{
-      width: 1em;
-    }      
-  `}
+      svg {
+        width: 1em;
+      }
+    `}
 `;
 
 export const SettingsPopoverPanel = styled.div`
@@ -120,38 +116,41 @@ export const SettingsPopoverPanel = styled.div`
   padding-bottom: ${GUTTER};
 
   @media (prefers-reduced-motion: no-preference) {
-    &.transition-enterFrom{
+    &.transition-enterFrom {
       opacity: 0;
       transform: translate(20%, 0);
     }
-    &.transition-enterTo{
+
+    &.transition-enterTo {
       opacity: 1;
       transform: translate(0, 0);
     }
-    &.transition-leaveFrom{
+
+    &.transition-leaveFrom {
       opacity: 1;
       transform: translate(0, 0);
     }
-    &.transition-leaveTo{
+
+    &.transition-leaveTo {
       opacity: 0;
       transform: translate(-20%, 0);
     }
   }
 
-
-  ${({ $isMobile }) => $isMobile && css`
-    top: 100%;
-    right: 0;
-    bottom: auto;
-    padding-top: ${GUTTER};
-    padding-bottom: 0;
-  `}
+  ${({ $isMobile }) =>
+    $isMobile &&
+    css`
+      top: 100%;
+      right: 0;
+      bottom: auto;
+      padding-top: ${GUTTER};
+      padding-bottom: 0;
+    `}
 `;
 
 export const SettingsItemContainer = styled.div`
   ${bubbleOpaqueStyle}
   box-shadow: ${SHADOWS.large};
-  padding: 0;
   list-style: none;
   margin: 0;
   min-width: 9em;

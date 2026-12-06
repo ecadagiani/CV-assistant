@@ -1,16 +1,19 @@
 import i18next from 'i18next';
 import _ from 'lodash';
+
 import { BUTTONS } from '#resources/constants/buttons.js';
 import { INTENTS } from '#resources/constants/intents.js';
 import { PAYLOADS } from '#resources/constants/payloads.js';
 import { QUESTION_ID, QUESTION_ID_MAP } from '#resources/constants/questionId.js';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
+
 import { USER_MESSAGE_TYPE } from '../constants.js';
 
 export function getButtonsIdFromQuestionId(questionId) {
   const questionIdEntry = QUESTION_ID_MAP[questionId];
   if (questionIdEntry) {
-    return questionIdEntry.payloads.map( // return for each item, the corresponding button key if it exists, or undefined
+    return questionIdEntry.payloads.map(
+      // return for each item, the corresponding button key if it exists, or undefined
       (payload) => Object.keys(BUTTONS).find((key) => BUTTONS[key].payload === payload),
     );
   }
@@ -20,11 +23,14 @@ export function getButtonsIdFromPayload(payload) {
   return Object.keys(BUTTONS).find((key) => BUTTONS[key].payload === payload);
 }
 
-export function selectRandomButtons(quantity, {
-  forbiddenKeys = [], // keys to never include
-  avoidKeys = [], // keys to remove if possible, but strongly avoid them
-  unrecommendedKeys = [], // keys to remove if possible, but not strongly avoid them
-}) {
+export function selectRandomButtons(
+  quantity,
+  {
+    avoidKeys = [], // keys to remove if possible, but strongly avoid them
+    forbiddenKeys = [], // keys to never include
+    unrecommendedKeys = [], // keys to remove if possible, but not strongly avoid them
+  },
+) {
   let buttonsKeys = Object.keys(BUTTONS);
   const avoidCopy = _.shuffle(avoidKeys);
   const unrecommendedCopy = _.shuffle(unrecommendedKeys);
@@ -37,7 +43,7 @@ export function selectRandomButtons(quantity, {
 
   // Trim unrecommendedCopy and avoidCopy if they're too large
   if (unrecommendedCopy.length + avoidCopy.length > maxRemovable) {
-    const totalToRemove = (unrecommendedCopy.length + avoidCopy.length) - maxRemovable;
+    const totalToRemove = unrecommendedCopy.length + avoidCopy.length - maxRemovable;
     const unrecommendedToRemove = Math.min(unrecommendedCopy.length, totalToRemove);
     const avoidToRemove = Math.min(avoidCopy.length, totalToRemove - unrecommendedToRemove);
 
@@ -56,22 +62,22 @@ export function selectRandomButtons(quantity, {
 
   const randomButtons = [];
   for (let i = 0; i < quantity && i < buttonsKeys.length; i += 1) {
-    randomButtons.push( BUTTONS[buttonsKeys[i]] );
+    randomButtons.push(BUTTONS[buttonsKeys[i]]);
   }
   return randomButtons;
 }
 
 const getButtons = async (conversation, message) => {
   const {
+    error,
+    intent,
     isInitiate = false,
-    isNewUser = false,
-    isNewConversation = false,
     isLongTimeNoSee = false,
+    isNewConversation = false,
+    isNewUser = false,
     questionId,
     responseId,
     userMessage,
-    intent,
-    error,
   } = message;
   if (isInitiate) {
     if (isNewUser || isNewConversation || isLongTimeNoSee) {
@@ -91,10 +97,7 @@ const getButtons = async (conversation, message) => {
     }
   }
 
-  const forbiddenKeys = _.chain(getButtonsIdFromQuestionId(message.questionId))
-    .compact()
-    .uniq()
-    .value();
+  const forbiddenKeys = _.chain(getButtonsIdFromQuestionId(message.questionId)).compact().uniq().value();
 
   // Find button keys to avoid, based on previous user questions
   const avoidKeys = _.chain(conversation.messages)
@@ -119,24 +122,22 @@ const getButtons = async (conversation, message) => {
       BUTTONS.CONTACT_SIMPLE,
       BUTTONS.ALL_POSSIBILITIES,
       ...selectRandomButtons(1, {
-        forbiddenKeys: [...forbiddenKeys, 'CONTACT_SIMPLE', 'ALL_POSSIBILITIES'],
         avoidKeys,
+        forbiddenKeys: [...forbiddenKeys, 'CONTACT_SIMPLE', 'ALL_POSSIBILITIES'],
         unrecommendedKeys,
       }),
     ];
   }
 
-  return selectRandomButtons(3, { forbiddenKeys, avoidKeys, unrecommendedKeys });
+  return selectRandomButtons(3, { avoidKeys, forbiddenKeys, unrecommendedKeys });
 };
-
-
 
 function translateButtons(buttons) {
   return buttons.map((button) => ({
     ...button,
     text: {
-      fr: button?.text?.fr || i18next.t(`button:${button.text}`, { lng: 'fr' }),
       en: button?.text?.en || i18next.t(`button:${button.text}`, { lng: 'en' }),
+      fr: button?.text?.fr || i18next.t(`button:${button.text}`, { lng: 'fr' }),
     },
   }));
 }

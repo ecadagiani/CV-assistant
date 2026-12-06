@@ -1,14 +1,10 @@
-import {
-  BORDER_RADIUS,
-  FONT_SIZE, FONT_WEIGHT, GUTTER,
-  SHADOWS,
-} from 'src/styles';
-import { buttonStyle } from 'src/styles/base/button';
-import { colors } from 'src/styles/colors';
 import styled from 'styled-components';
 
-export const AlertContainer = styled.div`
-`;
+import { BORDER_RADIUS, FONT_SIZE, FONT_WEIGHT, GUTTER, SHADOWS } from 'src/styles';
+import { buttonStyle } from 'src/styles/base/button';
+import { colors } from 'src/styles/colors';
+
+export const AlertContainer = styled.div``;
 
 export const AlertTitle = styled.h2`
   font-size: ${FONT_SIZE.large};

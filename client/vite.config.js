@@ -6,16 +6,16 @@ import svgr from 'vite-plugin-svgr';
 export default defineConfig({
   envDir: '../',
   plugins: [svgr(), react()],
-  server: {
-    port: 3000,
-  },
   resolve: {
     alias: {
       src: '/src',
     },
   },
+  server: {
+    port: 3000,
+  },
   test: {
-    include: ['src/**/*.test.{ts,tsx}'],
     environment: 'node',
+    include: ['src/**/*.test.{ts,tsx}'],
   },
 });

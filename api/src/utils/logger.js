@@ -5,39 +5,43 @@ import { AWS_CLOUDWATCH_GROUP, AWS_CLOUDWATCH_STREAM, IS_PRODUCTION } from '../c
 
 let cloudwatchClient;
 export const LEVELS = {
+  ERROR: 'ERROR',
   INFO: 'INFO',
   WARN: 'WARN',
-  ERROR: 'ERROR',
 };
 
 function parseObjectToLog(obj, { colors = true } = {}) {
   try {
     if (obj instanceof Error) {
       try {
-        return util.inspect({
-          name: obj.name,
-          message: obj.message,
-          stack: obj.stack,
-          ...obj,
-        }, { showHidden: false, depth: null, colors });
+        return util.inspect(
+          {
+            message: obj.message,
+            name: obj.name,
+            stack: obj.stack,
+            ...obj,
+          },
+          { colors, depth: null, showHidden: false },
+        );
       } catch (err) {
-        return util.inspect({
-          name: obj.name,
-          message: obj.message,
-          stack: obj.stack,
-        }, { showHidden: false, depth: null, colors });
+        return util.inspect(
+          {
+            message: obj.message,
+            name: obj.name,
+            stack: obj.stack,
+          },
+          { colors, depth: null, showHidden: false },
+        );
       }
     }
-    return util.inspect(obj, { showHidden: false, depth: null, colors });
+    return util.inspect(obj, { colors, depth: null, showHidden: false });
   } catch (err) {
     return obj.toString();
   }
 }
 
 function generateLogEntry(
-  {
-    userId = null, conversationId = null, level = LEVELS.INFO, colors = true,
-  },
+  { colors = true, conversationId = null, level = LEVELS.INFO, userId = null },
   message,
   ...rest
 ) {
@@ -72,12 +76,7 @@ function generateLogEntry(
 }
 
 export async function log(
-  {
-    userId = null,
-    conversationId = null,
-    level = LEVELS.INFO,
-    withStdOut = false,
-  },
+  { conversationId = null, level = LEVELS.INFO, userId = null, withStdOut = false },
   message,
   ...rest
 ) {
@@ -89,32 +88,55 @@ export async function log(
 
   if (IS_PRODUCTION) {
     const command = new PutLogEventsCommand({
-      logGroupName: AWS_CLOUDWATCH_GROUP,
-      logStreamName: AWS_CLOUDWATCH_STREAM,
       logEvents: [
         {
-          message: generateLogEntry({
-            userId, conversationId, level, colors: false,
-          }, message, ...rest),
+          message: generateLogEntry(
+            {
+              colors: false,
+              conversationId,
+              level,
+              userId,
+            },
+            message,
+            ...rest,
+          ),
           timestamp: Date.now(),
         },
       ],
+      logGroupName: AWS_CLOUDWATCH_GROUP,
+      logStreamName: AWS_CLOUDWATCH_STREAM,
     });
     cloudwatchClient.send(command).catch((err) => {
-      console.error('Error logging to Cloudwatch:', {
-        userId, conversationId, level, message, rest,
-      }, err);
+      console.error(
+        'Error logging to Cloudwatch:',
+        {
+          conversationId,
+          level,
+          message,
+          rest,
+          userId,
+        },
+        err,
+      );
     });
   }
 
   if (!IS_PRODUCTION || withStdOut) {
-    const loggingFunc = (
-      { [LEVELS.INFO]: console.info, [LEVELS.WARN]: console.warn, [LEVELS.ERROR]: console.error }[level]
-      || console.info
+    const loggingFunc =
+      { [LEVELS.ERROR]: console.error, [LEVELS.INFO]: console.info, [LEVELS.WARN]: console.warn }[level] ||
+      console.info;
+    loggingFunc(
+      generateLogEntry(
+        {
+          color: true,
+          conversationId,
+          level,
+          userId,
+        },
+        message,
+        ...rest,
+      ),
     );
-    loggingFunc(generateLogEntry({
-      userId, conversationId, level, color: true,
-    }, message, ...rest));
   }
 }
 

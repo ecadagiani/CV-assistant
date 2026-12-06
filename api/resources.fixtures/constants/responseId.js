@@ -60,15 +60,16 @@ export const RESPONSE_ID = {
 export const makeResponseIdCompanyExperience = (company) => RESPONSE_ID.R_COMPANY_EXPERIENCE + company;
 export const makeResponseIdCanWorkTechnology = (technoLevel) => RESPONSE_ID.R_CAN_WORK_TECHNOLOGY + technoLevel;
 export const makeResponseIdDidWorkTechnology = (technology) => RESPONSE_ID.R_DID_WORK_TECHNOLOGY + technology;
-export const makeResponseIdSmalltalk = (intentName) => RESPONSE_ID.R_SMALLTALK + intentName.slice(INTENTS.SMALLTALKS_PREFIX.length); // slice to remove 'smalltalk'
+export const makeResponseIdSmalltalk = (intentName) =>
+  RESPONSE_ID.R_SMALLTALK + intentName.slice(INTENTS.SMALLTALKS_PREFIX.length); // slice to remove 'smalltalk'
 
 export const RESPONSE_ID_MAP = {
   [RESPONSE_ID.R_TEST]: {
     intents: [INTENTS.TEST],
     payloads: [],
   },
-  [RESPONSE_ID.R_ERROR]: { },
-  [RESPONSE_ID.R_FALLBACK]: { },
+  [RESPONSE_ID.R_ERROR]: {},
+  [RESPONSE_ID.R_FALLBACK]: {},
   [RESPONSE_ID.R_RESTART]: {
     intents: [INTENTS.A_RESTART],
   },
@@ -76,10 +77,10 @@ export const RESPONSE_ID_MAP = {
     intents: [INTENTS.WELCOME],
     payloads: [],
   },
-  [RESPONSE_ID.R_FIRST_WELCOME]: { },
-  [RESPONSE_ID.R_LONG_TIME_WELCOME]: { },
-  [RESPONSE_ID.R_NOT_SUPPORTED_LANGUAGE]: { },
-  [RESPONSE_ID.R_CHANGE_LANGUAGE]: { },
+  [RESPONSE_ID.R_FIRST_WELCOME]: {},
+  [RESPONSE_ID.R_LONG_TIME_WELCOME]: {},
+  [RESPONSE_ID.R_NOT_SUPPORTED_LANGUAGE]: {},
+  [RESPONSE_ID.R_CHANGE_LANGUAGE]: {},
   [RESPONSE_ID.R_PRIVACY_POLICY]: {
     intents: [INTENTS.Q_PRIVACY_POLICY],
     payloads: [PAYLOADS.PRIVACY_POLICY],
@@ -92,12 +93,12 @@ export const RESPONSE_ID_MAP = {
     intents: [INTENTS.Q_CONTACT_SIMPLE],
     payloads: [PAYLOADS.CONTACT_SIMPLE],
   },
-  [RESPONSE_ID.R_CANCEL_CONTACT_SIMPLE]: { },
-  [RESPONSE_ID.R_SEND_CONTACT_SIMPLE]: { },
-  [RESPONSE_ID.R_CONTACT_SIMPLE_EMAIL_FORMAT_INVALID]: { },
-  [RESPONSE_ID.R_CONTACT_SIMPLE_EMAIL_ADDRESS_INVALID]: { },
-  [RESPONSE_ID.R_TOO_MANY_CONTACT_SIMPLE_BY_USER]: { },
-  [RESPONSE_ID.R_TOO_MANY_EMAIL_SENDED_AT_TIME]: { },
+  [RESPONSE_ID.R_CANCEL_CONTACT_SIMPLE]: {},
+  [RESPONSE_ID.R_SEND_CONTACT_SIMPLE]: {},
+  [RESPONSE_ID.R_CONTACT_SIMPLE_EMAIL_FORMAT_INVALID]: {},
+  [RESPONSE_ID.R_CONTACT_SIMPLE_EMAIL_ADDRESS_INVALID]: {},
+  [RESPONSE_ID.R_TOO_MANY_CONTACT_SIMPLE_BY_USER]: {},
+  [RESPONSE_ID.R_TOO_MANY_EMAIL_SENDED_AT_TIME]: {},
   [RESPONSE_ID.R_WHO_ARE_YOU]: {
     intents: [INTENTS.Q_WHO_ARE_YOU],
     payloads: [],

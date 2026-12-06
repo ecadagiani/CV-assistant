@@ -1,6 +1,8 @@
 /* eslint-disable max-lines -- admin dashboard queries, split when they move to TypeScript */
 import _ from 'lodash';
+
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
+
 import { MODEL_SIZE } from '../../constants.js';
 import Conversation from '../../models/conversation.js';
 import Message from '../../models/message.js';
@@ -16,7 +18,14 @@ export async function getStats() {
     PRICE_INTENT_REQUEST,
     LLM_LARGE_MODEL_GLOBAL_LIMIT,
     LLM_SLIM_MODEL_GLOBAL_LIMIT,
-  } = await getSettings('PRICE_LLM_SLIM_MODEL_M_TOKEN', 'PRICE_LLM_LARGE_MODEL_M_TOKEN', 'PRICE_LLM_EMBEDDING_M_TOKEN', 'PRICE_INTENT_REQUEST', 'LLM_LARGE_MODEL_GLOBAL_LIMIT', 'LLM_SLIM_MODEL_GLOBAL_LIMIT');
+  } = await getSettings(
+    'PRICE_LLM_SLIM_MODEL_M_TOKEN',
+    'PRICE_LLM_LARGE_MODEL_M_TOKEN',
+    'PRICE_LLM_EMBEDDING_M_TOKEN',
+    'PRICE_INTENT_REQUEST',
+    'LLM_LARGE_MODEL_GLOBAL_LIMIT',
+    'LLM_SLIM_MODEL_GLOBAL_LIMIT',
+  );
 
   const nowDate = new Date();
   const oneYearPastDate = new Date(nowDate.getFullYear() - 1, nowDate.getMonth(), nowDate.getDate());
@@ -328,50 +337,51 @@ export async function getStats() {
 
   // each day, number of conversations having at least one message during the day
   // group messages per conversation and createdAt
-  const getNbLiveConversationPerDayEvolution = (pastBound = oneYearPastDate) => Message.aggregate([
-    {
-      $group: {
-        _id: {
-          conversation: '$conversation',
-          date: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+  const getNbLiveConversationPerDayEvolution = (pastBound = oneYearPastDate) =>
+    Message.aggregate([
+      {
+        $group: {
+          _id: {
+            conversation: '$conversation',
+            date: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+          },
         },
       },
-    },
-    {
-      $group: {
-        _id: '$_id.date',
-        count: { $sum: 1 },
-      },
-    },
-    {
-      $addFields: {
-        timestamp: { $dateFromString: { dateString: '$_id', format: '%Y-%m-%d' } },
-      },
-    },
-    {
-      $sort: { timestamp: 1 },
-    },
-    {
-      $densify: {
-        field: 'timestamp',
-        range: {
-          step: 1,
-          unit: 'day',
-          bounds: [pastBound, nowDate],
+      {
+        $group: {
+          _id: '$_id.date',
+          count: { $sum: 1 },
         },
       },
-    },
-    {
-      $project: {
-        _id: 0,
-        date: { $dateToString: { format: '%Y-%m-%d', date: '$timestamp' } },
-        count: { $ifNull: ['$count', 0] },
+      {
+        $addFields: {
+          timestamp: { $dateFromString: { dateString: '$_id', format: '%Y-%m-%d' } },
+        },
       },
-    },
-    {
-      $sort: { date: 1 },
-    },
-  ]);
+      {
+        $sort: { timestamp: 1 },
+      },
+      {
+        $densify: {
+          field: 'timestamp',
+          range: {
+            step: 1,
+            unit: 'day',
+            bounds: [pastBound, nowDate],
+          },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          date: { $dateToString: { format: '%Y-%m-%d', date: '$timestamp' } },
+          count: { $ifNull: ['$count', 0] },
+        },
+      },
+      {
+        $sort: { date: 1 },
+      },
+    ]);
 
   // nb of each questionId per day
   /*
@@ -558,7 +568,9 @@ export async function getStats() {
         _id: {
           $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
         },
-        processDurationPercentile: { $percentile: { input: '$processDuration', p: [0.25, 0.5, 0.75], method: 'approximate' } },
+        processDurationPercentile: {
+          $percentile: { input: '$processDuration', p: [0.25, 0.5, 0.75], method: 'approximate' },
+        },
         processDurationAvg: { $avg: '$processDuration' },
         processDurationMin: { $min: '$processDuration' },
         processDurationMax: { $max: '$processDuration' },
@@ -610,29 +622,17 @@ export async function getStats() {
         embeddingTokens: { $sum: '$tokens.embedding' },
         largeCompletionTokens: {
           $sum: {
-            $cond: [
-              { $eq: ['$modelSize', MODEL_SIZE.LARGE] },
-              '$tokens.completion',
-              0,
-            ],
+            $cond: [{ $eq: ['$modelSize', MODEL_SIZE.LARGE] }, '$tokens.completion', 0],
           },
         },
         slimCompletionTokens: {
           $sum: {
-            $cond: [
-              { $eq: ['$modelSize', MODEL_SIZE.SLIM] },
-              '$tokens.completion',
-              0,
-            ],
+            $cond: [{ $eq: ['$modelSize', MODEL_SIZE.SLIM] }, '$tokens.completion', 0],
           },
         },
         nbIntentRequest: {
           $sum: {
-            $cond: [
-              { $ifNull: ['$intent.displayName', false] },
-              1,
-              0,
-            ],
+            $cond: [{ $ifNull: ['$intent.displayName', false] }, 1, 0],
           },
         },
       },
@@ -665,9 +665,9 @@ export async function getStats() {
         nbIntentRequest: { $ifNull: ['$nbIntentRequest', 0] },
         price: {
           $add: [
-            { $multiply: [{ $toDouble: '$embeddingTokens' }, (PRICE_LLM_EMBEDDING_M_TOKEN / 1000000)] },
-            { $multiply: [{ $toDouble: '$largeCompletionTokens' }, (PRICE_LLM_LARGE_MODEL_M_TOKEN / 1000000)] },
-            { $multiply: [{ $toDouble: '$slimCompletionTokens' }, (PRICE_LLM_SLIM_MODEL_M_TOKEN / 1000000)] },
+            { $multiply: [{ $toDouble: '$embeddingTokens' }, PRICE_LLM_EMBEDDING_M_TOKEN / 1000000] },
+            { $multiply: [{ $toDouble: '$largeCompletionTokens' }, PRICE_LLM_LARGE_MODEL_M_TOKEN / 1000000] },
+            { $multiply: [{ $toDouble: '$slimCompletionTokens' }, PRICE_LLM_SLIM_MODEL_M_TOKEN / 1000000] },
             { $multiply: [{ $toDouble: '$nbIntentRequest' }, PRICE_INTENT_REQUEST] },
           ],
         },

@@ -4,6 +4,7 @@ import { ViewHelpers } from 'adminjs';
 import PropTypes from 'prop-types';
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+
 import { restructureObject } from '../../utils/restructureObject';
 
 const StyledLink = styled(Link)`
@@ -12,18 +13,24 @@ const StyledLink = styled(Link)`
   padding-right: ${({ theme }) => theme.space.xs};
 `;
 
-function ConversationList({ record, property }) {
-  const conversations = useMemo(() => restructureObject(record.populated).conversations.map((conversation) => ({
-    ...conversation,
-    restructuredParams: restructureObject(conversation.params),
-  })), [record.populated]);
+function ConversationList({ property, record }) {
+  const conversations = useMemo(
+    () =>
+      restructureObject(record.populated).conversations.map((conversation) => ({
+        ...conversation,
+        restructuredParams: restructureObject(conversation.params),
+      })),
+    [record.populated],
+  );
 
   const h = new ViewHelpers();
   return (
     <ol className="conversations-list">
       {(conversations || []).map((conversation, index) => {
         const href = h.recordActionUrl({
-          resourceId: property.reference, recordId: conversation.id, actionName: 'show',
+          actionName: 'show',
+          recordId: conversation.id,
+          resourceId: property.reference,
         });
         const createdAt = new Date(conversation.params?.createdAt);
         const updatedAt = new Date(conversation.params?.updatedAt);
@@ -31,7 +38,7 @@ function ConversationList({ record, property }) {
           <li className="conversations-item" key={conversation.id}>
             <span className="conversations-item-index">{index + 1}</span>
             <ValueGroup label="Conversation">
-              <StyledLink variant="text" to={href}>
+              <StyledLink to={href} variant="text">
                 {conversation.id}
               </StyledLink>
             </ValueGroup>
@@ -46,11 +53,11 @@ function ConversationList({ record, property }) {
 }
 
 ConversationList.propTypes = {
-  record: PropTypes.shape({
-    populated: PropTypes.object,
-  }).isRequired,
   property: PropTypes.shape({
     reference: PropTypes.string,
+  }).isRequired,
+  record: PropTypes.shape({
+    populated: PropTypes.object,
   }).isRequired,
 };
 

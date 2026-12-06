@@ -1,23 +1,18 @@
 import PropTypes from 'prop-types';
 import { Tooltip as RTooltip } from 'react-tooltip';
+
 import { FONT_SIZE, SHADOWS } from 'src/styles';
 
-function Tooltip({
-  id,
-  content,
-  style,
-  children,
-  ...rest
-}) {
+function Tooltip({ children, content, id, style, ...rest }) {
   return (
     <RTooltip
-      id={id}
       content={content}
+      id={id}
       style={{
         boxShadow: SHADOWS.large,
         fontSize: FONT_SIZE.small,
-        zIndex: 1000,
         maxWidth: '80vw',
+        zIndex: 1000,
         ...style,
       }}
       {...rest}
@@ -28,10 +23,10 @@ function Tooltip({
 }
 
 Tooltip.propTypes = {
-  id: PropTypes.string.isRequired,
-  content: PropTypes.string,
-  style: PropTypes.objectOf(PropTypes.oneOfType([PropTypes.string, PropTypes.number])),
   children: PropTypes.node,
+  content: PropTypes.string,
+  id: PropTypes.string.isRequired,
+  style: PropTypes.objectOf(PropTypes.oneOfType([PropTypes.string, PropTypes.number])),
 };
 
 export default Tooltip;

@@ -42,9 +42,9 @@ export const QUESTION_ID = {
 };
 
 export const makeQuestionIdCompanyExperience = (company) => QUESTION_ID.Q_COMPANY_EXPERIENCE + company;
-export const makeQuestionIdSmalltalk = (intentName) => ( // slice to remove 'smalltalk.'
-  QUESTION_ID.Q_SMALLTALK + intentName.slice(INTENTS.SMALLTALKS_PREFIX.length)
-);
+export const makeQuestionIdSmalltalk = (intentName) =>
+  // slice to remove 'smalltalk.'
+  QUESTION_ID.Q_SMALLTALK + intentName.slice(INTENTS.SMALLTALKS_PREFIX.length);
 export const makeQuestionIdCanWorkTechnology = (technology) => QUESTION_ID.Q_CAN_WORK_TECHNOLOGY + technology;
 export const makeQuestionIdDidWorkTechnology = (technology) => QUESTION_ID.Q_DID_WORK_TECHNOLOGY + technology;
 

@@ -4,6 +4,7 @@ import { ViewHelpers } from 'adminjs';
 import PropTypes from 'prop-types';
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
+
 import { restructureObject } from '../../utils/restructureObject';
 
 const StyledLink = styled(Link)`
@@ -12,7 +13,7 @@ const StyledLink = styled(Link)`
   padding-right: ${({ theme }) => theme.space.xs};
 `;
 
-function MessagesList({ record, property }) {
+function MessagesList({ property, record }) {
   const messages = useMemo(() => restructureObject(record.populated).messages, [record.populated]);
 
   const h = new ViewHelpers();
@@ -20,13 +21,15 @@ function MessagesList({ record, property }) {
     <ol className="messages-list">
       {(messages || []).map((message, index) => {
         const href = h.recordActionUrl({
-          resourceId: property.reference, recordId: message.id, actionName: 'show',
+          actionName: 'show',
+          recordId: message.id,
+          resourceId: property.reference,
         });
         return (
           <li className="messages-item" key={message.id}>
             <span className="messages-item-index">{index + 1}</span>
             <ValueGroup label="Message">
-              <StyledLink variant="text" to={href}>
+              <StyledLink to={href} variant="text">
                 {message.id}
               </StyledLink>
             </ValueGroup>
@@ -44,11 +47,11 @@ function MessagesList({ record, property }) {
 }
 
 MessagesList.propTypes = {
-  record: PropTypes.shape({
-    populated: PropTypes.object,
-  }).isRequired,
   property: PropTypes.shape({
     reference: PropTypes.string,
+  }).isRequired,
+  record: PropTypes.shape({
+    populated: PropTypes.object,
   }).isRequired,
 };
 

@@ -1,15 +1,17 @@
 import { Transition } from '@headlessui/react';
 import PropTypes from 'prop-types';
+
 import { useScrollChatToBottom } from 'src/hooks/useChatScroll';
+
 import { FormTransitionContainer } from './styles';
 
-function FormTransition({ show, children }) {
+function FormTransition({ children, show }) {
   const scrollChatToBottom = useScrollChatToBottom();
 
   return (
     <Transition
-      show={show}
       $isSelected={show}
+      afterEnter={scrollChatToBottom}
       as={FormTransitionContainer}
       enter="transition-enter"
       enterFrom="transition-enterFrom"
@@ -17,15 +19,15 @@ function FormTransition({ show, children }) {
       leave="transition-leave"
       leaveFrom="transition-leaveFrom"
       leaveTo="transition-leaveTo"
-      afterEnter={scrollChatToBottom}
+      show={show}
     >
       {children}
     </Transition>
   );
 }
 FormTransition.propTypes = {
-  show: PropTypes.bool.isRequired,
   children: PropTypes.node.isRequired,
+  show: PropTypes.bool.isRequired,
 };
 
 export default FormTransition;

@@ -1,13 +1,13 @@
 import { getRecoil, resetRecoil } from 'recoil-nexus';
+
 import i18n from 'src/i18n';
 import { emitEventChatReset } from 'src/services/event';
 import { emitInitializeConversation } from 'src/services/socket';
 import { buttonsState } from 'src/store/buttons';
-import {
-  conversationIdState, incognitoState, showAllConversationsState, userIdState,
-} from 'src/store/chat';
+import { conversationIdState, incognitoState, showAllConversationsState, userIdState } from 'src/store/chat';
 import { inputTypeState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
+
 import startSocket from './startSocket';
 
 function resetSocket() {
@@ -21,10 +21,10 @@ function resetSocket() {
   const showAllConversations = getRecoil(showAllConversationsState);
 
   startSocket({
-    userId,
+    allConversations: showAllConversations,
     conversationId: null,
     language: i18n.language,
-    allConversations: showAllConversations,
+    userId,
   })
     .then((data) => {
       const incognitoMode = getRecoil(incognitoState);

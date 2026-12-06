@@ -1,8 +1,10 @@
 import BPromise from 'bluebird';
+
 import { STATIC_INTENTS } from '#resources/constants/intents.js';
+
 import { SUPPORTED_LANGUAGES } from '../config.js';
 import { USER_MESSAGE_TYPE } from '../constants.js';
-import { DFdetectIntent, detectLanguageGT, detectLanguageLocal } from '../controllers/nluController.js';
+import { detectLanguageGT, detectLanguageLocal, DFdetectIntent } from '../controllers/nluController.js';
 import { getSetting } from '../controllers/settingController.js';
 import { logInfo } from '../utils/logger.js';
 
@@ -31,23 +33,21 @@ async function detectLanguage(text) {
 }
 
 function detectStaticIntent(text) {
-  const findedIntent = STATIC_INTENTS.find(
-    (staticIntent) => {
-      const { fullEqual, firstWord, regex } = staticIntent.triggers;
-      if (fullEqual) {
-        if (fullEqual.includes(text.trim().toLowerCase())) return true;
-      }
-      if (firstWord) {
-        const words = text.trim().split(' ');
-        if (words.length > 0 && firstWord.includes(words[0].toLowerCase())) return true;
-      }
-      if (regex) {
-        // eslint-disable-next-line security/detect-non-literal-regexp -- patterns from the static intents of the resources
-        if (regex.some((reg) => new RegExp(reg).test(text))) return true;
-      }
-      return false;
-    },
-  );
+  const findedIntent = STATIC_INTENTS.find((staticIntent) => {
+    const { firstWord, fullEqual, regex } = staticIntent.triggers;
+    if (fullEqual) {
+      if (fullEqual.includes(text.trim().toLowerCase())) return true;
+    }
+    if (firstWord) {
+      const words = text.trim().split(' ');
+      if (words.length > 0 && firstWord.includes(words[0].toLowerCase())) return true;
+    }
+    if (regex) {
+      // eslint-disable-next-line security/detect-non-literal-regexp -- patterns from the static intents of the resources
+      if (regex.some((reg) => new RegExp(reg).test(text))) return true;
+    }
+    return false;
+  });
   if (findedIntent) return { displayName: findedIntent.displayName };
   return null;
 }
@@ -56,7 +56,7 @@ const findIntentMiddleware = (socket, conversation) => (next) => async (message)
   // do not have to check intent, if we have payload or not a default message
   if (message.userMessage.content?.payload || message.userMessage.type !== USER_MESSAGE_TYPE.DEFAULT) {
     logInfo(
-      { userId: conversation.user._id, conversationId: conversation._id },
+      { conversationId: conversation._id, userId: conversation.user._id },
       'findIntent - no need to detect intent we have payload or not a default message',
     );
     await next(message);
@@ -68,7 +68,7 @@ const findIntentMiddleware = (socket, conversation) => (next) => async (message)
   if (staticIntent) {
     message.intent = staticIntent;
     logInfo(
-      { userId: conversation.user._id, conversationId: conversation._id },
+      { conversationId: conversation._id, userId: conversation.user._id },
       'findIntent - staticIntent',
       staticIntent?.displayName,
     );
@@ -111,27 +111,23 @@ const findIntentMiddleware = (socket, conversation) => (next) => async (message)
 
   if (message?.intent?.displayName) {
     logInfo(
-      { userId: conversation.user._id, conversationId: conversation._id },
+      { conversationId: conversation._id, userId: conversation.user._id },
       'findIntent - intent',
       message?.intent?.displayName,
     );
   }
   if (message?.parameters) {
     logInfo(
-      { userId: conversation.user._id, conversationId: conversation._id },
+      { conversationId: conversation._id, userId: conversation.user._id },
       'findIntent - parameters',
       message?.parameters,
     );
   }
-  logInfo(
-    { userId: conversation.user._id, conversationId: conversation._id },
-    'findIntent - language',
-    {
-      detectedLanguage,
-      isDifferentLanguage: message.isDifferentLanguage,
-      isSupportedLanguage: message.isSupportedLanguage,
-    },
-  );
+  logInfo({ conversationId: conversation._id, userId: conversation.user._id }, 'findIntent - language', {
+    detectedLanguage,
+    isDifferentLanguage: message.isDifferentLanguage,
+    isSupportedLanguage: message.isSupportedLanguage,
+  });
 
   await next(message);
 };

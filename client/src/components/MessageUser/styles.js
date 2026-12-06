@@ -1,16 +1,18 @@
+import styled from 'styled-components';
+
 import { FONT_SIZE, FONT_WEIGHT, GUTTER } from 'src/styles';
 import { colors } from 'src/styles/colors';
-import styled from 'styled-components';
 
 export const Splitter = styled.div`
   display: flex;
   justify-content: center;
   align-items: center;
   padding: ${GUTTER};
-  
-  &::before, &::after {
+
+  &::before,
+  &::after {
     content: '';
-    flex: 1;  
+    flex: 1;
     border-bottom: 1px solid ${colors.system.text};
   }
 `;

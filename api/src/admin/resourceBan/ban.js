@@ -10,7 +10,10 @@ const BanResource = {
     properties: {
       _id: {
         isVisible: {
-          list: true, filter: true, show: true, edit: false,
+          list: true,
+          filter: true,
+          show: true,
+          edit: false,
         },
       },
       type: {
@@ -29,17 +32,26 @@ const BanResource = {
       },
       active: {
         isVisible: {
-          list: true, filter: true, show: true, edit: true,
+          list: true,
+          filter: true,
+          show: true,
+          edit: true,
         },
       },
       createdAt: {
         isVisible: {
-          list: true, filter: true, show: true, edit: false,
+          list: true,
+          filter: true,
+          show: true,
+          edit: false,
         },
       },
       updatedAt: {
         isVisible: {
-          list: true, filter: false, show: true, edit: false,
+          list: true,
+          filter: false,
+          show: true,
+          edit: false,
         },
       },
     },

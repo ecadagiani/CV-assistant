@@ -1,3 +1,7 @@
+import type { AddressInfo } from 'node:net';
+
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import mongoose from 'mongoose';
 /**
  * Reference conversation played over a real Socket.IO connection.
  *
@@ -7,18 +11,15 @@
  * the LLM stream, and the email sending.
  */
 import { createServer, type Server as HttpServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
-import { MongoMemoryServer } from 'mongodb-memory-server';
-import mongoose from 'mongoose';
-import { io as connectClient, type Socket as ClientSocket } from 'socket.io-client';
-import {
-  afterAll, afterEach, beforeAll, describe, expect, it, vi,
-} from 'vitest';
+import { type Socket as ClientSocket, io as connectClient } from 'socket.io-client';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+
 import { PAYLOADS } from '#resources/constants/payloads.js';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
+
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.js';
-import { DFdetectIntent } from '../../src/controllers/nluController.js';
 import { streamLlmResponse } from '../../src/controllers/llmController/openai.js';
+import { DFdetectIntent } from '../../src/controllers/nluController.js';
 import connectToMongo from '../../src/db.js';
 import initI18n from '../../src/i18n.js';
 import Conversation from '../../src/models/conversation.js';
@@ -27,9 +28,9 @@ import User from '../../src/models/user.js';
 import createSocket from '../../src/socket.js';
 
 vi.mock(import('../../src/controllers/nluController.js'), async (importOriginal) => ({
-  ...await importOriginal(),
-  DFdetectIntent: vi.fn(),
+  ...(await importOriginal()),
   detectLanguageGT: vi.fn(() => Promise.resolve(null)),
+  DFdetectIntent: vi.fn(),
 }));
 
 vi.mock(import('../../src/controllers/llmController/embedding.js'), () => ({
@@ -37,20 +38,20 @@ vi.mock(import('../../src/controllers/llmController/embedding.js'), () => ({
 }));
 
 vi.mock(import('../../src/controllers/llmController/openai.js'), async (importOriginal) => ({
-  ...await importOriginal(),
+  ...(await importOriginal()),
   streamLlmResponse: vi.fn(),
 }));
 
 vi.mock(import('../../src/redisClient.js'), async (importOriginal) => {
   const fakeRedisClient = {
+    del: () => Promise.resolve(1),
     json: {
       get: () => Promise.resolve(null),
       set: () => Promise.resolve('OK'),
     },
-    del: () => Promise.resolve(1),
   };
   return {
-    ...await importOriginal(),
+    ...(await importOriginal()),
     default: vi.fn(() => Promise.resolve(fakeRedisClient)),
     initRedis: vi.fn(() => Promise.resolve()),
     querySimilarVectorByKNN: vi.fn(() => Promise.resolve([])),
@@ -58,40 +59,40 @@ vi.mock(import('../../src/redisClient.js'), async (importOriginal) => {
 });
 
 vi.mock(import('../../src/controllers/emailController.js'), () => ({
+  createTransporter: vi.fn(),
   sendContactSimpleMail: vi.fn(() => Promise.resolve()),
   sendEmail: vi.fn(() => Promise.resolve()),
-  createTransporter: vi.fn(),
   testMail: vi.fn(),
 }));
 
 interface FrontResponse {
+  content: unknown;
   id: string;
   type: string;
-  content: unknown;
 }
 
 interface FrontButton {
-  text: { en: string; fr: string };
   payload: string;
+  text: { en: string; fr: string };
 }
 
 interface ServerResponses {
-  language: string;
-  input: { type: string };
   buttons: FrontButton[];
+  input: { type: string };
+  language: string;
   responses: FrontResponse[];
 }
 
 interface StreamEvent {
-  messageId: string;
   content: string;
   isDone: boolean;
+  messageId: string;
 }
 
 interface LlmChunk {
-  response: string;
   isDone: boolean;
   isStreamDone: boolean;
+  response: string;
   totalTokens?: number;
 }
 
@@ -133,28 +134,28 @@ function collectStream(socket: ClientSocket): Promise<StreamEvent[]> {
 }
 
 /** Creates a visitor and a conversation, as the POST /api/start route does. */
-async function createVisitor(): Promise<{ userId: string; conversationId: string }> {
+async function createVisitor(): Promise<{ conversationId: string; userId: string }> {
   const user = await User.create({});
   const conversation = await Conversation.create({
-    user: user._id,
     ip: { address: '127.0.0.1' },
     language: 'en',
+    user: user._id,
   });
   user.conversations.push(conversation._id);
   await user.save();
-  return { userId: user._id.toString(), conversationId: conversation._id.toString() };
+  return { conversationId: conversation._id.toString(), userId: user._id.toString() };
 }
 
-async function connectVisitor(): Promise<{ socket: ClientSocket; conversationId: string }> {
-  const { userId, conversationId } = await createVisitor();
+async function connectVisitor(): Promise<{ conversationId: string; socket: ClientSocket }> {
+  const { conversationId, userId } = await createVisitor();
   const socket = connectClient(serverUrl, {
-    auth: { userId, conversationId },
-    transports: ['websocket'],
+    auth: { conversationId, userId },
     reconnection: false,
+    transports: ['websocket'],
   });
   openSockets.push(socket);
   await nextEvent(socket, 'ready');
-  return { socket, conversationId };
+  return { conversationId, socket };
 }
 
 function textOf(response: FrontResponse | undefined): unknown {
@@ -167,10 +168,13 @@ function scriptLlmStream(chunks: string[], totalTokens: number): void {
     for (const [index, chunk] of chunks.entries()) {
       response += chunk;
       await Promise.resolve();
-      yield { response, isDone: false, isStreamDone: index === chunks.length - 1 };
+      yield { isDone: false, isStreamDone: index === chunks.length - 1, response };
     }
     yield {
-      response, isDone: true, isStreamDone: true, totalTokens,
+      isDone: true,
+      isStreamDone: true,
+      response,
+      totalTokens,
     };
   });
 }
@@ -207,26 +211,33 @@ afterAll(async () => {
 
 describe('chat over the socket', () => {
   it('plays the reference conversation: welcome, button, intent, LLM answer in streaming', async () => {
-    const { socket, conversationId } = await connectVisitor();
+    const { conversationId, socket } = await connectVisitor();
 
     // 1. Welcome message of a new visitor
     const welcomePromise = nextEvent<ServerResponses>(socket, 'send_responses');
     socket.emit('send_init', { conversationId });
     const welcome = await welcomePromise;
 
-    expect(welcome.responses.map((r) => r.type)).toStrictEqual([RESPONSE_TYPE.TEXT_RESPONSE, RESPONSE_TYPE.TEXT_RESPONSE]);
+    expect(welcome.responses.map((r) => r.type)).toStrictEqual([
+      RESPONSE_TYPE.TEXT_RESPONSE,
+      RESPONSE_TYPE.TEXT_RESPONSE,
+    ]);
     expect(textOf(welcome.responses[0])).toStrictEqual({
       en: 'Hello, I am the assistant of Robin Example, a fictional developer used for tests.',
       fr: "Bonjour, je suis l'assistant de Robin Example, un développeur fictif utilisé pour les tests.",
     });
-    expect(welcome.buttons.map((b) => b.payload)).toStrictEqual([PAYLOADS.SUMMARY, PAYLOADS.PDF_CV, PAYLOADS.ALL_POSSIBILITIES]);
+    expect(welcome.buttons.map((b) => b.payload)).toStrictEqual([
+      PAYLOADS.SUMMARY,
+      PAYLOADS.PDF_CV,
+      PAYLOADS.ALL_POSSIBILITIES,
+    ]);
     expect(welcome.buttons[0]?.text).toStrictEqual({ en: 'Summary', fr: 'Résumé' });
 
     // 2. Click on the "Summary" button
     const summaryPromise = nextEvent<ServerResponses>(socket, 'send_responses');
     socket.emit('send_userMessage', {
+      content: { payload: PAYLOADS.SUMMARY, text: 'Summary' },
       type: USER_MESSAGE_TYPE.DEFAULT,
-      content: { text: 'Summary', payload: PAYLOADS.SUMMARY },
     });
     const summary = await summaryPromise;
 
@@ -241,8 +252,8 @@ describe('chat over the socket', () => {
     });
     const hobbiesPromise = nextEvent<ServerResponses>(socket, 'send_responses');
     socket.emit('send_userMessage', {
-      type: USER_MESSAGE_TYPE.DEFAULT,
       content: { text: 'What are your hobbies?' },
+      type: USER_MESSAGE_TYPE.DEFAULT,
     });
     const hobbies = await hobbiesPromise;
 
@@ -257,16 +268,19 @@ describe('chat over the socket', () => {
     const llmPromise = nextEvent<ServerResponses>(socket, 'send_responses');
     const streamPromise = collectStream(socket);
     socket.emit('send_userMessage', {
-      type: USER_MESSAGE_TYPE.DEFAULT,
       content: { text: 'Where does Robin work from these days?' },
+      type: USER_MESSAGE_TYPE.DEFAULT,
     });
 
     const llmAnswer = await llmPromise;
     const llmResponse = llmAnswer.responses[0];
     expect(llmAnswer.responses).toHaveLength(1);
     expect(llmResponse?.type).toBe(RESPONSE_TYPE.LLM_RESPONSE);
-    expect(llmResponse?.content).toStrictEqual({ text: '', isVerified: false });
-    expect(llmAnswer.buttons.map((b) => b.payload).slice(0, 2)).toStrictEqual([PAYLOADS.CONTACT_SIMPLE, PAYLOADS.ALL_POSSIBILITIES]);
+    expect(llmResponse?.content).toStrictEqual({ isVerified: false, text: '' });
+    expect(llmAnswer.buttons.map((b) => b.payload).slice(0, 2)).toStrictEqual([
+      PAYLOADS.CONTACT_SIMPLE,
+      PAYLOADS.ALL_POSSIBILITIES,
+    ]);
 
     const stream = await streamPromise;
     // Current behavior: the first chunk is consumed by the timeout probe and never sent;
@@ -280,8 +294,8 @@ describe('chat over the socket', () => {
     // the final answer is saved once the stream is done
     await vi.waitFor(async () => {
       const saved = await Message.findOne({ conversation: conversationId, responseId: RESPONSE_ID.R_LLM }).lean();
-      expect(saved?.responses[0]?.content).toStrictEqual({ text: 'Robin works remotely.', isVerified: false });
-      expect(saved?.tokens).toStrictEqual({ embedding: 3, completion: 42 });
+      expect(saved?.responses[0]?.content).toStrictEqual({ isVerified: false, text: 'Robin works remotely.' });
+      expect(saved?.tokens).toStrictEqual({ completion: 42, embedding: 3 });
     });
   });
 });

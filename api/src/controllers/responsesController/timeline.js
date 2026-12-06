@@ -1,14 +1,16 @@
 import i18next from 'i18next';
+
 import TIMELINE_DATA from '#resources/constants/responseTimelineData.js';
+
 import { getImageUrl } from '../../utils/files.js';
 
 export const EVENT_CATEGORY = {
-  SCHOOL: 'school',
   COMPANY: 'company',
-  PROJECT: 'project',
   FREELANCE: 'freelance',
-  TEACHING: 'teaching',
+  PROJECT: 'project',
   REWARD: 'reward',
+  SCHOOL: 'school',
+  TEACHING: 'teaching',
 };
 
 // {
@@ -52,35 +54,35 @@ export function getTimelineData(userLanguage) {
   }
 
   return {
-    params: TIMELINE_DATA.params,
     events: TIMELINE_DATA.events.map((event) => {
       return {
         ...event,
-        title: t(event.title),
-        titleLine: event.titleLine ? t(event.titleLine) : undefined,
-        text: t(event.text),
-        summarizedText: event.summarizedText ? t(event.summarizedText) : undefined,
+        captures: event?.captures?.map((capture) => getImageUrl(capture)),
         icon: event.icon ? getImageUrl(event.icon) : undefined,
         iconAlt: event.iconAlt ? t(event.iconAlt) : undefined,
         skills: event?.skills?.map((skill) => ({
           ...skill,
-          name: tSkills(skill.name),
-          text: skill.text ? t(skill.text) : undefined,
           icon: getImageUrl(skill.icon),
           iconOutlined: skill.iconOutlined ? getImageUrl(skill.iconOutlined) : undefined,
+          name: tSkills(skill.name),
+          text: skill.text ? t(skill.text) : undefined,
         })),
-        captures: event?.captures?.map((capture) => getImageUrl(capture)),
+        summarizedText: event.summarizedText ? t(event.summarizedText) : undefined,
+        text: t(event.text),
+        title: t(event.title),
+        titleLine: event.titleLine ? t(event.titleLine) : undefined,
       };
     }),
+    params: TIMELINE_DATA.params,
   };
 }
 
 function getTimelineMessage(userLanguage, categories = []) {
   const timelineData = getTimelineData(userLanguage);
   if (categories.length > 0) {
-    timelineData.events = timelineData.events.filter((event) => (
-      event.categories.some((category) => categories.includes(category))
-    ));
+    timelineData.events = timelineData.events.filter((event) =>
+      event.categories.some((category) => categories.includes(category)),
+    );
   }
   return timelineData;
 }

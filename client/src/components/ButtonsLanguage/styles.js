@@ -1,10 +1,11 @@
 import Color from 'color';
+import styled from 'styled-components';
+
 import { GUTTER, SHADOWS } from 'src/styles';
 import { bubbleGlassStyle } from 'src/styles/base/bubble';
 import { buttonStyle } from 'src/styles/base/button';
 import { timelineMessageContainerStyle } from 'src/styles/base/timelineContainer';
 import { colors } from 'src/styles/colors';
-import styled from 'styled-components';
 
 export const ButtonsLanguageTimelineContainer = styled.div`
   ${timelineMessageContainerStyle}
@@ -29,18 +30,23 @@ export const Button = styled.button`
   box-shadow: ${SHADOWS.medium};
 
   &:hover {
-    ${({ $selected }) => (!$selected && `
+    ${({ $selected }) =>
+      !$selected &&
+      `
     box-shadow: ${SHADOWS.small};
-    `)}
+    `}
   }
 
-  ${({ $selected }) => $selected && `
+  ${({ $selected }) =>
+    $selected &&
+    `
     border: 1.8px solid rgba(255, 255, 255, 0.30);
     box-shadow: ${SHADOWS.elevations.inset}, ${SHADOWS.medium};
   `}
 
-  ${({ $selected }) => !$selected && `
-    background: ${Color(colors.system.bubble).fade(0.1).rgb()
-    .string()};
+  ${({ $selected }) =>
+    !$selected &&
+    `
+    background: ${Color(colors.system.bubble).fade(0.1).rgb().string()};
   `}
 `;

@@ -1,10 +1,9 @@
 import { setRecoil } from 'recoil-nexus';
+
 import { isInputDisabledState } from 'src/store/chat';
 import { messagesState } from 'src/store/messages';
 
-async function onSendStreamSocket({
-  messageId, content, isDone, ...rest
-}) {
+async function onSendStreamSocket({ content, isDone, messageId, ...rest }) {
   if (!isDone) {
     setRecoil(isInputDisabledState, true);
   } else {

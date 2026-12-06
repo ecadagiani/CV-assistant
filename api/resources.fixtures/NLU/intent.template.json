@@ -1,10 +1,6 @@
 {
   "intentName": "question.xxx",
   "explanation": "xxx",
-  "en": [
-    "..."
-  ],
-  "fr": [
-    "..."
-  ]
+  "en": ["..."],
+  "fr": ["..."]
 }

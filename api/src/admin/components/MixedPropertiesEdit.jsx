@@ -2,6 +2,7 @@ import { FormGroup, FormMessage, Input } from '@adminjs/design-system';
 import { PropertyLabel, useTranslation } from 'adminjs';
 import PropTypes from 'prop-types';
 import React, { useEffect, useMemo, useState } from 'react';
+
 import { restructureObject } from '../../utils/restructureObject';
 
 // https://github.com/SoftwareBrothers/adminjs/blob/master/src/frontend/components/property-type/textarea/edit.tsx
@@ -40,13 +41,13 @@ function MixedPropertiesEdit({ onChange, property, record }) {
       <PropertyLabel property={property} />
       <Input
         as="textarea"
-        rows={(value.match(/\n/g) || []).length + 1}
+        disabled={property.isDisabled}
         id={property.path}
         name={property.path}
-        onChange={(e) => setValue(e.target.value)}
         onBlur={() => onChange(property.path, value)}
+        onChange={(e) => setValue(e.target.value)}
+        rows={(value.match(/\n/g) || []).length + 1}
         value={value}
-        disabled={property.isDisabled}
         // eslint-disable-next-line react/jsx-props-no-spreading
         {...property.props}
       />
@@ -56,17 +57,17 @@ function MixedPropertiesEdit({ onChange, property, record }) {
 }
 
 MixedPropertiesEdit.propTypes = {
-  record: PropTypes.shape({
-    params: PropTypes.object,
-    errors: PropTypes.object,
-  }).isRequired,
+  onChange: PropTypes.func.isRequired,
   property: PropTypes.shape({
-    path: PropTypes.string,
     isDisabled: PropTypes.bool,
+    path: PropTypes.string,
     props: PropTypes.object,
     resourceId: PropTypes.string,
   }).isRequired,
-  onChange: PropTypes.func.isRequired,
+  record: PropTypes.shape({
+    errors: PropTypes.object,
+    params: PropTypes.object,
+  }).isRequired,
   where: PropTypes.string,
 };
 

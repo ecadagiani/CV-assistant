@@ -9,14 +9,14 @@ export function Header() {
   return (
     <Box data-css="default-dashboard">
       <Box
-        position="relative"
-        overflow="hidden"
         bg="white"
         height={pageHeaderHeight}
-        py={pageHeaderPaddingY}
+        overflow="hidden"
+        position="relative"
         px={['default', 'lg', pageHeaderPaddingX]}
+        py={pageHeaderPaddingY}
       >
-        <Text textAlign="center" color="grey100">
+        <Text color="grey100" textAlign="center">
           <H2 fontWeight="bold">Bonjour Eden</H2>
           <Text opacity={0.8}>Bienvenue sur ton CV, que puis je faire pour toi ?</Text>
         </Text>

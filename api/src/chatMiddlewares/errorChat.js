@@ -1,5 +1,7 @@
 import { serializeError } from 'serialize-error';
+
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
+
 import { formatErrorResponseToFront } from '../controllers/formatController.js';
 import Conversation from '../models/conversation.js';
 import Message from '../models/message.js';
@@ -8,7 +10,9 @@ import { logError } from '../utils/logger.js';
 export const handleError = async (error, args, socket, conversation) => {
   if (error instanceof Error) {
     try {
-      logError({ userId: conversation?.user?._id, conversationId: conversation?._id }, 'chatMiddleware error', error, { args });
+      logError({ conversationId: conversation?._id, userId: conversation?.user?._id }, 'chatMiddleware error', error, {
+        args,
+      });
       const errorResponse = formatErrorResponseToFront({
         language: conversation?.language,
       });
@@ -21,8 +25,8 @@ export const handleError = async (error, args, socket, conversation) => {
           const message = args[0];
           message.error = serializeError(error);
           message.responses = errorResponse.responses.map((response) => ({
-            type: response.type,
             content: response.content,
+            type: response.type,
           }));
           message.responseId = RESPONSE_ID.R_ERROR;
           message.input = errorResponse.input;
@@ -30,7 +34,7 @@ export const handleError = async (error, args, socket, conversation) => {
           await message.save();
         } catch (saveMessageError) {
           logError(
-            { userId: conversation?.user?._id, conversationId: conversation?._id },
+            { conversationId: conversation?._id, userId: conversation?.user?._id },
             'chatMiddleware error on saveMessageError',
             saveMessageError,
           );
@@ -42,28 +46,28 @@ export const handleError = async (error, args, socket, conversation) => {
           const message = new Message({
             conversation: conversation._id,
             error: serializeError(error),
-            responseId: RESPONSE_ID.R_ERROR,
-            repliedAt: new Date(),
-            language: conversation?.language,
-            responses: errorResponse.responses.map((response) => ({
-              type: response.type,
-              content: response.content,
-            })),
             input: errorResponse.input,
+            language: conversation?.language,
+            repliedAt: new Date(),
+            responseId: RESPONSE_ID.R_ERROR,
+            responses: errorResponse.responses.map((response) => ({
+              content: response.content,
+              type: response.type,
+            })),
           });
           await message.save();
           conversation.messages.push(message._id);
           await conversation.save();
         } catch (saveConversationError) {
           logError(
-            { userId: conversation?.user?._id, conversationId: conversation?._id },
+            { conversationId: conversation?._id, userId: conversation?.user?._id },
             'chatMiddleware error on saveConversationError',
             saveConversationError,
           );
         }
       }
     } catch (e) {
-      logError({ }, 'chatMiddleware error inside errorChatMiddleware', e);
+      logError({}, 'chatMiddleware error inside errorChatMiddleware', e);
     }
   }
 };
@@ -73,7 +77,7 @@ const errorChatMiddleware = (socket, conversation) => (next) => async (error, ar
     await conversation.save();
   } catch (e) {
     logError(
-      { userId: conversation?.user?._id, conversationId: conversation?._id },
+      { conversationId: conversation?._id, userId: conversation?.user?._id },
       'chatMiddleware error inside errorChatMiddleware, for conversation.save()',
       e,
     );

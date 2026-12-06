@@ -5,9 +5,7 @@ import helmet from 'helmet';
 import { createServer } from 'http';
 
 import { startAdminJS } from './src/admin/admin.js';
-import {
-  ADMIN_ROOT_PATH, FRONT_URL, IS_PRODUCTION, PORT, RESOURCES_DIR,
-} from './src/config.js';
+import { ADMIN_ROOT_PATH, FRONT_URL, IS_PRODUCTION, PORT, RESOURCES_DIR } from './src/config.js';
 import connectToMongo from './src/db.js';
 import initI18n from './src/i18n.js';
 import { initRedis } from './src/redisClient.js';
@@ -42,15 +40,19 @@ async function main() {
   const { adminRouter } = startAdminJS();
   app.use(ADMIN_ROOT_PATH, adminRouter);
 
-  app.use(helmet({
-    crossOriginResourcePolicy: {
-      policy: 'same-site',
-    },
-  }));
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: {
+        policy: 'same-site',
+      },
+    }),
+  );
 
-  app.use(cors({
-    origin: [FRONT_URL],
-  }));
+  app.use(
+    cors({
+      origin: [FRONT_URL],
+    }),
+  );
 
   app.use(express.json());
 
@@ -78,7 +80,7 @@ async function main() {
   process.on('SIGTERM', gracefulShutdown);
 
   server.listen(PORT, () => {
-    logInfo({withStdOut: true}, `Server listening on port ${PORT}`);
+    logInfo({ withStdOut: true }, `Server listening on port ${PORT}`);
   });
 }
 
