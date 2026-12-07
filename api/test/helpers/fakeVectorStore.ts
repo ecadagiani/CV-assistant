@@ -6,7 +6,8 @@
  *   the same question twice hits the semantic cache, as it does in production.
  * - The fake KNN search ranks the stored JSON documents of the index as Redis Stack does with the
  *   L2 metric of the real indexes (src/infra/redis/index.js): by squared Euclidean distance, returned
- *   as a string (checked on redis-stack 7.4: vectors [0,0] and [3,4] give the score "25").
+ *   as a string (checked on redis-stack 7.4: vectors [0,0] and [3,4] give the score "25"). The index
+ *   'idx:<model>:<size>:<collection>' covers the keys 'emb:<model>:<size>:<collection>:*', as vectorStoreKeys names them.
  * - Limits: anagrams have the same embedding, and a text without a-z letters gives the zero vector.
  */
 
@@ -68,8 +69,7 @@ export function fakeQuerySimilarVectorByKNN(
   embedding: number[],
   { indexKey, resultCount = 5, returnFields, vectorField }: KnnOptions,
 ): Promise<Record<string, unknown>[]> {
-  // 'idx:knowledges' indexes the keys 'knowledges:*', 'idx:semanticCache' the keys 'semanticCache:*'
-  const prefix = `${indexKey.replace(/^idx:/, '')}:`;
+  const prefix = `${indexKey.replace(/^idx:/, 'emb:')}:`;
   const results = [...documents.entries()]
     .filter(([key, document]) => key.startsWith(prefix) && Array.isArray(document[vectorField]))
     .map(([, document]) => ({
@@ -79,6 +79,14 @@ export function fakeQuerySimilarVectorByKNN(
     .sort((a, b) => a.score - b.score)
     .slice(0, resultCount);
   return Promise.resolve(results.map(({ fields, score }) => ({ ...fields, score: String(score) })));
+}
+
+/** Same contract as deleteVectorDocuments of src/infra/redis/index.js: the document of every embedding model. */
+export function fakeDeleteVectorDocuments(collection: string, id: string): Promise<void> {
+  for (const key of [...documents.keys()]) {
+    if (key.startsWith('emb:') && key.endsWith(`:${collection}:${id}`)) documents.delete(key);
+  }
+  return Promise.resolve();
 }
 
 export function storedKeys(): string[] {

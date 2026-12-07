@@ -161,8 +161,8 @@ describe('getLlmLimiterForConversation', () => {
 
 describe('getModelFromLimiter', () => {
   it.each([
-    [{}, { model: 'test-large-model', modelSize: MODEL_SIZE.LARGE }],
-    [{ largeModelCount: 5 }, { model: 'test-slim-model', modelSize: MODEL_SIZE.SLIM }],
+    [{}, { model: 'openai:test-large-model', modelSize: MODEL_SIZE.LARGE }],
+    [{ largeModelCount: 5 }, { model: 'openai:test-slim-model', modelSize: MODEL_SIZE.SLIM }],
     [
       { largeModelCount: 5, slimModelCount: 15 },
       { model: null, modelSize: null },

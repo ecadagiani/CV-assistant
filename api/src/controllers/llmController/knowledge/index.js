@@ -1,18 +1,14 @@
 import BPromise from 'bluebird';
 
-import getRedisClient, {
-  KNOWLEDGES_INDEX_KEY,
-  KNOWLEDGES_KEY_PREFIX,
-  querySimilarVectorByKNN,
-} from '../../../infra/redis/index.js';
+import getRedisClient, { querySimilarVectorByKNN } from '../../../infra/redis/index.js';
 import KnowledgeModel from '../../../models/knowledge/index.js';
 import { getSetting } from '../../settingController/index.js';
-import { getEmbedding } from '../embedding/index.js';
+import { getEmbedding, getVectorStore } from '../embedding/index.ts';
 
 // https://redis.io/learn/howtos/solutions/vector/getting-started-vector
 
 /**
- * Updates the embedding for a specific knowledge entry in the database and Redis.
+ * Updates the embedding of a knowledge entry in Redis, for the current embedding model.
  *
  * @param {string} knowledgeId - The unique identifier of the knowledge entry.
  * @param {string} key - The key associated with the knowledge entry.
@@ -22,8 +18,9 @@ import { getEmbedding } from '../embedding/index.js';
  */
 export async function updateKnowledgeEmbedding(knowledgeId, key, text) {
   const redisClient = await getRedisClient();
-  const { embedding, totalTokens } = await getEmbedding(text);
-  await redisClient.json.set(`${KNOWLEDGES_KEY_PREFIX}:${knowledgeId.toString()}`, '$', {
+  const { knowledges, model } = await getVectorStore();
+  const { embedding, totalTokens } = await getEmbedding(text, model);
+  await redisClient.json.set(`${knowledges.keyPrefix}:${knowledgeId.toString()}`, '$', {
     knowledgeId: knowledgeId.toString(),
     knowledgeKey: key,
     knowledgeText: text,
@@ -64,6 +61,7 @@ export async function reEmbedAllKnowledge() {
  */
 export async function populateKnowledgeBase(knowledges, { forceEmbedding = false, updateIfTextChanged = false } = {}) {
   const redisClient = await getRedisClient();
+  const { knowledges: knowledgesStore } = await getVectorStore();
   const result = {
     created: 0,
     errors: 0,
@@ -97,7 +95,7 @@ export async function populateKnowledgeBase(knowledges, { forceEmbedding = false
         }
 
         // Check Redis
-        const redisKey = `${KNOWLEDGES_KEY_PREFIX}:${knowledge._id.toString()}`;
+        const redisKey = `${knowledgesStore.keyPrefix}:${knowledge._id.toString()}`;
         const redisData = await redisClient.json.get(redisKey);
 
         if (!redisData || forceEmbedding) {
@@ -131,17 +129,18 @@ export async function getKnowledges({ question = null, questionEmbedding = null,
     throw new Error('Question or questionEmbedding must be provided');
   }
 
+  const { knowledges, model } = await getVectorStore();
   let embedding = questionEmbedding;
   let totalTokens = 0;
   if (!questionEmbedding) {
-    const embeddingResponse = await getEmbedding(question);
+    const embeddingResponse = await getEmbedding(question, model);
     embedding = embeddingResponse.embedding;
     totalTokens = embeddingResponse.totalTokens;
   }
 
   return {
     knowledges: await querySimilarVectorByKNN(embedding, {
-      indexKey: KNOWLEDGES_INDEX_KEY,
+      indexKey: knowledges.indexKey,
       resultCount,
       returnFields: ['knowledgeText', 'knowledgeId'],
       vectorField: 'knowledgeVector',

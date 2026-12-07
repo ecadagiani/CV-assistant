@@ -30,27 +30,29 @@ export const DEFAULT_SETTINGS = [
     value: 40,
   },
   { description: 'Maximum length of origin query params', key: 'ORIGIN_QUERY_MAX_LENGTH', value: 256 },
-  { description: 'OpenAI embedding model to use', key: 'OPENAI_EMBEDDING_MODEL', value: 'text-embedding-3-large' },
-  { description: 'Size of OpenAI embeddings', key: 'OPENAI_EMBEDDING_SIZE', value: 3072 },
-  { description: 'OpenAI slim model to use', key: 'OPENAI_SLIM_MODEL', value: OPENAI_DEFAULT_SLIM_MODEL },
-  { description: 'OpenAI large model to use', key: 'OPENAI_LARGE_MODEL', value: OPENAI_DEFAULT_LARGE_MODEL },
   {
     description:
-      'Tokenizer for embedding model - https://stackoverflow.com/questions/75804599/openai-api-how-do-i-count-tokens-before-i-send-an-api-request',
-    key: 'EMBEDDING_MODEL_TOKENIZER',
-    value: 'cl100k_base.json',
+      'Embedding model, as provider:model with provider openai or openrouter. Each model has its own Redis index: saving this setting in AdminJS fills it (LLM > Knowledge > Reindex does the same). LLM_SEMANTIC_CACHE_MAX_DISTANCE depends on the model.',
+    key: 'LLM_EMBEDDING_MODEL',
+    value: 'openai:text-embedding-3-large',
+  },
+  { description: 'Dimension of the vectors of LLM_EMBEDDING_MODEL', key: 'LLM_EMBEDDING_SIZE', value: 3072 },
+  {
+    description:
+      'Slim chat model, as provider:model with provider openai, anthropic or openrouter (e.g. anthropic:claude-haiku-5-5, openrouter:qwen/qwen3-32b)',
+    key: 'LLM_SLIM_MODEL',
+    value: `openai:${OPENAI_DEFAULT_SLIM_MODEL}`,
+  },
+  {
+    description: 'Large chat model, as provider:model with provider openai, anthropic or openrouter',
+    key: 'LLM_LARGE_MODEL',
+    value: `openai:${OPENAI_DEFAULT_LARGE_MODEL}`,
   },
   {
     description:
-      'Tokenizer for large model  - https://stackoverflow.com/questions/75804599/openai-api-how-do-i-count-tokens-before-i-send-an-api-request',
-    key: 'LARGE_MODEL_TOKENIZER',
-    value: 'o200k_base.json',
-  },
-  {
-    description:
-      'Tokenizer for slim model - https://stackoverflow.com/questions/75804599/openai-api-how-do-i-count-tokens-before-i-send-an-api-request',
-    key: 'SLIM_MODEL_TOKENIZER',
-    value: 'o200k_base.json',
+      'Reasoning effort of the chat models: none, minimal, low, medium, high, xhigh or max; empty for the default of the provider. Sent to both chat models: leave it empty when one of them does not reason, OpenAI refuses it for those models. Anthropic takes low to max (none and minimal become low). A lower effort answers sooner (see LLM_TIMEOUT).',
+    key: 'LLM_REASONING_EFFORT',
+    value: '',
   },
   {
     description: 'Timeout for LLM requests in milliseconds. Max time to receive first stream response.',
@@ -73,7 +75,12 @@ export const DEFAULT_SETTINGS = [
     value: 512,
   },
   { description: 'Maximum length of previous messages', key: 'LLM_PREVIOUS_MESSAGE_MAX_LENGTH', value: 1024 },
-  { description: 'Maximum semantic distance for cache hits', key: 'LLM_SEMANTIC_CACHE_MAX_DISTANCE', value: 0.19 },
+  {
+    description:
+      'Maximum semantic distance for cache hits, a squared L2 distance between embeddings: retune it after changing LLM_EMBEDDING_MODEL',
+    key: 'LLM_SEMANTIC_CACHE_MAX_DISTANCE',
+    value: 0.19,
+  },
   { description: 'Number of knowledge items to include in prompt', key: 'LLM_KNOWLEDGE_COUNT', value: 10 },
   { description: 'User limit for large LLM model', key: 'LLM_LARGE_MODEL_USER_LIMIT', value: 5 },
   { description: 'User limit for slim LLM model', key: 'LLM_SLIM_MODEL_USER_LIMIT', value: 15 },

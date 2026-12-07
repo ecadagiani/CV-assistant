@@ -1,0 +1,91 @@
+/** The LLM answer of the chat, from the provider named by the model id (see providers/index.ts). */
+import { getSetting } from '../../settingController/index.js';
+import { getChatProvider, parseModelId, parseReasoningEffort } from '../providers/index.ts';
+
+/** A previous exchange of the conversation, as parsePreviousMessagesForLLM returns it. */
+export interface PreviousExchange {
+  assistant: string;
+  user: string;
+}
+
+/** The whole answer so far after each piece of text, then a last item with isDone and the tokens of the request. */
+export interface LlmStreamItem {
+  content?: string;
+  isDone: boolean;
+  isStreamDone: boolean;
+  response: string;
+  totalTokens?: number;
+}
+
+/**
+ * Streams the answer of the LLM to the question.
+ *
+ * @param prompt - The system prompt (see createPrompt).
+ * @param userQuestion - The question of the visitor.
+ * @param userId - The id of the visitor, a MongoDB ObjectId in the chat.
+ * @param previousMessages - The history, oldest first.
+ * @param options.model - The provider:model id of the model, a LLM_SLIM_MODEL or LLM_LARGE_MODEL setting.
+ * @throws {Error} When the model id or the LLM_REASONING_EFFORT setting is invalid, or the provider fails: on the
+ *   first next() if it happens before the first piece of text.
+ */
+export async function* streamLlmResponse(
+  prompt: string,
+  userQuestion: string,
+  userId: { toString: () => string },
+  previousMessages: PreviousExchange[] = [],
+  { model }: { model: string },
+): AsyncGenerator<LlmStreamItem> {
+  const { model: providerModel, provider } = parseModelId(model);
+  const reasoningEffort = parseReasoningEffort(await getSetting('LLM_REASONING_EFFORT'));
+
+  const events = getChatProvider(provider).streamChat({
+    messages: [
+      ...previousMessages.flatMap(({ assistant, user }) => [
+        { content: user, role: 'user' as const },
+        { content: assistant, role: 'assistant' as const },
+      ]),
+      { content: userQuestion, role: 'user' },
+    ],
+    model: providerModel,
+    ...(reasoningEffort && { reasoningEffort }),
+    system: prompt,
+    userId: userId.toString(),
+  });
+
+  let response = '';
+  let totalTokens = 0;
+  for await (const event of events) {
+    if (event.type === 'usage') {
+      totalTokens = event.totalTokens;
+    } else {
+      response += event.text;
+      yield { content: event.text, isDone: false, isStreamDone: false, response };
+    }
+  }
+  yield { isDone: true, isStreamDone: true, response, totalTokens };
+}
+
+/**
+ * The whole answer of the LLM at once, for the admin test route.
+ *
+ * @see streamLlmResponse for the parameters.
+ */
+export async function getLlmResponse(
+  prompt: string,
+  userQuestion: string,
+  userId: { toString: () => string },
+  previousMessages: PreviousExchange[] = [],
+  options: { model: string },
+): Promise<{ response: string; totalTokens: number }> {
+  let result = { response: '', totalTokens: 0 };
+  for await (const { isDone, response, totalTokens } of streamLlmResponse(
+    prompt,
+    userQuestion,
+    userId,
+    previousMessages,
+    options,
+  )) {
+    if (isDone) result = { response, totalTokens: totalTokens ?? 0 };
+  }
+  return result;
+}

@@ -18,6 +18,7 @@ export default defineConfig({
       // basic auth of the admin routes (src/routes/index.js, src/routes/llmRoute/index.js)
       ADMIN_PASSWORD: 'test-admin-password',
       ADMIN_USER: 'test-admin',
+      ANTHROPIC_API_KEY: 'test-key',
       API_URL: 'http://localhost:3000',
       // pinned so that a shell exporting the real values does not change the tests
       DIALOGFLOW_ENVIRONMENT_ID: 'test-environment',
@@ -29,6 +30,7 @@ export default defineConfig({
       OPENAI_API_KEY: 'test-key',
       OPENAI_DEFAULT_LARGE_MODEL: 'test-large-model',
       OPENAI_DEFAULT_SLIM_MODEL: 'test-slim-model',
+      OPENROUTER_API_KEY: 'test-key',
       // files read at runtime come from the fixtures too: see resources.fixtures/README.md
       RESOURCES_DIR: 'resources.fixtures',
     },

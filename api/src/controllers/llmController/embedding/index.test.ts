@@ -1,38 +1,53 @@
-/** Embeddings of the knowledge base and of the semantic cache, with the OpenAI client mocked. */
-/* eslint-disable @typescript-eslint/naming-convention -- the OpenAI API fields are snake_case */
+/** Embeddings with the LLM_EMBEDDING_MODEL setting, with the provider faked. */
 import { describe, expect, it, vi } from 'vitest';
 
 import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
-import { openAiClient } from '../openai/index.js';
-import { getEmbedding } from './index.js';
+import { getEmbeddingProvider } from '../providers/index.ts';
+import { getEmbedding, getVectorStore } from './index.ts';
+
+vi.mock(import('../providers/index.ts'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  getEmbeddingProvider: vi.fn(),
+}));
+
+function fakeEmbed() {
+  const embed = vi.fn(() => Promise.resolve({ embedding: [0.1, 0.2], totalTokens: 3 }));
+  vi.mocked(getEmbeddingProvider).mockReturnValue({ embed });
+  return embed;
+}
 
 describe('getEmbedding', () => {
-  it('embeds the text with the OPENAI_EMBEDDING_MODEL setting', async () => {
-    const create = vi
-      .spyOn(openAiClient.embeddings, 'create')
-      .mockResolvedValue({ data: [{ embedding: [0.1, 0.2] }], usage: { total_tokens: 3 } } as never);
+  it('embeds the text with the provider and the model of the LLM_EMBEDDING_MODEL setting', async () => {
+    const embed = fakeEmbed();
 
     expect(await getEmbedding('Some text')).toStrictEqual({ embedding: [0.1, 0.2], totalTokens: 3 });
-    expect(create).toHaveBeenCalledWith({
-      encoding_format: 'float',
-      input: 'Some text',
-      model: TEST_SETTINGS.OPENAI_EMBEDDING_MODEL,
-    });
+    expect(TEST_SETTINGS.LLM_EMBEDDING_MODEL).toBe('openai:text-embedding-3-large');
+    expect(getEmbeddingProvider).toHaveBeenCalledWith('openai');
+    expect(embed).toHaveBeenCalledWith('text-embedding-3-large', 'Some text');
   });
 
   it('embeds with another model when given one', async () => {
-    const create = vi
-      .spyOn(openAiClient.embeddings, 'create')
-      .mockResolvedValue({ data: [{ embedding: [1] }], usage: { total_tokens: 1 } } as never);
+    const embed = fakeEmbed();
 
-    await getEmbedding('Some text', 'text-embedding-3-small');
+    await getEmbedding('Some text', 'openrouter:qwen/qwen3-embedding-8b');
 
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ model: 'text-embedding-3-small' }));
+    expect(getEmbeddingProvider).toHaveBeenCalledWith('openrouter');
+    expect(embed).toHaveBeenCalledWith('qwen/qwen3-embedding-8b', 'Some text');
   });
+});
 
-  it('returns an empty object when the API gives no embedding', async () => {
-    vi.spyOn(openAiClient.embeddings, 'create').mockResolvedValue({ data: [] } as never);
-
-    expect(await getEmbedding('Some text')).toStrictEqual({});
+describe('getVectorStore', () => {
+  it('names the Redis keys and indexes of the LLM_EMBEDDING_MODEL and LLM_EMBEDDING_SIZE settings', async () => {
+    expect(await getVectorStore()).toStrictEqual({
+      knowledges: {
+        indexKey: 'idx:openai:text-embedding-3-large:3072:knowledges',
+        keyPrefix: 'emb:openai:text-embedding-3-large:3072:knowledges',
+      },
+      model: 'openai:text-embedding-3-large',
+      semanticCache: {
+        indexKey: 'idx:openai:text-embedding-3-large:3072:semanticCache',
+        keyPrefix: 'emb:openai:text-embedding-3-large:3072:semanticCache',
+      },
+    });
   });
 });

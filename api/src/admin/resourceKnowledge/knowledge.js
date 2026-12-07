@@ -1,6 +1,7 @@
-import { reEmbedAllKnowledge, updateKnowledgeEmbedding } from '../../controllers/llmController/knowledge/index.js';
+import { updateKnowledgeEmbedding } from '../../controllers/llmController/knowledge/index.js';
+import { reindexEmbeddings } from '../../controllers/llmController/reindex/index.ts';
 import KnowledgeModel from '../../models/knowledge/index.js';
-import { logInfo } from '../../utils/logger/index.js';
+import { logError, logInfo } from '../../utils/logger/index.js';
 import { Components } from '../components.js';
 
 const categoryStyle = {
@@ -70,17 +71,17 @@ const KnowledgeResource = {
           },
         ],
       },
-      reEmbed: {
+      reindex: {
         actionType: 'resource',
         component: false,
         icon: 'Package', // https://feathericons.com/
-        guard: 'Be careful this will re-embed all knowledge ! And will cost a little money. Are you sure?',
+        guard:
+          'This embeds again every knowledge and every semantic cache question with LLM_EMBEDDING_MODEL, into its own Redis index, and costs a little money. Are you sure?',
         handler: async (request, response, context) => {
-          const knowledgesCount = await KnowledgeModel.countDocuments();
-          logInfo({ withStdOut: true }, `Re-embedding ${knowledgesCount} knowledges`);
-          reEmbedAllKnowledge().then((totalTokens) => {
-            logInfo({ withStdOut: true }, `Re-embedding knowledges done, totalTokens=${totalTokens}`);
-          });
+          logInfo({ withStdOut: true }, 'Reindexing the embeddings');
+          reindexEmbeddings()
+            .then((tokens) => logInfo({ withStdOut: true }, 'Embeddings reindexed', tokens))
+            .catch((error) => logError({ withStdOut: true }, 'Embeddings reindex error:', error));
 
           return { success: true, msg: 'running' };
         },
