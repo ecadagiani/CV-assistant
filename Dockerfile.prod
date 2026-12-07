@@ -1,4 +1,4 @@
-FROM --platform=linux/arm64/v8 node:20-bullseye-slim as build_client
+FROM --platform=linux/arm64/v8 node:24-bookworm-slim as build_client
 
 LABEL maintainer = "Eden Cadagiani <e.cadagiani@gmail.com>"
 
@@ -8,13 +8,13 @@ ENV ENVIRONMENT PRODUCTION
 # not NODE_ENV=production because vite is install in devDependencies, and build is already a production mode
 
 WORKDIR /client
-COPY ./client/package.json ./package.json
-RUN npm install
+COPY ./client/package.json ./client/package-lock.json ./client/.npmrc ./
+RUN npm ci
 COPY ./client .
 RUN npm run build
 
 
-FROM --platform=linux/arm64/v8 node:20-bullseye-slim as production
+FROM --platform=linux/arm64/v8 node:24-bookworm-slim as production
 LABEL maintainer = "Eden Cadagiani <e.cadagiani@gmail.com>"
 
 ENV PORT 3000
@@ -25,7 +25,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends dumb-init
 
 ENV NODE_APP_PATH /home/node/app
 WORKDIR /home/node/app
-COPY --chown=node:node ./api/package*.json ./
+COPY --chown=node:node ./api/package*.json ./api/.npmrc ./
 
 RUN npm ci --omit=dev
 

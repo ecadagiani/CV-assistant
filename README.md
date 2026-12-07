@@ -45,7 +45,7 @@ This project is licensed under the [Attribution-NonCommercial 4.0 International 
 
 ### Prerequisites
 
-- Node.js >= 22
+- Node.js 24, with npm >= 11.17 (`npm install -g npm@11` otherwise)
 - Docker & Docker Compose
 - Dialogflow project
 - OpenAI API key
@@ -146,9 +146,10 @@ Each package runs, in order:
 
 - **Private submodules.** `api/resources` holds the real resume content, `docs/` the maintainer's private notes (known bugs, infrastructure). Neither is needed to run the checks; the image build needs only `api/resources`, and neither CI, the image nor the server ever fetches `docs/`, so always fetch a submodule by its path: `npm run pull_submodules` fetches `api/resources`, `npm run pull_docs` fetches `docs/` on its `main` branch, then runs `npm run sync_agent_rules`, which replaces the gitignored agent rules and skills folders of the root (`.claude/rules`, `.cursor/skills`…) with their copies from `docs/`.
 - **Without the private submodule.** The tests run on `api/resources.fixtures`, a public stand-in with fictional content (see its `README.md`). No secret, Docker or network service is needed: MongoDB runs in memory, Dialogflow, the LLM, Redis and the email are faked.
-- **TypeScript.** New code is written in TypeScript with the strictest settings (`tsconfig.base.json`); the existing JavaScript is not type-checked yet. `npm run typecheck` runs TypeScript 7 (alias `typescript-7`, called by its path because the `tsc` command of `node_modules/.bin` is TypeScript 6), while ESLint loads TypeScript 6 through the `typescript` alias, until typescript-eslint supports TypeScript 7. Do not name the TypeScript 7 alias `@typescript/native`: typescript-eslint declares an optional peer dependency of that name, and npm 10 (the one of `Dockerfile.prod`) then refuses `npm ci --omit=dev`.
+- **TypeScript.** New code is written in TypeScript with the strictest settings (`tsconfig.base.json`); the existing JavaScript is not type-checked yet. `npm run typecheck` runs TypeScript 7 (alias `typescript-7`, called by its path because the `tsc` command of `node_modules/.bin` is TypeScript 6), while ESLint loads TypeScript 6 through the `typescript` alias, until typescript-eslint supports TypeScript 7. Do not name the TypeScript 7 alias `@typescript/native`: typescript-eslint declares an optional peer dependency of that name, and npm then refuses `npm ci --omit=dev` (seen with npm 10).
 - **Branches and deploy.** Pull requests are squash-merged into `main`, which deploys nothing. Once `main` is tested locally, it goes to `prod`: only a push to `prod` runs `.github/workflows/deploy_aws_ec2.yaml`, and the server checks out `prod`.
-- **CI.** `.github/workflows/ci.yaml` runs `npm run check` on every pull request, and the production deploy runs it before building. On pull requests, the `Docker` job also builds `Dockerfile.prod` for arm64, with `api/resources.fixtures` in place of the submodule. Its npm 10 is stricter than the npm 11 of Node 24: after changing a `package.json`, regenerate its lock with `npx npm@10 install` or build the image locally.
+- **CI.** `.github/workflows/ci.yaml` runs `npm run check` on every pull request, and the production deploy runs it before building. On pull requests, the `Docker` job also builds `Dockerfile.prod` for arm64, with `api/resources.fixtures` in place of the submodule. The image and the CI both run Node 24 and its npm 11.
+- **npm.** `api/.npmrc` and `client/.npmrc` disable the install scripts of dependencies (`ignore-scripts`) and resolve only versions published at least 14 days ago (`min-release-age`). `devEngines` in each `package.json` makes npm 10.9 to 11.16 fail, since npm 10 ignores `min-release-age` and `--min-release-age-exclude` needs npm 11.17; npm older than 10.9 ignores `devEngines` too, hence Node 24. The age is checked when versions are resolved (`npm install <package>`, `npm update`), not by `npm ci` or an install from an existing lockfile. A dependency that needs its install script gets an explicit command instead, like `npx playwright install chromium`. For an urgent fix published less than 14 days ago, pass `--min-release-age-exclude=<package>` to that install.
 
 ### Google Cloud Setup
 
