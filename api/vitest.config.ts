@@ -15,6 +15,9 @@ export default defineConfig({
   },
   test: {
     env: {
+      // basic auth of the admin routes (src/router.js, src/route/llmRoute.js)
+      ADMIN_PASSWORD: 'test-admin-password',
+      ADMIN_USER: 'test-admin',
       API_URL: 'http://localhost:3000',
       // pinned so that a shell exporting the real values does not change the tests
       DIALOGFLOW_ENVIRONMENT_ID: 'test-environment',

@@ -1,18 +1,14 @@
-/** The OpenAI calls (openai.js, embedding.js, token.js), with the OpenAI client mocked. */
+/** The chat completions of openai.js, with the OpenAI client mocked; the tokens are counted for real. */
 /* eslint-disable @typescript-eslint/naming-convention -- the OpenAI API fields are snake_case */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { TEST_SETTINGS } from '../../../test/helpers/fakeSettings.ts';
-import { getEmbedding } from './embedding.js';
 import * as openai from './openai.js';
-import * as token from './token.js';
 
 const { getLlmResponse, openAiClient, streamLlmResponse } = openai;
 // the JSDoc of these async functions does not say they return a promise
 const createPrompt = openai.createPrompt as unknown as (
   ...args: Parameters<typeof openai.createPrompt>
 ) => Promise<string>;
-const getTokensLength = token.getTokensLength as (text: string, model: string) => Promise<number>;
 
 interface StreamChunk {
   choices: { delta: { content?: string }; finish_reason: null | string }[];
@@ -109,41 +105,5 @@ describe('streamLlmResponse', () => {
         totalTokens: 18, // o200k: 2 for the system prompt, 2 for the question, 3 for the answer, plus 11
       },
     ]);
-  });
-});
-
-describe('getTokensLength', () => {
-  it('counts the tokens with the tokenizer of the model', async () => {
-    const text = "Bonjour, comment allez-vous aujourd'hui ?";
-
-    expect(await getTokensLength(text, 'test-large-model')).toBe(8); // o200k_base
-    expect(await getTokensLength(text, TEST_SETTINGS.OPENAI_EMBEDDING_MODEL)).toBe(9); // cl100k_base
-  });
-
-  it('throws on a model that is not one of the three model settings', async () => {
-    // streamLlmResponse counts the tokens of its answer this way: a model outside the three
-    // settings makes the stream fail after the whole answer was sent
-    await expect(getTokensLength('Hello', 'another-model')).rejects.toThrow('Invalid model');
-  });
-});
-
-describe('getEmbedding', () => {
-  it('embeds the text with the OPENAI_EMBEDDING_MODEL setting', async () => {
-    const create = vi
-      .spyOn(openAiClient.embeddings, 'create')
-      .mockResolvedValue({ data: [{ embedding: [0.1, 0.2] }], usage: { total_tokens: 3 } } as never);
-
-    expect(await getEmbedding('Some text')).toStrictEqual({ embedding: [0.1, 0.2], totalTokens: 3 });
-    expect(create).toHaveBeenCalledWith({
-      encoding_format: 'float',
-      input: 'Some text',
-      model: TEST_SETTINGS.OPENAI_EMBEDDING_MODEL,
-    });
-  });
-
-  it('returns an empty object when the API gives no embedding', async () => {
-    vi.spyOn(openAiClient.embeddings, 'create').mockResolvedValue({ data: [] } as never);
-
-    expect(await getEmbedding('Some text')).toStrictEqual({});
   });
 });

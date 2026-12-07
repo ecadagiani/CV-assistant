@@ -1,0 +1,143 @@
+/**
+ * getResponse builds the responses of a response id from RESPONSE_DATA (the fixtures here).
+ * The text responses and the handlers that read the message (technology, company, smalltalk)
+ * are covered through src/chatMiddlewares/findTextResponses.test.ts.
+ */
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { RESPONSE_ID } from '#resources/constants/responseId.js';
+
+import { RESPONSE_TYPE } from '../../constants.js';
+import initI18n from '../../i18n.js';
+import { getResponse } from './responses.js';
+
+const IMAGES = 'http://localhost:3000/images';
+
+// lodash.random picks a translation and a joke: always the last one here
+const { random } = vi.hoisted(() => ({ random: vi.fn((_lower: number, upper: number) => upper) }));
+
+vi.mock('lodash', async (importOriginal) => {
+  const lodash = await importOriginal<{ default: object }>();
+  return { default: { ...lodash.default, random } };
+});
+
+beforeAll(async () => {
+  await initI18n();
+});
+
+function responsesOf(responseId: string, language = 'en'): unknown[] {
+  return (getResponse(responseId) as (language: string) => unknown[])(language);
+}
+
+describe('getResponse', () => {
+  it('throws on a response id missing from RESPONSE_DATA', () => {
+    expect(() => getResponse('R_NOT_AN_ID')).toThrow('Unknown response key: R_NOT_AN_ID');
+  });
+
+  it('picks one of the translations with lodash.random', () => {
+    expect(responsesOf(RESPONSE_ID.R_WHO_IS_EDEN)[1]).toMatchObject({ content: 'Any other question?' });
+    expect(random).toHaveBeenCalledWith(0, 1);
+  });
+
+  it('builds an image with its URL and translated alt text', () => {
+    expect(responsesOf(RESPONSE_ID.R_LOOKS_LIKE)[1]).toStrictEqual({
+      content: {
+        alt: 'Placeholder picture',
+        height: 1,
+        id: 'profile_picture',
+        src: `${IMAGES}/placeholder.png`,
+        width: 1,
+      },
+      noScroll: undefined,
+      type: RESPONSE_TYPE.IMAGE,
+    });
+  });
+
+  it('builds a text with a picture', () => {
+    expect(responsesOf(RESPONSE_ID.R_WHO_IS_EDEN)[0]).toStrictEqual({
+      content: {
+        picture: `${IMAGES}/placeholder.png`,
+        pictureAlt: 'Placeholder picture',
+        text: 'Robin Example is a fictional developer.',
+      },
+      noScroll: undefined,
+      type: RESPONSE_TYPE.TEXT_WITH_IMAGE,
+    });
+  });
+
+  it('sends a restart without content', () => {
+    expect(responsesOf(RESPONSE_ID.R_RESTART)).toStrictEqual([
+      { content: "Let's start again.", noScroll: undefined, type: RESPONSE_TYPE.TEXT_RESPONSE },
+      { type: RESPONSE_TYPE.RESTART },
+    ]);
+  });
+
+  it('builds the skills grid with translated names and image URLs', () => {
+    expect(responsesOf(RESPONSE_ID.R_SKILLS)[1]).toStrictEqual({
+      content: [
+        {
+          key: 'languages',
+          links: [],
+          skills: {
+            A1: { item: { highlight: true, image: `${IMAGES}/icons/javascript.png`, name: 'JavaScript', score: 5 } },
+            B1: {
+              item: { image: `${IMAGES}/icons/python.png`, name: 'Python', score: 3, tooltipText: 'Used for scripts' },
+              variant: { image: `${IMAGES}/icons/php.png`, name: 'PHP', score: 2 },
+            },
+          },
+        },
+      ],
+      noScroll: undefined,
+      type: RESPONSE_TYPE.SKILLS,
+    });
+  });
+
+  it('sends the whole timeline, translated, with the image URLs', () => {
+    const [, timeline] = responsesOf(RESPONSE_ID.R_TIMELINE) as [unknown, { content: { events: unknown[] } }];
+
+    expect(timeline).toMatchObject({ noScroll: true, type: RESPONSE_TYPE.TIMELINE });
+    expect(timeline.content.events).toHaveLength(3);
+    expect(timeline.content.events[1]).toMatchObject({
+      captures: [`${IMAGES}/placeholder.png`],
+      icon: `${IMAGES}/icons/acme.png`,
+      iconAlt: 'Company icon',
+      skills: [
+        { icon: `${IMAGES}/icons/javascript.png`, iconOutlined: undefined, name: 'JavaScript', text: undefined },
+        { icon: `${IMAGES}/icons/python.png`, name: 'Python' },
+      ],
+      summarizedText: 'Fictional robots.',
+      text: 'Robin built fictional robot dashboards.',
+      title: 'Acme Robotics',
+      titleLine: undefined,
+    });
+  });
+
+  it('keeps the timeline events of the categories of the response', () => {
+    const titles = (responseId: string) =>
+      (responsesOf(responseId)[1] as { content: { events: { title: string }[] } }).content.events.map(
+        (event) => event.title,
+      );
+
+    expect(titles(RESPONSE_ID.R_EXPERIENCES)).toStrictEqual(['Acme Robotics']);
+    expect(titles(RESPONSE_ID.R_EXPERIENCE_FREELANCE)).toStrictEqual(['Hackathon award']);
+    expect(titles(RESPONSE_ID.R_DEGREE)).toStrictEqual(['Initech School']);
+  });
+
+  it('replaces a joke handler with the text before the joke and its image', () => {
+    expect(responsesOf(RESPONSE_ID.R_JOKE)).toStrictEqual([
+      { content: 'Here is a joke.', noScroll: undefined, type: RESPONSE_TYPE.TEXT_RESPONSE },
+      { content: 'Here is a joke.', type: RESPONSE_TYPE.TEXT_RESPONSE },
+      {
+        content: {
+          alt: 'A placeholder image standing in for a programming joke',
+          height: 1,
+          id: 'placeholder_joke',
+          src: `${IMAGES}/placeholder.png`,
+          width: 1,
+        },
+        noScroll: true,
+        type: RESPONSE_TYPE.IMAGE,
+      },
+    ]);
+  });
+});
