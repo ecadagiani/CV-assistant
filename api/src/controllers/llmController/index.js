@@ -1,9 +1,9 @@
-export { getKnowledges, populateKnowledgeBase } from './knowledge.js';
-export { createPrompt, getLlmResponse, streamLlmResponse } from './openai.js';
-export { parsePreviousMessagesForLLM } from './parsePreviousMessage.js';
+export { getKnowledges, populateKnowledgeBase } from './knowledge/index.js';
+export { createPrompt, getLlmResponse, streamLlmResponse } from './openai/index.js';
+export { parsePreviousMessagesForLLM } from './parsePreviousMessage/index.js';
 export {
   checkSemanticCache,
   createSemanticCache,
   getNearestSemanticCache,
   updateSemanticCacheEmbedding,
-} from './semanticCache.js';
+} from './semanticCache/index.js';

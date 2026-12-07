@@ -3,7 +3,7 @@ import { RESPONSE_ID } from './responseId.js';
 import { EVENT_CATEGORY } from './responseTimelineData.js';
 
 // Response data shape: see the RESPONSE_DATA documentation in the private submodule
-// and src/controllers/responsesController/responses.js.
+// and src/controllers/responsesController/responses/index.js.
 // Every RESPONSE_ID of the real submodule has an entry here, with the same response types.
 
 const text = (translations, extra = {}) => ({

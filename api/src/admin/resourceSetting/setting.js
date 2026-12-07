@@ -1,4 +1,4 @@
-import SettingModel from '../../models/setting.js';
+import SettingModel from '../../models/setting/index.js';
 import { Components } from '../components.js';
 
 const categoryStyle = {

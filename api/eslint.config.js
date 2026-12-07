@@ -94,7 +94,7 @@ export default defineConfig([
       'resources.fixtures/**',
       'src/admin/**/*.js',
       'src/controllers/dbController/**',
-      'src/controllers/llmController/limiter.js',
+      'src/controllers/llmController/limiter/index.js',
       'src/models/**',
     ],
     rules: { 'perfectionist/sort-objects': 'off' },
@@ -160,6 +160,8 @@ export default defineConfig([
         { format: ['camelCase', 'PascalCase'], selector: 'function' },
         { format: ['PascalCase'], selector: 'typeLike' },
         { format: null, modifiers: ['requiresQuotes'], selector: 'property' },
+        // MongoDB's _id
+        { filter: { match: true, regex: '^_id$' }, format: null, selector: 'property' },
         { format: ['camelCase', 'UPPER_CASE', 'PascalCase'], selector: 'property' },
         { format: ['camelCase', 'PascalCase'], selector: 'import' },
       ],

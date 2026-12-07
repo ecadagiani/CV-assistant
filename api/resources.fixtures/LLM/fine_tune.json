@@ -1,9 +1,4 @@
 [
-  {
-    "messages": [
-      { "role": "system", "content": "You are the test assistant of Robin Example." },
-      { "role": "user", "content": "Who is Robin?" },
-      { "role": "assistant", "content": "Robin Example is a fictional developer." }
-    ]
-  }
+  { "user": "Who is Robin?", "assistant": "Robin Example is a fictional developer." },
+  { "user": "Where does Robin live?", "assistant": "Robin Example lives in a fictional town." }
 ]

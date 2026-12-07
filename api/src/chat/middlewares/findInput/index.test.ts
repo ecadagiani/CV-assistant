@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+
+import { INTENTS } from '#resources/constants/intents.js';
+import { PAYLOADS } from '#resources/constants/payloads.js';
+
+import {
+  fakeConversation,
+  fakeMessage,
+  type FakeMessage,
+  payloadMessage,
+  runMiddleware,
+  textMessage,
+} from '../../../../test/helpers/chatFakes.ts';
+import { ERROR_CODES, INPUT_TYPE, USER_MESSAGE_TYPE } from '../../../constants.js';
+import findInputMiddleware from './index.js';
+
+const DEFAULT_INPUT = { data: {}, type: INPUT_TYPE.DEFAULT };
+const contact = { body: 'Hello', email: 'visitor@example.com', name: 'Visitor' };
+
+async function inputOf(message: FakeMessage, conversation = fakeConversation()): Promise<unknown> {
+  await runMiddleware(findInputMiddleware, message, { conversation });
+  return message.input;
+}
+
+function contactError(name: string) {
+  return fakeMessage({
+    error: { name },
+    userMessage: { content: contact, type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND },
+  });
+}
+
+describe('findInput middleware', () => {
+  it('shows the text input when a new visitor opens the chat', async () => {
+    expect(await inputOf(fakeMessage({ isInitiate: true, isNewConversation: true }))).toStrictEqual(DEFAULT_INPUT);
+  });
+
+  it('shows the input of the last answer again when a known visitor reloads the page', async () => {
+    const conversation = fakeConversation();
+    const previous = { data: contact, type: INPUT_TYPE.CONTACT_SIMPLE };
+    conversation.findLastMessageNotEmpty.mockResolvedValueOnce({ input: previous });
+
+    expect(await inputOf(fakeMessage({ isInitiate: true }), conversation)).toBe(previous);
+  });
+
+  it('shows the text input on reload when the conversation has no previous answer', async () => {
+    expect(await inputOf(fakeMessage({ isInitiate: true }))).toStrictEqual(DEFAULT_INPUT);
+  });
+
+  it('opens the contact form on the contact button or intent', async () => {
+    const empty = { data: { body: undefined, email: undefined, name: undefined }, type: INPUT_TYPE.CONTACT_SIMPLE };
+
+    expect(await inputOf(payloadMessage(PAYLOADS.CONTACT_SIMPLE))).toStrictEqual(empty);
+    expect(await inputOf(textMessage('contact', { intent: { displayName: INTENTS.Q_CONTACT_SIMPLE } }))).toStrictEqual(
+      empty,
+    );
+  });
+
+  it('keeps the whole form when too many emails are sent at the same time', async () => {
+    expect(await inputOf(contactError(ERROR_CODES.TOO_MANY_EMAILS_SENDED_AT_TIME))).toStrictEqual({
+      data: contact,
+      type: INPUT_TYPE.CONTACT_SIMPLE,
+    });
+  });
+
+  it('keeps the form without the email after any other contact error', async () => {
+    expect(await inputOf(contactError(ERROR_CODES.INVALID_EMAIL_ADDRESS_ERROR))).toStrictEqual({
+      data: { ...contact, email: '' },
+      type: INPUT_TYPE.CONTACT_SIMPLE,
+    });
+  });
+
+  it('shows the text input after an ordinary message', async () => {
+    expect(await inputOf(textMessage('hello'))).toStrictEqual(DEFAULT_INPUT);
+  });
+});

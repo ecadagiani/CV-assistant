@@ -1,6 +1,6 @@
-import { reEmbedAllKnowledge, updateKnowledgeEmbedding } from '../../controllers/llmController/knowledge.js';
-import KnowledgeModel from '../../models/knowledge.js';
-import { logInfo } from '../../utils/logger.js';
+import { reEmbedAllKnowledge, updateKnowledgeEmbedding } from '../../controllers/llmController/knowledge/index.js';
+import KnowledgeModel from '../../models/knowledge/index.js';
+import { logInfo } from '../../utils/logger/index.js';
 import { Components } from '../components.js';
 
 const categoryStyle = {
