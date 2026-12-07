@@ -1,6 +1,9 @@
+import type { Atom, WritableAtom } from 'jotai';
+import type { RESET } from 'jotai/utils';
+
 import { act, renderHook } from '@testing-library/react';
-import { type Atom, Provider, useAtom, useAtomValue, type WritableAtom } from 'jotai';
-import { type RESET, useResetAtom } from 'jotai/utils';
+import { Provider, useAtom, useAtomValue } from 'jotai';
+import { useResetAtom } from 'jotai/utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import { conversationIdState, incognitoState, showAllConversationsState, userIdState } from './chat.js';

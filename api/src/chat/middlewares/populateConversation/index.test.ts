@@ -1,7 +1,9 @@
 /** populateConversation loads the messages and the user of the conversation before the intent is read. */
 import { describe, expect, it, vi } from 'vitest';
 
-import { type ChatMiddleware, fakeConversation, fakeMessage, fakeSocket } from '../../../../test/helpers/chatFakes.ts';
+import type { ChatMiddleware } from '../../../../test/helpers/chatFakes.ts';
+
+import { fakeConversation, fakeMessage, fakeSocket } from '../../../../test/helpers/chatFakes.ts';
 import populateConversation from './index.js';
 
 const populateConversationMiddleware = populateConversation as ChatMiddleware;

@@ -121,7 +121,21 @@ describe('onSendResponseSocket', () => {
 
     window.removeEventListener(EVENT_CHAT_RECEIVE_MESSAGE, listener);
     expect(listener).toHaveBeenCalledOnce();
-    expect((listener.mock.calls[0]?.[0] as CustomEvent).detail).toBe(response);
+    expect((listener.mock.calls[0]?.[0] as CustomEvent).detail).toStrictEqual(response);
+  });
+
+  it('frees the chat and changes nothing else when the payload is not usable', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    setStoreValue(isInputDisabledState, true);
+    setStoreValue(isChatLoaderVisibleState, true);
+
+    await act(() => onSendResponseSocket(getStore(), { responses: 'none' } as unknown as ServerResponses));
+
+    expect(consoleError).toHaveBeenCalledOnce();
+    consoleError.mockRestore();
+    expect(getStoreValue(messagesState)).toStrictEqual([]);
+    expect(getStoreValue(isInputDisabledState)).toBe(false);
+    expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
   });
 
   it('restarts the conversation on a RESTART response, without adding it', async () => {

@@ -3,6 +3,7 @@ import { uniqueId } from 'lodash';
 import { ORIGIN_QUERY_PARAM } from 'src/constants';
 import api from 'src/services/api';
 import { emitEventChatStart } from 'src/services/event';
+import { parseStartResponse } from 'src/services/serverSchemas';
 import { buttonsState } from 'src/store/buttons';
 import { conversationIdState, isChatLoaderVisibleState, isInputDisabledState, userIdState } from 'src/store/chat';
 import { inputTypeState } from 'src/store/input';
@@ -13,7 +14,7 @@ import { messagesState } from 'src/store/messages';
  * @param {import('jotai').Store} store - The Jotai store of the app.
  * @param {{ allConversations: boolean, conversationId: string|null, language: string, userId: string|null }} params - The start parameters.
  * @param {import('axios').CancelToken} [cancelToken] - Cancels the request.
- * @returns {Promise<object>} - The data of /api/start.
+ * @returns {Promise<import('contract/payloads').StartResponse>} - The validated data of /api/start. Rejects when the API fails or answers without the ids.
  */
 function startSocket(store, { allConversations, conversationId, language, userId }, cancelToken = undefined) {
   return new Promise((resolve, reject) => {
@@ -32,7 +33,9 @@ function startSocket(store, { allConversations, conversationId, language, userId
         },
         cancelToken,
       )
-      .then(({ data }) => {
+      .then((response) => {
+        const data = parseStartResponse(response.data);
+        if (!data) throw new Error('Invalid answer of /api/start');
         emitEventChatStart(data);
         store.set(userIdState, data.userId);
         store.set(conversationIdState, data.conversationId);

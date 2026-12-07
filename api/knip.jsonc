@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  // Loaded by path: the AdminJS component loader and the react-email CLI
-  "entry": ["bin/*.js", "scripts/*.js", "src/admin/**/*.jsx", "src/react-email/emails/*.jsx"],
+  // Loaded by path: the AdminJS component loader and the react-email CLI. The contract is read by the client too.
+  "entry": ["bin/*.js", "scripts/*.js", "src/admin/**/*.jsx", "src/contract/*.ts", "src/react-email/emails/*.jsx"],
   "ignore": ["resources/**", "resources.fixtures/**"],
   "ignoreDependencies": [
     "@adminjs/design-system", // provided by adminjs to the components it bundles

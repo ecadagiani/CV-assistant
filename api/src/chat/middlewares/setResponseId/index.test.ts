@@ -4,9 +4,10 @@ import { INTENTS } from '#resources/constants/intents.js';
 import { PAYLOADS } from '#resources/constants/payloads.js';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
+import type { FakeMessage } from '../../../../test/helpers/chatFakes.ts';
+
 import {
   fakeMessage,
-  type FakeMessage,
   payloadMessage,
   runMiddleware,
   stringParameter,

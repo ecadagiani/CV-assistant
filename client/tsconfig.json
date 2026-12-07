@@ -7,9 +7,18 @@
     "jsx": "react-jsx",
     "types": ["vite/client"],
     "paths": {
+      "contract/*": ["../api/src/contract/*"],
       "src/*": ["./src/*"]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx", "e2e/**/*.ts", "*.ts"],
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "test/**/*.ts",
+    "test/**/*.tsx",
+    "e2e/**/*.ts",
+    "*.ts",
+    "../api/src/contract/**/*.ts"
+  ],
   "exclude": ["node_modules", "dist"]
 }

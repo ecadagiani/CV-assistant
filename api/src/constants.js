@@ -1,27 +1,6 @@
-export const RESPONSE_TYPE = {
-  EVENT: 'EVENT',
-  FILE: 'FILE',
-  IMAGE: 'IMAGE',
-  LLM_RESPONSE: 'LLM_RESPONSE',
-  RESTART: 'RESTART',
-  SKILLS: 'SKILLS',
-  TEXT_RESPONSE: 'TEXT_RESPONSE',
-  TEXT_WITH_IMAGE: 'TEXT_WITH_IMAGE',
-  TIMELINE: 'TIMELINE',
-  USER_MESSAGE: 'USER_MESSAGE',
-};
+import { INPUT_TYPE } from './contract/constants.ts';
 
-export const INPUT_TYPE = {
-  CONTACT_SIMPLE: 'CONTACT_SIMPLE',
-  DEFAULT: 'DEFAULT',
-};
-
-export const USER_MESSAGE_TYPE = {
-  CONTACT_SIMPLE_CANCEL: 'CONTACT_SIMPLE_CANCEL',
-  CONTACT_SIMPLE_SEND: 'CONTACT_SIMPLE_SEND',
-  DEFAULT: 'DEFAULT',
-  INITIATE: 'INITIATE', // when user connect to socket
-};
+export { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from './contract/constants.ts';
 
 export const ERROR_CODES = {
   INVALID_EMAIL_ADDRESS_ERROR: 'InvalidEmailAddressError',

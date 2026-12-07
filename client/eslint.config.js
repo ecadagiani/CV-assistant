@@ -56,10 +56,25 @@ export default defineConfig([
       ],
 
       // Imports
-      'import-x/no-cycle': 'error',
+      'import-x/no-cycle': ['error', { includeTypes: true }],
       'import-x/no-extraneous-dependencies': 'error',
       'import-x/no-named-as-default': 'off', // modules export the same value as default and named
       'import-x/no-named-as-default-member': 'off',
+      // The client shares the contract with the API, and nothing else
+      'import-x/no-restricted-paths': [
+        'error',
+        {
+          basePath: import.meta.dirname,
+          zones: [
+            {
+              except: ['./src/contract'],
+              from: '../api',
+              message: 'the client imports only api/src/contract, through contract/*.',
+              target: '.',
+            },
+          ],
+        },
+      ],
       'import-x/no-self-import': 'error',
       'import-x/no-useless-path-segments': 'error',
 
@@ -69,7 +84,7 @@ export default defineConfig([
 
       // Sorting: imports, named imports and exports, object keys, types, JSX props
       'perfectionist/sort-classes': 'off',
-      'perfectionist/sort-imports': ['error', { internalPattern: ['^src/'] }],
+      'perfectionist/sort-imports': ['error', { internalPattern: ['^src/', '^contract/'] }],
       'perfectionist/sort-modules': 'off',
 
       // React
@@ -81,9 +96,14 @@ export default defineConfig([
       'security/detect-object-injection': 'off',
     },
     settings: {
+      // contract/* is api/src/contract: without this, no-extraneous-dependencies asks for the api package
+      'import-x/internal-regex': '^contract/',
       'import-x/resolver-next': [
         createNodeResolver({
-          alias: { src: [path.resolve(import.meta.dirname, 'src')] },
+          alias: {
+            contract: [path.resolve(import.meta.dirname, '../api/src/contract')],
+            src: [path.resolve(import.meta.dirname, 'src')],
+          },
           extensions: ['.js', '.jsx', '.ts', '.tsx'],
         }),
       ],
@@ -131,6 +151,7 @@ export default defineConfig([
       },
     },
     rules: {
+      '@typescript-eslint/consistent-type-exports': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/naming-convention': [
         'error',
@@ -144,6 +165,7 @@ export default defineConfig([
       ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      'import-x/consistent-type-specifier-style': ['error', 'prefer-top-level'],
     },
   },
 

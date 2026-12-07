@@ -6,10 +6,11 @@ import { PAYLOADS } from '#resources/constants/payloads.js';
 import { QUESTION_ID } from '#resources/constants/questionId.js';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
+import type { FakeMessage } from '../../../../test/helpers/chatFakes.ts';
+
 import {
   fakeConversation,
   fakeMessage,
-  type FakeMessage,
   payloadMessage,
   runMiddleware,
   textMessage,

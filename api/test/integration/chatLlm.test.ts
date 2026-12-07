@@ -7,6 +7,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
+import type { ServerResponses } from '../../src/contract/payloads.ts';
+import type { Visitor } from '../helpers/chatClient.ts';
+
 import { MODEL_SIZE, RESPONSE_TYPE } from '../../src/constants.js';
 import { streamLlmResponse } from '../../src/controllers/llmController/index.js';
 import { DFdetectIntent } from '../../src/controllers/nluController/index.js';
@@ -22,9 +25,7 @@ import {
   scriptFallbackIntent,
   scriptIntent,
   scriptLlmStream,
-  type ServerResponses,
   useChatServer,
-  type Visitor,
 } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 

@@ -1,13 +1,9 @@
 /** waitingMessage sends a waiting response when the rest of the chain is slow. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  type ChatMiddleware,
-  fakeConversation,
-  fakeMessage,
-  fakeSocket,
-  runMiddleware,
-} from '../../../../test/helpers/chatFakes.ts';
+import type { ChatMiddleware } from '../../../../test/helpers/chatFakes.ts';
+
+import { fakeConversation, fakeMessage, fakeSocket, runMiddleware } from '../../../../test/helpers/chatFakes.ts';
 import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
 import waitingMessageMiddleware from './index.js';
 

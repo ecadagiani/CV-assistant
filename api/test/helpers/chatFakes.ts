@@ -4,7 +4,9 @@
  * The fakes hold only what the middlewares read; MongoDB documents are replaced by plain objects
  * with a save() spy.
  */
-import { type Mock, vi } from 'vitest';
+import type { Mock } from 'vitest';
+
+import { vi } from 'vitest';
 
 import { USER_MESSAGE_TYPE } from '../../src/constants.js';
 

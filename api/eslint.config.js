@@ -46,7 +46,7 @@ export default defineConfig([
         { ignoreMiddleExtensions: true },
       ],
       'check-file/folder-naming-convention': ['error', { '**/': 'CAMEL_CASE' }],
-      'import-x/no-cycle': 'error',
+      'import-x/no-cycle': ['error', { includeTypes: true }],
       'import-x/no-extraneous-dependencies': 'error',
       'import-x/no-named-as-default': 'off', // modules export the same value as default and named
       'import-x/no-named-as-default-member': 'off', // i18next.t on the default instance is the documented use
@@ -71,7 +71,7 @@ export default defineConfig([
   },
 
   // Layers of src: a folder imports only the folders listed below it.
-  // startup > chat, routes, admin > controllers > react-email, models > infra > utils > config, constants.js
+  // startup > chat, routes, admin > controllers > react-email, models > infra > utils > config, constants.js > contract
   {
     files: ['src/**/*.{js,jsx,ts}'],
     rules: {
@@ -147,10 +147,16 @@ export default defineConfig([
               target: 'src/utils',
             },
             {
-              except: ['./config', './constants.js'],
+              except: ['./config', './constants.js', './contract'],
               from: 'src',
-              message: 'config and constants.js import nothing from src.',
+              message: 'config and constants.js import only the contract.',
               target: ['src/config', 'src/constants.js'],
+            },
+            {
+              except: ['./contract'],
+              from: 'src',
+              message: 'the contract imports nothing: the client bundles it as it is.',
+              target: 'src/contract',
             },
           ],
         },
@@ -240,6 +246,7 @@ export default defineConfig([
       },
     },
     rules: {
+      '@typescript-eslint/consistent-type-exports': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/naming-convention': [
         'error',
@@ -255,6 +262,7 @@ export default defineConfig([
       ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      'import-x/consistent-type-specifier-style': ['error', 'prefer-top-level'],
     },
   },
 

@@ -4,6 +4,7 @@ import { first, last, uniqueId } from 'lodash';
 import { RESPONSE_TYPE } from 'src/constants';
 import i18n from 'src/i18n';
 import { emitEventChatReceiveMessage } from 'src/services/event';
+import { parseServerResponses } from 'src/services/serverSchemas';
 import { buttonsState } from 'src/store/buttons';
 import { isChatLoaderVisibleState, isInputDisabledState } from 'src/store/chat';
 import { inputTypeState } from 'src/store/input';
@@ -13,10 +14,17 @@ import resetSocket from './resetSocket';
 
 /**
  * Handles the send_responses socket event: shows the buttons, the input and the messages of the server.
+ * A payload that is not usable at all is reported and frees the chat, so that the visitor can write again.
  * @param {import('jotai').Store} store - The Jotai store of the app.
- * @param {object} serverResponse - The payload of the event.
+ * @param {unknown} payload - The payload of the event, not validated yet.
  */
-async function onSendResponseSocket(store, serverResponse) {
+async function onSendResponseSocket(store, payload) {
+  const serverResponse = parseServerResponses(payload);
+  if (!serverResponse) {
+    store.set(isInputDisabledState, false);
+    store.set(isChatLoaderVisibleState, false);
+    return;
+  }
   emitEventChatReceiveMessage(serverResponse);
   if (serverResponse.language && i18n.language !== serverResponse.language) {
     i18n.changeLanguage(serverResponse.language);

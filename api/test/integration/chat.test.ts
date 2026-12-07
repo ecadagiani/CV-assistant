@@ -51,19 +51,19 @@ describe('chat over the socket', () => {
       en: 'Hello, I am the assistant of Robin Example, a fictional developer used for tests.',
       fr: "Bonjour, je suis l'assistant de Robin Example, un développeur fictif utilisé pour les tests.",
     });
-    expect(welcome.buttons.map((b) => b.payload)).toStrictEqual([
+    expect(welcome.buttons?.map((b) => b.payload)).toStrictEqual([
       PAYLOADS.SUMMARY,
       PAYLOADS.PDF_CV,
       PAYLOADS.ALL_POSSIBILITIES,
     ]);
-    expect(welcome.buttons[0]?.text).toStrictEqual({ en: 'Summary', fr: 'Résumé' });
+    expect(welcome.buttons?.[0]?.text).toStrictEqual({ en: 'Summary', fr: 'Résumé' });
 
     // 2. Click on the "Summary" button
     const summary = await ask(visitor, { payload: PAYLOADS.SUMMARY, text: 'Summary' });
 
     expect(contentOf(summary.responses[0])).toBe('Robin Example builds fictional software.');
     expect(summary.buttons).toHaveLength(3);
-    expect(summary.buttons.map((b) => b.payload)).not.toContain(PAYLOADS.SUMMARY);
+    expect(summary.buttons?.map((b) => b.payload)).not.toContain(PAYLOADS.SUMMARY);
 
     // 3. Free text recognized by Dialogflow
     scriptIntent('question.hobbies');
@@ -86,8 +86,8 @@ describe('chat over the socket', () => {
     const llmResponse = llmAnswer.responses[0];
     expect(llmAnswer.responses).toHaveLength(1);
     expect(llmResponse?.type).toBe(RESPONSE_TYPE.LLM_RESPONSE);
-    expect(llmResponse?.content).toStrictEqual({ isVerified: false, text: '' });
-    expect(llmAnswer.buttons.map((b) => b.payload).slice(0, 2)).toStrictEqual([
+    expect(contentOf(llmResponse)).toStrictEqual({ isVerified: false, text: '' });
+    expect(llmAnswer.buttons?.slice(0, 2).map((b) => b.payload)).toStrictEqual([
       PAYLOADS.CONTACT_SIMPLE,
       PAYLOADS.ALL_POSSIBILITIES,
     ]);

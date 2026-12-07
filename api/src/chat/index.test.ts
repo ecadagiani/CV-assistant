@@ -3,8 +3,10 @@
  * mocked: the guards before a visitor is connected, the two middleware chains and their events.
  * The chains run for real in test/integration/chat.test.ts.
  */
+import type { MockInstance } from 'vitest';
+
 import { RateLimiterRes } from 'rate-limiter-flexible';
-import { beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import allRateLimiters from '../infra/rateLimiters/index.js';
 import Conversation from '../models/conversation/index.js';

@@ -72,7 +72,7 @@ describe('startSocket', () => {
     const data = await act(() => startSocket(getStore(), PARAMS));
 
     window.removeEventListener(EVENT_CHAT_START, onStart);
-    expect(data).toBe(START_DATA);
+    expect(data).toStrictEqual(START_DATA);
     expect(getStoreValue(userIdState)).toBe('user-1');
     expect(getStoreValue(conversationIdState)).toBe('conversation-1');
     expect(getStoreValue(messagesState)).toStrictEqual([
@@ -97,7 +97,7 @@ describe('startSocket', () => {
     expect(getStoreValue(inputTypeState)).toStrictEqual(START_DATA.input);
     expect(getStoreValue(isInputDisabledState)).toBe(false);
     expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
-    expect((onStart.mock.calls[0]?.[0] as CustomEvent).detail).toBe(START_DATA);
+    expect((onStart.mock.calls[0]?.[0] as CustomEvent).detail).toStrictEqual(START_DATA);
   });
 
   it('enables the input, hides the loader and rejects when the API fails', async () => {
@@ -108,6 +108,18 @@ describe('startSocket', () => {
     await expect(startSocket(getStore(), PARAMS)).rejects.toBe(error);
 
     expect(consoleError).toHaveBeenCalledWith(error);
+    expect(getStoreValue(isInputDisabledState)).toBe(false);
+    expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
+  });
+
+  it('rejects, with the chat freed, when the API answers without the ids', async () => {
+    vi.spyOn(api, 'postStart').mockResolvedValue({ data: { responses: [] } });
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    await expect(startSocket(getStore(), PARAMS)).rejects.toThrow('Invalid answer of /api/start');
+
+    consoleError.mockRestore();
+    expect(getStoreValue(userIdState)).toBeNull();
     expect(getStoreValue(isInputDisabledState)).toBe(false);
     expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
   });

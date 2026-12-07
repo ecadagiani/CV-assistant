@@ -1,4 +1,6 @@
-import { type Atom, createStore, type WritableAtom } from 'jotai';
+import type { Atom, WritableAtom } from 'jotai';
+
+import { createStore } from 'jotai';
 import { describe, expect, it } from 'vitest';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.js';

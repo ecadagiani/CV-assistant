@@ -13,6 +13,8 @@ RUN npm ci
 COPY ./client .
 # client/tsconfig.json extends it, and Vite 8 (Oxc) reads tsconfig.json when it transforms the SVG components
 COPY ./tsconfig.base.json /tsconfig.base.json
+# the payload types and constants the client shares with the API (the contract/* alias)
+COPY ./api/src/contract /api/src/contract
 RUN npm run build
 
 

@@ -3,10 +3,14 @@
  * The external services are faked by test/integration/setup.ts.
  */
 import type { AddressInfo } from 'node:net';
+import type { Socket as ClientSocket } from 'socket.io-client';
 
 import { createServer } from 'node:http';
-import { type Socket as ClientSocket, io as connectClient } from 'socket.io-client';
+import { io as connectClient } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
+
+import type { UserMessageType } from '../../src/contract/constants.ts';
+import type { ServerMessage, ServerResponses, StreamChunk } from '../../src/contract/payloads.ts';
 
 import createSocket from '../../src/chat/index.js';
 import { USER_MESSAGE_TYPE } from '../../src/constants.js';
@@ -16,31 +20,6 @@ import rateLimiters from '../../src/infra/rateLimiters/index.js';
 import Conversation from '../../src/models/conversation/index.js';
 import User from '../../src/models/user/index.js';
 import { fakeLlmStream } from './llmStream.ts';
-
-export interface FrontResponse {
-  content: unknown;
-  id: string;
-  type: string;
-}
-
-interface FrontButton {
-  payload: string;
-  text: { en: string; fr: string };
-}
-
-export interface ServerResponses {
-  buttons: FrontButton[];
-  input: { data: Record<string, unknown>; type: string };
-  keepWaiting?: boolean;
-  language: string;
-  responses: FrontResponse[];
-}
-
-export interface StreamEvent {
-  content: string;
-  isDone: boolean;
-  messageId: string;
-}
 
 export interface Visitor {
   conversationId: string;
@@ -121,13 +100,13 @@ export function eventsDuring<T = ServerResponses>(
   });
 }
 
-export function collectStream(socket: ClientSocket): Promise<StreamEvent[]> {
+export function collectStream(socket: ClientSocket): Promise<StreamChunk[]> {
   return new Promise((resolve, reject) => {
-    const events: StreamEvent[] = [];
+    const events: StreamChunk[] = [];
     const timer = setTimeout(() => {
       reject(new Error('The LLM stream did not finish'));
     }, EVENT_TIMEOUT_MS);
-    const onStream = (event: StreamEvent): void => {
+    const onStream = (event: StreamChunk): void => {
       events.push(event);
       if (event.isDone) {
         clearTimeout(timer);
@@ -216,7 +195,7 @@ export async function waitForReplyLock(userId: string): Promise<void> {
 export async function ask(
   visitor: Visitor,
   content: Record<string, string>,
-  type = USER_MESSAGE_TYPE.DEFAULT,
+  type: UserMessageType = USER_MESSAGE_TYPE.DEFAULT,
 ): Promise<ServerResponses> {
   await waitForReplyLock(visitor.userId);
   const answerPromise = nextEvent(visitor.socket);
@@ -242,6 +221,6 @@ export function scriptLlmStream(chunks: string[], totalTokens: number): void {
   vi.mocked(streamLlmResponse).mockImplementation(fakeLlmStream(chunks, totalTokens));
 }
 
-export function contentOf(response: FrontResponse | undefined): unknown {
-  return response?.content;
+export function contentOf(response: ServerMessage | undefined): unknown {
+  return response && 'content' in response ? response.content : undefined;
 }

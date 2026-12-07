@@ -6,15 +6,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
-import {
-  fakeConversation,
-  type FakeMessage,
-  fakeSocket,
-  runMiddleware,
-  textMessage,
-} from '../../../../test/helpers/chatFakes.ts';
+import type { FakeMessage } from '../../../../test/helpers/chatFakes.ts';
+import type { LlmChunk } from '../../../../test/helpers/llmStream.ts';
+
+import { fakeConversation, fakeSocket, runMiddleware, textMessage } from '../../../../test/helpers/chatFakes.ts';
 import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
-import { fakeLlmStream, type LlmChunk } from '../../../../test/helpers/llmStream.ts';
+import { fakeLlmStream } from '../../../../test/helpers/llmStream.ts';
 import { MODEL_SIZE, RESPONSE_TYPE } from '../../../constants.js';
 import {
   checkSemanticCache,

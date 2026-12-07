@@ -2,10 +2,12 @@
  * A fresh Jotai store for each test, as the app gets one from its <Provider>. The socket handlers take the store
  * as argument: pass them getStore(). The JavaScript atoms are typed from their default value, hence the casts.
  */
+import type { RenderResult } from '@testing-library/react';
+import type { Store, WritableAtom } from 'jotai';
 import type { ReactNode } from 'react';
 
-import { act, render, type RenderResult } from '@testing-library/react';
-import { createStore, Provider, type Store, type WritableAtom } from 'jotai';
+import { act, render } from '@testing-library/react';
+import { createStore, Provider } from 'jotai';
 
 import SocketContext, { contextDefaultValue } from '../../src/controllers/Socket/socketContext.js';
 

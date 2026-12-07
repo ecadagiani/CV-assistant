@@ -2,11 +2,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ChatEvent, ChatRequest } from '../providers/types.ts';
+import type { LlmStreamItem } from './index.ts';
 
 import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
 import { logInfo } from '../../../utils/logger/index.js';
 import { getChatProvider } from '../providers/index.ts';
-import { getLlmResponse, type LlmStreamItem, streamLlmResponse } from './index.ts';
+import { getLlmResponse, streamLlmResponse } from './index.ts';
 
 vi.mock(import('../providers/index.ts'), async (importOriginal) => ({
   ...(await importOriginal()),

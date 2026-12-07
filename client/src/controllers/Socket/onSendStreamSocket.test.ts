@@ -1,5 +1,5 @@
 import { act } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { RESPONSE_TYPE } from '../../constants/index.js';
@@ -38,6 +38,18 @@ describe('onSendStreamSocket', () => {
 
     await stream('b', 'Eden works', true);
     expect(getStoreValue(isInputDisabledState)).toBe(false);
+  });
+
+  it('reports an invalid chunk and frees the input, without touching the messages', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    setStoreValue(isInputDisabledState, true);
+
+    await act(() => onSendStreamSocket(getStore(), { content: 'Eden', messageId: 'b' }));
+
+    expect(consoleError).toHaveBeenCalledOnce();
+    consoleError.mockRestore();
+    expect(getStoreValue(isInputDisabledState)).toBe(false);
+    expect(getStoreValue(messagesState)).toStrictEqual([llmMessage('a', ''), llmMessage('b', '')]);
   });
 
   it('ignores a stream for a message the chat does not have', async () => {

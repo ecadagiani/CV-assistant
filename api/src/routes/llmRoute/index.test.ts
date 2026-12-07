@@ -4,8 +4,10 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
+import type { HttpResponse } from '../../../test/helpers/httpServer.ts';
+
 import { TEST_SETTINGS } from '../../../test/helpers/fakeSettings.ts';
-import { ADMIN_AUTHORIZATION, type HttpResponse, useRouter } from '../../../test/helpers/httpServer.ts';
+import { ADMIN_AUTHORIZATION, useRouter } from '../../../test/helpers/httpServer.ts';
 import {
   createPrompt,
   getKnowledges,

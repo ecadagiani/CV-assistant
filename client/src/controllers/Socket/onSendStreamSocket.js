@@ -1,12 +1,20 @@
+import { parseStreamChunk } from 'src/services/serverSchemas';
 import { isInputDisabledState } from 'src/store/chat';
 import { messagesState } from 'src/store/messages';
 
 /**
  * Handles the send_stream socket event: updates the text of the streamed message.
  * @param {import('jotai').Store} store - The Jotai store of the app.
- * @param {{ content: string, isDone: boolean, messageId: string }} payload - The payload of the event.
+ * @param {unknown} payload - The payload of the event, not validated yet. An invalid one is reported and
+ * frees the input, in case it was the last chunk.
  */
-async function onSendStreamSocket(store, { content, isDone, messageId, ...rest }) {
+async function onSendStreamSocket(store, payload) {
+  const chunk = parseStreamChunk(payload);
+  if (!chunk) {
+    store.set(isInputDisabledState, false);
+    return;
+  }
+  const { content, isDone, messageId } = chunk;
   if (!isDone) {
     store.set(isInputDisabledState, true);
   } else {

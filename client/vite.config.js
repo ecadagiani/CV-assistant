@@ -1,4 +1,5 @@
 import react from '@vitejs/plugin-react';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import svgr from 'vite-plugin-svgr';
 
@@ -8,6 +9,8 @@ export default defineConfig({
   plugins: [svgr(), react()],
   resolve: {
     alias: {
+      // the payload types and constants shared with the API: the only code of api/ the client bundles
+      contract: fileURLToPath(new URL('../api/src/contract', import.meta.url)),
       src: '/src',
     },
   },

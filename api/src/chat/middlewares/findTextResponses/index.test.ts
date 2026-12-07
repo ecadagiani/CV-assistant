@@ -5,13 +5,9 @@ import { INTENTS } from '#resources/constants/intents.js';
 import { PAYLOADS } from '#resources/constants/payloads.js';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
-import {
-  type FakeMessage,
-  payloadMessage,
-  runMiddleware,
-  stringParameter,
-  textMessage,
-} from '../../../../test/helpers/chatFakes.ts';
+import type { FakeMessage } from '../../../../test/helpers/chatFakes.ts';
+
+import { payloadMessage, runMiddleware, stringParameter, textMessage } from '../../../../test/helpers/chatFakes.ts';
 import { RESPONSE_TYPE } from '../../../constants.js';
 import initI18n from '../../../infra/i18n/index.js';
 import findTextResponsesMiddleware from './index.js';

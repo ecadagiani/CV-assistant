@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { INTENTS } from '#resources/constants/intents.js';
 import { PAYLOADS } from '#resources/constants/payloads.js';
 
+import type { FakeMessage } from '../../../../test/helpers/chatFakes.ts';
+
 import {
   fakeConversation,
   fakeMessage,
-  type FakeMessage,
   payloadMessage,
   runMiddleware,
   textMessage,
