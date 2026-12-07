@@ -5,7 +5,7 @@ import { PAYLOADS } from '#resources/constants/payloads.js';
 import { QUESTION_ID } from '#resources/constants/questionId.js';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
-import { selectRandomButtons } from '../src/chatMiddlewares/findButtons.js';
+import { selectRandomButtons } from '../src/chatMiddlewares/findButtons/index.js';
 import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } from '../src/config.js';
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../src/constants.js';
 import { getLlmUserLimit, getModelFromLimiter, incrementModelCount } from '../src/controllers/llmController/limiter.js';

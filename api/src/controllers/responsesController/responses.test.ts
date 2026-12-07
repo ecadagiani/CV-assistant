@@ -1,7 +1,7 @@
 /**
  * getResponse builds the responses of a response id from RESPONSE_DATA (the fixtures here).
  * The text responses and the handlers that read the message (technology, company, smalltalk)
- * are covered through src/chatMiddlewares/findTextResponses.test.ts.
+ * are covered through src/chatMiddlewares/findTextResponses/index.test.ts.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
