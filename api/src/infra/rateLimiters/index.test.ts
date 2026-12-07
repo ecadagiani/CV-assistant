@@ -6,14 +6,9 @@
 import { RateLimiterRes } from 'rate-limiter-flexible';
 import { describe, expect, it } from 'vitest';
 
-import allRateLimiters from './index.js';
+import rateLimiters from './index.ts';
 
-// the limiters are created in an async init(): typed as possibly undefined, though set at import
-const rateLimiters = allRateLimiters as {
-  [Name in keyof typeof allRateLimiters]: NonNullable<(typeof allRateLimiters)[Name]>;
-};
-
-// the limits set in src/infra/rateLimiters/index.js
+// the limits set in src/infra/rateLimiters/index.ts
 const START_BLOCK_MS = 5000;
 const CONTACT_WINDOW_MS = 30_000;
 // a consume takes far less than this: msBeforeNext is still close to the full duration

@@ -1,12 +1,12 @@
 import i18next from 'i18next';
 import Backend from 'i18next-fs-backend';
 
-import { NODE_APP_PATH, RESOURCES_DIR } from '../../config/index.js';
+import { NODE_APP_PATH, RESOURCES_DIR } from '../../config/index.ts';
 
 async function initI18n() {
   return i18next.use(Backend).init({
     backend: {
-      loadPath: `${NODE_APP_PATH}/${RESOURCES_DIR}/locales/{{lng}}/{{ns}}.json`,
+      loadPath: `${NODE_APP_PATH ?? ''}/${RESOURCES_DIR}/locales/{{lng}}/{{ns}}.json`,
     },
     debug: false,
     fallbackLng: 'en',

@@ -8,7 +8,7 @@ import type { Mock } from 'vitest';
 
 import { vi } from 'vitest';
 
-import { USER_MESSAGE_TYPE } from '../../src/constants.js';
+import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
 
 type Next = (message: unknown) => Promise<void>;
 export type ChatMiddleware = (

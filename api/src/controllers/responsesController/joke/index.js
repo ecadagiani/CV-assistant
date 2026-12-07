@@ -3,8 +3,8 @@ import _ from 'lodash';
 
 import JOKES_DATA from '#resources/constants/responseJokesData.js';
 
-import { RESPONSE_TYPE } from '../../../constants.js';
-import { getImageUrl } from '../../../utils/files/index.js';
+import { RESPONSE_TYPE } from '../../../constants.ts';
+import { getImageUrl } from '../../../utils/files/index.ts';
 
 function getMessageTranslation(text, language) {
   return i18next.t(`message:${text}`, { lng: language });

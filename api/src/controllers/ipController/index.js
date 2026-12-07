@@ -2,9 +2,9 @@ import axios from 'axios';
 import _ from 'lodash';
 import net from 'net';
 
-import { IPDATA_API_KEY } from '../../config/index.js';
-import BanModel from '../../models/ban/index.js';
-import { logError, logInfo } from '../../utils/logger/index.js';
+import { IPDATA_API_KEY } from '../../config/index.ts';
+import BanModel from '../../models/ban/index.ts';
+import { logError, logInfo } from '../../utils/logger/index.ts';
 
 function fetchIpDataGeneric({ brockerName, dataExtractor, urlConstructor }) {
   return async (ip) => {

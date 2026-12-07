@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
-import { logInfo } from '../../../utils/logger/index.js';
+import { logInfo } from '../../../utils/logger/index.ts';
 import { getEmbeddingProvider } from '../providers/index.ts';
 import { getEmbedding, getVectorStore } from './index.ts';
 

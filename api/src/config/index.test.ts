@@ -1,14 +1,14 @@
 /** The values read from the environment when the module loads, and their defaults. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type * as ConfigModule from './index.js';
+import type * as ConfigModule from './index.ts';
 
 type Config = typeof ConfigModule;
 
 async function loadConfig(env: Record<string, string | undefined>): Promise<Config> {
   for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
   vi.resetModules();
-  return import('./index.js');
+  return import('./index.ts');
 }
 
 afterEach(() => {

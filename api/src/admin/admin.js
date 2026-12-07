@@ -4,10 +4,10 @@ import AdminJS from 'adminjs';
 import MongoStore from 'connect-mongo';
 import mongoose from 'mongoose';
 
-import { ADMIN_PASSWORD, ADMIN_ROOT_PATH, ADMIN_USER, API_URL, IS_PRODUCTION } from '../config/index.js';
+import { ADMIN_PASSWORD, ADMIN_ROOT_PATH, ADMIN_USER, API_URL, IS_PRODUCTION } from '../config/index.ts';
 import { getStats } from '../controllers/dbController/stats/index.js';
-import { logError } from '../utils/logger/index.js';
-import { genRandomString } from '../utils/string/index.js';
+import { logError } from '../utils/logger/index.ts';
+import { genRandomString } from '../utils/string/index.ts';
 import { componentLoader, Components } from './components.js';
 import BanResource from './resourceBan/ban.js';
 import ConversationResource from './resourceConversation/conversation.js';

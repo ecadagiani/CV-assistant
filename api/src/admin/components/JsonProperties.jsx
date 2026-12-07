@@ -3,7 +3,7 @@ import _ from 'lodash';
 import PropTypes from 'prop-types';
 import React, { useMemo } from 'react';
 
-import { restructureObject } from '../../utils/restructureObject/index.js';
+import { restructureObject } from '../../utils/restructureObject/index.ts';
 import JsonSection from './JsonSection';
 
 function JsonProperties({ property, record, where }) {

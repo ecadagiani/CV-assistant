@@ -1,4 +1,4 @@
-import { logError } from '../../utils/logger/index.js';
+import { logError } from '../../utils/logger/index.ts';
 
 function compose(middlewares, handleError) {
   if (middlewares.length === 0) {

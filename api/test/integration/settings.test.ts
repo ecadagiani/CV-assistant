@@ -12,7 +12,7 @@ import {
   getSettings,
   saveNewSetting,
 } from '../../src/controllers/settingController/index.js';
-import Setting from '../../src/models/setting/index.js';
+import Setting from '../../src/models/setting/index.ts';
 import { initDatabase } from '../../src/startup/index.js';
 import { useTestDatabase } from '../helpers/database.ts';
 import { HOUR } from '../helpers/time.ts';

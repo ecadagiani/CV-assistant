@@ -7,7 +7,7 @@
 import mongoose from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MODEL_SIZE } from '../../src/constants.js';
+import { MODEL_SIZE } from '../../src/constants.ts';
 import { getKnowledges, populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.js';
 import { reindexEmbeddings } from '../../src/controllers/llmController/reindex/index.ts';
 import {
@@ -17,9 +17,9 @@ import {
   getNearestSemanticCache,
 } from '../../src/controllers/llmController/semanticCache/index.js';
 import { getAllSettings } from '../../src/controllers/settingController/index.js';
-import { ensureVectorIndexes, querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis/index.js';
-import Knowledge from '../../src/models/knowledge/index.js';
-import SemanticCache from '../../src/models/semanticCache/index.js';
+import { ensureVectorIndexes, querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis/index.ts';
+import Knowledge from '../../src/models/knowledge/index.ts';
+import SemanticCache from '../../src/models/semanticCache/index.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { fakeEmbedding, fakeRedisClient, storedKeys } from '../helpers/fakeVectorStore.ts';
 

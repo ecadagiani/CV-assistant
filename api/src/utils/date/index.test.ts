@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { getDaysUntilEndOfMonth, parseDateFromWeek } from './index.js';
+import { getDaysUntilEndOfMonth, parseDateFromWeek } from './index.ts';
 
 afterEach(() => {
   vi.useRealTimers();

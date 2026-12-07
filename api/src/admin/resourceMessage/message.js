@@ -3,9 +3,9 @@ import { PAYLOADS } from '#resources/constants/payloads.js';
 import { QUESTION_ID } from '#resources/constants/questionId.js';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
-import { FRONT_URL } from '../../config/index.js';
-import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../constants.js';
-import MessageModel from '../../models/message/index.js';
+import { FRONT_URL } from '../../config/index.ts';
+import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../constants.ts';
+import MessageModel from '../../models/message/index.ts';
 import { Components } from '../components.js';
 
 const categoryStyle = {

@@ -13,11 +13,11 @@ import { RESPONSE_ID } from '#resources/constants/responseId.js';
 import type { ServerResponses } from '../../src/contract/payloads.ts';
 import type { Visitor } from '../helpers/chatClient.ts';
 
-import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.js';
+import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { sendContactSimpleMail } from '../../src/controllers/emailController/index.js';
 import { detectLanguageGT, DFdetectIntent } from '../../src/controllers/nluController/index.js';
-import Conversation from '../../src/models/conversation/index.js';
-import Message from '../../src/models/message/index.js';
+import Conversation from '../../src/models/conversation/index.ts';
+import Message from '../../src/models/message/index.ts';
 import {
   ask,
   connectSocket,

@@ -1,5 +1,5 @@
-import SettingModel from '../../models/setting/index.js';
-import { logError } from '../../utils/logger/index.js';
+import SettingModel from '../../models/setting/index.ts';
+import { logError } from '../../utils/logger/index.ts';
 
 let cachedSettings = null;
 let lastFetchTime = 0;

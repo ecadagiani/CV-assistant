@@ -13,7 +13,7 @@ import {
   RESPONSE_ID_MAP,
 } from '#resources/constants/responseId.js';
 
-import { ERROR_CODES, USER_MESSAGE_TYPE } from '../../../constants.js';
+import { ERROR_CODES, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { getEntityValue } from '../../../controllers/nluController/index.js';
 
 function findKey(value, searchKey = 'intents') {

@@ -3,10 +3,10 @@ import _ from 'lodash';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
-import { MODEL_SIZE } from '../../../constants.js';
-import Conversation from '../../../models/conversation/index.js';
-import Message from '../../../models/message/index.js';
-import User from '../../../models/user/index.js';
+import { MODEL_SIZE } from '../../../constants.ts';
+import Conversation from '../../../models/conversation/index.ts';
+import Message from '../../../models/message/index.ts';
+import User from '../../../models/user/index.ts';
 import { getTokenConsumedForMonth } from '../../llmController/limiter/index.js';
 import { getSettings } from '../../settingController/index.js';
 

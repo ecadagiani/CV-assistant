@@ -1,7 +1,7 @@
 /** The LLM answer of the chat, from the provider named by the model id (see providers/index.ts). */
 import type { ChatUsage } from '../providers/types.ts';
 
-import { logInfo } from '../../../utils/logger/index.js';
+import { logInfo } from '../../../utils/logger/index.ts';
 import { getSetting } from '../../settingController/index.js';
 import { getChatProvider, parseModelId, parseReasoningEffort } from '../providers/index.ts';
 

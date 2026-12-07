@@ -1,4 +1,4 @@
-import { ERROR_CODES } from '../../constants.js';
+import { ERROR_CODES } from '../../constants.ts';
 
 export class InvalidEmailFormatError extends Error {
   constructor() {

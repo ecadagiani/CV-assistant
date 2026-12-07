@@ -3,10 +3,10 @@ import googleTranslate from '@google-cloud/translate';
 import LanguageDetect from 'languagedetect';
 import _ from 'lodash';
 
-import { DIALOGFLOW_ENVIRONMENT_ID, DIALOGFLOW_PROJECT_ID } from '../../config/index.js';
-import { logError } from '../../utils/logger/index.js';
-import { BPromisify } from '../../utils/promise/index.js';
-import { limitStringByDelimitor } from '../../utils/string/index.js';
+import { DIALOGFLOW_ENVIRONMENT_ID, DIALOGFLOW_PROJECT_ID } from '../../config/index.ts';
+import { logError } from '../../utils/logger/index.ts';
+import { BPromisify } from '../../utils/promise/index.ts';
+import { limitStringByDelimitor } from '../../utils/string/index.ts';
 import { getSetting } from '../settingController/index.js';
 
 const dialogflowSessionsClient = new dialogflow.SessionsClient();

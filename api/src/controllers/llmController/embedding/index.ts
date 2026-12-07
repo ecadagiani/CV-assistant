@@ -1,8 +1,8 @@
 /** Embeddings of the knowledge base and of the semantic cache, with the LLM_EMBEDDING_MODEL setting. */
 import type { EmbeddingResult } from '../providers/types.ts';
 
-import { vectorStoreKeys } from '../../../infra/redis/index.js';
-import { logInfo } from '../../../utils/logger/index.js';
+import { vectorStoreKeys } from '../../../infra/redis/index.ts';
+import { logInfo } from '../../../utils/logger/index.ts';
 import { getSetting, getSettings } from '../../settingController/index.js';
 import { getEmbeddingProvider, parseModelId } from '../providers/index.ts';
 

@@ -2,7 +2,7 @@ import i18next from 'i18next';
 
 import { TECHNOLOGY_ENTITY } from '#resources/constants/entity.js';
 
-import { RESPONSE_TYPE } from '../../../constants.js';
+import { RESPONSE_TYPE } from '../../../constants.ts';
 import { getEntityValue } from '../../nluController/index.js';
 import { getTimelineData } from '../timeline/index.js';
 

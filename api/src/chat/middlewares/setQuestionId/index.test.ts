@@ -13,7 +13,7 @@ import {
   stringParameter,
   textMessage,
 } from '../../../../test/helpers/chatFakes.ts';
-import { USER_MESSAGE_TYPE } from '../../../constants.js';
+import { USER_MESSAGE_TYPE } from '../../../constants.ts';
 import setQuestionIdMiddleware from './index.js';
 
 async function questionIdOf(message: FakeMessage): Promise<unknown> {

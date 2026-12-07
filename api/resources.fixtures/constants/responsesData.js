@@ -1,4 +1,4 @@
-import { RESPONSE_TYPE } from '../../src/constants.js';
+import { RESPONSE_TYPE } from '../../src/constants.ts';
 import { RESPONSE_ID } from './responseId.js';
 import { EVENT_CATEGORY } from './responseTimelineData.js';
 

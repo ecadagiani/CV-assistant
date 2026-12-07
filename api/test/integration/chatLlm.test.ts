@@ -10,12 +10,12 @@ import { RESPONSE_ID } from '#resources/constants/responseId.js';
 import type { ServerResponses } from '../../src/contract/payloads.ts';
 import type { Visitor } from '../helpers/chatClient.ts';
 
-import { MODEL_SIZE, RESPONSE_TYPE } from '../../src/constants.js';
+import { MODEL_SIZE, RESPONSE_TYPE } from '../../src/constants.ts';
 import { streamLlmResponse } from '../../src/controllers/llmController/index.js';
 import { DFdetectIntent } from '../../src/controllers/nluController/index.js';
-import LlmLimiter from '../../src/models/llmLimiter/index.js';
-import Message from '../../src/models/message/index.js';
-import SemanticCache from '../../src/models/semanticCache/index.js';
+import LlmLimiter from '../../src/models/llmLimiter/index.ts';
+import Message from '../../src/models/message/index.ts';
+import SemanticCache from '../../src/models/semanticCache/index.ts';
 import {
   ask,
   collectStream,

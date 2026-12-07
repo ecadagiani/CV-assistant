@@ -1,13 +1,13 @@
 /** reindexEmbeddings, with Redis and the re-embedding of each store mocked. */
 import { describe, expect, it, vi } from 'vitest';
 
-import { ensureVectorIndexes } from '../../../infra/redis/index.js';
+import { ensureVectorIndexes } from '../../../infra/redis/index.ts';
 import { getEmbedding } from '../embedding/index.ts';
 import { reEmbedAllKnowledge } from '../knowledge/index.js';
 import { reEmbedAllSemanticCache } from '../semanticCache/index.js';
 import { reindexEmbeddings } from './index.ts';
 
-vi.mock('../../../infra/redis/index.js', () => ({ ensureVectorIndexes: vi.fn() }));
+vi.mock('../../../infra/redis/index.ts', () => ({ ensureVectorIndexes: vi.fn() }));
 vi.mock(import('../embedding/index.ts'), () => ({
   getEmbedding: vi.fn(() => Promise.resolve({ embedding: Array.from({ length: 3072 }, () => 0), totalTokens: 2 })),
 }));

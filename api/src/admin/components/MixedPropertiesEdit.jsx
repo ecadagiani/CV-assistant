@@ -3,7 +3,7 @@ import { PropertyLabel, useTranslation } from 'adminjs';
 import PropTypes from 'prop-types';
 import React, { useEffect, useMemo, useState } from 'react';
 
-import { restructureObject } from '../../utils/restructureObject/index.js';
+import { restructureObject } from '../../utils/restructureObject/index.ts';
 
 // https://github.com/SoftwareBrothers/adminjs/blob/master/src/frontend/components/property-type/textarea/edit.tsx
 

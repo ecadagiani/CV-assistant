@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MODEL_SIZE } from '../../src/constants.js';
+import { MODEL_SIZE } from '../../src/constants.ts';
 import {
   getAverageLlmUserPerDay,
   getLlmLimiterForConversation,
@@ -14,9 +14,9 @@ import {
   getTokenConsumedForMonth,
   incrementModelCount,
 } from '../../src/controllers/llmController/limiter/index.js';
-import Conversation from '../../src/models/conversation/index.js';
-import LlmLimiter from '../../src/models/llmLimiter/index.js';
-import User from '../../src/models/user/index.js';
+import Conversation from '../../src/models/conversation/index.ts';
+import LlmLimiter from '../../src/models/llmLimiter/index.ts';
+import User from '../../src/models/user/index.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 
 useTestDatabase();

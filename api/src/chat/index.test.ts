@@ -8,10 +8,10 @@ import type { MockInstance } from 'vitest';
 import { RateLimiterRes } from 'rate-limiter-flexible';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import allRateLimiters from '../infra/rateLimiters/index.js';
-import Conversation from '../models/conversation/index.js';
-import User from '../models/user/index.js';
-import { logError } from '../utils/logger/index.js';
+import allRateLimiters from '../infra/rateLimiters/index.ts';
+import Conversation from '../models/conversation/index.ts';
+import User from '../models/user/index.ts';
+import { logError } from '../utils/logger/index.ts';
 import createSocket from './index.js';
 import changeLanguageMiddleware from './middlewares/changeLanguage/index.js';
 import checkBanIpSocketMiddleware from './middlewares/checkBanIp/index.js';
@@ -87,9 +87,7 @@ vi.mock(import('./middlewareSystem/index.js'), () => ({
   ),
 }));
 
-// created in an async init(): typed as possibly undefined, though set at import
 const connectionLimiter = allRateLimiters.socketConnectionPerIp;
-if (!connectionLimiter) throw new Error('The socketConnectionPerIp rate limiter does not exist');
 
 interface FakeClientSocket {
   disconnect: ReturnType<typeof vi.fn>;
@@ -122,9 +120,6 @@ async function connect(socket: FakeClientSocket): Promise<void> {
   await io.handlers['connection']?.(socket);
 }
 
-// a static added to the model in src/models/conversation/index.js, untyped
-const ConversationModel = Conversation as unknown as { findByIdWithPopulate: (id: string) => Promise<unknown> };
-
 let consume: MockInstance;
 let findConversation: MockInstance;
 let userExists: MockInstance;
@@ -132,7 +127,7 @@ beforeEach(() => {
   chains.length = 0;
   consume = vi.spyOn(connectionLimiter, 'consume').mockResolvedValue(new RateLimiterRes());
   userExists = vi.spyOn(User, 'exists').mockResolvedValue({ _id: 'u1' } as never);
-  findConversation = vi.spyOn(ConversationModel, 'findByIdWithPopulate').mockResolvedValue(conversation);
+  findConversation = vi.spyOn(Conversation, 'findByIdWithPopulate').mockResolvedValue(conversation as never);
 });
 
 describe('createSocket', () => {

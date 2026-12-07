@@ -11,22 +11,22 @@ import { reindexEmbeddings } from '../controllers/llmController/reindex/index.ts
 import { DEFAULT_SETTINGS } from '../controllers/settingController/defaults/index.js';
 import { saveNewSetting } from '../controllers/settingController/index.js';
 import { migrateLlmSettings } from '../controllers/settingController/migrateLlmSettings/index.ts';
-import initI18n from '../infra/i18n/index.js';
-import connectToMongo from '../infra/mongo/index.js';
-import { initRedis } from '../infra/redis/index.js';
-import BanModel from '../models/ban/index.js';
-import ConversationModel from '../models/conversation/index.js';
-import KnowledgeModel from '../models/knowledge/index.js';
-import LlmLimiterModel from '../models/llmLimiter/index.js';
-import MessageModel from '../models/message/index.js';
-import SemanticCacheModel from '../models/semanticCache/index.js';
-import SettingModel from '../models/setting/index.js';
-import UserModel from '../models/user/index.js';
+import initI18n from '../infra/i18n/index.ts';
+import connectToMongo from '../infra/mongo/index.ts';
+import { initRedis } from '../infra/redis/index.ts';
+import BanModel from '../models/ban/index.ts';
+import ConversationModel from '../models/conversation/index.ts';
+import KnowledgeModel from '../models/knowledge/index.ts';
+import LlmLimiterModel from '../models/llmLimiter/index.ts';
+import MessageModel from '../models/message/index.ts';
+import SemanticCacheModel from '../models/semanticCache/index.ts';
+import SettingModel from '../models/setting/index.ts';
+import UserModel from '../models/user/index.ts';
 import { initDatabase, startServices } from './index.js';
 
-vi.mock('../infra/i18n/index.js', () => ({ default: vi.fn() }));
-vi.mock('../infra/mongo/index.js', () => ({ default: vi.fn() }));
-vi.mock('../infra/redis/index.js', () => ({ initRedis: vi.fn(() => Promise.resolve({ created: false })) }));
+vi.mock('../infra/i18n/index.ts', () => ({ default: vi.fn() }));
+vi.mock('../infra/mongo/index.ts', () => ({ default: vi.fn() }));
+vi.mock('../infra/redis/index.ts', () => ({ initRedis: vi.fn(() => Promise.resolve({ created: false })) }));
 vi.mock(import('../controllers/llmController/knowledge/index.js'), () => ({ populateKnowledgeBase: vi.fn() }));
 vi.mock(import('../controllers/llmController/reindex/index.ts'), () => ({
   reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),

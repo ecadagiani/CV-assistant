@@ -1,7 +1,7 @@
 import express from 'express';
 import basicAuth from 'express-basic-auth';
 
-import { ADMIN_PASSWORD, ADMIN_USER } from '../config/index.js';
+import { ADMIN_PASSWORD, ADMIN_USER } from '../config/index.ts';
 import { cleanDb } from '../controllers/dbController/cleanDb/index.js';
 import { testMail } from '../controllers/emailController/index.js';
 import routerLLM from './llmRoute/index.js';

@@ -5,7 +5,7 @@ import PropTypes from 'prop-types';
 import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 
-import { restructureObject } from '../../utils/restructureObject/index.js';
+import { restructureObject } from '../../utils/restructureObject/index.ts';
 
 const StyledLink = styled(Link)`
   ${ButtonCSS};

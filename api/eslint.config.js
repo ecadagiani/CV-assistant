@@ -71,7 +71,7 @@ export default defineConfig([
   },
 
   // Layers of src: a folder imports only the folders listed below it.
-  // startup > chat, routes, admin > controllers > react-email, models > infra > utils > config, constants.js > contract
+  // startup > chat, routes, admin > controllers > react-email, models > infra > utils > config, constants.ts > contract
   {
     files: ['src/**/*.{js,jsx,ts}'],
     rules: {
@@ -147,10 +147,10 @@ export default defineConfig([
               target: 'src/utils',
             },
             {
-              except: ['./config', './constants.js', './contract'],
+              except: ['./config', './constants.ts', './contract'],
               from: 'src',
-              message: 'config and constants.js import only the contract.',
-              target: ['src/config', 'src/constants.js'],
+              message: 'config and constants.ts import only the contract.',
+              target: ['src/config', 'src/constants.ts'],
             },
             {
               except: ['./contract'],
@@ -258,12 +258,19 @@ export default defineConfig([
         // MongoDB's _id
         { filter: { match: true, regex: '^_id$' }, format: null, selector: 'property' },
         { format: ['camelCase', 'UPPER_CASE', 'PascalCase'], selector: 'property' },
+        { format: ['camelCase', 'UPPER_CASE'], selector: 'objectLiteralMethod' },
         { format: ['camelCase', 'PascalCase'], selector: 'import' },
       ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
       'import-x/consistent-type-specifier-style': ['error', 'prefer-top-level'],
     },
+  },
+
+  // Mongoose reads a schema definition from plain objects, where its types name the SchemaTypeOptions class
+  {
+    files: ['src/models/**/*.ts'],
+    rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
   },
 
   // Tests: next to the code they test (src/**/*.test.ts) or in test/ for integration tests

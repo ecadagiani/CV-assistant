@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { logError } from '../../utils/logger/index.js';
+import { logError } from '../../utils/logger/index.ts';
 import ChatMiddlewareSystem from './index.js';
 
 type Next = (value: unknown) => Promise<void>;

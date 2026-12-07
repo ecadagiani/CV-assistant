@@ -10,7 +10,7 @@ import {
   runMiddleware,
   textMessage,
 } from '../../../../test/helpers/chatFakes.ts';
-import { USER_MESSAGE_TYPE } from '../../../constants.js';
+import { USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { detectLanguageGT, detectLanguageLocal, DFdetectIntent } from '../../../controllers/nluController/index.js';
 import findIntentMiddleware from './index.js';
 

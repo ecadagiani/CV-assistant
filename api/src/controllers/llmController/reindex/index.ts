@@ -1,5 +1,5 @@
 /** Fills the Redis index of the current embedding model, after a change of the LLM_EMBEDDING_* settings. */
-import { ensureVectorIndexes } from '../../../infra/redis/index.js';
+import { ensureVectorIndexes } from '../../../infra/redis/index.ts';
 import { getSettings } from '../../settingController/index.js';
 import { getEmbedding } from '../embedding/index.ts';
 import { reEmbedAllKnowledge } from '../knowledge/index.js';

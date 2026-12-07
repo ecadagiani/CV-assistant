@@ -1,5 +1,5 @@
 import { formatModelMessageToFront } from '../../../controllers/formatController/index.js';
-import { logInfo } from '../../../utils/logger/index.js';
+import { logInfo } from '../../../utils/logger/index.ts';
 
 const sendResponseMiddleware = (socket, conversation) => (next) => async (message) => {
   message.repliedAt = Date.now();

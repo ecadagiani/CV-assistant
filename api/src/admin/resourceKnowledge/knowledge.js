@@ -1,7 +1,7 @@
 import { updateKnowledgeEmbedding } from '../../controllers/llmController/knowledge/index.js';
 import { reindexEmbeddings } from '../../controllers/llmController/reindex/index.ts';
-import KnowledgeModel from '../../models/knowledge/index.js';
-import { logError, logInfo } from '../../utils/logger/index.js';
+import KnowledgeModel from '../../models/knowledge/index.ts';
+import { logError, logInfo } from '../../utils/logger/index.ts';
 import { Components } from '../components.js';
 
 const categoryStyle = {

@@ -1,10 +1,10 @@
 import BPromise from 'bluebird';
 
-import { MAX_DB_SIZE_GB } from '../../../config/index.js';
-import Conversation from '../../../models/conversation/index.js';
-import LlmLimiterModel from '../../../models/llmLimiter/index.js';
-import Message from '../../../models/message/index.js';
-import User from '../../../models/user/index.js';
+import { MAX_DB_SIZE_GB } from '../../../config/index.ts';
+import Conversation from '../../../models/conversation/index.ts';
+import LlmLimiterModel from '../../../models/llmLimiter/index.ts';
+import Message from '../../../models/message/index.ts';
+import User from '../../../models/user/index.ts';
 import { getDataSizeGB } from '../dbSize/index.js';
 
 export async function cleanEmptyConversations() {

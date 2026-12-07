@@ -2,11 +2,11 @@ import BPromise from 'bluebird';
 
 import { STATIC_INTENTS } from '#resources/constants/intents.js';
 
-import { SUPPORTED_LANGUAGES } from '../../../config/index.js';
-import { USER_MESSAGE_TYPE } from '../../../constants.js';
+import { SUPPORTED_LANGUAGES } from '../../../config/index.ts';
+import { USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { detectLanguageGT, detectLanguageLocal, DFdetectIntent } from '../../../controllers/nluController/index.js';
 import { getSetting } from '../../../controllers/settingController/index.js';
-import { logInfo } from '../../../utils/logger/index.js';
+import { logInfo } from '../../../utils/logger/index.ts';
 
 async function detectLanguage(text) {
   if (text.length < 10 || text.split(' ').length < 3) {

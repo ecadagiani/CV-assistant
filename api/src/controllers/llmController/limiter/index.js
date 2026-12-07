@@ -1,6 +1,6 @@
-import { MODEL_SIZE } from '../../../constants.js';
-import LlmLimiterModel from '../../../models/llmLimiter/index.js';
-import { getDaysUntilEndOfMonth } from '../../../utils/date/index.js';
+import { MODEL_SIZE } from '../../../constants.ts';
+import LlmLimiterModel from '../../../models/llmLimiter/index.ts';
+import { getDaysUntilEndOfMonth } from '../../../utils/date/index.ts';
 import { getSetting, getSettings } from '../../settingController/index.js';
 
 export async function getAverageLlmUserPerDay(date = new Date()) {

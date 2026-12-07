@@ -6,10 +6,10 @@ import { createServer } from 'http';
 
 import { startAdminJS } from './src/admin/admin.js';
 import createSocket from './src/chat/index.js';
-import { ADMIN_ROOT_PATH, FRONT_URL, IS_PRODUCTION, PORT, RESOURCES_DIR } from './src/config/index.js';
+import { ADMIN_ROOT_PATH, FRONT_URL, IS_PRODUCTION, PORT, RESOURCES_DIR } from './src/config/index.ts';
 import router from './src/routes/index.js';
 import { startServices } from './src/startup/index.js';
-import { logError, logInfo } from './src/utils/logger/index.js';
+import { logError, logInfo } from './src/utils/logger/index.ts';
 
 dotenv.config();
 

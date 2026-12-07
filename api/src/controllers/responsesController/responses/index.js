@@ -3,8 +3,8 @@ import _ from 'lodash';
 
 import RESPONSE_DATA from '#resources/constants/responsesData.js';
 
-import { RESPONSE_TYPE } from '../../../constants.js';
-import { getDocumentUrl, getImageUrl } from '../../../utils/files/index.js';
+import { RESPONSE_TYPE } from '../../../constants.ts';
+import { getDocumentUrl, getImageUrl } from '../../../utils/files/index.ts';
 import getCanWorkTechnologyResponse from '../canWorkTechnology/index.js';
 import getCompanyExperienceResponse from '../companyExperience/index.js';
 import getDidWorkTechnologyResponse from '../didWorkTechnology/index.js';

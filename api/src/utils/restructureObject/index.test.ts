@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import restructureObject from './index.js';
+import restructureObject from './index.ts';
 
 describe('restructureObject', () => {
   it('turns dotted keys into nested objects, and numeric parts into arrays', () => {

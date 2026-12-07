@@ -1,5 +1,5 @@
-import { FRONT_URL } from '../../config/index.js';
-import ConversationModel from '../../models/conversation/index.js';
+import { FRONT_URL } from '../../config/index.ts';
+import ConversationModel from '../../models/conversation/index.ts';
 import { Components } from '../components.js';
 import { bulkDeleteAdminJSHandler, deleteAdminJSHandler } from '../utils/actionHandler.js';
 

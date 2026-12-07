@@ -4,7 +4,7 @@ import Anthropic from '@anthropic-ai/sdk';
 
 import type { ChatEvent, ChatProvider, ChatRequest, ReasoningEffort } from '../types.ts';
 
-import { ANTHROPIC_API_KEY } from '../../../../config/index.js';
+import { ANTHROPIC_API_KEY } from '../../../../config/index.ts';
 
 // the answers are short, but thinking tokens count in max_tokens too
 const MAX_TOKENS = 16_000;

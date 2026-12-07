@@ -3,7 +3,7 @@ import sanitizeHtml from 'sanitize-html';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
-import { RESPONSE_TYPE } from '../../../constants.js';
+import { RESPONSE_TYPE } from '../../../constants.ts';
 import { getMessageId } from '../../../controllers/formatController/index.js';
 import {
   checkSemanticCache,
@@ -23,7 +23,7 @@ import {
 } from '../../../controllers/llmController/semanticCache/index.js';
 import { getResponse } from '../../../controllers/responsesController/responses/index.js';
 import { getSetting } from '../../../controllers/settingController/index.js';
-import { logError, logInfo } from '../../../utils/logger/index.js';
+import { logError, logInfo } from '../../../utils/logger/index.ts';
 import { handleError } from '../errorChat/index.js';
 
 const llmResponseMiddleware = (socket, conversation) => (next) => async (message) => {

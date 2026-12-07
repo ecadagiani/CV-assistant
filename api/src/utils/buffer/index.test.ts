@@ -1,7 +1,7 @@
 /** float32Buffer packs the embeddings sent to Redis. */
 import { describe, expect, it } from 'vitest';
 
-import { float32Buffer } from './index.js';
+import { float32Buffer } from './index.ts';
 
 describe('float32Buffer', () => {
   it('stores the numbers as 32-bit floats, the format of the Redis vector fields', () => {

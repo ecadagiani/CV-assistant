@@ -3,22 +3,12 @@ import { describe, expect, it } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
-import Conversation from '../../src/models/conversation/index.js';
-import Message from '../../src/models/message/index.js';
-import User from '../../src/models/user/index.js';
+import Conversation from '../../src/models/conversation/index.ts';
+import Message from '../../src/models/message/index.ts';
+import User from '../../src/models/user/index.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 
 useTestDatabase();
-
-interface StoredMessage {
-  responseId?: null | string;
-}
-
-/** The methods that src/models/conversation/index.js adds to the schema, untyped in JavaScript. */
-interface ConversationMethods {
-  findLastMessageNotEmpty(currentMessageId: unknown): Promise<null | StoredMessage | undefined>;
-  findPreviousMessagesNotEmpty(currentMessageId: unknown): Promise<null | StoredMessage[] | undefined>;
-}
 
 async function createConversationWithMessages(responseIds: string[]) {
   const user = await User.create({});
@@ -34,7 +24,7 @@ async function createConversationWithMessages(responseIds: string[]) {
   await conversation.save();
   user.conversations.push(conversation._id);
   await user.save();
-  return { conversation: conversation as ConversationMethods & typeof conversation, user };
+  return { conversation, user };
 }
 
 describe('Conversation', () => {
@@ -45,7 +35,7 @@ describe('Conversation', () => {
       RESPONSE_ID.R_EMPTY,
       RESPONSE_ID.R_HOBBIES,
     ]);
-    const [, , , current] = conversation.messages;
+    const current = conversation.messages[3] ?? null;
 
     const last = await conversation.findLastMessageNotEmpty(current);
 

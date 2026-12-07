@@ -1,7 +1,9 @@
+import type { HydratedDocumentFromSchema } from 'mongoose';
+
 import mongoose from 'mongoose';
 
-import { MODEL_SIZE } from '../../constants.js';
-import { deleteVectorDocuments } from '../../infra/redis/index.js';
+import { MODEL_SIZE } from '../../constants.ts';
+import { deleteVectorDocuments } from '../../infra/redis/index.ts';
 
 const { Schema } = mongoose;
 
@@ -41,8 +43,11 @@ const SemanticCache = new Schema(
   { timestamps: true, strict: false },
 );
 
-SemanticCache.post('findOneAndDelete', async (semanticCache) => {
-  await deleteVectorDocuments('semanticCache', semanticCache._id.toString());
+export type SemanticCacheDocument = HydratedDocumentFromSchema<typeof SemanticCache>;
+
+SemanticCache.post('findOneAndDelete', async (semanticCache: null | SemanticCacheDocument) => {
+  // null when no document matched the filter
+  if (semanticCache) await deleteVectorDocuments('semanticCache', semanticCache._id.toString());
 });
 
 const SemanticCacheModel = mongoose.model('SemanticCache', SemanticCache);

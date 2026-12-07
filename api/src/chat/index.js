@@ -1,9 +1,9 @@
 import { Server } from 'socket.io';
 
-import rateLimiters from '../infra/rateLimiters/index.js';
-import Conversation from '../models/conversation/index.js';
-import User from '../models/user/index.js';
-import { logError, logInfo } from '../utils/logger/index.js';
+import rateLimiters from '../infra/rateLimiters/index.ts';
+import Conversation from '../models/conversation/index.ts';
+import User from '../models/user/index.ts';
+import { logError, logInfo } from '../utils/logger/index.ts';
 import changeLanguageMiddleware from './middlewares/changeLanguage/index.js';
 import checkBanIpSocketMiddleware from './middlewares/checkBanIp/index.js';
 import checkUserMessageMiddleware from './middlewares/checkUserMessage/index.js';

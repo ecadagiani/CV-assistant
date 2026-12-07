@@ -3,10 +3,10 @@ import _ from 'lodash';
 import { formatConversationToFront } from '../../controllers/formatController/index.js';
 import { getIpData, isCountryBanned, isIpBanned } from '../../controllers/ipController/index.js';
 import { getSetting } from '../../controllers/settingController/index.js';
-import rateLimiters from '../../infra/rateLimiters/index.js';
-import Conversation from '../../models/conversation/index.js';
-import User from '../../models/user/index.js';
-import { logError, logInfo } from '../../utils/logger/index.js';
+import rateLimiters from '../../infra/rateLimiters/index.ts';
+import Conversation from '../../models/conversation/index.ts';
+import User from '../../models/user/index.ts';
+import { logError, logInfo } from '../../utils/logger/index.ts';
 
 async function start(req, res) {
   try {

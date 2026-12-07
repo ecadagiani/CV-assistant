@@ -5,7 +5,7 @@ import type { ChatEvent, ChatRequest } from '../providers/types.ts';
 import type { LlmStreamItem } from './index.ts';
 
 import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
-import { logInfo } from '../../../utils/logger/index.js';
+import { logInfo } from '../../../utils/logger/index.ts';
 import { getChatProvider } from '../providers/index.ts';
 import { getLlmResponse, streamLlmResponse } from './index.ts';
 

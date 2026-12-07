@@ -2,8 +2,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { fakeConversation, runMiddleware } from '../../../../test/helpers/chatFakes.ts';
-import { USER_MESSAGE_TYPE } from '../../../constants.js';
-import Message from '../../../models/message/index.js';
+import { USER_MESSAGE_TYPE } from '../../../constants.ts';
+import Message from '../../../models/message/index.ts';
 import createInitMessageMiddleware from './index.js';
 
 function mockMessageCreate() {

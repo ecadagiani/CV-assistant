@@ -2,7 +2,7 @@ import i18next from 'i18next';
 
 import { TECHNOLOGY_ENTITY } from '#resources/constants/entity.js';
 
-import { RESPONSE_TYPE, TECH_PROFICIENCY } from '../../../constants.js';
+import { RESPONSE_TYPE, TECH_PROFICIENCY } from '../../../constants.ts';
 import { getEntityValue } from '../../nluController/index.js';
 
 function getMessageTranslation(text, language, variables = {}) {

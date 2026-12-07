@@ -7,7 +7,7 @@ import { PAYLOADS } from '#resources/constants/payloads.js';
 import { QUESTION_ID, QUESTION_ID_MAP } from '#resources/constants/questionId.js';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
-import { USER_MESSAGE_TYPE } from '../../../constants.js';
+import { USER_MESSAGE_TYPE } from '../../../constants.ts';
 
 export function getButtonsIdFromQuestionId(questionId) {
   const questionIdEntry = QUESTION_ID_MAP[questionId];

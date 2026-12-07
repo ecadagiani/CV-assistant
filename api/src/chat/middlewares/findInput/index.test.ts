@@ -12,7 +12,7 @@ import {
   runMiddleware,
   textMessage,
 } from '../../../../test/helpers/chatFakes.ts';
-import { ERROR_CODES, INPUT_TYPE, USER_MESSAGE_TYPE } from '../../../constants.js';
+import { ERROR_CODES, INPUT_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import findInputMiddleware from './index.js';
 
 const DEFAULT_INPUT = { data: {}, type: INPUT_TYPE.DEFAULT };

@@ -1,7 +1,7 @@
 import { reindexEmbeddings } from '../../controllers/llmController/reindex/index.ts';
 import { clearSettingsCache } from '../../controllers/settingController/index.js';
-import SettingModel from '../../models/setting/index.js';
-import { logError, logInfo } from '../../utils/logger/index.js';
+import SettingModel from '../../models/setting/index.ts';
+import { logError, logInfo } from '../../utils/logger/index.ts';
 import { Components } from '../components.js';
 
 const categoryStyle = {

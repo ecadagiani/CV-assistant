@@ -3,11 +3,11 @@ import BPromise from 'bluebird';
 import nodemailer from 'nodemailer';
 import React from 'react';
 
-import { EMAIL_ADDRESS, EMAIL_APP_PASSWORD, EMAIL_APP_USER } from '../../config/index.js';
-import rateLimiters from '../../infra/rateLimiters/index.js';
-import Conversation from '../../models/conversation/index.js';
+import { EMAIL_ADDRESS, EMAIL_APP_PASSWORD, EMAIL_APP_USER } from '../../config/index.ts';
+import rateLimiters from '../../infra/rateLimiters/index.ts';
+import Conversation from '../../models/conversation/index.ts';
 import NewContactSimple from '../../react-email/dist/NewContactSimple.js';
-import { TooManyEmailsSendedAtTime } from '../../utils/errors/index.js';
+import { TooManyEmailsSendedAtTime } from '../../utils/errors/index.ts';
 
 export async function createTransporter() {
   const transporter = nodemailer.createTransport({

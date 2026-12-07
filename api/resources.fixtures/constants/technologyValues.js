@@ -1,4 +1,4 @@
-import { TECH_PROFICIENCY } from '../../src/constants.js';
+import { TECH_PROFICIENCY } from '../../src/constants.ts';
 
 // Fictional skill set of the test character: one technology per proficiency level.
 const TECHNOLOGY_VALUES = {

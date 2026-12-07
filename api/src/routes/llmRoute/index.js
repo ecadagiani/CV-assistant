@@ -1,7 +1,7 @@
 import express from 'express';
 import basicAuth from 'express-basic-auth';
 
-import { ADMIN_PASSWORD, ADMIN_USER } from '../../config/index.js';
+import { ADMIN_PASSWORD, ADMIN_USER } from '../../config/index.ts';
 import {
   createPrompt,
   getKnowledges,
@@ -9,7 +9,7 @@ import {
   populateKnowledgeBase,
 } from '../../controllers/llmController/index.js';
 import { getSettings } from '../../controllers/settingController/index.js';
-import { logError } from '../../utils/logger/index.js';
+import { logError } from '../../utils/logger/index.ts';
 
 const routerLLM = express.Router();
 

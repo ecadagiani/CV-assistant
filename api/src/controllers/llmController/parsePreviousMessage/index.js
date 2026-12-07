@@ -2,8 +2,8 @@ import _ from 'lodash';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
-import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../../constants.js';
-import { sliceAddEllipsis } from '../../../utils/string/index.js';
+import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
+import { sliceAddEllipsis } from '../../../utils/string/index.ts';
 import { getSettings } from '../../settingController/index.js';
 
 export async function parsePreviousMessagesForLLM(conversation, message) {

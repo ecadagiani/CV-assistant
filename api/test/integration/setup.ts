@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 /**
  * Fakes every external service for the integration tests: no network, no secret, no Docker.
  * Real: MongoDB (in memory, see test/helpers/database.ts), the socket server, the middlewares, i18n.
@@ -5,7 +7,7 @@
  * The fakes are vi.fn: a test scripts them with vi.mocked(...), and mockReset (vitest.config.ts)
  * restores the default behavior below after each test.
  */
-import { vi } from 'vitest';
+import type * as RedisModule from '../../src/infra/redis/index.ts';
 
 // Dialogflow and Google Translate: each test scripts DFdetectIntent
 vi.mock(import('../../src/controllers/nluController/index.js'), async (importOriginal) => ({
@@ -19,10 +21,11 @@ vi.mock(import('../../src/controllers/llmController/embedding/index.ts'), async 
   const { fakeGetEmbedding } = await import('../helpers/fakeVectorStore.ts');
   return { ...(await importOriginal()), getEmbedding: vi.fn(fakeGetEmbedding) };
 });
-vi.mock(import('../../src/infra/redis/index.js'), async (importOriginal) => {
+// the string form: the fake client holds only the commands the code calls
+vi.mock('../../src/infra/redis/index.ts', async (importOriginal) => {
   const { fakeDeleteVectorDocuments, fakeQuerySimilarVectorByKNN, fakeRedisClient } =
     await import('../helpers/fakeVectorStore.ts');
-  const original = await importOriginal();
+  const original = await importOriginal<typeof RedisModule>();
   return {
     ...original,
     default: vi.fn(() => Promise.resolve(fakeRedisClient)),
@@ -30,8 +33,7 @@ vi.mock(import('../../src/infra/redis/index.js'), async (importOriginal) => {
     deleteVectorDocuments: vi.fn(fakeDeleteVectorDocuments),
     ensureVectorIndexes: vi.fn(() => Promise.resolve({ created: false })),
     initRedis: vi.fn(() => Promise.resolve({ created: false })),
-    // its JSDoc types the results as Redis documents, the function returns their values
-    querySimilarVectorByKNN: vi.fn(fakeQuerySimilarVectorByKNN) as unknown as typeof original.querySimilarVectorByKNN,
+    querySimilarVectorByKNN: vi.fn(fakeQuerySimilarVectorByKNN),
   };
 });
 

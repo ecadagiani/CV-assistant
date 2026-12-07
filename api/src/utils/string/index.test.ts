@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { genRandomString, limitStringByDelimitor, sliceAddEllipsis } from './index.js';
+import { genRandomString, limitStringByDelimitor, sliceAddEllipsis } from './index.ts';
 
 describe('limitStringByDelimitor', () => {
   it('goes onward to the end of the word that crosses the limit', () => {

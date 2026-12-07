@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 
 import { PAYLOADS } from '#resources/constants/payloads.js';
 
-import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants.js';
+import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants.ts';
 
 export const getMessageId = (message, index) => `${message._id}_response${index}`;
 

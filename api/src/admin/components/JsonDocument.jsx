@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 import React, { useMemo } from 'react';
 import { darkStyles } from 'react-json-view-lite';
 
-import { restructureObject } from '../../utils/restructureObject/index.js';
+import { restructureObject } from '../../utils/restructureObject/index.ts';
 import JsonSection from './JsonSection';
 
 function JsonDocument({ record }) {

@@ -7,8 +7,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
-import { RESPONSE_TYPE } from '../../../constants.js';
-import initI18n from '../../../infra/i18n/index.js';
+import { RESPONSE_TYPE } from '../../../constants.ts';
+import initI18n from '../../../infra/i18n/index.ts';
 import { getResponse } from './index.js';
 
 const IMAGES = 'http://localhost:3000/images';

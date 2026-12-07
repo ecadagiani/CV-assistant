@@ -2,7 +2,7 @@ import i18next from 'i18next';
 
 import { SKILLS_DATA } from '#resources/constants/responseSkillsData.js';
 
-import { getImageUrl } from '../../../utils/files/index.js';
+import { getImageUrl } from '../../../utils/files/index.ts';
 
 function parseSkillData(skillData, t) {
   return skillData.map((category) => ({

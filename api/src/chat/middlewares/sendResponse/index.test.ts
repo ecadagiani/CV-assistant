@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
 import { fakeMessage, fakeSocket, runMiddleware } from '../../../../test/helpers/chatFakes.ts';
-import { RESPONSE_TYPE } from '../../../constants.js';
+import { RESPONSE_TYPE } from '../../../constants.ts';
 import sendResponseMiddleware from './index.js';
 
 describe('sendResponse middleware', () => {

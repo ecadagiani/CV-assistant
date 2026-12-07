@@ -13,12 +13,12 @@ import type { UserMessageType } from '../../src/contract/constants.ts';
 import type { ServerMessage, ServerResponses, StreamChunk } from '../../src/contract/payloads.ts';
 
 import createSocket from '../../src/chat/index.js';
-import { USER_MESSAGE_TYPE } from '../../src/constants.js';
+import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { streamLlmResponse } from '../../src/controllers/llmController/index.js';
 import { DFdetectIntent } from '../../src/controllers/nluController/index.js';
-import rateLimiters from '../../src/infra/rateLimiters/index.js';
-import Conversation from '../../src/models/conversation/index.js';
-import User from '../../src/models/user/index.js';
+import rateLimiters from '../../src/infra/rateLimiters/index.ts';
+import Conversation from '../../src/models/conversation/index.ts';
+import User from '../../src/models/user/index.ts';
 import { fakeLlmStream } from './llmStream.ts';
 
 export interface Visitor {
@@ -147,8 +147,7 @@ export async function createVisitor({
 
 /** Every test socket comes from the loopback address, limited to 10 connections per second by the server. */
 export async function resetConnectionLimit(): Promise<void> {
-  const limiter = rateLimiters.socketConnectionPerIp?.rateLimiter;
-  if (!limiter) throw new Error('The socketConnectionPerIp rate limiter does not exist');
+  const limiter = rateLimiters.socketConnectionPerIp.rateLimiter;
   await Promise.all(['127.0.0.1', '::1', '::ffff:127.0.0.1'].map((address) => limiter.delete(address)));
 }
 
@@ -181,7 +180,6 @@ export async function connectVisitor(options: VisitorOptions = {}): Promise<Visi
  */
 export async function waitForReplyLock(userId: string): Promise<void> {
   const { oneReplyAtTimePerUser } = rateLimiters;
-  if (!oneReplyAtTimePerUser) throw new Error('The oneReplyAtTimePerUser rate limiter does not exist');
   await vi.waitFor(async () => {
     const limit = await oneReplyAtTimePerUser.rateLimiter.get(userId);
     expect(limit?.consumedPoints ?? 0).toBeLessThanOrEqual(0);
@@ -208,7 +206,10 @@ export async function ask(
 /** The next free text is recognized by Dialogflow as this intent (a fallback when isFallback). */
 export function scriptIntent(
   displayName: string,
-  { isFallback = false, parameters = null }: { isFallback?: boolean; parameters?: unknown } = {},
+  {
+    isFallback = false,
+    parameters = null,
+  }: { isFallback?: boolean; parameters?: Awaited<ReturnType<typeof DFdetectIntent>>['parameters'] } = {},
 ): void {
   vi.mocked(DFdetectIntent).mockResolvedValueOnce({ intent: { displayName, isFallback }, parameters });
 }

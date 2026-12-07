@@ -7,11 +7,11 @@ import cachegoose from 'recachegoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getIpData } from '../../src/controllers/ipController/index.js';
-import rateLimiters from '../../src/infra/rateLimiters/index.js';
-import Ban from '../../src/models/ban/index.js';
-import Conversation from '../../src/models/conversation/index.js';
-import Message from '../../src/models/message/index.js';
-import User from '../../src/models/user/index.js';
+import rateLimiters from '../../src/infra/rateLimiters/index.ts';
+import Ban from '../../src/models/ban/index.ts';
+import Conversation from '../../src/models/conversation/index.ts';
+import Message from '../../src/models/message/index.ts';
+import User from '../../src/models/user/index.ts';
 import startRoute from '../../src/routes/startRoute/index.js';
 import { useTestDatabase } from '../helpers/database.ts';
 
@@ -29,9 +29,7 @@ const IP = '10.60.0.1';
 
 beforeEach(async () => {
   cachegoose.clearCache(null, undefined);
-  const limiter = rateLimiters.startPerIp?.rateLimiter;
-  if (!limiter) throw new Error('The startPerIp rate limiter does not exist');
-  await limiter.delete(IP); // 3 calls per second per IP
+  await rateLimiters.startPerIp.rateLimiter.delete(IP); // 3 calls per second per IP
 });
 
 async function start(body: Record<string, unknown>): Promise<{ body: unknown; status: number }> {

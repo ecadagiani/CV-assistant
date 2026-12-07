@@ -1,5 +1,5 @@
-import { USER_MESSAGE_TYPE } from '../../../constants.js';
-import Message from '../../../models/message/index.js';
+import { USER_MESSAGE_TYPE } from '../../../constants.ts';
+import Message from '../../../models/message/index.ts';
 
 const createInitMessageMiddleware = (socket, conversation) => (next) => async (args) => {
   if (args?.incognitoMode) {

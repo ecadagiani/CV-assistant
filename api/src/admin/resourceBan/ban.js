@@ -1,4 +1,4 @@
-import BanModel from '../../models/ban/index.js';
+import BanModel from '../../models/ban/index.ts';
 
 const BanResource = {
   resource: BanModel,

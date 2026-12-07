@@ -12,7 +12,7 @@ import type { LlmChunk } from '../../../../test/helpers/llmStream.ts';
 import { fakeConversation, fakeSocket, runMiddleware, textMessage } from '../../../../test/helpers/chatFakes.ts';
 import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
 import { fakeLlmStream } from '../../../../test/helpers/llmStream.ts';
-import { MODEL_SIZE, RESPONSE_TYPE } from '../../../constants.js';
+import { MODEL_SIZE, RESPONSE_TYPE } from '../../../constants.ts';
 import {
   checkSemanticCache,
   createPrompt,

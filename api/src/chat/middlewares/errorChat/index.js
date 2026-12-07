@@ -3,9 +3,9 @@ import { serializeError } from 'serialize-error';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
 import { formatErrorResponseToFront } from '../../../controllers/formatController/index.js';
-import Conversation from '../../../models/conversation/index.js';
-import Message from '../../../models/message/index.js';
-import { logError } from '../../../utils/logger/index.js';
+import Conversation from '../../../models/conversation/index.ts';
+import Message from '../../../models/message/index.ts';
+import { logError } from '../../../utils/logger/index.ts';
 
 export const handleError = async (error, args, socket, conversation) => {
   if (error instanceof Error) {

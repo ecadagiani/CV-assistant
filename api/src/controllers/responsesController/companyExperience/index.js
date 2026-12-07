@@ -3,7 +3,7 @@ import i18next from 'i18next';
 import { COMPANY_ENTITY } from '#resources/constants/entity.js';
 import { getCompanyPayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.js';
 
-import { RESPONSE_TYPE } from '../../../constants.js';
+import { RESPONSE_TYPE } from '../../../constants.ts';
 import { getEntityValue } from '../../nluController/index.js';
 import { getTimelineData } from '../timeline/index.js';
 

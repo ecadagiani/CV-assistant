@@ -10,9 +10,9 @@ import {
   QUESTION_ID_MAP,
 } from '#resources/constants/questionId.js';
 
-import { USER_MESSAGE_TYPE } from '../../../constants.js';
+import { USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { getEntityValue } from '../../../controllers/nluController/index.js';
-import { logInfo } from '../../../utils/logger/index.js';
+import { logInfo } from '../../../utils/logger/index.ts';
 
 function findKey(value, searchKey = 'intents') {
   return Object.keys(QUESTION_ID_MAP).find((key) => QUESTION_ID_MAP[key][searchKey].includes(value));

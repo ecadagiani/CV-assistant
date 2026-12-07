@@ -1,7 +1,7 @@
 /** URLs of the resources served by the API, and the files read at runtime (RESOURCES_DIR is resources.fixtures). */
 import { describe, expect, it, vi } from 'vitest';
 
-import { getDocumentUrl, getImageUrl, readJson, readRelativeFile, readRelativeJson } from './index.js';
+import { getDocumentUrl, getImageUrl, readJson, readRelativeFile, readRelativeJson } from './index.ts';
 
 describe('resource URLs', () => {
   it.each([
@@ -25,7 +25,7 @@ describe('resource URLs', () => {
 
 describe('file reading', () => {
   it('reads a path relative to the folder of the module, src/utils/files', () => {
-    expect(readRelativeFile('../buffer/index.js')).toContain('export const float32Buffer');
+    expect(readRelativeFile('../buffer/index.ts')).toContain('export const float32Buffer');
     expect(readRelativeJson('../../../package.json')).toMatchObject({ type: 'module' });
   });
 

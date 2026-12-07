@@ -14,7 +14,7 @@ import {
   getLlmResponse,
   populateKnowledgeBase,
 } from '../../controllers/llmController/index.js';
-import { logError } from '../../utils/logger/index.js';
+import { logError } from '../../utils/logger/index.ts';
 import routerLLM from './index.js';
 
 vi.mock('../../controllers/llmController/index.js', () => ({

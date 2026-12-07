@@ -1,7 +1,7 @@
 /** The Redis client (node-redis mocked): one shared connection, the vector indexes and the KNN query. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as RedisClientModule from './index.js';
+import type * as RedisClientModule from './index.ts';
 
 type RedisModule = typeof RedisClientModule;
 
@@ -37,7 +37,7 @@ interface ClientOptions {
 let redis: RedisModule;
 beforeEach(async () => {
   vi.resetModules();
-  redis = await import('./index.js');
+  redis = await import('./index.ts');
 });
 
 describe('getRedisClient', () => {

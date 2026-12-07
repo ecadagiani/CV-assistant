@@ -9,9 +9,9 @@ import { PAYLOADS } from '#resources/constants/payloads.js';
 
 import type { ServerResponses } from '../../src/contract/payloads.ts';
 
-import { USER_MESSAGE_TYPE } from '../../src/constants.js';
-import Ban from '../../src/models/ban/index.js';
-import Message from '../../src/models/message/index.js';
+import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
+import Ban from '../../src/models/ban/index.ts';
+import Message from '../../src/models/message/index.ts';
 import {
   ask,
   connectSocket,

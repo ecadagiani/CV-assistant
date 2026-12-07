@@ -1,4 +1,4 @@
-import Message from '../../../models/message/index.js';
+import Message from '../../../models/message/index.ts';
 
 const createMessageMiddleware = (socket, conversation) => (next) => async (userMessage) => {
   await conversation.populateAll();

@@ -1,10 +1,38 @@
+import type { HydratedDocument, Model, Types } from 'mongoose';
+
 import mongoose from 'mongoose';
 
-import { MODEL_SIZE } from '../../constants.js';
+import type { ModelSize } from '../../constants.ts';
+
+import { MODEL_SIZE } from '../../constants.ts';
 
 const { Schema } = mongoose;
 
-const LlmLimiter = new Schema(
+/** The LLM answers a visitor has used this month, and how many they may use. */
+interface LlmLimiter {
+  createdAt: Date;
+  ipAddress: string;
+  largeModelCount: number;
+  largeModelLimit: number;
+  slimModelCount: number;
+  slimModelLimit: number;
+  updatedAt: Date;
+  user: Types.ObjectId;
+}
+
+interface LlmLimiterMethods {
+  incrementModelCount: (modelSize: ModelSize) => void;
+  isLargeModelLimitReached: () => boolean;
+  isLimitReached: () => boolean;
+  isSlimModelLimitReached: () => boolean;
+  isTooOld: (date?: Date) => boolean;
+  /** The largest model the visitor may still use, null when both limits are reached. */
+  whichModelToUse: () => ModelSize | null;
+}
+
+export type LlmLimiterDocument = HydratedDocument<LlmLimiter, LlmLimiterMethods>;
+
+const LlmLimiter = new Schema<LlmLimiter, Model<LlmLimiter, object, LlmLimiterMethods>, LlmLimiterMethods>(
   {
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     ipAddress: { type: String, required: true },
@@ -19,16 +47,16 @@ const LlmLimiter = new Schema(
 LlmLimiter.index({ user: 1, ipAddress: 1 }); // can be unique, but it's not necessary, and it will cost some performance
 LlmLimiter.index({ updatedAt: 1 });
 
-function isLargeModelLimitReached() {
+function isLargeModelLimitReached(this: LlmLimiterDocument): boolean {
   return this.largeModelCount >= this.largeModelLimit;
 }
-function isSlimModelLimitReached() {
+function isSlimModelLimitReached(this: LlmLimiterDocument): boolean {
   return this.slimModelCount >= this.slimModelLimit;
 }
-function isLimitReached() {
+function isLimitReached(this: LlmLimiterDocument): boolean {
   return this.isLargeModelLimitReached() || this.isSlimModelLimitReached();
 }
-function whichModelToUse() {
+function whichModelToUse(this: LlmLimiterDocument): ModelSize | null {
   if (!this.isLargeModelLimitReached()) {
     return MODEL_SIZE.LARGE;
   }
@@ -37,17 +65,18 @@ function whichModelToUse() {
   }
   return null;
 }
-function incrementModelCount(modelSize) {
+function incrementModelCount(this: LlmLimiterDocument, modelSize: ModelSize): void {
   if (modelSize === MODEL_SIZE.LARGE) {
     this.largeModelCount += 1;
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- a size read from the database is not checked
   } else if (modelSize === MODEL_SIZE.SLIM) {
     this.slimModelCount += 1;
   } else {
-    throw new Error('Invalid model size: ', modelSize);
+    throw new Error('Invalid model size: ');
   }
 }
 
-function isTooOld(date = new Date()) {
+function isTooOld(this: LlmLimiterDocument, date = new Date()): boolean {
   const updatedAt = new Date(this.updatedAt);
   const firstAtMonth = new Date(date.getFullYear(), date.getMonth(), 1);
 

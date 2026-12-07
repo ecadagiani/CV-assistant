@@ -1,13 +1,13 @@
 /**
- * The MongoDB connection (src/infra/mongo/index.js) with mongoose spied on: it waits for 'open'.
+ * The MongoDB connection (src/infra/mongo/index.ts) with mongoose spied on: it waits for 'open'.
  * test/integration/*.test.ts connect for real to an in-memory MongoDB.
  */
 import mongoose from 'mongoose';
 import cachegoose from 'recachegoose';
 import { describe, expect, it, vi } from 'vitest';
 
-import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } from '../../config/index.js';
-import connectToMongo from './index.js';
+import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } from '../../config/index.ts';
+import connectToMongo from './index.ts';
 
 vi.mock('recachegoose', () => ({ default: vi.fn() }));
 
@@ -43,7 +43,7 @@ describe('connectToMongo', () => {
     void connectToMongo();
 
     expect(connect).toHaveBeenCalledWith(
-      `mongodb://${String(DB_USERNAME)}:${String(DB_PASSWORD)}@${String(DB_HOST)}:${String(DB_PORT)}/${String(DB_NAME)}`,
+      `mongodb://${DB_USERNAME ?? ''}:${DB_PASSWORD ?? ''}@${DB_HOST ?? ''}:${DB_PORT ?? ''}/${DB_NAME ?? ''}`,
     );
   });
 

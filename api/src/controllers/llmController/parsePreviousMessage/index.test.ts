@@ -4,8 +4,8 @@ import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
 import { fakeConversation, fakeMessage } from '../../../../test/helpers/chatFakes.ts';
 import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
-import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../../constants.js';
-import { sliceAddEllipsis } from '../../../utils/string/index.js';
+import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
+import { sliceAddEllipsis } from '../../../utils/string/index.ts';
 import { parsePreviousMessagesForLLM } from './index.js';
 
 function previous(text: string, responseId: string, responses: unknown[] = []) {

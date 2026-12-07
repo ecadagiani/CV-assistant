@@ -8,8 +8,8 @@ import { RESPONSE_ID } from '#resources/constants/responseId.js';
 import type { FakeMessage } from '../../../../test/helpers/chatFakes.ts';
 
 import { payloadMessage, runMiddleware, stringParameter, textMessage } from '../../../../test/helpers/chatFakes.ts';
-import { RESPONSE_TYPE } from '../../../constants.js';
-import initI18n from '../../../infra/i18n/index.js';
+import { RESPONSE_TYPE } from '../../../constants.ts';
+import initI18n from '../../../infra/i18n/index.ts';
 import findTextResponsesMiddleware from './index.js';
 
 interface Response {

@@ -1,24 +1,24 @@
 import BPromise from 'bluebird';
 
-import { RESOURCES_DIR } from '../config/index.js';
+import { RESOURCES_DIR } from '../config/index.ts';
 import { populateKnowledgeBase } from '../controllers/llmController/knowledge/index.js';
 import { reindexEmbeddings } from '../controllers/llmController/reindex/index.ts';
 import { DEFAULT_SETTINGS } from '../controllers/settingController/defaults/index.js';
 import { clearSettingsCache, getSettings, saveNewSetting } from '../controllers/settingController/index.js';
 import { migrateLlmSettings } from '../controllers/settingController/migrateLlmSettings/index.ts';
-import initI18n from '../infra/i18n/index.js';
-import connectToMongo from '../infra/mongo/index.js';
-import { initRedis } from '../infra/redis/index.js';
-import BanModel from '../models/ban/index.js';
-import ConversationModel from '../models/conversation/index.js';
-import KnowledgeModel from '../models/knowledge/index.js';
-import LlmLimiterModel from '../models/llmLimiter/index.js';
-import MessageModel from '../models/message/index.js';
-import SemanticCacheModel from '../models/semanticCache/index.js';
-import SettingModel from '../models/setting/index.js';
-import UserModel from '../models/user/index.js';
-import { readJson } from '../utils/files/index.js';
-import { logError, logInfo } from '../utils/logger/index.js';
+import initI18n from '../infra/i18n/index.ts';
+import connectToMongo from '../infra/mongo/index.ts';
+import { initRedis } from '../infra/redis/index.ts';
+import BanModel from '../models/ban/index.ts';
+import ConversationModel from '../models/conversation/index.ts';
+import KnowledgeModel from '../models/knowledge/index.ts';
+import LlmLimiterModel from '../models/llmLimiter/index.ts';
+import MessageModel from '../models/message/index.ts';
+import SemanticCacheModel from '../models/semanticCache/index.ts';
+import SettingModel from '../models/setting/index.ts';
+import UserModel from '../models/user/index.ts';
+import { readJson } from '../utils/files/index.ts';
+import { logError, logInfo } from '../utils/logger/index.ts';
 
 /**
  * Syncs the indexes, inserts the missing settings and the new knowledges.

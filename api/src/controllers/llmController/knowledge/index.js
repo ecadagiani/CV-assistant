@@ -1,7 +1,7 @@
 import BPromise from 'bluebird';
 
-import getRedisClient, { querySimilarVectorByKNN } from '../../../infra/redis/index.js';
-import KnowledgeModel from '../../../models/knowledge/index.js';
+import getRedisClient, { querySimilarVectorByKNN } from '../../../infra/redis/index.ts';
+import KnowledgeModel from '../../../models/knowledge/index.ts';
 import { getSetting } from '../../settingController/index.js';
 import { getEmbedding, getVectorStore } from '../embedding/index.ts';
 
