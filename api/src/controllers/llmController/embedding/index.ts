@@ -2,7 +2,7 @@
 import type { EmbeddingResult } from '../providers/types.ts';
 
 import { vectorStoreKeys } from '../../../infra/redis/index.js';
-import { getSetting } from '../../settingController/index.js';
+import { getSetting, getSettings } from '../../settingController/index.js';
 import { getEmbeddingProvider, parseModelId } from '../providers/index.ts';
 
 /**
@@ -19,6 +19,12 @@ export async function getEmbedding(text: string, modelId?: string): Promise<Embe
 
 /** The current embedding model and the Redis names of its vectors (see vectorStoreKeys). */
 export async function getVectorStore(): Promise<{ model: string } & ReturnType<typeof vectorStoreKeys>> {
-  const model = (await getSetting('LLM_EMBEDDING_MODEL')) as string;
-  return { model, ...vectorStoreKeys(model) };
+  const { LLM_EMBEDDING_MODEL, LLM_EMBEDDING_SIZE } = (await getSettings(
+    'LLM_EMBEDDING_MODEL',
+    'LLM_EMBEDDING_SIZE',
+  )) as {
+    LLM_EMBEDDING_MODEL: string;
+    LLM_EMBEDDING_SIZE: number;
+  };
+  return { model: LLM_EMBEDDING_MODEL, ...vectorStoreKeys(LLM_EMBEDDING_MODEL, LLM_EMBEDDING_SIZE) };
 }

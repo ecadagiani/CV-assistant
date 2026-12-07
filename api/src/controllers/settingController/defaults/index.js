@@ -50,7 +50,7 @@ export const DEFAULT_SETTINGS = [
   },
   {
     description:
-      'Reasoning effort of the chat models: none, minimal, low, medium, high, xhigh or max; empty for the default of the provider. Anthropic takes low to max (none and minimal become low). A lower effort answers sooner (see LLM_TIMEOUT).',
+      'Reasoning effort of the chat models: none, minimal, low, medium, high, xhigh or max; empty for the default of the provider. Sent to both chat models: leave it empty when one of them does not reason, OpenAI refuses it for those models. Anthropic takes low to max (none and minimal become low). A lower effort answers sooner (see LLM_TIMEOUT).',
     key: 'LLM_REASONING_EFFORT',
     value: '',
   },

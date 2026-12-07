@@ -12,7 +12,7 @@
   },
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js",
+    "dev": "nodemon --ext js,mjs,cjs,json,ts index.js",
     "script:create-intent": "node ./scripts/createIntent.js",
     "script:create-entity": "node ./scripts/createEntityType.js",
     "script:populate-db": "node ./scripts/populateDb.js",

@@ -5,8 +5,8 @@ import { reEmbedAllKnowledge } from '../knowledge/index.js';
 import { reEmbedAllSemanticCache } from '../semanticCache/index.js';
 
 /**
- * Creates the missing indexes of the LLM_EMBEDDING_MODEL setting, then embeds every knowledge and the question of
- * every semantic cache with it. The documents of the other models stay, so switching back costs nothing.
+ * Creates the missing indexes of the LLM_EMBEDDING_MODEL and LLM_EMBEDDING_SIZE settings, then embeds every knowledge
+ * and the question of every semantic cache with that model. The indexes of the other models stay as they are.
  *
  * @returns The tokens used to embed the knowledges and the semantic caches.
  */

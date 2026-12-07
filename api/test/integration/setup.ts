@@ -20,11 +20,14 @@ vi.mock(import('../../src/controllers/llmController/embedding/index.ts'), async 
   return { ...(await importOriginal()), getEmbedding: vi.fn(fakeGetEmbedding) };
 });
 vi.mock(import('../../src/infra/redis/index.js'), async (importOriginal) => {
-  const { fakeQuerySimilarVectorByKNN, fakeRedisClient } = await import('../helpers/fakeVectorStore.ts');
+  const { fakeDeleteVectorDocuments, fakeQuerySimilarVectorByKNN, fakeRedisClient } =
+    await import('../helpers/fakeVectorStore.ts');
   const original = await importOriginal();
   return {
     ...original,
     default: vi.fn(() => Promise.resolve(fakeRedisClient)),
+    // the functions of the module call its real client, not the mocked default export
+    deleteVectorDocuments: vi.fn(fakeDeleteVectorDocuments),
     ensureVectorIndexes: vi.fn(() => Promise.resolve({ created: false })),
     initRedis: vi.fn(() => Promise.resolve({ created: false })),
     // its JSDoc types the results as Redis documents, the function returns their values

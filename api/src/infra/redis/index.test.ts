@@ -26,6 +26,7 @@ vi.mock('redis', async (importOriginal) => ({ ...(await importOriginal<object>()
 
 const MODEL = 'openai:text-embedding-3-small';
 const EMBEDDING_SIZE = 1536;
+const STORE = `${MODEL}:${String(EMBEDDING_SIZE)}`;
 
 interface ClientOptions {
   socket: { reconnectStrategy: (retries: number) => Error | number };
@@ -69,38 +70,46 @@ describe('ensureVectorIndexes', () => {
     });
 
     expect(fakeClient.ft.create).toHaveBeenCalledWith(
-      `idx:${MODEL}:knowledges`,
+      `idx:${STORE}:knowledges`,
       expect.objectContaining({
         '$.knowledgeVector': expect.objectContaining({ DIM: EMBEDDING_SIZE, DISTANCE_METRIC: 'L2' }) as unknown,
       }),
-      { ON: 'JSON', PREFIX: `emb:${MODEL}:knowledges:` },
+      { ON: 'JSON', PREFIX: `emb:${STORE}:knowledges:` },
     );
     expect(fakeClient.ft.create).toHaveBeenCalledWith(
-      `idx:${MODEL}:semanticCache`,
+      `idx:${STORE}:semanticCache`,
       expect.objectContaining({
         '$.semanticCacheVector': expect.objectContaining({ DIM: EMBEDDING_SIZE, DISTANCE_METRIC: 'L2' }) as unknown,
       }),
-      { ON: 'JSON', PREFIX: `emb:${MODEL}:semanticCache:` },
+      { ON: 'JSON', PREFIX: `emb:${STORE}:semanticCache:` },
     );
   });
 
   it('creates only the missing index, and keeps the existing ones', async () => {
-    fakeClient.ft._list.mockResolvedValueOnce([`idx:${MODEL}:knowledges`, 'idx:other:semanticCache']);
+    fakeClient.ft._list.mockResolvedValueOnce([`idx:${STORE}:knowledges`, 'idx:other:semanticCache']);
 
     expect(await redis.ensureVectorIndexes({ embeddingModel: MODEL, embeddingSize: EMBEDDING_SIZE })).toStrictEqual({
       created: true,
     });
 
     expect(fakeClient.ft.create).toHaveBeenCalledExactlyOnceWith(
-      `idx:${MODEL}:semanticCache`,
+      `idx:${STORE}:semanticCache`,
       expect.anything(),
       expect.anything(),
     );
     expect(fakeClient.ft.dropIndex).not.toHaveBeenCalled();
   });
 
+  it('creates other indexes for another size of the same model', async () => {
+    fakeClient.ft._list.mockResolvedValueOnce([`idx:${MODEL}:3072:knowledges`, `idx:${MODEL}:3072:semanticCache`]);
+
+    await redis.ensureVectorIndexes({ embeddingModel: MODEL, embeddingSize: EMBEDDING_SIZE });
+
+    expect(fakeClient.ft.create).toHaveBeenCalledTimes(2);
+  });
+
   it('creates nothing when both indexes exist', async () => {
-    fakeClient.ft._list.mockResolvedValueOnce([`idx:${MODEL}:knowledges`, `idx:${MODEL}:semanticCache`]);
+    fakeClient.ft._list.mockResolvedValueOnce([`idx:${STORE}:knowledges`, `idx:${STORE}:semanticCache`]);
 
     expect(await redis.ensureVectorIndexes({ embeddingModel: MODEL, embeddingSize: EMBEDDING_SIZE })).toStrictEqual({
       created: false,

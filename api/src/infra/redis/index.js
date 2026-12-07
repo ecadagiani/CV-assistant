@@ -39,25 +39,24 @@ const getRedisClient = async () => {
 export default getRedisClient;
 
 /**
- * Redis names of the vectors of one embedding model: each model has its own keys and its own indexes, so switching
- * the LLM_EMBEDDING_MODEL setting back and forth needs no re-embedding, and the vector size can differ per model.
+ * Redis names of the vectors of one embedding model and size: the vectors of two models never share an index, and
+ * an index is never queried with vectors of another size (its DIM is fixed at creation).
  *
  * @param {string} embeddingModel - The provider:model id of the embedding model, e.g. openai:text-embedding-3-large.
+ * @param {number} embeddingSize - The dimension of its vectors.
  * @returns {{knowledges: {indexKey: string, keyPrefix: string}, semanticCache: {indexKey: string, keyPrefix: string}}}
  *   The JSON documents are stored at `${keyPrefix}:${mongoId}`.
  */
-export function vectorStoreKeys(embeddingModel) {
+export function vectorStoreKeys(embeddingModel, embeddingSize) {
+  const store = `${embeddingModel}:${embeddingSize}`;
   return {
-    knowledges: { indexKey: `idx:${embeddingModel}:knowledges`, keyPrefix: `emb:${embeddingModel}:knowledges` },
-    semanticCache: {
-      indexKey: `idx:${embeddingModel}:semanticCache`,
-      keyPrefix: `emb:${embeddingModel}:semanticCache`,
-    },
+    knowledges: { indexKey: `idx:${store}:knowledges`, keyPrefix: `emb:${store}:knowledges` },
+    semanticCache: { indexKey: `idx:${store}:semanticCache`, keyPrefix: `emb:${store}:semanticCache` },
   };
 }
 
-// Indexes of the single embedding model of the first versions, whose prefixes ('knowledges:', 'semanticCache:')
-// would also match the per-model keys if they started with them: dropped with their documents at startup.
+// Indexes of the single embedding model of the first versions: dropped with their documents at startup. The 'emb:'
+// prefix of the per-model keys keeps them out of these indexes, whose prefixes are 'knowledges:' and 'semanticCache:'.
 const LEGACY_INDEX_KEYS = ['idx:knowledges', 'idx:semanticCache'];
 
 function textField(name) {
@@ -78,7 +77,8 @@ function vectorField(name, embeddingSize) {
 }
 
 /**
- * Creates the knowledge and semantic cache indexes of an embedding model, each one only if it does not exist yet.
+ * Creates the knowledge and semantic cache indexes of an embedding model and size, each one only if it does not exist
+ * yet.
  *
  * @param {Object} options
  * @param {string} options.embeddingModel - The provider:model id, the LLM_EMBEDDING_MODEL setting.
@@ -88,7 +88,7 @@ function vectorField(name, embeddingSize) {
 export async function ensureVectorIndexes({ embeddingModel, embeddingSize }) {
   // https://redis.io/learn/howtos/solutions/vector/getting-started-vector
   const client = await getRedisClient();
-  const { knowledges, semanticCache } = vectorStoreKeys(embeddingModel);
+  const { knowledges, semanticCache } = vectorStoreKeys(embeddingModel, embeddingSize);
   const indexes = [
     {
       ...knowledges,

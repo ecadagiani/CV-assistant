@@ -25,7 +25,10 @@ import { fakeEmbedding, fakeRedisClient, storedKeys } from '../helpers/fakeVecto
 useTestDatabase();
 
 // the Redis keys of the default LLM_EMBEDDING_MODEL setting
-const { knowledges: KNOWLEDGES, semanticCache: SEMANTIC_CACHE } = vectorStoreKeys('openai:text-embedding-3-large');
+const { knowledges: KNOWLEDGES, semanticCache: SEMANTIC_CACHE } = vectorStoreKeys(
+  'openai:text-embedding-3-large',
+  3072,
+);
 
 // The JSDoc of these JavaScript functions types messageId as null (its default) and the KNN results
 // as Redis documents, while the functions take an id and return the documents' values.

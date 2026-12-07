@@ -37,16 +37,16 @@ describe('getEmbedding', () => {
 });
 
 describe('getVectorStore', () => {
-  it('names the Redis keys and indexes of the LLM_EMBEDDING_MODEL setting', async () => {
+  it('names the Redis keys and indexes of the LLM_EMBEDDING_MODEL and LLM_EMBEDDING_SIZE settings', async () => {
     expect(await getVectorStore()).toStrictEqual({
       knowledges: {
-        indexKey: 'idx:openai:text-embedding-3-large:knowledges',
-        keyPrefix: 'emb:openai:text-embedding-3-large:knowledges',
+        indexKey: 'idx:openai:text-embedding-3-large:3072:knowledges',
+        keyPrefix: 'emb:openai:text-embedding-3-large:3072:knowledges',
       },
       model: 'openai:text-embedding-3-large',
       semanticCache: {
-        indexKey: 'idx:openai:text-embedding-3-large:semanticCache',
-        keyPrefix: 'emb:openai:text-embedding-3-large:semanticCache',
+        indexKey: 'idx:openai:text-embedding-3-large:3072:semanticCache',
+        keyPrefix: 'emb:openai:text-embedding-3-large:3072:semanticCache',
       },
     });
   });
