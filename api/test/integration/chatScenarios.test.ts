@@ -60,9 +60,16 @@ describe('opening the chat', () => {
 
     expect(reload.responses).toStrictEqual([]);
     expect(reload.buttons).toStrictEqual(welcome.buttons);
-    expect(await Message.findOne({ conversation: visitor.conversationId }).sort({ createdAt: -1 })).toMatchObject({
-      responseId: RESPONSE_ID.R_EMPTY,
-    });
+    // the init chain sends its answer before it saves the message; the last _id is the last message,
+    // even when two messages share their createdAt millisecond
+    await expect
+      .poll(
+        async () => (await Message.findOne({ conversation: visitor.conversationId }).sort({ _id: -1 }))?.responseId,
+        {
+          timeout: EVENT_TIMEOUT_MS,
+        },
+      )
+      .toBe(RESPONSE_ID.R_EMPTY);
   });
 
   it('welcomes back a visitor whose previous message is older than NO_SEE_DURATION (12 h)', async () => {
