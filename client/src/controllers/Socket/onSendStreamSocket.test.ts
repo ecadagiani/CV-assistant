@@ -6,9 +6,7 @@ import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx'
 import { RESPONSE_TYPE } from '../../constants/index.js';
 import { isInputDisabledState } from '../../store/chat.js';
 import { messagesState } from '../../store/messages.js';
-import onSendStreamSocketJs from './onSendStreamSocket.js';
-
-const onSendStreamSocket = onSendStreamSocketJs;
+import onSendStreamSocket from './onSendStreamSocket.js';
 
 const llmMessage = (id: string, text: string) => ({
   content: { isVerified: false, text },

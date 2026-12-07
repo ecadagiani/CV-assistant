@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { ORIGIN_QUERY_MAX_LENGTH } from '../constants/index.js';
 import apiJs from './api.js';
 
 interface StartBody {
@@ -30,12 +31,12 @@ describe('api.postStart', () => {
     );
   });
 
-  it('trims the origin and cuts it at 256 characters', async () => {
+  it(`trims the origin and cuts it at ${String(ORIGIN_QUERY_MAX_LENGTH)} characters`, async () => {
     const post = vi.spyOn(api, 'post').mockResolvedValue({ data: {} });
 
-    await api.postStart({ ...BODY, origin: `  ${'a'.repeat(300)}  ` });
+    await api.postStart({ ...BODY, origin: `  ${'a'.repeat(ORIGIN_QUERY_MAX_LENGTH + 50)}  ` });
 
-    expect(post.mock.calls[0]?.[1]).toMatchObject({ origin: 'a'.repeat(256) });
+    expect(post.mock.calls[0]?.[1]).toMatchObject({ origin: 'a'.repeat(ORIGIN_QUERY_MAX_LENGTH) });
   });
 
   it('sends an empty origin when it is not a string', async () => {

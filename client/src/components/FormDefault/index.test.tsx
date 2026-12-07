@@ -58,7 +58,7 @@ describe('FormDefault', () => {
     expect(input()).toHaveProperty('value', 'a'.repeat(DEFAULT_INPUT_MAX_LENGTH));
   });
 
-  it('disables sending in incognito mode and while disconnected', () => {
+  it('disables sending while disconnected', () => {
     renderForm({ isConnected: false });
     fireEvent.change(input(), { target: { value: 'Hello' } });
     expect(sendButton()).toHaveProperty('disabled', true);
