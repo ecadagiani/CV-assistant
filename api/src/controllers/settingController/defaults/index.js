@@ -1,7 +1,7 @@
 import { OPENAI_DEFAULT_LARGE_MODEL, OPENAI_DEFAULT_SLIM_MODEL } from '../../../config/index.js';
 
 /**
- * Default values of the settings stored in MongoDB. initMongo (src/infra/mongo/index.js) inserts the keys that do
+ * Default values of the settings stored in MongoDB. initDatabase (src/startup/index.js) inserts the keys that do
  * not exist yet: changing a value here does not change a database that already has the key.
  */
 export const DEFAULT_SETTINGS = [

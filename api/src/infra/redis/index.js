@@ -1,7 +1,6 @@
 import { createClient, SchemaFieldTypes, VectorAlgorithms } from 'redis';
 
 import { REDIS_HOST, REDIS_PASSWORD, REDIS_PORT } from '../../config/index.js';
-import { getSetting } from '../../controllers/settingController/index.js';
 import { float32Buffer } from '../../utils/buffer/index.js';
 import { logError, logInfo } from '../../utils/logger/index.js';
 
@@ -45,10 +44,9 @@ export const KNOWLEDGES_INDEX_KEY = 'idx:knowledges';
 export const SEMANTIC_CACHE_KEY_PREFIX = 'semanticCache';
 export const SEMANTIC_CACHE_INDEX_KEY = 'idx:semanticCache';
 
-const createRedisIndex = async () => {
+const createRedisIndex = async (embeddingSize) => {
   // https://redis.io/learn/howtos/solutions/vector/getting-started-vector
   const nodeRedisClient = await getRedisClient();
-  const OPENAI_EMBEDDING_SIZE = await getSetting('OPENAI_EMBEDDING_SIZE');
 
   const knowledgeSchema = {
     '$.knowledgeId': {
@@ -73,7 +71,7 @@ const createRedisIndex = async () => {
       ALGORITHM: VectorAlgorithms.FLAT,
       AS: 'knowledgeVector',
       BLOCK_SIZE: 111,
-      DIM: OPENAI_EMBEDDING_SIZE,
+      DIM: embeddingSize,
       DISTANCE_METRIC: 'L2',
       INITIAL_CAP: 111,
       type: SchemaFieldTypes.VECTOR,
@@ -97,7 +95,7 @@ const createRedisIndex = async () => {
       ALGORITHM: VectorAlgorithms.FLAT,
       AS: 'semanticCacheVector',
       BLOCK_SIZE: 111,
-      DIM: OPENAI_EMBEDDING_SIZE,
+      DIM: embeddingSize,
       DISTANCE_METRIC: 'L2',
       INITIAL_CAP: 111,
       type: SchemaFieldTypes.VECTOR,
@@ -122,8 +120,15 @@ const createRedisIndex = async () => {
   logInfo({ withStdOut: true }, 'Redis index created');
 };
 
-export async function initRedis() {
-  await createRedisIndex();
+/**
+ * Recreates the vector indexes of the knowledge base and the semantic cache.
+ *
+ * @param {Object} options
+ * @param {number} options.embeddingSize - Dimension of the embedding vectors, the OPENAI_EMBEDDING_SIZE setting.
+ * @returns {Promise<void>}
+ */
+export async function initRedis({ embeddingSize }) {
+  await createRedisIndex(embeddingSize);
 }
 
 /**

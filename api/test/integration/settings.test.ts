@@ -11,8 +11,8 @@ import {
   getSettings,
   saveNewSetting,
 } from '../../src/controllers/settingController/index.js';
-import { initMongo } from '../../src/infra/mongo/index.js';
 import Setting from '../../src/models/setting/index.js';
+import { initDatabase } from '../../src/startup/index.js';
 import { useTestDatabase } from '../helpers/database.ts';
 import { HOUR } from '../helpers/time.ts';
 
@@ -37,7 +37,7 @@ describe('settings', () => {
   it('keeps a value edited in the database when the server starts again', async () => {
     await Setting.updateOne({ key: 'WAITING_MESSAGE_TIMEOUT' }, { value: 1234 });
 
-    await initMongo();
+    await initDatabase();
 
     expect((await Setting.findOne({ key: 'WAITING_MESSAGE_TIMEOUT' }).lean())?.value).toBe(1234);
   });
