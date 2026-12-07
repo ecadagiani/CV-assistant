@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { PAYLOADS } from '#resources/constants/payloads.js';
 
 import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants.js';
-import initI18n from '../../i18n/index.js';
+import initI18n from '../../infra/i18n/index.js';
 import * as format from './index.js';
 
 interface FrontResponse {

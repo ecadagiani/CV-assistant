@@ -1,14 +1,14 @@
 /**
  * getResponse builds the responses of a response id from RESPONSE_DATA (the fixtures here).
  * The text responses and the handlers that read the message (technology, company, smalltalk)
- * are covered through src/chatMiddlewares/findTextResponses/index.test.ts.
+ * are covered through src/chat/middlewares/findTextResponses/index.test.ts.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
 import { RESPONSE_TYPE } from '../../../constants.js';
-import initI18n from '../../../i18n/index.js';
+import initI18n from '../../../infra/i18n/index.js';
 import { getResponse } from './index.js';
 
 const IMAGES = 'http://localhost:3000/images';

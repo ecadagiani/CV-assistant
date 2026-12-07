@@ -4,10 +4,10 @@ import nodemailer from 'nodemailer';
 import React from 'react';
 
 import { EMAIL_ADDRESS, EMAIL_APP_PASSWORD, EMAIL_APP_USER } from '../../config/index.js';
-import { TooManyEmailsSendedAtTime } from '../../errors/index.js';
+import rateLimiters from '../../infra/rateLimiters/index.js';
 import Conversation from '../../models/conversation/index.js';
-import rateLimiters from '../../rateLimiters/index.js';
 import NewContactSimple from '../../react-email/dist/NewContactSimple.js';
+import { TooManyEmailsSendedAtTime } from '../../utils/errors/index.js';
 
 export async function createTransporter() {
   const transporter = nodemailer.createTransport({

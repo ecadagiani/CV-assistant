@@ -1,11 +1,11 @@
 import BPromise from 'bluebird';
 
-import KnowledgeModel from '../../../models/knowledge/index.js';
 import getRedisClient, {
   KNOWLEDGES_INDEX_KEY,
   KNOWLEDGES_KEY_PREFIX,
   querySimilarVectorByKNN,
-} from '../../../redisClient/index.js';
+} from '../../../infra/redis/index.js';
+import KnowledgeModel from '../../../models/knowledge/index.js';
 import { getSetting } from '../../settingController/index.js';
 import { getEmbedding } from '../embedding/index.js';
 

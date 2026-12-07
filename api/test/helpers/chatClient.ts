@@ -8,13 +8,13 @@ import { createServer } from 'node:http';
 import { type Socket as ClientSocket, io as connectClient } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 
+import createSocket from '../../src/chat/index.js';
 import { USER_MESSAGE_TYPE } from '../../src/constants.js';
 import { streamLlmResponse } from '../../src/controllers/llmController/index.js';
 import { DFdetectIntent } from '../../src/controllers/nluController/index.js';
+import rateLimiters from '../../src/infra/rateLimiters/index.js';
 import Conversation from '../../src/models/conversation/index.js';
 import User from '../../src/models/user/index.js';
-import rateLimiters from '../../src/rateLimiters/index.js';
-import createSocket from '../../src/socket/index.js';
 import { fakeLlmStream } from './llmStream.ts';
 
 export interface FrontResponse {

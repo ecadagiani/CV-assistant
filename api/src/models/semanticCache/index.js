@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 import { MODEL_SIZE } from '../../constants.js';
-import getRedisClient, { SEMANTIC_CACHE_KEY_PREFIX } from '../../redisClient/index.js';
+import getRedisClient, { SEMANTIC_CACHE_KEY_PREFIX } from '../../infra/redis/index.js';
 
 const { Schema } = mongoose;
 

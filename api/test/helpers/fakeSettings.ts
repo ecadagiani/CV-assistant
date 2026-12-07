@@ -1,11 +1,11 @@
 /**
  * Stand-in for src/controllers/settingController/index.js in unit tests: the defaults of
- * src/defaultSettings/index.js, as a database freshly initialized would hold them, with a short prompt
+ * src/controllers/settingController/defaults/index.js, as a database freshly initialized would hold them, with a short prompt
  * template. Mocked for every unit test in test/unit/setup.ts.
  *
  * A test may change TEST_SETTINGS; restore the value afterwards.
  */
-import { DEFAULT_SETTINGS } from '../../src/defaultSettings/index.js';
+import { DEFAULT_SETTINGS } from '../../src/controllers/settingController/defaults/index.js';
 
 // the keys the tests read or change, typed; any other default stays reachable through getSetting
 interface TypedSettings {

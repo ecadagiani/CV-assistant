@@ -19,7 +19,7 @@ vi.mock(import('../../src/controllers/llmController/embedding/index.js'), async 
   const { fakeGetEmbedding } = await import('../helpers/fakeVectorStore.ts');
   return { getEmbedding: vi.fn(fakeGetEmbedding) };
 });
-vi.mock(import('../../src/redisClient/index.js'), async (importOriginal) => {
+vi.mock(import('../../src/infra/redis/index.js'), async (importOriginal) => {
   const { fakeQuerySimilarVectorByKNN, fakeRedisClient } = await import('../helpers/fakeVectorStore.ts');
   const original = await importOriginal();
   return {

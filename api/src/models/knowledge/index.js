@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-import getRedisClient, { KNOWLEDGES_KEY_PREFIX } from '../../redisClient/index.js';
+import getRedisClient, { KNOWLEDGES_KEY_PREFIX } from '../../infra/redis/index.js';
 
 const { Schema } = mongoose;
 

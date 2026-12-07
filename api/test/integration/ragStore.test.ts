@@ -15,9 +15,9 @@ import {
   createSemanticCache,
   getNearestSemanticCache,
 } from '../../src/controllers/llmController/semanticCache/index.js';
+import { querySimilarVectorByKNN } from '../../src/infra/redis/index.js';
 import Knowledge from '../../src/models/knowledge/index.js';
 import SemanticCache from '../../src/models/semanticCache/index.js';
-import { querySimilarVectorByKNN } from '../../src/redisClient/index.js';
 import { useTestDatabase } from '../helpers/database.ts';
 import { fakeEmbedding, fakeRedisClient, storedKeys } from '../helpers/fakeVectorStore.ts';
 

@@ -7,9 +7,9 @@ import { RateLimiterRes } from 'rate-limiter-flexible';
 import { describe, expect, it, vi } from 'vitest';
 
 import { EMAIL_ADDRESS } from '../../config/index.js';
-import { TooManyEmailsSendedAtTime } from '../../errors/index.js';
+import rateLimiters from '../../infra/rateLimiters/index.js';
 import Conversation from '../../models/conversation/index.js';
-import rateLimiters from '../../rateLimiters/index.js';
+import { TooManyEmailsSendedAtTime } from '../../utils/errors/index.js';
 import { createTransporter, sendContactSimpleMail, sendEmail, testMail } from './index.js';
 
 const { createTransport, NewContactSimple, sendMail } = vi.hoisted(() => {

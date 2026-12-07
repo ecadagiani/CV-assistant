@@ -1,12 +1,12 @@
 import BPromise from 'bluebird';
 import _ from 'lodash';
 
-import SemanticCacheModel from '../../../models/semanticCache/index.js';
 import getRedisClient, {
   querySimilarVectorByKNN,
   SEMANTIC_CACHE_INDEX_KEY,
   SEMANTIC_CACHE_KEY_PREFIX,
-} from '../../../redisClient/index.js';
+} from '../../../infra/redis/index.js';
+import SemanticCacheModel from '../../../models/semanticCache/index.js';
 import { getSetting } from '../../settingController/index.js';
 import { getEmbedding } from '../embedding/index.js';
 

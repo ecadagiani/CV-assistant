@@ -1,6 +1,6 @@
 /**
- * Fakes for the unit tests of the chat middlewares (src/chatMiddlewares): a middleware is
- * `(socket, conversation) => (next) => async (message) => {}`, see src/utils/chatMiddlewareSystem/index.js.
+ * Fakes for the unit tests of the chat middlewares (src/chat/middlewares): a middleware is
+ * `(socket, conversation) => (next) => async (message) => {}`, see src/chat/middlewareSystem/index.js.
  * The fakes hold only what the middlewares read; MongoDB documents are replaced by plain objects
  * with a save() spy.
  */
