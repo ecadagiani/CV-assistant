@@ -1,3 +1,4 @@
+/** getDataSizeGB reads the data size of MongoDB, which cleanDb compares with MAX_DB_SIZE_GB. */
 import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 

@@ -8,6 +8,7 @@ import cachegoose from 'recachegoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TEST_SETTINGS } from '../test/helpers/fakeSettings.ts';
+import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } from './config.js';
 import { populateKnowledgeBase } from './controllers/llmController/knowledge.js';
 import { saveNewSetting } from './controllers/settingController.js';
 import connectToMongo, { initMongo } from './db.js';
@@ -102,8 +103,9 @@ describe('connectToMongo', () => {
 
     void connectToMongo();
 
-    // the DB_* variables are not set in the tests
-    expect(connect).toHaveBeenCalledWith('mongodb://undefined:undefined@undefined:undefined/undefined');
+    expect(connect).toHaveBeenCalledWith(
+      `mongodb://${String(DB_USERNAME)}:${String(DB_PASSWORD)}@${String(DB_HOST)}:${String(DB_PORT)}/${String(DB_NAME)}`,
+    );
   });
 
   it('rejects on a connection error', async () => {

@@ -16,6 +16,30 @@ const IMAGES = 'http://localhost:3000/images';
 // lodash.random picks a translation and a joke: always the last one here
 const { random } = vi.hoisted(() => ({ random: vi.fn((_lower: number, upper: number) => upper) }));
 
+// two shapes no response of the fixtures has: a multilingual text with a picture, an unknown type
+vi.mock('#resources/constants/responsesData.js', async (importOriginal) => {
+  const original = await importOriginal<{ default: Record<string, unknown> }>();
+  return {
+    ...original,
+    default: {
+      ...original.default,
+      R_TEST_MULTILINGUAL_PICTURE: {
+        responses: [
+          {
+            content: {
+              multiLingual: true,
+              picture: 'placeholder.png',
+              pictureAlt: 'alt_picture_eden',
+              translations: ['who_is_eden'],
+            },
+            type: 'TEXT_WITH_IMAGE',
+          },
+        ],
+      },
+      R_TEST_UNKNOWN_TYPE: { responses: [{ type: 'NOT_A_TYPE' }] },
+    },
+  };
+});
 vi.mock('lodash', async (importOriginal) => {
   const lodash = await importOriginal<{ default: object }>();
   return { default: { ...lodash.default, random } };
@@ -63,6 +87,24 @@ describe('getResponse', () => {
       noScroll: undefined,
       type: RESPONSE_TYPE.TEXT_WITH_IMAGE,
     });
+  });
+
+  it('sends both languages of a multilingual text with a picture', () => {
+    expect(responsesOf('R_TEST_MULTILINGUAL_PICTURE', 'fr')).toStrictEqual([
+      {
+        content: {
+          picture: `${IMAGES}/placeholder.png`,
+          pictureAlt: 'Image de remplacement',
+          text: { en: 'Robin Example is a fictional developer.', fr: 'Robin Example est un développeur fictif.' },
+        },
+        noScroll: undefined,
+        type: RESPONSE_TYPE.TEXT_WITH_IMAGE,
+      },
+    ]);
+  });
+
+  it('throws on a response type it does not know', () => {
+    expect(() => responsesOf('R_TEST_UNKNOWN_TYPE')).toThrow('Unknown response type: NOT_A_TYPE');
   });
 
   it('sends a restart without content', () => {

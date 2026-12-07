@@ -1,3 +1,4 @@
+/** float32Buffer packs the embeddings sent to Redis. */
 import { describe, expect, it } from 'vitest';
 
 import { float32Buffer } from './buffer.js';

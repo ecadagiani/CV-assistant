@@ -1,3 +1,4 @@
+/** BPromisify gives a native promise the Bluebird helpers. */
 import { describe, expect, it } from 'vitest';
 
 import { BPromisify } from './promise.js';

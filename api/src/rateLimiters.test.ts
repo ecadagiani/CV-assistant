@@ -13,6 +13,12 @@ const rateLimiters = allRateLimiters as {
   [Name in keyof typeof allRateLimiters]: NonNullable<(typeof allRateLimiters)[Name]>;
 };
 
+// the limits set in src/rateLimiters.js
+const START_BLOCK_MS = 5000;
+const CONTACT_WINDOW_MS = 30_000;
+// a consume takes far less than this: msBeforeNext is still close to the full duration
+const ELAPSED_MARGIN_MS = 1000;
+
 const user = (id: string) => ({ _id: { toString: () => id } });
 
 async function consumeTimes(consume: () => Promise<unknown>, times: number): Promise<void> {
@@ -36,7 +42,7 @@ describe('rateLimiters', () => {
 
     const rejection: unknown = await rateLimiters.startPerIp.consume(request).catch((error: unknown) => error);
     expect(rejection).toBeInstanceOf(RateLimiterRes);
-    expect((rejection as RateLimiterRes).msBeforeNext).toBeGreaterThan(4000);
+    expect((rejection as RateLimiterRes).msBeforeNext).toBeGreaterThan(START_BLOCK_MS - ELAPSED_MARGIN_MS);
   });
 
   it('allows 3 replies per 4 seconds per user, and flags the first rejection only', async () => {
@@ -69,7 +75,7 @@ describe('rateLimiters', () => {
     const rejection: unknown = await rateLimiters.simpleContactPerUser
       .consume(visitor)
       .catch((error: unknown) => error);
-    expect((rejection as RateLimiterRes).msBeforeNext).toBeGreaterThan(29_000);
+    expect((rejection as RateLimiterRes).msBeforeNext).toBeGreaterThan(CONTACT_WINDOW_MS - ELAPSED_MARGIN_MS);
 
     // the rejected consume counted too: two points to give back
     await rateLimiters.simpleContactPerUser.reward(visitor);
