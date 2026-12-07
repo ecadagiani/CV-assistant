@@ -87,7 +87,7 @@ export default defineConfig([
           extensions: ['.js', '.jsx', '.ts', '.tsx'],
         }),
       ],
-      react: { version: '18.3' },
+      react: { version: '19.3' },
     },
   },
   {
