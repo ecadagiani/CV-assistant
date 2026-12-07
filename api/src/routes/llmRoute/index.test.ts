@@ -1,6 +1,6 @@
 /**
  * The admin routes of the LLM (src/routes/llmRoute/index.js), served by Express and called with fetch,
- * with the LLM controller mocked: knowledge base update, test answer and fine-tune file.
+ * with the LLM controller mocked: knowledge base update and test answer.
  */
 import { describe, expect, it, vi } from 'vitest';
 
@@ -39,7 +39,6 @@ describe('the LLM routes', () => {
   it.each([
     ['POST', '/populate_knowledges'],
     ['GET', '/response?question=hi'],
-    ['POST', '/get_finetune'],
   ])('refuse %s %s without the admin credentials', async (method, path) => {
     expect((await request(path, { method })).status).toBe(401);
   });
@@ -149,49 +148,5 @@ describe('GET /llm/response', () => {
 
     expect(response.status).toBe(500);
     expect(await response.json()).toStrictEqual({ error: 'timeout', message: 'error' });
-  });
-});
-
-describe('POST /llm/get_finetune', () => {
-  it('sends a JSONL attachment, one conversation per line, with the prompt built from the knowledges', async () => {
-    const response = await post('/get_finetune', { data: [{ assistant: 'Robin is fictional.', user: 'Who?' }] });
-
-    expect(response.headers.get('content-disposition')).toBe('attachment; filename="fine_tune.jsonl"');
-    expect(response.headers.get('content-type')).toMatch(/^application\/jsonl/);
-    expect((await response.text()).split('\n').map((line) => JSON.parse(line) as unknown)).toStrictEqual([
-      {
-        messages: [
-          { content: 'prompt[fact|Who?]', role: 'system' },
-          { content: 'Who?', role: 'user' },
-          { content: 'Robin is fictional.', role: 'assistant' },
-        ],
-      },
-    ]);
-  });
-
-  it('reads LLM/fine_tune.json of the resources without data', async () => {
-    const response = await post('/get_finetune');
-
-    expect((await response.text()).split('\n')).toHaveLength(2); // the two pairs of resources.fixtures
-    expect(getKnowledges).toHaveBeenCalledWith({ question: 'Who is Robin?' });
-  });
-
-  it.each([
-    [[], 'Invalid fineTuneData'],
-    [[{ assistant: 'A', user: 'Q' }, { user: 'Q' }], 'Invalid fineTuneData, at index: 1'],
-  ])('answers 400 for the data %o', async (data, error) => {
-    const response = await post('/get_finetune', { data });
-
-    expect(response.status).toBe(400);
-    expect(await response.json()).toStrictEqual({ error, message: 'error' });
-  });
-
-  it('answers 500 when the knowledges cannot be read', async () => {
-    vi.mocked(getKnowledges).mockRejectedValueOnce(new Error('Redis down'));
-
-    const response = await post('/get_finetune', { data: [{ assistant: 'A', user: 'Q' }] });
-
-    expect(response.status).toBe(500);
-    expect(await response.json()).toStrictEqual({ error: 'Redis down', message: 'error' });
   });
 });
