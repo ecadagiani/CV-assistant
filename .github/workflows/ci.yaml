@@ -71,6 +71,12 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Install Chromium for the browser tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser tests
+        run: npm run test:e2e
+
   docker:
     name: Docker
     # The deploy builds the real image right after its check: no need to build it twice

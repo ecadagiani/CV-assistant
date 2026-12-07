@@ -8,6 +8,10 @@
 # testing
 /coverage
 
+# Playwright results of the client browser tests
+client/test-results/
+client/playwright-report/
+
 # production
 /build
 
