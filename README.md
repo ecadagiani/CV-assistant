@@ -131,14 +131,14 @@ npm run check         # format, lint, dead code, duplication, types and tests of
 
 Each package runs, in order:
 
-| Script                          | Tool                                      | What fails                                                                                                                                                                                                                                  |
-| ------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `format:check` (`format` fixes) | Prettier, config in `.prettierrc.json`    | unformatted code                                                                                                                                                                                                                            |
-| `lint`                          | ESLint 9                                  | import cycles, undeclared dependencies, unsorted imports and keys (perfectionist), file and folder names, nesting over 4, files over 400 lines, security patterns, Node.js (api) or browser (client, `browserslist`) features not supported |
-| `lint:css` (client)             | Stylelint on the CSS of styled-components | invalid or outdated CSS                                                                                                                                                                                                                     |
-| `knip`                          | Knip                                      | unused files and dependencies, dependencies imported but not declared (unused exports are only listed)                                                                                                                                      |
-| `duplicates`                    | jscpd                                     | duplicated code over 5% (api) or 3% (client)                                                                                                                                                                                                |
-| `typecheck`, `test`             | TypeScript 7, Vitest                      | type errors, failing tests                                                                                                                                                                                                                  |
+| Script | Tool | What fails |
+| --- | --- | --- |
+| `format:check` (`format` fixes) | Prettier, config in `.prettierrc.json` | unformatted code |
+| `lint` | ESLint 9 | import cycles, undeclared dependencies, unsorted imports and keys (perfectionist), file and folder names, nesting over 4, files over 400 lines, security patterns, Node.js (api) or browser (client, `browserslist`) features not supported |
+| `lint:css` (client) | Stylelint on the CSS of styled-components | invalid or outdated CSS |
+| `knip` | Knip | unused files and dependencies, dependencies imported but not declared (unused exports are only listed) |
+| `duplicates` | jscpd | duplicated code over 5% (api) or 3% (client) |
+| `typecheck`, `test` | TypeScript 7, Vitest | type errors, failing tests |
 
 - **Naming.** Files and folders in camelCase; React components in PascalCase `.jsx` files, and in the client each component or controller is a PascalCase folder with `index.jsx` and `styles.js`. In `api/src`, each module (middleware, controller, model, util, route) is a camelCase folder with `index.js` and its unit tests in `index.test.ts`; `src/constants.js` stays a file because the resources submodule imports it. Integration tests of the api are in `api/test/`.
 - **Key order that carries meaning.** `perfectionist/sort-objects` is off in the Mongoose models, the aggregation queries and the AdminJS resources, where the order of keys makes the index, the sort or the display order. Elsewhere, disable it around an object whose order matters.
@@ -201,9 +201,9 @@ api/resources/
 ```javascript
 // Define your chatbot intents:
 export const INTENTS = {
-  WELCOME: 'welcome',
-  FALLBACK: 'Default Fallback Intent',
-  SUMMARY: 'question.summary',
+  WELCOME: "welcome",
+  FALLBACK: "Default Fallback Intent",
+  SUMMARY: "question.summary",
   // Add more intents
 };
 
@@ -215,8 +215,8 @@ export const STATIC_INTENTS = [
       // Ways to match this intent
       fullEqual: [
         // Array of exact text matches
-        'string1',
-        'string2',
+        "string1",
+        "string2",
       ],
       regex: [
         // Array of regex patterns to match
@@ -225,11 +225,11 @@ export const STATIC_INTENTS = [
       ],
       firstWord: [
         // Array of words to match at start
-        'word1',
-        'word2',
+        "word1",
+        "word2",
       ],
     },
-    displayName: 'intent.name', // Intent name to trigger
+    displayName: "intent.name", // Intent name to trigger
   },
 ];
 ```
@@ -239,9 +239,9 @@ export const STATIC_INTENTS = [
 ```javascript
 // Define button payloads:
 export const PAYLOADS = {
-  SUMMARY: 'summary',
-  SKILLS: 'skills',
-  EXPERIENCE: 'experience',
+  SUMMARY: "summary",
+  SKILLS: "skills",
+  EXPERIENCE: "experience",
   // Add more payloads
 };
 ```
@@ -251,9 +251,9 @@ export const PAYLOADS = {
 ```javascript
 // Map questions to specific IDs:
 export const QUESTION_ID = {
-  Q_UNKNOWN: 'unknown',
-  Q_SUMMARY: 'summary',
-  Q_SKILLS: 'skills',
+  Q_UNKNOWN: "unknown",
+  Q_SUMMARY: "summary",
+  Q_SKILLS: "skills",
   // Add more question IDs
 };
 
@@ -270,9 +270,9 @@ export const QUESTION_ID_MAP = {
 ```javascript
 // Define response identifiers:
 export const RESPONSE_ID = {
-  R_UNKNOWN: 'unknown',
-  R_SUMMARY: 'summary',
-  R_SKILLS: 'skills',
+  R_UNKNOWN: "unknown",
+  R_SUMMARY: "summary",
+  R_SKILLS: "skills",
   // Add more response IDs
 };
 
@@ -290,9 +290,9 @@ export const RESPONSE_ID_MAP = {
 // Define button configurations:
 export const BUTTONS = {
   SUMMARY: {
-    id: 'summary',
+    id: "summary",
     payload: PAYLOADS.SUMMARY,
-    translationKey: 'summary',
+    translationKey: "summary",
   },
   // Add more buttons
 };
@@ -356,9 +356,9 @@ export const RESPONSES_DATA = {
   [RESPONSE_ID.R_SUMMARY]: {
     responses: [
       {
-        type: 'TEXT_RESPONSE',
+        type: "TEXT_RESPONSE",
         content: {
-          translations: ['summary_response'],
+          translations: ["summary_response"],
         },
       },
     ],
@@ -373,15 +373,15 @@ Define entities for natural language understanding:
 
 ```javascript
 export const COMPANY_ENTITY = {
-  name: ['company'],
+  name: ["company"],
   values: {
-    company1: { value: 'company1', title: 'Company One' },
-    company2: { value: 'company2', title: 'Company Two' },
+    company1: { value: "company1", title: "Company One" },
+    company2: { value: "company2", title: "Company Two" },
   },
 };
 
 export const TECHNOLOGY_ENTITY = {
-  name: ['technology', 'technology2'],
+  name: ["technology", "technology2"],
   values: TECHNOLOGY_VALUES,
 };
 ```
