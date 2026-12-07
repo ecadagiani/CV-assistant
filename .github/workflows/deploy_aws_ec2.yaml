@@ -24,13 +24,14 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Git Submodule Update
+        # Only api/resources goes into the image. The deploy key reads that repository only:
+        # the private docs submodule (docs/) is never fetched here.
         run: |
           mkdir -p $HOME/.ssh
           echo '${{ secrets.SUBMODULE_REPO_DEPLOY_KEY }}' > $HOME/.ssh/ssh.key
           chmod 600 $HOME/.ssh/ssh.key
           export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/ssh.key"
-          git pull --recurse-submodules
-          git submodule update --init --recursive
+          git submodule update --init --recursive api/resources
 
       - name: Set up Docker Buildx (for arm64 build)
         run: |
@@ -102,14 +103,18 @@ jobs:
         username: ${{ secrets.SSH_USER }}
         key: ${{ secrets.SSH_PRIVATE_KEY }}
         envs: AWS_ACCOUNT_ID,AWS_REGION
+        # The submodule update is limited to api/resources: without the path, a server clone whose config
+        # marks every submodule active (`git clone --recurse-submodules` sets submodule.active) would try
+        # to clone the private docs submodule (docs/) and fail the deploy. For the same reason the other git
+        # commands pass submodule.recurse=false, in case the server's config sets it.
         script: |
           # In the remote server
           cd /home/ec2-user/CV-assistant &&
-          git checkout main &&
-          git fetch --all &&
-          git reset --hard origin/main &&
-          git pull origin main &&
-          git submodule update --recursive &&
+          git -c submodule.recurse=false checkout main &&
+          git -c submodule.recurse=false fetch --all &&
+          git -c submodule.recurse=false reset --hard origin/main &&
+          git -c submodule.recurse=false pull origin main &&
+          git submodule update --recursive -- api/resources &&
           git submodule foreach --recursive 'git checkout main && git fetch origin && git reset --hard origin/main' &&
           aws ecr get-login-password --region ${AWS_REGION} | docker login --username AWS --password-stdin ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com &&
           docker-compose -f docker-compose.prod.yml pull api &&

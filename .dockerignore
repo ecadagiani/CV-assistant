@@ -9,3 +9,4 @@ api/resources/documents
 api/resources/images
 client/node_modules
 api/resources.fixtures
+docs

@@ -16,7 +16,8 @@
   "scripts": {
     "install_all": "npm ci --prefix api && npm ci --prefix client",
     "check": "npm run check --prefix api && npm run check --prefix client",
-    "pull_submodules": "git submodule update --init --recursive",
+    "pull_submodules": "git submodule update --init --recursive api/resources",
+    "pull_docs": "git submodule update --init --merge docs && git -C docs switch main && git -C docs pull",
     "dev_api_start": "docker compose -f docker-compose.dev.yml up -d",
     "dev_client_start": "npm --prefix client run dev",
     "dev_api_logs": "docker compose -f docker-compose.dev.yml logs api -f",

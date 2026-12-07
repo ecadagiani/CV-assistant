@@ -1,3 +1,6 @@
 [submodule "api/resources"]
 	path = api/resources
 	url = git@github.com:ecadagiani/CV-assistant-resources.git
+[submodule "docs"]
+	path = docs
+	url = ../CV-assistant-docs.git
