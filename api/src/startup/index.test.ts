@@ -86,6 +86,17 @@ describe('startServices', () => {
     expect(initRedis).toHaveBeenCalledWith({ embeddingSize: TEST_SETTINGS['OPENAI_EMBEDDING_SIZE'] });
   });
 
+  it.each([
+    ['the connection', connectToMongo],
+    ['the knowledge base', populateKnowledgeBase],
+  ])('stops and rejects when %s fails, before the Redis indexes', async (_label, step) => {
+    const error = new Error('step failed');
+    vi.mocked(step).mockRejectedValueOnce(error);
+
+    await expect(startServices()).rejects.toBe(error);
+    expect(initRedis).not.toHaveBeenCalled();
+  });
+
   it('lets connectToMongo build the URI from the DB_* variables by default', async () => {
     await startServices();
 

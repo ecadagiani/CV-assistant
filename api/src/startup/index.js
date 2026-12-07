@@ -20,7 +20,7 @@ import { logInfo } from '../utils/logger/index.js';
 
 /**
  * Syncs the indexes, inserts the missing settings and the new knowledges.
- * Runs once MongoDB is connected; exported for the unit tests.
+ * Runs once MongoDB is connected; exported for the tests.
  *
  * @returns {Promise<void>}
  */
@@ -52,7 +52,7 @@ export async function initDatabase() {
  * The only module of src allowed to import every layer (see the import-x/no-restricted-paths zones of eslint.config.js).
  *
  * @param {Object} [options]
- * @param {string} [options.mongoUri] - MongoDB connection string, built from the DB_* environment variables by default.
+ * @param {string} [options.mongoUri] - Forwarded to connectToMongo; its default applies when omitted.
  * @returns {Promise<void>}
  */
 export async function startServices({ mongoUri } = {}) {
