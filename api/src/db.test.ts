@@ -7,7 +7,6 @@ import mongoose from 'mongoose';
 import cachegoose from 'recachegoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { TEST_SETTINGS } from '../test/helpers/fakeSettings.ts';
 import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } from './config.js';
 import { populateKnowledgeBase } from './controllers/llmController/knowledge.js';
 import { saveNewSetting } from './controllers/settingController.js';
@@ -52,13 +51,13 @@ describe('initMongo', () => {
     for (const spy of syncIndexes) expect(spy).toHaveBeenCalledOnce();
   });
 
-  it('adds each default setting with its description, keeping the values already stored', async () => {
+  it('saves each default setting with its description', async () => {
+    // saveNewSetting keeps a stored value: covered on MongoDB by test/integration/settings.test.ts
     await initMongo();
 
     expect(saveNewSetting).toHaveBeenCalledTimes(DEFAULT_SETTINGS.length);
     const [first] = DEFAULT_SETTINGS;
     expect(saveNewSetting).toHaveBeenCalledWith(first?.key, first?.value, first?.description);
-    expect(TEST_SETTINGS.LLM_PROMPT).toMatch(/^Date:/); // the test value was not replaced
   });
 
   it('adds the knowledges of the resources that are not stored yet', async () => {
