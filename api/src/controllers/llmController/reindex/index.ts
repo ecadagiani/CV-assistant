@@ -1,6 +1,7 @@
 /** Fills the Redis index of the current embedding model, after a change of the LLM_EMBEDDING_* settings. */
 import { ensureVectorIndexes } from '../../../infra/redis/index.js';
 import { getSettings } from '../../settingController/index.js';
+import { getEmbedding } from '../embedding/index.ts';
 import { reEmbedAllKnowledge } from '../knowledge/index.js';
 import { reEmbedAllSemanticCache } from '../semanticCache/index.js';
 
@@ -9,6 +10,8 @@ import { reEmbedAllSemanticCache } from '../semanticCache/index.js';
  * and the question of every semantic cache with that model. The indexes of the other models stay as they are.
  *
  * @returns The tokens used to embed the knowledges and the semantic caches.
+ * @throws {Error} Before creating anything, when the vectors of the model do not have LLM_EMBEDDING_SIZE dimensions:
+ *   AdminJS saves one setting at a time, so a switch to a model of another size fails until both are saved.
  */
 export async function reindexEmbeddings(): Promise<{ knowledgeTokens: number; semanticCacheTokens: number }> {
   const { LLM_EMBEDDING_MODEL, LLM_EMBEDDING_SIZE } = (await getSettings(
@@ -18,6 +21,12 @@ export async function reindexEmbeddings(): Promise<{ knowledgeTokens: number; se
     LLM_EMBEDDING_MODEL: string;
     LLM_EMBEDDING_SIZE: number;
   };
+  const { embedding } = await getEmbedding('size check', LLM_EMBEDDING_MODEL);
+  if (embedding.length !== LLM_EMBEDDING_SIZE) {
+    throw new Error(
+      `${LLM_EMBEDDING_MODEL} gives vectors of ${String(embedding.length)} dimensions, LLM_EMBEDDING_SIZE is ${String(LLM_EMBEDDING_SIZE)}: nothing reindexed`,
+    );
+  }
   await ensureVectorIndexes({ embeddingModel: LLM_EMBEDDING_MODEL, embeddingSize: LLM_EMBEDDING_SIZE });
   const knowledgeTokens = await reEmbedAllKnowledge();
   const semanticCacheTokens = await reEmbedAllSemanticCache();

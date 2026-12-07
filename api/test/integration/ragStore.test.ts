@@ -16,6 +16,7 @@ import {
   createSemanticCache,
   getNearestSemanticCache,
 } from '../../src/controllers/llmController/semanticCache/index.js';
+import { getAllSettings } from '../../src/controllers/settingController/index.js';
 import { ensureVectorIndexes, querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis/index.js';
 import Knowledge from '../../src/models/knowledge/index.js';
 import SemanticCache from '../../src/models/semanticCache/index.js';
@@ -296,23 +297,36 @@ describe('knowledge base', () => {
 });
 
 describe('reindexEmbeddings', () => {
-  it('embeds again every knowledge and every semantic cache question into the index of the embedding model', async () => {
+  it('embeds every knowledge and every semantic cache question into the store of the model and size', async () => {
     const cache = await newCache('Is Robin fictional?');
     const knowledge = await Knowledge.findOne({ key: 'identity' });
-    const cacheKey = `${SEMANTIC_CACHE.keyPrefix}:${String(cache._id)}`;
-    const knowledgeKey = `${KNOWLEDGES.keyPrefix}:${String(knowledge?._id)}`;
-    await fakeRedisClient.del(cacheKey);
-    await fakeRedisClient.del(knowledgeKey);
+    // the fake embeddings have 26 dimensions; getAllSettings() is the live cache that getSetting reads
+    const settings = (await getAllSettings()) as { LLM_EMBEDDING_SIZE?: unknown };
+    const previousSize = settings.LLM_EMBEDDING_SIZE;
+    settings.LLM_EMBEDDING_SIZE = 26;
+    const store = vectorStoreKeys('openai:text-embedding-3-large', 26);
+    try {
+      const tokens = await reindexEmbeddings();
 
-    const tokens = await reindexEmbeddings();
+      expect(ensureVectorIndexes).toHaveBeenCalledWith({
+        embeddingModel: 'openai:text-embedding-3-large',
+        embeddingSize: 26,
+      });
+      expect(await fakeRedisClient.json.get(`${store.semanticCache.keyPrefix}:${String(cache._id)}`)).toMatchObject({
+        semanticCacheQuestion: 'Is Robin fictional?',
+      });
+      expect(await fakeRedisClient.json.get(`${store.knowledges.keyPrefix}:${String(knowledge?._id)}`)).toMatchObject({
+        knowledgeKey: 'identity',
+      });
+      expect(tokens.knowledgeTokens).toBeGreaterThan(0);
+      expect(tokens.semanticCacheTokens).toBeGreaterThan(0);
+    } finally {
+      settings.LLM_EMBEDDING_SIZE = previousSize;
+    }
+  });
 
-    expect(ensureVectorIndexes).toHaveBeenCalledWith({
-      embeddingModel: 'openai:text-embedding-3-large',
-      embeddingSize: 3072,
-    });
-    expect(await fakeRedisClient.json.get(cacheKey)).toMatchObject({ semanticCacheQuestion: 'Is Robin fictional?' });
-    expect(await fakeRedisClient.json.get(knowledgeKey)).toMatchObject({ knowledgeKey: 'identity' });
-    expect(tokens.knowledgeTokens).toBeGreaterThan(0);
-    expect(tokens.semanticCacheTokens).toBeGreaterThan(0);
+  it('reindexes nothing when LLM_EMBEDDING_SIZE is not the size of the vectors of the model', async () => {
+    await expect(reindexEmbeddings()).rejects.toThrow('LLM_EMBEDDING_SIZE is 3072: nothing reindexed');
+    expect(ensureVectorIndexes).not.toHaveBeenCalled();
   });
 });
