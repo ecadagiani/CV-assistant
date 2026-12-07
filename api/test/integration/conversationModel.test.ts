@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
-import Conversation from '../../src/models/conversation.js';
-import Message from '../../src/models/message.js';
-import User from '../../src/models/user.js';
+import Conversation from '../../src/models/conversation/index.js';
+import Message from '../../src/models/message/index.js';
+import User from '../../src/models/user/index.js';
 import { useTestDatabase } from '../helpers/database.ts';
 
 useTestDatabase();
@@ -14,7 +14,7 @@ interface StoredMessage {
   responseId?: null | string;
 }
 
-/** The methods that src/models/conversation.js adds to the schema, untyped in JavaScript. */
+/** The methods that src/models/conversation/index.js adds to the schema, untyped in JavaScript. */
 interface ConversationMethods {
   findLastMessageNotEmpty(currentMessageId: unknown): Promise<null | StoredMessage | undefined>;
   findPreviousMessagesNotEmpty(currentMessageId: unknown): Promise<null | StoredMessage[] | undefined>;

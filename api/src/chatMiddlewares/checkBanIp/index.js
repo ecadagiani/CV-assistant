@@ -1,5 +1,5 @@
-import { isCountryBanned, isIpBanned } from '../../controllers/ipController.js';
-import { logInfo } from '../../utils/logger.js';
+import { isCountryBanned, isIpBanned } from '../../controllers/ipController/index.js';
+import { logInfo } from '../../utils/logger/index.js';
 
 const checkBanIpSocketMiddleware =
   (socket, conversation) =>

@@ -1,5 +1,5 @@
 /**
- * The RAG stores: the semantic cache (src/controllers/llmController/semanticCache.js) and the
+ * The RAG stores: the semantic cache (src/controllers/llmController/semanticCache/index.js) and the
  * knowledge base (knowledge.js), in MongoDB and in the fake vector store of
  * test/helpers/fakeVectorStore.ts. Default setting: LLM_SEMANTIC_CACHE_MAX_DISTANCE = 0.19, compared with
  * the score of Redis, the squared L2 distance.
@@ -8,16 +8,16 @@ import mongoose from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MODEL_SIZE } from '../../src/constants.js';
-import { getKnowledges, populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.js';
+import { getKnowledges, populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.js';
 import {
   addResponseToSemanticCache,
   checkSemanticCache,
   createSemanticCache,
   getNearestSemanticCache,
-} from '../../src/controllers/llmController/semanticCache.js';
-import Knowledge from '../../src/models/knowledge.js';
-import SemanticCache from '../../src/models/semanticCache.js';
-import { querySimilarVectorByKNN } from '../../src/redisClient.js';
+} from '../../src/controllers/llmController/semanticCache/index.js';
+import Knowledge from '../../src/models/knowledge/index.js';
+import SemanticCache from '../../src/models/semanticCache/index.js';
+import { querySimilarVectorByKNN } from '../../src/redisClient/index.js';
 import { useTestDatabase } from '../helpers/database.ts';
 import { fakeEmbedding, fakeRedisClient, storedKeys } from '../helpers/fakeVectorStore.ts';
 

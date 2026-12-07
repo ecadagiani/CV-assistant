@@ -14,7 +14,7 @@ import {
 } from '#resources/constants/responseId.js';
 
 import { ERROR_CODES, USER_MESSAGE_TYPE } from '../../constants.js';
-import { getEntityValue } from '../../controllers/nluController.js';
+import { getEntityValue } from '../../controllers/nluController/index.js';
 
 function findKey(value, searchKey = 'intents') {
   // use of get, because we can have RESPONSE_ID_MAP without payloads or intents

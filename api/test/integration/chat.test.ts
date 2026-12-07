@@ -13,8 +13,8 @@ import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.js';
 import { streamLlmResponse } from '../../src/controllers/llmController/index.js';
-import { getAllSettings } from '../../src/controllers/settingController.js';
-import Message from '../../src/models/message.js';
+import { getAllSettings } from '../../src/controllers/settingController/index.js';
+import Message from '../../src/models/message/index.js';
 import {
   ask,
   collectStream,

@@ -5,13 +5,13 @@ import helmet from 'helmet';
 import { createServer } from 'http';
 
 import { startAdminJS } from './src/admin/admin.js';
-import { ADMIN_ROOT_PATH, FRONT_URL, IS_PRODUCTION, PORT, RESOURCES_DIR } from './src/config.js';
-import connectToMongo from './src/db.js';
-import initI18n from './src/i18n.js';
-import { initRedis } from './src/redisClient.js';
-import router from './src/router.js';
-import createSocket from './src/socket.js';
-import { logError, logInfo } from './src/utils/logger.js';
+import { ADMIN_ROOT_PATH, FRONT_URL, IS_PRODUCTION, PORT, RESOURCES_DIR } from './src/config/index.js';
+import connectToMongo from './src/db/index.js';
+import initI18n from './src/i18n/index.js';
+import { initRedis } from './src/redisClient/index.js';
+import router from './src/router/index.js';
+import createSocket from './src/socket/index.js';
+import { logError, logInfo } from './src/utils/logger/index.js';
 
 dotenv.config();
 

@@ -23,13 +23,16 @@ import {
   parsePreviousMessagesForLLM,
   streamLlmResponse,
 } from '../../controllers/llmController/index.js';
-import { getModelFromLimiter, incrementModelCount } from '../../controllers/llmController/limiter.js';
-import { addResponseToSemanticCache, createSemanticCache } from '../../controllers/llmController/semanticCache.js';
+import { getModelFromLimiter, incrementModelCount } from '../../controllers/llmController/limiter/index.js';
+import {
+  addResponseToSemanticCache,
+  createSemanticCache,
+} from '../../controllers/llmController/semanticCache/index.js';
 import { handleError } from '../errorChat/index.js';
 import llmResponseMiddleware from './index.js';
 
 vi.mock(import('../errorChat/index.js'), () => ({ handleError: vi.fn(() => Promise.resolve()) }));
-vi.mock(import('../../controllers/responsesController/responses.js'), () => ({
+vi.mock(import('../../controllers/responsesController/responses/index.js'), () => ({
   getResponse: vi.fn((id: string) => (language: string) => [
     { content: `${id} in ${language}`, type: 'TEXT_RESPONSE' },
   ]),
@@ -48,13 +51,13 @@ vi.mock('../../controllers/llmController/index.js', async (importOriginal) => ({
   ),
   streamLlmResponse: vi.fn(),
 }));
-vi.mock('../../controllers/llmController/limiter.js', async (importOriginal) => ({
+vi.mock('../../controllers/llmController/limiter/index.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getLlmLimiterForConversation: vi.fn(() => Promise.resolve({ id: 'limiter' })),
   getModelFromLimiter: vi.fn(() => Promise.resolve({ model: 'large-model', modelSize: MODEL_SIZE.LARGE })),
   incrementModelCount: vi.fn(() => Promise.resolve()),
 }));
-vi.mock('../../controllers/llmController/semanticCache.js', async (importOriginal) => ({
+vi.mock('../../controllers/llmController/semanticCache/index.js', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   addResponseToSemanticCache: vi.fn(({ semanticCache }: { semanticCache: unknown }) => Promise.resolve(semanticCache)),
   createSemanticCache: vi.fn(() => Promise.resolve({ _id: 'new-cache' })),

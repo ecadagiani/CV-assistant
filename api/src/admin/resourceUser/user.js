@@ -1,5 +1,5 @@
-import { FRONT_URL } from '../../config.js';
-import UserModel from '../../models/user.js';
+import { FRONT_URL } from '../../config/index.js';
+import UserModel from '../../models/user/index.js';
 import { Components } from '../components.js';
 import { bulkDeleteAdminJSHandler, deleteAdminJSHandler } from '../utils/actionHandler.js';
 

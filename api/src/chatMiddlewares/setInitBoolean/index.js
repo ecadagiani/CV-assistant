@@ -1,4 +1,4 @@
-import { getSetting } from '../../controllers/settingController.js';
+import { getSetting } from '../../controllers/settingController/index.js';
 
 const setInitBooleanMiddleware = (socket, conversation) => (next) => async (message) => {
   const NO_SEE_DURATION = await getSetting('NO_SEE_DURATION');

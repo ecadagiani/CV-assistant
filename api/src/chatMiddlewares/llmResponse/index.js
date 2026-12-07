@@ -4,7 +4,7 @@ import sanitizeHtml from 'sanitize-html';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
 import { RESPONSE_TYPE } from '../../constants.js';
-import { getMessageId } from '../../controllers/formatController.js';
+import { getMessageId } from '../../controllers/formatController/index.js';
 import {
   checkSemanticCache,
   createPrompt,
@@ -16,11 +16,14 @@ import {
   getLlmLimiterForConversation,
   getModelFromLimiter,
   incrementModelCount,
-} from '../../controllers/llmController/limiter.js';
-import { addResponseToSemanticCache, createSemanticCache } from '../../controllers/llmController/semanticCache.js';
-import { getResponse } from '../../controllers/responsesController/responses.js';
-import { getSetting } from '../../controllers/settingController.js';
-import { logError, logInfo } from '../../utils/logger.js';
+} from '../../controllers/llmController/limiter/index.js';
+import {
+  addResponseToSemanticCache,
+  createSemanticCache,
+} from '../../controllers/llmController/semanticCache/index.js';
+import { getResponse } from '../../controllers/responsesController/responses/index.js';
+import { getSetting } from '../../controllers/settingController/index.js';
+import { logError, logInfo } from '../../utils/logger/index.js';
 import { handleError } from '../errorChat/index.js';
 
 const llmResponseMiddleware = (socket, conversation) => (next) => async (message) => {

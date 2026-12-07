@@ -9,10 +9,10 @@ import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
 import { MODEL_SIZE, RESPONSE_TYPE } from '../../src/constants.js';
 import { streamLlmResponse } from '../../src/controllers/llmController/index.js';
-import { DFdetectIntent } from '../../src/controllers/nluController.js';
-import LlmLimiter from '../../src/models/llmLimiter.js';
-import Message from '../../src/models/message.js';
-import SemanticCache from '../../src/models/semanticCache.js';
+import { DFdetectIntent } from '../../src/controllers/nluController/index.js';
+import LlmLimiter from '../../src/models/llmLimiter/index.js';
+import Message from '../../src/models/message/index.js';
+import SemanticCache from '../../src/models/semanticCache/index.js';
 import {
   ask,
   collectStream,

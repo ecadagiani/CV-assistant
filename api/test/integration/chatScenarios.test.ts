@@ -11,10 +11,10 @@ import { PAYLOADS } from '#resources/constants/payloads.js';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.js';
-import { sendContactSimpleMail } from '../../src/controllers/emailController.js';
-import { detectLanguageGT, DFdetectIntent } from '../../src/controllers/nluController.js';
-import Conversation from '../../src/models/conversation.js';
-import Message from '../../src/models/message.js';
+import { sendContactSimpleMail } from '../../src/controllers/emailController/index.js';
+import { detectLanguageGT, DFdetectIntent } from '../../src/controllers/nluController/index.js';
+import Conversation from '../../src/models/conversation/index.js';
+import Message from '../../src/models/message/index.js';
 import {
   ask,
   connectSocket,

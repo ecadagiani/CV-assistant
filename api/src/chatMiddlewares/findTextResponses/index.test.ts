@@ -13,7 +13,7 @@ import {
   textMessage,
 } from '../../../test/helpers/chatFakes.ts';
 import { RESPONSE_TYPE } from '../../constants.js';
-import initI18n from '../../i18n.js';
+import initI18n from '../../i18n/index.js';
 import findTextResponsesMiddleware from './index.js';
 
 interface Response {

@@ -8,18 +8,18 @@
 import { vi } from 'vitest';
 
 // Dialogflow and Google Translate: each test scripts DFdetectIntent
-vi.mock(import('../../src/controllers/nluController.js'), async (importOriginal) => ({
+vi.mock(import('../../src/controllers/nluController/index.js'), async (importOriginal) => ({
   ...(await importOriginal()),
   detectLanguageGT: vi.fn(() => Promise.resolve(null)),
   DFdetectIntent: vi.fn(),
 }));
 
 // Embedding API and Redis Stack: a deterministic in-memory vector store
-vi.mock(import('../../src/controllers/llmController/embedding.js'), async () => {
+vi.mock(import('../../src/controllers/llmController/embedding/index.js'), async () => {
   const { fakeGetEmbedding } = await import('../helpers/fakeVectorStore.ts');
   return { getEmbedding: vi.fn(fakeGetEmbedding) };
 });
-vi.mock(import('../../src/redisClient.js'), async (importOriginal) => {
+vi.mock(import('../../src/redisClient/index.js'), async (importOriginal) => {
   const { fakeQuerySimilarVectorByKNN, fakeRedisClient } = await import('../helpers/fakeVectorStore.ts');
   const original = await importOriginal();
   return {
@@ -39,7 +39,7 @@ vi.mock(import('../../src/controllers/llmController/index.js'), async (importOri
 }));
 
 // Emails: nothing is sent, and the address check makes no DNS or SMTP call
-vi.mock(import('../../src/controllers/emailController.js'), () => ({
+vi.mock(import('../../src/controllers/emailController/index.js'), () => ({
   createTransporter: vi.fn(),
   sendContactSimpleMail: vi.fn(() => Promise.resolve()),
   sendEmail: vi.fn(() => Promise.resolve()),
@@ -51,7 +51,7 @@ vi.mock(import('@devmehq/email-validator-js'), async (importOriginal) => ({
 }));
 
 // IP geolocation brokers (ipapi, ipinfo...): an unknown location
-vi.mock(import('../../src/controllers/ipController.js'), async (importOriginal) => ({
+vi.mock(import('../../src/controllers/ipController/index.js'), async (importOriginal) => ({
   ...(await importOriginal()),
   getIpData: vi.fn(() => Promise.resolve({ city: null, country: null, region: null })),
 }));

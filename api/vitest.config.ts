@@ -15,7 +15,7 @@ export default defineConfig({
   },
   test: {
     env: {
-      // basic auth of the admin routes (src/router.js, src/route/llmRoute.js)
+      // basic auth of the admin routes (src/router/index.js, src/route/llmRoute/index.js)
       ADMIN_PASSWORD: 'test-admin-password',
       ADMIN_USER: 'test-admin',
       API_URL: 'http://localhost:3000',

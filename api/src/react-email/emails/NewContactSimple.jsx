@@ -3,7 +3,7 @@ import he from 'he';
 import PropTypes from 'prop-types';
 import React from 'react';
 
-import { FRONT_URL } from '../../config.js';
+import { FRONT_URL } from '../../config/index.js';
 
 const main = {
   backgroundColor: '#ffffff',

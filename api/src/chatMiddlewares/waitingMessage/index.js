@@ -1,8 +1,8 @@
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
-import { formatWaitingMessageToFront } from '../../controllers/formatController.js';
-import { getResponse } from '../../controllers/responsesController/responses.js';
-import { getSetting } from '../../controllers/settingController.js';
+import { formatWaitingMessageToFront } from '../../controllers/formatController/index.js';
+import { getResponse } from '../../controllers/responsesController/responses/index.js';
+import { getSetting } from '../../controllers/settingController/index.js';
 
 // send a message to the user if the bot is taking too long to respond
 const waitingMessageMiddleware = (socket, conversation) => (next) => async (message) => {

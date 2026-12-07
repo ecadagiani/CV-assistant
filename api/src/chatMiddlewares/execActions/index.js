@@ -1,9 +1,9 @@
 import { serializeError } from 'serialize-error';
 
 import { ERROR_CODES, USER_MESSAGE_TYPE } from '../../constants.js';
-import { sendContactSimpleMail } from '../../controllers/emailController.js';
-import { TooManySimpleContactByUser } from '../../errors.js';
-import rateLimiters from '../../rateLimiters.js';
+import { sendContactSimpleMail } from '../../controllers/emailController/index.js';
+import { TooManySimpleContactByUser } from '../../errors/index.js';
+import rateLimiters from '../../rateLimiters/index.js';
 
 const execActionsMiddleware = (socket, conversation) => (next) => async (message) => {
   // trigger actions (ex: send email, etc.)

@@ -3,9 +3,9 @@ import BPromise from 'bluebird';
 import {
   getNearestSemanticCache,
   updateSemanticCacheEmbedding,
-} from '../../controllers/llmController/semanticCache.js';
-import SemanticCacheModel from '../../models/semanticCache.js';
-import { logInfo } from '../../utils/logger.js';
+} from '../../controllers/llmController/semanticCache/index.js';
+import SemanticCacheModel from '../../models/semanticCache/index.js';
+import { logInfo } from '../../utils/logger/index.js';
 import { Components } from '../components.js';
 
 const categoryStyle = {

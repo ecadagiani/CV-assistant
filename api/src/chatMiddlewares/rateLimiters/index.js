@@ -1,6 +1,6 @@
 import { INPUT_TYPE } from '../../constants.js';
-import { formatErrorResponseToFront } from '../../controllers/formatController.js';
-import rateLimiters from '../../rateLimiters.js';
+import { formatErrorResponseToFront } from '../../controllers/formatController/index.js';
+import rateLimiters from '../../rateLimiters/index.js';
 
 export const rateLimitSocketMiddleware =
   (socket, conversation) =>

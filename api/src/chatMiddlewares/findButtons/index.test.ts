@@ -15,7 +15,7 @@ import {
   textMessage,
 } from '../../../test/helpers/chatFakes.ts';
 import { ERROR_CODES, USER_MESSAGE_TYPE } from '../../constants.js';
-import initI18n from '../../i18n.js';
+import initI18n from '../../i18n/index.js';
 import findButtonsMiddleware, {
   getButtonsIdFromPayload,
   getButtonsIdFromQuestionId,

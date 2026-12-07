@@ -11,7 +11,7 @@ import {
 import { TEST_SETTINGS } from '../../../test/helpers/fakeSettings.ts';
 import waitingMessageMiddleware from './index.js';
 
-vi.mock(import('../../controllers/responsesController/responses.js'), () => ({
+vi.mock(import('../../controllers/responsesController/responses/index.js'), () => ({
   getResponse: vi.fn(() => () => [{ content: 'Let me think...', type: 'TEXT_RESPONSE' }]),
 }));
 

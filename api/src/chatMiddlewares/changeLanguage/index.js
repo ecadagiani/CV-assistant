@@ -1,7 +1,7 @@
 import { INTENTS } from '#resources/constants/intents.js';
 import { PAYLOADS } from '#resources/constants/payloads.js';
 
-import { getEntityValue } from '../../controllers/nluController.js';
+import { getEntityValue } from '../../controllers/nluController/index.js';
 
 const changeLanguageMiddleware = (socket, conversation) => (next) => async (message) => {
   const { detectedLanguage, intent, isDifferentLanguage, isSupportedLanguage, parameters, userMessage } = message;

@@ -6,17 +6,21 @@ import { QUESTION_ID } from '#resources/constants/questionId.js';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
 import { selectRandomButtons } from '../src/chatMiddlewares/findButtons/index.js';
-import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } from '../src/config.js';
+import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } from '../src/config/index.js';
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../src/constants.js';
-import { getLlmUserLimit, getModelFromLimiter, incrementModelCount } from '../src/controllers/llmController/limiter.js';
-import { getResponse } from '../src/controllers/responsesController/responses.js';
-import { getSettings } from '../src/controllers/settingController.js';
-import initI18n from '../src/i18n.js';
-import Conversation from '../src/models/conversation.js';
-import LlmLimiterModel from '../src/models/llmLimiter.js';
-import Message from '../src/models/message.js';
-import SemanticCache from '../src/models/semanticCache.js';
-import User from '../src/models/user.js';
+import {
+  getLlmUserLimit,
+  getModelFromLimiter,
+  incrementModelCount,
+} from '../src/controllers/llmController/limiter/index.js';
+import { getResponse } from '../src/controllers/responsesController/responses/index.js';
+import { getSettings } from '../src/controllers/settingController/index.js';
+import initI18n from '../src/i18n/index.js';
+import Conversation from '../src/models/conversation/index.js';
+import LlmLimiterModel from '../src/models/llmLimiter/index.js';
+import Message from '../src/models/message/index.js';
+import SemanticCache from '../src/models/semanticCache/index.js';
+import User from '../src/models/user/index.js';
 
 // Connect to the database
 mongoose.connect(`mongodb://${DB_USERNAME}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}`);

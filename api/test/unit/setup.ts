@@ -4,5 +4,5 @@
  */
 import { vi } from 'vitest';
 
-vi.mock(import('../../src/controllers/settingController.js'), () => import('../helpers/fakeSettings.ts'));
-vi.mock(import('../../src/utils/logger.js'));
+vi.mock(import('../../src/controllers/settingController/index.js'), () => import('../helpers/fakeSettings.ts'));
+vi.mock(import('../../src/utils/logger/index.js'));

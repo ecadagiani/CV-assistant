@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { type ChatMiddleware, fakeConversation, fakeSocket, runMiddleware } from '../../../test/helpers/chatFakes.ts';
-import initI18n from '../../i18n.js';
+import initI18n from '../../i18n/index.js';
 import { rateLimiteOneReplyAtTimeMiddleware, rateLimitSocketMiddleware } from './index.js';
 
 let userCounter = 0;

@@ -1,7 +1,7 @@
 import _ from 'lodash';
 
 import { USER_MESSAGE_TYPE } from '../../constants.js';
-import { getSetting, getSettings } from '../../controllers/settingController.js';
+import { getSetting, getSettings } from '../../controllers/settingController/index.js';
 
 const cleanString = (text = '', maxLength = 128) => _.escape(text.trim().slice(0, maxLength));
 

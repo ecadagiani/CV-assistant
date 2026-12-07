@@ -2,10 +2,10 @@ import { serializeError } from 'serialize-error';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
-import { formatErrorResponseToFront } from '../../controllers/formatController.js';
-import Conversation from '../../models/conversation.js';
-import Message from '../../models/message.js';
-import { logError } from '../../utils/logger.js';
+import { formatErrorResponseToFront } from '../../controllers/formatController/index.js';
+import Conversation from '../../models/conversation/index.js';
+import Message from '../../models/message/index.js';
+import { logError } from '../../utils/logger/index.js';
 
 export const handleError = async (error, args, socket, conversation) => {
   if (error instanceof Error) {

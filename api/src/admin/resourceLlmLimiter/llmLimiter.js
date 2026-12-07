@@ -1,4 +1,4 @@
-import LlmLimiterModel from '../../models/llmLimiter.js';
+import LlmLimiterModel from '../../models/llmLimiter/index.js';
 import { Components } from '../components.js';
 
 const categoryStyle = {

@@ -8,8 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PAYLOADS } from '#resources/constants/payloads.js';
 
 import { USER_MESSAGE_TYPE } from '../../src/constants.js';
-import Ban from '../../src/models/ban.js';
-import Message from '../../src/models/message.js';
+import Ban from '../../src/models/ban/index.js';
+import Message from '../../src/models/message/index.js';
 import {
   ask,
   connectSocket,

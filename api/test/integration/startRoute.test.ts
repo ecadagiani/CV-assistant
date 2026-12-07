@@ -1,18 +1,18 @@
 /**
- * POST /api/start (src/route/startRoute.js): the first call of the client, which creates or
+ * POST /api/start (src/route/startRoute/index.js): the first call of the client, which creates or
  * resumes the visitor and the conversation before the socket opens. The handler is called with
  * a fake request and response, as Express would call it.
  */
 import cachegoose from 'recachegoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getIpData } from '../../src/controllers/ipController.js';
-import Ban from '../../src/models/ban.js';
-import Conversation from '../../src/models/conversation.js';
-import Message from '../../src/models/message.js';
-import User from '../../src/models/user.js';
-import rateLimiters from '../../src/rateLimiters.js';
-import startRoute from '../../src/route/startRoute.js';
+import { getIpData } from '../../src/controllers/ipController/index.js';
+import Ban from '../../src/models/ban/index.js';
+import Conversation from '../../src/models/conversation/index.js';
+import Message from '../../src/models/message/index.js';
+import User from '../../src/models/user/index.js';
+import rateLimiters from '../../src/rateLimiters/index.js';
+import startRoute from '../../src/route/startRoute/index.js';
 import { useTestDatabase } from '../helpers/database.ts';
 
 useTestDatabase();

@@ -2,7 +2,7 @@ import { verifyEmail } from '@devmehq/email-validator-js';
 import { serializeError } from 'serialize-error';
 
 import { USER_MESSAGE_TYPE } from '../../constants.js';
-import { InvalidEmailAddressError, InvalidEmailFormatError } from '../../errors.js';
+import { InvalidEmailAddressError, InvalidEmailFormatError } from '../../errors/index.js';
 
 const checkUserMessage = async (conversation, userMessage) => {
   const { content, type } = userMessage;

@@ -94,7 +94,7 @@ export default defineConfig([
       'resources.fixtures/**',
       'src/admin/**/*.js',
       'src/controllers/dbController/**',
-      'src/controllers/llmController/limiter.js',
+      'src/controllers/llmController/limiter/index.js',
       'src/models/**',
     ],
     rules: { 'perfectionist/sort-objects': 'off' },

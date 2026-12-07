@@ -10,11 +10,11 @@ import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 
 import { USER_MESSAGE_TYPE } from '../../src/constants.js';
 import { streamLlmResponse } from '../../src/controllers/llmController/index.js';
-import { DFdetectIntent } from '../../src/controllers/nluController.js';
-import Conversation from '../../src/models/conversation.js';
-import User from '../../src/models/user.js';
-import rateLimiters from '../../src/rateLimiters.js';
-import createSocket from '../../src/socket.js';
+import { DFdetectIntent } from '../../src/controllers/nluController/index.js';
+import Conversation from '../../src/models/conversation/index.js';
+import User from '../../src/models/user/index.js';
+import rateLimiters from '../../src/rateLimiters/index.js';
+import createSocket from '../../src/socket/index.js';
 import { fakeLlmStream } from './llmStream.ts';
 
 export interface FrontResponse {

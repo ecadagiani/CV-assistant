@@ -1,4 +1,4 @@
-// Skills grid shape: see src/controllers/responsesController/skills.js
+// Skills grid shape: see src/controllers/responsesController/skills/index.js
 export const SKILLS_DATA = [
   {
     key: 'languages',

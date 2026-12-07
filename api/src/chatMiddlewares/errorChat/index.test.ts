@@ -3,9 +3,9 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
 import { fakeConversation, fakeSocket } from '../../../test/helpers/chatFakes.ts';
-import initI18n from '../../i18n.js';
-import Conversation from '../../models/conversation.js';
-import Message from '../../models/message.js';
+import initI18n from '../../i18n/index.js';
+import Conversation from '../../models/conversation/index.js';
+import Message from '../../models/message/index.js';
 import errorChatMiddleware, { handleError } from './index.js';
 
 beforeAll(async () => {
