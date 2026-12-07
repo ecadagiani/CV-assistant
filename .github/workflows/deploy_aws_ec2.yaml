@@ -3,7 +3,7 @@ name: Deploy docker image
 on:
   push:
     branches:
-      - main
+      - prod # main collects the merged pull requests; merging main into prod deploys
 
 env:
   AWS_REGION: eu-west-3
@@ -110,10 +110,9 @@ jobs:
         script: |
           # In the remote server
           cd /home/ec2-user/CV-assistant &&
-          git -c submodule.recurse=false checkout main &&
           git -c submodule.recurse=false fetch --all &&
-          git -c submodule.recurse=false reset --hard origin/main &&
-          git -c submodule.recurse=false pull origin main &&
+          git -c submodule.recurse=false checkout -B prod origin/prod &&
+          git -c submodule.recurse=false reset --hard origin/prod &&
           git submodule update --recursive -- api/resources &&
           git submodule foreach --recursive 'git checkout main && git fetch origin && git reset --hard origin/main' &&
           aws ecr get-login-password --region ${AWS_REGION} | docker login --username AWS --password-stdin ${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com &&
