@@ -7,10 +7,8 @@ import { createServer } from 'http';
 import { startAdminJS } from './src/admin/admin.js';
 import createSocket from './src/chat/index.js';
 import { ADMIN_ROOT_PATH, FRONT_URL, IS_PRODUCTION, PORT, RESOURCES_DIR } from './src/config/index.js';
-import initI18n from './src/infra/i18n/index.js';
-import connectToMongo from './src/infra/mongo/index.js';
-import { initRedis } from './src/infra/redis/index.js';
 import router from './src/routes/index.js';
+import { startServices } from './src/startup/index.js';
 import { logError, logInfo } from './src/utils/logger/index.js';
 
 dotenv.config();
@@ -28,9 +26,7 @@ async function main() {
     app.set('trust proxy', true);
   }
 
-  await initI18n();
-  await connectToMongo();
-  await initRedis();
+  await startServices();
 
   app.use(`${ADMIN_ROOT_PATH}-static`, express.static('src/admin/static'));
   if (IS_PRODUCTION) {

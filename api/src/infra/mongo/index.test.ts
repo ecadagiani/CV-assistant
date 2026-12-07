@@ -1,74 +1,15 @@
 /**
- * Startup of MongoDB (src/infra/mongo/index.js) with the connection and the models spied on: the connection
- * waits for 'open', then initMongo syncs the indexes, adds the missing settings and the
- * knowledge base. test/integration/*.test.ts run it for real on an in-memory MongoDB.
+ * The MongoDB connection (src/infra/mongo/index.js) with mongoose spied on: it waits for 'open'.
+ * test/integration/*.test.ts connect for real to an in-memory MongoDB.
  */
 import mongoose from 'mongoose';
 import cachegoose from 'recachegoose';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } from '../../config/index.js';
-import { populateKnowledgeBase } from '../../controllers/llmController/knowledge/index.js';
-import { DEFAULT_SETTINGS } from '../../controllers/settingController/defaults/index.js';
-import { saveNewSetting } from '../../controllers/settingController/index.js';
-import BanModel from '../../models/ban/index.js';
-import ConversationModel from '../../models/conversation/index.js';
-import KnowledgeModel from '../../models/knowledge/index.js';
-import LlmLimiterModel from '../../models/llmLimiter/index.js';
-import MessageModel from '../../models/message/index.js';
-import SemanticCacheModel from '../../models/semanticCache/index.js';
-import SettingModel from '../../models/setting/index.js';
-import UserModel from '../../models/user/index.js';
-import connectToMongo, { initMongo } from './index.js';
+import connectToMongo from './index.js';
 
 vi.mock('recachegoose', () => ({ default: vi.fn() }));
-vi.mock(import('../../controllers/llmController/knowledge/index.js'), () => ({ populateKnowledgeBase: vi.fn() }));
-vi.mock(import('../../controllers/settingController/index.js'), async () => {
-  const fake = await import('../../../test/helpers/fakeSettings.ts');
-  return { ...fake, saveNewSetting: vi.fn(fake.saveNewSetting) };
-});
-
-const MODELS = [
-  UserModel,
-  ConversationModel,
-  MessageModel,
-  LlmLimiterModel,
-  SemanticCacheModel,
-  BanModel,
-  SettingModel,
-  KnowledgeModel,
-];
-
-let syncIndexes: ReturnType<typeof vi.spyOn>[] = [];
-beforeEach(() => {
-  syncIndexes = MODELS.map((model) => vi.spyOn(model, 'syncIndexes').mockResolvedValue([] as never));
-});
-
-describe('initMongo', () => {
-  it('syncs the indexes of every model', async () => {
-    await initMongo();
-
-    for (const spy of syncIndexes) expect(spy).toHaveBeenCalledOnce();
-  });
-
-  it('saves each default setting with its description', async () => {
-    // saveNewSetting keeps a stored value: covered on MongoDB by test/integration/settings.test.ts
-    await initMongo();
-
-    expect(saveNewSetting).toHaveBeenCalledTimes(DEFAULT_SETTINGS.length);
-    const [first] = DEFAULT_SETTINGS;
-    expect(saveNewSetting).toHaveBeenCalledWith(first?.key, first?.value, first?.description);
-  });
-
-  it('adds the knowledges of the resources that are not stored yet', async () => {
-    await initMongo();
-
-    expect(populateKnowledgeBase).toHaveBeenCalledWith(
-      expect.arrayContaining([expect.objectContaining({ key: 'identity' })]),
-      { forceEmbedding: false, updateIfTextChanged: false },
-    );
-  });
-});
 
 describe('connectToMongo', () => {
   function spyConnection() {
@@ -85,7 +26,7 @@ describe('connectToMongo', () => {
     return { connect, handlers };
   }
 
-  it('connects to the URI, sets up the memory query cache and resolves once initialized', async () => {
+  it('connects to the URI, sets up the memory query cache and resolves once open', async () => {
     const { connect, handlers } = spyConnection();
 
     const connected = connectToMongo('mongodb://db.test:27017/cv');
@@ -94,7 +35,6 @@ describe('connectToMongo', () => {
 
     expect(cachegoose).toHaveBeenCalledWith(mongoose, { engine: 'memory' });
     expect(connect).toHaveBeenCalledWith('mongodb://db.test:27017/cv');
-    expect(syncIndexes[0]).toHaveBeenCalledOnce();
   });
 
   it('builds the URI from the DB_* variables by default', () => {

@@ -17,7 +17,7 @@ import findIntentMiddleware from './middlewares/findIntent/index.js';
 import findTextResponsesMiddleware from './middlewares/findTextResponses/index.js';
 import llmResponseMiddleware from './middlewares/llmResponse/index.js';
 import populateConversationMiddleware from './middlewares/populateConversation/index.js';
-import { rateLimiteOneReplyAtTimeMiddleware, rateLimitSocketMiddleware } from './middlewares/rateLimiters/index.js';
+import { rateLimiteOneReplyAtTimeMiddleware, rateLimitSocketMiddleware } from './middlewares/rateLimit/index.js';
 import sendResponseMiddleware from './middlewares/sendResponse/index.js';
 import setInitBooleanMiddleware from './middlewares/setInitBoolean/index.js';
 import setQuestionIdMiddleware from './middlewares/setQuestionId/index.js';
