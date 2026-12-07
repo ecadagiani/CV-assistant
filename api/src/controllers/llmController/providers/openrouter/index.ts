@@ -35,7 +35,20 @@ async function* streamChat({
     if (chunk.error) throw new Error(`OpenRouter stream error ${String(chunk.error.code)}: ${chunk.error.message}`);
     const text = chunk.choices[0]?.delta.content;
     if (text) yield { text, type: 'text' };
-    if (chunk.usage) yield { totalTokens: chunk.usage.totalTokens, type: 'usage' };
+    if (chunk.usage) {
+      const { completionTokens, completionTokensDetails, cost, promptTokens, totalTokens } = chunk.usage;
+      const reasoningTokens = completionTokensDetails?.reasoningTokens;
+      yield {
+        type: 'usage',
+        usage: {
+          ...(typeof cost === 'number' && { costUsd: cost }),
+          inputTokens: promptTokens,
+          outputTokens: completionTokens,
+          ...(typeof reasoningTokens === 'number' && { reasoningTokens }),
+          totalTokens,
+        },
+      };
+    }
   }
 }
 

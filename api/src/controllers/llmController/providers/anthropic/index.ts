@@ -46,13 +46,12 @@ async function* streamChat({
     }
   }
   const { usage } = await stream.finalMessage();
+  // input_tokens leaves out the cached part of the prompt
+  const inputTokens =
+    usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
   yield {
-    totalTokens:
-      usage.input_tokens +
-      usage.output_tokens +
-      (usage.cache_creation_input_tokens ?? 0) +
-      (usage.cache_read_input_tokens ?? 0),
     type: 'usage',
+    usage: { inputTokens, outputTokens: usage.output_tokens, totalTokens: inputTokens + usage.output_tokens },
   };
 }
 

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ChatEvent, ChatRequest } from '../providers/types.ts';
 
 import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
+import { logInfo } from '../../../utils/logger/index.js';
 import { getChatProvider } from '../providers/index.ts';
 import { getLlmResponse, type LlmStreamItem, streamLlmResponse } from './index.ts';
 
@@ -22,7 +23,7 @@ function fakeProvider(texts: string[], totalTokens = 30): ChatRequest[] {
         await Promise.resolve();
         yield { text, type: 'text' };
       }
-      yield { totalTokens, type: 'usage' };
+      yield { type: 'usage', usage: { inputTokens: 10, outputTokens: totalTokens - 10, totalTokens } };
     },
   });
   return requests;
@@ -83,6 +84,29 @@ describe('streamLlmResponse', () => {
     }
 
     expect(requests[0]?.reasoningEffort).toBe('low');
+  });
+
+  it('logs the provider and the model of the request, then the timing and the usage of the response', async () => {
+    fakeProvider(['Robin ', 'works.'], 18);
+
+    await collect(streamLlmResponse('System.', 'Question?', 'user-id', [], { model: 'openai:gpt-test' }));
+
+    expect(vi.mocked(logInfo).mock.calls).toStrictEqual([
+      [{ userId: 'user-id' }, 'LLM request', { model: 'gpt-test', provider: 'openai', reasoningEffort: 'default' }],
+      [
+        { userId: 'user-id' },
+        'LLM response',
+        {
+          durationMs: expect.any(Number) as number,
+          firstTokenMs: expect.any(Number) as number,
+          inputTokens: 10,
+          model: 'gpt-test',
+          outputTokens: 8,
+          provider: 'openai',
+          totalTokens: 18,
+        },
+      ],
+    ]);
   });
 
   it('rejects on the first next() when the model id is invalid', async () => {

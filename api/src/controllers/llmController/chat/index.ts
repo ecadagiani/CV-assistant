@@ -1,4 +1,7 @@
 /** The LLM answer of the chat, from the provider named by the model id (see providers/index.ts). */
+import type { ChatUsage } from '../providers/types.ts';
+
+import { logInfo } from '../../../utils/logger/index.js';
 import { getSetting } from '../../settingController/index.js';
 import { getChatProvider, parseModelId, parseReasoningEffort } from '../providers/index.ts';
 
@@ -37,6 +40,14 @@ export async function* streamLlmResponse(
 ): AsyncGenerator<LlmStreamItem> {
   const { model: providerModel, provider } = parseModelId(model);
   const reasoningEffort = parseReasoningEffort(await getSetting('LLM_REASONING_EFFORT'));
+  const logContext = { userId: userId.toString() };
+  void logInfo(logContext, 'LLM request', {
+    model: providerModel,
+    provider,
+    reasoningEffort: reasoningEffort ?? 'default',
+  });
+  const startedAt = Date.now();
+  let firstTokenMs: number | undefined;
 
   const events = getChatProvider(provider).streamChat({
     messages: [
@@ -53,16 +64,24 @@ export async function* streamLlmResponse(
   });
 
   let response = '';
-  let totalTokens = 0;
+  let usage: ChatUsage | undefined;
   for await (const event of events) {
     if (event.type === 'usage') {
-      totalTokens = event.totalTokens;
+      ({ usage } = event);
     } else {
+      firstTokenMs ??= Date.now() - startedAt;
       response += event.text;
       yield { content: event.text, isDone: false, isStreamDone: false, response };
     }
   }
-  yield { isDone: true, isStreamDone: true, response, totalTokens };
+  void logInfo(logContext, 'LLM response', {
+    durationMs: Date.now() - startedAt,
+    firstTokenMs,
+    model: providerModel,
+    provider,
+    ...usage,
+  });
+  yield { isDone: true, isStreamDone: true, response, totalTokens: usage?.totalTokens ?? 0 };
 }
 
 /**

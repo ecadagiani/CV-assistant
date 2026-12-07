@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
+import { logInfo } from '../../../utils/logger/index.js';
 import { getEmbeddingProvider } from '../providers/index.ts';
 import { getEmbedding, getVectorStore } from './index.ts';
 
@@ -24,6 +25,11 @@ describe('getEmbedding', () => {
     expect(TEST_SETTINGS.LLM_EMBEDDING_MODEL).toBe('openai:text-embedding-3-large');
     expect(getEmbeddingProvider).toHaveBeenCalledWith('openai');
     expect(embed).toHaveBeenCalledWith('text-embedding-3-large', 'Some text');
+    expect(logInfo).toHaveBeenCalledExactlyOnceWith({}, 'LLM embedding', {
+      model: 'text-embedding-3-large',
+      provider: 'openai',
+      totalTokens: 3,
+    });
   });
 
   it('embeds with another model when given one', async () => {
