@@ -36,8 +36,7 @@ This project is licensed under the [Attribution-NonCommercial 4.0 International 
 - **Infrastructure**: Docker, Google Cloud Platform, AWS
 - **AI Layer**:
   - Dialogflow for NLU
-  - OpenAI GPT4 for complex queries
-  - Fine-tuned GPT4-mini for cost optimization
+  - LLM (OpenAI, Anthropic or OpenRouter) for the questions Dialogflow does not cover, a large model first, then a slim one to save costs
   - RAG system for accurate responses
   - Semantic cache for response optimization
 
