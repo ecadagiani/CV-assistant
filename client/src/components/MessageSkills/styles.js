@@ -116,8 +116,8 @@ export const SwiperContainer = styled.div`
     height: 100%;
     width: 50px;
 
-    &::after {
-      content: '';
+    .swiper-navigation-icon {
+      display: none;
     }
 
     &:focus {

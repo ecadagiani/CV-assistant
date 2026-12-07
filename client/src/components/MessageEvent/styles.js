@@ -163,8 +163,8 @@ export const Slide = styled(Swiper)`
     height: 100%;
     width: 100%;
 
-    &::after {
-      content: '';
+    .swiper-navigation-icon {
+      display: none;
     }
 
     &:focus {
