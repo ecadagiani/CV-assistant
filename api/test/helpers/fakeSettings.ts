@@ -9,11 +9,13 @@ import { DEFAULT_SETTINGS } from '../../src/controllers/settingController/defaul
 
 // the keys the tests read or change, typed; any other default stays reachable through getSetting
 interface TypedSettings {
+  LLM_EMBEDDING_MODEL: string;
+  LLM_EMBEDDING_SIZE: number;
   LLM_PREVIOUS_MESSAGE_MAX_LENGTH: number;
   LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH: number;
   LLM_PROMPT: string;
+  LLM_REASONING_EFFORT: number | string;
   LLM_TIMEOUT: number;
-  OPENAI_EMBEDDING_MODEL: string;
   USER_TEXT_INTENT_MAX_LENGTH: number;
   USER_TEXT_MAX_LENGTH: number;
   WAITING_MESSAGE_TIMEOUT: number;
@@ -27,6 +29,11 @@ export const TEST_SETTINGS = {
 function read(key: string): unknown {
   if (!(key in TEST_SETTINGS)) throw new Error(`Setting '${key}' not found`);
   return TEST_SETTINGS[key];
+}
+
+/** The cache of the real module has no counterpart here: TEST_SETTINGS is read on every call. */
+export function clearSettingsCache(): void {
+  // nothing cached
 }
 
 export function getAllSettings(): Promise<Record<string, unknown>> {

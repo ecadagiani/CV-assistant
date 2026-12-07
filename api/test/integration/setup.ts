@@ -15,9 +15,9 @@ vi.mock(import('../../src/controllers/nluController/index.js'), async (importOri
 }));
 
 // Embedding API and Redis Stack: a deterministic in-memory vector store
-vi.mock(import('../../src/controllers/llmController/embedding/index.js'), async () => {
+vi.mock(import('../../src/controllers/llmController/embedding/index.ts'), async (importOriginal) => {
   const { fakeGetEmbedding } = await import('../helpers/fakeVectorStore.ts');
-  return { getEmbedding: vi.fn(fakeGetEmbedding) };
+  return { ...(await importOriginal()), getEmbedding: vi.fn(fakeGetEmbedding) };
 });
 vi.mock(import('../../src/infra/redis/index.js'), async (importOriginal) => {
   const { fakeQuerySimilarVectorByKNN, fakeRedisClient } = await import('../helpers/fakeVectorStore.ts');
@@ -25,7 +25,8 @@ vi.mock(import('../../src/infra/redis/index.js'), async (importOriginal) => {
   return {
     ...original,
     default: vi.fn(() => Promise.resolve(fakeRedisClient)),
-    initRedis: vi.fn(() => Promise.resolve()),
+    ensureVectorIndexes: vi.fn(() => Promise.resolve({ created: false })),
+    initRedis: vi.fn(() => Promise.resolve({ created: false })),
     // its JSDoc types the results as Redis documents, the function returns their values
     querySimilarVectorByKNN: vi.fn(fakeQuerySimilarVectorByKNN) as unknown as typeof original.querySimilarVectorByKNN,
   };

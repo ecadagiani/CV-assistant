@@ -1,4 +1,7 @@
+import { reindexEmbeddings } from '../../controllers/llmController/reindex/index.ts';
+import { clearSettingsCache } from '../../controllers/settingController/index.js';
 import SettingModel from '../../models/setting/index.js';
+import { logError, logInfo } from '../../utils/logger/index.js';
 import { Components } from '../components.js';
 
 const categoryStyle = {
@@ -9,6 +12,27 @@ const categoryStyle = {
   marginBottom: 40,
   paddingBottom: 20,
 };
+
+// the embedding settings name the Redis index of the vectors: a change fills the index of the new model
+const EMBEDDING_SETTING_KEYS = ['LLM_EMBEDDING_MODEL', 'LLM_EMBEDDING_SIZE'];
+
+/**
+ * After a change of a setting in AdminJS: empties the settings cache, so that the change applies at once, and fills
+ * the Redis index of the embedding model when an embedding setting changed.
+ */
+async function afterSettingChange(response, request) {
+  if (request.method !== 'post') {
+    return response;
+  }
+  clearSettingsCache();
+  if (EMBEDDING_SETTING_KEYS.includes(response.record?.params?.key)) {
+    logInfo({ withStdOut: true }, 'Embedding setting changed: reindexing the embeddings');
+    reindexEmbeddings()
+      .then((tokens) => logInfo({ withStdOut: true }, 'Embeddings reindexed', tokens))
+      .catch((error) => logError({ withStdOut: true }, 'Embeddings reindex error:', error));
+  }
+  return response;
+}
 
 function parseValue(value) {
   let parsedValue = value;
@@ -102,6 +126,7 @@ const SettingResource = {
           request.fields.value = parsedValue;
           return request;
         },
+        after: afterSettingChange,
       },
       new: {
         layout: [
@@ -124,6 +149,10 @@ const SettingResource = {
           request.fields.value = parsedValue;
           return request;
         },
+        after: afterSettingChange,
+      },
+      delete: {
+        after: afterSettingChange,
       },
     },
   },

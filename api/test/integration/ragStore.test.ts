@@ -9,19 +9,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MODEL_SIZE } from '../../src/constants.js';
 import { getKnowledges, populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.js';
+import { reindexEmbeddings } from '../../src/controllers/llmController/reindex/index.ts';
 import {
   addResponseToSemanticCache,
   checkSemanticCache,
   createSemanticCache,
   getNearestSemanticCache,
 } from '../../src/controllers/llmController/semanticCache/index.js';
-import { querySimilarVectorByKNN } from '../../src/infra/redis/index.js';
+import { ensureVectorIndexes, querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis/index.js';
 import Knowledge from '../../src/models/knowledge/index.js';
 import SemanticCache from '../../src/models/semanticCache/index.js';
 import { useTestDatabase } from '../helpers/database.ts';
 import { fakeEmbedding, fakeRedisClient, storedKeys } from '../helpers/fakeVectorStore.ts';
 
 useTestDatabase();
+
+// the Redis keys of the default LLM_EMBEDDING_MODEL setting
+const { knowledges: KNOWLEDGES, semanticCache: SEMANTIC_CACHE } = vectorStoreKeys('openai:text-embedding-3-large');
 
 // The JSDoc of these JavaScript functions types messageId as null (its default) and the KNN results
 // as Redis documents, while the functions take an id and return the documents' values.
@@ -87,7 +91,7 @@ describe('semantic cache', () => {
       responses: [{ language: 'en', response: 'This one.' }],
       shouldUseCache: false,
     });
-    expect(await fakeRedisClient.json.get(`semanticCache:${String(cache._id)}`)).toStrictEqual({
+    expect(await fakeRedisClient.json.get(`${SEMANTIC_CACHE.keyPrefix}:${String(cache._id)}`)).toStrictEqual({
       semanticCacheId: String(cache._id),
       semanticCacheQuestion: 'What is the stored question?',
       semanticCacheVector: [0.5, 0.5],
@@ -144,7 +148,7 @@ describe('semantic cache', () => {
     const { semanticCache } = await checkSemanticCache('An orphan question?');
 
     expect(semanticCache).toBeNull();
-    expect(storedKeys()).not.toContain(`semanticCache:${String(cache._id)}`);
+    expect(storedKeys()).not.toContain(`${SEMANTIC_CACHE.keyPrefix}:${String(cache._id)}`);
   });
 
   it('removes the vector when the entry is deleted with findOneAndDelete, as AdminJS does', async () => {
@@ -152,7 +156,7 @@ describe('semantic cache', () => {
 
     await SemanticCache.findOneAndDelete({ _id: cache._id });
 
-    expect(storedKeys()).not.toContain(`semanticCache:${String(cache._id)}`);
+    expect(storedKeys()).not.toContain(`${SEMANTIC_CACHE.keyPrefix}:${String(cache._id)}`);
   });
 
   it('adds an answer in a new language, and replaces the answer of a known language', async () => {
@@ -185,7 +189,7 @@ describe('semantic cache', () => {
 /** Removes the knowledges the tests added, so that each test starts from the five of the fixtures. */
 async function removeTestKnowledges(): Promise<void> {
   const added = await Knowledge.find({ key: /^test_/ });
-  await Promise.all(added.map((knowledge) => fakeRedisClient.del(`knowledges:${String(knowledge._id)}`)));
+  await Promise.all(added.map((knowledge) => fakeRedisClient.del(`${KNOWLEDGES.keyPrefix}:${String(knowledge._id)}`)));
   await Knowledge.deleteMany({ key: /^test_/ });
 }
 
@@ -194,7 +198,7 @@ describe('knowledge base', () => {
 
   it('holds the five knowledges of the fixtures after startup', async () => {
     expect(await Knowledge.countDocuments()).toBe(5);
-    expect(storedKeys().filter((key) => key.startsWith('knowledges:'))).toHaveLength(5);
+    expect(storedKeys().filter((key) => key.startsWith(`${KNOWLEDGES.keyPrefix}:`))).toHaveLength(5);
   });
 
   it('creates a new knowledge and embeds it', async () => {
@@ -202,7 +206,7 @@ describe('knowledge base', () => {
 
     expect(result).toStrictEqual({ created: 1, errors: 0, totalTokens: 5, updated: 0 });
     const knowledge = await Knowledge.findOne({ key: 'test_new' });
-    expect(await fakeRedisClient.json.get(`knowledges:${String(knowledge?._id)}`)).toMatchObject({
+    expect(await fakeRedisClient.json.get(`${KNOWLEDGES.keyPrefix}:${String(knowledge?._id)}`)).toMatchObject({
       knowledgeKey: 'test_new',
       knowledgeText: 'Robin owns a fictional cat.',
     });
@@ -221,7 +225,7 @@ describe('knowledge base', () => {
     const knowledge = await Knowledge.findOne({ key: 'test_edit' });
     expect(updated).toStrictEqual({ created: 0, errors: 0, totalTokens: 2, updated: 1 });
     expect(knowledge?.text).toBe('New text.');
-    expect(await fakeRedisClient.json.get(`knowledges:${String(knowledge?._id)}`)).toMatchObject({
+    expect(await fakeRedisClient.json.get(`${KNOWLEDGES.keyPrefix}:${String(knowledge?._id)}`)).toMatchObject({
       knowledgeText: 'New text.',
     });
   });
@@ -229,7 +233,7 @@ describe('knowledge base', () => {
   it('embeds again a knowledge missing from the store, or every knowledge with forceEmbedding', async () => {
     await populateKnowledgeBase([{ key: 'test_embed', text: 'Embedded text.' }]);
     const knowledge = await Knowledge.findOne({ key: 'test_embed' });
-    await fakeRedisClient.del(`knowledges:${String(knowledge?._id)}`);
+    await fakeRedisClient.del(`${KNOWLEDGES.keyPrefix}:${String(knowledge?._id)}`);
 
     expect((await populateKnowledgeBase([{ key: 'test_embed', text: 'Embedded text.' }])).totalTokens).toBe(2);
     expect(
@@ -250,7 +254,7 @@ describe('knowledge base', () => {
     await vi.waitFor(
       async () => {
         const knowledge = await Knowledge.findOne({ key: 'test_valid' });
-        expect(storedKeys()).toContain(`knowledges:${String(knowledge?._id)}`);
+        expect(storedKeys()).toContain(`${KNOWLEDGES.keyPrefix}:${String(knowledge?._id)}`);
       },
       { timeout: 5000 },
     );
@@ -284,6 +288,28 @@ describe('knowledge base', () => {
 
     await Knowledge.findOneAndDelete({ key: 'test_delete' });
 
-    expect(storedKeys()).not.toContain(`knowledges:${String(knowledge?._id)}`);
+    expect(storedKeys()).not.toContain(`${KNOWLEDGES.keyPrefix}:${String(knowledge?._id)}`);
+  });
+});
+
+describe('reindexEmbeddings', () => {
+  it('embeds again every knowledge and every semantic cache question into the index of the embedding model', async () => {
+    const cache = await newCache('Is Robin fictional?');
+    const knowledge = await Knowledge.findOne({ key: 'identity' });
+    const cacheKey = `${SEMANTIC_CACHE.keyPrefix}:${String(cache._id)}`;
+    const knowledgeKey = `${KNOWLEDGES.keyPrefix}:${String(knowledge?._id)}`;
+    await fakeRedisClient.del(cacheKey);
+    await fakeRedisClient.del(knowledgeKey);
+
+    const tokens = await reindexEmbeddings();
+
+    expect(ensureVectorIndexes).toHaveBeenCalledWith({
+      embeddingModel: 'openai:text-embedding-3-large',
+      embeddingSize: 3072,
+    });
+    expect(await fakeRedisClient.json.get(cacheKey)).toMatchObject({ semanticCacheQuestion: 'Is Robin fictional?' });
+    expect(await fakeRedisClient.json.get(knowledgeKey)).toMatchObject({ knowledgeKey: 'identity' });
+    expect(tokens.knowledgeTokens).toBeGreaterThan(0);
+    expect(tokens.semanticCacheTokens).toBeGreaterThan(0);
   });
 });

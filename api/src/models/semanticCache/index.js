@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 import { MODEL_SIZE } from '../../constants.js';
-import getRedisClient, { SEMANTIC_CACHE_KEY_PREFIX } from '../../infra/redis/index.js';
+import { deleteVectorDocuments } from '../../infra/redis/index.js';
 
 const { Schema } = mongoose;
 
@@ -42,8 +42,7 @@ const SemanticCache = new Schema(
 );
 
 SemanticCache.post('findOneAndDelete', async (semanticCache) => {
-  const redisClient = await getRedisClient();
-  await redisClient.del(`${SEMANTIC_CACHE_KEY_PREFIX}:${semanticCache._id}`);
+  await deleteVectorDocuments('semanticCache', semanticCache._id.toString());
 });
 
 const SemanticCacheModel = mongoose.model('SemanticCache', SemanticCache);

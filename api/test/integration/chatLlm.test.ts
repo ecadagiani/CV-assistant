@@ -66,7 +66,7 @@ describe('semantic cache', () => {
     const cache = await SemanticCache.findOne({ question }).lean();
     expect(cache).toMatchObject({
       isVerified: false,
-      model: 'test-large-model',
+      model: 'openai:test-large-model',
       modelSize: MODEL_SIZE.LARGE,
       responses: [{ language: 'en', response: 'Robin loves them.' }],
       shouldUseCache: false,
@@ -157,7 +157,7 @@ describe('LLM quota', () => {
     await askLlm(visitor, 'Which slim model answers me?', ['The slim one.']);
 
     expect(await SemanticCache.findOne({ question: 'Which slim model answers me?' }).lean()).toMatchObject({
-      model: 'test-slim-model',
+      model: 'openai:test-slim-model',
       modelSize: MODEL_SIZE.SLIM,
     });
     const limiter = await LlmLimiter.findOne({ user: visitor.userId }).lean();

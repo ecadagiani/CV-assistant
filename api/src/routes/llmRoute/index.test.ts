@@ -117,7 +117,7 @@ describe('GET /llm/response', () => {
     expect(await response.json()).toStrictEqual({
       knowledges: [{ knowledgeText: 'fact' }],
       message: 'success',
-      model: 'test-slim-model',
+      model: 'openai:test-slim-model',
       prompt: 'prompt[fact|Who is Robin?]',
       response: 'answer',
       tokens: 12,
@@ -128,16 +128,18 @@ describe('GET /llm/response', () => {
     });
     expect(createPrompt).toHaveBeenCalledWith([{ knowledgeText: 'fact' }], 'Who is Robin?', TEST_SETTINGS.LLM_PROMPT);
     expect(getLlmResponse).toHaveBeenCalledWith('prompt[fact|Who is Robin?]', 'Who is Robin?', 'test', [], {
-      model: 'test-slim-model',
+      model: 'openai:test-slim-model',
     });
   });
 
   it('takes the knowledge count, the prompt and the model from the query', async () => {
-    await ask('question=hi&knowledgeCount=3&prompt=P&model=other-model');
+    await ask('question=hi&knowledgeCount=3&prompt=P&model=anthropic:other-model');
 
     expect(getKnowledges).toHaveBeenCalledWith({ question: 'hi', resultCount: 3 });
     expect(createPrompt).toHaveBeenCalledWith(expect.any(Array), 'hi', 'P');
-    expect(getLlmResponse).toHaveBeenCalledWith(expect.any(String), 'hi', 'test', [], { model: 'other-model' });
+    expect(getLlmResponse).toHaveBeenCalledWith(expect.any(String), 'hi', 'test', [], {
+      model: 'anthropic:other-model',
+    });
   });
 
   it('answers 500 when the LLM fails', async () => {

@@ -7,8 +7,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TEST_SETTINGS } from '../../test/helpers/fakeSettings.ts';
 import { populateKnowledgeBase } from '../controllers/llmController/knowledge/index.js';
+import { reindexEmbeddings } from '../controllers/llmController/reindex/index.ts';
 import { DEFAULT_SETTINGS } from '../controllers/settingController/defaults/index.js';
 import { saveNewSetting } from '../controllers/settingController/index.js';
+import { migrateLlmSettings } from '../controllers/settingController/migrateLlmSettings/index.ts';
 import initI18n from '../infra/i18n/index.js';
 import connectToMongo from '../infra/mongo/index.js';
 import { initRedis } from '../infra/redis/index.js';
@@ -24,8 +26,14 @@ import { initDatabase, startServices } from './index.js';
 
 vi.mock('../infra/i18n/index.js', () => ({ default: vi.fn() }));
 vi.mock('../infra/mongo/index.js', () => ({ default: vi.fn() }));
-vi.mock('../infra/redis/index.js', () => ({ initRedis: vi.fn() }));
+vi.mock('../infra/redis/index.js', () => ({ initRedis: vi.fn(() => Promise.resolve({ created: false })) }));
 vi.mock(import('../controllers/llmController/knowledge/index.js'), () => ({ populateKnowledgeBase: vi.fn() }));
+vi.mock(import('../controllers/llmController/reindex/index.ts'), () => ({
+  reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),
+}));
+vi.mock(import('../controllers/settingController/migrateLlmSettings/index.ts'), () => ({
+  migrateLlmSettings: vi.fn(() => Promise.resolve([])),
+}));
 vi.mock(import('../controllers/settingController/index.js'), async () => {
   const fake = await import('../../test/helpers/fakeSettings.ts');
   return { ...fake, saveNewSetting: vi.fn(fake.saveNewSetting) };
@@ -54,6 +62,14 @@ describe('initDatabase', () => {
     for (const spy of syncIndexes) expect(spy).toHaveBeenCalledOnce();
   });
 
+  it('renames the legacy LLM settings before it saves the defaults', async () => {
+    await initDatabase();
+
+    expect(vi.mocked(migrateLlmSettings).mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(saveNewSetting).mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
   it('saves each default setting with its description', async () => {
     // saveNewSetting keeps a stored value: covered on MongoDB by test/integration/settings.test.ts
     await initDatabase();
@@ -74,7 +90,7 @@ describe('initDatabase', () => {
 });
 
 describe('startServices', () => {
-  it('loads i18n, connects MongoDB, initializes its data, then creates the Redis indexes with the embedding size', async () => {
+  it('loads i18n, connects MongoDB, initializes its data, then creates the Redis indexes of the embedding model', async () => {
     await startServices({ mongoUri: 'mongodb://db.test:27017/cv' });
 
     const order = [initI18n, connectToMongo, populateKnowledgeBase, initRedis].map(
@@ -83,7 +99,19 @@ describe('startServices', () => {
     expect(order).toStrictEqual([...order].sort((first = 0, second = 0) => first - second));
     expect(order).not.toContain(undefined);
     expect(connectToMongo).toHaveBeenCalledWith('mongodb://db.test:27017/cv');
-    expect(initRedis).toHaveBeenCalledWith({ embeddingSize: TEST_SETTINGS['OPENAI_EMBEDDING_SIZE'] });
+    expect(initRedis).toHaveBeenCalledWith({
+      embeddingModel: TEST_SETTINGS.LLM_EMBEDDING_MODEL,
+      embeddingSize: TEST_SETTINGS.LLM_EMBEDDING_SIZE,
+    });
+    expect(reindexEmbeddings).not.toHaveBeenCalled();
+  });
+
+  it('fills the index of the embedding model in the background when it was just created', async () => {
+    vi.mocked(initRedis).mockResolvedValueOnce({ created: true });
+
+    await startServices();
+
+    expect(reindexEmbeddings).toHaveBeenCalledOnce();
   });
 
   it.each([

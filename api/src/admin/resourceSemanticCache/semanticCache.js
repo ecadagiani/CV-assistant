@@ -1,11 +1,10 @@
-import BPromise from 'bluebird';
-
 import {
   getNearestSemanticCache,
+  reEmbedAllSemanticCache,
   updateSemanticCacheEmbedding,
 } from '../../controllers/llmController/semanticCache/index.js';
 import SemanticCacheModel from '../../models/semanticCache/index.js';
-import { logInfo } from '../../utils/logger/index.js';
+import { logError, logInfo } from '../../utils/logger/index.js';
 import { Components } from '../components.js';
 
 const categoryStyle = {
@@ -67,17 +66,12 @@ const SemanticCacheResource = {
         guard:
           'Be careful this will re-embed all semanticCache ! And will cost some money (~0.13$ for 100 000 questions). Are you sure?',
         handler: async (request, response, context) => {
-          // // re-embed all semanticCache
-          const allSemanticCache = await SemanticCacheModel.find();
-          logInfo({ withStdOut: true }, `Re-embedding ${allSemanticCache.length} semanticCache`);
-          BPromise.map(
-            allSemanticCache,
-            async (item) => updateSemanticCacheEmbedding(item._id.toString(), item.question),
-            { concurrency: 10 },
-          ).then((result) => {
-            const totalTokens = result.reduce((acc, item) => acc + item.totalTokens, 0);
-            logInfo({ withStdOut: true }, `Re-embedding semanticCache done, totalTokens=${totalTokens}`);
-          });
+          logInfo({ withStdOut: true }, 'Re-embedding the semantic caches');
+          reEmbedAllSemanticCache()
+            .then((totalTokens) => {
+              logInfo({ withStdOut: true }, `Re-embedding semanticCache done, totalTokens=${totalTokens}`);
+            })
+            .catch((error) => logError({ withStdOut: true }, 'Re-embedding semanticCache error:', error));
           return { success: true, msg: 'running' };
         },
       },

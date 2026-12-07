@@ -3,22 +3,29 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as RedisClientModule from './index.js';
 
-import { TEST_SETTINGS } from '../../../test/helpers/fakeSettings.ts';
-
 type RedisModule = typeof RedisClientModule;
 
 const { createClient, fakeClient } = vi.hoisted(() => {
   const client = {
     connect: vi.fn(),
-    ft: { create: vi.fn(), dropIndex: vi.fn(), search: vi.fn() },
+    del: vi.fn(),
+    ft: {
+      // eslint-disable-next-line @typescript-eslint/naming-convention -- the node-redis name of FT._LIST
+      _list: vi.fn((): Promise<string[]> => Promise.resolve([])),
+      create: vi.fn(),
+      dropIndex: vi.fn(),
+      search: vi.fn(),
+    },
     on: vi.fn(),
+    scanIterator: vi.fn(),
   };
   return { createClient: vi.fn(() => client), fakeClient: client };
 });
 
 vi.mock('redis', async (importOriginal) => ({ ...(await importOriginal<object>()), createClient }));
 
-const EMBEDDING_SIZE = TEST_SETTINGS['OPENAI_EMBEDDING_SIZE'] as number;
+const MODEL = 'openai:text-embedding-3-small';
+const EMBEDDING_SIZE = 1536;
 
 interface ClientOptions {
   socket: { reconnectStrategy: (retries: number) => Error | number };
@@ -55,36 +62,90 @@ describe('getRedisClient', () => {
   });
 });
 
-describe('initRedis', () => {
-  it('recreates the two vector indexes, sized by OPENAI_EMBEDDING_SIZE, with the L2 distance', async () => {
-    await redis.initRedis({ embeddingSize: EMBEDDING_SIZE });
+describe('ensureVectorIndexes', () => {
+  it('creates the two vector indexes of the model, sized by its embedding size, with the L2 distance', async () => {
+    expect(await redis.ensureVectorIndexes({ embeddingModel: MODEL, embeddingSize: EMBEDDING_SIZE })).toStrictEqual({
+      created: true,
+    });
 
-    expect(fakeClient.ft.dropIndex.mock.calls).toStrictEqual([['idx:knowledges'], ['idx:semanticCache']]);
     expect(fakeClient.ft.create).toHaveBeenCalledWith(
-      'idx:knowledges',
+      `idx:${MODEL}:knowledges`,
       expect.objectContaining({
         '$.knowledgeVector': expect.objectContaining({ DIM: EMBEDDING_SIZE, DISTANCE_METRIC: 'L2' }) as unknown,
       }),
-      { ON: 'JSON', PREFIX: 'knowledges:' },
+      { ON: 'JSON', PREFIX: `emb:${MODEL}:knowledges:` },
     );
     expect(fakeClient.ft.create).toHaveBeenCalledWith(
-      'idx:semanticCache',
+      `idx:${MODEL}:semanticCache`,
       expect.objectContaining({
         '$.semanticCacheVector': expect.objectContaining({ DIM: EMBEDDING_SIZE, DISTANCE_METRIC: 'L2' }) as unknown,
       }),
-      { ON: 'JSON', PREFIX: 'semanticCache:' },
+      { ON: 'JSON', PREFIX: `emb:${MODEL}:semanticCache:` },
     );
   });
 
-  it('skips the drop of the semantic cache index when the knowledge index is missing', async () => {
-    // characterization: both drops share one try, so on a first start the semantic cache index,
-    // if it exists, is not dropped and its create then fails
-    fakeClient.ft.dropIndex.mockRejectedValueOnce(new Error('Unknown Index name'));
+  it('creates only the missing index, and keeps the existing ones', async () => {
+    fakeClient.ft._list.mockResolvedValueOnce([`idx:${MODEL}:knowledges`, 'idx:other:semanticCache']);
 
-    await redis.initRedis({ embeddingSize: EMBEDDING_SIZE });
+    expect(await redis.ensureVectorIndexes({ embeddingModel: MODEL, embeddingSize: EMBEDDING_SIZE })).toStrictEqual({
+      created: true,
+    });
 
-    expect(fakeClient.ft.dropIndex).toHaveBeenCalledOnce();
+    expect(fakeClient.ft.create).toHaveBeenCalledExactlyOnceWith(
+      `idx:${MODEL}:semanticCache`,
+      expect.anything(),
+      expect.anything(),
+    );
+    expect(fakeClient.ft.dropIndex).not.toHaveBeenCalled();
+  });
+
+  it('creates nothing when both indexes exist', async () => {
+    fakeClient.ft._list.mockResolvedValueOnce([`idx:${MODEL}:knowledges`, `idx:${MODEL}:semanticCache`]);
+
+    expect(await redis.ensureVectorIndexes({ embeddingModel: MODEL, embeddingSize: EMBEDDING_SIZE })).toStrictEqual({
+      created: false,
+    });
+    expect(fakeClient.ft.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('initRedis', () => {
+  it('drops the legacy single-model indexes with their documents, then creates the indexes of the model', async () => {
+    fakeClient.ft._list.mockResolvedValue(['idx:knowledges', 'idx:semanticCache']);
+
+    expect(await redis.initRedis({ embeddingModel: MODEL, embeddingSize: EMBEDDING_SIZE })).toStrictEqual({
+      created: true,
+    });
+
+    expect(fakeClient.ft.dropIndex.mock.calls).toStrictEqual([
+      ['idx:knowledges', { DD: true }],
+      ['idx:semanticCache', { DD: true }],
+    ]);
     expect(fakeClient.ft.create).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops nothing on a database without the legacy indexes', async () => {
+    await redis.initRedis({ embeddingModel: MODEL, embeddingSize: EMBEDDING_SIZE });
+
+    expect(fakeClient.ft.dropIndex).not.toHaveBeenCalled();
+  });
+});
+
+describe('deleteVectorDocuments', () => {
+  it('deletes the document of every embedding model', async () => {
+    fakeClient.scanIterator.mockImplementationOnce(async function* scan() {
+      await Promise.resolve();
+      yield 'emb:openai:a:knowledges:42';
+      yield 'emb:openrouter:b/c:knowledges:42';
+    });
+
+    await redis.deleteVectorDocuments('knowledges', '42');
+
+    expect(fakeClient.scanIterator).toHaveBeenCalledWith({ MATCH: 'emb:*:knowledges:42' });
+    expect(fakeClient.del.mock.calls).toStrictEqual([
+      ['emb:openai:a:knowledges:42'],
+      ['emb:openrouter:b/c:knowledges:42'],
+    ]);
   });
 });
 

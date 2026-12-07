@@ -1,4 +1,4 @@
-/** A scripted LLM answer, in the shape streamLlmResponse yields (src/controllers/llmController/openai/index.js). */
+/** A scripted LLM answer, in the shape streamLlmResponse yields (src/controllers/llmController/chat/index.ts). */
 export interface LlmChunk {
   isDone: boolean;
   isStreamDone: boolean;
