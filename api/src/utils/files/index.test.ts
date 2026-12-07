@@ -24,7 +24,7 @@ describe('resource URLs', () => {
 });
 
 describe('file reading', () => {
-  it('reads a path relative to src/utils', () => {
+  it('reads a path relative to the folder of the module, src/utils/files', () => {
     expect(readRelativeFile('../buffer/index.js')).toContain('export const float32Buffer');
     expect(readRelativeJson('../../../package.json')).toMatchObject({ type: 'module' });
   });

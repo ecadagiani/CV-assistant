@@ -1,6 +1,6 @@
 /**
  * The RAG stores: the semantic cache (src/controllers/llmController/semanticCache/index.js) and the
- * knowledge base (knowledge.js), in MongoDB and in the fake vector store of
+ * knowledge base (src/controllers/llmController/knowledge/index.js), in MongoDB and in the fake vector store of
  * test/helpers/fakeVectorStore.ts. Default setting: LLM_SEMANTIC_CACHE_MAX_DISTANCE = 0.19, compared with
  * the score of Redis, the squared L2 distance.
  */
