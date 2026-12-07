@@ -1,5 +1,4 @@
 import { uniqueId } from 'lodash';
-import { setRecoil } from 'recoil-nexus';
 
 import { ORIGIN_QUERY_PARAM } from 'src/constants';
 import api from 'src/services/api';
@@ -9,10 +8,17 @@ import { conversationIdState, isChatLoaderVisibleState, isInputDisabledState, us
 import { inputTypeState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
 
-function startSocket({ allConversations, conversationId, language, userId }, cancelToken = undefined) {
+/**
+ * Calls /api/start, then fills the store with the user, the conversation and its old messages.
+ * @param {import('jotai').Store} store - The Jotai store of the app.
+ * @param {{ allConversations: boolean, conversationId: string|null, language: string, userId: string|null }} params - The start parameters.
+ * @param {import('axios').CancelToken} [cancelToken] - Cancels the request.
+ * @returns {Promise<object>} - The data of /api/start.
+ */
+function startSocket(store, { allConversations, conversationId, language, userId }, cancelToken = undefined) {
   return new Promise((resolve, reject) => {
-    setRecoil(isInputDisabledState, true);
-    setRecoil(isChatLoaderVisibleState, true);
+    store.set(isInputDisabledState, true);
+    store.set(isChatLoaderVisibleState, true);
     const searchParams = new URLSearchParams(window.location.search);
     const origin = searchParams.get(ORIGIN_QUERY_PARAM);
     api
@@ -28,11 +34,11 @@ function startSocket({ allConversations, conversationId, language, userId }, can
       )
       .then(({ data }) => {
         emitEventChatStart(data);
-        setRecoil(userIdState, data.userId);
-        setRecoil(conversationIdState, data.conversationId);
+        store.set(userIdState, data.userId);
+        store.set(conversationIdState, data.conversationId);
 
         if (data.responses) {
-          setRecoil(
+          store.set(
             messagesState,
             data.responses.map((message) => ({
               content: message?.content,
@@ -45,7 +51,7 @@ function startSocket({ allConversations, conversationId, language, userId }, can
           );
         }
         if (data.buttons) {
-          setRecoil(
+          store.set(
             buttonsState,
             data.buttons.map((button) => ({
               ...button,
@@ -54,17 +60,17 @@ function startSocket({ allConversations, conversationId, language, userId }, can
           );
         }
         if (data.input) {
-          setRecoil(inputTypeState, data.input);
+          store.set(inputTypeState, data.input);
         }
-        setRecoil(isInputDisabledState, false);
-        setRecoil(isChatLoaderVisibleState, false);
+        store.set(isInputDisabledState, false);
+        store.set(isChatLoaderVisibleState, false);
         resolve(data);
       })
       .catch((err) => {
         if (err.code === 'ERR_CANCELED') return;
         console.error(err);
-        setRecoil(isInputDisabledState, false);
-        setRecoil(isChatLoaderVisibleState, false);
+        store.set(isInputDisabledState, false);
+        store.set(isChatLoaderVisibleState, false);
         reject(err);
       });
   });

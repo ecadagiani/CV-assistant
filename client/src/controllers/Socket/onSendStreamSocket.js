@@ -1,16 +1,19 @@
-import { setRecoil } from 'recoil-nexus';
-
 import { isInputDisabledState } from 'src/store/chat';
 import { messagesState } from 'src/store/messages';
 
-async function onSendStreamSocket({ content, isDone, messageId, ...rest }) {
+/**
+ * Handles the send_stream socket event: updates the text of the streamed message.
+ * @param {import('jotai').Store} store - The Jotai store of the app.
+ * @param {{ content: string, isDone: boolean, messageId: string }} payload - The payload of the event.
+ */
+async function onSendStreamSocket(store, { content, isDone, messageId, ...rest }) {
   if (!isDone) {
-    setRecoil(isInputDisabledState, true);
+    store.set(isInputDisabledState, true);
   } else {
-    setRecoil(isInputDisabledState, false);
+    store.set(isInputDisabledState, false);
   }
 
-  setRecoil(messagesState, (messages) => {
+  store.set(messagesState, (messages) => {
     const messageIndex = messages.findIndex((message) => message.id === messageId);
     if (messageIndex === -1) return messages;
     return [

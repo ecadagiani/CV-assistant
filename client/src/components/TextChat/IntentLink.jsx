@@ -1,17 +1,17 @@
+import { useSetAtom } from 'jotai';
 import PropTypes from 'prop-types';
 import { useCallback } from 'react';
-import { useSetRecoilState } from 'recoil';
 
 import { INPUT_TYPE } from 'src/constants';
 import { useChatInputFocus, useSetInputType } from 'src/hooks/inputHooks';
 import { useSocket } from 'src/hooks/useSocket';
-import { inputValueStateFamily } from 'src/store/input';
+import { defaultInputValueState } from 'src/store/input';
 
 import { IntentLinkButton } from './styles';
 
 function IntentLink({ autoSend: _autoSend = 'true', children, input, payload = undefined }) {
   const autoSend = _autoSend === 'true';
-  const setInput = useSetRecoilState(inputValueStateFamily(INPUT_TYPE.DEFAULT));
+  const setInput = useSetAtom(defaultInputValueState);
   const setInputType = useSetInputType(INPUT_TYPE.DEFAULT);
   const focusChatInput = useChatInputFocus();
   const { sendDefaultMessage } = useSocket();

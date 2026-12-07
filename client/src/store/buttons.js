@@ -1,6 +1,3 @@
-import { atom } from 'recoil';
+import { atomWithReset } from 'jotai/utils';
 
-export const buttonsState = atom({
-  default: [],
-  key: 'ButtonsState',
-});
+export const buttonsState = atomWithReset([]);

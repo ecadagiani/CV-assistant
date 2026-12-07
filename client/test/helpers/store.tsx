@@ -1,12 +1,11 @@
 /**
- * Mounts an empty Recoil store, so that the code reading and writing it through recoil-nexus
- * (the socket handlers) runs as in the app. Read the store with getRecoil.
+ * A fresh Jotai store for each test, as the app gets one from its <Provider>. The socket handlers take the store
+ * as argument: pass them getStore(). The JavaScript atoms are typed from their default value, hence the casts.
  */
 import type { ReactNode } from 'react';
 
 import { act, render, type RenderResult } from '@testing-library/react';
-import { RecoilRoot, type RecoilState } from 'recoil';
-import RecoilNexus, { setRecoil } from 'recoil-nexus';
+import { createStore, Provider, type Store, type WritableAtom } from 'jotai';
 
 import SocketContext, { contextDefaultValue } from '../../src/controllers/Socket/socketContext.js';
 
@@ -15,18 +14,36 @@ interface RenderOptions {
   isConnected?: boolean;
 }
 
+let store = createStore();
+
+/** Replaces the store of the test with an empty one, for code that runs outside React. */
+export function resetStore(): Store {
+  store = createStore();
+  return store;
+}
+
+/** The store of the current test. */
+export function getStore(): Store {
+  return store;
+}
+
+/** Renders children in a fresh store and a socket context. */
 export function renderWithStore(children: ReactNode = null, { isConnected = true }: RenderOptions = {}): RenderResult {
   return render(
-    <RecoilRoot>
-      <RecoilNexus />
+    <Provider store={resetStore()}>
       <SocketContext.Provider value={{ ...contextDefaultValue, isConnected }}>{children}</SocketContext.Provider>
-    </RecoilRoot>,
+    </Provider>,
   );
 }
 
-/** Writes the store from a test. The JavaScript atoms are typed from their default value, hence the cast. */
+/** Reads an atom of the store of the current test. */
+export function getStoreValue(state: unknown): unknown {
+  return store.get(state as WritableAtom<unknown, [unknown], void>);
+}
+
+/** Writes an atom of the store of the current test, inside act for the rendered components. */
 export function setStoreValue(state: unknown, value: unknown): void {
   act(() => {
-    setRecoil(state as RecoilState<unknown>, value);
+    store.set(state as WritableAtom<unknown, [unknown], void>, value);
   });
 }

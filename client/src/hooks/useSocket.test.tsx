@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { act, renderHook } from '@testing-library/react';
-import { RecoilRoot, useRecoilValue } from 'recoil';
+import { Provider, useAtomValue } from 'jotai';
 import { describe, expect, it } from 'vitest';
 
 import { fakeSocket } from '../../test/helpers/fakeSocket.ts';
@@ -13,14 +13,14 @@ import { useSocket } from './useSocket.js';
 
 function renderUseSocket(isConnected: boolean) {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <RecoilRoot>
+    <Provider>
       <SocketContext.Provider value={{ ...contextDefaultValue, isConnected }}>{children}</SocketContext.Provider>
-    </RecoilRoot>
+    </Provider>
   );
   return renderHook(
     () => ({
-      loader: useRecoilValue(isChatLoaderVisibleState),
-      messages: useRecoilValue(messagesState),
+      loader: useAtomValue(isChatLoaderVisibleState),
+      messages: useAtomValue(messagesState),
       socket: useSocket(),
     }),
     { wrapper },

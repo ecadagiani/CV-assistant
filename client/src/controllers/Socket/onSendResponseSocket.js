@@ -1,6 +1,5 @@
 import BPromise from 'bluebird';
 import { first, last, uniqueId } from 'lodash';
-import { getRecoil, setRecoil } from 'recoil-nexus';
 
 import { RESPONSE_TYPE } from 'src/constants';
 import i18n from 'src/i18n';
@@ -8,20 +7,25 @@ import { emitEventChatReceiveMessage } from 'src/services/event';
 import { buttonsState } from 'src/store/buttons';
 import { isChatLoaderVisibleState, isInputDisabledState } from 'src/store/chat';
 import { inputTypeState } from 'src/store/input';
-import { addMessageStateSelector, messagesState } from 'src/store/messages';
+import { addMessageState, messagesState } from 'src/store/messages';
 
 import resetSocket from './resetSocket';
 
-async function onSendResponseSocket(serverResponse) {
+/**
+ * Handles the send_responses socket event: shows the buttons, the input and the messages of the server.
+ * @param {import('jotai').Store} store - The Jotai store of the app.
+ * @param {object} serverResponse - The payload of the event.
+ */
+async function onSendResponseSocket(store, serverResponse) {
   emitEventChatReceiveMessage(serverResponse);
   if (serverResponse.language && i18n.language !== serverResponse.language) {
     i18n.changeLanguage(serverResponse.language);
   }
   if (serverResponse.input) {
-    setRecoil(inputTypeState, serverResponse.input);
+    store.set(inputTypeState, serverResponse.input);
   }
   if (serverResponse.buttons) {
-    setRecoil(
+    store.set(
       buttonsState,
       serverResponse.buttons.map((button) => ({
         ...button,
@@ -31,15 +35,15 @@ async function onSendResponseSocket(serverResponse) {
   }
 
   // wait before first message (if noDelay is false) and we have a last message
-  const lastMessage = last(getRecoil(messagesState));
+  const lastMessage = last(store.get(messagesState));
   if (!first(serverResponse.responses)?.noDelay && lastMessage?.date) {
     const nbMsBetweenLastMessage = new Date() - lastMessage.date;
     await BPromise.delay(Math.max(0, 500 - nbMsBetweenLastMessage));
   }
 
   if (!serverResponse?.keepWaiting) {
-    setRecoil(isInputDisabledState, false); // reply is received => enable the input
-    setRecoil(isChatLoaderVisibleState, false); // reply is received => hide the loader
+    store.set(isInputDisabledState, false); // reply is received => enable the input
+    store.set(isChatLoaderVisibleState, false); // reply is received => hide the loader
   }
 
   // loop through messages and add them to the chat with a delay
@@ -50,11 +54,11 @@ async function onSendResponseSocket(serverResponse) {
     }
 
     if (message.type === RESPONSE_TYPE.RESTART) {
-      resetSocket();
+      resetSocket(store);
       return;
     }
 
-    setRecoil(addMessageStateSelector, {
+    store.set(addMessageState, {
       content: message?.content,
       date: new Date(message.date),
       id: message.id,

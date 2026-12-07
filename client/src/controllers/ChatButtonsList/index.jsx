@@ -1,7 +1,7 @@
+import { useAtomValue } from 'jotai';
 import PropTypes from 'prop-types';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRecoilValue } from 'recoil';
 
 import { useResponseWaitingWithTimeout } from 'src/hooks/inputHooks';
 import { useSocket } from 'src/hooks/useSocket';
@@ -55,7 +55,7 @@ ChatButton.propTypes = {
 };
 
 function ChatButtonsList() {
-  const buttons = useRecoilValue(buttonsState);
+  const buttons = useAtomValue(buttonsState);
 
   return (
     <Styled.ButtonContainer>

@@ -1,11 +1,11 @@
-import { useRecoilValue } from 'recoil';
+import { useAtomValue } from 'jotai';
 
 import { isChatLoaderVisibleState } from 'src/store/chat';
 
 import { Loader, LoaderContainer, LoaderContent } from './style';
 
 function ChatLoader() {
-  const isChatLoaderVisible = useRecoilValue(isChatLoaderVisibleState);
+  const isChatLoaderVisible = useAtomValue(isChatLoaderVisibleState);
   if (isChatLoaderVisible) {
     return (
       <LoaderContainer>

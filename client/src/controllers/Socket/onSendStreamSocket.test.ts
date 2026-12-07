@@ -1,8 +1,7 @@
 import { act } from '@testing-library/react';
-import { getRecoil } from 'recoil-nexus';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
+import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { RESPONSE_TYPE } from '../../constants/index.js';
 import { isInputDisabledState } from '../../store/chat.js';
 import { messagesState } from '../../store/messages.js';
@@ -18,10 +17,10 @@ const llmMessage = (id: string, text: string) => ({
 });
 
 const stream = (messageId: string, content: string, isDone: boolean) =>
-  act(() => onSendStreamSocket({ content, isDone, messageId }));
+  act(() => onSendStreamSocket(getStore(), { content, isDone, messageId }));
 
 beforeEach(() => {
-  renderWithStore();
+  resetStore();
   setStoreValue(messagesState, [llmMessage('a', ''), llmMessage('b', '')]);
 });
 
@@ -30,19 +29,19 @@ describe('onSendStreamSocket', () => {
     await stream('b', 'Eden', false);
     await stream('b', 'Eden works', false);
 
-    expect(getRecoil(messagesState)).toStrictEqual([llmMessage('a', ''), llmMessage('b', 'Eden works')]);
+    expect(getStoreValue(messagesState)).toStrictEqual([llmMessage('a', ''), llmMessage('b', 'Eden works')]);
   });
 
   it('disables the input until the stream is done', async () => {
     await stream('b', 'Eden', false);
-    expect(getRecoil(isInputDisabledState)).toBe(true);
+    expect(getStoreValue(isInputDisabledState)).toBe(true);
 
     await stream('b', 'Eden works', true);
-    expect(getRecoil(isInputDisabledState)).toBe(false);
+    expect(getStoreValue(isInputDisabledState)).toBe(false);
   });
 
   it('ignores a stream for a message the chat does not have', async () => {
     await stream('unknown', 'Lost text', false);
-    expect(getRecoil(messagesState)).toStrictEqual([llmMessage('a', ''), llmMessage('b', '')]);
+    expect(getStoreValue(messagesState)).toStrictEqual([llmMessage('a', ''), llmMessage('b', '')]);
   });
 });

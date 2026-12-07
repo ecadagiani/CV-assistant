@@ -1,9 +1,8 @@
 import { act, waitFor } from '@testing-library/react';
-import { getRecoil } from 'recoil-nexus';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
-import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
+import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants/index.js';
 import { EVENT_CHAT_RESET } from '../../services/event.js';
 import { buttonsState } from '../../store/buttons.js';
@@ -15,10 +14,10 @@ import startSocketJs from './startSocket.js';
 
 vi.mock('./startSocket.js', () => ({ default: vi.fn() }));
 
-const startSocket = vi.mocked(startSocketJs as unknown as (params: unknown) => Promise<unknown>);
+const startSocket = vi.mocked(startSocketJs as unknown as (store: unknown, params: unknown) => Promise<unknown>);
 
 beforeEach(() => {
-  renderWithStore();
+  resetStore();
   setStoreValue(userIdState, 'user-1');
   setStoreValue(conversationIdState, 'conversation-1');
   setStoreValue(showAllConversationsState, true);
@@ -34,16 +33,16 @@ describe('resetSocket', () => {
     window.addEventListener(EVENT_CHAT_RESET, onReset);
 
     act(() => {
-      resetSocket();
+      resetSocket(getStore());
     });
 
     window.removeEventListener(EVENT_CHAT_RESET, onReset);
     expect(onReset).toHaveBeenCalledOnce();
-    expect(getRecoil(conversationIdState)).toBeNull();
-    expect(getRecoil(messagesState)).toStrictEqual([]);
-    expect(getRecoil(buttonsState)).toStrictEqual([]);
-    expect(getRecoil(inputTypeState)).toStrictEqual({ data: {}, type: INPUT_TYPE.DEFAULT });
-    expect(getRecoil(userIdState)).toBe('user-1');
+    expect(getStoreValue(conversationIdState)).toBeNull();
+    expect(getStoreValue(messagesState)).toStrictEqual([]);
+    expect(getStoreValue(buttonsState)).toStrictEqual([]);
+    expect(getStoreValue(inputTypeState)).toStrictEqual({ data: {}, type: INPUT_TYPE.DEFAULT });
+    expect(getStoreValue(userIdState)).toBe('user-1');
   });
 
   it('starts a new conversation for the same user, then initializes it on the socket', async () => {
@@ -51,10 +50,10 @@ describe('resetSocket', () => {
     setStoreValue(incognitoState, true);
 
     act(() => {
-      resetSocket();
+      resetSocket(getStore());
     });
 
-    expect(startSocket).toHaveBeenCalledWith({
+    expect(startSocket).toHaveBeenCalledWith(getStore(), {
       allConversations: true,
       conversationId: null,
       language: 'en',
@@ -73,7 +72,7 @@ describe('resetSocket', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
     act(() => {
-      resetSocket();
+      resetSocket(getStore());
     });
 
     await waitFor(() => {

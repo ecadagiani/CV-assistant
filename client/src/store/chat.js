@@ -1,82 +1,81 @@
-import { atom, DefaultValue } from 'recoil';
+import { atom } from 'jotai';
+import { atomWithDefault, RESET } from 'jotai/utils';
 
-import { queryStringInitEffect } from 'src/utils/recoilEffect';
+export const isChatLoaderVisibleState = atom(true); // true to wait for the first message
 
-export const isChatLoaderVisibleState = atom({
-  default: true, // true to wait for the first message
-  key: 'isChatLoaderVisibleState',
-});
+export const isInputDisabledState = atom(true); // true to wait for the first message
 
-export const isInputDisabledState = atom({
-  default: true, // true to wait for the first message
-  key: 'isInputDisabledState',
-});
+/**
+ * Reads a flag of the query string, such as `?incognito=true`.
+ * @param {string} key - The name of the query string parameter.
+ * @returns {*} - The parsed JSON value, or false when the parameter is absent.
+ * @throws {SyntaxError} - When the value is not JSON, such as `?incognito=yes`.
+ */
+function readQueryStringFlag(key) {
+  const queryStringValue = new URLSearchParams(window.location.search).get(key);
+  return queryStringValue ? JSON.parse(queryStringValue) : false;
+}
 
-export const showAllConversationsState = atom({
-  default: false,
-  effects_UNSTABLE: [queryStringInitEffect('allConversations')],
-  key: 'ShowAllConversationsState',
-});
+export const showAllConversationsState = atomWithDefault(() => readQueryStringFlag('allConversations'));
 
-export const incognitoState = atom({
-  default: false,
-  effects_UNSTABLE: [queryStringInitEffect('incognito')],
-  key: 'IncognitoState',
-});
+export const incognitoState = atomWithDefault(() => readQueryStringFlag('incognito'));
 
-function chatIdEffect(key) {
-  return ({ getPromise, onSet, setSelf }) => {
-    onSet(async (newValue) => {
-      const incognitoMode = await getPromise(incognitoState);
-      if (incognitoMode) return;
-
-      if (newValue instanceof DefaultValue) {
-        localStorage.removeItem(key);
-      } else {
-        localStorage.setItem(key, JSON.stringify(newValue));
-      }
-    });
-
-    const urlParams = new URLSearchParams(window.location.search);
-    const incognitoMode = urlParams.get('incognito');
-    // if we have query string, use it
-    if (urlParams.get('userId') || urlParams.get('conversationId')) {
-      if (urlParams.get(key)) {
-        // if userId is in query string
-        try {
-          const value = JSON.parse(urlParams.get(key));
-          setSelf(value);
-          if (!incognitoMode) localStorage.setItem(key, JSON.stringify(value)); // save to local storage
-        } catch (error) {
-          /* empty */
-        }
-      } else if (!incognitoMode) {
-        // if userId is not in query string remove from local storage
-        localStorage.removeItem(key);
-      }
-      return;
-    }
-
-    // if no query string, get local storage key value
-    if (localStorage.getItem(key)) {
+/**
+ * Reads the initial value of a chat id: from the query string when it names a user or a conversation
+ * (and saves it to local storage), otherwise from local storage.
+ * @param {string} key - The query string parameter and local storage key: userId or conversationId.
+ * @returns {string|null} - The id, or null.
+ */
+function readInitialChatId(key) {
+  const urlParams = new URLSearchParams(window.location.search);
+  const incognitoMode = urlParams.get('incognito');
+  // if we have query string, use it
+  if (urlParams.get('userId') || urlParams.get('conversationId')) {
+    if (urlParams.get(key)) {
+      // if userId is in query string
       try {
-        const value = JSON.parse(localStorage.getItem(key));
-        setSelf(value);
+        const value = JSON.parse(urlParams.get(key));
+        if (!incognitoMode) localStorage.setItem(key, JSON.stringify(value)); // save to local storage
+        return value;
       } catch (error) {
         /* empty */
       }
+    } else if (!incognitoMode) {
+      // if userId is not in query string remove from local storage
+      localStorage.removeItem(key);
     }
-  };
+    return null;
+  }
+
+  // if no query string, get local storage key value
+  if (localStorage.getItem(key)) {
+    try {
+      return JSON.parse(localStorage.getItem(key));
+    } catch (error) {
+      /* empty */
+    }
+  }
+  return null;
 }
 
-export const userIdState = atom({
-  default: null,
-  effects_UNSTABLE: [chatIdEffect('userId')],
-  key: 'UserIdState',
-});
+/**
+ * Creates the atom of a chat id, initialized by readInitialChatId and saved to local storage on every set,
+ * except in incognito mode. RESET sets it back to null.
+ * @param {string} key - The query string parameter and local storage key: userId or conversationId.
+ * @returns {import('jotai').WritableAtom} - The atom.
+ */
+function chatIdAtom(key) {
+  const valueAtom = atomWithDefault(() => readInitialChatId(key));
+  return atom(
+    (get) => get(valueAtom),
+    (get, set, newValue) => {
+      const value = newValue === RESET ? null : newValue;
+      set(valueAtom, value);
+      if (!get(incognitoState)) localStorage.setItem(key, JSON.stringify(value));
+    },
+  );
+}
 
-export const conversationIdState = atom({
-  default: null,
-  effects_UNSTABLE: [chatIdEffect('conversationId')],
-  key: 'ConversationIdState',
-});
+export const userIdState = chatIdAtom('userId');
+
+export const conversationIdState = chatIdAtom('conversationId');

@@ -1,9 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { getRecoil } from 'recoil-nexus';
 import { describe, expect, it } from 'vitest';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
-import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
+import { getStoreValue, renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.js';
 import { isInputDisabledState } from '../../store/chat.js';
 import { inputTypeState } from '../../store/input.js';
@@ -82,7 +81,7 @@ describe('FormContactSimple', () => {
     expect(fakeSocket.emittedPayloads('send_userMessage')).toStrictEqual([
       { content: {}, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL },
     ]);
-    expect(getRecoil(inputTypeState)).toStrictEqual({ data: {}, type: INPUT_TYPE.DEFAULT });
+    expect(getStoreValue(inputTypeState)).toStrictEqual({ data: {}, type: INPUT_TYPE.DEFAULT });
   });
 
   it('disables its buttons while the socket is disconnected', () => {
