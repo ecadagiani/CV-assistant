@@ -34,8 +34,6 @@ export const { REDIS_PORT } = process.env;
 export const { REDIS_PASSWORD } = process.env;
 
 export const { OPENAI_API_KEY } = process.env;
-export const { OPENAI_DEFAULT_SLIM_MODEL } = process.env;
-export const { OPENAI_DEFAULT_LARGE_MODEL } = process.env;
 export const { ANTHROPIC_API_KEY } = process.env;
 export const { OPENROUTER_API_KEY } = process.env;
 

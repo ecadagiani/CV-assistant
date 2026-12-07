@@ -28,8 +28,6 @@ export default defineConfig({
       MAX_DB_SIZE_GB: '10', // read by cleanDb
       NODE_APP_PATH: apiPath,
       OPENAI_API_KEY: 'test-key',
-      OPENAI_DEFAULT_LARGE_MODEL: 'test-large-model',
-      OPENAI_DEFAULT_SLIM_MODEL: 'test-slim-model',
       OPENROUTER_API_KEY: 'test-key',
       // files read at runtime come from the fixtures too: see resources.fixtures/README.md
       RESOURCES_DIR: 'resources.fixtures',

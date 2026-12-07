@@ -117,7 +117,7 @@ describe('GET /llm/response', () => {
     expect(await response.json()).toStrictEqual({
       knowledges: [{ knowledgeText: 'fact' }],
       message: 'success',
-      model: 'openai:test-slim-model',
+      model: 'openai:gpt-6-luna',
       prompt: 'prompt[fact|Who is Robin?]',
       response: 'answer',
       tokens: 12,
@@ -128,7 +128,7 @@ describe('GET /llm/response', () => {
     });
     expect(createPrompt).toHaveBeenCalledWith([{ knowledgeText: 'fact' }], 'Who is Robin?', TEST_SETTINGS.LLM_PROMPT);
     expect(getLlmResponse).toHaveBeenCalledWith('prompt[fact|Who is Robin?]', 'Who is Robin?', 'test', [], {
-      model: 'openai:test-slim-model',
+      model: 'openai:gpt-6-luna',
     });
   });
 
