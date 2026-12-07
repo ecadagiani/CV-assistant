@@ -29,7 +29,7 @@ describe('settings', () => {
       await getSettings('DIALOGFLOW_TIMEOUT', 'LLM_LARGE_MODEL', 'LLM_REASONING_EFFORT', 'LLM_TIMEOUT'),
     ).toStrictEqual({
       DIALOGFLOW_TIMEOUT: 5000,
-      LLM_LARGE_MODEL: 'openai:test-large-model', // from OPENAI_DEFAULT_LARGE_MODEL
+      LLM_LARGE_MODEL: 'openai:gpt-6.2-sol',
       LLM_REASONING_EFFORT: '', // an empty value is stored: the provider's default
       LLM_TIMEOUT: 10_000,
     });
@@ -79,7 +79,7 @@ describe('settings', () => {
 
     expect(await getSettings('LLM_SLIM_MODEL', 'LLM_EMBEDDING_SIZE', 'LLM_LARGE_MODEL')).toStrictEqual({
       LLM_EMBEDDING_SIZE: 1536,
-      LLM_LARGE_MODEL: 'openai:test-large-model',
+      LLM_LARGE_MODEL: 'openai:gpt-6.2-sol',
       LLM_SLIM_MODEL: 'openai:gpt-edited',
     });
     expect(await Setting.findOne({ key: 'LLM_SLIM_MODEL' }).lean()).toMatchObject({

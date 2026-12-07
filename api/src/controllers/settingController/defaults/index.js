@@ -1,5 +1,3 @@
-import { OPENAI_DEFAULT_LARGE_MODEL, OPENAI_DEFAULT_SLIM_MODEL } from '../../../config/index.js';
-
 /**
  * Default values of the settings stored in MongoDB. initDatabase (src/startup/index.js) inserts the keys that do
  * not exist yet: changing a value here does not change a database that already has the key.
@@ -41,12 +39,12 @@ export const DEFAULT_SETTINGS = [
     description:
       'Slim chat model, as provider:model with provider openai, anthropic or openrouter (e.g. anthropic:claude-haiku-5-5, openrouter:qwen/qwen3-32b)',
     key: 'LLM_SLIM_MODEL',
-    value: `openai:${OPENAI_DEFAULT_SLIM_MODEL}`,
+    value: 'openai:gpt-6-luna',
   },
   {
     description: 'Large chat model, as provider:model with provider openai, anthropic or openrouter',
     key: 'LLM_LARGE_MODEL',
-    value: `openai:${OPENAI_DEFAULT_LARGE_MODEL}`,
+    value: 'openai:gpt-6.2-sol',
   },
   {
     description:
