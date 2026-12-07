@@ -2,6 +2,7 @@
 import type { EmbeddingResult } from '../providers/types.ts';
 
 import { vectorStoreKeys } from '../../../infra/redis/index.js';
+import { logInfo } from '../../../utils/logger/index.js';
 import { getSetting, getSettings } from '../../settingController/index.js';
 import { getEmbeddingProvider, parseModelId } from '../providers/index.ts';
 
@@ -14,7 +15,9 @@ import { getEmbeddingProvider, parseModelId } from '../providers/index.ts';
  */
 export async function getEmbedding(text: string, modelId?: string): Promise<EmbeddingResult> {
   const { model, provider } = parseModelId(modelId ?? ((await getSetting('LLM_EMBEDDING_MODEL')) as string));
-  return getEmbeddingProvider(provider).embed(model, text);
+  const result = await getEmbeddingProvider(provider).embed(model, text);
+  void logInfo({}, 'LLM embedding', { model, provider, totalTokens: result.totalTokens });
+  return result;
 }
 
 /** The current embedding model and the Redis names of its vectors (see vectorStoreKeys). */

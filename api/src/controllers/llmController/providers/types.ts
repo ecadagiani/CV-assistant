@@ -22,8 +22,21 @@ export interface ChatRequest {
   userId: string;
 }
 
-/** A piece of the answer, or the tokens of the whole request (input, output and reasoning), sent once at the end. */
-export type ChatEvent = { text: string; type: 'text' } | { totalTokens: number; type: 'usage' };
+/** What the request cost, as the provider reports it at the end of the stream. */
+export interface ChatUsage {
+  /** In dollars, when the provider returns it (OpenRouter). */
+  costUsd?: number;
+  /** The prompt, history and system included, cached tokens too. */
+  inputTokens: number;
+  /** The answer, reasoning included. */
+  outputTokens: number;
+  /** The part of outputTokens spent reasoning, when the provider tells it apart (OpenAI, OpenRouter). */
+  reasoningTokens?: number;
+  totalTokens: number;
+}
+
+/** A piece of the answer, or the usage of the whole request, sent once at the end. */
+export type ChatEvent = { text: string; type: 'text' } | { type: 'usage'; usage: ChatUsage };
 
 export interface ChatProvider {
   streamChat: (request: ChatRequest) => AsyncGenerator<ChatEvent>;

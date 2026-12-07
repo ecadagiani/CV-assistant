@@ -50,7 +50,8 @@ describe('anthropicProvider.streamChat', () => {
     expect(await collect(anthropicProvider.streamChat(REQUEST))).toStrictEqual([
       { text: 'Robin ', type: 'text' },
       { text: 'works.', type: 'text' },
-      { totalTokens: 20, type: 'usage' },
+      // the cached tokens of the prompt count as input
+      { type: 'usage', usage: { inputTokens: 14, outputTokens: 6, totalTokens: 20 } },
     ]);
     expect(stream).toHaveBeenCalledWith({
       max_tokens: 16_000,

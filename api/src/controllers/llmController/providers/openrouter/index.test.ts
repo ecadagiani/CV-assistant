@@ -27,19 +27,29 @@ async function collect(events: AsyncGenerator<ChatEvent>): Promise<ChatEvent[]> 
 
 describe('openRouterProvider.streamChat', () => {
   it('streams the chat with the system prompt first, and asks the usage', async () => {
-    const send = vi
-      .spyOn(getOpenRouterClient().chat, 'send')
-      .mockResolvedValue(
-        stream(
-          { choices: [{ delta: { content: 'Hello' } }] },
-          { choices: [{ delta: {} }] },
-          { choices: [], usage: { totalTokens: 21 } },
-        ) as never,
-      );
+    const send = vi.spyOn(getOpenRouterClient().chat, 'send').mockResolvedValue(
+      stream(
+        { choices: [{ delta: { content: 'Hello' } }] },
+        { choices: [{ delta: {} }] },
+        {
+          choices: [],
+          usage: {
+            completionTokens: 9,
+            completionTokensDetails: { reasoningTokens: 4 },
+            cost: 0.0012,
+            promptTokens: 12,
+            totalTokens: 21,
+          },
+        },
+      ) as never,
+    );
 
     expect(await collect(openRouterProvider.streamChat({ ...REQUEST, reasoningEffort: 'low' }))).toStrictEqual([
       { text: 'Hello', type: 'text' },
-      { totalTokens: 21, type: 'usage' },
+      {
+        type: 'usage',
+        usage: { costUsd: 0.0012, inputTokens: 12, outputTokens: 9, reasoningTokens: 4, totalTokens: 21 },
+      },
     ]);
     expect(send).toHaveBeenCalledWith({
       chatRequest: {

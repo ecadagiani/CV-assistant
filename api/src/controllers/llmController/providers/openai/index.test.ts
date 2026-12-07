@@ -22,7 +22,15 @@ async function* chunks(...contents: string[]) {
     await Promise.resolve();
     yield { choices: [{ delta: { content } }] };
   }
-  yield { choices: [], usage: { total_tokens: 42 } };
+  yield {
+    choices: [],
+    usage: {
+      completion_tokens: 12,
+      completion_tokens_details: { reasoning_tokens: 8 },
+      prompt_tokens: 30,
+      total_tokens: 42,
+    },
+  };
 }
 
 async function collect(events: AsyncGenerator<ChatEvent>): Promise<ChatEvent[]> {
@@ -37,7 +45,7 @@ describe('openAiProvider.streamChat', () => {
 
     expect(await collect(openAiProvider.streamChat(REQUEST))).toStrictEqual([
       { text: 'Hi', type: 'text' },
-      { totalTokens: 42, type: 'usage' },
+      { type: 'usage', usage: { inputTokens: 30, outputTokens: 12, reasoningTokens: 8, totalTokens: 42 } },
     ]);
     expect(create).toHaveBeenCalledWith({
       messages: [{ content: 'System.', role: 'system' }, ...REQUEST.messages],

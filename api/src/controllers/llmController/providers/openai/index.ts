@@ -34,7 +34,18 @@ async function* streamChat({
     const text = chunk.choices[0]?.delta.content;
     if (text) yield { text, type: 'text' };
     // the last chunk has no choice, only the usage
-    if (chunk.usage) yield { totalTokens: chunk.usage.total_tokens, type: 'usage' };
+    if (chunk.usage) {
+      const reasoningTokens = chunk.usage.completion_tokens_details?.reasoning_tokens;
+      yield {
+        type: 'usage',
+        usage: {
+          inputTokens: chunk.usage.prompt_tokens,
+          outputTokens: chunk.usage.completion_tokens,
+          ...(reasoningTokens !== undefined && { reasoningTokens }),
+          totalTokens: chunk.usage.total_tokens,
+        },
+      };
+    }
   }
 }
 
