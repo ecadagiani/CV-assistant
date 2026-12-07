@@ -16,7 +16,7 @@ import path from 'node:path';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-  globalIgnores(['node_modules/', 'dist/']),
+  globalIgnores(['node_modules/', 'dist/', 'e2e/dist/', 'playwright-report/', 'test-results/']),
 
   // All files
   {
@@ -152,10 +152,22 @@ export default defineConfig([
     extends: [vitest.configs.recommended],
     files: ['**/*.test.{ts,tsx}'],
     rules: {
-      'check-file/folder-match-with-fex': ['error', { '*.test.{ts,tsx}': 'src/**/' }],
       'vitest/consistent-test-it': ['error', { fn: 'it' }],
       'vitest/no-conditional-tests': 'error',
       'vitest/prefer-strict-equal': 'error',
+    },
+  },
+
+  // Tests and their helpers: camelCase files, JSX outside the component folders
+  {
+    files: ['**/*.test.{ts,tsx}', 'test/**/*.{ts,tsx}'],
+    rules: {
+      'check-file/filename-naming-convention': [
+        'error',
+        { '**/*.{ts,tsx}': 'CAMEL_CASE' },
+        { ignoreMiddleExtensions: true },
+      ],
+      'check-file/folder-match-with-fex': ['error', { '*.{ts,tsx}': '{src,test}/**/' }],
     },
   },
 
