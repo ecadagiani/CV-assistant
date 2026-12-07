@@ -18,7 +18,7 @@ const { createClient, fakeClient } = vi.hoisted(() => {
 
 vi.mock('redis', async (importOriginal) => ({ ...(await importOriginal<object>()), createClient }));
 
-const EMBEDDING_SIZE = TEST_SETTINGS['OPENAI_EMBEDDING_SIZE'];
+const EMBEDDING_SIZE = TEST_SETTINGS['OPENAI_EMBEDDING_SIZE'] as number;
 
 interface ClientOptions {
   socket: { reconnectStrategy: (retries: number) => Error | number };
@@ -57,7 +57,7 @@ describe('getRedisClient', () => {
 
 describe('initRedis', () => {
   it('recreates the two vector indexes, sized by OPENAI_EMBEDDING_SIZE, with the L2 distance', async () => {
-    await redis.initRedis();
+    await redis.initRedis({ embeddingSize: EMBEDDING_SIZE });
 
     expect(fakeClient.ft.dropIndex.mock.calls).toStrictEqual([['idx:knowledges'], ['idx:semanticCache']]);
     expect(fakeClient.ft.create).toHaveBeenCalledWith(
@@ -81,7 +81,7 @@ describe('initRedis', () => {
     // if it exists, is not dropped and its create then fails
     fakeClient.ft.dropIndex.mockRejectedValueOnce(new Error('Unknown Index name'));
 
-    await redis.initRedis();
+    await redis.initRedis({ embeddingSize: EMBEDDING_SIZE });
 
     expect(fakeClient.ft.dropIndex).toHaveBeenCalledOnce();
     expect(fakeClient.ft.create).toHaveBeenCalledTimes(2);

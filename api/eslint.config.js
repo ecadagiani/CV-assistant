@@ -70,6 +70,94 @@ export default defineConfig([
     },
   },
 
+  // Layers of src: a folder imports only the folders listed below it.
+  // startup > chat, routes, admin > controllers > react-email, models > infra > utils > config, constants.js
+  {
+    files: ['src/**/*.{js,jsx,ts}'],
+    rules: {
+      'import-x/no-restricted-paths': [
+        'error',
+        {
+          basePath: import.meta.dirname,
+          zones: [
+            {
+              from: ['src/admin', 'src/routes', 'src/startup'],
+              message: 'chat imports neither routes, admin nor startup.',
+              target: 'src/chat',
+            },
+            {
+              from: ['src/admin', 'src/chat', 'src/startup'],
+              message: 'routes import neither chat, admin nor startup.',
+              target: 'src/routes',
+            },
+            {
+              from: ['src/chat', 'src/routes', 'src/startup'],
+              message: 'admin imports neither chat, routes nor startup.',
+              target: 'src/admin',
+            },
+            {
+              from: ['src/admin', 'src/chat', 'src/routes', 'src/startup'],
+              message: 'controllers import only react-email, models, infra, utils, config and constants.',
+              target: 'src/controllers',
+            },
+            {
+              from: [
+                'src/admin',
+                'src/chat',
+                'src/controllers',
+                'src/infra',
+                'src/models',
+                'src/routes',
+                'src/startup',
+                'src/utils',
+              ],
+              message: 'react-email imports only config.',
+              target: 'src/react-email',
+            },
+            {
+              from: ['src/admin', 'src/chat', 'src/controllers', 'src/react-email', 'src/routes', 'src/startup'],
+              message: 'models import only infra, utils, config and constants.',
+              target: 'src/models',
+            },
+            {
+              from: [
+                'src/admin',
+                'src/chat',
+                'src/controllers',
+                'src/models',
+                'src/react-email',
+                'src/routes',
+                'src/startup',
+              ],
+              message: 'infra imports only utils, config and constants: pass it what it needs from above.',
+              target: 'src/infra',
+            },
+            {
+              from: [
+                'src/admin',
+                'src/chat',
+                'src/controllers',
+                'src/infra',
+                'src/models',
+                'src/react-email',
+                'src/routes',
+                'src/startup',
+              ],
+              message: 'utils import only config and constants.',
+              target: 'src/utils',
+            },
+            {
+              except: ['./config', './constants.js'],
+              from: 'src',
+              message: 'config and constants.js import nothing from src.',
+              target: ['src/config', 'src/constants.js'],
+            },
+          ],
+        },
+      ],
+    },
+  },
+
   // Configuration files at the root of the package
   {
     files: ['*.config.{js,ts}'],
