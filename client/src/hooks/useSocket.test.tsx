@@ -1,19 +1,22 @@
 import type { ReactNode } from 'react';
 
 import { act, renderHook } from '@testing-library/react';
-import { Provider, useAtomValue } from 'jotai';
-import { describe, expect, it } from 'vitest';
+import { createStore, Provider, useAtomValue } from 'jotai';
+import { describe, expect, it, vi } from 'vitest';
 
 import { fakeSocket } from '../../test/helpers/fakeSocket.ts';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.js';
+import resetSocket from '../controllers/Socket/resetSocket.js';
 import SocketContext, { contextDefaultValue } from '../controllers/Socket/socketContext.js';
 import { isChatLoaderVisibleState } from '../store/chat.js';
 import { messagesState } from '../store/messages.js';
 import { useSocket } from './useSocket.js';
 
-function renderUseSocket(isConnected: boolean) {
+vi.mock('../controllers/Socket/resetSocket.js', () => ({ default: vi.fn() }));
+
+function renderUseSocket(isConnected: boolean, store = createStore()) {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <Provider>
+    <Provider store={store}>
       <SocketContext.Provider value={{ ...contextDefaultValue, isConnected }}>{children}</SocketContext.Provider>
     </Provider>
   );
@@ -70,5 +73,14 @@ describe('useSocket', () => {
     expect(fakeSocket.emitted).toStrictEqual([]);
     expect(result.current.messages).toStrictEqual([]);
     expect(result.current.socket.isConnected).toBe(false);
+  });
+
+  it('resets the conversation of its store', () => {
+    const store = createStore();
+    const { result } = renderUseSocket(true, store);
+
+    result.current.socket.reset();
+
+    expect(resetSocket).toHaveBeenCalledWith(store);
   });
 });

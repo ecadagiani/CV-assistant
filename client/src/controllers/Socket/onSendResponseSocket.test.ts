@@ -127,7 +127,7 @@ describe('onSendResponseSocket', () => {
   it('restarts the conversation on a RESTART response, without adding it', async () => {
     await receive({ responses: [{ date: DATE, id: 'r1', noDelay: true, type: RESPONSE_TYPE.RESTART }] });
 
-    expect(resetSocket).toHaveBeenCalledOnce();
+    expect(resetSocket).toHaveBeenCalledExactlyOnceWith(getStore());
     expect(getStoreValue(messagesState)).toStrictEqual([]);
   });
 

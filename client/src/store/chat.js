@@ -60,7 +60,7 @@ function readInitialChatId(key) {
 
 /**
  * Creates the atom of a chat id, initialized by readInitialChatId and saved to local storage on every set,
- * except in incognito mode. RESET sets it back to null.
+ * except in incognito mode. RESET sets it back to null. Takes a value or RESET, not an updater function.
  * @param {string} key - The query string parameter and local storage key: userId or conversationId.
  * @returns {import('jotai').WritableAtom} - The atom.
  */

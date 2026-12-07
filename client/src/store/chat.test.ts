@@ -75,7 +75,7 @@ describe('userIdState and conversationIdState', () => {
     act(() => {
       result.current.reset();
     });
-    // null reads back as null
+    // characterization: reset stores "null" instead of removing the key (docs/bugs/known-bugs.md)
     expect(localStorage.getItem('userId')).toBe('null');
   });
 
