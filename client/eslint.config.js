@@ -167,7 +167,7 @@ export default defineConfig([
         { '**/*.{ts,tsx}': 'CAMEL_CASE' },
         { ignoreMiddleExtensions: true },
       ],
-      'check-file/folder-match-with-fex': ['error', { '*.test.{ts,tsx}': 'src/**/', '*.{ts,tsx}': '{src,test}/**/' }],
+      'check-file/folder-match-with-fex': ['error', { '*.{ts,tsx}': '{src,test}/**/', '*.test.{ts,tsx}': 'src/**/' }],
     },
   },
 
