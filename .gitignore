@@ -134,9 +134,6 @@ api/credentials/*
 !api/credentials/.gitkeep
 
 api/client-build/*
-api/.adminjs/*
-!api/.adminjs/.gitkeep
-!api/.adminjs/logo.svg
 
 # AI agent instructions, copied from docs/ by npm run sync_agent_rules
 .claude/

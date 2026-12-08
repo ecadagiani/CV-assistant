@@ -17,9 +17,7 @@ export default defineConfig([
     'node_modules/',
     'resources/', // private submodule, linted in its own repository
     'client-build/',
-    '.adminjs/',
     'src/react-email/dist/',
-    'src/admin/static/',
   ]),
 
   // All files
@@ -71,7 +69,7 @@ export default defineConfig([
   },
 
   // Layers of src: a folder imports only the folders listed below it.
-  // startup > chat, routes, admin > controllers > react-email, models > infra > utils > config, constants.ts > contract
+  // startup > chat, routes > controllers > react-email, models > infra > utils > config, constants.ts > contract
   {
     files: ['src/**/*.{ts,tsx}'],
     rules: {
@@ -81,28 +79,22 @@ export default defineConfig([
           basePath: import.meta.dirname,
           zones: [
             {
-              from: ['src/admin', 'src/routes', 'src/startup'],
-              message: 'chat imports neither routes, admin nor startup.',
+              from: ['src/routes', 'src/startup'],
+              message: 'chat imports neither routes nor startup.',
               target: 'src/chat',
             },
             {
-              from: ['src/admin', 'src/chat', 'src/startup'],
-              message: 'routes import neither chat, admin nor startup.',
+              from: ['src/chat', 'src/startup'],
+              message: 'routes import neither chat nor startup.',
               target: 'src/routes',
             },
             {
               from: ['src/chat', 'src/routes', 'src/startup'],
-              message: 'admin imports neither chat, routes nor startup.',
-              target: 'src/admin',
-            },
-            {
-              from: ['src/admin', 'src/chat', 'src/routes', 'src/startup'],
               message: 'controllers import only react-email, models, infra, utils, config and constants.',
               target: 'src/controllers',
             },
             {
               from: [
-                'src/admin',
                 'src/chat',
                 'src/controllers',
                 'src/infra',
@@ -115,26 +107,17 @@ export default defineConfig([
               target: 'src/react-email',
             },
             {
-              from: ['src/admin', 'src/chat', 'src/controllers', 'src/react-email', 'src/routes', 'src/startup'],
+              from: ['src/chat', 'src/controllers', 'src/react-email', 'src/routes', 'src/startup'],
               message: 'models import only infra, utils, config and constants.',
               target: 'src/models',
             },
             {
-              from: [
-                'src/admin',
-                'src/chat',
-                'src/controllers',
-                'src/models',
-                'src/react-email',
-                'src/routes',
-                'src/startup',
-              ],
+              from: ['src/chat', 'src/controllers', 'src/models', 'src/react-email', 'src/routes', 'src/startup'],
               message: 'infra imports only utils, config and constants: pass it what it needs from above.',
               target: 'src/infra',
             },
             {
               from: [
-                'src/admin',
                 'src/chat',
                 'src/controllers',
                 'src/infra',
@@ -181,13 +164,11 @@ export default defineConfig([
     rules: { 'check-file/filename-naming-convention': 'off' }, // Dialogflow names, as in the submodule
   },
 
-  // Key order carries meaning here: MongoDB indexes, $sort and $group keys, Mongoose schema
-  // and AdminJS display order, and fixtures that mirror the order of the private resources
+  // Key order carries meaning here: MongoDB indexes, $sort and $group keys, Mongoose schema order,
+  // and fixtures that mirror the order of the private resources
   {
     files: [
       'resources.fixtures/**',
-      'src/admin/admin.ts',
-      'src/admin/resource*/*.ts',
       'src/controllers/dbController/**',
       'src/controllers/llmController/limiter/index.ts',
       'src/models/**',
@@ -207,7 +188,7 @@ export default defineConfig([
   },
   {
     extends: [react.configs.flat.recommended],
-    files: ['src/admin/**/*.tsx', 'src/react-email/**/*.tsx'],
+    files: ['src/react-email/**/*.tsx'],
     languageOptions: {
       globals: { ...globals.browser },
     },
@@ -218,13 +199,6 @@ export default defineConfig([
       'react/prop-types': 'off',
     },
     settings: { react: { version: '18.3' } },
-  },
-  {
-    // Bundled by AdminJS, which provides the design system
-    files: ['src/admin/**/*.{ts,tsx}'],
-    settings: {
-      'import-x/core-modules': ['@adminjs/design-system', '@adminjs/design-system/styled-components'],
-    },
   },
 
   // TypeScript: strictest typed rules
@@ -270,17 +244,6 @@ export default defineConfig([
   {
     files: ['src/models/**/*.ts'],
     rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
-  },
-
-  // AdminJS resources: isTitle is deprecated but still what marks the title of a record, and the filter
-  // properties of the messages are named after the AdminJS filter they feed
-  {
-    files: ['src/admin/resource*/*.ts'],
-    rules: { '@typescript-eslint/no-deprecated': 'off' },
-  },
-  {
-    files: ['src/admin/resourceMessage/message.ts'],
-    rules: { '@typescript-eslint/naming-convention': 'off' },
   },
 
   // Express takes async route handlers and ignores the promise: each one answers its own errors

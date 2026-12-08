@@ -23,7 +23,6 @@ export const MAX_DB_SIZE_GB = process.env['MAX_DB_SIZE_GB'] || 10;
 
 export const { ADMIN_USER } = process.env;
 export const { ADMIN_PASSWORD } = process.env;
-export const { ADMIN_ROOT_PATH } = process.env;
 
 export const SUPPORTED_LANGUAGES = ['en', 'fr'] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];

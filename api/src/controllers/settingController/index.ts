@@ -42,7 +42,7 @@ export async function saveNewSetting(key: string, value: unknown, description = 
 }
 
 /**
- * Empties the settings cache: the next read fetches every setting from the database. Called after an edit in AdminJS.
+ * Empties the settings cache: the next read fetches every setting from the database. Called after a write in the admin.
  */
 export function clearSettingsCache(): void {
   cachedSettings = null;

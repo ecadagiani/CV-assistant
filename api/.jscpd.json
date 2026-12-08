@@ -2,14 +2,7 @@
   "$schema": "https://json.schemastore.org/jscpd.json",
   "absolute": false,
   "gitignore": true,
-  "ignore": [
-    "**/node_modules/**",
-    "resources/**",
-    "client-build/**",
-    ".adminjs/**",
-    "src/react-email/dist/**",
-    "src/admin/static/**"
-  ],
+  "ignore": ["**/node_modules/**", "resources/**", "client-build/**", "src/react-email/dist/**"],
   "pattern": "**/*.{ts,tsx}",
   "reporters": ["console"],
   "threshold": 5

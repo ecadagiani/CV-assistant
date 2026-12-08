@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { genRandomString, limitStringByDelimitor, sliceAddEllipsis } from './index.ts';
+import { limitStringByDelimitor, sliceAddEllipsis } from './index.ts';
 
 describe('limitStringByDelimitor', () => {
   it('goes onward to the end of the word that crosses the limit', () => {
@@ -24,12 +24,5 @@ describe('sliceAddEllipsis', () => {
   it('adds an ellipsis only when the text was cut', () => {
     expect(sliceAddEllipsis('one two three four', 5)).toBe('one two...');
     expect(sliceAddEllipsis('one two', 50)).toBe('one two');
-  });
-});
-
-describe('genRandomString', () => {
-  it('returns alphanumeric characters of the given length', () => {
-    expect(genRandomString(32)).toMatch(/^[0-9a-zA-Z]{32}$/);
-    expect(genRandomString()).toHaveLength(10);
   });
 });

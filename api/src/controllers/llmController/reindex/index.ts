@@ -11,7 +11,7 @@ import { reEmbedAllSemanticCache } from '../semanticCache/index.ts';
  *
  * @returns The tokens used to embed the knowledges and the semantic caches.
  * @throws {Error} Before creating anything, when the vectors of the model do not have LLM_EMBEDDING_SIZE dimensions:
- *   AdminJS saves one setting at a time, so a switch to a model of another size fails until both are saved.
+ *   the admin saves one setting at a time, so a switch to a model of another size fails until both are saved.
  */
 export async function reindexEmbeddings(): Promise<{ knowledgeTokens: number; semanticCacheTokens: number }> {
   const { LLM_EMBEDDING_MODEL, LLM_EMBEDDING_SIZE } = await getSettings('LLM_EMBEDDING_MODEL', 'LLM_EMBEDDING_SIZE');

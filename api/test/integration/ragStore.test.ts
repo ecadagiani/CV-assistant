@@ -155,7 +155,7 @@ describe('semantic cache', () => {
     expect(storedKeys()).not.toContain(`${SEMANTIC_CACHE.keyPrefix}:${String(cache._id)}`);
   });
 
-  it('removes the vector when the entry is deleted with findOneAndDelete, as AdminJS does', async () => {
+  it('removes the vector when the entry is deleted with findOneAndDelete, as the admin does', async () => {
     const cache = await newCache('A deleted question?');
 
     await SemanticCache.findOneAndDelete({ _id: cache._id });

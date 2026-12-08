@@ -4,9 +4,8 @@ import express from 'express';
 import helmet from 'helmet';
 import { createServer } from 'http';
 
-import { startAdminJS } from './src/admin/admin.ts';
 import createSocket from './src/chat/index.ts';
-import { ADMIN_ROOT_PATH, FRONT_URL, IS_PRODUCTION, PORT, RESOURCES_DIR } from './src/config/index.ts';
+import { FRONT_URL, IS_PRODUCTION, PORT, RESOURCES_DIR } from './src/config/index.ts';
 import router from './src/routes/index.ts';
 import { startServices } from './src/startup/index.ts';
 import { logError, logInfo } from './src/utils/logger/index.ts';
@@ -17,8 +16,6 @@ dotenv.config({ quiet: true });
 // file deepcode ignore HttpToHttps: in prod, we have nginx to handle https
 
 async function main(): Promise<void> {
-  // set wherever the API runs
-  const adminRootPath = String(ADMIN_ROOT_PATH);
   const app = express();
   const server = createServer(app);
   createSocket(server);
@@ -29,14 +26,6 @@ async function main(): Promise<void> {
   }
 
   await startServices();
-
-  app.use(`${adminRootPath}-static`, express.static('src/admin/static'));
-  if (IS_PRODUCTION) {
-    // in production, we use bin/bundleAdmin.ts to bundle the adminjs assets, and serve them from the API
-    app.use(`${adminRootPath}-bundle`, express.static('.adminjs'));
-  }
-  const { adminRouter } = startAdminJS();
-  app.use(adminRootPath, adminRouter);
 
   app.use(
     helmet({
@@ -58,6 +47,8 @@ async function main(): Promise<void> {
 
   app.use('/images', express.static(`${RESOURCES_DIR}/images`));
   app.use('/documents', express.static(`${RESOURCES_DIR}/documents`));
+  // the admin SPA (built from admin/ in the production image): public static files, its data comes from /api/admin
+  app.use('/admin', express.static('admin-build'));
   app.use('/', express.static('client-build'));
 
   // Handle SIGINT and SIGTERM signals (usually sent by the 'kill' command)

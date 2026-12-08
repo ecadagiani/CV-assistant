@@ -4,5 +4,5 @@
   "extends": "./tsconfig.json",
   "compilerOptions": { "customConditions": [] },
   "include": ["src/**/*.ts", "src/**/*.tsx", "resources/**/*.ts", "scripts/**/*.ts"],
-  "exclude": ["node_modules", "client-build", ".adminjs", "src/**/*.test.ts"]
+  "exclude": ["node_modules", "client-build", "src/**/*.test.ts"]
 }
