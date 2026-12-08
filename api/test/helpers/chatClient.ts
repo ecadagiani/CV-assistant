@@ -59,13 +59,7 @@ export function useChatServer(): void {
 
   afterAll(async () => {
     // closes the Socket.IO server and the HTTP server under it
-    await new Promise<void>((resolve) => {
-      if (socketServer)
-        socketServer.close(() => {
-          resolve();
-        });
-      else resolve();
-    });
+    await socketServer?.close();
   });
 }
 
