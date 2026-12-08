@@ -13,6 +13,8 @@ async function initI18n() {
     lng: DEFAULT_LANGUAGE,
     ns: ['common', 'message', 'variables', 'button', 'timeline', 'skills', 'smalltalk'],
     preload: ['en', 'fr'],
+    // an empty translation is shown as empty: the default of i18next 27 shows its key instead
+    returnEmptyString: true,
   });
 }
 
