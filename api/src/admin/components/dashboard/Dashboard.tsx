@@ -1,6 +1,6 @@
 import { Box } from '@adminjs/design-system';
 import { ApiClient, ViewHelpers } from 'adminjs';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import type { DashboardStats } from './statsBoxes.ts';
 
@@ -14,19 +14,23 @@ export function Dashboard() {
   const h = new ViewHelpers();
 
   useEffect(() => {
+    // An answer that arrives after the dashboard is left is ignored
+    let ignore = false;
     const api = new ApiClient();
     api
-      .getDashboard<DashboardStats>()
+      .getDashboard<DashboardStats | null>()
       .then((response) => {
-        console.info(response.data);
-        setStats(response.data);
+        // The handler answers null when the stats query fails: the empty stats stay
+        if (!ignore && response.data) setStats(response.data);
       })
       .catch(() => undefined);
+    return () => {
+      ignore = true;
+    };
   }, []);
 
-  const statsBoxs = useMemo(() => getStatsBoxs(stats), [stats]);
+  const statsBoxs = getStatsBoxs(stats);
 
-  console.info(stats);
   return (
     <Box>
       <Header />
@@ -41,8 +45,8 @@ export function Dashboard() {
         px={['default', 'lg', 'xxl', '0']}
         width={[1, 1, 1, 1024]}
       >
-        {statsBoxs.map(({ getLink, ...card }, index) => (
-          <ChartCard {...card} key={index} link={getLink ? getLink(h) : undefined} />
+        {statsBoxs.map(({ getLink, ...card }) => (
+          <ChartCard {...card} key={card.title} link={getLink ? getLink(h) : undefined} />
         ))}
         <ChartCardMultipleLine
           cumulative

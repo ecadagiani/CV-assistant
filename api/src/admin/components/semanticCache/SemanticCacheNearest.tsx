@@ -5,7 +5,7 @@ import { ApiClient, ViewHelpers } from 'adminjs';
 import _ from 'lodash';
 import React, { useState } from 'react';
 
-import { StyledLink } from '../components/styledLink.ts';
+import { StyledLink } from '../styledLink.ts';
 
 /** A semantic cache close to the one shown, as the getNearest action of the resource answers it. */
 type NearestSemanticCache = {

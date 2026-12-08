@@ -1,13 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import Select from 'react-select';
 
-import ChartCard from './ChartCard.tsx';
+import type { DayIds } from './multipleLineRows.ts';
 
-/** A day of a series counted per id (question id, response id, origin). */
-export type DayIds = {
-  date: string;
-  ids?: Record<string, number> | undefined;
-};
+import ChartCard from './ChartCard.tsx';
+import { getAllIds, getMultipleLineRows } from './multipleLineRows.ts';
 
 type IdOption = {
   label: string;
@@ -21,48 +18,16 @@ type ChartCardMultipleLineProps = {
 };
 
 export function ChartCardMultipleLine({ cumulative = false, data = [], title }: ChartCardMultipleLineProps) {
-  const [selectValue, setSelectValue] = useState<readonly IdOption[]>([]);
+  // The ids the user picked: null until the user picks, which shows every id
+  const [selection, setSelection] = useState<null | readonly IdOption[]>(null);
 
-  const allIds = useMemo(() => {
-    const setIds = new Set<string>();
-    data.forEach((o) => {
-      Object.keys(o.ids ?? {}).forEach((k) => setIds.add(k));
-    });
-    return Array.from(setIds);
-  }, [data]);
-
-  const selectOptions = useMemo(() => {
-    const options = allIds.map((id) => ({ label: id, value: id }));
-    setSelectValue((v) => (v.length ? v : options));
-    return options;
-  }, [allIds]);
-
-  const chartData = useMemo(() => {
-    const idsToUse = selectValue.map((v) => v.value);
-
-    if (!cumulative) {
-      return [['Date', ...idsToUse], ...data.map((o) => [o.date, ...idsToUse.map((id) => o.ids?.[id] ?? 0)])];
-    }
-
-    const result = data.reduce<{ cumulativeIds: Record<string, number>; list: (number | string)[][] }>(
-      ({ cumulativeIds, list }, { date, ids }) => {
-        if (ids) {
-          // update the cumulative values
-          allIds.forEach((id) => {
-            cumulativeIds[id] = (cumulativeIds[id] ?? 0) + (ids[id] ?? 0);
-          });
-        }
-        // return the new values
-        return {
-          cumulativeIds,
-          list: [...list, [date, ...idsToUse.map((id) => cumulativeIds[id] ?? 0)]],
-        };
-      },
-      { cumulativeIds: {}, list: [] },
-    );
-
-    return [['Date', ...idsToUse], ...result.list];
-  }, [selectValue, data, allIds, cumulative]);
+  const selectOptions = getAllIds(data).map((id) => ({ label: id, value: id }));
+  const selectValue = selection ?? selectOptions;
+  const chartData = getMultipleLineRows(
+    data,
+    selectValue.map((option) => option.value),
+    cumulative,
+  );
 
   return (
     <ChartCard
@@ -74,7 +39,7 @@ export function ChartCardMultipleLine({ cumulative = false, data = [], title }: 
           isMulti
           name="IDs"
           onChange={(v) => {
-            setSelectValue(v);
+            setSelection(v);
           }}
           options={selectOptions}
           value={selectValue}

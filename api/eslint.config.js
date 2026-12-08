@@ -72,6 +72,7 @@ export default defineConfig([
 
   // Layers of src: a folder imports only the folders listed below it.
   // startup > chat, routes, admin > controllers > react-email, models > infra > utils > config, constants.ts > contract
+  // admin/components is browser code that AdminJS bundles: it stands apart from the rest of admin, which is server code.
   {
     files: ['src/**/*.{ts,tsx}'],
     rules: {
@@ -94,6 +95,18 @@ export default defineConfig([
               from: ['src/chat', 'src/routes', 'src/startup'],
               message: 'admin imports neither chat, routes nor startup.',
               target: 'src/admin',
+            },
+            {
+              except: ['./admin/components', './utils/restructureObject'],
+              from: 'src',
+              message:
+                'admin components run in the browser: they import only each other and restructureObject, or the server code ends up in the bundle.',
+              target: 'src/admin/components',
+            },
+            {
+              from: 'src/admin/components',
+              message: 'the rest of admin names a component by its id in components.ts, never by an import.',
+              target: ['src/admin/*.ts', 'src/admin/!(components)/**'],
             },
             {
               from: ['src/admin', 'src/chat', 'src/routes', 'src/startup'],
@@ -206,15 +219,13 @@ export default defineConfig([
     linterOptions: { reportUnusedDisableDirectives: 'error' },
   },
   {
-    extends: [react.configs.flat.recommended],
-    files: ['src/admin/**/*.tsx', 'src/react-email/**/*.tsx'],
+    extends: [react.configs.flat.recommended, reactHooks.configs.flat.recommended],
+    files: ['src/admin/components/**/*.tsx', 'src/react-email/**/*.tsx'],
     languageOptions: {
       globals: { ...globals.browser },
     },
-    plugins: { 'react-hooks': reactHooks },
     rules: {
-      'react-hooks/exhaustive-deps': 'warn',
-      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'error',
       'react/prop-types': 'off',
     },
     settings: { react: { version: '18.3' } },

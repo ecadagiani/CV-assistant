@@ -1,7 +1,7 @@
 import type { ViewHelpers } from 'adminjs';
 
 import type { ChartCardContent } from './ChartCard.tsx';
-import type { DayIds } from './ChartCardMultipleLine.tsx';
+import type { DayIds } from './multipleLineRows.ts';
 
 /** A day of a series: a day without activity, added by the aggregation, has only its date. */
 type DayCount = {

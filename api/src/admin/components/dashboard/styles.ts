@@ -1,7 +1,13 @@
+import type { BoxProps } from '@adminjs/design-system';
+
 import { Box, Text } from '@adminjs/design-system';
 import { styled } from '@adminjs/design-system/styled-components';
 
-export const Card = styled(Box)`
+// A prop given by the caller wins over these defaults
+export const Card = styled(Box).attrs<Pick<BoxProps, 'boxShadow' | 'variant'>>(({ boxShadow, variant }) => ({
+  boxShadow: boxShadow ?? 'card',
+  variant: variant ?? 'container',
+}))`
   display: ${({ flex }) => (flex ? 'flex' : 'block')};
   color: ${({ theme }) => theme.colors.grey100};
   height: 100%;
@@ -21,11 +27,6 @@ export const Card = styled(Box)`
     height: 64px;
   }
 `;
-
-Card.defaultProps = {
-  boxShadow: 'card',
-  variant: 'container',
-};
 
 export const NumberChart = styled(Text)`
   font-size: 40px !important;

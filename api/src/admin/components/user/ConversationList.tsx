@@ -2,21 +2,18 @@ import type { RecordJSON, ShowPropertyProps } from 'adminjs';
 
 import { ValueGroup } from '@adminjs/design-system';
 import { ViewHelpers } from 'adminjs';
-import React, { useMemo } from 'react';
+import React from 'react';
 
-import { restructureObject } from '../../utils/restructureObject/index.ts';
-import { StyledLink } from '../components/styledLink.ts';
+import { restructureObject } from '../../../utils/restructureObject/index.ts';
+import { StyledLink } from '../styledLink.ts';
 
 function ConversationList({ property, record }: Pick<ShowPropertyProps, 'property' | 'record'>) {
-  const conversations = useMemo(
-    () =>
-      // AdminJS gives the populated conversations under the keys conversations.0, conversations.1, and so on
-      (restructureObject(record.populated)['conversations'] as RecordJSON[]).map((conversation) => {
-        const { messages } = restructureObject(conversation.params);
-        return { ...conversation, messageCount: Array.isArray(messages) ? messages.length : 0 };
-      }),
-    [record.populated],
-  );
+  // AdminJS gives the populated conversations under the keys conversations.0, conversations.1, and so on
+  const populated = restructureObject(record.populated)['conversations'] as RecordJSON[] | undefined;
+  const conversations = (populated ?? []).map((conversation) => {
+    const { messages } = restructureObject(conversation.params);
+    return { ...conversation, messageCount: Array.isArray(messages) ? messages.length : 0 };
+  });
 
   const h = new ViewHelpers();
   return (

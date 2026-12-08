@@ -2,17 +2,14 @@ import type { RecordJSON, ShowPropertyProps } from 'adminjs';
 
 import { Badge, ValueGroup } from '@adminjs/design-system';
 import { ViewHelpers } from 'adminjs';
-import React, { useMemo } from 'react';
+import React from 'react';
 
-import { restructureObject } from '../../utils/restructureObject/index.ts';
-import { StyledLink } from '../components/styledLink.ts';
+import { restructureObject } from '../../../utils/restructureObject/index.ts';
+import { StyledLink } from '../styledLink.ts';
 
 function MessagesList({ property, record }: Pick<ShowPropertyProps, 'property' | 'record'>) {
-  const messages = useMemo(
-    // AdminJS gives the populated messages under the keys messages.0, messages.1, and so on
-    () => restructureObject(record.populated)['messages'] as RecordJSON[] | undefined,
-    [record.populated],
-  );
+  // AdminJS gives the populated messages under the keys messages.0, messages.1, and so on
+  const messages = restructureObject(record.populated)['messages'] as RecordJSON[] | undefined;
 
   const h = new ViewHelpers();
   return (

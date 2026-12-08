@@ -24,7 +24,10 @@ export type ChartCardContent = {
 
 type ChartCardProps = { controllers?: ReactNode | undefined; link?: string | undefined } & ChartCardContent;
 
-export function ChartCard({ boxWidth = [1, 1 / 2], controllers, link, title, ...chart }: ChartCardProps) {
+/** Full width on a phone, half width from the next breakpoint up. */
+const DEFAULT_BOX_WIDTH = [1, 1 / 2];
+
+export function ChartCard({ boxWidth = DEFAULT_BOX_WIDTH, controllers, link, title, ...chart }: ChartCardProps) {
   return (
     <Box p="lg" width={boxWidth}>
       <Card as={link && 'a'} href={link}>

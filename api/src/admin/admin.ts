@@ -9,6 +9,7 @@ import { getStats } from '../controllers/dbController/stats/index.ts';
 import { logError } from '../utils/logger/index.ts';
 import { genRandomString } from '../utils/string/index.ts';
 import { componentLoader, Components } from './components.ts';
+import { registerReactCompiler } from './reactCompiler.ts';
 import BanResource from './resourceBan/ban.ts';
 import ConversationResource from './resourceConversation/conversation.ts';
 import KnowledgeResource from './resourceKnowledge/knowledge.ts';
@@ -89,6 +90,7 @@ export function startAdminJS() {
     },
   });
 
+  registerReactCompiler();
   if (IS_PRODUCTION) {
     // in production, we bundle adminjs assets in image creation
     void adminJS.initialize();
