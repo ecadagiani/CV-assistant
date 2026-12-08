@@ -112,7 +112,7 @@ function Scene3D() {
         <LavaLamp2D backgroundColor={backgroundColor} balls={balls2D} />
       ) : (
         <ErrorBoundary>
-          <Canvas dpr={[1, 1.5]} shadows>
+          <Canvas dpr={[1, 1.5]} shadows="percentage">
             <PerspectiveCamera fov={15} makeDefault position={[0, 0, 5]} />
             <fog args={[backgroundColor, 5, 60]} attach="fog" />
             <color args={[backgroundColor]} attach="background" />

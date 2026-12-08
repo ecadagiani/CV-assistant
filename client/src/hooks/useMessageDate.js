@@ -11,7 +11,7 @@ function useMessageDate() {
         setDisplayDate((v) => !v);
       },
       300,
-      true,
+      { immediate: true },
     ),
     [],
   );

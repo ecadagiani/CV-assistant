@@ -163,10 +163,6 @@ export const Slide = styled(Swiper)`
     height: 100%;
     width: 100%;
 
-    &::after {
-      content: '';
-    }
-
     &:focus {
       outline: none;
     }

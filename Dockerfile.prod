@@ -11,6 +11,8 @@ WORKDIR /client
 COPY ./client/package.json ./client/package-lock.json ./client/.npmrc ./
 RUN npm ci
 COPY ./client .
+# client/tsconfig.json extends it, and Vite 8 (Oxc) reads tsconfig.json when it transforms the SVG components
+COPY ./tsconfig.base.json /tsconfig.base.json
 RUN npm run build
 
 

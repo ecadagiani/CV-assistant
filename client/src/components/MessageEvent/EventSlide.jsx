@@ -28,6 +28,7 @@ function EventSlide({ captures = [], capturesOptions = {}, title }) {
         }}
         modules={[Keyboard, Pagination, Navigation, EffectCoverflow]}
         navigation={{
+          addIcons: false, // the buttons are invisible click zones
           enabled: true,
         }}
         pagination={{

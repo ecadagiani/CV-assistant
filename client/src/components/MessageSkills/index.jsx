@@ -26,6 +26,7 @@ function Skills({ date, skillsData }) {
             }}
             modules={[Keyboard, Pagination, Navigation, EffectCards]}
             navigation={{
+              addIcons: false, // the buttons are invisible click zones
               enabled: true,
             }}
             pagination={{
