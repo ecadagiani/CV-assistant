@@ -5,7 +5,7 @@ import { fakeConversation, fakeMessage, runMiddleware } from '../../../../test/h
 import { ERROR_CODES, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { sendContactSimpleMail } from '../../../controllers/emailController/index.ts';
 import { TooManyEmailsSendedAtTime } from '../../../utils/errors/index.ts';
-import execActionsMiddleware from './index.js';
+import execActionsMiddleware from './index.ts';
 
 vi.mock(import('../../../controllers/emailController/index.ts'), () => ({
   sendContactSimpleMail: vi.fn(() => Promise.resolve()),

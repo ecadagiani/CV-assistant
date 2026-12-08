@@ -119,11 +119,14 @@ export interface StaticIntentData {
   };
 }
 
-/** The intents and the payloads that lead to a question id or to a response id. */
-export interface IdTriggers {
-  intents?: string[] | undefined;
-  payloads?: string[] | undefined;
+/** The intents and the payloads that lead to a question id. */
+export interface QuestionTriggers {
+  intents: string[];
+  payloads: string[];
 }
+
+/** The intents and the payloads that lead to a response id. */
+export type ResponseTriggers = Partial<QuestionTriggers>;
 
 /** A Dialogflow entity, as scripts/createEntity sends it. */
 export interface DialogflowEntityData {

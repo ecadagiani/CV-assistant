@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { fakeConversation, fakeMessage, runMiddleware } from '../../../../test/helpers/chatFakes.ts';
 import { HOUR } from '../../../../test/helpers/time.ts';
-import setInitBooleanMiddleware from './index.js';
+import setInitBooleanMiddleware from './index.ts';
 
 describe('setInitBoolean middleware', () => {
   function conversationWith(messageDates: Date[], userConversations = 1) {

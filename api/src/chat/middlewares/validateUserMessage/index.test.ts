@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { runMiddleware } from '../../../../test/helpers/chatFakes.ts';
 import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
 import { USER_MESSAGE_TYPE } from '../../../constants.ts';
-import validateUserMessageMiddleware from './index.js';
+import validateUserMessageMiddleware from './index.ts';
 
 async function cleaned(userMessage: unknown): Promise<unknown> {
   return (await runMiddleware(validateUserMessageMiddleware, userMessage)).passed;
@@ -18,6 +18,12 @@ describe('validateUserMessage middleware', () => {
     ['a type that is not a string', { type: ['DEFAULT'] }, 'send_userMessage type is invalid'],
   ])('rejects %s', async (_label, userMessage, error) => {
     await expect(cleaned(userMessage)).rejects.toThrow(error);
+  });
+
+  it('rejects a field that is not a string', async () => {
+    const userMessage = { content: { text: ['hello'] }, type: USER_MESSAGE_TYPE.DEFAULT };
+
+    await expect(cleaned(userMessage)).rejects.toThrow(TypeError);
   });
 
   it('trims a free text, escapes its HTML and keeps only the known fields', async () => {

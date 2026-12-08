@@ -33,7 +33,8 @@ export interface Message {
   buttons: StoredButton[];
   conversation?: Types.ObjectId | undefined;
   createdAt: Date;
-  detectedLanguage?: string | undefined;
+  /** Null when the text is too short to tell its language. */
+  detectedLanguage?: null | string | undefined;
   error?: { message?: string | undefined; name?: string | undefined; stack?: string | undefined } | undefined;
   /** Whether the LLM generated the response. With `semanticCache` and `semanticCacheCreated`: see the schema. */
   generated?: boolean | undefined;
@@ -44,7 +45,8 @@ export interface Message {
       }
     | null
     | undefined;
-  intent?: { displayName?: string | undefined; isFallback?: boolean | undefined } | undefined;
+  /** The intent of Dialogflow, whose fields can be null, or a static intent. */
+  intent?: { displayName?: null | string | undefined; isFallback?: boolean | null | undefined } | undefined;
   isDifferentLanguage?: boolean | undefined;
   isInitiate?: boolean | undefined;
   isLongTimeNoSee?: boolean | undefined;
@@ -54,8 +56,9 @@ export interface Message {
   /** Given by the conversation, or by `userMessage.language` when it is 'fr' or 'en'. */
   language?: string | undefined;
   /** The model that generated the response, or that the semantic cache search used. */
-  model?: string | undefined;
-  modelSize?: ModelSize | undefined;
+  model?: null | string | undefined;
+  /** Null when it is copied from a semantic cache saved without it. */
+  modelSize?: ModelSize | null | undefined;
   /** The parameters Dialogflow extracted from the visitor message. */
   parameters?: null | Record<string, unknown> | undefined;
   questionId?: string | undefined;

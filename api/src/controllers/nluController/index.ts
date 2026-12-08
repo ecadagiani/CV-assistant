@@ -45,7 +45,7 @@ export function getEntityValue(
 /**
  * Asks Dialogflow for the intent of a text.
  * @returns The intent, and the fields of its parameters (null when there are none).
- * @throws When Dialogflow fails, answers after the DIALOGFLOW_TIMEOUT setting, or answers without a result.
+ * @throws When Dialogflow fails, answers after the DIALOGFLOW_TIMEOUT setting, or answers without a result or an intent.
  */
 export async function DFdetectIntent(
   conversation: { user: WithId } & WithId,
@@ -73,8 +73,10 @@ export async function DFdetectIntent(
     ).timeout(DIALOGFLOW_TIMEOUT);
     const { queryResult } = response;
     if (!queryResult) throw new TypeError('Dialogflow answered without a query result');
+    const { intent } = queryResult;
+    if (!intent) throw new TypeError('Dialogflow answered without an intent');
     return {
-      intent: queryResult.intent,
+      intent,
       parameters: queryResult.parameters?.fields ?? null,
     };
   } catch (err) {

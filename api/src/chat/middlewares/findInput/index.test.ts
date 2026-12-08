@@ -13,7 +13,7 @@ import {
   textMessage,
 } from '../../../../test/helpers/chatFakes.ts';
 import { ERROR_CODES, INPUT_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
-import findInputMiddleware from './index.js';
+import findInputMiddleware from './index.ts';
 
 const DEFAULT_INPUT = { data: {}, type: INPUT_TYPE.DEFAULT };
 const contact = { body: 'Hello', email: 'visitor@example.com', name: 'Visitor' };

@@ -1,8 +1,10 @@
 /**
- * POST /api/start (src/routes/startRoute/index.js): the first call of the client, which creates or
+ * POST /api/start (src/routes/startRoute/index.ts): the first call of the client, which creates or
  * resumes the visitor and the conversation before the socket opens. The handler is called with
  * a fake request and response, as Express would call it.
  */
+import type { Request, Response } from 'express';
+
 import cachegoose from 'recachegoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,7 +14,7 @@ import Ban from '../../src/models/ban/index.ts';
 import Conversation from '../../src/models/conversation/index.ts';
 import Message from '../../src/models/message/index.ts';
 import User from '../../src/models/user/index.ts';
-import startRoute from '../../src/routes/startRoute/index.js';
+import startRoute from '../../src/routes/startRoute/index.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 
 useTestDatabase();
@@ -46,7 +48,8 @@ async function start(body: Record<string, unknown>): Promise<{ body: unknown; st
     },
   };
   const request = { body, get: (header: string) => (header === 'User-Agent' ? 'vitest' : undefined), ip: IP };
-  await startRoute(request, response);
+  // only what the route reads of a request and a response
+  await startRoute(request as unknown as Request, response as unknown as Response);
   return result;
 }
 

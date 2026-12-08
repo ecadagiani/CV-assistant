@@ -12,7 +12,7 @@ import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 import type { UserMessageType } from '../../src/contract/constants.ts';
 import type { ServerMessage, ServerResponses, StreamChunk } from '../../src/contract/payloads.ts';
 
-import createSocket from '../../src/chat/index.js';
+import createSocket from '../../src/chat/index.ts';
 import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { streamLlmResponse } from '../../src/controllers/llmController/index.ts';
 import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';

@@ -1,5 +1,5 @@
 /**
- * The admin routes of the LLM (src/routes/llmRoute/index.js), served by Express and called with fetch,
+ * The admin routes of the LLM (src/routes/llmRoute/index.ts), served by Express and called with fetch,
  * with the LLM controller mocked: knowledge base update and test answer.
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -15,7 +15,7 @@ import {
   populateKnowledgeBase,
 } from '../../controllers/llmController/index.ts';
 import { logError } from '../../utils/logger/index.ts';
-import routerLLM from './index.js';
+import routerLLM from './index.ts';
 
 vi.mock('../../controllers/llmController/index.ts', () => ({
   createPrompt: vi.fn((knowledges: { knowledgeText: string }[], question: string) =>

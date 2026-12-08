@@ -60,7 +60,7 @@ export function startAdminJS() {
       SettingResource,
       KnowledgeResource,
     ],
-    // in production, we use bin/bundleAdmin.js to bundle the adminjs assets, and serve them from the API
+    // in production, we use bin/bundleAdmin.ts to bundle the adminjs assets, and serve them from the API
     assetsCDN: IS_PRODUCTION ? `${API_URL}${ADMIN_ROOT_PATH}-bundle/` : undefined,
     assets: {
       styles: [

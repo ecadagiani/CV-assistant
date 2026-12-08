@@ -1,5 +1,5 @@
 /**
- * Default values of the settings stored in MongoDB. initDatabase (src/startup/index.js) inserts the keys that do
+ * Default values of the settings stored in MongoDB. initDatabase (src/startup/index.ts) inserts the keys that do
  * not exist yet: changing a value here does not change a database that already has the key.
  */
 export const DEFAULT_SETTINGS = [

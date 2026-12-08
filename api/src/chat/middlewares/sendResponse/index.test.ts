@@ -5,7 +5,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { fakeMessage, fakeSocket, runMiddleware } from '../../../../test/helpers/chatFakes.ts';
 import { RESPONSE_TYPE } from '../../../constants.ts';
-import sendResponseMiddleware from './index.js';
+import sendResponseMiddleware from './index.ts';
 
 describe('sendResponse middleware', () => {
   it('sends the responses, buttons and input to the client, then saves the reply time', async () => {
@@ -36,7 +36,7 @@ describe('sendResponse middleware', () => {
         },
       ],
     });
-    expect(typeof message.repliedAt).toBe('number');
+    expect(message.repliedAt).toBeInstanceOf(Date);
     expect(message.save).toHaveBeenCalled();
   });
 });

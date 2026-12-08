@@ -43,7 +43,11 @@ const SemanticCache = new Schema(
   { timestamps: true, strict: false },
 );
 
-export type SemanticCacheDocument = HydratedDocumentFromSchema<typeof SemanticCache>;
+/** `model` is also a method of every Mongoose document: the path of the schema replaces it on a semantic cache. */
+export type SemanticCacheDocument = { model?: null | string | undefined } & Omit<
+  HydratedDocumentFromSchema<typeof SemanticCache>,
+  'model'
+>;
 
 SemanticCache.post('findOneAndDelete', async (semanticCache: null | SemanticCacheDocument) => {
   // null when no document matched the filter

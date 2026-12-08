@@ -1,4 +1,4 @@
-import type { IdTriggers } from '../../src/resourceShapes.ts';
+import type { QuestionTriggers } from '../../src/resourceShapes.ts';
 
 import { INTENTS } from './intents.ts';
 import { PAYLOADS } from './payloads.ts';
@@ -53,7 +53,7 @@ export const makeQuestionIdCanWorkTechnology = (technology: string | undefined):
 export const makeQuestionIdDidWorkTechnology = (technology: string | undefined): string =>
   QUESTION_ID.Q_DID_WORK_TECHNOLOGY + String(technology);
 
-export const QUESTION_ID_MAP: Record<string, Required<IdTriggers>> = {
+export const QUESTION_ID_MAP: Record<string, QuestionTriggers> = {
   [QUESTION_ID.Q_WELCOME]: {
     intents: [INTENTS.WELCOME],
     payloads: [],

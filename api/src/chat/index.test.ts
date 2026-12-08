@@ -1,8 +1,9 @@
 /**
- * The Socket.IO connection (src/chat/index.js), with the server, the models and the middleware system
+ * The Socket.IO connection (src/chat/index.ts), with the server, the models and the middleware system
  * mocked: the guards before a visitor is connected, the two middleware chains and their events.
  * The chains run for real in test/integration/chat.test.ts.
  */
+import type { Server as HttpServer } from 'node:http';
 import type { MockInstance } from 'vitest';
 
 import { RateLimiterRes } from 'rate-limiter-flexible';
@@ -12,27 +13,27 @@ import allRateLimiters from '../infra/rateLimiters/index.ts';
 import Conversation from '../models/conversation/index.ts';
 import User from '../models/user/index.ts';
 import { logError } from '../utils/logger/index.ts';
-import createSocket from './index.js';
-import changeLanguageMiddleware from './middlewares/changeLanguage/index.js';
-import checkBanIpSocketMiddleware from './middlewares/checkBanIp/index.js';
-import checkUserMessageMiddleware from './middlewares/checkUserMessage/index.js';
-import createInitMessageMiddleware from './middlewares/createInitMessage/index.js';
-import createMessageMiddleware from './middlewares/createMessage/index.js';
-import errorChatMiddleware from './middlewares/errorChat/index.js';
-import execActionsMiddleware from './middlewares/execActions/index.js';
-import findButtonsMiddleware from './middlewares/findButtons/index.js';
-import findInputMiddleware from './middlewares/findInput/index.js';
-import findIntentMiddleware from './middlewares/findIntent/index.js';
-import findTextResponsesMiddleware from './middlewares/findTextResponses/index.js';
-import llmResponseMiddleware from './middlewares/llmResponse/index.js';
-import populateConversationMiddleware from './middlewares/populateConversation/index.js';
-import { rateLimiteOneReplyAtTimeMiddleware, rateLimitSocketMiddleware } from './middlewares/rateLimit/index.js';
-import sendResponseMiddleware from './middlewares/sendResponse/index.js';
-import setInitBooleanMiddleware from './middlewares/setInitBoolean/index.js';
-import setQuestionIdMiddleware from './middlewares/setQuestionId/index.js';
-import setResponseIdMiddleware from './middlewares/setResponseId/index.js';
-import validateUserMessageMiddleware from './middlewares/validateUserMessage/index.js';
-import waitingMessageMiddleware from './middlewares/waitingMessage/index.js';
+import createSocket from './index.ts';
+import changeLanguageMiddleware from './middlewares/changeLanguage/index.ts';
+import checkBanIpSocketMiddleware from './middlewares/checkBanIp/index.ts';
+import checkUserMessageMiddleware from './middlewares/checkUserMessage/index.ts';
+import createInitMessageMiddleware from './middlewares/createInitMessage/index.ts';
+import createMessageMiddleware from './middlewares/createMessage/index.ts';
+import errorChatMiddleware from './middlewares/errorChat/index.ts';
+import execActionsMiddleware from './middlewares/execActions/index.ts';
+import findButtonsMiddleware from './middlewares/findButtons/index.ts';
+import findInputMiddleware from './middlewares/findInput/index.ts';
+import findIntentMiddleware from './middlewares/findIntent/index.ts';
+import findTextResponsesMiddleware from './middlewares/findTextResponses/index.ts';
+import llmResponseMiddleware from './middlewares/llmResponse/index.ts';
+import populateConversationMiddleware from './middlewares/populateConversation/index.ts';
+import { rateLimiteOneReplyAtTimeMiddleware, rateLimitSocketMiddleware } from './middlewares/rateLimit/index.ts';
+import sendResponseMiddleware from './middlewares/sendResponse/index.ts';
+import setInitBooleanMiddleware from './middlewares/setInitBoolean/index.ts';
+import setQuestionIdMiddleware from './middlewares/setQuestionId/index.ts';
+import setResponseIdMiddleware from './middlewares/setResponseId/index.ts';
+import validateUserMessageMiddleware from './middlewares/validateUserMessage/index.ts';
+import waitingMessageMiddleware from './middlewares/waitingMessage/index.ts';
 
 type Handler = (...args: unknown[]) => Promise<void>;
 
@@ -63,7 +64,7 @@ vi.mock('socket.io', () => ({ Server }));
 // imports src/react-email/dist, built by `npm run email:build` and absent from a fresh clone
 vi.mock('../controllers/emailController/index.ts', () => ({ sendContactSimpleMail: vi.fn() }));
 // a chain records its middlewares instead of running them
-vi.mock(import('./middlewareSystem/index.js'), () => ({
+vi.mock(import('./middlewareSystem/index.ts'), () => ({
   default: vi.fn(
     class {
       conversation: unknown;
@@ -116,7 +117,7 @@ const conversation = { _id: 'c1' };
 
 /** Creates the server and connects the socket, as Socket.IO would. */
 async function connect(socket: FakeClientSocket): Promise<void> {
-  const io = createSocket({}) as unknown as { handlers: Record<string, Handler> };
+  const io = createSocket({} as unknown as HttpServer) as unknown as { handlers: Record<string, Handler> };
   await io.handlers['connection']?.(socket);
 }
 
@@ -132,7 +133,7 @@ beforeEach(() => {
 
 describe('createSocket', () => {
   it('accepts the methods and the origin of the front', () => {
-    createSocket({ server: true });
+    createSocket({ server: true } as unknown as HttpServer);
 
     expect(Server).toHaveBeenCalledWith(
       { server: true },

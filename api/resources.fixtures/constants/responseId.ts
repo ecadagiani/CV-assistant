@@ -1,4 +1,4 @@
-import type { IdTriggers } from '../../src/resourceShapes.ts';
+import type { ResponseTriggers } from '../../src/resourceShapes.ts';
 
 import { INTENTS } from './intents.ts';
 import { PAYLOADS } from './payloads.ts';
@@ -67,7 +67,7 @@ export const makeResponseIdDidWorkTechnology = (technology: string | undefined):
 export const makeResponseIdSmalltalk = (intentName: string): string =>
   RESPONSE_ID.R_SMALLTALK + intentName.slice(INTENTS.SMALLTALKS_PREFIX.length); // slice to remove 'smalltalk'
 
-export const RESPONSE_ID_MAP: Record<string, IdTriggers> = {
+export const RESPONSE_ID_MAP: Record<string, ResponseTriggers> = {
   [RESPONSE_ID.R_TEST]: {
     intents: [INTENTS.TEST],
     payloads: [],

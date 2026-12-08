@@ -1,5 +1,5 @@
 /**
- * The routes under /api (src/routes/index.js), served by Express and called with fetch: the admin
+ * The routes under /api (src/routes/index.ts), served by Express and called with fetch: the admin
  * routes ask for the basic auth of ADMIN_USER and ADMIN_PASSWORD. The controllers are mocked.
  */
 import { describe, expect, it, vi } from 'vitest';
@@ -7,11 +7,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { ADMIN_AUTHORIZATION, useRouter } from '../../test/helpers/httpServer.ts';
 import { cleanDb } from '../controllers/dbController/cleanDb/index.ts';
 import { testMail } from '../controllers/emailController/index.ts';
-import router from './index.js';
+import router from './index.ts';
 
 vi.mock(import('../controllers/dbController/cleanDb/index.ts'), () => ({ cleanDb: vi.fn() }));
 vi.mock(import('../controllers/emailController/index.ts'), () => ({ testMail: vi.fn() }));
-vi.mock('./startRoute/index.js', () => ({
+vi.mock('./startRoute/index.ts', () => ({
   default: (_request: unknown, response: { json: (body: unknown) => void }) => {
     response.json({ route: 'start' });
   },
@@ -28,7 +28,7 @@ describe('router', () => {
 
   it('routes POST /start and the /llm routes', async () => {
     expect(await (await request('/start', { method: 'POST' })).json()).toStrictEqual({ route: 'start' });
-    // src/routes/llmRoute/index.js, tested in its own file: its basic auth answers
+    // src/routes/llmRoute/index.ts, tested in its own file: its basic auth answers
     expect((await request('/llm/response')).status).toBe(401);
   });
 

@@ -12,7 +12,7 @@ import type { LlmChunk } from '../../../../test/helpers/llmStream.ts';
 import { fakeConversation, fakeSocket, runMiddleware, textMessage } from '../../../../test/helpers/chatFakes.ts';
 import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
 import { fakeLlmStream } from '../../../../test/helpers/llmStream.ts';
-import { MODEL_SIZE, RESPONSE_TYPE } from '../../../constants.ts';
+import { MODEL_SIZE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import {
   checkSemanticCache,
   createPrompt,
@@ -25,10 +25,10 @@ import {
   addResponseToSemanticCache,
   createSemanticCache,
 } from '../../../controllers/llmController/semanticCache/index.ts';
-import { handleError } from '../errorChat/index.js';
-import llmResponseMiddleware from './index.js';
+import { handleError } from '../errorChat/index.ts';
+import llmResponseMiddleware from './index.ts';
 
-vi.mock(import('../errorChat/index.js'), () => ({ handleError: vi.fn(() => Promise.resolve()) }));
+vi.mock(import('../errorChat/index.ts'), () => ({ handleError: vi.fn(() => Promise.resolve()) }));
 vi.mock(import('../../../controllers/responsesController/responses/index.ts'), () => ({
   getResponse: vi.fn((id: string) => ({ language }: { language?: string | undefined }) => [
     { content: `${id} in ${String(language)}`, type: 'TEXT_RESPONSE' as const },
@@ -260,6 +260,13 @@ describe('llmResponse middleware', () => {
     } finally {
       TEST_SETTINGS.LLM_TIMEOUT = defaultTimeout;
     }
+  });
+
+  it('refuses a fallback message without text before any call to the embedding provider', async () => {
+    const message = fallbackMessage({ userMessage: { content: {}, type: USER_MESSAGE_TYPE.INITIATE } });
+
+    await expect(runMiddleware(llmResponseMiddleware, message)).rejects.toThrow('The user message has no text');
+    expect(vi.mocked(checkSemanticCache)).not.toHaveBeenCalled();
   });
 
   it('lets an error of the first chunk reach the error middleware', async () => {

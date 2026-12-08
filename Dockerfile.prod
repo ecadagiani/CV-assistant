@@ -45,4 +45,4 @@ EXPOSE $PORT
 
 ENV ADMIN_JS_SKIP_BUNDLE="true"
 
-CMD ["dumb-init", "node", "index.js"]
+CMD ["dumb-init", "node", "index.ts"]

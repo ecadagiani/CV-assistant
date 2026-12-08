@@ -21,7 +21,7 @@ import findButtonsMiddleware, {
   getButtonsIdFromPayload,
   getButtonsIdFromQuestionId,
   selectRandomButtons,
-} from './index.js';
+} from './index.ts';
 
 interface Button {
   payload: string;

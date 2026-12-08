@@ -12,7 +12,7 @@ import {
 } from '../../../../test/helpers/chatFakes.ts';
 import { USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { detectLanguageGT, detectLanguageLocal, DFdetectIntent } from '../../../controllers/nluController/index.ts';
-import findIntentMiddleware from './index.js';
+import findIntentMiddleware from './index.ts';
 
 vi.mock(import('../../../controllers/nluController/index.ts'), async (importOriginal) => ({
   ...(await importOriginal()),

@@ -99,8 +99,8 @@ const ipDataBrokers: IpDataBroker[] = [
  * @returns The country, region and city of the IP, each null when no broker answered.
  * @throws {Error} If the IP address is invalid.
  */
-export async function getIpData(ip: string): Promise<IpData> {
-  if (net.isIP(ip) === 0) throw new Error('Invalid IP address');
+export async function getIpData(ip: string | undefined): Promise<IpData> {
+  if (ip === undefined || net.isIP(ip) === 0) throw new Error('Invalid IP address');
 
   // Shuffle the IP data brokers to avoid always hitting the same one, and call them until one returns data
   let ipData: IpData | null = null;

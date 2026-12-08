@@ -14,7 +14,7 @@ import {
   textMessage,
 } from '../../../../test/helpers/chatFakes.ts';
 import { USER_MESSAGE_TYPE } from '../../../constants.ts';
-import setQuestionIdMiddleware from './index.js';
+import setQuestionIdMiddleware from './index.ts';
 
 async function questionIdOf(message: FakeMessage): Promise<unknown> {
   await runMiddleware(setQuestionIdMiddleware, message);

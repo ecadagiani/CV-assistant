@@ -14,7 +14,7 @@ import { DEFAULT_LANGUAGE } from '../../config/index.ts';
 import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants.ts';
 
 /** What goes to the client: the dates leave as Date objects, and JSON turns them into strings. */
-type SentResponses = ServerResponses<Date | string>;
+export type SentResponses = ServerResponses<Date | string>;
 type SentMessage = ServerMessage<Date | string>;
 
 /** What the functions below read in a message. */

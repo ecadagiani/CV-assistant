@@ -5,7 +5,7 @@ import type { ChatMiddleware } from '../../../../test/helpers/chatFakes.ts';
 
 import { fakeConversation, fakeMessage, fakeSocket, runMiddleware } from '../../../../test/helpers/chatFakes.ts';
 import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
-import waitingMessageMiddleware from './index.js';
+import waitingMessageMiddleware from './index.ts';
 
 vi.mock(import('../../../controllers/responsesController/responses/index.ts'), () => ({
   getResponse: vi.fn(() => () => [{ content: 'Let me think...', type: 'TEXT_RESPONSE' as const }]),

@@ -12,7 +12,7 @@ import {
   stringParameter,
   textMessage,
 } from '../../../../test/helpers/chatFakes.ts';
-import changeLanguageMiddleware from './index.js';
+import changeLanguageMiddleware from './index.ts';
 
 async function languageAfter(message: FakeMessage, conversationLanguage = 'en') {
   const conversation = fakeConversation({ language: conversationLanguage });

@@ -275,6 +275,14 @@ export default defineConfig([
     rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
   },
 
+  // Express takes async route handlers and ignores the promise: each one answers its own errors
+  {
+    files: ['src/routes/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: { arguments: false } }],
+    },
+  },
+
   // The keys of the resources are ids of the content
   {
     files: ['resources.fixtures/**/*.ts'],

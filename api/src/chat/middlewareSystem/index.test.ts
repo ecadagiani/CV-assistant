@@ -1,10 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { logError } from '../../utils/logger/index.ts';
-import ChatMiddlewareSystem from './index.js';
+import type { PopulatedConversation } from '../../models/conversation/index.ts';
+import type { ChatSocket } from '../types.ts';
 
-type Next = (value: unknown) => Promise<void>;
+import { logError } from '../../utils/logger/index.ts';
+import ChatMiddlewareSystem from './index.ts';
+
+type Next = (value: unknown) => Promise<void> | void;
 type Middleware = (socket: unknown, conversation: unknown) => (next: Next) => (value: unknown) => Promise<void>;
+
+/** The system only hands the socket and the conversation over to the middlewares: any value does here. */
+function createSystem(socket: unknown = null, conversation: unknown = null): ChatMiddlewareSystem {
+  return new ChatMiddlewareSystem(socket as ChatSocket, conversation as PopulatedConversation);
+}
 
 /** A middleware that records its name, then passes the value with its name appended. */
 function step(name: string, calls: string[]): Middleware {
@@ -31,7 +39,7 @@ function errorCatcher(system: ChatMiddlewareSystem): Promise<{ args: unknown; er
 describe('ChatMiddlewareSystem', () => {
   it('runs the middlewares in the order of use() and resolves with the value given to the last next', async () => {
     const calls: string[] = [];
-    const system = new ChatMiddlewareSystem('socket', 'conversation');
+    const system = createSystem('socket', 'conversation');
     system.use(step('a', calls));
     system.use(step('b', calls));
     system.use(step('c', calls));
@@ -42,7 +50,7 @@ describe('ChatMiddlewareSystem', () => {
 
   it('gives each middleware the current socket and conversation', async () => {
     const seen: unknown[] = [];
-    const system = new ChatMiddlewareSystem('first socket', 'first conversation');
+    const system = createSystem('first socket', 'first conversation');
     const middleware: Middleware = (socket, conversation) => (next) => async (value) => {
       seen.push([socket, conversation]);
       await next(value);
@@ -50,8 +58,8 @@ describe('ChatMiddlewareSystem', () => {
     system.use(middleware);
     system.use(middleware);
 
-    system.setSocket('second socket');
-    system.setConversation('second conversation');
+    system.setSocket('second socket' as unknown as ChatSocket);
+    system.setConversation('second conversation' as unknown as PopulatedConversation);
     await system.execute(null);
 
     expect(seen).toStrictEqual([
@@ -61,7 +69,7 @@ describe('ChatMiddlewareSystem', () => {
   });
 
   it('resolves with the argument when no middleware is registered, but reports a TypeError', async () => {
-    const system = new ChatMiddlewareSystem(null, null);
+    const system = createSystem();
     const caught = errorCatcher(system);
 
     expect(await system.execute('alone')).toBe('alone');
@@ -72,7 +80,7 @@ describe('ChatMiddlewareSystem', () => {
 
   it('stops the chain when a middleware does not call next, and never resolves', async () => {
     const calls: string[] = [];
-    const system = new ChatMiddlewareSystem(null, null);
+    const system = createSystem();
     system.use(step('a', calls));
     system.use(() => () => () => Promise.resolve());
     system.use(step('c', calls));
@@ -90,7 +98,7 @@ describe('ChatMiddlewareSystem', () => {
 
   it('passes the error and the arguments of the failing middleware to the error middlewares', async () => {
     const calls: string[] = [];
-    const system = new ChatMiddlewareSystem(null, null);
+    const system = createSystem();
     const caught = errorCatcher(system);
     const error = new Error('boom');
     system.use(step('a', calls));
@@ -109,7 +117,7 @@ describe('ChatMiddlewareSystem', () => {
 
   it('gives no arguments to the error middlewares when the first middleware fails', async () => {
     // the first middleware is called by execute() itself, outside the try/catch that wraps the others
-    const system = new ChatMiddlewareSystem(null, null);
+    const system = createSystem();
     const caught = errorCatcher(system);
     system.use(failing(new Error('first')));
     system.use(step('b', []));
@@ -120,7 +128,7 @@ describe('ChatMiddlewareSystem', () => {
   });
 
   it('runs the error middlewares as a chain of their own', async () => {
-    const system = new ChatMiddlewareSystem(null, null);
+    const system = createSystem();
     const order: string[] = [];
     system.onError(() => (next: (error: unknown) => void) => (error: unknown) => {
       order.push('first');
@@ -137,7 +145,7 @@ describe('ChatMiddlewareSystem', () => {
   });
 
   it('logs the error when no error middleware is registered', async () => {
-    const system = new ChatMiddlewareSystem(null, null);
+    const system = createSystem();
     system.use(step('a', []));
     system.use(failing(new Error('unhandled')));
 
@@ -153,7 +161,7 @@ describe('ChatMiddlewareSystem', () => {
   });
 
   it('logs an error thrown by an error middleware instead of throwing it', async () => {
-    const system = new ChatMiddlewareSystem(null, null);
+    const system = createSystem();
     system.onError(() => () => () => {
       throw new Error('error middleware failed');
     });

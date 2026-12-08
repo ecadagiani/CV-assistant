@@ -15,7 +15,7 @@ import {
   saveNewSetting,
 } from '../../src/controllers/settingController/index.ts';
 import Setting from '../../src/models/setting/index.ts';
-import { initDatabase } from '../../src/startup/index.js';
+import { initDatabase } from '../../src/startup/index.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { HOUR } from '../helpers/time.ts';
 

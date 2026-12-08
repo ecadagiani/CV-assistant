@@ -1,6 +1,6 @@
 /**
  * Fakes for the unit tests of the chat middlewares (src/chat/middlewares): a middleware is
- * `(socket, conversation) => (next) => async (message) => {}`, see src/chat/middlewareSystem/index.js.
+ * `(socket, conversation) => (next) => async (message) => {}`, see src/chat/middlewareSystem/index.ts.
  * The fakes hold only what the middlewares read; MongoDB documents are replaced by plain objects
  * with a save() spy.
  */
@@ -8,9 +8,13 @@ import type { Mock } from 'vitest';
 
 import { vi } from 'vitest';
 
+import type { ChatMiddleware as TypedChatMiddleware } from '../../src/chat/types.ts';
+import type { PopulatedConversation } from '../../src/models/conversation/index.ts';
+
 import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
 
-type Next = (message: unknown) => Promise<void>;
+type Next = (message: unknown) => Promise<void> | void;
+/** A middleware called by hand in a test, with fakes. */
 export type ChatMiddleware = (
   socket: unknown,
   conversation: unknown,
@@ -112,11 +116,12 @@ interface RunOptions {
  * when the middleware stops the chain.
  */
 export async function runMiddleware(
-  middleware: ChatMiddleware,
+  middleware: TypedChatMiddleware<never, unknown>,
   message: unknown,
   { conversation = fakeConversation(), socket = fakeSocket() }: RunOptions = {},
 ): Promise<{ next: Mock<Next>; passed: unknown }> {
   const next = vi.fn<Next>(() => Promise.resolve());
-  await middleware(socket, conversation)(next)(message);
+  // The fakes hold only what the middlewares read: see the top of the file
+  await middleware(socket, conversation as unknown as PopulatedConversation)(next)(message as never);
   return { next, passed: next.mock.calls[0]?.[0] };
 }

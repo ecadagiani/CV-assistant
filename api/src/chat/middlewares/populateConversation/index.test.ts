@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ChatMiddleware } from '../../../../test/helpers/chatFakes.ts';
 
 import { fakeConversation, fakeMessage, fakeSocket } from '../../../../test/helpers/chatFakes.ts';
-import populateConversation from './index.js';
+import populateConversation from './index.ts';
 
 const populateConversationMiddleware = populateConversation as ChatMiddleware;
 

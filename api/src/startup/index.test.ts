@@ -1,5 +1,5 @@
 /**
- * Startup of the services (src/startup/index.js) with every service mocked: the order of the steps,
+ * Startup of the services (src/startup/index.ts) with every service mocked: the order of the steps,
  * and initDatabase with the models spied on. test/integration/*.test.ts run startServices on an
  * in-memory MongoDB, with Redis faked.
  */
@@ -22,7 +22,7 @@ import MessageModel from '../models/message/index.ts';
 import SemanticCacheModel from '../models/semanticCache/index.ts';
 import SettingModel from '../models/setting/index.ts';
 import UserModel from '../models/user/index.ts';
-import { initDatabase, startServices } from './index.js';
+import { initDatabase, startServices } from './index.ts';
 
 vi.mock('../infra/i18n/index.ts', () => ({ default: vi.fn() }));
 vi.mock('../infra/mongo/index.ts', () => ({ default: vi.fn() }));

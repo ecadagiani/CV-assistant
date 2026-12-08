@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { fakeConversation, fakeSocket, runMiddleware } from '../../../../test/helpers/chatFakes.ts';
 import { isCountryBanned, isIpBanned } from '../../../controllers/ipController/index.ts';
-import checkBanIpSocketMiddleware from './index.js';
+import checkBanIpSocketMiddleware from './index.ts';
 
 vi.mock(import('../../../controllers/ipController/index.ts'), () => ({
   isCountryBanned: vi.fn((country: null | string | undefined) => Promise.resolve(country === 'ZZ')),
