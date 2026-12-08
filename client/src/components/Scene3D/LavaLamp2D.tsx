@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 
-import { memo, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { Vector3 } from 'three';
 
@@ -137,7 +137,6 @@ function Ball({
     />
   );
 }
-const MemoizedBall = memo(Ball);
 
 type LavaLamp2DProps = {
   backgroundColor?: string | undefined;
@@ -159,29 +158,16 @@ function LavaLamp2D({
 }: LavaLamp2DProps) {
   const [coordinates, setCoordinates] = useState<(MetaBallMovement | null)[]>(balls.map(() => null));
 
-  useEffect(() => {
-    setCoordinates((prevCoordinates) => {
-      if (balls.length === prevCoordinates.length) {
-        return prevCoordinates;
-      }
-      if (balls.length < prevCoordinates.length) {
-        return prevCoordinates.slice(0, balls.length);
-      }
-      return balls.map((_, index) => prevCoordinates[index] ?? null);
-    });
-  }, [balls]);
+  // a ball added or removed: its coordinate is added or removed during the render, before the balls render
+  if (coordinates.length !== balls.length) {
+    setCoordinates(balls.map((_, index) => coordinates[index] ?? null));
+  }
 
   return (
     <Container $background={backgroundColor}>
       <LavaContainer>
         {balls.map((ball, index) => (
-          <MemoizedBall
-            coordinate={coordinates[index]}
-            index={index}
-            key={index}
-            setCoordinates={setCoordinates}
-            {...ball}
-          />
+          <Ball coordinate={coordinates[index]} index={index} key={index} setCoordinates={setCoordinates} {...ball} />
         ))}
       </LavaContainer>
       <svg version="1.1" xmlns="http://www.w3.org/2000/svg">

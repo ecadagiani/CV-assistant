@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DateContainer } from './styles';
@@ -21,5 +20,4 @@ function DateMessagePopover({ date }: { date: Date }) {
   );
 }
 
-const MemoizedDateMessagePopover = React.memo(DateMessagePopover);
-export default MemoizedDateMessagePopover;
+export default DateMessagePopover;

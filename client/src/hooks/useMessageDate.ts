@@ -1,11 +1,10 @@
 import debounce from 'debounce';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 
 function useMessageDate() {
   const [displayDate, setDisplayDate] = useState(false);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const toggleDate = useCallback(
+  const [toggleDate] = useState(() =>
     debounce(
       () => {
         setDisplayDate((v) => !v);
@@ -13,7 +12,6 @@ function useMessageDate() {
       300,
       { immediate: true },
     ),
-    [],
   );
   return { displayDate, toggleDate };
 }

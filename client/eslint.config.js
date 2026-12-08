@@ -15,6 +15,8 @@ import globals from 'globals';
 import path from 'node:path';
 import tseslint from 'typescript-eslint';
 
+import reactCompiler from './.eslint/reactCompiler.ts';
+
 export default defineConfig([
   globalIgnores(['node_modules/', 'dist/', 'e2e/dist/', 'playwright-report/', 'test-results/']),
 
@@ -29,6 +31,7 @@ export default defineConfig([
       jsxA11y.flatConfigs.recommended,
       compat.configs['flat/recommended'],
       perfectionist.configs['recommended-alphabetical'],
+      reactHooks.configs.flat['recommended-latest'],
       security.configs.recommended,
     ],
     files: ['**/*.{js,jsx,mjs,cjs,ts,tsx}'],
@@ -37,7 +40,7 @@ export default defineConfig([
       globals: { ...globals.browser },
       sourceType: 'module',
     },
-    plugins: { 'check-file': checkFile, 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
+    plugins: { 'check-file': checkFile, 'react-refresh': reactRefresh },
     rules: {
       // Files and folders: a component or a controller is a PascalCase folder with index.tsx and styles.ts
       'check-file/filename-naming-convention': [
@@ -45,7 +48,7 @@ export default defineConfig([
         { '**/!(index).tsx': 'PASCAL_CASE', '**/*.ts': 'CAMEL_CASE' },
         { ignoreMiddleExtensions: true },
       ],
-      'check-file/folder-match-with-fex': ['error', { '*.tsx': 'src/{components,controllers,styles}/**/' }],
+      'check-file/folder-match-with-fex': ['error', { '*.tsx': 'src/{chat,components,controllers}/**/' }],
       'check-file/folder-naming-convention': [
         'error',
         {
@@ -60,7 +63,9 @@ export default defineConfig([
       'import-x/no-extraneous-dependencies': 'error',
       'import-x/no-named-as-default': 'off', // modules export the same value as default and named
       'import-x/no-named-as-default-member': 'off',
-      // The client shares the contract with the API, and nothing else
+      // The client shares the contract with the API, and nothing else. In src, controllers connect the views to
+      // the chat, chat holds the chat logic, components are driven by their props, and the layers below know no UI.
+      // Each zone lists what a layer may import, so a new folder is forbidden until a zone allows it.
       'import-x/no-restricted-paths': [
         'error',
         {
@@ -71,6 +76,66 @@ export default defineConfig([
               from: '../api',
               message: 'the client imports only api/src/contract, through contract/*.',
               target: '.',
+            },
+            {
+              except: ['./assets', './constants', './controllers', './i18n', './services', './styles', './utils'],
+              from: './src',
+              message: 'main.tsx imports only controllers, services, styles, i18n, constants and utils.',
+              target: './src/main.tsx',
+            },
+            {
+              except: ['./chat', './constants', './hooks', './i18n', './services', './store', './styles', './utils'],
+              from: './src',
+              message: 'chat holds the chat logic without UI: it imports neither controllers nor components.',
+              target: './src/chat',
+            },
+            {
+              except: ['./assets', './components', './constants', './hooks', './i18n', './styles', './utils'],
+              from: './src',
+              message: 'components are driven by their props: a controller connects them to the chat.',
+              target: './src/components',
+            },
+            {
+              except: ['./constants', './hooks', './i18n', './styles', './utils'],
+              from: './src',
+              message: 'hooks are generic: they import only styles, i18n, constants and utils.',
+              target: './src/hooks',
+            },
+            {
+              except: ['./constants', './store', './utils'],
+              from: './src',
+              message: 'store imports only constants and utils.',
+              target: './src/store',
+            },
+            {
+              except: ['./constants', './services', './utils'],
+              from: './src',
+              message: 'services import only constants and utils.',
+              target: './src/services',
+            },
+            {
+              except: ['./constants', './styles', './utils'],
+              from: './src',
+              message: 'styles import only constants and utils.',
+              target: './src/styles',
+            },
+            {
+              except: ['./constants', './i18n', './utils'],
+              from: './src',
+              message: 'i18n imports only constants and utils.',
+              target: './src/i18n',
+            },
+            {
+              except: ['./constants'],
+              from: './src',
+              message: 'constants import only contract/*.',
+              target: './src/constants',
+            },
+            {
+              except: ['./utils'],
+              from: './src',
+              message: 'utils import only contract/*.',
+              target: './src/utils',
             },
           ],
         },
@@ -88,7 +153,7 @@ export default defineConfig([
       'perfectionist/sort-modules': 'off',
 
       // React
-      'react-hooks/exhaustive-deps': 'warn',
+      'react-hooks/exhaustive-deps': 'error',
       'react-hooks/rules-of-hooks': 'error',
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
 
@@ -109,6 +174,11 @@ export default defineConfig([
       ],
       react: { version: '19.3' },
     },
+  },
+  // react-three-fiber: the JSX props of the three.js objects (args, attach, position…) are unknown to this rule
+  {
+    files: ['src/components/Scene3D/**/*.tsx'],
+    rules: { 'react/no-unknown-property': 'off' },
   },
   {
     files: ['src/main.tsx'],
@@ -193,7 +263,60 @@ export default defineConfig([
         { '**/*.{ts,tsx}': 'CAMEL_CASE' },
         { ignoreMiddleExtensions: true },
       ],
-      'check-file/folder-match-with-fex': ['error', { '*.{ts,tsx}': '{src,test}/**/', '*.test.{ts,tsx}': 'src/**/' }],
+      'check-file/folder-match-with-fex': [
+        'error',
+        { '*.{ts,tsx}': '{src,test,.eslint}/**/', '*.test.{ts,tsx}': '{src,.eslint}/**/' },
+      ],
+    },
+  },
+
+  // Every component and hook must be optimized by React Compiler, as the build compiles them
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*.d.ts'],
+    plugins: { 'react-compiler': reactCompiler },
+    rules: { 'react-compiler/compiled': 'error' },
+  },
+  // and it memoizes them: no manual memoization
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              importNames: ['useMemo', 'useCallback', 'memo'],
+              message: 'React Compiler memoizes: write the plain value or function.',
+              name: 'react',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          message: 'React Compiler memoizes: write the plain value or function.',
+          selector: 'MemberExpression[object.name="React"][property.name=/^(memo|useMemo|useCallback)$/]',
+        },
+      ],
+    },
+  },
+  // store, services, constants and utils hold no UI: no React. This block replaces the paths of the one above for
+  // these folders: banning the whole of react keeps useMemo, useCallback and memo out.
+  {
+    files: ['src/{constants,services,store,utils}/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { message: 'store, services, constants and utils hold no UI: no React.', name: 'react' },
+            { message: 'store, services, constants and utils hold no UI: no React.', name: 'react-dom' },
+          ],
+          patterns: [{ group: ['react-dom/*'], message: 'store, services, constants and utils hold no UI: no React.' }],
+        },
+      ],
     },
   },
 

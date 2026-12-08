@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import CheckIcon from 'src/assets/icons/check.svg?react';
@@ -42,5 +41,4 @@ function MessageAI({ date, isVerified, text }: { date: Date; isVerified: boolean
   );
 }
 
-const MemoizedMessageAI = React.memo(MessageAI);
-export default MemoizedMessageAI;
+export default MessageAI;

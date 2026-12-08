@@ -1,14 +1,13 @@
-/* eslint-disable react/no-unknown-property */
-import type { RefObject } from 'react';
+import type { Ref, RefObject } from 'react';
 import type { Group } from 'three';
 
 import { MarchingCube, MarchingCubes } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { defaults } from 'lodash';
-import React, { useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import { useEffect, useImperativeHandle, useRef } from 'react';
 import { Color, Vector3 } from 'three';
 
-import { useMobile } from 'src/hooks/useDevice';
+import { isMobileUserAgent } from 'src/utils/device';
 
 import type { MovementOptions, SpawnMode } from './movement';
 
@@ -49,56 +48,64 @@ type MetaBallProps = {
   childsRef: RefObject<(MetaBallHandle | null)[]>;
   index: number;
   options?: Partial<MovementOptions> | undefined;
+  ref?: Ref<MetaBallHandle> | undefined;
 } & MetaBallConfig;
 
-const MetaBall = React.forwardRef<MetaBallHandle, MetaBallProps>(
-  ({ childsRef, color, index, options: optionsProp, spawnMode, strength, subtract }, forwardRef) => {
-    const marchingCubeRef = useRef<Group>(null);
-    const directionRef = useRef<undefined | Vector3>(undefined);
-    const cubeColor = useMemo(() => new Color(color), [color]);
-    const options = useMemo(() => defaults({ ...optionsProp }, defaultOptions), [optionsProp]);
+function MetaBall({
+  childsRef,
+  color,
+  index,
+  options: optionsProp,
+  ref,
+  spawnMode,
+  strength,
+  subtract,
+}: MetaBallProps) {
+  const marchingCubeRef = useRef<Group>(null);
+  const directionRef = useRef<undefined | Vector3>(undefined);
+  const cubeColor = new Color(color);
+  const options = defaults({ ...optionsProp }, defaultOptions);
 
-    useImperativeHandle(forwardRef, () => {
-      if (!marchingCubeRef.current) throw new TypeError('The meta ball is not mounted');
-      return Object.assign(marchingCubeRef.current, { strength });
-    }, [strength]);
+  useImperativeHandle(ref, () => {
+    if (!marchingCubeRef.current) throw new TypeError('The meta ball is not mounted');
+    return Object.assign(marchingCubeRef.current, { strength });
+  }, [strength]);
 
-    useFrame(({ clock }) => {
-      const time = clock.getElapsedTime();
-      const marchingCube = marchingCubeRef.current;
-      if (!marchingCube) return;
+  useFrame(({ clock }) => {
+    const time = clock.getElapsedTime();
+    const marchingCube = marchingCubeRef.current;
+    if (!marchingCube) return;
 
-      // on first render, set the position and direction of the ball
-      if (!directionRef.current) {
-        const initial = getInitialMetaBallMovement(strength, spawnMode, options);
-        marchingCube.position.copy(initial.position);
-        directionRef.current = initial.direction.clone();
-      }
+    // on first render, set the position and direction of the ball
+    if (!directionRef.current) {
+      const initial = getInitialMetaBallMovement(strength, spawnMode, options);
+      marchingCube.position.copy(initial.position);
+      directionRef.current = initial.direction.clone();
+    }
 
-      const otherBalls = childsRef.current
-        .filter((ball) => ball !== null)
-        .filter((ball) => ball.uuid !== marchingCube.uuid)
-        .map((ball) => ({ position: ball.position, size: ball.strength }));
+    const otherBalls = childsRef.current
+      .filter((ball) => ball !== null)
+      .filter((ball) => ball.uuid !== marchingCube.uuid)
+      .map((ball) => ({ position: ball.position, size: ball.strength }));
 
-      // update the position and direction of the ball
-      const { direction, position } = calculateMetaBallMovement(
-        {
-          direction: directionRef.current,
-          index,
-          otherBalls,
-          position: marchingCube.position,
-          size: strength,
-          time,
-        },
-        options,
-      );
-      marchingCube.position.copy(position);
-      directionRef.current = direction.clone();
-    });
+    // update the position and direction of the ball
+    const { direction, position } = calculateMetaBallMovement(
+      {
+        direction: directionRef.current,
+        index,
+        otherBalls,
+        position: marchingCube.position,
+        size: strength,
+        time,
+      },
+      options,
+    );
+    marchingCube.position.copy(position);
+    directionRef.current = direction.clone();
+  });
 
-    return <MarchingCube color={cubeColor} ref={marchingCubeRef} strength={strength} subtract={subtract} />;
-  },
-);
+  return <MarchingCube color={cubeColor} ref={marchingCubeRef} strength={strength} subtract={subtract} />;
+}
 
 type LavaLampProps = {
   metaBalls?: MetaBallConfig[] | undefined;
@@ -130,7 +137,7 @@ function LavaLamp({
   options,
   roughness = 0.3,
 }: LavaLampProps) {
-  const isMobile = useMobile();
+  const isMobile = isMobileUserAgent();
 
   const metaBallsRef = useRef<(MetaBallHandle | null)[]>([]);
   useEffect(() => {

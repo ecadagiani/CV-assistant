@@ -1,13 +1,8 @@
-/* eslint-disable react/no-unknown-property */
 import { Bounds, Environment, PerspectiveCamera } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import Color from 'color';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useErrorBoundary } from 'use-error-boundary';
-
-import { MAX_META_BALL, RESPONSE_TYPE } from 'src/constants';
-import { useEventChatReceiveMessage, useEventChatReset, useEventChatStart } from 'src/services/event';
-import { colors } from 'src/styles/colors';
 
 import type { MetaBallConfig } from './LavaLamp';
 
@@ -16,9 +11,8 @@ import Ground from './Ground';
 import LavaLamp from './LavaLamp';
 import LavaLamp2D from './LavaLamp2D';
 import Lights from './Lights';
+import { getMetaBallColor } from './metaBallColor';
 import { SceneContainer } from './styles';
-
-const getMetaBallColor = (index: number) => new Color(colors.teal).rotate(Math.cos(index) * 15).hex();
 
 function getSkyBackgroundColor(date = new Date()) {
   const hours = date.getHours();
@@ -51,43 +45,9 @@ function getSkyBackgroundColor(date = new Date()) {
   return resultColor.hex();
 }
 
-function Scene3D() {
+function Scene3D({ metaBalls }: { metaBalls: MetaBallConfig[] }) {
   const { didCatch, ErrorBoundary } = useErrorBoundary();
-  const [metaBalls, setMetaBalls] = useState<MetaBallConfig[]>([]);
-  const [backgroundColor, setBackgroundColor] = useState(getSkyBackgroundColor());
-
-  useEventChatStart((data) => {
-    const botMessageLength = data.responses.filter((message) => message.type !== RESPONSE_TYPE.USER_MESSAGE).length;
-    setMetaBalls(
-      Array.from({ length: Math.min(botMessageLength, MAX_META_BALL) }, (_, i): MetaBallConfig => ({
-        color: getMetaBallColor(i),
-        spawnMode: 'center',
-        strength: 0.4,
-        subtract: 15,
-      })),
-    );
-  });
-
-  useEventChatReset(() => {
-    setMetaBalls([]);
-  });
-
-  useEventChatReceiveMessage((serverResponse) => {
-    if (serverResponse.responses.length > 0) {
-      setMetaBalls((prevMetaBalls) => {
-        const ballsToAdd = Math.min(serverResponse.responses.length, MAX_META_BALL - prevMetaBalls.length);
-        return [
-          ...prevMetaBalls,
-          ...Array.from({ length: ballsToAdd }, (_, i): MetaBallConfig => ({
-            color: getMetaBallColor(i + prevMetaBalls.length),
-            spawnMode: 'outside',
-            strength: 0.4,
-            subtract: 15,
-          })),
-        ];
-      });
-    }
-  });
+  const [backgroundColor, setBackgroundColor] = useState(getSkyBackgroundColor);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -99,15 +59,11 @@ function Scene3D() {
     };
   }, []);
 
-  const balls2D = useMemo(
-    () =>
-      metaBalls.map((ball, index) => ({
-        color: getMetaBallColor(0),
-        size: Math.round(Math.abs(Math.cos(index)) * 200) + 100,
-        spawnMode: ball.spawnMode,
-      })),
-    [metaBalls],
-  );
+  const balls2D = metaBalls.map((ball, index) => ({
+    color: getMetaBallColor(0),
+    size: Math.round(Math.abs(Math.cos(index)) * 200) + 100,
+    spawnMode: ball.spawnMode,
+  }));
 
   return (
     <SceneContainer>

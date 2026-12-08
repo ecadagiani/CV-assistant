@@ -1,7 +1,7 @@
 import { Provider } from 'jotai';
 
-import Scene3D from 'src/components/Scene3D';
-import StyleProvider from 'src/styles/StyleProvider';
+import StyleProvider from 'src/controllers/App/StyleProvider';
+import Background from 'src/controllers/Background';
 
 import Chat from '../Chat';
 import { AppContainer } from './styles';
@@ -11,7 +11,7 @@ function App() {
     <AppContainer id="App">
       <Provider>
         <StyleProvider>
-          <Scene3D />
+          <Background />
           <Chat />
         </StyleProvider>
       </Provider>

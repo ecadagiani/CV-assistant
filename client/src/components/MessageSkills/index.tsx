@@ -1,4 +1,3 @@
-import React from 'react';
 import { EffectCards, Keyboard, Navigation, Pagination } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 
@@ -48,5 +47,4 @@ function Skills({ skillsData }: { skillsData: SkillCategory[] }) {
   );
 }
 
-const MemoizedSkills = React.memo(Skills);
-export default MemoizedSkills;
+export default Skills;

@@ -88,5 +88,4 @@ function EventCard({
   );
 }
 
-const MemoizedEventCard = React.memo(EventCard);
-export default MemoizedEventCard;
+export default EventCard;

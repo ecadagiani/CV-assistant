@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import BPromise from 'bluebird';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import styled, { css } from 'styled-components';
 
 import { fadeSlide, horizontalShake } from 'src/styles/keyframes';
@@ -87,5 +87,4 @@ function SkillItemVariant({ item, variant }: { item: ReactNode; variant: ReactNo
   );
 }
 
-const MemoizedSkillItemVariant = React.memo(SkillItemVariant);
-export default MemoizedSkillItemVariant;
+export default SkillItemVariant;

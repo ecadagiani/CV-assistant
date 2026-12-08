@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import type { ImageContent } from 'contract/payloads';
 
@@ -14,21 +14,11 @@ function MessageImage({ data, date, isOwn = false }: { data: ImageContent; date:
   const [isLoad, setIsLoad] = useState(false);
   const [rowRef, rowWidth] = useComponentWidth();
 
-  const [skeletonSize, setSkeletonSize] = useState({
-    height: data.height ?? 300,
-    width: data.width ?? 500,
-  });
-
-  useEffect(() => {
-    if (rowWidth) {
-      setSkeletonSize((oldSize) => ({
-        // If the image is larger than the row, scale the height to keep the aspect ratio
-        height: oldSize.width > rowWidth ? (rowWidth / oldSize.width) * oldSize.height : oldSize.height,
-        // Set the width to the row width if the image is larger
-        width: oldSize.width > rowWidth ? rowWidth : oldSize.width,
-      }));
-    }
-  }, [rowWidth]);
+  const width = data.width ?? 500;
+  const height = data.height ?? 300;
+  // If the image is larger than the row, the skeleton takes the row width and keeps the aspect ratio
+  const skeletonSize =
+    rowWidth && width > rowWidth ? { height: (rowWidth / width) * height, width: rowWidth } : { height, width };
 
   return (
     <BubbleContainer $isOwn={isOwn} ref={rowRef}>
@@ -47,5 +37,4 @@ function MessageImage({ data, date, isOwn = false }: { data: ImageContent; date:
   );
 }
 
-const MemoizedMessageImage = React.memo(MessageImage);
-export default MemoizedMessageImage;
+export default MessageImage;

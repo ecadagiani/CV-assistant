@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import type { Ref } from 'react';
 
 import type { TimelineMonthEvent } from './utils';
 
@@ -8,28 +8,27 @@ import * as Styled from './styles';
 
 type EventProps = {
   onOpenEventModal: () => void;
+  ref?: Ref<HTMLDivElement> | undefined;
 } & TimelineMonthEvent;
 
-const Event = forwardRef<HTMLDivElement, EventProps>(
-  (
-    {
-      color,
-      end,
-      icon,
-      iconAlt,
-      onOpenEventModal,
-      skills = [],
-      start,
-      summarizedText,
-      text,
-      timelinePosition,
-      timeSkips,
-      title,
-      titleLine = '',
-      withEventDetail = true,
-    },
-    ref,
-  ) => (
+function Event({
+  color,
+  end,
+  icon,
+  iconAlt,
+  onOpenEventModal,
+  ref,
+  skills = [],
+  start,
+  summarizedText,
+  text,
+  timelinePosition,
+  timeSkips,
+  title,
+  titleLine = '',
+  withEventDetail = true,
+}: EventProps) {
+  return (
     <Styled.EventContainer $isLine={!!end} $timelinePosition={timelinePosition} ref={ref}>
       <Styled.CardLink />
       {end ? (
@@ -58,8 +57,7 @@ const Event = forwardRef<HTMLDivElement, EventProps>(
         withEventDetail={withEventDetail}
       />
     </Styled.EventContainer>
-  ),
-);
+  );
+}
 
-const MemoizedEvent = React.memo(Event);
-export default MemoizedEvent;
+export default Event;

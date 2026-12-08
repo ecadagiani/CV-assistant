@@ -1,9 +1,8 @@
 import { useAtomValue } from 'jotai';
-import React from 'react';
 
-import FormContactSimple from 'src/components/FormContactSimple';
-import FormDefault from 'src/components/FormDefault';
 import { INPUT_TYPE } from 'src/constants';
+import FormContactSimple from 'src/controllers/FormContactSimple';
+import FormDefault from 'src/controllers/FormDefault';
 import { inputTypeState } from 'src/store/input';
 
 import FormTransition from './FormTransition';
@@ -34,5 +33,4 @@ function ChatForm() {
   );
 }
 
-const MemoizedChatForm = React.memo(ChatForm);
-export default MemoizedChatForm;
+export default ChatForm;

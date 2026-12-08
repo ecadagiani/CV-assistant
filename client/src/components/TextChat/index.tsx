@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Components } from 'react-markdown';
 
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 import remarkDirective from 'remark-directive';
@@ -22,12 +21,7 @@ function TextChat({
   text: LocalizedText;
 }) {
   const { i18n } = useTranslation();
-  const textToDisplay = useMemo(() => {
-    if (typeof text === 'object') {
-      return i18n.language === 'fr' ? text.fr : text.en;
-    }
-    return text;
-  }, [i18n.language, text]);
+  const textToDisplay = typeof text === 'object' ? (i18n.language === 'fr' ? text.fr : text.en) : text;
 
   return (
     <TextContainer>

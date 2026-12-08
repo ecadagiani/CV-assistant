@@ -1,12 +1,12 @@
+import { ChatInputFocusContext, useCreateContextChatInputFocus } from 'src/chat/inputFocus';
+import { ScrollChatContext, useCreateContextChatScroll } from 'src/chat/scroll';
+import SocketProvider from 'src/chat/socket/SocketProvider';
 import ChatButtonsList from 'src/controllers/ChatButtonsList';
+import ChatDisconnectWarning from 'src/controllers/ChatDisconnectWarning';
 import ChatForm from 'src/controllers/ChatForm';
 import ChatMessagesList from 'src/controllers/ChatMessagesList';
-import SocketProvider from 'src/controllers/Socket';
-import { ChatInputFocusContext, useCreateContextChatInputFocus } from 'src/hooks/inputHooks';
-import { ScrollChatContext, useCreateContextChatScroll } from 'src/hooks/useChatScroll';
 import { useComponentHeight } from 'src/hooks/useComponentSize';
 
-import ChatDisconnectWarning from '../../components/ChatDisconnectWarning';
 import { BottomContainer, ChatContainer } from './styles';
 
 function Chat() {
@@ -15,8 +15,8 @@ function Chat() {
   const chatInputFocusContextValue = useCreateContextChatInputFocus();
   return (
     <SocketProvider>
-      <ScrollChatContext.Provider value={scrollChatContextValue}>
-        <ChatInputFocusContext.Provider value={chatInputFocusContextValue}>
+      <ScrollChatContext value={scrollChatContextValue}>
+        <ChatInputFocusContext value={chatInputFocusContextValue}>
           <ChatContainer id="chat-container">
             <ChatMessagesList formHeight={bottomHeight} ref={messageListRef} />
             <BottomContainer ref={bottomContainerRef}>
@@ -25,8 +25,8 @@ function Chat() {
               <ChatForm />
             </BottomContainer>
           </ChatContainer>
-        </ChatInputFocusContext.Provider>
-      </ScrollChatContext.Provider>
+        </ChatInputFocusContext>
+      </ScrollChatContext>
     </SocketProvider>
   );
 }

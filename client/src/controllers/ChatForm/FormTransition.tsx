@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { Transition } from '@headlessui/react';
 
-import { useScrollChatToBottom } from 'src/hooks/useChatScroll';
+import { useScrollChatToBottom } from 'src/chat/scroll';
 
 import { FormTransitionContainer } from './styles';
 
@@ -12,7 +12,9 @@ function FormTransition({ children, show }: { children: ReactNode; show: boolean
   return (
     <Transition
       $isSelected={show}
-      afterEnter={() => scrollChatToBottom?.()}
+      afterEnter={() => {
+        scrollChatToBottom();
+      }}
       as={FormTransitionContainer}
       enter="transition-enter"
       enterFrom="transition-enterFrom"

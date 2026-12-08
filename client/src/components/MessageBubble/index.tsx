@@ -1,5 +1,3 @@
-import React from 'react';
-
 import type { LocalizedText } from 'contract/payloads';
 
 import DateMessagePopover from 'src/components/DateMessagePopover';
@@ -30,5 +28,4 @@ function MessageBubble({ date, isOwn = false, text }: MessageBubbleProps) {
   );
 }
 
-const MemoizedMessageBubble = React.memo(MessageBubble);
-export default MemoizedMessageBubble;
+export default MessageBubble;

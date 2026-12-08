@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import type { TimelineContent } from 'contract/payloads';
 
@@ -14,10 +14,7 @@ import { getTimelineMonths, parseServerTimelineData } from './utils';
 function Timeline({ timelineData }: { timelineData: TimelineContent }) {
   const [modalEvent, setModalEvent] = useState<null | TimelineMonthEvent>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const months = useMemo(() => {
-    const parsedTimelineData = parseServerTimelineData(timelineData);
-    return getTimelineMonths(parsedTimelineData);
-  }, [timelineData]);
+  const months = getTimelineMonths(parseServerTimelineData(timelineData));
 
   const onOpenEventModal = (event: TimelineMonthEvent) => {
     setModalEvent(event);
@@ -51,5 +48,4 @@ function Timeline({ timelineData }: { timelineData: TimelineContent }) {
   );
 }
 
-const MemoizedTimeline = React.memo(Timeline);
-export default MemoizedTimeline;
+export default Timeline;

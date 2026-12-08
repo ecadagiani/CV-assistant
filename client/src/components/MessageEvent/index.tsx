@@ -1,5 +1,3 @@
-import React from 'react';
-
 import type { TimelineEvent } from 'contract/payloads';
 
 import { Bubble } from 'src/components/MessageBubble/styles';
@@ -41,5 +39,4 @@ function MessageEvent({ event }: { event: TimelineEvent }) {
   );
 }
 
-const MemoizedMessageEvent = React.memo(MessageEvent);
-export default MemoizedMessageEvent;
+export default MessageEvent;
