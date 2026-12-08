@@ -139,7 +139,7 @@ export const SlideContainer = styled.div`
   min-width: 100%;
 `;
 
-export const Slide = styled(Swiper)<{ $width?: number | undefined }>`
+export const Slide = styled(Swiper)<{ $width?: string | undefined }>`
   overflow: visible;
 
   .swiper-pagination {

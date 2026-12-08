@@ -59,7 +59,7 @@ const eventSkillSchema = matches<EventSkill>()(
 const timelineEventSchema = matches<TimelineEvent>()(
   z.object({
     captures: z.array(z.string()).optional(),
-    capturesOptions: z.object({ width: z.number().optional() }).optional(),
+    capturesOptions: z.object({ width: z.string().optional() }).optional(),
     color: z.string().optional(),
     end: z.string().optional(),
     icon: z.string().optional(),

@@ -43,7 +43,7 @@ export interface EventSkill {
  */
 export interface TimelineEvent<DateValue = string> {
   captures?: string[] | undefined;
-  capturesOptions?: { width?: number | undefined } | undefined;
+  capturesOptions?: { width?: string | undefined } | undefined;
   color?: string | undefined;
   /** Absent: the event is a point in time, not a period. */
   end?: DateValue | undefined;
