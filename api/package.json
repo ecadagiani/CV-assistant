@@ -12,7 +12,7 @@
   },
   "scripts": {
     "start": "node index.ts",
-    "dev": "nodemon --ext js,mjs,cjs,json,ts,tsx index.ts",
+    "dev": "npm run email:build && nodemon --ext js,mjs,cjs,json,ts,tsx --exec node index.ts",
     "script:create-intent": "node ./scripts/createIntent.ts",
     "script:create-entity": "node ./scripts/createEntity.ts",
     "script:populate-db": "node ./scripts/populateDb.ts",
