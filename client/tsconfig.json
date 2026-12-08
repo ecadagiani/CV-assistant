@@ -17,6 +17,7 @@
     "test/**/*.ts",
     "test/**/*.tsx",
     "e2e/**/*.ts",
+    ".eslint/**/*.ts",
     "*.ts",
     "../api/src/contract/**/*.ts"
   ],

@@ -21,7 +21,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     // unit tests next to the code; the integration tests run in a browser with Playwright (e2e/)
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', '.eslint/**/*.test.ts'],
     restoreMocks: true,
     setupFiles: ['test/setup.ts'],
     silent: 'passed-only',

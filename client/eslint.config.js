@@ -15,6 +15,8 @@ import globals from 'globals';
 import path from 'node:path';
 import tseslint from 'typescript-eslint';
 
+import reactCompiler from './.eslint/reactCompiler.ts';
+
 export default defineConfig([
   globalIgnores(['node_modules/', 'dist/', 'e2e/dist/', 'playwright-report/', 'test-results/']),
 
@@ -193,8 +195,19 @@ export default defineConfig([
         { '**/*.{ts,tsx}': 'CAMEL_CASE' },
         { ignoreMiddleExtensions: true },
       ],
-      'check-file/folder-match-with-fex': ['error', { '*.{ts,tsx}': '{src,test}/**/', '*.test.{ts,tsx}': 'src/**/' }],
+      'check-file/folder-match-with-fex': [
+        'error',
+        { '*.{ts,tsx}': '{src,test,.eslint}/**/', '*.test.{ts,tsx}': '{src,.eslint}/**/' },
+      ],
     },
+  },
+
+  // Every component and hook must be optimized by React Compiler, as the build compiles them
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*.d.ts'],
+    plugins: { 'react-compiler': reactCompiler },
+    rules: { 'react-compiler/compiled': 'error' },
   },
 
   // Formatting is Prettier's job
