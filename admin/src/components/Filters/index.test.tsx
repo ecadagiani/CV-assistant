@@ -52,6 +52,20 @@ describe('Filters', () => {
     expect(hash()).toBe('#/bans');
   });
 
+  it('labels each filter, and shows its path when it has no label', () => {
+    renderWithTheme(
+      <Filters
+        filters={FILTERS}
+        labels={{ createdAt: 'Created at' }}
+        onApply={vi.fn()}
+        query={new URLSearchParams()}
+      />,
+    );
+
+    expect(screen.getByLabelText('Created at from')).toBeDefined();
+    expect(screen.getByLabelText('value')).toBeDefined();
+  });
+
   it('refuses an id that is not a MongoDB id', () => {
     const { onApply } = renderFilters('');
 

@@ -13,6 +13,8 @@ import FilterInput from './FilterInput.tsx';
 type Props = {
   /** The filters of the resource, from GET /api/admin/meta, keyed by path. */
   filters: Record<string, AdminFilterType>;
+  /** The label of a filter, keyed by path: "Response ID" for responseId. A filter without one shows its path. */
+  labels?: Record<string, string> | undefined;
   /** Called with the list parameters of the new filters, back on the first page. */
   onApply: (query: URLSearchParams) => void;
   /** The current list parameters. The draft starts from them: give a new `key` when they change. */
@@ -22,7 +24,7 @@ type Props = {
 /**
  * The filter form of a list: one field per filter of the resource, applied together on submit.
  */
-function Filters({ filters, onApply, query }: Props) {
+function Filters({ filters, labels = {}, onApply, query }: Props) {
   const [values, setValues] = useState(() => readFilterValues(query));
   const [hasSubmitted, setHasSubmitted] = useState(false);
 
@@ -58,6 +60,7 @@ function Filters({ filters, onApply, query }: Props) {
             <FilterInput
               error={hasSubmitted && invalidIds.includes(path) ? 'An id has 24 hexadecimal characters' : undefined}
               key={path}
+              label={labels[path] ?? path}
               onChange={(key, value) => {
                 setValues({ ...values, [key]: value });
               }}

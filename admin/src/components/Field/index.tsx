@@ -3,6 +3,8 @@ import { NumberInput, Select, Switch, Textarea, TextInput } from '@mantine/core'
 import type { FormInput } from 'src/utils/formValues';
 
 type Props = {
+  /** How the value is read, shown between the label and the input. */
+  description?: string | undefined;
   /** Shown under the input, in red: the error of the API for this field. */
   error?: string | undefined;
   input: FormInput;
@@ -10,15 +12,15 @@ type Props = {
   onChange: (value: string) => void;
   /** The choices of a select. */
   options?: readonly string[] | undefined;
-  /** The draft as text: 'true' or 'false' for a boolean, the JSON text for json. */
+  /** The draft as text: 'true' or 'false' for a boolean, the JSON text for json, any text for mixed. */
   value: string;
 };
 
 /**
  * One input of a form, chosen by the kind of value it edits. Every value is a string: the form converts it on submit.
  */
-function Field({ error, input, label, onChange, options = [], value }: Props) {
-  const common = { error, label };
+function Field({ description, error, input, label, onChange, options = [], value }: Props) {
+  const common = { description, error, label };
   switch (input) {
     case 'boolean':
       return (
@@ -31,6 +33,7 @@ function Field({ error, input, label, onChange, options = [], value }: Props) {
         />
       );
     case 'json':
+    case 'mixed':
     case 'textarea':
       return (
         <Textarea
@@ -41,7 +44,7 @@ function Field({ error, input, label, onChange, options = [], value }: Props) {
             onChange(event.currentTarget.value);
           }}
           spellCheck={input === 'textarea'}
-          {...(input === 'json' && { styles: { input: { fontFamily: 'var(--mantine-font-family-monospace)' } } })}
+          {...(input !== 'textarea' && { styles: { input: { fontFamily: 'var(--mantine-font-family-monospace)' } } })}
           value={value}
           {...common}
         />

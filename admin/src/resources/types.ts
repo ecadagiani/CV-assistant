@@ -10,6 +10,8 @@ export type ResourceGroup = 'configuration' | 'data' | 'llm';
 export type FormField = {
   /** The draft of a new document, as text: 'true' for a switch on. Empty by default. */
   defaultValue?: string;
+  /** How the value is read, under the label: "JSON, a number, true or false, else text". */
+  description?: string;
   input: FormInput;
   label: string;
   name: string;
@@ -30,12 +32,16 @@ export type ResourceDescriptor<Name extends AdminResourceName> = {
   canRemove?: true;
   /** The columns of the list, rendered from a list item: only the list fields of the resource are there. */
   columns: Column<AdminDocuments[Name]>[];
+  /** The label of each list filter of GET /api/admin/meta, keyed by path; a filter without one shows its path. */
+  filterLabels?: Record<string, string>;
   /** Absent: the resource is read-only. */
   form?: FormField[];
   group: ResourceGroup;
   /** Plural, for the menu and the list title: "Bans". */
   label: string;
   name: Name;
+  /** What a removal deletes besides the document, added to the warning: "Its messages are deleted too." */
+  removeNote?: string;
   /** The page of a document, rendered from GET /api/admin/:resource/:id, with its references populated. */
   sections: {
     fields: {

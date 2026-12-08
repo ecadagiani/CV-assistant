@@ -10,6 +10,7 @@ const BOOLEAN_CHOICES = [
 
 type Props = {
   error?: string | undefined;
+  label: string;
   /** Called with the key of the value, `<path>`, or `<path>.from` and `<path>.to` for a date. */
   onChange: (key: string, value: string) => void;
   path: string;
@@ -22,14 +23,14 @@ type Props = {
  * The input of one filter, chosen by its type: text, number, id, a select for an enum, three states for a
  * boolean, and two dates for a date.
  */
-function FilterInput({ error, onChange, path, type, values }: Props) {
+function FilterInput({ error, label, onChange, path, type, values }: Props) {
   const value = values[path] ?? '';
   if (typeof type === 'object') {
     return (
       <Select
         clearable
         data={[...type.enum]}
-        label={path}
+        label={label}
         onChange={(next) => {
           onChange(path, next ?? '');
         }}
@@ -41,7 +42,7 @@ function FilterInput({ error, onChange, path, type, values }: Props) {
   switch (type) {
     case 'boolean':
       return (
-        <Input.Wrapper label={path}>
+        <Input.Wrapper label={label}>
           <SegmentedControl
             data={BOOLEAN_CHOICES}
             fullWidth
@@ -54,11 +55,11 @@ function FilterInput({ error, onChange, path, type, values }: Props) {
       );
     case 'date':
       return (
-        <Input.Wrapper label={path}>
+        <Input.Wrapper label={label}>
           <Group gap="xs" grow wrap="nowrap">
             {(['from', 'to'] as const).map((bound) => (
               <TextInput
-                aria-label={`${path} ${bound}`}
+                aria-label={`${label} ${bound}`}
                 key={bound}
                 leftSection={<Text size="xs">{bound}</Text>}
                 leftSectionWidth={40}
@@ -77,7 +78,7 @@ function FilterInput({ error, onChange, path, type, values }: Props) {
       return (
         <TextInput
           error={error}
-          label={path}
+          label={label}
           onChange={(event) => {
             onChange(path, event.currentTarget.value);
           }}
@@ -88,7 +89,7 @@ function FilterInput({ error, onChange, path, type, values }: Props) {
     case 'number':
       return (
         <NumberInput
-          label={path}
+          label={label}
           onChange={(next) => {
             onChange(path, String(next));
           }}

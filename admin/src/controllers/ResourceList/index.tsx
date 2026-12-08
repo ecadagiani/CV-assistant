@@ -53,6 +53,8 @@ function ResourceList({ descriptor, query }: Props) {
   };
   const page = readPage(query);
   const pageCount = list.data ? Math.max(1, Math.ceil(list.data.total / readPerPage(query))) : page;
+  // what a removal deletes besides the document
+  const removeNote = descriptor.removeNote ? ` ${descriptor.removeNote}` : '';
   const editable = descriptor.form !== undefined;
 
   const removeSelected = async () => {
@@ -80,7 +82,7 @@ function ResourceList({ descriptor, query }: Props) {
           removeSelection={
             descriptor.canRemove && (
               <ConfirmButton
-                confirm={`Do you really want to delete ${String(selected.size)} selected ${descriptor.label.toLowerCase()}? This cannot be undone.`}
+                confirm={`Do you really want to delete ${String(selected.size)} selected ${descriptor.label.toLowerCase()}?${removeNote} This cannot be undone.`}
                 confirmLabel={`Delete ${String(selected.size)}`}
                 danger
                 disabled={selected.size === 0}
@@ -95,7 +97,13 @@ function ResourceList({ descriptor, query }: Props) {
       title={descriptor.label}
     >
       {showFilters && (
-        <Filters filters={filters} key={JSON.stringify(readFilterValues(query))} onApply={go} query={query} />
+        <Filters
+          filters={filters}
+          key={JSON.stringify(readFilterValues(query))}
+          labels={descriptor.filterLabels}
+          onApply={go}
+          query={query}
+        />
       )}
       {noticeText && (
         <Notice

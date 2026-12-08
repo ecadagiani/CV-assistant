@@ -85,6 +85,7 @@ function FormEditor({ back, descriptor, form, id, initial }: Props) {
           )}
           {form.map((field) => (
             <Field
+              description={field.description}
               error={fieldErrors[field.name]}
               input={field.input}
               key={field.name}

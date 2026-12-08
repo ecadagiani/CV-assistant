@@ -1,7 +1,6 @@
 import type { Route } from 'src/hooks/useRoute';
 
-import Notice from 'src/components/Notice';
-import Page from 'src/components/Page';
+import Dashboard from 'src/controllers/Dashboard';
 import ResourceForm from 'src/controllers/ResourceForm';
 import ResourceList from 'src/controllers/ResourceList';
 import ResourceShow from 'src/controllers/ResourceShow';
@@ -11,22 +10,9 @@ import { getDescriptor } from 'src/resources';
  * The screen of a route. Each screen is keyed by what it shows, so its local state starts over on another document.
  */
 function Screen({ route }: { route: Route }) {
-  if (route.page === 'dashboard') {
-    return (
-      <Page title="Dashboard">
-        <Notice>The dashboard is not built yet: pick a collection in the menu.</Notice>
-      </Page>
-    );
-  }
+  if (route.page === 'dashboard') return <Dashboard />;
 
   const descriptor = getDescriptor(route.resource);
-  if (!descriptor) {
-    return (
-      <Page title={route.resource}>
-        <Notice tone="error">This collection has no screen yet.</Notice>
-      </Page>
-    );
-  }
 
   switch (route.page) {
     case 'edit':

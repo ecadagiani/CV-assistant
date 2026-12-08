@@ -22,6 +22,8 @@ function ResourceShow({ descriptor, id }: Props) {
   const { name } = descriptor;
   const path = `/${name}/${encodeURIComponent(id)}`;
   const doc = useAdminQuery(path, showDocumentSchema);
+  // what a removal deletes besides the document
+  const removeNote = descriptor.removeNote ? ` ${descriptor.removeNote}` : '';
   const listHref = routeHref({ page: 'list', query: new URLSearchParams(), resource: name });
 
   const remove = async () => {
@@ -68,7 +70,7 @@ function ResourceShow({ descriptor, id }: Props) {
           <>
             {descriptor.canRemove && (
               <ConfirmButton
-                confirm="Do you really want to delete this document? This cannot be undone."
+                confirm={`Do you really want to delete this document?${removeNote} This cannot be undone.`}
                 confirmLabel="Delete"
                 danger
                 label="Delete"

@@ -6,8 +6,12 @@ import type { SortDirection } from 'src/utils/listQuery';
 
 import SortHeader from './SortHeader.tsx';
 
+const NUMERIC_CELL = { style: { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }, ta: 'right' } as const;
+
 export type Column<Row> = {
   header: string;
+  /** A count or an amount: right-aligned with tabular figures, so the digits line up. */
+  numeric?: true;
   render: (row: Row) => ReactNode;
   /** The path the column sorts by when its header is clicked; not sortable without it. */
   sortBy?: string;
@@ -46,7 +50,8 @@ function DataTable<Row>(props: Props<Row>) {
   const columnCount = columns.length + (selection ? 1 : 0) + (rowActions ? 1 : 0);
 
   return (
-    <Paper withBorder>
+    // a table nested in the field of a page keeps its own wrapping: an id or a number stays on one line
+    <Paper style={{ overflowWrap: 'normal', whiteSpace: 'normal' }} withBorder>
       <Box pos="relative">
         <LoadingOverlay visible={isLoading} zIndex={1} />
         <Table.ScrollContainer minWidth={800}>
@@ -66,7 +71,13 @@ function DataTable<Row>(props: Props<Row>) {
                   </Table.Th>
                 )}
                 {columns.map((column) => (
-                  <SortHeader key={column.header} onSort={onSort} sort={sort} sortBy={column.sortBy}>
+                  <SortHeader
+                    key={column.header}
+                    numeric={column.numeric === true}
+                    onSort={onSort}
+                    sort={sort}
+                    sortBy={column.sortBy}
+                  >
                     {column.header}
                   </SortHeader>
                 ))}
@@ -90,7 +101,9 @@ function DataTable<Row>(props: Props<Row>) {
                       </Table.Td>
                     )}
                     {columns.map((column) => (
-                      <Table.Td key={column.header}>{column.render(row)}</Table.Td>
+                      <Table.Td key={column.header} {...(column.numeric && NUMERIC_CELL)}>
+                        {column.render(row)}
+                      </Table.Td>
                     ))}
                     {rowActions && (
                       <Table.Td>

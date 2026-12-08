@@ -11,6 +11,11 @@ describe('toDraft', () => {
     expect(toDraft('text', undefined)).toBe('');
     expect(toDraft('textarea', { stored: 'object' })).toBe('{"stored":"object"}');
   });
+
+  it('keeps a stored null of a mixed value, which reads back as null', () => {
+    expect(toDraft('mixed', null)).toBe('null');
+    expect(toDraft('mixed', '12')).toBe('"12"');
+  });
 });
 
 describe('fromDraft', () => {
@@ -21,6 +26,8 @@ describe('fromDraft', () => {
     expect(fromDraft('json', '{"a":[1]}')).toStrictEqual({ value: { a: [1] } });
     expect(fromDraft('select', 'IP')).toStrictEqual({ value: 'IP' });
     expect(fromDraft('text', '')).toStrictEqual({ value: '' });
+    expect(fromDraft('mixed', '12')).toStrictEqual({ value: 12 });
+    expect(fromDraft('mixed', '')).toStrictEqual({ value: 0 });
   });
 
   it('leaves an empty number, select or JSON out of the body', () => {

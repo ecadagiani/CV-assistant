@@ -1,13 +1,18 @@
 /**
  * The values of a form, kept as text while edited and converted on submit, by the kind of input of each field.
  */
-export type FormInput = 'boolean' | 'json' | 'number' | 'select' | 'text' | 'textarea';
+import { parseValue, toValueText } from './parseValue.ts';
+
+/** `mixed`: a value of any type, typed as text and read by `parseValue` (the value of a setting). */
+export type FormInput = 'boolean' | 'json' | 'mixed' | 'number' | 'select' | 'text' | 'textarea';
 
 /** The converted value, `skip` to leave the field out of the body, or the error shown under the field. */
 export type ParsedDraft = { error: string } | { skip: true } | { value: unknown };
 
 /** The text an input starts from, for a stored value that may be missing or of another type. */
 export function toDraft(input: FormInput, value: unknown): string {
+  // a stored null is a value of a mixed field, and its absence elsewhere
+  if (input === 'mixed') return toValueText(value);
   if (value === undefined || value === null) return '';
   switch (input) {
     case 'boolean':
@@ -35,6 +40,8 @@ export function fromDraft(input: FormInput, draft: string): ParsedDraft {
       } catch {
         return { error: 'Invalid JSON' };
       }
+    case 'mixed':
+      return { value: parseValue(draft) };
     case 'number': {
       if (draft.trim() === '') return { skip: true };
       const number = Number(draft);

@@ -9,6 +9,8 @@ import ResourceForm from './index.tsx';
 const ID = '64b7f0c2a1b2c3d4e5f60718';
 // eslint-disable-next-line @typescript-eslint/naming-convention -- the id key of MongoDB
 const STORED_BAN = { _id: ID, active: true, reason: 'Spam', type: 'IP', value: '1.2.3.4' };
+// eslint-disable-next-line @typescript-eslint/naming-convention -- the id key of MongoDB
+const STORED_SETTING = { _id: ID, key: 'SAMPLE_LIMIT' };
 
 /** A fetch that answers each call with the next response of the list. */
 function answers(...responses: [number, unknown][]) {
@@ -21,7 +23,7 @@ function answers(...responses: [number, unknown][]) {
 }
 
 const bans = getDescriptor('bans');
-if (!bans) throw new TypeError('the bans resource has no descriptor');
+const settings = getDescriptor('settings');
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -62,5 +64,17 @@ describe('ResourceForm', () => {
     });
     expect(fetchMock.mock.calls[1]?.[0]).toBe(`/api/admin/bans/${ID}`);
     expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ body: '{"reason":"Abuse"}', method: 'PATCH' });
+  });
+
+  it('sends the value of a setting with the type it reads as', async () => {
+    const fetchMock = answers([200, { ...STORED_SETTING, value: { max: 3 } }], [200, { ...STORED_SETTING, value: 12 }]);
+    renderWithTheme(<ResourceForm descriptor={settings} id={ID} />);
+
+    fireEvent.change(await screen.findByLabelText(/^Value/), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ body: '{"value":12}', method: 'PATCH' });
+    });
   });
 });

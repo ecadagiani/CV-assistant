@@ -6,6 +6,13 @@ import type { AdminResourceName } from 'contract/admin';
 import type { AnyResourceDescriptor, ResourceDescriptor, ResourceGroup } from './types.ts';
 
 import bans from './bans.tsx';
+import conversations from './conversations.tsx';
+import knowledges from './knowledges.tsx';
+import llmLimiters from './llmLimiters.tsx';
+import messages from './messages/index.tsx';
+import semanticCaches from './semanticCaches.tsx';
+import settings from './settings.tsx';
+import users from './users.tsx';
 
 export type { AnyResourceDescriptor, FormField, ResourceGroup } from './types.ts';
 
@@ -16,15 +23,24 @@ export const RESOURCE_GROUPS: readonly { group: ResourceGroup; label: string }[]
   { group: 'configuration', label: 'Configuration' },
 ];
 
-// The order of the keys is the order of the menu inside each group. A resource without a descriptor has no screen.
-const DESCRIPTORS: { [Name in AdminResourceName]?: ResourceDescriptor<Name> } = {
-  bans,
+// The order of the keys is the order of the menu inside each group, as in the former admin
+/* eslint-disable perfectionist/sort-objects */
+const DESCRIPTORS: { [Name in AdminResourceName]: ResourceDescriptor<Name> } = {
+  users, // data, first
+  conversations, // data, second
+  messages, // data, third
+  'semantic-caches': semanticCaches, // llm, first
+  'llm-limiters': llmLimiters, // llm, second
+  knowledges, // llm, third
+  bans, // configuration, first
+  settings, // configuration, second
 };
+/* eslint-enable perfectionist/sort-objects */
 
-/** The descriptor of a resource, undefined when the resource has no screen. */
-export function getDescriptor(name: AdminResourceName): AnyResourceDescriptor | undefined {
+/** The descriptor of a resource. */
+export function getDescriptor(name: AdminResourceName): AnyResourceDescriptor {
   // The screens call each render with a document of the API route of this resource: the one cast of a descriptor
-  return DESCRIPTORS[name] as AnyResourceDescriptor | undefined;
+  return DESCRIPTORS[name] as AnyResourceDescriptor;
 }
 
 /** Every descriptor, in the order of the menu inside its group. */
