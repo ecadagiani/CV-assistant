@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { act, render } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
 
-import SocketContext, { contextDefaultValue } from '../../src/controllers/Socket/socketContext.js';
+import SocketContext, { contextDefaultValue } from '../../src/controllers/Socket/socketContext.ts';
 
 interface RenderOptions {
   /** Whether the socket counts as connected, for the components that send messages. */

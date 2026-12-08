@@ -5,14 +5,14 @@ import { createStore, Provider, useAtomValue } from 'jotai';
 import { describe, expect, it, vi } from 'vitest';
 
 import { fakeSocket } from '../../test/helpers/fakeSocket.ts';
-import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.js';
-import resetSocket from '../controllers/Socket/resetSocket.js';
-import SocketContext, { contextDefaultValue } from '../controllers/Socket/socketContext.js';
-import { isChatLoaderVisibleState } from '../store/chat.js';
-import { messagesState } from '../store/messages.js';
-import { useSocket } from './useSocket.js';
+import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
+import resetSocket from '../controllers/Socket/resetSocket.ts';
+import SocketContext, { contextDefaultValue } from '../controllers/Socket/socketContext.ts';
+import { isChatLoaderVisibleState } from '../store/chat.ts';
+import { messagesState } from '../store/messages.ts';
+import { useSocket } from './useSocket.ts';
 
-vi.mock('../controllers/Socket/resetSocket.js', () => ({ default: vi.fn() }));
+vi.mock('../controllers/Socket/resetSocket.ts', () => ({ default: vi.fn() }));
 
 function renderUseSocket(isConnected: boolean, store = createStore()) {
   const wrapper = ({ children }: { children: ReactNode }) => (

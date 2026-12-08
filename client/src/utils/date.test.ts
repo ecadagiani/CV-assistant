@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { getDateDurationText, getNbMonthsBetweenDates } from './date.js';
+import { getDateDurationText, getNbMonthsBetweenDates } from './date.ts';
 
 const month = (year: number, monthIndex: number) => new Date(year, monthIndex);
 

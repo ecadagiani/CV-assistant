@@ -3,7 +3,7 @@ import type { MockInstance } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ERROR_PAYLOAD, SERVER_MESSAGES, WAITING_PAYLOAD } from '../../test/helpers/serverPayloads.ts';
-import { INPUT_TYPE } from '../constants/index.js';
+import { INPUT_TYPE } from '../constants/index.ts';
 import { parseServerResponses, parseStartResponse, parseStreamChunk } from './serverSchemas.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';

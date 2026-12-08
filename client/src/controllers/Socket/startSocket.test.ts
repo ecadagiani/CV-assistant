@@ -1,33 +1,22 @@
-import type { Store } from 'jotai';
-
 import { act } from '@testing-library/react';
+import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getStore, getStoreValue, resetStore } from '../../../test/helpers/store.tsx';
-import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.js';
-import apiJs from '../../services/api.js';
-import { EVENT_CHAT_START } from '../../services/event.js';
-import { buttonsState } from '../../store/buttons.js';
-import { conversationIdState, isChatLoaderVisibleState, isInputDisabledState, userIdState } from '../../store/chat.js';
-import { inputTypeState } from '../../store/input.js';
-import { messagesState } from '../../store/messages.js';
-import startSocketJs from './startSocket.js';
+import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
+import apiClient from '../../services/api.ts';
+import { EVENT_CHAT_START } from '../../services/event.ts';
+import { buttonsState } from '../../store/buttons.ts';
+import { conversationIdState, isChatLoaderVisibleState, isInputDisabledState, userIdState } from '../../store/chat.ts';
+import { inputTypeState } from '../../store/input.ts';
+import { messagesState } from '../../store/messages.ts';
+import startSocket from './startSocket.ts';
 
-interface StartParams {
-  allConversations: boolean;
-  conversationId: null | string;
-  language: string;
-  userId: null | string;
-}
-
-const api = apiJs as unknown as { postStart: (params: unknown, cancelToken?: unknown) => Promise<{ data: unknown }> };
-const startSocket = startSocketJs as unknown as (
-  store: Store,
-  params: StartParams,
-  cancelToken?: unknown,
-) => Promise<unknown>;
-
-const PARAMS: StartParams = { allConversations: false, conversationId: null, language: 'en', userId: null };
+/** The start request, faked with the only field of the HTTP response that the client reads. */
+const api = apiClient as unknown as {
+  postStart: (params: unknown, cancelToken?: unknown) => Promise<{ data: unknown }>;
+};
+const PARAMS = { allConversations: false, conversationId: null, language: 'en', userId: null };
 const DATE = '2026-12-07T10:00:00.000Z';
 
 const START_DATA = {
@@ -56,11 +45,13 @@ describe('startSocket', () => {
     window.history.replaceState(null, '', '/?o=linkedin');
     const postStart = vi.spyOn(api, 'postStart').mockResolvedValue({ data: START_DATA });
 
-    await act(() => startSocket(getStore(), { ...PARAMS, conversationId: 'c0', userId: 'u0' }, 'cancel-token'));
+    const cancelToken = axios.CancelToken.source().token;
+
+    await act(() => startSocket(getStore(), { ...PARAMS, conversationId: 'c0', userId: 'u0' }, cancelToken));
 
     expect(postStart).toHaveBeenCalledWith(
       { allConversations: false, conversationId: 'c0', language: 'en', origin: 'linkedin', userId: 'u0' },
-      'cancel-token',
+      cancelToken,
     );
   });
 

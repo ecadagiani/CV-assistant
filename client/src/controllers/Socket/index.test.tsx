@@ -4,11 +4,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { renderWithStore } from '../../../test/helpers/store.tsx';
-import apiJs from '../../services/api.js';
+import apiClient from '../../services/api.ts';
 import SocketProvider from './index.jsx';
-import SocketContext from './socketContext.js';
+import SocketContext from './socketContext.ts';
 
-const api = apiJs as unknown as { postStart: (params: unknown, cancelToken?: unknown) => Promise<{ data: unknown }> };
+/** The start request, faked with the only field of the HTTP response that the client reads. */
+const api = apiClient as unknown as {
+  postStart: (params: unknown, cancelToken?: unknown) => Promise<{ data: unknown }>;
+};
 
 function ConnectionState() {
   const { isConnected } = useContext(SocketContext);

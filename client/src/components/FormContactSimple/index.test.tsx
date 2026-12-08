@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { getStoreValue, renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
-import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.js';
-import { isInputDisabledState } from '../../store/chat.js';
-import { inputTypeState } from '../../store/input.js';
+import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
+import { isInputDisabledState } from '../../store/chat.ts';
+import { inputTypeState } from '../../store/input.ts';
 import FormContactSimple from './index.jsx';
 
 const emailInput = () => screen.getByRole('textbox', { name: /Email/ });

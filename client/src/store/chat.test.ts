@@ -1,18 +1,14 @@
-import type { Atom, WritableAtom } from 'jotai';
-import type { RESET } from 'jotai/utils';
-
 import { act, renderHook } from '@testing-library/react';
 import { Provider, useAtom, useAtomValue } from 'jotai';
 import { useResetAtom } from 'jotai/utils';
 import { describe, expect, it, vi } from 'vitest';
 
-import { conversationIdState, incognitoState, showAllConversationsState, userIdState } from './chat.js';
-
-type ChatIdAtom = WritableAtom<null | string, [null | string | typeof RESET], void>;
-const userId = userIdState as unknown as ChatIdAtom;
-const conversationId = conversationIdState as unknown as ChatIdAtom;
-const incognito = incognitoState as unknown as Atom<boolean>;
-const showAllConversations = showAllConversationsState as unknown as Atom<boolean>;
+import {
+  conversationIdState as conversationId,
+  incognitoState as incognito,
+  showAllConversationsState as showAllConversations,
+  userIdState as userId,
+} from './chat.ts';
 
 function visit(search: string): void {
   window.history.replaceState(null, '', `/${search}`);

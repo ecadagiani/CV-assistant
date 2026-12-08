@@ -1,41 +1,51 @@
-import type { Atom, WritableAtom } from 'jotai';
+import type { Atom } from 'jotai';
 
 import { createStore } from 'jotai';
 import { describe, expect, it } from 'vitest';
 
-import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.js';
+import type { ChatMessage } from './messages.ts';
+
+import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
 import {
-  addMessageState,
+  addMessageState as addMessage,
   botMessageLengthState,
   isChatJustOpenedState,
   lastMessageState,
-  messagesState,
+  messagesState as messages,
   messageStateWithContent,
-} from './messages.js';
+} from './messages.ts';
 
-interface Message {
-  content?: unknown;
-  id: string;
-  type: string;
-}
+const DATE = new Date('2026-12-07T10:00:00.000Z');
 
-const messages = messagesState as unknown as WritableAtom<Message[], [Message[]], void>;
-const addMessage = addMessageState as unknown as WritableAtom<null, [Message], void>;
-
-function storeWith(initialMessages: Message[]) {
+function storeWith(initialMessages: ChatMessage[]) {
   const store = createStore();
   store.set(messages, initialMessages);
   return store;
 }
 
-function readWith<T>(derived: Atom<T>, initialMessages: Message[]): T {
+function readWith<T>(derived: Atom<T>, initialMessages: ChatMessage[]): T {
   return storeWith(initialMessages).get(derived);
 }
 
-const bot = (id: string, content: unknown = 'hello'): Message => ({ content, id, type: RESPONSE_TYPE.TEXT_RESPONSE });
-const user = (id: string, type: string = USER_MESSAGE_TYPE.DEFAULT): Message => ({
-  content: { content: { text: 'hi' }, type },
+const bot = (id: string, content = 'hello'): ChatMessage => ({
+  content,
+  date: DATE,
   id,
+  isOwn: false,
+  type: RESPONSE_TYPE.TEXT_RESPONSE,
+});
+const llm = (id: string, text: string): ChatMessage => ({
+  content: { isVerified: false, text },
+  date: DATE,
+  id,
+  isOwn: false,
+  type: RESPONSE_TYPE.LLM_RESPONSE,
+});
+const user = (id: string, type: 'DEFAULT' | 'INITIATE' = USER_MESSAGE_TYPE.DEFAULT): ChatMessage => ({
+  content: type === USER_MESSAGE_TYPE.DEFAULT ? { content: { text: 'hi' }, type } : { type },
+  date: DATE,
+  id,
+  isOwn: true,
   type: RESPONSE_TYPE.USER_MESSAGE,
 });
 
@@ -55,7 +65,7 @@ describe('addMessageState', () => {
 
 describe('derived message atoms', () => {
   it('leaves out the messages without content', () => {
-    const llmBeforeStream = bot('c', { isVerified: false, text: '' });
+    const llmBeforeStream = llm('c', '');
     expect(readWith(messageStateWithContent, [bot('a'), bot('b', ''), llmBeforeStream])).toStrictEqual([
       bot('a'),
       llmBeforeStream,

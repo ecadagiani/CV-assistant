@@ -13,7 +13,7 @@ export default {
     {
       // styled-components: CSS in tagged template literals
       customSyntax: 'postcss-styled-syntax',
-      files: ['src/**/*.{js,jsx}'],
+      files: ['src/**/*.{js,jsx,ts,tsx}'],
       rules: {
         'media-query-no-invalid': null, // media queries come from interpolations: ${DEVICE.tablet}
         'no-empty-source': null, // styled.div`` is a valid empty component

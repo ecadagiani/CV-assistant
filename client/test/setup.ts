@@ -4,10 +4,10 @@
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 
-import i18n from '../src/i18n/index.js';
+import i18n from '../src/i18n/index.ts';
 import { fakeSocket } from './helpers/fakeSocket.ts';
 
-// src/services/socket.js creates its socket on import: every test gets the fake one
+// src/services/socket.ts creates its socket on import: every test gets the fake one
 vi.mock('socket.io-client', async () => ({ default: (await import('./helpers/fakeSocket.ts')).fakeIo }));
 
 // jsdom has no layout: useComponentHeight only needs the observer to exist

@@ -164,6 +164,10 @@ export default defineConfig([
         { format: ['camelCase', 'PascalCase'], selector: 'import' },
       ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
+      // `const { noDelay, ...body } = message` is how a message loses the keys the store does not keep
+      '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
+      // Numbers are interpolated in CSS (styled-components) on every other line
+      '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
       'import-x/consistent-type-specifier-style': ['error', 'prefer-top-level'],
     },

@@ -2,8 +2,8 @@ import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
-import { USER_MESSAGE_TYPE } from '../../constants/index.js';
-import { showAllConversationsState } from '../../store/chat.js';
+import { USER_MESSAGE_TYPE } from '../../constants/index.ts';
+import { showAllConversationsState } from '../../store/chat.ts';
 import MessageUser from './index.jsx';
 
 const DATE = new Date(2026, 11, 7, 10, 30);

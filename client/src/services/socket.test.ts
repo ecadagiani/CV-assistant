@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { fakeSocket } from '../../test/helpers/fakeSocket.ts';
-import { EVENT_CHAT_SEND_MESSAGE } from './event.js';
-import { connect, emitInitializeConversation, emitSendUserMessage } from './socket.js';
+import { EVENT_CHAT_SEND_MESSAGE } from './event.ts';
+import { connect, emitInitializeConversation, emitSendUserMessage } from './socket.ts';
 
 describe('socket service', () => {
   it('connects with the ids in the handshake', () => {
@@ -26,7 +26,7 @@ describe('socket service', () => {
   it('sends a visitor message, and dispatches it to the window', () => {
     const listener = vi.fn();
     window.addEventListener(EVENT_CHAT_SEND_MESSAGE, listener);
-    const message = { content: { payload: 'skills', text: 'Skills' }, language: 'en', type: 'DEFAULT' };
+    const message = { content: { payload: 'skills', text: 'Skills' }, language: 'en', type: 'DEFAULT' as const };
 
     emitSendUserMessage(message);
 

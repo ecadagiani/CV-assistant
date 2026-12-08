@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
-import i18n from '../../i18n/index.js';
-import { buttonsState } from '../../store/buttons.js';
-import { isInputDisabledState } from '../../store/chat.js';
+import i18n from '../../i18n/index.ts';
+import { buttonsState } from '../../store/buttons.ts';
+import { isInputDisabledState } from '../../store/chat.ts';
 import ChatButtonsList from './index.jsx';
 
 const BUTTONS = [
