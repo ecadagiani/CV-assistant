@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { useMobile } from './useDevice';
+import { isMobileUserAgent } from './useDevice';
 
 /** iOS 13+ asks the visitor before it gives the orientation of the device. */
 type DeviceOrientationEventIOS = {
@@ -9,7 +9,7 @@ type DeviceOrientationEventIOS = {
 
 function useDeviceOrientation() {
   const [deviceOrientation, setDeviceOrientation] = useState({ alpha: 0, beta: 0, gamma: 0 });
-  const isPhone = useMobile();
+  const isPhone = isMobileUserAgent();
 
   useEffect(() => {
     const handleOrientation = (event: DeviceOrientationEvent) => {

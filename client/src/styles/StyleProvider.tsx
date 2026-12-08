@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createGlobalStyle, ThemeProvider } from 'styled-components';
 
 import useEventListener from 'src/hooks/useEventListener';
 
-import { FONT_FAMILY, FONT_SIZE } from '.';
+import { FONT_FAMILY, FONT_SIZE, getBaseFontSize } from '.';
 import { colors } from './colors';
 
 const GlobalStyle = createGlobalStyle<{ $isUsingKeyboard: boolean }>`
@@ -33,7 +33,8 @@ const GlobalStyle = createGlobalStyle<{ $isUsingKeyboard: boolean }>`
 `;
 
 function StyleProvider({ children }: { children: ReactNode }) {
-  const [baseFontSize, setBaseFontSize] = useState(16);
+  // measured once, on the first render: the font size the visitor set in the browser
+  const [baseFontSize] = useState(getBaseFontSize);
   const [isUsingKeyboard, setIsUsingKeyboard] = useState(false);
   useEventListener('mousedown', () => {
     setIsUsingKeyboard(false);
@@ -43,14 +44,6 @@ function StyleProvider({ children }: { children: ReactNode }) {
       setIsUsingKeyboard(true);
     }
   });
-
-  useEffect(() => {
-    const measure = document.createElement('div');
-    measure.style.height = '10em';
-    document.body.appendChild(measure);
-    setBaseFontSize(measure.offsetHeight / 10);
-    document.body.removeChild(measure);
-  }, []);
   const theme = {
     baseFontSize,
     isBigFont: baseFontSize >= 30,

@@ -8,7 +8,7 @@ import { defaults } from 'lodash';
 import React, { useEffect, useImperativeHandle, useRef } from 'react';
 import { Color, Vector3 } from 'three';
 
-import { useMobile } from 'src/hooks/useDevice';
+import { isMobileUserAgent } from 'src/hooks/useDevice';
 
 import type { MovementOptions, SpawnMode } from './movement';
 
@@ -130,7 +130,7 @@ function LavaLamp({
   options,
   roughness = 0.3,
 }: LavaLampProps) {
-  const isMobile = useMobile();
+  const isMobile = isMobileUserAgent();
 
   const metaBallsRef = useRef<(MetaBallHandle | null)[]>([]);
   useEffect(() => {

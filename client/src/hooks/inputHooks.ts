@@ -94,23 +94,31 @@ export const useSetInputType = () => {
   };
 };
 
+/**
+ * Tells whether the form waits for the reply of the server: it stops waiting after DISABLED_INPUT_TIMEOUT ms.
+ * @returns true while the input is disabled and the timeout has not passed
+ */
 export const useResponseWaitingWithTimeout = () => {
   const isInputDisabled = useAtomValue(isInputDisabledState);
-  const [disabled, setDisabled] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+
+  // a new wait, or its end: the timeout of the previous wait no longer counts
+  const [previousIsInputDisabled, setPreviousIsInputDisabled] = useState(isInputDisabled);
+  if (previousIsInputDisabled !== isInputDisabled) {
+    setPreviousIsInputDisabled(isInputDisabled);
+    setTimedOut(false);
+  }
+
   useEffect(() => {
-    if (isInputDisabled) {
-      setDisabled(true);
-      // If the server is waiting for a response, we disable the form for 4 seconds
-      const timer = setTimeout(() => {
-        setDisabled(false);
-      }, DISABLED_INPUT_TIMEOUT);
-      return () => {
-        clearTimeout(timer);
-      };
-    }
-    setDisabled(false);
-    return undefined;
+    if (!isInputDisabled) return undefined;
+    // If the server is waiting for a response, we disable the form for 4 seconds
+    const timer = setTimeout(() => {
+      setTimedOut(true);
+    }, DISABLED_INPUT_TIMEOUT);
+    return () => {
+      clearTimeout(timer);
+    };
   }, [isInputDisabled]);
 
-  return disabled;
+  return isInputDisabled && !timedOut;
 };

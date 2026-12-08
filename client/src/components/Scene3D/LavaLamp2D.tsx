@@ -158,17 +158,10 @@ function LavaLamp2D({
 }: LavaLamp2DProps) {
   const [coordinates, setCoordinates] = useState<(MetaBallMovement | null)[]>(balls.map(() => null));
 
-  useEffect(() => {
-    setCoordinates((prevCoordinates) => {
-      if (balls.length === prevCoordinates.length) {
-        return prevCoordinates;
-      }
-      if (balls.length < prevCoordinates.length) {
-        return prevCoordinates.slice(0, balls.length);
-      }
-      return balls.map((_, index) => prevCoordinates[index] ?? null);
-    });
-  }, [balls]);
+  // a ball added or removed: its coordinate is added or removed during the render, before the balls render
+  if (coordinates.length !== balls.length) {
+    setCoordinates(balls.map((_, index) => coordinates[index] ?? null));
+  }
 
   return (
     <Container $background={backgroundColor}>
