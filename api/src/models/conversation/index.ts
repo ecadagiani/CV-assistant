@@ -2,7 +2,7 @@ import type { FilterQuery, HydratedDocument, MergeType, Model, Types } from 'mon
 
 import mongoose from 'mongoose';
 
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { MessageDocument } from '../message/index.ts';
 import type { UserDocument } from '../user/index.ts';

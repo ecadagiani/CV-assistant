@@ -1,7 +1,7 @@
 /** sendResponse sends the responses, buttons and input of the message to the client. */
 import { describe, expect, it } from 'vitest';
 
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { fakeMessage, fakeSocket, runMiddleware } from '../../../../test/helpers/chatFakes.ts';
 import { RESPONSE_TYPE } from '../../../constants.ts';

@@ -1,7 +1,7 @@
 import i18next from 'i18next';
 import _ from 'lodash';
 
-import JOKES_DATA from '#resources/constants/responseJokesData.js';
+import JOKES_DATA from '#resources/constants/responseJokesData.ts';
 
 import type { JokeData } from '../../../resourceShapes.ts';
 import type { ChatResponse } from '../types.ts';

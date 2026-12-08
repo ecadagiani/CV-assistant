@@ -1,6 +1,6 @@
 import i18next from 'i18next';
 
-import TIMELINE_DATA from '#resources/constants/responseTimelineData.js';
+import TIMELINE_DATA from '#resources/constants/responseTimelineData.ts';
 
 import type { TimelineData } from '../../../resourceShapes.ts';
 

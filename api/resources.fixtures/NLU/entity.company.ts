@@ -1,4 +1,6 @@
-const entity = {
+import type { DialogflowEntityData } from '../../src/resourceShapes.ts';
+
+const entity: DialogflowEntityData = {
   name: 'company',
   entries: [
     { value: 'acme_robotics', synonyms: { fr: ['acme', 'acme robotics'], en: ['acme', 'acme robotics'] } },

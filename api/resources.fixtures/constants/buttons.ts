@@ -1,4 +1,6 @@
-import { PAYLOADS } from './payloads.js';
+import type { ButtonData } from '../../src/resourceShapes.ts';
+
+import { PAYLOADS } from './payloads.ts';
 
 export const BUTTONS = {
   SUMMARY: {
@@ -61,6 +63,6 @@ export const BUTTONS = {
     text: 'joke',
     payload: PAYLOADS.JOKE,
   },
-};
+} as const satisfies Record<string, ButtonData>;
 
 export default BUTTONS;

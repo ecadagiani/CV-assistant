@@ -275,6 +275,12 @@ export default defineConfig([
     rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
   },
 
+  // The keys of the resources are ids of the content
+  {
+    files: ['resources.fixtures/**/*.ts'],
+    rules: { '@typescript-eslint/naming-convention': 'off' },
+  },
+
   // Tests: next to the code they test (src/**/*.test.ts) or in test/ for integration tests
   {
     extends: [vitest.configs.recommended],

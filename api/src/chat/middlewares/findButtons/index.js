@@ -1,11 +1,11 @@
 import i18next from 'i18next';
 import _ from 'lodash';
 
-import { BUTTONS } from '#resources/constants/buttons.js';
-import { INTENTS } from '#resources/constants/intents.js';
-import { PAYLOADS } from '#resources/constants/payloads.js';
-import { QUESTION_ID, QUESTION_ID_MAP } from '#resources/constants/questionId.js';
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { BUTTONS } from '#resources/constants/buttons.ts';
+import { INTENTS } from '#resources/constants/intents.ts';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
+import { QUESTION_ID, QUESTION_ID_MAP } from '#resources/constants/questionId.ts';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { USER_MESSAGE_TYPE } from '../../../constants.ts';
 

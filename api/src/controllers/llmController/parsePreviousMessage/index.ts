@@ -2,7 +2,7 @@ import type { Types } from 'mongoose';
 
 import _ from 'lodash';
 
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { ConversationDocument } from '../../../models/conversation/index.ts';
 import type { PreviousExchange } from '../chat/index.ts';

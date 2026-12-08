@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { FakeMessage } from '../../../../test/helpers/chatFakes.ts';
 import type { LlmChunk } from '../../../../test/helpers/llmStream.ts';

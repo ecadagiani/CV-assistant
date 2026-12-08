@@ -1,5 +1,7 @@
+import type { SkillCategoryData } from '../../src/resourceShapes.ts';
+
 // Skills grid shape: see src/controllers/responsesController/skills/index.ts
-export const SKILLS_DATA = [
+export const SKILLS_DATA: SkillCategoryData[] = [
   {
     key: 'languages',
     skills: {

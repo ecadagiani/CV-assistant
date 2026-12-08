@@ -1,5 +1,5 @@
-import { INTENTS } from '#resources/constants/intents.js';
-import { PAYLOADS } from '#resources/constants/payloads.js';
+import { INTENTS } from '#resources/constants/intents.ts';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
 
 import { getEntityValue } from '../../../controllers/nluController/index.ts';
 

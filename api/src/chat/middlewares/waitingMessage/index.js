@@ -1,4 +1,4 @@
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { formatWaitingMessageToFront } from '../../../controllers/formatController/index.ts';
 import { getResponse } from '../../../controllers/responsesController/responses/index.ts';

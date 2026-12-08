@@ -1,29 +1,31 @@
+import type { ResponseDefinition, ResponseTemplate } from '../../src/resourceShapes.ts';
+
 import { RESPONSE_TYPE } from '../../src/constants.ts';
-import { RESPONSE_ID } from './responseId.js';
-import { EVENT_CATEGORY } from './responseTimelineData.js';
+import { RESPONSE_ID } from './responseId.ts';
+import { EVENT_CATEGORY } from './responseTimelineData.ts';
 
 // Response data shape: see the RESPONSE_DATA documentation in the private submodule
 // and src/controllers/responsesController/responses/index.ts.
 // Every RESPONSE_ID of the real submodule has an entry here, with the same response types.
 
-const text = (translations, extra = {}) => ({
+const text = (translations: string | string[], extra: { noScroll?: boolean } = {}): ResponseTemplate => ({
   type: RESPONSE_TYPE.TEXT_RESPONSE,
   content: { translations: Array.isArray(translations) ? translations : [translations] },
   ...extra,
 });
 
-const multiLingualText = (translation) => ({
+const multiLingualText = (translation: string): ResponseTemplate => ({
   type: RESPONSE_TYPE.TEXT_RESPONSE,
   content: { translations: [translation], multiLingual: true },
 });
 
-const timeline = (categories) => ({
+const timeline = (categories?: string[]): ResponseTemplate => ({
   type: RESPONSE_TYPE.TIMELINE,
   noScroll: true,
   ...(categories && { categories }),
 });
 
-export const RESPONSE_DATA = {
+export const RESPONSE_DATA: Record<string, ResponseDefinition> = {
   [RESPONSE_ID.R_FIRST_WELCOME]: {
     responses: [multiLingualText('hello_first_message'), multiLingualText('cookie_consent')],
   },

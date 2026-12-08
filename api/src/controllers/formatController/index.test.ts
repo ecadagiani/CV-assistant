@@ -1,7 +1,7 @@
 /** The shapes sent to the front: a whole conversation, an error and a waiting message. */
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { PAYLOADS } from '#resources/constants/payloads.js';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
 
 import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants.ts';
 import initI18n from '../../infra/i18n/index.ts';

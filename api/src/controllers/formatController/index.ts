@@ -4,7 +4,7 @@ import i18next from 'i18next';
 import _ from 'lodash';
 import { randomUUID } from 'node:crypto';
 
-import { PAYLOADS } from '#resources/constants/payloads.js';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
 
 import type { ChatButton, ChatInput, ServerMessage, ServerResponses } from '../../contract/payloads.ts';
 import type { Message, StoredResponse } from '../../models/message/index.ts';

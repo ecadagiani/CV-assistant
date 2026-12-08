@@ -1,9 +1,8 @@
 import i18next from 'i18next';
 import _ from 'lodash';
 
-import RESPONSE_DATA from '#resources/constants/responsesData.js';
+import RESPONSE_DATA from '#resources/constants/responsesData.ts';
 
-import type { ResponseDefinition } from '../../../resourceShapes.ts';
 import type { AnsweredMessage, ChatResponse } from '../types.ts';
 
 import { DEFAULT_LANGUAGE } from '../../../config/index.ts';
@@ -15,9 +14,6 @@ import getDidWorkTechnologyResponse from '../didWorkTechnology/index.ts';
 import getJokeImageMessage from '../joke/index.ts';
 import getSkillsData from '../skills/index.ts';
 import getTimelineMessage from '../timeline/index.ts';
-
-// the resources are JavaScript: TypeScript reads their literals too loosely to check them against the shape
-const responsesData = RESPONSE_DATA as Record<string, ResponseDefinition>;
 
 /** Translates a text of the `message` namespace; of several keys, one picked at random. */
 function getMessageTranslation(text: string | string[], language: string | undefined, variables = {}): string {
@@ -33,7 +29,7 @@ function getMessageTranslation(text: string | string[], language: string | undef
  * @throws {Error} If response key is not found in RESPONSE_DATA
  */
 export function getResponse(key: string): (message: AnsweredMessage) => ChatResponse[] {
-  const definition = responsesData[key];
+  const definition = RESPONSE_DATA[key];
   if (!definition) {
     throw new Error(`Unknown response key: ${key}`);
   }

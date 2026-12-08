@@ -5,7 +5,7 @@
 import cachegoose from 'recachegoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PAYLOADS } from '#resources/constants/payloads.js';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
 
 import type { ServerResponses } from '../../src/contract/payloads.ts';
 

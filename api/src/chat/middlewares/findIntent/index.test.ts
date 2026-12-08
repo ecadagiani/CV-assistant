@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { INTENTS } from '#resources/constants/intents.js';
-import { PAYLOADS } from '#resources/constants/payloads.js';
+import { INTENTS } from '#resources/constants/intents.ts';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
 
 import {
   fakeConversation,

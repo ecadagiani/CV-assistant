@@ -9,6 +9,6 @@
     "rootDirs": ["src/react-email/emails", "src/react-email/dist"],
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts", "*.ts"],
+  "include": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts", "resources.fixtures/**/*.ts", "*.ts"],
   "exclude": ["node_modules", "resources", "client-build", ".adminjs"]
 }

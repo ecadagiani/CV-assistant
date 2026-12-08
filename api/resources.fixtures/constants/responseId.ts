@@ -1,5 +1,7 @@
-import { INTENTS } from './intents.js';
-import { PAYLOADS } from './payloads.js';
+import type { IdTriggers } from '../../src/resourceShapes.ts';
+
+import { INTENTS } from './intents.ts';
+import { PAYLOADS } from './payloads.ts';
 
 export const RESPONSE_ID = {
   R_EMPTY: 'R_EMPTY',
@@ -54,15 +56,18 @@ export const RESPONSE_ID = {
 
   R_LLM_TIMEOUT: 'R_LLM_TIMEOUT',
   R_WAITING: 'R_WAITING',
-};
+} as const;
 
-export const makeResponseIdCompanyExperience = (company) => RESPONSE_ID.R_COMPANY_EXPERIENCE + company;
-export const makeResponseIdCanWorkTechnology = (technoLevel) => RESPONSE_ID.R_CAN_WORK_TECHNOLOGY + technoLevel;
-export const makeResponseIdDidWorkTechnology = (technology) => RESPONSE_ID.R_DID_WORK_TECHNOLOGY + technology;
-export const makeResponseIdSmalltalk = (intentName) =>
+export const makeResponseIdCompanyExperience = (company: string | undefined): string =>
+  RESPONSE_ID.R_COMPANY_EXPERIENCE + String(company);
+export const makeResponseIdCanWorkTechnology = (technoLevel: string | undefined): string =>
+  RESPONSE_ID.R_CAN_WORK_TECHNOLOGY + String(technoLevel);
+export const makeResponseIdDidWorkTechnology = (technology: string | undefined): string =>
+  RESPONSE_ID.R_DID_WORK_TECHNOLOGY + String(technology);
+export const makeResponseIdSmalltalk = (intentName: string): string =>
   RESPONSE_ID.R_SMALLTALK + intentName.slice(INTENTS.SMALLTALKS_PREFIX.length); // slice to remove 'smalltalk'
 
-export const RESPONSE_ID_MAP = {
+export const RESPONSE_ID_MAP: Record<string, IdTriggers> = {
   [RESPONSE_ID.R_TEST]: {
     intents: [INTENTS.TEST],
     payloads: [],

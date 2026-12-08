@@ -1,5 +1,7 @@
-import { INTENTS } from './intents.js';
-import { PAYLOADS } from './payloads.js';
+import type { IdTriggers } from '../../src/resourceShapes.ts';
+
+import { INTENTS } from './intents.ts';
+import { PAYLOADS } from './payloads.ts';
 
 export const QUESTION_ID = {
   Q_INITIATE: 'Q_INITIATE',
@@ -39,16 +41,19 @@ export const QUESTION_ID = {
   Q_SMALLTALK: 'Q_SMALLTALK-',
   Q_CAN_WORK_TECHNOLOGY: 'Q_CAN_WORK_TECHNOLOGY-',
   Q_DID_WORK_TECHNOLOGY: 'Q_DID_WORK_TECHNOLOGY-',
-};
+} as const;
 
-export const makeQuestionIdCompanyExperience = (company) => QUESTION_ID.Q_COMPANY_EXPERIENCE + company;
-export const makeQuestionIdSmalltalk = (intentName) =>
+export const makeQuestionIdCompanyExperience = (company: string | undefined): string =>
+  QUESTION_ID.Q_COMPANY_EXPERIENCE + String(company);
+export const makeQuestionIdSmalltalk = (intentName: string): string =>
   // slice to remove 'smalltalk.'
   QUESTION_ID.Q_SMALLTALK + intentName.slice(INTENTS.SMALLTALKS_PREFIX.length);
-export const makeQuestionIdCanWorkTechnology = (technology) => QUESTION_ID.Q_CAN_WORK_TECHNOLOGY + technology;
-export const makeQuestionIdDidWorkTechnology = (technology) => QUESTION_ID.Q_DID_WORK_TECHNOLOGY + technology;
+export const makeQuestionIdCanWorkTechnology = (technology: string | undefined): string =>
+  QUESTION_ID.Q_CAN_WORK_TECHNOLOGY + String(technology);
+export const makeQuestionIdDidWorkTechnology = (technology: string | undefined): string =>
+  QUESTION_ID.Q_DID_WORK_TECHNOLOGY + String(technology);
 
-export const QUESTION_ID_MAP = {
+export const QUESTION_ID_MAP: Record<string, Required<IdTriggers>> = {
   [QUESTION_ID.Q_WELCOME]: {
     intents: [INTENTS.WELCOME],
     payloads: [],

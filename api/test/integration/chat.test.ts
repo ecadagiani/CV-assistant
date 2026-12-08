@@ -8,8 +8,8 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
-import { PAYLOADS } from '#resources/constants/payloads.js';
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { streamLlmResponse } from '../../src/controllers/llmController/index.ts';

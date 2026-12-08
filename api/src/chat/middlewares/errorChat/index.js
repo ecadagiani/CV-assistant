@@ -1,6 +1,6 @@
 import { serializeError } from 'serialize-error';
 
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { formatErrorResponseToFront } from '../../../controllers/formatController/index.ts';
 import Conversation from '../../../models/conversation/index.ts';

@@ -1,5 +1,7 @@
-import { COMPANY_ENTITY } from './entity.js';
-import TECHNOLOGY_VALUES from './technologyValues.js';
+import type { TimelineData } from '../../src/resourceShapes.ts';
+
+import { COMPANY_ENTITY } from './entity.ts';
+import TECHNOLOGY_VALUES from './technologyValues.ts';
 
 export const EVENT_CATEGORY = {
   SCHOOL: 'school',
@@ -8,10 +10,10 @@ export const EVENT_CATEGORY = {
   FREELANCE: 'freelance',
   TEACHING: 'teaching',
   REWARD: 'reward',
-};
+} as const;
 
 // Event shape: see src/controllers/responsesController/timeline/index.ts
-export const TIMELINE_DATA = {
+export const TIMELINE_DATA: TimelineData = {
   params: {
     skipMinLength: 2,
     skipKeepStartMonth: true,

@@ -100,3 +100,33 @@ interface EntityData<Value> {
 export type CompanyEntityData = EntityData<{ title: string }>;
 
 export type TechnologyEntityData = EntityData<{ level: (typeof TECH_PROFICIENCY)[keyof typeof TECH_PROFICIENCY] }>;
+
+/** A button offered under a response: `text` is a translation key of the button locale. */
+export interface ButtonData {
+  payload: string;
+  text: string;
+}
+
+/** An intent found without Dialogflow, when the text of the visitor matches one of its triggers. */
+export interface StaticIntentData {
+  displayName: string;
+  triggers: {
+    /** The first word of the text, in lower case. */
+    firstWord?: string[] | undefined;
+    /** The whole text, trimmed and in lower case. */
+    fullEqual?: string[] | undefined;
+    regex?: RegExp[] | undefined;
+  };
+}
+
+/** The intents and the payloads that lead to a question id or to a response id. */
+export interface IdTriggers {
+  intents?: string[] | undefined;
+  payloads?: string[] | undefined;
+}
+
+/** A Dialogflow entity, as scripts/createEntity sends it. */
+export interface DialogflowEntityData {
+  entries: { synonyms: { en: string[]; fr: string[] }; value: string }[];
+  name: string;
+}

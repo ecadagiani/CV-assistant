@@ -1,6 +1,6 @@
-import { COMPANY_ENTITY, TECHNOLOGY_ENTITY } from '#resources/constants/entity.js';
-import { INTENTS } from '#resources/constants/intents.js';
-import { getCompanyPayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.js';
+import { COMPANY_ENTITY, TECHNOLOGY_ENTITY } from '#resources/constants/entity.ts';
+import { INTENTS } from '#resources/constants/intents.ts';
+import { getCompanyPayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.ts';
 import {
   makeQuestionIdCanWorkTechnology,
   makeQuestionIdCompanyExperience,
@@ -8,7 +8,7 @@ import {
   makeQuestionIdSmalltalk,
   QUESTION_ID,
   QUESTION_ID_MAP,
-} from '#resources/constants/questionId.js';
+} from '#resources/constants/questionId.ts';
 
 import { USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { getEntityValue } from '../../../controllers/nluController/index.ts';

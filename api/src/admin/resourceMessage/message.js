@@ -1,7 +1,7 @@
-import { INTENTS } from '#resources/constants/intents.js';
-import { PAYLOADS } from '#resources/constants/payloads.js';
-import { QUESTION_ID } from '#resources/constants/questionId.js';
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { INTENTS } from '#resources/constants/intents.ts';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
+import { QUESTION_ID } from '#resources/constants/questionId.ts';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { FRONT_URL } from '../../config/index.ts';
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../constants.ts';

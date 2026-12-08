@@ -1,7 +1,7 @@
 import i18next from 'i18next';
 
-import { COMPANY_ENTITY } from '#resources/constants/entity.js';
-import { getCompanyPayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.js';
+import { COMPANY_ENTITY } from '#resources/constants/entity.ts';
+import { getCompanyPayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.ts';
 
 import type { CompanyEntityData } from '../../../resourceShapes.ts';
 import type { AnsweredMessage, ChatResponse } from '../types.ts';
@@ -22,8 +22,7 @@ function getCompanyExperienceResponse(message: AnsweredMessage): ChatResponse[] 
   let company: string | undefined;
   const payload = message.userMessage?.content?.payload;
   if (payload?.startsWith(PAYLOADS.COMPANY_EXPERIENCE)) {
-    // The resources are JavaScript without types
-    company = getCompanyPayloadCompanyExperience(payload) as string;
+    company = getCompanyPayloadCompanyExperience(payload);
   } else if (message.parameters) {
     company = getEntityValue(message.parameters, companyEntity.name);
   } else {

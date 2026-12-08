@@ -1,5 +1,7 @@
+import type { JokeData } from '../../src/resourceShapes.ts';
+
 // Joke images shape: see src/controllers/responsesController/joke/index.ts
-const JOKES_DATA = {
+const JOKES_DATA: Record<string, JokeData> = {
   placeholder_joke: {
     messageBefore: 'present_meme',
     src: 'placeholder.png',

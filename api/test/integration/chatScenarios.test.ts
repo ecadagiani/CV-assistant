@@ -6,9 +6,9 @@ import { verifyEmail } from '@devmehq/email-validator-js';
 import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 
-import { INTENTS } from '#resources/constants/intents.js';
-import { PAYLOADS } from '#resources/constants/payloads.js';
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { INTENTS } from '#resources/constants/intents.ts';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { ServerResponses } from '../../src/contract/payloads.ts';
 import type { Visitor } from '../helpers/chatClient.ts';

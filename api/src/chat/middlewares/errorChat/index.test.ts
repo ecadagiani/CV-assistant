@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { fakeConversation, fakeSocket } from '../../../../test/helpers/chatFakes.ts';
 import initI18n from '../../../infra/i18n/index.ts';

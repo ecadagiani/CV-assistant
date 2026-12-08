@@ -1,6 +1,6 @@
 import BPromise from 'bluebird';
 
-import { STATIC_INTENTS } from '#resources/constants/intents.js';
+import { STATIC_INTENTS } from '#resources/constants/intents.ts';
 
 import { SUPPORTED_LANGUAGES } from '../../../config/index.ts';
 import { USER_MESSAGE_TYPE } from '../../../constants.ts';

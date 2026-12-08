@@ -1,6 +1,6 @@
 import i18next from 'i18next';
 
-import { TECHNOLOGY_ENTITY } from '#resources/constants/entity.js';
+import { TECHNOLOGY_ENTITY } from '#resources/constants/entity.ts';
 
 import type { TechnologyEntityData } from '../../../resourceShapes.ts';
 import type { AnsweredMessage, ChatResponse } from '../types.ts';

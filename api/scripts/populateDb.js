@@ -1,9 +1,9 @@
 import _ from 'lodash';
 import mongoose from 'mongoose';
 
-import { PAYLOADS } from '#resources/constants/payloads.js';
-import { QUESTION_ID } from '#resources/constants/questionId.js';
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
+import { QUESTION_ID } from '#resources/constants/questionId.ts';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { selectRandomButtons } from '../src/chat/middlewares/findButtons/index.js';
 import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } from '../src/config/index.ts';

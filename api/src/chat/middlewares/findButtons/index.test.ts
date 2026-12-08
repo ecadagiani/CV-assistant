@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { BUTTONS } from '#resources/constants/buttons.js';
-import { INTENTS } from '#resources/constants/intents.js';
-import { PAYLOADS } from '#resources/constants/payloads.js';
-import { QUESTION_ID } from '#resources/constants/questionId.js';
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { BUTTONS } from '#resources/constants/buttons.ts';
+import { INTENTS } from '#resources/constants/intents.ts';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
+import { QUESTION_ID } from '#resources/constants/questionId.ts';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { FakeMessage } from '../../../../test/helpers/chatFakes.ts';
 

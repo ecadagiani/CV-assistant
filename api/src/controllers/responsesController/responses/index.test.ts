@@ -5,7 +5,7 @@
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { RESPONSE_TYPE } from '../../../constants.ts';
 import initI18n from '../../../infra/i18n/index.ts';
@@ -17,7 +17,7 @@ const IMAGES = 'http://localhost:3000/images';
 const { random } = vi.hoisted(() => ({ random: vi.fn((_lower: number, upper: number) => upper) }));
 
 // two shapes no response of the fixtures has: a multilingual text with a picture, an unknown type
-vi.mock('#resources/constants/responsesData.js', async (importOriginal) => {
+vi.mock('#resources/constants/responsesData.ts', async (importOriginal) => {
   const original = await importOriginal<{ default: Record<string, unknown> }>();
   return {
     ...original,

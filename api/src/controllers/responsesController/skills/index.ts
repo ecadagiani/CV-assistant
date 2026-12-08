@@ -1,6 +1,6 @@
 import i18next from 'i18next';
 
-import { SKILLS_DATA } from '#resources/constants/responseSkillsData.js';
+import { SKILLS_DATA } from '#resources/constants/responseSkillsData.ts';
 
 import type { SkillCategory } from '../../../contract/payloads.ts';
 import type { SkillCategoryData } from '../../../resourceShapes.ts';

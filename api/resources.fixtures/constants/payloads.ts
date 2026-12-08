@@ -18,7 +18,8 @@ export const PAYLOADS = {
   CHANGE_LANGUAGE: 'change_language',
   SOCIAL_LINKS: 'social_links',
   COMPANY_EXPERIENCE: 'company_experience-',
-};
-export const makePayloadCompanyExperience = (company) => PAYLOADS.COMPANY_EXPERIENCE + company;
-export const getCompanyPayloadCompanyExperience = (payload) => payload.slice(PAYLOADS.COMPANY_EXPERIENCE.length);
+} as const;
+export const makePayloadCompanyExperience = (company: string): string => PAYLOADS.COMPANY_EXPERIENCE + company;
+export const getCompanyPayloadCompanyExperience = (payload: string): string =>
+  payload.slice(PAYLOADS.COMPANY_EXPERIENCE.length);
 export default PAYLOADS;

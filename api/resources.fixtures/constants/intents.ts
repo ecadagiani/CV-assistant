@@ -1,3 +1,5 @@
+import type { StaticIntentData } from '../../src/resourceShapes.ts';
+
 export const INTENTS = {
   WELCOME: 'welcome',
   TEST: 'test',
@@ -33,9 +35,9 @@ export const INTENTS = {
   Q_SOCIAL_LINKS: 'question.social_links',
   Q_COMPANY_EXPERIENCE: 'question.company_experience',
   SMALLTALKS_PREFIX: 'smalltalk.',
-};
+} as const;
 
-export const STATIC_INTENTS = [
+export const STATIC_INTENTS: StaticIntentData[] = [
   {
     triggers: {
       fullEqual: [

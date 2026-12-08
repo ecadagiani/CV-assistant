@@ -1,7 +1,7 @@
 /** Methods and delete hooks of the Conversation and User models (src/models). */
 import { describe, expect, it } from 'vitest';
 
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import Conversation from '../../src/models/conversation/index.ts';
 import Message from '../../src/models/message/index.ts';

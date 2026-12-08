@@ -1,9 +1,9 @@
 // file deepcode ignore AttrAccessOnNull: <please specify a reason of ignoring this>
 import _ from 'lodash';
 
-import { COMPANY_ENTITY, TECHNOLOGY_ENTITY } from '#resources/constants/entity.js';
-import { INTENTS } from '#resources/constants/intents.js';
-import { getCompanyPayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.js';
+import { COMPANY_ENTITY, TECHNOLOGY_ENTITY } from '#resources/constants/entity.ts';
+import { INTENTS } from '#resources/constants/intents.ts';
+import { getCompanyPayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.ts';
 import {
   makeResponseIdCanWorkTechnology,
   makeResponseIdCompanyExperience,
@@ -11,7 +11,7 @@ import {
   makeResponseIdSmalltalk,
   RESPONSE_ID,
   RESPONSE_ID_MAP,
-} from '#resources/constants/responseId.js';
+} from '#resources/constants/responseId.ts';
 
 import { ERROR_CODES, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { getEntityValue } from '../../../controllers/nluController/index.ts';

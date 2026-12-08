@@ -1,5 +1,5 @@
 /* eslint-disable max-lines -- the queries of the admin dashboard, one aggregation each */
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { MODEL_SIZE } from '../../../constants.ts';
 import Conversation from '../../../models/conversation/index.ts';
