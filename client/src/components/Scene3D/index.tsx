@@ -4,8 +4,8 @@ import Color from 'color';
 import { useEffect, useState } from 'react';
 import { useErrorBoundary } from 'use-error-boundary';
 
+import { useEventChatReceiveMessage, useEventChatReset, useEventChatStart } from 'src/chat/events';
 import { MAX_META_BALL, RESPONSE_TYPE } from 'src/constants';
-import { useEventChatReceiveMessage, useEventChatReset, useEventChatStart } from 'src/services/event';
 import { colors } from 'src/styles/colors';
 
 import type { MetaBallConfig } from './LavaLamp';

@@ -4,9 +4,8 @@ import { useState } from 'react';
 import { createGlobalStyle, ThemeProvider } from 'styled-components';
 
 import useEventListener from 'src/hooks/useEventListener';
-
-import { FONT_FAMILY, FONT_SIZE, getBaseFontSize } from '.';
-import { colors } from './colors';
+import { FONT_FAMILY, FONT_SIZE, getBaseFontSize } from 'src/styles';
+import { colors } from 'src/styles/colors';
 
 const GlobalStyle = createGlobalStyle<{ $isUsingKeyboard: boolean }>`
   html {

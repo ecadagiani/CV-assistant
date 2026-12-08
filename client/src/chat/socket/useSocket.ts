@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 
 import type { UserMessage } from 'contract/payloads';
 
+import resetSocket from 'src/chat/socket/resetSocket';
+import { useSocketContext } from 'src/chat/socket/socketContext';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
-import resetSocket from 'src/controllers/Socket/resetSocket';
-import { useSocketContext } from 'src/controllers/Socket/socketContext';
 import { emitSendUserMessage } from 'src/services/socket';
 import { isChatLoaderVisibleState, isInputDisabledState } from 'src/store/chat';
 import { addMessageState } from 'src/store/messages';

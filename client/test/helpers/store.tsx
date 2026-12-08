@@ -9,8 +9,8 @@ import type { ReactNode } from 'react';
 import { act, render } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
 
-import SocketContext from '../../src/controllers/Socket/socketContext.ts';
-import { ChatInputFocusContext } from '../../src/hooks/inputHooks.ts';
+import { ChatInputFocusContext } from '../../src/chat/inputFocus.ts';
+import SocketContext from '../../src/chat/socket/socketContext.ts';
 
 type RenderOptions = {
   /** Whether the socket counts as connected, for the components that send messages. */

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { Transition } from '@headlessui/react';
 
-import { useScrollChatToBottom } from 'src/hooks/useChatScroll';
+import { useScrollChatToBottom } from 'src/chat/scroll';
 
 import { FormTransitionContainer } from './styles';
 

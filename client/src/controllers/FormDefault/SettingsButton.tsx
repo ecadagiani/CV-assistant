@@ -7,9 +7,9 @@ import CogIcon from 'src/assets/icons/cog.svg?react';
 import MailIcon from 'src/assets/icons/mail.svg?react';
 import MenuIcon from 'src/assets/icons/menu.svg?react';
 import ResetIcon from 'src/assets/icons/reset.svg?react';
+import { useSocket } from 'src/chat/socket/useSocket';
 import { PAYLOADS } from 'src/constants/payloads';
 import { useMobileSize } from 'src/hooks/useDevice';
-import { useSocket } from 'src/hooks/useSocket';
 import { incognitoState } from 'src/store/chat';
 
 import * as Styled from './styles';

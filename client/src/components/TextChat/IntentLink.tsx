@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 
 import { useSetAtom } from 'jotai';
 
+import { useChatInputFocus, useSetInputType } from 'src/chat/inputFocus';
+import { useSocket } from 'src/chat/socket/useSocket';
 import { INPUT_TYPE } from 'src/constants';
-import { useChatInputFocus, useSetInputType } from 'src/hooks/inputHooks';
-import { useSocket } from 'src/hooks/useSocket';
 import { defaultInputValueState } from 'src/store/input';
 
 import { IntentLinkButton } from './styles';

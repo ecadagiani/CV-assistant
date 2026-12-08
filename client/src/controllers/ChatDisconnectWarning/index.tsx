@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import DisconnectIcon from 'src/assets/icons/disconnect.svg?react';
-import { useSocket } from 'src/hooks/useSocket';
+import { useSocket } from 'src/chat/socket/useSocket';
 
 import { DisconnectBlock, DisconnectContainer } from './style';
 

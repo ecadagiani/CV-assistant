@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DISABLED_INPUT_TIMEOUT } from '../constants/index.ts';
 import { isInputDisabledState } from '../store/chat.ts';
-import { useChatInputFocus, useCreateContextChatInputFocus, useResponseWaitingWithTimeout } from './inputHooks.ts';
+import { useChatInputFocus, useCreateContextChatInputFocus, useResponseWaitingWithTimeout } from './inputFocus.ts';
 
 beforeEach(() => {
   vi.useFakeTimers();

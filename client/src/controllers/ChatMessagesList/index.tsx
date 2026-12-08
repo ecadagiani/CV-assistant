@@ -10,10 +10,10 @@ import MessageImage from 'src/components/MessageImage';
 import Skills from 'src/components/MessageSkills';
 import Timeline from 'src/components/MessageTimeline';
 import { RESPONSE_TYPE } from 'src/constants';
+import ChatLoader from 'src/controllers/ChatLoader';
 import { messageStateWithContent } from 'src/store/messages';
 
 import ButtonsLanguage from '../../components/ButtonsLanguage';
-import ChatLoader from '../../components/ChatLoader';
 import MessageAI from '../../components/MessageAI';
 import MessageEvent from '../../components/MessageEvent';
 import MessageFile from '../../components/MessageFile';

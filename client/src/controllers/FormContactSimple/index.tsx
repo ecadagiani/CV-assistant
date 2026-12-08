@@ -6,13 +6,13 @@ import { useTranslation } from 'react-i18next';
 
 import CancelIcon from 'src/assets/icons/cancel.svg?react';
 import SendIcon from 'src/assets/icons/send.svg?react';
+import { useSetInputType } from 'src/chat/inputFocus';
+import { useSocket } from 'src/chat/socket/useSocket';
+import Alert from 'src/components/Alert';
 import { CONTACT_BODY_MAX_LENGTH, CONTACT_INPUT_MAX_LENGTH, INPUT_TYPE } from 'src/constants';
-import { useSetInputType } from 'src/hooks/inputHooks';
-import { useSocket } from 'src/hooks/useSocket';
 import { isInputDisabledState } from 'src/store/chat';
 import { contactInputValueState, inputTypeState } from 'src/store/input';
 
-import Alert from '../Alert';
 import ContactField from './ContactField';
 import { useFormContactSimpleErrors, useFormContactSimpleFocus, useTextAreaHeight } from './hooks';
 import { ButtonContainer, CancelButton, Form, InputEmail, InputName, SubmitButton, TextAreaBody } from './styles';

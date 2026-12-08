@@ -1,7 +1,7 @@
 import { Provider } from 'jotai';
 
 import Scene3D from 'src/components/Scene3D';
-import StyleProvider from 'src/styles/StyleProvider';
+import StyleProvider from 'src/controllers/App/StyleProvider';
 
 import Chat from '../Chat';
 import { AppContainer } from './styles';

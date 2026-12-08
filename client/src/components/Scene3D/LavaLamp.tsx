@@ -7,7 +7,7 @@ import { defaults } from 'lodash';
 import { useEffect, useImperativeHandle, useRef } from 'react';
 import { Color, Vector3 } from 'three';
 
-import { isMobileUserAgent } from 'src/hooks/useDevice';
+import { isMobileUserAgent } from 'src/utils/device';
 
 import type { MovementOptions, SpawnMode } from './movement';
 

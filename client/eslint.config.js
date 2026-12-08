@@ -48,7 +48,7 @@ export default defineConfig([
         { '**/!(index).tsx': 'PASCAL_CASE', '**/*.ts': 'CAMEL_CASE' },
         { ignoreMiddleExtensions: true },
       ],
-      'check-file/folder-match-with-fex': ['error', { '*.tsx': 'src/{components,controllers,styles}/**/' }],
+      'check-file/folder-match-with-fex': ['error', { '*.tsx': 'src/{chat,components,controllers}/**/' }],
       'check-file/folder-naming-convention': [
         'error',
         {

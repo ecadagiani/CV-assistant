@@ -3,8 +3,8 @@ import type { RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useRegisterChatInputFocus } from 'src/chat/inputFocus';
 import { emailRegex } from 'src/constants/regex';
-import { useRegisterChatInputFocus } from 'src/hooks/inputHooks';
 
 export function useFormContactSimpleErrors(email: string, name: string, body: string) {
   const { t } = useTranslation();

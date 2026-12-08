@@ -3,7 +3,7 @@ import type { ChangeEvent, KeyboardEvent } from 'react';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useRegisterChatInputFocus } from 'src/hooks/inputHooks';
+import { useRegisterChatInputFocus } from 'src/chat/inputFocus';
 
 import { InputTextArea } from './styles';
 

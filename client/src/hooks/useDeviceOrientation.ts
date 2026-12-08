@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { isMobileUserAgent } from './useDevice';
+import { isMobileUserAgent } from 'src/utils/device';
 
 /** iOS 13+ asks the visitor before it gives the orientation of the device. */
 type DeviceOrientationEventIOS = {
