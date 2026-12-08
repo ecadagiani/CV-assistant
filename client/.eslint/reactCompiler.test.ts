@@ -61,6 +61,15 @@ ruleTester.run('react-compiler/compiled', reactCompiler.rules.compiled, {
       errors: [{ data: { name: 'Item' }, messageId: 'skipped' }],
       filename,
     },
+    {
+      // no hook call and no JSX: the compiler skips it, so the function it returns changes on every render
+      code: `
+        export const useLogger = (prefix: string) => (text: string) => {
+          console.log(prefix, text);
+        };`,
+      errors: [{ data: { name: 'useLogger' }, messageId: 'skipped' }],
+      filename: 'useLogger.ts',
+    },
   ],
   valid: [
     {

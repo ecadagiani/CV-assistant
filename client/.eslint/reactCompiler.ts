@@ -108,7 +108,7 @@ function isFailure(event: LoggerEvent): event is FailureEvent {
  * Compiles the file and reports each candidate that the compiler does not optimize.
  * @param context - the context of the rule
  * @param program - the root of the file, where a crash of Babel is reported
- * @param candidates - the components and hooks that contain JSX or a hook call
+ * @param candidates - the hooks, and the components that contain JSX or a hook call
  */
 function reportUncompiled(context: Rule.RuleContext, program: AST.Program, candidates: Candidate[]): void {
   let events: LoggerEvent[];
@@ -193,7 +193,9 @@ const compiled: Rule.RuleModule = {
     };
 
     const onProgramExit: NonNullable<Rule.NodeListener['Program:exit']> = (program) => {
-      const toCheck = candidates.filter(({ node }) => reactFunctions.has(node));
+      // a hook is always checked, so that a hook the compiler skips is reported; a component only when it contains
+      // JSX or a hook call, as a PascalCase function can be a plain helper
+      const toCheck = candidates.filter(({ name, node }) => isHookName(name) || reactFunctions.has(node));
       // no component or hook: Babel does not run
       if (toCheck.length > 0) reportUncompiled(context, program, toCheck);
     };

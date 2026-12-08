@@ -3,8 +3,7 @@ import { last } from 'lodash';
 import { createContext, useContext, useLayoutEffect, useRef } from 'react';
 
 import { messagesState } from 'src/store/messages';
-
-import useWaitForScrollEnd from './useWaitForScrollEnd';
+import waitForScrollEnd from 'src/utils/waitForScrollEnd';
 
 type ScrollChatToBottom = (options?: { ignoreNoScroll?: boolean | undefined }) => void;
 
@@ -13,7 +12,6 @@ export const ScrollChatContext = createContext<null | ScrollChatToBottom>(null);
 export const useCreateContextChatScroll = () => {
   const messageListRef = useRef<HTMLDivElement>(null);
   const messages = useAtomValue(messagesState);
-  const waitForScrollEnd = useWaitForScrollEnd(messageListRef);
 
   const scrollChatToBottom: ScrollChatToBottom = ({ ignoreNoScroll = false } = {}) => {
     if (messageListRef.current) {
@@ -24,11 +22,12 @@ export const useCreateContextChatScroll = () => {
   };
 
   useLayoutEffect(() => {
-    if (messageListRef.current) {
+    const messageList = messageListRef.current;
+    if (messageList) {
       if (last(messages)?.noScroll) {
         // Check if the last message has noScroll flag
         // Wait if scroll is in progress
-        waitForScrollEnd()
+        waitForScrollEnd(messageList)
           .then(() => {
             // Perform any actions needed after scrolling has stopped
             if (messageListRef.current) messageListRef.current.scrollTop += 30;
@@ -38,10 +37,10 @@ export const useCreateContextChatScroll = () => {
           });
       } else {
         // Scroll to the bottom of the chat if the last message does not have noScroll flag
-        messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
+        messageList.scrollTop = messageList.scrollHeight;
       }
     }
-  }, [messages, waitForScrollEnd, scrollChatToBottom]);
+  }, [messages]);
 
   return {
     messageListRef,
