@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { renderWithStore } from '../../../test/helpers/store.tsx';
 import apiClient from '../../services/api.ts';
-import SocketProvider from './index.jsx';
+import SocketProvider from './index.tsx';
 import SocketContext from './socketContext.ts';
 
 /** The start request, faked with the only field of the HTTP response that the client reads. */

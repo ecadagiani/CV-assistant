@@ -48,7 +48,8 @@ interface OtherBall {
   size: number;
 }
 
-interface MetaBallMovement {
+/** Where a meta ball is and where it goes. */
+export interface MetaBallMovement {
   direction: Vector3;
   position: Vector3;
 }

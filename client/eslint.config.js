@@ -111,7 +111,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/main.jsx'],
+    files: ['src/main.tsx'],
     rules: { 'check-file/filename-naming-convention': 'off', 'check-file/folder-match-with-fex': 'off' },
   },
 
@@ -170,6 +170,8 @@ export default defineConfig([
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
       'import-x/consistent-type-specifier-style': ['error', 'prefer-top-level'],
+      'react/display-name': 'off',
+      'react/prop-types': 'off', // props are typed
     },
   },
 

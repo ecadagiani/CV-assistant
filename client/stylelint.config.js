@@ -7,7 +7,7 @@ export default {
   ignoreFiles: [
     'dist/**',
     'node_modules/**',
-    'src/components/MessageSkills/SkillItemVariant.jsx', // css`` used as a value: the parser rejects it
+    'src/components/MessageSkills/SkillItemVariant.tsx', // css`` used as a value: the parser rejects it
   ],
   overrides: [
     {

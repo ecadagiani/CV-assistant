@@ -6,7 +6,7 @@ import { getStoreValue, renderWithStore } from '../../../test/helpers/store.tsx'
 import { USER_MESSAGE_TYPE } from '../../constants/index.ts';
 import i18n from '../../i18n/index.ts';
 import { defaultInputValueState } from '../../store/input.ts';
-import TextChat from './index.jsx';
+import TextChat from './index.tsx';
 
 describe('TextChat', () => {
   it('renders the markdown of the text in the language of the visitor', async () => {

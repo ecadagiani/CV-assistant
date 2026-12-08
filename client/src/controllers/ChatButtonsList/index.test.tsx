@@ -6,7 +6,7 @@ import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx'
 import i18n from '../../i18n/index.ts';
 import { buttonsState } from '../../store/buttons.ts';
 import { isInputDisabledState } from '../../store/chat.ts';
-import ChatButtonsList from './index.jsx';
+import ChatButtonsList from './index.tsx';
 
 const BUTTONS = [
   { id: 'button-1', payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } },

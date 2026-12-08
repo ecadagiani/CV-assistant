@@ -198,7 +198,6 @@ export const GraduationNameYear = styled.span`
 
 export const EventContainer = styled.div<{
   $isLine?: boolean | undefined;
-  $style?: string | undefined;
   $timelinePosition: number;
 }>`
   position: absolute;
@@ -216,8 +215,6 @@ export const EventContainer = styled.div<{
       : css`
           left: ${getEventPointLeft(props.$timelinePosition)};
         `}
-
-  ${(props) => props.$style}
 `;
 
 export const EventLineContainer = styled.div<{ $nbMonths: number }>`

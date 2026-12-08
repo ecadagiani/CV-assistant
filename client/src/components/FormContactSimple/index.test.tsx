@@ -6,7 +6,7 @@ import { getStoreValue, renderWithStore, setStoreValue } from '../../../test/hel
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
 import { isInputDisabledState } from '../../store/chat.ts';
 import { inputTypeState } from '../../store/input.ts';
-import FormContactSimple from './index.jsx';
+import FormContactSimple from './index.tsx';
 
 const emailInput = () => screen.getByRole('textbox', { name: /Email/ });
 const nameInput = () => screen.getByRole('textbox', { name: /Name/ });
