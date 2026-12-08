@@ -13,7 +13,7 @@ import { logError, logInfo } from './src/utils/logger/index.ts';
 
 dotenv.config({ quiet: true });
 
-// file deepcode ignore UseCsurfForExpress: We don't have login, so we don't need csrf
+// file deepcode ignore UseCsurfForExpress: the admin session cookie is SameSite=Strict, and the admin routes refuse a cross-origin write (src/routes/adminRoute)
 // file deepcode ignore HttpToHttps: in prod, we have nginx to handle https
 
 async function main(): Promise<void> {

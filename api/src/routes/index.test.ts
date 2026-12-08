@@ -2,11 +2,12 @@
  * The routes under /api (src/routes/index.ts), served by Express and called with fetch: the admin
  * routes ask for the basic auth of ADMIN_USER and ADMIN_PASSWORD. The controllers are mocked.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ADMIN_AUTHORIZATION, useRouter } from '../../test/helpers/httpServer.ts';
 import { cleanDb } from '../controllers/dbController/cleanDb/index.ts';
 import { testMail } from '../controllers/emailController/index.ts';
+import rateLimiters from '../infra/rateLimiters/index.ts';
 import router from './index.ts';
 
 vi.mock(import('../controllers/dbController/cleanDb/index.ts'), () => ({ cleanDb: vi.fn() }));
@@ -19,6 +20,11 @@ vi.mock('./startRoute/index.ts', () => ({
 const request = useRouter(router);
 const asAdmin = { headers: { authorization: ADMIN_AUTHORIZATION } };
 
+// every request comes from 127.0.0.1: the wrong credentials of a test must not block the next one
+beforeEach(() => {
+  rateLimiters.adminLoginPerIp.reset();
+});
+
 describe('router', () => {
   it('answers pong on /ping', async () => {
     const response = await request('/ping');
@@ -26,10 +32,12 @@ describe('router', () => {
     expect(await response.text()).toBe('pong');
   });
 
-  it('routes POST /start and the /llm routes', async () => {
+  it('routes POST /start, the /llm routes and the /admin routes', async () => {
     expect(await (await request('/start', { method: 'POST' })).json()).toStrictEqual({ route: 'start' });
     // src/routes/llmRoute/index.ts, tested in its own file: its basic auth answers
     expect((await request('/llm/response')).status).toBe(401);
+    // src/routes/adminRoute/index.ts, tested in its own file: its session guard answers
+    expect(await (await request('/admin/session')).json()).toStrictEqual({ error: 'Not logged in' });
   });
 
   it.each([
