@@ -1,5 +1,3 @@
-/* eslint-disable react/no-unknown-property */
-
 function Lights({ color = '#fff' }: { color?: string | undefined }) {
   return (
     <>

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DISABLED_INPUT_TIMEOUT } from '../constants/index.ts';
 import { isInputDisabledState } from '../store/chat.ts';
-import { useChatInputFocus, useResponseWaitingWithTimeout } from './inputHooks.ts';
+import { useChatInputFocus, useCreateContextChatInputFocus, useResponseWaitingWithTimeout } from './inputHooks.ts';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -72,5 +72,38 @@ describe('useChatInputFocus', () => {
     expect(() => renderHook(() => useChatInputFocus())).toThrow(
       'useChatInputFocusContext must be used within ChatInputFocusContext',
     );
+  });
+});
+
+describe('useCreateContextChatInputFocus', () => {
+  it('focuses the registered input, and shakes the form for 1 s', () => {
+    const focus = vi.fn();
+    const { result } = renderHook(() => useCreateContextChatInputFocus());
+    result.current.registerFocusCallback(focus);
+
+    act(() => {
+      result.current.focusChatInput();
+    });
+    expect(focus).toHaveBeenCalledOnce();
+    expect(result.current.formShake).toBe(true);
+
+    act(() => {
+      vi.advanceTimersByTime(999);
+    });
+    expect(result.current.formShake).toBe(true);
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(result.current.formShake).toBe(false);
+  });
+
+  it('neither focuses nor shakes before an input registers', () => {
+    const { result } = renderHook(() => useCreateContextChatInputFocus());
+
+    act(() => {
+      result.current.focusChatInput();
+    });
+
+    expect(result.current.formShake).toBe(false);
   });
 });

@@ -7,7 +7,7 @@ import type { ChatInput } from 'contract/payloads';
 
 import { DISABLED_INPUT_TIMEOUT } from 'src/constants';
 import { isInputDisabledState } from 'src/store/chat';
-import { inputTypeState } from 'src/store/input';
+import { showInputState } from 'src/store/input';
 
 type ChatInputFocus = {
   focusChatInput: () => void;
@@ -31,22 +31,24 @@ export const useCreateContextChatInputFocus = (): ChatInputFocus => {
   const focusMethod = useRef<(() => void) | null>(null);
   const [formShake, setFormShake] = useState(false);
 
+  const shakeTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  // stop the shake timer on unmount
+  useEffect(
+    () => () => {
+      clearTimeout(shakeTimeout.current);
+    },
+    [],
+  );
+
+  // shake the form for 1 s; a new shake restarts the timer
   const triggerShake = () => {
     setFormShake(true);
+    clearTimeout(shakeTimeout.current);
+    shakeTimeout.current = setTimeout(() => {
+      setFormShake(false);
+    }, 1000);
   };
-
-  // reset the formShake after 500ms
-  useEffect(() => {
-    if (formShake) {
-      const timeout = setTimeout(() => {
-        setFormShake(false);
-      }, 1000);
-      return () => {
-        clearTimeout(timeout);
-      };
-    }
-    return undefined;
-  }, [formShake]);
 
   // save the focus method, gived by the input, in useRegisterChatInputFocus
   const registerFocusCallback = (method: () => void) => {
@@ -93,7 +95,7 @@ export const useChatInputFocus = () => {
 };
 
 export const useSetInputType = () => {
-  const setInput = useSetAtom(inputTypeState);
+  const setInput = useSetAtom(showInputState);
   return (inputType: ChatInput['type'], data: ChatInput['data'] = {}) => {
     // The caller pairs the type of the form with the data of that form
     setInput({ data, type: inputType } as ChatInput);

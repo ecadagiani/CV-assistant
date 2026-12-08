@@ -11,7 +11,7 @@ import { emitEventChatStart } from 'src/services/event';
 import { parseStartResponse } from 'src/services/serverSchemas';
 import { buttonsState } from 'src/store/buttons';
 import { conversationIdState, isChatLoaderVisibleState, isInputDisabledState, userIdState } from 'src/store/chat';
-import { inputTypeState } from 'src/store/input';
+import { showInputState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
 
 /**
@@ -67,7 +67,7 @@ function startSocket(
           );
         }
         if (data.input) {
-          store.set(inputTypeState, data.input);
+          store.set(showInputState, data.input);
         }
         store.set(isInputDisabledState, false);
         store.set(isChatLoaderVisibleState, false);

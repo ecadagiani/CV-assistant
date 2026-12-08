@@ -9,7 +9,7 @@ import { emitEventChatReceiveMessage } from 'src/services/event';
 import { parseServerResponses } from 'src/services/serverSchemas';
 import { buttonsState } from 'src/store/buttons';
 import { isChatLoaderVisibleState, isInputDisabledState } from 'src/store/chat';
-import { inputTypeState } from 'src/store/input';
+import { showInputState } from 'src/store/input';
 import { addMessageState, messagesState } from 'src/store/messages';
 
 import resetSocket from './resetSocket';
@@ -31,7 +31,7 @@ async function onSendResponseSocket(store: AppStore, payload: unknown): Promise<
     void i18n.changeLanguage(serverResponse.language);
   }
   if (serverResponse.input) {
-    store.set(inputTypeState, serverResponse.input);
+    store.set(showInputState, serverResponse.input);
   }
   if (serverResponse.buttons) {
     store.set(

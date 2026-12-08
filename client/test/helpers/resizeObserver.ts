@@ -49,3 +49,8 @@ export function resize(size: { height?: number; width?: number }): void {
     }
   });
 }
+
+/** Whether every observer created since stubResizeObserver() is disconnected. */
+export function allObserversDisconnected(): boolean {
+  return observers.length > 0 && observers.every(({ disconnected }) => disconnected);
+}

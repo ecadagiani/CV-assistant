@@ -41,16 +41,11 @@ export function useFormContactSimpleFocus() {
   const bodyInputRef = useRef<HTMLTextAreaElement>(null);
   const { formShake, registerFocusCallback } = useRegisterChatInputFocus();
 
-  /**
-   * Focuses the first empty input of the form.
-   * @param values - values that are not in the inputs yet; the others are read from the inputs
-   */
-  const focusFirstEmptyInput = (
-    values: { body?: string | undefined; email?: string | undefined; name?: string | undefined } = {},
-  ) => {
-    const emailValue = values.email ?? emailInputRef.current?.value ?? '';
-    const nameValue = values.name ?? nameInputRef.current?.value ?? '';
-    const bodyValue = values.body ?? bodyInputRef.current?.value ?? '';
+  /** Focuses the first empty input of the form. */
+  const focusFirstEmptyInput = () => {
+    const emailValue = emailInputRef.current?.value ?? '';
+    const nameValue = nameInputRef.current?.value ?? '';
+    const bodyValue = bodyInputRef.current?.value ?? '';
 
     if (!emailValue.trim() && emailInputRef.current) {
       emailInputRef.current.focus();

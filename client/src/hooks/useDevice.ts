@@ -1,15 +1,26 @@
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 import { DEVICE_SIZE } from 'src/styles';
 
-import useEventListener from './useEventListener';
+/**
+ * Calls back on each resize of the window.
+ * @param onResize - called on each resize
+ * @returns a function that stops listening
+ */
+function subscribeToResize(onResize: () => void): () => void {
+  window.addEventListener('resize', onResize);
+  return () => {
+    window.removeEventListener('resize', onResize);
+  };
+}
 
+/**
+ * Tells whether the window is at most this wide, kept up to date on resize.
+ * @param deviceMaxSize - the largest width, in pixels
+ * @returns true while the window is not wider
+ */
 export function useDeviceSize(deviceMaxSize: number): boolean {
-  const [isDevice, setDevice] = useState(window.innerWidth <= deviceMaxSize);
-  useEventListener('resize', () => {
-    setDevice(window.innerWidth <= deviceMaxSize);
-  });
-  return isDevice;
+  return useSyncExternalStore(subscribeToResize, () => window.innerWidth <= deviceMaxSize);
 }
 
 export function useMobileSize() {

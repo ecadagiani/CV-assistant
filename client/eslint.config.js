@@ -113,6 +113,11 @@ export default defineConfig([
       react: { version: '19.3' },
     },
   },
+  // react-three-fiber: the JSX props of the three.js objects (args, attach, position…) are unknown to this rule
+  {
+    files: ['src/components/Scene3D/**/*.tsx'],
+    rules: { 'react/no-unknown-property': 'off' },
+  },
   {
     files: ['src/main.tsx'],
     rules: { 'check-file/filename-naming-convention': 'off', 'check-file/folder-match-with-fex': 'off' },

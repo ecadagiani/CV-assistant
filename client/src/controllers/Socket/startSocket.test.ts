@@ -8,7 +8,7 @@ import apiClient from '../../services/api.ts';
 import { EVENT_CHAT_START } from '../../services/event.ts';
 import { buttonsState } from '../../store/buttons.ts';
 import { conversationIdState, isChatLoaderVisibleState, isInputDisabledState, userIdState } from '../../store/chat.ts';
-import { inputTypeState } from '../../store/input.ts';
+import { contactInputValueState, inputTypeState } from '../../store/input.ts';
 import { messagesState } from '../../store/messages.ts';
 import startSocket from './startSocket.ts';
 
@@ -89,6 +89,16 @@ describe('startSocket', () => {
     expect(getStoreValue(isInputDisabledState)).toBe(false);
     expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
     expect((onStart.mock.calls[0]?.[0] as CustomEvent).detail).toStrictEqual(START_DATA);
+  });
+
+  it('opens the contact form with the fields the server knows', async () => {
+    const input = { data: { name: 'Sam' }, type: INPUT_TYPE.CONTACT_SIMPLE };
+    vi.spyOn(api, 'postStart').mockResolvedValue({ data: { ...START_DATA, input } });
+
+    await act(() => startSocket(getStore(), PARAMS));
+
+    expect(getStoreValue(inputTypeState)).toStrictEqual(input);
+    expect(getStoreValue(contactInputValueState)).toStrictEqual({ body: '', email: '', name: 'Sam' });
   });
 
   it('enables the input, hides the loader and rejects when the API fails', async () => {

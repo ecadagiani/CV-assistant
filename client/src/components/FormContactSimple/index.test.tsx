@@ -5,7 +5,7 @@ import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { getStoreValue, renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
 import { isInputDisabledState } from '../../store/chat.ts';
-import { inputTypeState } from '../../store/input.ts';
+import { inputTypeState, showInputState } from '../../store/input.ts';
 import FormContactSimple from './index.tsx';
 
 const emailInput = () => screen.getByRole('textbox', { name: /Email/ });
@@ -15,7 +15,7 @@ const bodyInput = () => screen.getByRole('textbox', { name: /body of your messag
 function renderForm(serverData: Record<string, string> = {}, options: { isConnected?: boolean } = {}) {
   renderWithStore(<FormContactSimple />, options);
   setStoreValue(isInputDisabledState, false);
-  setStoreValue(inputTypeState, { data: serverData, type: INPUT_TYPE.CONTACT_SIMPLE });
+  setStoreValue(showInputState, { data: serverData, type: INPUT_TYPE.CONTACT_SIMPLE });
 }
 
 function fill(values: { body?: string; email?: string; name?: string }) {
@@ -25,12 +25,24 @@ function fill(values: { body?: string; email?: string; name?: string }) {
 }
 
 describe('FormContactSimple', () => {
-  it('fills in the values the server already knows', () => {
+  it('fills in the values the server already knows, and focuses the first empty field', () => {
     renderForm({ email: 'sam@example.test', name: 'Sam Visitor' });
 
     expect(emailInput()).toHaveProperty('value', 'sam@example.test');
     expect(nameInput()).toHaveProperty('value', 'Sam Visitor');
     expect(bodyInput()).toHaveProperty('value', '');
+    expect(document.activeElement).toBe(bodyInput());
+  });
+
+  it('keeps what the visitor typed when the server sends one field again', () => {
+    renderForm({ email: 'sam@example.test' });
+    fill({ body: 'Hello', name: 'Sam' });
+
+    setStoreValue(showInputState, { data: { email: 'sam@example.org' }, type: INPUT_TYPE.CONTACT_SIMPLE });
+
+    expect(emailInput()).toHaveProperty('value', 'sam@example.org');
+    expect(nameInput()).toHaveProperty('value', 'Sam');
+    expect(bodyInput()).toHaveProperty('value', 'Hello');
   });
 
   it('shows the missing fields instead of sending', () => {

@@ -1,4 +1,3 @@
-/* eslint-disable react/no-unknown-property */
 import type { Ref, RefObject } from 'react';
 import type { Group } from 'three';
 

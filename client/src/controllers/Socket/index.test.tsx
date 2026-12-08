@@ -57,16 +57,14 @@ describe('SocketProvider', () => {
     expect(screen.getByText('disconnected')).toBeDefined();
   });
 
-  // characterization: the cleanup forgets send_stream (docs/bugs/known-bugs.md)
-  it('disconnects and removes its listeners on unmount, except send_stream', async () => {
+  it('disconnects and removes its listeners on unmount', async () => {
     const { unmount } = await renderProvider();
 
     unmount();
 
     expect(fakeSocket.connected).toBe(false);
-    expect(['connect', 'disconnect', 'send_responses'].map((event) => fakeSocket.listenerCount(event))).toStrictEqual([
-      0, 0, 0,
-    ]);
-    expect(fakeSocket.listenerCount('send_stream')).toBe(1);
+    expect(
+      ['connect', 'disconnect', 'send_responses', 'send_stream'].map((event) => fakeSocket.listenerCount(event)),
+    ).toStrictEqual([0, 0, 0, 0]);
   });
 });

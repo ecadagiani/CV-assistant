@@ -1,4 +1,3 @@
-/* eslint-disable react/no-unknown-property */
 import { Bounds, Environment, PerspectiveCamera } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import Color from 'color';
@@ -54,7 +53,7 @@ function getSkyBackgroundColor(date = new Date()) {
 function Scene3D() {
   const { didCatch, ErrorBoundary } = useErrorBoundary();
   const [metaBalls, setMetaBalls] = useState<MetaBallConfig[]>([]);
-  const [backgroundColor, setBackgroundColor] = useState(getSkyBackgroundColor());
+  const [backgroundColor, setBackgroundColor] = useState(getSkyBackgroundColor);
 
   useEventChatStart((data) => {
     const botMessageLength = data.responses.filter((message) => message.type !== RESPONSE_TYPE.USER_MESSAGE).length;

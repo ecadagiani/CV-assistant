@@ -21,22 +21,28 @@ function SocketProvider({ children }: { children: ReactNode }) {
    * Listen for socket events
    **************** */
   useEffect(() => {
-    socket.on('connect', () => {
+    const onConnect = () => {
       setIsConnected(true);
-    });
-    socket.on('disconnect', () => {
+    };
+    const onDisconnect = () => {
       setIsConnected(false);
-    });
-
-    socket.on('send_responses', (serverResponse) => onSendResponseSocket(store, serverResponse));
-    socket.on('send_stream', (payload) => {
+    };
+    const onSendResponses = (serverResponse: unknown) => onSendResponseSocket(store, serverResponse);
+    const onSendStream = (payload: unknown) => {
       onSendStreamSocket(store, payload);
-    });
+    };
 
+    socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
+    socket.on('send_responses', onSendResponses);
+    socket.on('send_stream', onSendStream);
+
+    // remove these listeners only, each with its handler
     return () => {
-      socket.off('connect');
-      socket.off('disconnect');
-      socket.off('send_responses');
+      socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
+      socket.off('send_responses', onSendResponses);
+      socket.off('send_stream', onSendStream);
     };
   }, [store]);
 

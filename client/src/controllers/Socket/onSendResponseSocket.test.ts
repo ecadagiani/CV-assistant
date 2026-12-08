@@ -7,7 +7,7 @@ import i18n from '../../i18n/index.ts';
 import { EVENT_CHAT_RECEIVE_MESSAGE } from '../../services/event.ts';
 import { buttonsState } from '../../store/buttons.ts';
 import { isChatLoaderVisibleState, isInputDisabledState } from '../../store/chat.ts';
-import { inputTypeState } from '../../store/input.ts';
+import { contactInputValueState, inputTypeState } from '../../store/input.ts';
 import { messagesState } from '../../store/messages.ts';
 import onSendResponseSocket from './onSendResponseSocket.ts';
 import resetSocket from './resetSocket.ts';
@@ -81,6 +81,7 @@ describe('onSendResponseSocket', () => {
     expect(buttons.map((button) => button.payload)).toStrictEqual(['skills', 'joke']);
     expect(new Set(buttons.map((button) => button.id)).size).toBe(2);
     expect(getStoreValue(inputTypeState)).toStrictEqual(input);
+    expect(getStoreValue(contactInputValueState)).toStrictEqual({ body: '', email: 'visitor@example.test', name: '' });
   });
 
   it('keeps the buttons and the input when the server sends none', async () => {

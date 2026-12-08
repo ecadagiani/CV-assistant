@@ -22,9 +22,8 @@ function FormContactSimple() {
   const { data: serverInputData } = useAtomValue(inputTypeState);
   const [inputValue, setInputValue] = useAtom(contactInputValueState); // { body: '', email: '', name: ''}
   const setInputType = useSetInputType();
-  const { sendCancelContactMessage, sendContactMessage } = useSocket();
+  const { isConnected, sendCancelContactMessage, sendContactMessage } = useSocket();
   const isInputDisabled = useAtomValue(isInputDisabledState);
-  const { isConnected } = useSocket();
 
   // Alert show state
   const [showCancelAlert, setShowCancelAlert] = useState(false);
@@ -42,28 +41,10 @@ function FormContactSimple() {
   // Manage the height of the textarea
   useTextAreaHeight(bodyInputRef, body);
 
-  // onUnmount reset the input value
-  useEffect(
-    () => () => {
-      setInputValue({ body: '', email: '', name: '' });
-    },
-    [setInputValue],
-  );
-
-  // If the server sends data, we update the input value
+  // The server sent fields, which showInputState put in the inputs: focus the first field still empty
   useEffect(() => {
-    if (serverInputData.name || serverInputData.body || serverInputData.email) {
-      setInputValue((prev) => {
-        const next = {
-          body: serverInputData.body ?? prev.body,
-          email: serverInputData.email ?? prev.email,
-          name: serverInputData.name ?? prev.name,
-        };
-        focusFirstEmptyInput(next);
-        return next;
-      });
-    }
-  }, [setInputValue, focusFirstEmptyInput, serverInputData]);
+    if (serverInputData.name || serverInputData.body || serverInputData.email) focusFirstEmptyInput();
+  }, [focusFirstEmptyInput, serverInputData]);
 
   const onInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setInputValue((prev) => ({ ...prev, [e.target.name]: e.target.value }));

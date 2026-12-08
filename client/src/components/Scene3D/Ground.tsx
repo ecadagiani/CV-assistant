@@ -1,4 +1,3 @@
-/* eslint-disable react/no-unknown-property */
 import { Plane } from '@react-three/drei';
 
 type GroundProps = {
