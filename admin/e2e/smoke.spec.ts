@@ -1,10 +1,13 @@
 /**
- * The production build loads under /admin/ and renders the app.
+ * The production build loads under /admin/, asks the API for the session, and shows the login without one.
  */
 import { expect, test } from '@playwright/test';
 
-test('renders the app under /admin/', async ({ page }) => {
+test('shows the login when the API has no session', async ({ page }) => {
+  await page.route('**/api/admin/session', (route) =>
+    route.fulfill({ contentType: 'application/json', json: { error: 'Unauthorized' }, status: 401 }),
+  );
   await page.goto('/admin/');
 
-  await expect(page.getByText('The admin screens are under construction.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to the admin' })).toBeVisible();
 });

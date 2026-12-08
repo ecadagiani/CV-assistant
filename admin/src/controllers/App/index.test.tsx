@@ -1,0 +1,69 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { setSessionStatus } from 'src/services/session';
+
+import App from './index.tsx';
+
+const META = {
+  filters: {
+    bans: { active: 'boolean', type: { enum: ['COUNTRY', 'IP', 'IP_REGEX'] } },
+    conversations: {},
+    knowledges: {},
+    'llm-limiters': {},
+    messages: {},
+    'semantic-caches': {},
+    settings: {},
+    users: {},
+  },
+  frontUrl: 'http://localhost:3000',
+};
+
+/** A fetch that answers by method and path. */
+function api(routes: Record<string, [number, unknown?]>) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init: RequestInit = {}) => {
+      const [status, body] = routes[`${init.method ?? 'GET'} ${url}`] ?? [404, { error: 'Not found' }];
+      return Promise.resolve(new Response(body === undefined ? null : JSON.stringify(body), { status }));
+    }),
+  );
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  setSessionStatus('checking');
+});
+
+describe('App', () => {
+  it('shows the login without a session, then the admin once signed in', async () => {
+    api({
+      'GET /api/admin/meta': [200, META],
+      'GET /api/admin/session': [401, { error: 'Unauthorized' }],
+      'POST /api/admin/session': [204],
+    });
+    render(<App />);
+
+    fireEvent.change(await screen.findByLabelText(/Username/), { target: { value: 'admin' } });
+    fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'secret' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByRole('link', { name: 'Bans' })).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Dashboard' }).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('shows the remaining delay of a blocked login', async () => {
+    api({
+      'GET /api/admin/session': [401, { error: 'Unauthorized' }],
+      'POST /api/admin/session': [429, { error: 'Too many failed logins from this IP' }],
+    });
+    render(<App />);
+
+    fireEvent.change(await screen.findByLabelText(/Username/), { target: { value: 'admin' } });
+    fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'wrong' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByRole('alert')).toBeDefined();
+    expect(screen.getByText(/Too many failed attempts from this IP/)).toBeDefined();
+  });
+});

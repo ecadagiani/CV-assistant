@@ -1,0 +1,66 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { getDescriptor } from 'src/resources';
+
+import { renderWithTheme } from '../../../test/renderWithTheme.tsx';
+import ResourceForm from './index.tsx';
+
+const ID = '64b7f0c2a1b2c3d4e5f60718';
+// eslint-disable-next-line @typescript-eslint/naming-convention -- the id key of MongoDB
+const STORED_BAN = { _id: ID, active: true, reason: 'Spam', type: 'IP', value: '1.2.3.4' };
+
+/** A fetch that answers each call with the next response of the list. */
+function answers(...responses: [number, unknown][]) {
+  const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(() => {
+    const [status, body] = responses.shift() ?? [500, { error: 'no more answers' }];
+    return Promise.resolve(new Response(JSON.stringify(body), { status }));
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+const bans = getDescriptor('bans');
+if (!bans) throw new TypeError('the bans resource has no descriptor');
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  window.location.hash = '';
+});
+
+describe('ResourceForm', () => {
+  it('shows each field error of a 400 under its field, and the others above the form', async () => {
+    const fetchMock = answers([
+      400,
+      { error: 'Validation failed', fields: { other: 'Unknown field', value: 'Path `value` is required.' } },
+    ]);
+    renderWithTheme(<ResourceForm descriptor={bans} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+
+    expect(await screen.findByText('Path `value` is required.')).toBeDefined();
+    expect(screen.getByText('Validation failed')).toBeDefined();
+    expect(screen.getByText('other: Unknown field')).toBeDefined();
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/admin/bans');
+    // the type select left empty is left out; the switch starts on, as the model defaults it
+    expect(JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string)).toStrictEqual({
+      active: true,
+      reason: '',
+      value: '',
+    });
+  });
+
+  it('PATCHes only the changed fields, then shows the document', async () => {
+    const fetchMock = answers([200, STORED_BAN], [200, { ...STORED_BAN, reason: 'Abuse' }]);
+    renderWithTheme(<ResourceForm descriptor={bans} id={ID} />);
+
+    fireEvent.change(await screen.findByDisplayValue('Spam'), { target: { value: 'Abuse' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => {
+      expect(window.location.hash).toBe(`#/bans/${ID}`);
+    });
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(`/api/admin/bans/${ID}`);
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ body: '{"reason":"Abuse"}', method: 'PATCH' });
+  });
+});
