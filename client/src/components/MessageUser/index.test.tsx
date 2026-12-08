@@ -1,32 +1,28 @@
-import { screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import type { HistoryUserMessage } from 'contract/payloads';
 
-import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { USER_MESSAGE_TYPE } from '../../constants/index.ts';
-import { showAllConversationsState } from '../../store/chat.ts';
 import MessageUser from './index.tsx';
 
 const DATE = new Date(2026, 11, 7, 10, 30);
 
 describe('MessageUser', () => {
   it('shows the text the visitor sent', () => {
-    renderWithStore(
-      <MessageUser data={{ content: { text: 'Hello there' }, type: USER_MESSAGE_TYPE.DEFAULT }} date={DATE} />,
-    );
+    render(<MessageUser data={{ content: { text: 'Hello there' }, type: USER_MESSAGE_TYPE.DEFAULT }} date={DATE} />);
     expect(screen.getByText('Hello there')).toBeDefined();
   });
 
   it('shows an empty bubble for a message stored without its text', () => {
-    const { container } = renderWithStore(<MessageUser data={{ type: USER_MESSAGE_TYPE.DEFAULT }} date={DATE} />);
+    const { container } = render(<MessageUser data={{ type: USER_MESSAGE_TYPE.DEFAULT }} date={DATE} />);
     expect(container.firstElementChild).not.toBeNull();
     expect(container.textContent).toBe('');
   });
 
   it('sums up a sent contact form, and its cancellation', () => {
     const contact = { body: 'Are you available?', email: 'sam@example.test', name: 'Sam' };
-    renderWithStore(
+    render(
       <>
         <MessageUser data={{ content: contact, type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND }} date={DATE} />
         <MessageUser data={{ content: {}, type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL }} date={DATE} />
@@ -38,18 +34,21 @@ describe('MessageUser', () => {
     expect(screen.getByText('Cancel sending a mail')).toBeDefined();
   });
 
-  it('marks the start of each conversation only when all conversations are shown', () => {
-    const { container } = renderWithStore(<MessageUser data={{ type: USER_MESSAGE_TYPE.INITIATE }} date={DATE} />);
+  it('marks the start of each conversation with its date only when asked to', () => {
+    const { container, rerender } = render(<MessageUser data={{ type: USER_MESSAGE_TYPE.INITIATE }} date={DATE} />);
     expect(container.textContent).toBe('');
 
-    setStoreValue(showAllConversationsState, true);
+    rerender(<MessageUser data={{ type: USER_MESSAGE_TYPE.INITIATE }} date={DATE} showConversationStart />);
     expect(container.textContent).toBe(
       DATE.toLocaleString('en', { day: 'numeric', hour: 'numeric', minute: 'numeric', month: 'numeric' }),
     );
+
+    rerender(<MessageUser data={{ type: USER_MESSAGE_TYPE.INITIATE }} date={DATE} showConversationStart={false} />);
+    expect(container.textContent).toBe('');
   });
 
   it('shows nothing for an unknown message type', () => {
-    const { container } = renderWithStore(
+    const { container } = render(
       <MessageUser data={{ type: 'UNKNOWN' } as unknown as HistoryUserMessage} date={DATE} />,
     );
     expect(container.textContent).toBe('');

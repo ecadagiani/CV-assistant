@@ -4,13 +4,16 @@ import { useAtomValue } from 'jotai';
 
 import type { ChatMessage } from 'src/store/messages';
 
+import useIntentLink from 'src/chat/useIntentLink';
 import MessageBubble from 'src/components/MessageBubble';
 import MessageWithImage from 'src/components/MessageBubbleWithImage';
 import MessageImage from 'src/components/MessageImage';
 import Skills from 'src/components/MessageSkills';
 import Timeline from 'src/components/MessageTimeline';
+import { IntentLinkContext } from 'src/components/TextChat/intentLinkContext';
 import { RESPONSE_TYPE } from 'src/constants';
 import ChatLoader from 'src/controllers/ChatLoader';
+import { showAllConversationsState } from 'src/store/chat';
 import { messageStateWithContent } from 'src/store/messages';
 
 import ButtonsLanguage from '../../components/ButtonsLanguage';
@@ -21,7 +24,7 @@ import MessageUser from '../../components/MessageUser';
 import FormSpacer from './FormSpacer';
 import { MessagesContainer, ScrollContainer } from './styles';
 
-function renderMessage(message: ChatMessage) {
+function renderMessage(message: ChatMessage, showConversationStart: boolean) {
   switch (message.type) {
     case RESPONSE_TYPE.EVENT:
       return <MessageEvent event={message.content} key={message.id} />;
@@ -58,18 +61,30 @@ function renderMessage(message: ChatMessage) {
     case RESPONSE_TYPE.TIMELINE:
       return <Timeline key={message.id} timelineData={message.content} />;
     case RESPONSE_TYPE.USER_MESSAGE:
-      return <MessageUser data={message.content} date={message.date} isOwn={message.isOwn} key={message.id} />;
+      return (
+        <MessageUser
+          data={message.content}
+          date={message.date}
+          isOwn={message.isOwn}
+          key={message.id}
+          showConversationStart={showConversationStart}
+        />
+      );
   }
 }
 
 function ChatMessagesList({ formHeight = 0, ref }: { formHeight?: number | undefined; ref?: Ref<HTMLDivElement> }) {
   const messages = useAtomValue(messageStateWithContent);
+  const showAllConversations = useAtomValue(showAllConversationsState);
+  const onIntentLink = useIntentLink();
 
   return (
     <ScrollContainer id="message-list" ref={ref}>
       <MessagesContainer id="messages-container">
         <ButtonsLanguage />
-        {messages.map(renderMessage)}
+        <IntentLinkContext value={onIntentLink}>
+          {messages.map((message) => renderMessage(message, showAllConversations))}
+        </IntentLinkContext>
         <ChatLoader />
         <FormSpacer height={formHeight} />
       </MessagesContainer>

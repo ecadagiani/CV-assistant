@@ -1,10 +1,8 @@
-import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 
 import type { HistoryUserMessage } from 'contract/payloads';
 
 import { USER_MESSAGE_TYPE } from 'src/constants';
-import { showAllConversationsState } from 'src/store/chat';
 
 import MessageBubble from '../MessageBubble';
 import { Splitter, SplitterText } from './styles';
@@ -29,13 +27,15 @@ function MessageUser({
   data,
   date,
   isOwn = true,
+  showConversationStart = false,
 }: {
   data: HistoryUserMessage;
   date: Date;
   isOwn?: boolean | undefined;
+  /** Whether a message that starts a conversation shows its date, as a splitter between conversations. */
+  showConversationStart?: boolean | undefined;
 }) {
   const { t } = useTranslation();
-  const showAllConversations = useAtomValue(showAllConversationsState);
 
   let text = '';
   switch (data.type) {
@@ -49,7 +49,7 @@ function MessageUser({
       text = data.content?.text ?? '';
       break;
     case USER_MESSAGE_TYPE.INITIATE:
-      if (!showAllConversations) return null;
+      if (!showConversationStart) return null;
       return <ConversationSplitter date={date} />;
     case undefined:
     default:
