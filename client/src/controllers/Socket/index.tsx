@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react';
 
 import axios from 'axios';
-import { useAtomValue, useStore } from 'jotai';
+import { useStore } from 'jotai';
 import { useEffect, useMemo, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
+import i18n from 'src/i18n';
 import { conversationIdState, incognitoState, showAllConversationsState, userIdState } from 'src/store/chat';
 
-import useMount from '../../hooks/useMount';
 import { connect, emitInitializeConversation, socket } from '../../services/socket';
 import onSendResponseSocket from './onSendResponseSocket';
 import onSendStreamSocket from './onSendStreamSocket';
@@ -15,12 +14,7 @@ import SocketContext, { contextDefaultValue } from './socketContext';
 import startSocket from './startSocket';
 
 function SocketProvider({ children }: { children: ReactNode }) {
-  const { i18n } = useTranslation();
   const store = useStore();
-  const showAllConversations = useAtomValue(showAllConversationsState);
-  const userId = useAtomValue(userIdState);
-  const conversationId = useAtomValue(conversationIdState);
-  const incognitoMode = useAtomValue(incognitoState);
   const [isConnected, setIsConnected] = useState(false);
 
   /** ***************
@@ -49,16 +43,17 @@ function SocketProvider({ children }: { children: ReactNode }) {
   /** ***************
    * Initialize the chat on mount
    **************** */
-  useMount(() => {
+  useEffect(() => {
     const source = axios.CancelToken.source();
+    const incognitoMode = store.get(incognitoState);
     startSocket(
       store,
       {
         // call /api/start to get userId and conversationId, and old messages
-        allConversations: showAllConversations,
-        conversationId,
+        allConversations: store.get(showAllConversationsState),
+        conversationId: store.get(conversationIdState),
         language: i18n.language,
-        userId,
+        userId: store.get(userIdState),
       },
       source.token,
     )
@@ -79,7 +74,7 @@ function SocketProvider({ children }: { children: ReactNode }) {
       source.cancel();
       socket.disconnect();
     };
-  });
+  }, [store]);
 
   /** ***************
    * Provide the socket context

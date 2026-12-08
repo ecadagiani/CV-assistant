@@ -1,4 +1,4 @@
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 
 import useDeviceOrientation from 'src/hooks/useDeviceOrientation';
@@ -10,7 +10,6 @@ type CameraControllerProps = {
 };
 
 function CameraController({ gyroscopeSensitivity = 1, pointerSensitivity = 0.1 }: CameraControllerProps) {
-  const { camera } = useThree();
   const initialPosition = useRef<[number, number, number]>([0, 0, 5]);
   const { deviceOrientation, isPhone } = useDeviceOrientation();
 
@@ -28,7 +27,7 @@ function CameraController({ gyroscopeSensitivity = 1, pointerSensitivity = 0.1 }
     document,
   );
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     // Camera movement on mouse or giroscope
     if (isPhone) {
       // Use gyroscope data for phone

@@ -37,11 +37,7 @@ function FormContactSimple() {
   const { errors, findErrors, hasError, setErrors } = useFormContactSimpleErrors(email, name, body);
 
   // Focus management
-  const { bodyInputRef, emailInputRef, focusFirstEmptyInput, formShake, nameInputRef } = useFormContactSimpleFocus(
-    email,
-    name,
-    body,
-  );
+  const { bodyInputRef, emailInputRef, focusFirstEmptyInput, formShake, nameInputRef } = useFormContactSimpleFocus();
 
   // Manage the height of the textarea
   useTextAreaHeight(bodyInputRef, body);

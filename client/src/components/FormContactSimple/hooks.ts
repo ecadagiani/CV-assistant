@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 
 import { emailRegex } from 'src/constants/regex';
 import { useRegisterChatInputFocus } from 'src/hooks/inputHooks';
-import { useMemoizedCallback } from 'src/hooks/useCallback';
 
 export function useFormContactSimpleErrors(email: string, name: string, body: string) {
   const { t } = useTranslation();
@@ -42,34 +41,37 @@ export function useFormContactSimpleErrors(email: string, name: string, body: st
     setErrors,
   };
 }
-export function useFormContactSimpleFocus(email: string, name: string, body: string) {
+export function useFormContactSimpleFocus() {
   const emailInputRef = useRef<HTMLInputElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const bodyInputRef = useRef<HTMLTextAreaElement>(null);
   const { formShake, registerFocusCallback } = useRegisterChatInputFocus();
 
-  const focusFirstEmptyInput = useMemoizedCallback(
-    (values: { body?: string | undefined; email?: string | undefined; name?: string | undefined } = {}) => {
-      const emailValue = values.email ?? email;
-      const nameValue = values.name ?? name;
-      const bodyValue = values.body ?? body;
+  /**
+   * Focuses the first empty input of the form.
+   * @param values - values that are not in the inputs yet; the others are read from the inputs
+   */
+  const focusFirstEmptyInput = (
+    values: { body?: string | undefined; email?: string | undefined; name?: string | undefined } = {},
+  ) => {
+    const emailValue = values.email ?? emailInputRef.current?.value ?? '';
+    const nameValue = values.name ?? nameInputRef.current?.value ?? '';
+    const bodyValue = values.body ?? bodyInputRef.current?.value ?? '';
 
-      if (!emailValue.trim() && emailInputRef.current) {
-        emailInputRef.current.focus();
-      } else if (!nameValue.trim() && nameInputRef.current) {
-        nameInputRef.current.focus();
-      } else if (!bodyValue.trim() && bodyInputRef.current) {
-        bodyInputRef.current.focus();
-      }
-    },
-    [email, name, body],
-  );
+    if (!emailValue.trim() && emailInputRef.current) {
+      emailInputRef.current.focus();
+    } else if (!nameValue.trim() && nameInputRef.current) {
+      nameInputRef.current.focus();
+    } else if (!bodyValue.trim() && bodyInputRef.current) {
+      bodyInputRef.current.focus();
+    }
+  };
 
   // Register the focus callback
   useEffect(() => {
     registerFocusCallback(focusFirstEmptyInput);
     focusFirstEmptyInput();
-  }, [registerFocusCallback, focusFirstEmptyInput]);
+  }, [registerFocusCallback]);
   return {
     bodyInputRef,
     emailInputRef,
