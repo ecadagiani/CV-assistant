@@ -2,7 +2,7 @@ import type { ChatMessage, ChatMiddleware } from '../../types.ts';
 import type { CleanedUserMessage } from '../validateUserMessage/index.ts';
 
 import Message from '../../../models/message/index.ts';
-import { addMessageId } from '../../addMessageId/index.ts';
+import { addMessage } from '../../addMessage/index.ts';
 
 /** Turns the validated payload of `send_userMessage` into the message the rest of the chain fills. */
 const createMessageMiddleware: ChatMiddleware<CleanedUserMessage, ChatMessage> =
@@ -20,7 +20,7 @@ const createMessageMiddleware: ChatMiddleware<CleanedUserMessage, ChatMessage> =
       language: messageLanguage,
       userMessage,
     });
-    addMessageId(conversation, message._id);
+    addMessage(conversation, message);
     await conversation.save();
     // created with its user message just above
     await next(message as ChatMessage);

@@ -28,9 +28,10 @@ describe('createInitMessage middleware', () => {
       language: 'fr',
       userMessage: { type: USER_MESSAGE_TYPE.INITIATE },
     });
-    expect(conversation.messages).toStrictEqual(['new-message']);
-    expect(conversation.save).toHaveBeenCalled();
     expect(passed).toMatchObject({ _id: 'new-message' });
+    // the document, not its id: see addMessage
+    expect(conversation.messages).toStrictEqual([passed]);
+    expect(conversation.save).toHaveBeenCalled();
   });
 
   it('creates nothing and stops the chain in incognito mode', async () => {
