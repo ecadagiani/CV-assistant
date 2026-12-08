@@ -4,6 +4,9 @@
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "customConditions": ["fixtures"],
+    "jsx": "react-jsx",
+    // the emails are imported from their build (src/react-email/dist), absent from a fresh clone: typed from their source
+    "rootDirs": ["src/react-email/emails", "src/react-email/dist"],
     "types": ["node"]
   },
   "include": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.ts", "*.ts"],

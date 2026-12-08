@@ -27,6 +27,8 @@ export const { ADMIN_ROOT_PATH } = process.env;
 
 export const SUPPORTED_LANGUAGES = ['en', 'fr'] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
+/** The language of a text asked for without a language. */
+export const DEFAULT_LANGUAGE = 'en' satisfies Language;
 
 export const { AWS_CLOUDWATCH_GROUP } = process.env;
 export const { AWS_CLOUDWATCH_STREAM } = process.env;

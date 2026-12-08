@@ -1,5 +1,5 @@
 import { reindexEmbeddings } from '../../controllers/llmController/reindex/index.ts';
-import { clearSettingsCache } from '../../controllers/settingController/index.js';
+import { clearSettingsCache } from '../../controllers/settingController/index.ts';
 import SettingModel from '../../models/setting/index.ts';
 import { logError, logInfo } from '../../utils/logger/index.ts';
 import { Components } from '../components.js';

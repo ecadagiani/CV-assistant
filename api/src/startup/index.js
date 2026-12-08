@@ -1,10 +1,10 @@
 import BPromise from 'bluebird';
 
 import { RESOURCES_DIR } from '../config/index.ts';
-import { populateKnowledgeBase } from '../controllers/llmController/knowledge/index.js';
+import { populateKnowledgeBase } from '../controllers/llmController/knowledge/index.ts';
 import { reindexEmbeddings } from '../controllers/llmController/reindex/index.ts';
-import { DEFAULT_SETTINGS } from '../controllers/settingController/defaults/index.js';
-import { clearSettingsCache, getSettings, saveNewSetting } from '../controllers/settingController/index.js';
+import { DEFAULT_SETTINGS } from '../controllers/settingController/defaults/index.ts';
+import { clearSettingsCache, getSettings, saveNewSetting } from '../controllers/settingController/index.ts';
 import { migrateLlmSettings } from '../controllers/settingController/migrateLlmSettings/index.ts';
 import initI18n from '../infra/i18n/index.ts';
 import connectToMongo from '../infra/mongo/index.ts';

@@ -14,8 +14,8 @@ import type { ServerMessage, ServerResponses, StreamChunk } from '../../src/cont
 
 import createSocket from '../../src/chat/index.js';
 import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
-import { streamLlmResponse } from '../../src/controllers/llmController/index.js';
-import { DFdetectIntent } from '../../src/controllers/nluController/index.js';
+import { streamLlmResponse } from '../../src/controllers/llmController/index.ts';
+import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
 import rateLimiters from '../../src/infra/rateLimiters/index.ts';
 import Conversation from '../../src/models/conversation/index.ts';
 import User from '../../src/models/user/index.ts';

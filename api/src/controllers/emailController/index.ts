@@ -1,3 +1,6 @@
+import type { Types } from 'mongoose';
+import type Mail from 'nodemailer/lib/mailer/index.js';
+
 import { render } from '@react-email/render';
 import BPromise from 'bluebird';
 import nodemailer from 'nodemailer';
@@ -9,6 +12,7 @@ import Conversation from '../../models/conversation/index.ts';
 import NewContactSimple from '../../react-email/dist/NewContactSimple.js';
 import { TooManyEmailsSendedAtTime } from '../../utils/errors/index.ts';
 
+// eslint-disable-next-line @typescript-eslint/require-await -- async as before: its callers await it
 export async function createTransporter() {
   const transporter = nodemailer.createTransport({
     auth: {
@@ -23,9 +27,13 @@ export async function createTransporter() {
   return transporter;
 }
 
-export async function sendEmail(subject, html = '', text = '') {
-  async function internalSendEmail() {
-    const mailOptions = {
+/**
+ * Sends an email to the owner of the CV, as HTML when given, as text otherwise.
+ * @throws {TooManyEmailsSendedAtTime} When the rate limit is still reached after one second.
+ */
+export async function sendEmail(subject: string, html = '', text = ''): Promise<void> {
+  async function internalSendEmail(): Promise<void> {
+    const mailOptions: Mail.Options = {
       from: EMAIL_ADDRESS,
       subject,
       to: EMAIL_ADDRESS,
@@ -59,14 +67,20 @@ export async function sendEmail(subject, html = '', text = '') {
   }
 }
 
-export async function sendContactSimpleMail(user, email, name, body) {
+/** Sends the message of the contact form, with every conversation of the visitor. */
+export async function sendContactSimpleMail(
+  user: { _id: Types.ObjectId },
+  email: string | undefined,
+  name: string | undefined,
+  body: string | undefined,
+): Promise<void> {
   // Fetch conversations, and populate messages
   const conversations = await Conversation.find({ user: user._id }).populate('messages').sort({ createdAt: -1 }).exec();
   const rawConversations = conversations.map((conv) => ({
     ...conv.toObject(),
     user: undefined,
   }));
-  const subject = `Webchat CV - Un nouveau message de ${name}`;
+  const subject = `Webchat CV - Un nouveau message de ${String(name)}`;
   const emailHtml = render(
     React.createElement(
       NewContactSimple,
@@ -84,6 +98,6 @@ export async function sendContactSimpleMail(user, email, name, body) {
   await sendEmail(subject, emailHtml);
 }
 
-export async function testMail() {
+export async function testMail(): Promise<void> {
   await sendEmail('test_email-resume_assistant', '', 'Test email from resume-assistant');
 }

@@ -1,3 +1,5 @@
+import type { Types } from 'mongoose';
+
 import BPromise from 'bluebird';
 
 import { MAX_DB_SIZE_GB } from '../../../config/index.ts';
@@ -5,14 +7,21 @@ import Conversation from '../../../models/conversation/index.ts';
 import LlmLimiterModel from '../../../models/llmLimiter/index.ts';
 import Message from '../../../models/message/index.ts';
 import User from '../../../models/user/index.ts';
-import { getDataSizeGB } from '../dbSize/index.js';
+import { getDataSizeGB } from '../dbSize/index.ts';
 
-export async function cleanEmptyConversations() {
+interface DeletedCounts {
+  deletedConversations: number;
+  deletedMessages: number;
+  deletedUsers: number;
+}
+
+/** Deletes the users, with their conversations and messages, who never went past one message per conversation. */
+export async function cleanEmptyConversations(): Promise<DeletedCounts> {
   // delete conversation from two days ago for user with only conversations with no message or only one
   const twoDaysAgo = new Date();
   twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
 
-  const users = await User.aggregate([
+  const users = await User.aggregate<{ _id: Types.ObjectId; conversations: { _id: Types.ObjectId }[] }>([
     {
       $lookup: {
         from: 'conversations',
@@ -78,7 +87,8 @@ export async function cleanEmptyConversations() {
   };
 }
 
-export async function cleanOlderThanDate(date) {
+/** Deletes the messages, conversations, users and LLM limiters last updated on `date` or before. */
+export async function cleanOlderThanDate(date: Date): Promise<{ deletedLlmLimiter: number } & DeletedCounts> {
   // delete old message
   const resMessages = await Message.deleteMany({ updatedAt: { $lte: date } });
 
@@ -117,7 +127,11 @@ export async function cleanOlderThanDate(date) {
   };
 }
 
-export async function cleanDb() {
+/**
+ * Deletes the empty conversations and the data older than a year, then older data week by week, up to last
+ * week, while the database is larger than `MAX_DB_SIZE_GB`.
+ */
+export async function cleanDb(): Promise<{ dataSizeGB: number; deletedLlmLimiter: number } & DeletedCounts> {
   // last year date at midnight
   const lastWeek = new Date();
   lastWeek.setDate(lastWeek.getDate() - 7);
@@ -134,7 +148,7 @@ export async function cleanDb() {
 
   let dataSizeGB = await getDataSizeGB();
   const date = new Date(lastYearDate);
-  while (dataSizeGB > MAX_DB_SIZE_GB && date < lastWeek) {
+  while (dataSizeGB > Number(MAX_DB_SIZE_GB) && date < lastWeek) {
     // add 1 week to date, and clean
     date.setDate(date.getDate() + 7);
     const cleanedRes = await cleanOlderThanDate(date);

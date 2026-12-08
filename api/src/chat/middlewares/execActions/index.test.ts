@@ -3,11 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { fakeConversation, fakeMessage, runMiddleware } from '../../../../test/helpers/chatFakes.ts';
 import { ERROR_CODES, USER_MESSAGE_TYPE } from '../../../constants.ts';
-import { sendContactSimpleMail } from '../../../controllers/emailController/index.js';
+import { sendContactSimpleMail } from '../../../controllers/emailController/index.ts';
 import { TooManyEmailsSendedAtTime } from '../../../utils/errors/index.ts';
 import execActionsMiddleware from './index.js';
 
-vi.mock(import('../../../controllers/emailController/index.js'), () => ({
+vi.mock(import('../../../controllers/emailController/index.ts'), () => ({
   sendContactSimpleMail: vi.fn(() => Promise.resolve()),
 }));
 

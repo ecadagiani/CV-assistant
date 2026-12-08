@@ -1,7 +1,7 @@
 /** createPrompt: the system prompt built from the LLM_PROMPT setting. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createPrompt } from './index.js';
+import { createPrompt } from './index.ts';
 
 afterEach(() => {
   vi.useRealTimers();

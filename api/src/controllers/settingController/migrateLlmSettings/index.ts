@@ -1,6 +1,6 @@
 /** One-off migration of the OpenAI-only LLM settings to the provider:model settings of the multi-provider layer. */
 import SettingModel from '../../../models/setting/index.ts';
-import { DEFAULT_SETTINGS } from '../defaults/index.js';
+import { DEFAULT_SETTINGS } from '../defaults/index.ts';
 
 interface LegacySetting {
   from: string;

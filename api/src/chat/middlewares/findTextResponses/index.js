@@ -1,14 +1,13 @@
 import { RESPONSE_ID, RESPONSE_ID_MAP } from '#resources/constants/responseId.js';
 import { RESPONSE_DATA } from '#resources/constants/responsesData.js';
 
-import { getResponse } from '../../../controllers/responsesController/responses/index.js';
+import { getResponse } from '../../../controllers/responsesController/responses/index.ts';
 
 async function findTextResponses(message) {
   // to avoid de-sync between textResponse and responseId: Only use responseId to find the response
-  // eslint-disable-next-line no-unused-vars
-  const { intent, language, responseId } = message;
+  const { responseId } = message;
   if (RESPONSE_ID_MAP[responseId] && RESPONSE_DATA[responseId]) {
-    return getResponse(responseId)(language);
+    return getResponse(responseId)(message);
   }
   if (responseId === RESPONSE_ID.R_EMPTY) {
     return [];
@@ -27,7 +26,7 @@ async function findTextResponses(message) {
     return getResponse(RESPONSE_ID.R_SMALLTALK)(message);
   }
 
-  return getResponse(RESPONSE_ID.R_FALLBACK)(language);
+  return getResponse(RESPONSE_ID.R_FALLBACK)(message);
 }
 
 const findTextResponsesMiddleware = (socket, conversation) => (next) => async (message) => {

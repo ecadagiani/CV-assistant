@@ -4,8 +4,8 @@ import { STATIC_INTENTS } from '#resources/constants/intents.js';
 
 import { SUPPORTED_LANGUAGES } from '../../../config/index.ts';
 import { USER_MESSAGE_TYPE } from '../../../constants.ts';
-import { detectLanguageGT, detectLanguageLocal, DFdetectIntent } from '../../../controllers/nluController/index.js';
-import { getSetting } from '../../../controllers/settingController/index.js';
+import { detectLanguageGT, detectLanguageLocal, DFdetectIntent } from '../../../controllers/nluController/index.ts';
+import { getSetting } from '../../../controllers/settingController/index.ts';
 import { logInfo } from '../../../utils/logger/index.ts';
 
 async function detectLanguage(text) {

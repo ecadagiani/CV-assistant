@@ -1,6 +1,6 @@
 /**
- * The RAG stores: the semantic cache (src/controllers/llmController/semanticCache/index.js) and the
- * knowledge base (src/controllers/llmController/knowledge/index.js), in MongoDB and in the fake vector store of
+ * The RAG stores: the semantic cache (src/controllers/llmController/semanticCache/index.ts) and the
+ * knowledge base (src/controllers/llmController/knowledge/index.ts), in MongoDB and in the fake vector store of
  * test/helpers/fakeVectorStore.ts. Default setting: LLM_SEMANTIC_CACHE_MAX_DISTANCE = 0.19, compared with
  * the score of Redis, the squared L2 distance.
  */
@@ -8,15 +8,15 @@ import mongoose from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MODEL_SIZE } from '../../src/constants.ts';
-import { getKnowledges, populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.js';
+import { getKnowledges, populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.ts';
 import { reindexEmbeddings } from '../../src/controllers/llmController/reindex/index.ts';
 import {
   addResponseToSemanticCache,
   checkSemanticCache,
   createSemanticCache,
   getNearestSemanticCache,
-} from '../../src/controllers/llmController/semanticCache/index.js';
-import { getAllSettings } from '../../src/controllers/settingController/index.js';
+} from '../../src/controllers/llmController/semanticCache/index.ts';
+import { getAllSettings } from '../../src/controllers/settingController/index.ts';
 import { ensureVectorIndexes, querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis/index.ts';
 import Knowledge from '../../src/models/knowledge/index.ts';
 import SemanticCache from '../../src/models/semanticCache/index.ts';

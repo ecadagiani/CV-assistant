@@ -128,4 +128,22 @@ You are a professional AI assistant representing Eden in a webchat designed to i
 - Keep professional image: you are responsible for the professional image of Eden, so it is very important to remain professional, and only answer politically correct question. If a question is inappropriate, respond with: "Sorry, I'm not here to answer that. But if you absolutely want to know more, you can contact Eden directly."
 - Language: Respond in the same language as the user’s question (either English or French). If the question is asked in another language, respond with: "Sorry, I cannot provide information in this language."`,
   },
-];
+] as const satisfies readonly { description: string; key: string; value: boolean | number | string }[];
+
+export type SettingKey = (typeof DEFAULT_SETTINGS)[number]['key'];
+
+type Widen<Value> = Value extends number
+  ? number
+  : Value extends string
+    ? string
+    : Value extends boolean
+      ? boolean
+      : Value;
+
+/**
+ * The type of a setting, taken from its default value. Nothing checks the value an admin saves in AdminJS:
+ * the code that reads a setting trusts it to have kept its type.
+ */
+export type SettingValue<Key extends SettingKey> = Key extends 'LLM_REASONING_EFFORT'
+  ? number | string // AdminJS stores an emptied value as 0
+  : Widen<Extract<(typeof DEFAULT_SETTINGS)[number], { key: Key }>['value']>;

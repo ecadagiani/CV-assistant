@@ -2,13 +2,19 @@ import i18next from 'i18next';
 
 import { SKILLS_DATA } from '#resources/constants/responseSkillsData.js';
 
+import type { SkillCategory } from '../../../contract/payloads.ts';
+import type { SkillCategoryData } from '../../../resourceShapes.ts';
+
+import { DEFAULT_LANGUAGE } from '../../../config/index.ts';
 import { getImageUrl } from '../../../utils/files/index.ts';
 
-function parseSkillData(skillData, t) {
+const skillsData: SkillCategoryData[] = SKILLS_DATA;
+
+function parseSkillData(skillData: SkillCategoryData[], t: (text: string) => string): SkillCategory[] {
   return skillData.map((category) => ({
     key: category.key,
     links: category.links,
-    skills: Object.entries(category.skills).reduce((acc, [key, value]) => {
+    skills: Object.entries(category.skills).reduce<SkillCategory['skills']>((acc, [key, value]) => {
       acc[key] = {
         item: {
           ...value.item,
@@ -29,9 +35,9 @@ function parseSkillData(skillData, t) {
   }));
 }
 
-export function getSkillsData(userLanguage) {
-  const t = (text) => i18next.t(`skills:${text}`, { lng: userLanguage });
-  return parseSkillData(SKILLS_DATA, t);
+export function getSkillsData(userLanguage: string | undefined): SkillCategory[] {
+  const t = (text: string): string => i18next.t(`skills:${text}`, { lng: userLanguage ?? DEFAULT_LANGUAGE });
+  return parseSkillData(skillsData, t);
 }
 
 export default getSkillsData;

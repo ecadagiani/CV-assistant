@@ -96,7 +96,9 @@
   "devDependencies": {
     "@eslint/js": "9.39.5",
     "@types/bluebird": "3.5.42",
+    "@types/lodash": "4.17.27",
     "@types/node": "24.19.4",
+    "@types/nodemailer": "6.4.24",
     "@vitest/eslint-plugin": "1.6.28",
     "eslint": "9.39.5",
     "eslint-config-prettier": "10.1.9",

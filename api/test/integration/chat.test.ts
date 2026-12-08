@@ -12,8 +12,8 @@ import { PAYLOADS } from '#resources/constants/payloads.js';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
-import { streamLlmResponse } from '../../src/controllers/llmController/index.js';
-import { getAllSettings } from '../../src/controllers/settingController/index.js';
+import { streamLlmResponse } from '../../src/controllers/llmController/index.ts';
+import { getAllSettings } from '../../src/controllers/settingController/index.ts';
 import Message from '../../src/models/message/index.ts';
 import {
   ask,

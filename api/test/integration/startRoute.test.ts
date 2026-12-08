@@ -6,7 +6,7 @@
 import cachegoose from 'recachegoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getIpData } from '../../src/controllers/ipController/index.js';
+import { getIpData } from '../../src/controllers/ipController/index.ts';
 import rateLimiters from '../../src/infra/rateLimiters/index.ts';
 import Ban from '../../src/models/ban/index.ts';
 import Conversation from '../../src/models/conversation/index.ts';

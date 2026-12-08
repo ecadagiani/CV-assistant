@@ -13,6 +13,8 @@ const { Schema } = mongoose;
 export interface StoredResponse {
   _id?: Types.ObjectId | undefined;
   content?: unknown;
+  noDelay?: boolean | undefined;
+  noScroll?: boolean | undefined;
   type?: ResponseType | undefined;
 }
 

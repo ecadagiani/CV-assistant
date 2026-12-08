@@ -1,23 +1,28 @@
 /**
- * Settings stored in MongoDB (src/controllers/settingController/index.js, defaults in src/controllers/settingController/defaults/index.js):
+ * Settings stored in MongoDB (src/controllers/settingController/index.ts, defaults in src/controllers/settingController/defaults/index.ts):
  * edited in AdminJS, cached in memory for one hour.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { DEFAULT_SETTINGS } from '../../src/controllers/settingController/defaults/index.js';
+import type { SettingKey } from '../../src/controllers/settingController/defaults/index.ts';
+
+import { DEFAULT_SETTINGS } from '../../src/controllers/settingController/defaults/index.ts';
 import {
   clearSettingsCache,
   getAllSettings,
   getSetting,
   getSettings,
   saveNewSetting,
-} from '../../src/controllers/settingController/index.js';
+} from '../../src/controllers/settingController/index.ts';
 import Setting from '../../src/models/setting/index.ts';
 import { initDatabase } from '../../src/startup/index.js';
 import { useTestDatabase } from '../helpers/database.ts';
 import { HOUR } from '../helpers/time.ts';
 
 useTestDatabase();
+
+// a key the types forbid, as a typo in JavaScript would give
+const UNKNOWN_KEY = 'NOT_A_SETTING' as SettingKey;
 
 afterEach(() => {
   vi.useRealTimers();
@@ -90,15 +95,15 @@ describe('settings', () => {
   });
 
   it('throws on an unknown key', async () => {
-    await expect(getSetting('NOT_A_SETTING')).rejects.toThrow("Setting 'NOT_A_SETTING' not found");
-    await expect(getSettings('LLM_TIMEOUT', 'NOT_A_SETTING')).rejects.toThrow("Setting 'NOT_A_SETTING' not found");
+    await expect(getSetting(UNKNOWN_KEY)).rejects.toThrow("Setting 'NOT_A_SETTING' not found");
+    await expect(getSettings('LLM_TIMEOUT', UNKNOWN_KEY)).rejects.toThrow("Setting 'NOT_A_SETTING' not found");
   });
 
   it('saves a new setting once, and serves it from the cache at once', async () => {
     expect(await saveNewSetting('TEST_SETTING', 'first', 'A test setting')).toBe(true);
     expect(await saveNewSetting('TEST_SETTING', 'second')).toBe(false);
 
-    expect(await getSetting('TEST_SETTING')).toBe('first');
+    expect(await getSetting('TEST_SETTING' as SettingKey)).toBe('first');
     expect(await Setting.findOne({ key: 'TEST_SETTING' }).lean()).toMatchObject({
       description: 'A test setting',
       value: 'first',

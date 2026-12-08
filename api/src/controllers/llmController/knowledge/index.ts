@@ -1,8 +1,10 @@
+import type { Types } from 'mongoose';
+
 import BPromise from 'bluebird';
 
 import getRedisClient, { querySimilarVectorByKNN } from '../../../infra/redis/index.ts';
 import KnowledgeModel from '../../../models/knowledge/index.ts';
-import { getSetting } from '../../settingController/index.js';
+import { getSetting } from '../../settingController/index.ts';
 import { getEmbedding, getVectorStore } from '../embedding/index.ts';
 
 // https://redis.io/learn/howtos/solutions/vector/getting-started-vector
@@ -10,13 +12,17 @@ import { getEmbedding, getVectorStore } from '../embedding/index.ts';
 /**
  * Updates the embedding of a knowledge entry in Redis, for the current embedding model.
  *
- * @param {string} knowledgeId - The unique identifier of the knowledge entry.
- * @param {string} key - The key associated with the knowledge entry.
- * @param {string} text - The text content of the knowledge entry.
- * @returns {Promise<number>} The total number of tokens used for embedding.
+ * @param knowledgeId - The unique identifier of the knowledge entry.
+ * @param key - The key associated with the knowledge entry.
+ * @param text - The text content of the knowledge entry.
+ * @returns The total number of tokens used for embedding.
  * @throws {Error} If there's an issue updating the embedding or storing in Redis.
  */
-export async function updateKnowledgeEmbedding(knowledgeId, key, text) {
+export async function updateKnowledgeEmbedding(
+  knowledgeId: string | Types.ObjectId,
+  key: string,
+  text: string,
+): Promise<number> {
   const redisClient = await getRedisClient();
   const { knowledges, model } = await getVectorStore();
   const { embedding, totalTokens } = await getEmbedding(text, model);
@@ -32,15 +38,17 @@ export async function updateKnowledgeEmbedding(knowledgeId, key, text) {
 /**
  * Re-embeds all knowledge entries in the database and Redis.
  *
- * @returns {Promise<number>} The total number of tokens used for re-embedding.
+ * @returns The total number of tokens used for re-embedding.
  * @throws {Error} If there's an issue re-embedding any knowledge entry.
  */
-export async function reEmbedAllKnowledge() {
+export async function reEmbedAllKnowledge(): Promise<number> {
   const knowledges = await KnowledgeModel.find({});
   let totalTokens = 0;
   await BPromise.map(
     knowledges,
     async (knowledge) => {
+      // An entry without text cannot be embedded: the provider refused it before, with its own error.
+      if (typeof knowledge.text !== 'string') throw new TypeError(`The knowledge ${knowledge.key} has no text`);
       const tokens = await updateKnowledgeEmbedding(knowledge._id, knowledge.key, knowledge.text);
       totalTokens += tokens;
     },
@@ -52,14 +60,19 @@ export async function reEmbedAllKnowledge() {
 /**
  * Populates the knowledge base with the provided knowledge entries.
  *
- * @param {Array<{key: string, text: string}>} knowledges - An array of knowledge objects to be added or updated in the knowledge base.
- * @param {Object} options - Options for the operation.
- * @param {boolean} [options.updateIfTextChanged=false] - If true, update the knowledge if the text has changed.
- * @param {boolean} [options.forceEmbedding=false] - If true, forces the embedding of all provided knowledge entries.
- * @returns {Promise<{created: number, updated: number, errors: number, totalTokens: number}>} - An object containing the results of the operation.
+ * @param knowledges - The knowledge entries to add to the knowledge base, or to update in it.
+ * @param options.forceEmbedding - If true, forces the embedding of all provided knowledge entries.
+ * @param options.updateIfTextChanged - If true, update the knowledge if the text has changed.
+ * @returns How many entries were created, updated or failed, and the tokens used.
  * @throws {Error} If a knowledge entry is invalid.
  */
-export async function populateKnowledgeBase(knowledges, { forceEmbedding = false, updateIfTextChanged = false } = {}) {
+export async function populateKnowledgeBase(
+  knowledges: readonly { key: string; text: string }[],
+  {
+    forceEmbedding = false,
+    updateIfTextChanged = false,
+  }: { forceEmbedding?: boolean | undefined; updateIfTextChanged?: boolean | undefined } = {},
+): Promise<{ created: number; errors: number; totalTokens: number; updated: number }> {
   const redisClient = await getRedisClient();
   const { knowledges: knowledgesStore } = await getVectorStore();
   const result = {
@@ -119,20 +132,34 @@ export async function populateKnowledgeBase(knowledges, { forceEmbedding = false
   return result;
 }
 
-export async function getKnowledges({ question = null, questionEmbedding = null, resultCount = null }) {
-  const LLM_KNOWLEDGE_COUNT = await getSetting('LLM_KNOWLEDGE_COUNT');
-  if (!resultCount) {
-    resultCount = LLM_KNOWLEDGE_COUNT;
-  }
-
-  if (!question && !questionEmbedding) {
-    throw new Error('Question or questionEmbedding must be provided');
-  }
+/**
+ * Finds the knowledge entries closest to a question.
+ *
+ * @param query.question - The question, embedded here when `questionEmbedding` is not given.
+ * @param query.questionEmbedding - The embedding of the question, when the caller already has it.
+ * @param query.resultCount - How many entries to return; the `LLM_KNOWLEDGE_COUNT` setting by default.
+ * @returns The entries, the closest first, and the tokens used to embed the question.
+ * @throws {Error} If neither the question nor its embedding is given.
+ */
+export async function getKnowledges({
+  question = null,
+  questionEmbedding = null,
+  resultCount = null,
+}: {
+  question?: null | string | undefined;
+  questionEmbedding?: null | number[] | undefined;
+  resultCount?: null | number | undefined;
+}) {
+  // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- 0 asks for the default too
+  resultCount ||= await getSetting('LLM_KNOWLEDGE_COUNT');
 
   const { knowledges, model } = await getVectorStore();
   let embedding = questionEmbedding;
   let totalTokens = 0;
-  if (!questionEmbedding) {
+  if (!embedding) {
+    if (!question) {
+      throw new Error('Question or questionEmbedding must be provided');
+    }
     const embeddingResponse = await getEmbedding(question, model);
     embedding = embeddingResponse.embedding;
     totalTokens = embeddingResponse.totalTokens;

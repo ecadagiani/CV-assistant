@@ -1,7 +1,7 @@
 import i18next from 'i18next';
 import Backend from 'i18next-fs-backend';
 
-import { NODE_APP_PATH, RESOURCES_DIR } from '../../config/index.ts';
+import { DEFAULT_LANGUAGE, NODE_APP_PATH, RESOURCES_DIR } from '../../config/index.ts';
 
 async function initI18n() {
   return i18next.use(Backend).init({
@@ -9,8 +9,8 @@ async function initI18n() {
       loadPath: `${NODE_APP_PATH ?? ''}/${RESOURCES_DIR}/locales/{{lng}}/{{ns}}.json`,
     },
     debug: false,
-    fallbackLng: 'en',
-    lng: 'en',
+    fallbackLng: DEFAULT_LANGUAGE,
+    lng: DEFAULT_LANGUAGE,
     ns: ['common', 'message', 'variables', 'button', 'timeline', 'skills', 'smalltalk'],
     preload: ['en', 'fr'],
   });

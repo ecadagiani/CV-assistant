@@ -1,8 +1,8 @@
 import _ from 'lodash';
 
-import { formatConversationToFront } from '../../controllers/formatController/index.js';
-import { getIpData, isCountryBanned, isIpBanned } from '../../controllers/ipController/index.js';
-import { getSetting } from '../../controllers/settingController/index.js';
+import { formatConversationToFront } from '../../controllers/formatController/index.ts';
+import { getIpData, isCountryBanned, isIpBanned } from '../../controllers/ipController/index.ts';
+import { getSetting } from '../../controllers/settingController/index.ts';
 import rateLimiters from '../../infra/rateLimiters/index.ts';
 import Conversation from '../../models/conversation/index.ts';
 import User from '../../models/user/index.ts';

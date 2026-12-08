@@ -5,12 +5,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { ADMIN_AUTHORIZATION, useRouter } from '../../test/helpers/httpServer.ts';
-import { cleanDb } from '../controllers/dbController/cleanDb/index.js';
-import { testMail } from '../controllers/emailController/index.js';
+import { cleanDb } from '../controllers/dbController/cleanDb/index.ts';
+import { testMail } from '../controllers/emailController/index.ts';
 import router from './index.js';
 
-vi.mock(import('../controllers/dbController/cleanDb/index.js'), () => ({ cleanDb: vi.fn() }));
-vi.mock(import('../controllers/emailController/index.js'), () => ({ testMail: vi.fn() }));
+vi.mock(import('../controllers/dbController/cleanDb/index.ts'), () => ({ cleanDb: vi.fn() }));
+vi.mock(import('../controllers/emailController/index.ts'), () => ({ testMail: vi.fn() }));
 vi.mock('./startRoute/index.js', () => ({
   default: (_request: unknown, response: { json: (body: unknown) => void }) => {
     response.json({ route: 'start' });

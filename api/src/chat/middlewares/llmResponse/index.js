@@ -4,25 +4,25 @@ import sanitizeHtml from 'sanitize-html';
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
 import { RESPONSE_TYPE } from '../../../constants.ts';
-import { getMessageId } from '../../../controllers/formatController/index.js';
+import { getMessageId } from '../../../controllers/formatController/index.ts';
 import {
   checkSemanticCache,
   createPrompt,
   getKnowledges,
   parsePreviousMessagesForLLM,
   streamLlmResponse,
-} from '../../../controllers/llmController/index.js';
+} from '../../../controllers/llmController/index.ts';
 import {
   getLlmLimiterForConversation,
   getModelFromLimiter,
   incrementModelCount,
-} from '../../../controllers/llmController/limiter/index.js';
+} from '../../../controllers/llmController/limiter/index.ts';
 import {
   addResponseToSemanticCache,
   createSemanticCache,
-} from '../../../controllers/llmController/semanticCache/index.js';
-import { getResponse } from '../../../controllers/responsesController/responses/index.js';
-import { getSetting } from '../../../controllers/settingController/index.js';
+} from '../../../controllers/llmController/semanticCache/index.ts';
+import { getResponse } from '../../../controllers/responsesController/responses/index.ts';
+import { getSetting } from '../../../controllers/settingController/index.ts';
 import { logError, logInfo } from '../../../utils/logger/index.ts';
 import { handleError } from '../errorChat/index.js';
 
@@ -177,7 +177,7 @@ const llmResponseMiddleware = (socket, conversation) => (next) => async (message
         question,
       });
       message.responseId = RESPONSE_ID.R_LLM_TIMEOUT;
-      message.responses = getResponse(RESPONSE_ID.R_LLM_TIMEOUT)(message.language);
+      message.responses = getResponse(RESPONSE_ID.R_LLM_TIMEOUT)(message);
       await next(message);
     } else {
       throw error;

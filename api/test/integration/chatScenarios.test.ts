@@ -14,8 +14,8 @@ import type { ServerResponses } from '../../src/contract/payloads.ts';
 import type { Visitor } from '../helpers/chatClient.ts';
 
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
-import { sendContactSimpleMail } from '../../src/controllers/emailController/index.js';
-import { detectLanguageGT, DFdetectIntent } from '../../src/controllers/nluController/index.js';
+import { sendContactSimpleMail } from '../../src/controllers/emailController/index.ts';
+import { detectLanguageGT, DFdetectIntent } from '../../src/controllers/nluController/index.ts';
 import Conversation from '../../src/models/conversation/index.ts';
 import Message from '../../src/models/message/index.ts';
 import {

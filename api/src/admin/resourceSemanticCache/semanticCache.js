@@ -2,7 +2,7 @@ import {
   getNearestSemanticCache,
   reEmbedAllSemanticCache,
   updateSemanticCacheEmbedding,
-} from '../../controllers/llmController/semanticCache/index.js';
+} from '../../controllers/llmController/semanticCache/index.ts';
 import SemanticCacheModel from '../../models/semanticCache/index.ts';
 import { logError, logInfo } from '../../utils/logger/index.ts';
 import { Components } from '../components.js';

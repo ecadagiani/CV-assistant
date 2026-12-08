@@ -1,4 +1,4 @@
-import { isCountryBanned, isIpBanned } from '../../../controllers/ipController/index.js';
+import { isCountryBanned, isIpBanned } from '../../../controllers/ipController/index.ts';
 import { logInfo } from '../../../utils/logger/index.ts';
 
 const checkBanIpSocketMiddleware =

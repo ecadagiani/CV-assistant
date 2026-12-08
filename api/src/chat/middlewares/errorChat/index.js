@@ -2,7 +2,7 @@ import { serializeError } from 'serialize-error';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
-import { formatErrorResponseToFront } from '../../../controllers/formatController/index.js';
+import { formatErrorResponseToFront } from '../../../controllers/formatController/index.ts';
 import Conversation from '../../../models/conversation/index.ts';
 import Message from '../../../models/message/index.ts';
 import { logError } from '../../../utils/logger/index.ts';

@@ -10,7 +10,7 @@ import { vi } from 'vitest';
 import type * as RedisModule from '../../src/infra/redis/index.ts';
 
 // Dialogflow and Google Translate: each test scripts DFdetectIntent
-vi.mock(import('../../src/controllers/nluController/index.js'), async (importOriginal) => ({
+vi.mock(import('../../src/controllers/nluController/index.ts'), async (importOriginal) => ({
   ...(await importOriginal()),
   detectLanguageGT: vi.fn(() => Promise.resolve(null)),
   DFdetectIntent: vi.fn(),
@@ -39,13 +39,13 @@ vi.mock('../../src/infra/redis/index.ts', async (importOriginal) => {
 
 // LLM: each test scripts the stream, see scriptLlmStream in test/helpers/chatClient.ts. Mocked
 // where the chat middleware imports it, so that the fake does not depend on the provider module.
-vi.mock(import('../../src/controllers/llmController/index.js'), async (importOriginal) => ({
+vi.mock(import('../../src/controllers/llmController/index.ts'), async (importOriginal) => ({
   ...(await importOriginal()),
   streamLlmResponse: vi.fn(),
 }));
 
 // Emails: nothing is sent, and the address check makes no DNS or SMTP call
-vi.mock(import('../../src/controllers/emailController/index.js'), () => ({
+vi.mock(import('../../src/controllers/emailController/index.ts'), () => ({
   createTransporter: vi.fn(),
   sendContactSimpleMail: vi.fn(() => Promise.resolve()),
   sendEmail: vi.fn(() => Promise.resolve()),
@@ -57,7 +57,7 @@ vi.mock(import('@devmehq/email-validator-js'), async (importOriginal) => ({
 }));
 
 // IP geolocation brokers (ipapi, ipinfo...): an unknown location
-vi.mock(import('../../src/controllers/ipController/index.js'), async (importOriginal) => ({
+vi.mock(import('../../src/controllers/ipController/index.ts'), async (importOriginal) => ({
   ...(await importOriginal()),
   getIpData: vi.fn(() => Promise.resolve({ city: null, country: null, region: null })),
 }));

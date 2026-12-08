@@ -1,23 +1,44 @@
+import type { Types } from 'mongoose';
+
 import BPromise from 'bluebird';
 import _ from 'lodash';
 
+import type { ModelSize } from '../../../constants.ts';
+import type { SemanticCacheDocument } from '../../../models/semanticCache/index.ts';
+
 import getRedisClient, { querySimilarVectorByKNN } from '../../../infra/redis/index.ts';
 import SemanticCacheModel from '../../../models/semanticCache/index.ts';
-import { getSetting } from '../../settingController/index.js';
+import { getSetting } from '../../settingController/index.ts';
 import { getEmbedding, getVectorStore } from '../embedding/index.ts';
 
-export async function checkSemanticCache(question, messageId = null) {
+interface SemanticCacheCheck {
+  questionEmbedding: number[];
+  /** The closest cache within `LLM_SEMANTIC_CACHE_MAX_DISTANCE`, usable or not (`shouldUseCache`). */
+  semanticCache: null | SemanticCacheDocument;
+  totalTokens: number;
+}
+
+/**
+ * Looks for a cached answer to a question close enough to this one, and records the question on the cache found.
+ *
+ * @param question - The question of the visitor.
+ * @param messageId - The message that asks it, recorded with the question.
+ */
+export async function checkSemanticCache(
+  question: string,
+  messageId: null | Types.ObjectId = null,
+): Promise<SemanticCacheCheck> {
   const LLM_SEMANTIC_CACHE_MAX_DISTANCE = await getSetting('LLM_SEMANTIC_CACHE_MAX_DISTANCE');
   const { model, semanticCache: store } = await getVectorStore();
   const { embedding: questionEmbedding, totalTokens } = await getEmbedding(question, model);
 
-  const result = {
+  const result: SemanticCacheCheck = {
     questionEmbedding,
     semanticCache: null,
     totalTokens,
   };
 
-  const redisSemanticCache = await querySimilarVectorByKNN(questionEmbedding, {
+  const [nearest] = await querySimilarVectorByKNN(questionEmbedding, {
     indexKey: store.indexKey,
     resultCount: 1,
     returnFields: ['semanticCacheId', 'semanticCacheQuestion'],
@@ -25,15 +46,12 @@ export async function checkSemanticCache(question, messageId = null) {
   });
 
   // If the distance is too far, we don't consider it as a match
-  if (
-    !redisSemanticCache ||
-    !redisSemanticCache.length ||
-    redisSemanticCache[0].score > LLM_SEMANTIC_CACHE_MAX_DISTANCE
-  ) {
+  if (!nearest || Number(nearest['score']) > LLM_SEMANTIC_CACHE_MAX_DISTANCE) {
     return result;
   }
 
-  const semanticCacheId = redisSemanticCache[0].semanticCacheId;
+  // A returned field of the index: the id written by createSemanticCache
+  const semanticCacheId = nearest['semanticCacheId'] as string;
   const semanticCache = await SemanticCacheModel.findById(semanticCacheId);
 
   if (!semanticCache) {
@@ -47,7 +65,7 @@ export async function checkSemanticCache(question, messageId = null) {
   // add question to queries
   if (!semanticCache.queries.find((query) => query.question === question)) {
     semanticCache.queries.push({
-      distance: redisSemanticCache[0].score,
+      distance: Number(nearest['score']),
       question,
       wasUsed: semanticCache.shouldUseCache,
       ...(messageId && { message: messageId }),
@@ -66,6 +84,7 @@ export async function checkSemanticCache(question, messageId = null) {
   };
 }
 
+/** Saves a new answer of the LLM in the cache, in MongoDB and in Redis with the embedding of its question. */
 export async function createSemanticCache({
   language,
   messageId = null,
@@ -75,7 +94,16 @@ export async function createSemanticCache({
   question,
   questionEmbedding,
   response,
-}) {
+}: {
+  language: string | undefined;
+  messageId?: null | Types.ObjectId | undefined;
+  model: string;
+  modelSize: ModelSize;
+  prompt: string;
+  question: string;
+  questionEmbedding: number[];
+  response: string;
+}): Promise<SemanticCacheDocument> {
   const redisClient = await getRedisClient();
   // If cache doesn't exist, create a new one
   const semanticCache = await SemanticCacheModel.create({
@@ -100,8 +128,8 @@ export async function createSemanticCache({
   });
 
   const { semanticCache: store } = await getVectorStore();
-  await redisClient.json.set(`${store.keyPrefix}:${semanticCache._id}`, '$', {
-    semanticCacheId: semanticCache._id,
+  await redisClient.json.set(`${store.keyPrefix}:${semanticCache._id.toString()}`, '$', {
+    semanticCacheId: semanticCache._id.toString(),
     semanticCacheQuestion: question,
     semanticCacheVector: questionEmbedding,
   });
@@ -109,13 +137,22 @@ export async function createSemanticCache({
   return semanticCache;
 }
 
-export async function addResponseToSemanticCache({ language, response, semanticCache }) {
+/** Saves the answer of a cache in one more language, or replaces the answer it has in that language. */
+export async function addResponseToSemanticCache({
+  language,
+  response,
+  semanticCache,
+}: {
+  language: string | undefined;
+  response: string;
+  semanticCache: SemanticCacheDocument;
+}): Promise<SemanticCacheDocument> {
   // Check if the semanticCache already has a response for this language
-  const existingResponseIndex = semanticCache.responses.findIndex((r) => r.language === language);
+  const existingResponse = semanticCache.responses.find((r) => r.language === language);
 
-  if (existingResponseIndex !== -1) {
+  if (existingResponse) {
     // If a response for this language exists, update it
-    semanticCache.responses[existingResponseIndex].response = response;
+    existingResponse.response = response;
   } else {
     // If no response for this language exists, add a new one
     semanticCache.responses.push({ language, response });
@@ -127,7 +164,11 @@ export async function addResponseToSemanticCache({ language, response, semanticC
   return semanticCache;
 }
 
-export async function updateSemanticCacheEmbedding(semanticCacheId, question) {
+/** Embeds the question of a cache again and replaces its document in Redis. */
+export async function updateSemanticCacheEmbedding(
+  semanticCacheId: string,
+  question: string,
+): Promise<{ success: true; totalTokens: number }> {
   const redisClient = await getRedisClient();
   const { model, semanticCache: store } = await getVectorStore();
   const { embedding, totalTokens } = await getEmbedding(question, model);
@@ -139,13 +180,13 @@ export async function updateSemanticCacheEmbedding(semanticCacheId, question) {
   });
 
   return {
-    success: true,
+    success: true as const,
     totalTokens,
   };
 }
 
-export async function getNearestSemanticCache(question, resultCount = 5) {
-  // for debugging
+/** The caches closest to a question, with their distance. For debugging, in the back-office. */
+export async function getNearestSemanticCache(question: string, resultCount = 5) {
   const { model, semanticCache: store } = await getVectorStore();
   const { embedding: questionEmbedding, totalTokens } = await getEmbedding(question, model);
 
@@ -157,8 +198,12 @@ export async function getNearestSemanticCache(question, resultCount = 5) {
   });
 
   const nearest = await BPromise.map(redisSemanticCache, async (cache) => {
-    const semanticCache = await SemanticCacheModel.findById(cache.semanticCacheId);
-    return { ...semanticCache.toObject(), score: cache.score };
+    // A returned field of the index: the id written by createSemanticCache
+    const semanticCacheId = cache['semanticCacheId'] as string;
+    const semanticCache = await SemanticCacheModel.findById(semanticCacheId);
+    // A cache missing from MongoDB makes the whole search fail, as before.
+    if (!semanticCache) throw new TypeError(`Unknown semantic cache: ${semanticCacheId}`);
+    return { ...semanticCache.toObject(), score: cache['score'] };
   });
 
   return { nearest: _.sortBy(nearest, 'score'), totalTokens };
@@ -167,13 +212,19 @@ export async function getNearestSemanticCache(question, resultCount = 5) {
 /**
  * Re-embeds the question of every semantic cache, for the current embedding model.
  *
- * @returns {Promise<number>} The total number of tokens used.
+ * @returns The total number of tokens used.
  */
-export async function reEmbedAllSemanticCache() {
+export async function reEmbedAllSemanticCache(): Promise<number> {
   const semanticCaches = await SemanticCacheModel.find({}, { question: 1 });
   const results = await BPromise.map(
     semanticCaches,
-    (semanticCache) => updateSemanticCacheEmbedding(semanticCache._id.toString(), semanticCache.question),
+    (semanticCache) => {
+      // A cache without question cannot be embedded: the provider refused it before, with its own error.
+      if (typeof semanticCache.question !== 'string') {
+        throw new TypeError(`The semantic cache ${semanticCache._id.toString()} has no question`);
+      }
+      return updateSemanticCacheEmbedding(semanticCache._id.toString(), semanticCache.question);
+    },
     { concurrency: 10 },
   );
   return _.sumBy(results, 'totalTokens');

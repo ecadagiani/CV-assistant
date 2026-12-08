@@ -7,8 +7,8 @@ import {
   getKnowledges,
   getLlmResponse,
   populateKnowledgeBase,
-} from '../../controllers/llmController/index.js';
-import { getSettings } from '../../controllers/settingController/index.js';
+} from '../../controllers/llmController/index.ts';
+import { getSettings } from '../../controllers/settingController/index.ts';
 import { logError } from '../../utils/logger/index.ts';
 
 const routerLLM = express.Router();

@@ -2,7 +2,7 @@
 import type { ChatUsage } from '../providers/types.ts';
 
 import { logInfo } from '../../../utils/logger/index.ts';
-import { getSetting } from '../../settingController/index.js';
+import { getSetting } from '../../settingController/index.ts';
 import { getChatProvider, parseModelId, parseReasoningEffort } from '../providers/index.ts';
 
 /** A previous exchange of the conversation, as parsePreviousMessagesForLLM returns it. */

@@ -1,12 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { Types } from 'mongoose';
+import { describe, expect, it } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
-import { fakeConversation, fakeMessage } from '../../../../test/helpers/chatFakes.ts';
+import type { MessageDocument } from '../../../models/message/index.ts';
+
 import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { sliceAddEllipsis } from '../../../utils/string/index.ts';
-import { parsePreviousMessagesForLLM } from './index.js';
+import { parsePreviousMessagesForLLM } from './index.ts';
 
 function previous(text: string, responseId: string, responses: unknown[] = []) {
   return { responseId, responses, userMessage: { content: { text }, type: USER_MESSAGE_TYPE.DEFAULT } };
@@ -16,15 +18,10 @@ function textAnswer(content: unknown) {
   return { content, type: RESPONSE_TYPE.TEXT_RESPONSE };
 }
 
-interface Exchange {
-  assistant: string;
-  user: string;
-}
-
-async function parse(messages: null | unknown[], language = 'en'): Promise<Exchange[]> {
-  const conversation = fakeConversation();
-  conversation.findPreviousMessagesNotEmpty = vi.fn(() => Promise.resolve(messages));
-  return (await parsePreviousMessagesForLLM(conversation, fakeMessage({ _id: 'current', language }))) as Exchange[];
+function parse(messages: null | object[], language = 'en') {
+  // Only the fields the parser reads, not whole documents
+  const conversation = { findPreviousMessagesNotEmpty: () => Promise.resolve(messages as MessageDocument[] | null) };
+  return parsePreviousMessagesForLLM(conversation, { _id: new Types.ObjectId(), language });
 }
 
 /** Plain exchanges Q0/A0, Q1/A1... */
@@ -167,5 +164,25 @@ describe('parsePreviousMessagesForLLM', () => {
     ]);
 
     expect(history.map((exchange) => exchange.user)).toStrictEqual(['Kept', 'Also kept']);
+  });
+
+  it('leaves out a message stored without user message', async () => {
+    expect(await parse([{ responseId: RESPONSE_ID.R_HOBBIES, responses: [textAnswer('Answer.')] }])).toStrictEqual([]);
+  });
+
+  it('gives an empty text for a user message stored without content', async () => {
+    const message = {
+      responseId: RESPONSE_ID.R_HOBBIES,
+      responses: [textAnswer('Answer.')],
+      userMessage: { type: USER_MESSAGE_TYPE.DEFAULT },
+    };
+
+    expect(await parse([message])).toStrictEqual([{ assistant: 'Answer.', user: '' }]);
+  });
+
+  it('gives an empty text for a bilingual answer without the language of the current message', async () => {
+    const history = await parse([previous('Hi', RESPONSE_ID.R_FIRST_WELCOME, [textAnswer({ en: 'Hello' })])], 'fr');
+
+    expect(history).toStrictEqual([{ assistant: '', user: 'Hi' }]);
   });
 });

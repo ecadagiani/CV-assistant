@@ -11,7 +11,7 @@ import {
 } from '#resources/constants/questionId.js';
 
 import { USER_MESSAGE_TYPE } from '../../../constants.ts';
-import { getEntityValue } from '../../../controllers/nluController/index.js';
+import { getEntityValue } from '../../../controllers/nluController/index.ts';
 import { logInfo } from '../../../utils/logger/index.ts';
 
 function findKey(value, searchKey = 'intents') {

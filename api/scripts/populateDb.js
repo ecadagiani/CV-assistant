@@ -12,9 +12,9 @@ import {
   getLlmUserLimit,
   getModelFromLimiter,
   incrementModelCount,
-} from '../src/controllers/llmController/limiter/index.js';
-import { getResponse } from '../src/controllers/responsesController/responses/index.js';
-import { getSettings } from '../src/controllers/settingController/index.js';
+} from '../src/controllers/llmController/limiter/index.ts';
+import { getResponse } from '../src/controllers/responsesController/responses/index.ts';
+import { getSettings } from '../src/controllers/settingController/index.ts';
 import initI18n from '../src/infra/i18n/index.ts';
 import Conversation from '../src/models/conversation/index.ts';
 import LlmLimiterModel from '../src/models/llmLimiter/index.ts';
@@ -75,7 +75,7 @@ async function createMessage({
     receivedAt: new Date(date.getTime()),
     repliedAt: new Date(date.getTime() + computeTime),
     responseId,
-    responses: responsesFunction(conversation.language),
+    responses: responsesFunction({ language: conversation.language }),
     userMessage: {
       content: {
         payload,
@@ -202,7 +202,7 @@ async function createRandomChat(date) {
     receivedAt: new Date(),
     repliedAt: new Date(Date.now() + 20),
     responseId: RESPONSE_ID.R_FIRST_WELCOME,
-    responses: getResponse(RESPONSE_ID.R_FIRST_WELCOME)(conversation.language),
+    responses: getResponse(RESPONSE_ID.R_FIRST_WELCOME)({ language: conversation.language }),
     userMessage: {
       type: USER_MESSAGE_TYPE.INITIATE,
     },

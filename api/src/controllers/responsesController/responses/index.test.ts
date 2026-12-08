@@ -9,7 +9,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
 import { RESPONSE_TYPE } from '../../../constants.ts';
 import initI18n from '../../../infra/i18n/index.ts';
-import { getResponse } from './index.js';
+import { getResponse } from './index.ts';
 
 const IMAGES = 'http://localhost:3000/images';
 
@@ -50,7 +50,7 @@ beforeAll(async () => {
 });
 
 function responsesOf(responseId: string, language = 'en'): unknown[] {
-  return (getResponse(responseId) as (language: string) => unknown[])(language);
+  return getResponse(responseId)({ language });
 }
 
 describe('getResponse', () => {
@@ -105,6 +105,16 @@ describe('getResponse', () => {
 
   it('throws on a response type it does not know', () => {
     expect(() => responsesOf('R_TEST_UNKNOWN_TYPE')).toThrow('Unknown response type: NOT_A_TYPE');
+  });
+
+  it('throws on a smalltalk response for a message without intent name', () => {
+    expect(() => getResponse(RESPONSE_ID.R_SMALLTALK)({ language: 'en' })).toThrow(
+      new TypeError('A smalltalk response needs the name of its intent'),
+    );
+  });
+
+  it('throws on a file without URL in the language of the message', () => {
+    expect(() => responsesOf(RESPONSE_ID.R_PDF_VERSION, 'de')).toThrow(TypeError);
   });
 
   it('sends a restart without content', () => {

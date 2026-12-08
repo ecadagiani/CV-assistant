@@ -4,6 +4,24 @@ import cachegoose from 'recachegoose';
 import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } from '../../config/index.ts';
 import { logError, logInfo } from '../../utils/logger/index.ts';
 
+declare module 'mongoose' {
+  // recachegoose adds `cache` to queries at runtime, but its own types still augment `DocumentQuery`, which
+  // Mongoose 8 no longer has. The type parameters must repeat those of Mongoose's `Query` to merge with it.
+  /* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/no-empty-object-type */
+  interface Query<
+    ResultType,
+    DocType,
+    THelpers = {},
+    RawDocType = DocType,
+    QueryOp = 'find',
+    TInstanceMethods = Record<string, never>,
+  > {
+    /** Caches the result of the query in memory for `ttl` seconds. */
+    cache(ttl?: number, customKey?: string): this;
+  }
+  /* eslint-enable @typescript-eslint/no-unused-vars, @typescript-eslint/no-empty-object-type */
+}
+
 /**
  * Connects mongoose to the database, with the memory query cache of recachegoose.
  *

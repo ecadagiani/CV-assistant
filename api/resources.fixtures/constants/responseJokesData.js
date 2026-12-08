@@ -1,4 +1,4 @@
-// Joke images shape: see src/controllers/responsesController/joke/index.js
+// Joke images shape: see src/controllers/responsesController/joke/index.ts
 const JOKES_DATA = {
   placeholder_joke: {
     messageBefore: 'present_meme',

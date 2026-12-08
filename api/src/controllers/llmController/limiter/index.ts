@@ -1,14 +1,19 @@
+import type { Types } from 'mongoose';
+
+import type { ModelSize } from '../../../constants.ts';
+import type { LlmLimiterDocument } from '../../../models/llmLimiter/index.ts';
+
 import { MODEL_SIZE } from '../../../constants.ts';
 import LlmLimiterModel from '../../../models/llmLimiter/index.ts';
 import { getDaysUntilEndOfMonth } from '../../../utils/date/index.ts';
-import { getSetting, getSettings } from '../../settingController/index.js';
+import { getSetting, getSettings } from '../../settingController/index.ts';
 
-export async function getAverageLlmUserPerDay(date = new Date()) {
+export async function getAverageLlmUserPerDay(date = new Date()): Promise<number> {
   // the correct way, is to match message with responseId=R_LLM, and group by user
   // but to avoid to query message, for better performance, we use the createdAt of the llmLimiter, it's not perfect, but it's a good approximation
   const nbDays = 14;
   const twoWeekPastDate = new Date(date.getFullYear(), date.getMonth(), date.getDate() - nbDays);
-  const nbUsersUsingLlm = await LlmLimiterModel.aggregate([
+  const nbUsersUsingLlm = await LlmLimiterModel.aggregate<{ count: number }>([
     {
       $match: {
         createdAt: { $gte: twoWeekPastDate },
@@ -22,14 +27,14 @@ export async function getAverageLlmUserPerDay(date = new Date()) {
     },
   ]);
 
-  const count = nbUsersUsingLlm.length === 0 ? 0 : nbUsersUsingLlm[0].count;
+  const count = nbUsersUsingLlm[0]?.count ?? 0;
   return count / nbDays;
 }
 
-export async function getTokenConsumedForMonth(date = new Date()) {
+export async function getTokenConsumedForMonth(date = new Date()): Promise<{ totalLarge: number; totalSlim: number }> {
   const firstAtMonth = new Date(date.getFullYear(), date.getMonth(), 1);
 
-  const result = await LlmLimiterModel.aggregate([
+  const [total] = await LlmLimiterModel.aggregate<{ totalLarge: number; totalSlim: number }>([
     {
       $match: {
         updatedAt: { $gte: firstAtMonth },
@@ -43,19 +48,19 @@ export async function getTokenConsumedForMonth(date = new Date()) {
       },
     },
   ]);
-  if (result.length === 0) {
+  if (!total) {
     return {
       totalLarge: 0,
       totalSlim: 0,
     };
   }
   return {
-    totalLarge: result[0].totalLarge,
-    totalSlim: result[0].totalSlim,
+    totalLarge: total.totalLarge,
+    totalSlim: total.totalSlim,
   };
 }
 
-export async function getLlmUserLimit(date = new Date()) {
+export async function getLlmUserLimit(date = new Date()): Promise<{ largeModelLimit: number; slimModelLimit: number }> {
   const {
     LLM_LARGE_MODEL_USER_LIMIT,
     LLM_SLIM_MODEL_USER_LIMIT,
@@ -72,8 +77,8 @@ export async function getLlmUserLimit(date = new Date()) {
     'LLM_SLIM_MODEL_GLOBAL_LIMIT',
   );
 
-  let largeModelLimit = LLM_LARGE_MODEL_USER_LIMIT;
-  let slimModelLimit = LLM_SLIM_MODEL_USER_LIMIT;
+  let largeModelLimit: number = LLM_LARGE_MODEL_USER_LIMIT;
+  let slimModelLimit: number = LLM_SLIM_MODEL_USER_LIMIT;
 
   const averageLlmUserPerDay = await getAverageLlmUserPerDay(date);
   if (!averageLlmUserPerDay) {
@@ -121,8 +126,12 @@ export async function getLlmUserLimit(date = new Date()) {
   return { largeModelLimit, slimModelLimit };
 }
 
-export async function getLlmLimiterForConversation(conversation) {
+export async function getLlmLimiterForConversation(conversation: {
+  ip?: { address?: string | undefined } | undefined;
+  user?: { _id: Types.ObjectId } | Types.ObjectId | undefined;
+}): Promise<LlmLimiterDocument> {
   const { user } = conversation;
+  if (!conversation.ip) throw new TypeError('The conversation has no IP');
   const ipAddress = conversation.ip.address;
 
   // find llmLimiter by user or ipAdress
@@ -131,7 +140,7 @@ export async function getLlmLimiterForConversation(conversation) {
   });
 
   // if too old, reinit limit
-  if (llmLimiter && llmLimiter.isTooOld()) {
+  if (llmLimiter?.isTooOld()) {
     const { largeModelLimit, slimModelLimit } = await getLlmUserLimit();
     llmLimiter.largeModelLimit = largeModelLimit;
     llmLimiter.slimModelLimit = slimModelLimit;
@@ -153,7 +162,9 @@ export async function getLlmLimiterForConversation(conversation) {
   return llmLimiter;
 }
 
-export async function getModelFromLimiter(llmLimiter) {
+export async function getModelFromLimiter(
+  llmLimiter: LlmLimiterDocument,
+): Promise<{ model: null; modelSize: null } | { model: string; modelSize: ModelSize }> {
   const LLM_SLIM_MODEL = await getSetting('LLM_SLIM_MODEL');
   const LLM_LARGE_MODEL = await getSetting('LLM_LARGE_MODEL');
   const modelSize = llmLimiter.whichModelToUse();
@@ -167,7 +178,7 @@ export async function getModelFromLimiter(llmLimiter) {
   }
 }
 
-export async function incrementModelCount(llmLimiter, modelSize) {
+export async function incrementModelCount(llmLimiter: LlmLimiterDocument, modelSize: ModelSize): Promise<void> {
   llmLimiter.incrementModelCount(modelSize);
   await llmLimiter.save();
 }

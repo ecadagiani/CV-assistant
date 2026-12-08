@@ -2,10 +2,11 @@
 /* eslint-disable @typescript-eslint/naming-convention -- the event names as they are on the wire */
 import type { ServerResponses, StreamChunk, UserMessage } from './payloads.ts';
 
-export interface ServerToClientEvents {
+/** DateValue: see ServerMessage. */
+export interface ServerToClientEvents<DateValue = string> {
   blocked: (payload: { 'retry-ms': number }) => void;
   ready: (payload: { conversationId: string; userId: string }) => void;
-  send_responses: (payload: ServerResponses) => void;
+  send_responses: (payload: ServerResponses<DateValue>) => void;
   send_stream: (payload: StreamChunk) => void;
 }
 

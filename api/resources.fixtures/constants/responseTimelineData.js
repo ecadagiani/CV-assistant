@@ -10,7 +10,7 @@ export const EVENT_CATEGORY = {
   REWARD: 'reward',
 };
 
-// Event shape: see src/controllers/responsesController/timeline/index.js
+// Event shape: see src/controllers/responsesController/timeline/index.ts
 export const TIMELINE_DATA = {
   params: {
     skipMinLength: 2,

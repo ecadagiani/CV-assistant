@@ -1,12 +1,36 @@
+import type { Types } from 'mongoose';
+
 import _ from 'lodash';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
+import type { ConversationDocument } from '../../../models/conversation/index.ts';
+import type { PreviousExchange } from '../chat/index.ts';
+
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { sliceAddEllipsis } from '../../../utils/string/index.ts';
-import { getSettings } from '../../settingController/index.js';
+import { getSettings } from '../../settingController/index.ts';
 
-export async function parsePreviousMessagesForLLM(conversation, message) {
+/**
+ * The content of the stored responses read here. The schema stores contents untyped (Mixed), so the casts
+ * below trust what the chat saved.
+ */
+interface TextContent {
+  text?: string;
+  title?: string;
+}
+
+/**
+ * Turns the previous messages of a conversation into the exchanges given to the LLM as context.
+ *
+ * @param conversation - The conversation, whose messages with a response are read.
+ * @param message - The current message, left out; its language chooses the text of the static responses.
+ * @returns The exchanges, oldest first; the oldest ones are shortened further.
+ */
+export async function parsePreviousMessagesForLLM(
+  conversation: Pick<ConversationDocument, 'findPreviousMessagesNotEmpty'>,
+  message: { _id: Types.ObjectId; language?: string | undefined },
+): Promise<PreviousExchange[]> {
   const previousMessages = await conversation.findPreviousMessagesNotEmpty(message._id);
   if (!previousMessages || previousMessages.length === 0) {
     return [];
@@ -30,17 +54,17 @@ export async function parsePreviousMessagesForLLM(conversation, message) {
       const isMessageToSummarize = index < LLM_PREVIOUS_MESSAGES_SUMMARIZED;
       let userMessage = '';
       let assistantMessage = '';
-      switch (previousMessage.userMessage.type) {
+      const { content: userContent, type: userMessageType } = previousMessage.userMessage ?? {};
+      switch (userMessageType) {
         case USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL:
           userMessage = '--cancel_send_mail--';
           break;
         case USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND:
           userMessage =
-            '--send_mail--' +
-            `\n<body>${sliceAddEllipsis(previousMessage.userMessage.content.body || '', USER_TEXT_MAX_LENGTH)}</body>`;
+            '--send_mail--' + `\n<body>${sliceAddEllipsis(userContent?.body ?? '', USER_TEXT_MAX_LENGTH)}</body>`;
           break;
         case USER_MESSAGE_TYPE.DEFAULT:
-          userMessage = previousMessage.userMessage.content.text;
+          userMessage = userContent?.text ?? '';
           break;
         case USER_MESSAGE_TYPE.INITIATE:
           userMessage = '--open_conversation--';
@@ -83,31 +107,27 @@ export async function parsePreviousMessagesForLLM(conversation, message) {
         default: {
           const parsedResponses = previousMessage.responses.map((response) => {
             switch (response.type) {
-              case RESPONSE_TYPE.EVENT:
-                if (isMessageToSummarize) return `<event(${response.content.title})/>`;
-                return `<event(${response.content.title})>${sliceAddEllipsis(
-                  response.content.text || '',
-                  LLM_PREVIOUS_MESSAGE_MAX_LENGTH,
-                )}</event>`;
-              case RESPONSE_TYPE.LLM_RESPONSE:
-                if (isMessageToSummarize) {
-                  return sliceAddEllipsis(response.content.text || '', LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH);
-                }
-                return sliceAddEllipsis(response.content.text || '', LLM_PREVIOUS_MESSAGE_MAX_LENGTH);
-              case RESPONSE_TYPE.TEXT_RESPONSE: {
-                let text = response.content;
-                if (typeof response.content === 'object' && typeof response.content[message.language] === 'string') {
-                  text = response.content[message.language];
-                }
-                if (isMessageToSummarize)
-                  return sliceAddEllipsis(text || '', LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH);
-                return sliceAddEllipsis(text || '', LLM_PREVIOUS_MESSAGE_MAX_LENGTH);
+              case RESPONSE_TYPE.EVENT: {
+                const { text, title } = response.content as TextContent;
+                if (isMessageToSummarize) return `<event(${String(title)})/>`;
+                return `<event(${String(title)})>${sliceAddEllipsis(text ?? '', LLM_PREVIOUS_MESSAGE_MAX_LENGTH)}</event>`;
               }
-              case RESPONSE_TYPE.TEXT_WITH_IMAGE:
+              case RESPONSE_TYPE.LLM_RESPONSE:
+              case RESPONSE_TYPE.TEXT_WITH_IMAGE: {
+                const { text } = response.content as TextContent;
                 if (isMessageToSummarize) {
-                  return sliceAddEllipsis(response.content.text || '', LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH);
+                  return sliceAddEllipsis(text ?? '', LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH);
                 }
-                return sliceAddEllipsis(response.content.text || '', LLM_PREVIOUS_MESSAGE_MAX_LENGTH);
+                return sliceAddEllipsis(text ?? '', LLM_PREVIOUS_MESSAGE_MAX_LENGTH);
+              }
+              case RESPONSE_TYPE.TEXT_RESPONSE: {
+                // A text, or one text per language
+                const content = response.content as Record<string, string | undefined> | string;
+                const text = typeof content === 'object' ? content[message.language ?? ''] : content;
+                if (isMessageToSummarize)
+                  return sliceAddEllipsis(text ?? '', LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH);
+                return sliceAddEllipsis(text ?? '', LLM_PREVIOUS_MESSAGE_MAX_LENGTH);
+              }
               default:
                 return 'unsuported';
             }

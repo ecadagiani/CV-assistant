@@ -11,10 +11,10 @@ import {
   textMessage,
 } from '../../../../test/helpers/chatFakes.ts';
 import { USER_MESSAGE_TYPE } from '../../../constants.ts';
-import { detectLanguageGT, detectLanguageLocal, DFdetectIntent } from '../../../controllers/nluController/index.js';
+import { detectLanguageGT, detectLanguageLocal, DFdetectIntent } from '../../../controllers/nluController/index.ts';
 import findIntentMiddleware from './index.js';
 
-vi.mock(import('../../../controllers/nluController/index.js'), async (importOriginal) => ({
+vi.mock(import('../../../controllers/nluController/index.ts'), async (importOriginal) => ({
   ...(await importOriginal()),
   detectLanguageGT: vi.fn(() => Promise.resolve(null)),
   detectLanguageLocal: vi.fn(() => null),

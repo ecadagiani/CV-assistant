@@ -1,4 +1,4 @@
-import { formatModelMessageToFront } from '../../../controllers/formatController/index.js';
+import { formatModelMessageToFront } from '../../../controllers/formatController/index.ts';
 import { logInfo } from '../../../utils/logger/index.ts';
 
 const sendResponseMiddleware = (socket, conversation) => (next) => async (message) => {

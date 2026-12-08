@@ -39,7 +39,7 @@ export interface EventSkill {
 
 /**
  * One entry of the career timeline. DateValue is `string` on the wire; the API, which builds events
- * from Date objects and stores them as they are, uses `Date | string`.
+ * from Date objects, uses `Date | string`.
  */
 export interface TimelineEvent<DateValue = string> {
   captures?: string[] | undefined;
@@ -144,9 +144,12 @@ export type ResponseBody<DateValue = string> =
   | { content: TimelineEvent<DateValue>; type: typeof RESPONSE_TYPE.EVENT }
   | { type: typeof RESPONSE_TYPE.RESTART };
 
-/** A reply of the bot, or a past visitor message, as one entry of `responses`. */
-export type ServerMessage = {
-  date: string;
+/**
+ * A reply of the bot, or a past visitor message, as one entry of `responses`.
+ * DateValue is `string` on the wire; the API passes `Date | string`, since JSON turns its dates into strings.
+ */
+export type ServerMessage<DateValue = string> = {
+  date: DateValue;
   id: string;
   /** True for a visitor message, which only the history of /api/start holds. */
   isUser?: boolean | undefined;
@@ -154,7 +157,7 @@ export type ServerMessage = {
   noDelay?: boolean | undefined;
   /** The client does not scroll to the message. */
   noScroll?: boolean | undefined;
-} & ResponseBody;
+} & ResponseBody<DateValue>;
 
 /** The form the client shows under the conversation, with the values to put back in it. */
 export type ChatInput =
@@ -165,13 +168,13 @@ export type ChatInput =
   | { data: Record<string, never>; type: typeof INPUT_TYPE.DEFAULT };
 
 /** Payload of `send_responses`, and the conversation part of the answer of /api/start. */
-export interface ServerResponses {
+export interface ServerResponses<DateValue = string> {
   buttons?: ChatButton[] | undefined;
   input?: ChatInput | null | undefined;
   /** The server is still working: the client keeps its loader and its input disabled. */
   keepWaiting?: boolean | undefined;
   language?: string | undefined;
-  responses: ServerMessage[];
+  responses: ServerMessage<DateValue>[];
 }
 
 /** Body of POST /api/start. */
@@ -185,7 +188,7 @@ export interface StartRequest {
 }
 
 /** Answer of POST /api/start. */
-export interface StartResponse extends ServerResponses {
+export interface StartResponse<DateValue = string> extends ServerResponses<DateValue> {
   conversationId: string;
   userId: string;
 }

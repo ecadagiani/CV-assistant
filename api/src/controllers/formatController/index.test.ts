@@ -5,7 +5,7 @@ import { PAYLOADS } from '#resources/constants/payloads.js';
 
 import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants.ts';
 import initI18n from '../../infra/i18n/index.ts';
-import * as format from './index.js';
+import * as format from './index.ts';
 
 interface FrontResponse {
   content: unknown;
@@ -20,7 +20,7 @@ interface FrontMessage {
   responses: FrontResponse[];
 }
 
-// the module is untyped JavaScript: give the results the shape sent to the front
+// The tests give partial messages with string ids: loosen the inputs, and read the results as sent to the front
 const formatConversationToFront = format.formatConversationToFront as (conversation: unknown) => FrontMessage;
 const formatErrorResponseToFront = format.formatErrorResponseToFront as (options?: unknown) => FrontMessage;
 const formatModelMessageToFront = format.formatModelMessageToFront as (message: unknown) => FrontMessage;

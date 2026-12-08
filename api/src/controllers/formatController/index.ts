@@ -1,0 +1,140 @@
+import type { Types } from 'mongoose';
+
+import i18next from 'i18next';
+import _ from 'lodash';
+import { randomUUID } from 'node:crypto';
+
+import { PAYLOADS } from '#resources/constants/payloads.js';
+
+import type { ChatButton, ChatInput, ServerMessage, ServerResponses } from '../../contract/payloads.ts';
+import type { Message, StoredResponse } from '../../models/message/index.ts';
+import type { ChatResponse } from '../responsesController/types.ts';
+
+import { DEFAULT_LANGUAGE } from '../../config/index.ts';
+import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants.ts';
+
+/** What goes to the client: the dates leave as Date objects, and JSON turns them into strings. */
+type SentResponses = ServerResponses<Date | string>;
+type SentMessage = ServerMessage<Date | string>;
+
+/** What the functions below read in a message. */
+type FormattedMessage = {
+  _id: Types.ObjectId;
+} & Pick<Message, 'buttons' | 'createdAt' | 'input' | 'language' | 'responses' | 'userMessage'>;
+
+export const getMessageId = (message: { _id: Types.ObjectId }, index: number): string =>
+  `${String(message._id)}_response${String(index)}`;
+
+/*
+ * The responses, the buttons and the input of a message were built by the chat as the contract types them,
+ * then stored by Mongoose, which checks none of it: the `as` below trust what the database gives back.
+ */
+
+// format one bot response
+export const formatResponseToFront =
+  (message: FormattedMessage) =>
+  (response: StoredResponse, index: number): SentMessage =>
+    ({
+      content: response.content,
+      date: message.createdAt,
+      id: getMessageId(message, index),
+      isUser: false,
+      noDelay: response.noDelay,
+      noScroll: response.noScroll,
+      type: response.type,
+    }) as SentMessage;
+
+// format one bot response to front, but add input and buttons
+export const formatModelMessageToFront = (message: FormattedMessage): SentResponses => ({
+  buttons: message.buttons as ChatButton[],
+  input: message.input as ChatInput | null | undefined,
+  language: message.language,
+  responses: message.responses.map(formatResponseToFront(message)),
+});
+// format all messages from one conversation to front, with user messages and bot responses
+export const formatConversationToFront = (conversation: { messages: FormattedMessage[] }): SentResponses => {
+  const messages = _.sortBy(conversation.messages, 'createdAt');
+  const formattedMessages = _.flatMap(messages, (message): SentMessage[] => [
+    {
+      // user message
+      content: message.userMessage,
+      date: message.createdAt,
+      id: `${String(message._id)}_user_message`,
+      isUser: true,
+      type: RESPONSE_TYPE.USER_MESSAGE,
+    } as SentMessage,
+    // bot responses
+    ...message.responses.map(formatResponseToFront(message)),
+  ]);
+  // get the last message with bot responses to find buttons and input
+  const lastServerResponse = _.last(messages.filter(({ responses }) => responses.length > 0));
+  return {
+    buttons: (lastServerResponse?.buttons ?? []) as ChatButton[],
+    input: (lastServerResponse?.input ?? null) as ChatInput | null,
+    responses: formattedMessages,
+  };
+};
+
+interface ErrorResponseOptions {
+  buttons?: ChatButton[] | undefined;
+  input?: ChatInput | undefined;
+  language?: string | undefined;
+  /** The translation key of the text, `message:error` by default. */
+  text?: string | undefined;
+}
+
+export const formatErrorResponseToFront = ({
+  buttons,
+  input,
+  language,
+  text,
+}: ErrorResponseOptions = {}): SentResponses => ({
+  buttons: buttons ?? [
+    {
+      payload: PAYLOADS.WHO_IS_EDEN,
+      text: {
+        en: i18next.t('button:who_is_eden', { lng: 'en' }),
+        fr: i18next.t('button:who_is_eden', { lng: 'fr' }),
+      },
+    },
+    {
+      payload: PAYLOADS.EXPERIENCE,
+      text: {
+        en: i18next.t('button:experience', { lng: 'en' }),
+        fr: i18next.t('button:experience', { lng: 'fr' }),
+      },
+    },
+    {
+      payload: PAYLOADS.SKILLS,
+      text: {
+        en: i18next.t('button:skills', { lng: 'en' }),
+        fr: i18next.t('button:skills', { lng: 'fr' }),
+      },
+    },
+  ],
+  input: input ?? { data: {}, type: INPUT_TYPE.DEFAULT },
+  responses: [
+    {
+      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty text gives the default too
+      content: i18next.t(text || 'message:error', { lng: language ?? DEFAULT_LANGUAGE }),
+      date: new Date().toISOString(),
+      id: `error_${randomUUID()}`,
+      type: RESPONSE_TYPE.TEXT_RESPONSE,
+    },
+  ],
+});
+
+/**
+ * Formats the waiting message to be sent to the front-end.
+ *
+ * @param responses - The responses that tell the visitor to wait.
+ * @returns The payload of `send_responses`, which keeps the client waiting.
+ */
+export const formatWaitingMessageToFront = (responses: ChatResponse[]): SentResponses => ({
+  keepWaiting: true,
+  responses: responses.map((r) => ({
+    ...r,
+    date: new Date().toISOString(),
+    id: `waiting_${randomUUID()}`,
+  })),
+});

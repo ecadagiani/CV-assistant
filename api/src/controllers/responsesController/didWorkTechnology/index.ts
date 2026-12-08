@@ -2,21 +2,29 @@ import i18next from 'i18next';
 
 import { TECHNOLOGY_ENTITY } from '#resources/constants/entity.js';
 
+import type { TechnologyEntityData } from '../../../resourceShapes.ts';
+import type { AnsweredMessage, ChatResponse } from '../types.ts';
+
+import { DEFAULT_LANGUAGE } from '../../../config/index.ts';
 import { RESPONSE_TYPE } from '../../../constants.ts';
-import { getEntityValue } from '../../nluController/index.js';
-import { getTimelineData } from '../timeline/index.js';
+import { getEntityValue } from '../../nluController/index.ts';
+import { getTimelineData } from '../timeline/index.ts';
 
-function getMessageTranslation(text, language, variables = {}) {
-  return i18next.t(`message:${text}`, { lng: language, ...variables });
+const technologyEntity: TechnologyEntityData = TECHNOLOGY_ENTITY;
+
+function getMessageTranslation(text: string, language: string | undefined, variables = {}): string {
+  return i18next.t(`message:${text}`, { lng: language ?? DEFAULT_LANGUAGE, ...variables });
 }
-function getSkillsTranslation(technology, language) {
-  return i18next.t(`skills:${technology}`, { lng: language });
+function getSkillsTranslation(technology: string | undefined, language: string | undefined): string {
+  return i18next.t(`skills:${String(technology)}`, { lng: language ?? DEFAULT_LANGUAGE });
 }
 
-function getDidWorkTechnologyResponse(message) {
-  const technology = getEntityValue(message.parameters, TECHNOLOGY_ENTITY.name);
+function getDidWorkTechnologyResponse(message: AnsweredMessage): ChatResponse[] {
+  const technology = getEntityValue(message.parameters, technologyEntity.name);
   const { events } = getTimelineData(message.language);
-  const eventForTechnology = events.filter((event) => (event?.entityTechnologies || []).includes(technology));
+  const eventForTechnology = events.filter(
+    (event) => technology !== undefined && (event.entityTechnologies ?? []).includes(technology),
+  );
   if (eventForTechnology.length > 0) {
     return [
       {
@@ -25,7 +33,7 @@ function getDidWorkTechnologyResponse(message) {
           technology: getSkillsTranslation(technology, message.language),
         })}\n\n${eventForTechnology
           .map((event) =>
-            !!event?.entityCompany && event.withEventDetail === true // same condition than in companyExperienceResponse.js
+            !!event.entityCompany && event.withEventDetail === true // same condition than in companyExperience
               ? getMessageTranslation('events_with_technology_item_link', message.language, {
                   company: event.title,
                   entityCompany: event.entityCompany,

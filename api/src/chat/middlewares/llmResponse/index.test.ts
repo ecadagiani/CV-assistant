@@ -19,24 +19,24 @@ import {
   getKnowledges,
   parsePreviousMessagesForLLM,
   streamLlmResponse,
-} from '../../../controllers/llmController/index.js';
-import { getModelFromLimiter, incrementModelCount } from '../../../controllers/llmController/limiter/index.js';
+} from '../../../controllers/llmController/index.ts';
+import { getModelFromLimiter, incrementModelCount } from '../../../controllers/llmController/limiter/index.ts';
 import {
   addResponseToSemanticCache,
   createSemanticCache,
-} from '../../../controllers/llmController/semanticCache/index.js';
+} from '../../../controllers/llmController/semanticCache/index.ts';
 import { handleError } from '../errorChat/index.js';
 import llmResponseMiddleware from './index.js';
 
 vi.mock(import('../errorChat/index.js'), () => ({ handleError: vi.fn(() => Promise.resolve()) }));
-vi.mock(import('../../../controllers/responsesController/responses/index.js'), () => ({
-  getResponse: vi.fn((id: string) => (language: string) => [
-    { content: `${id} in ${language}`, type: 'TEXT_RESPONSE' },
+vi.mock(import('../../../controllers/responsesController/responses/index.ts'), () => ({
+  getResponse: vi.fn((id: string) => ({ language }: { language?: string | undefined }) => [
+    { content: `${id} in ${String(language)}`, type: 'TEXT_RESPONSE' as const },
   ]),
 }));
 // The real modules stay behind the overrides, so that a new export used by the middleware does
 // not break every test. The string form of vi.mock accepts fakes that do not return documents.
-vi.mock('../../../controllers/llmController/index.js', async (importOriginal) => ({
+vi.mock('../../../controllers/llmController/index.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   checkSemanticCache: vi.fn(() =>
     Promise.resolve({ questionEmbedding: [0.1, 0.2], semanticCache: null, totalTokens: 4 }),
@@ -48,13 +48,13 @@ vi.mock('../../../controllers/llmController/index.js', async (importOriginal) =>
   ),
   streamLlmResponse: vi.fn(),
 }));
-vi.mock('../../../controllers/llmController/limiter/index.js', async (importOriginal) => ({
+vi.mock('../../../controllers/llmController/limiter/index.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getLlmLimiterForConversation: vi.fn(() => Promise.resolve({ id: 'limiter' })),
   getModelFromLimiter: vi.fn(() => Promise.resolve({ model: 'large-model', modelSize: MODEL_SIZE.LARGE })),
   incrementModelCount: vi.fn(() => Promise.resolve()),
 }));
-vi.mock('../../../controllers/llmController/semanticCache/index.js', async (importOriginal) => ({
+vi.mock('../../../controllers/llmController/semanticCache/index.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   addResponseToSemanticCache: vi.fn(({ semanticCache }: { semanticCache: unknown }) => Promise.resolve(semanticCache)),
   createSemanticCache: vi.fn(() => Promise.resolve({ _id: 'new-cache' })),

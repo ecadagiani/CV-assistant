@@ -1,4 +1,4 @@
-import { updateKnowledgeEmbedding } from '../../controllers/llmController/knowledge/index.js';
+import { updateKnowledgeEmbedding } from '../../controllers/llmController/knowledge/index.ts';
 import { reindexEmbeddings } from '../../controllers/llmController/reindex/index.ts';
 import KnowledgeModel from '../../models/knowledge/index.ts';
 import { logError, logInfo } from '../../utils/logger/index.ts';

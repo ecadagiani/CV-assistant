@@ -3,7 +3,7 @@ import type { EmbeddingResult } from '../providers/types.ts';
 
 import { vectorStoreKeys } from '../../../infra/redis/index.ts';
 import { logInfo } from '../../../utils/logger/index.ts';
-import { getSetting, getSettings } from '../../settingController/index.js';
+import { getSetting, getSettings } from '../../settingController/index.ts';
 import { getEmbeddingProvider, parseModelId } from '../providers/index.ts';
 
 /**
@@ -14,7 +14,7 @@ import { getEmbeddingProvider, parseModelId } from '../providers/index.ts';
  * @throws {Error} When the model id is invalid, names Anthropic, or the provider returns no embedding.
  */
 export async function getEmbedding(text: string, modelId?: string): Promise<EmbeddingResult> {
-  const { model, provider } = parseModelId(modelId ?? ((await getSetting('LLM_EMBEDDING_MODEL')) as string));
+  const { model, provider } = parseModelId(modelId ?? (await getSetting('LLM_EMBEDDING_MODEL')));
   const result = await getEmbeddingProvider(provider).embed(model, text);
   void logInfo({}, 'LLM embedding', { model, provider, totalTokens: result.totalTokens });
   return result;
@@ -22,12 +22,6 @@ export async function getEmbedding(text: string, modelId?: string): Promise<Embe
 
 /** The current embedding model and the Redis names of its vectors (see vectorStoreKeys). */
 export async function getVectorStore(): Promise<{ model: string } & ReturnType<typeof vectorStoreKeys>> {
-  const { LLM_EMBEDDING_MODEL, LLM_EMBEDDING_SIZE } = (await getSettings(
-    'LLM_EMBEDDING_MODEL',
-    'LLM_EMBEDDING_SIZE',
-  )) as {
-    LLM_EMBEDDING_MODEL: string;
-    LLM_EMBEDDING_SIZE: number;
-  };
+  const { LLM_EMBEDDING_MODEL, LLM_EMBEDDING_SIZE } = await getSettings('LLM_EMBEDDING_MODEL', 'LLM_EMBEDDING_SIZE');
   return { model: LLM_EMBEDDING_MODEL, ...vectorStoreKeys(LLM_EMBEDDING_MODEL, LLM_EMBEDDING_SIZE) };
 }

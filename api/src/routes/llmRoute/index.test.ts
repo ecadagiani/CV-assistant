@@ -13,11 +13,11 @@ import {
   getKnowledges,
   getLlmResponse,
   populateKnowledgeBase,
-} from '../../controllers/llmController/index.js';
+} from '../../controllers/llmController/index.ts';
 import { logError } from '../../utils/logger/index.ts';
 import routerLLM from './index.js';
 
-vi.mock('../../controllers/llmController/index.js', () => ({
+vi.mock('../../controllers/llmController/index.ts', () => ({
   createPrompt: vi.fn((knowledges: { knowledgeText: string }[], question: string) =>
     Promise.resolve(`prompt[${knowledges.map((k) => k.knowledgeText).join(',')}|${question}]`),
   ),
@@ -125,7 +125,7 @@ describe('GET /llm/response', () => {
     });
     expect(getKnowledges).toHaveBeenCalledWith({
       question: 'Who is Robin?',
-      resultCount: TEST_SETTINGS['LLM_KNOWLEDGE_COUNT'],
+      resultCount: TEST_SETTINGS.LLM_KNOWLEDGE_COUNT,
     });
     expect(createPrompt).toHaveBeenCalledWith([{ knowledgeText: 'fact' }], 'Who is Robin?', TEST_SETTINGS.LLM_PROMPT);
     expect(getLlmResponse).toHaveBeenCalledWith('prompt[fact|Who is Robin?]', 'Who is Robin?', 'test', [], {

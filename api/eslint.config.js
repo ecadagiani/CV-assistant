@@ -149,8 +149,8 @@ export default defineConfig([
             {
               except: ['./config', './constants.ts', './contract'],
               from: 'src',
-              message: 'config and constants.ts import only the contract.',
-              target: ['src/config', 'src/constants.ts'],
+              message: 'config, constants.ts and resourceShapes.ts import only each other and the contract.',
+              target: ['src/config', 'src/constants.ts', 'src/resourceShapes.ts'],
             },
             {
               except: ['./contract'],
@@ -188,7 +188,7 @@ export default defineConfig([
       'resources.fixtures/**',
       'src/admin/**/*.js',
       'src/controllers/dbController/**',
-      'src/controllers/llmController/limiter/index.js',
+      'src/controllers/llmController/limiter/index.ts',
       'src/models/**',
     ],
     rules: { 'perfectionist/sort-objects': 'off' },
@@ -259,10 +259,12 @@ export default defineConfig([
         { filter: { match: true, regex: '^_id$' }, format: null, selector: 'property' },
         { format: ['camelCase', 'UPPER_CASE', 'PascalCase'], selector: 'property' },
         { format: ['camelCase', 'UPPER_CASE'], selector: 'objectLiteralMethod' },
-        { format: ['camelCase', 'PascalCase'], selector: 'import' },
+        { filter: { match: true, regex: '^_$' }, format: null, selector: 'import' }, // lodash
+        { format: ['camelCase', 'PascalCase', 'UPPER_CASE'], selector: 'import' },
       ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
-      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      // A default case also handles the stored values that the type does not list
+      '@typescript-eslint/switch-exhaustiveness-check': ['error', { considerDefaultExhaustiveForUnions: true }],
       'import-x/consistent-type-specifier-style': ['error', 'prefer-top-level'],
     },
   },

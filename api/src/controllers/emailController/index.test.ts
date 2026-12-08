@@ -3,6 +3,7 @@
  * API, retried once after a second, and the contact form email built from the conversations.
  */
 import { render } from '@react-email/render';
+import { Types } from 'mongoose';
 import { RateLimiterRes } from 'rate-limiter-flexible';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -10,7 +11,7 @@ import { EMAIL_ADDRESS } from '../../config/index.ts';
 import rateLimiters from '../../infra/rateLimiters/index.ts';
 import Conversation from '../../models/conversation/index.ts';
 import { TooManyEmailsSendedAtTime } from '../../utils/errors/index.ts';
-import { createTransporter, sendContactSimpleMail, sendEmail, testMail } from './index.js';
+import { createTransporter, sendContactSimpleMail, sendEmail, testMail } from './index.ts';
 
 const { createTransport, NewContactSimple, sendMail } = vi.hoisted(() => {
   const sendMailMock = vi.fn();
@@ -121,7 +122,7 @@ describe('sendContactSimpleMail', () => {
     const find = vi
       .spyOn(Conversation, 'find')
       .mockReturnValue({ populate } as unknown as ReturnType<typeof Conversation.find>);
-    const user = { _id: { toString: () => 'u1' } };
+    const user = { _id: new Types.ObjectId() };
 
     await sendContactSimpleMail(user, 'visitor@example.test', 'Visitor', 'Hello');
 
@@ -136,7 +137,7 @@ describe('sendContactSimpleMail', () => {
       email: 'visitor@example.test',
       messages: [{ _id: 'c1', messages: [], user: undefined }],
       name: 'Visitor',
-      userId: 'u1',
+      userId: user._id.toString(),
     });
     expect(sendMail).toHaveBeenCalledWith(
       expect.objectContaining({ html: '<html>contact</html>', subject: 'Webchat CV - Un nouveau message de Visitor' }),

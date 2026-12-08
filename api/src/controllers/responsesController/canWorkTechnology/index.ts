@@ -2,20 +2,26 @@ import i18next from 'i18next';
 
 import { TECHNOLOGY_ENTITY } from '#resources/constants/entity.js';
 
+import type { TechnologyEntityData } from '../../../resourceShapes.ts';
+import type { AnsweredMessage, ChatResponse } from '../types.ts';
+
+import { DEFAULT_LANGUAGE } from '../../../config/index.ts';
 import { RESPONSE_TYPE, TECH_PROFICIENCY } from '../../../constants.ts';
-import { getEntityValue } from '../../nluController/index.js';
+import { getEntityValue } from '../../nluController/index.ts';
 
-function getMessageTranslation(text, language, variables = {}) {
-  return i18next.t(`message:${text}`, { lng: language, ...variables });
+const technologyEntity: TechnologyEntityData = TECHNOLOGY_ENTITY;
+
+function getMessageTranslation(text: string, language: string | undefined, variables = {}): string {
+  return i18next.t(`message:${text}`, { lng: language ?? DEFAULT_LANGUAGE, ...variables });
 }
-function getSkillsTranslation(technology, language) {
-  return i18next.t(`skills:${technology}`, { lng: language });
+function getSkillsTranslation(technology: string | undefined, language: string | undefined): string {
+  return i18next.t(`skills:${String(technology)}`, { lng: language ?? DEFAULT_LANGUAGE });
 }
 
-function getCanWorkTechnologyResponse(message) {
-  const technology = getEntityValue(message.parameters, TECHNOLOGY_ENTITY.name);
+function getCanWorkTechnologyResponse(message: AnsweredMessage): ChatResponse[] {
+  const technology = getEntityValue(message.parameters, technologyEntity.name);
 
-  switch (TECHNOLOGY_ENTITY.values[technology]?.level) {
+  switch (technology === undefined ? undefined : technologyEntity.values[technology]?.level) {
     case TECH_PROFICIENCY.FAMILIAR_INTERESTED:
       return [
         {

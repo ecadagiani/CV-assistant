@@ -1,15 +1,14 @@
-/* eslint-disable max-lines -- admin dashboard queries, split when they move to TypeScript */
-import _ from 'lodash';
-
+/* eslint-disable max-lines -- the queries of the admin dashboard, one aggregation each */
 import { RESPONSE_ID } from '#resources/constants/responseId.js';
 
 import { MODEL_SIZE } from '../../../constants.ts';
 import Conversation from '../../../models/conversation/index.ts';
 import Message from '../../../models/message/index.ts';
 import User from '../../../models/user/index.ts';
-import { getTokenConsumedForMonth } from '../../llmController/limiter/index.js';
-import { getSettings } from '../../settingController/index.js';
+import { getTokenConsumedForMonth } from '../../llmController/limiter/index.ts';
+import { getSettings } from '../../settingController/index.ts';
 
+/** The figures and the daily series of the admin dashboard. */
 export async function getStats() {
   const {
     PRICE_LLM_SLIM_MODEL_M_TOKEN,
@@ -34,7 +33,7 @@ export async function getStats() {
   const oneMonthPastDate = new Date(nowDate.getFullYear(), nowDate.getMonth() - 1, nowDate.getDate());
 
   // get average number of messages per conversation
-  const promiseAverageConversationLength = Conversation.aggregate([
+  const promiseAverageConversationLength = Conversation.aggregate<{ average: null | number }>([
     {
       $project: {
         length: { $size: '$messages' },
@@ -569,6 +568,7 @@ export async function getStats() {
           $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
         },
         processDurationPercentile: {
+          // @ts-expect-error -- $percentile (MongoDB 7) is missing from the types of Mongoose 8.5
           $percentile: { input: '$processDuration', p: [0.25, 0.5, 0.75], method: 'approximate' },
         },
         processDurationAvg: { $avg: '$processDuration' },
@@ -727,7 +727,7 @@ export async function getStats() {
     nbMessages,
     nbLlmLargeGenerationRemaining,
     nbLlmSlimGenerationRemaining,
-    averageConversationLength: _.get(averageConversationLength, '[0].average', 0),
+    averageConversationLength: averageConversationLength[0]?.average ?? 0,
     averageConversationLengthPerDayEvolution,
     ipCountryRepartition,
     originRepartition,
