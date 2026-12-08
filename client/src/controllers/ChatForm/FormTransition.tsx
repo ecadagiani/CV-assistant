@@ -12,7 +12,9 @@ function FormTransition({ children, show }: { children: ReactNode; show: boolean
   return (
     <Transition
       $isSelected={show}
-      afterEnter={() => scrollChatToBottom?.()}
+      afterEnter={() => {
+        scrollChatToBottom();
+      }}
       as={FormTransitionContainer}
       enter="transition-enter"
       enterFrom="transition-enterFrom"

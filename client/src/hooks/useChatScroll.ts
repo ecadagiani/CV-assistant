@@ -48,7 +48,8 @@ export const useCreateContextChatScroll = () => {
   };
 };
 
-export const useScrollChatToBottom = () => {
+export const useScrollChatToBottom = (): ScrollChatToBottom => {
   const scrollChatToBottom = useContext(ScrollChatContext);
+  if (!scrollChatToBottom) throw new Error('useScrollChatToBottom must be used within ScrollChatContext');
   return scrollChatToBottom;
 };

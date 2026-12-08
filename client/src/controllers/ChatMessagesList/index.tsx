@@ -1,5 +1,6 @@
+import type { Ref } from 'react';
+
 import { useAtomValue } from 'jotai';
-import { forwardRef } from 'react';
 
 import type { ChatMessage } from 'src/store/messages';
 
@@ -61,7 +62,7 @@ function renderMessage(message: ChatMessage) {
   }
 }
 
-const ChatMessagesList = forwardRef<HTMLDivElement, { formHeight?: number | undefined }>(({ formHeight = 0 }, ref) => {
+function ChatMessagesList({ formHeight = 0, ref }: { formHeight?: number | undefined; ref?: Ref<HTMLDivElement> }) {
   const messages = useAtomValue(messageStateWithContent);
 
   return (
@@ -74,6 +75,6 @@ const ChatMessagesList = forwardRef<HTMLDivElement, { formHeight?: number | unde
       </MessagesContainer>
     </ScrollContainer>
   );
-});
+}
 
 export default ChatMessagesList;

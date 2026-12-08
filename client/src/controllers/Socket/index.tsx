@@ -10,7 +10,7 @@ import { conversationIdState, incognitoState, showAllConversationsState, userIdS
 import { connect, emitInitializeConversation, socket } from '../../services/socket';
 import onSendResponseSocket from './onSendResponseSocket';
 import onSendStreamSocket from './onSendStreamSocket';
-import SocketContext, { contextDefaultValue } from './socketContext';
+import SocketContext from './socketContext';
 import startSocket from './startSocket';
 
 function SocketProvider({ children }: { children: ReactNode }) {
@@ -79,12 +79,7 @@ function SocketProvider({ children }: { children: ReactNode }) {
   /** ***************
    * Provide the socket context
    **************** */
-  const contextValue = {
-    ...contextDefaultValue,
-    isConnected,
-  };
-  // reset]);
-  return <SocketContext.Provider value={contextValue}>{children}</SocketContext.Provider>;
+  return <SocketContext value={{ isConnected }}>{children}</SocketContext>;
 }
 
 export default SocketProvider;

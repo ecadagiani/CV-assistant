@@ -1,12 +1,11 @@
 import { act, screen, waitFor } from '@testing-library/react';
-import { useContext } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { renderWithStore } from '../../../test/helpers/store.tsx';
 import apiClient from '../../services/api.ts';
 import SocketProvider from './index.tsx';
-import SocketContext from './socketContext.ts';
+import { useSocketContext } from './socketContext.ts';
 
 /** The start request, faked with the only field of the HTTP response that the client reads. */
 const api = apiClient as unknown as {
@@ -14,7 +13,7 @@ const api = apiClient as unknown as {
 };
 
 function ConnectionState() {
-  const { isConnected } = useContext(SocketContext);
+  const { isConnected } = useSocketContext();
   return <p>{isConnected ? 'connected' : 'disconnected'}</p>;
 }
 

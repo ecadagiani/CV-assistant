@@ -15,8 +15,8 @@ function Chat() {
   const chatInputFocusContextValue = useCreateContextChatInputFocus();
   return (
     <SocketProvider>
-      <ScrollChatContext.Provider value={scrollChatContextValue}>
-        <ChatInputFocusContext.Provider value={chatInputFocusContextValue}>
+      <ScrollChatContext value={scrollChatContextValue}>
+        <ChatInputFocusContext value={chatInputFocusContextValue}>
           <ChatContainer id="chat-container">
             <ChatMessagesList formHeight={bottomHeight} ref={messageListRef} />
             <BottomContainer ref={bottomContainerRef}>
@@ -25,8 +25,8 @@ function Chat() {
               <ChatForm />
             </BottomContainer>
           </ChatContainer>
-        </ChatInputFocusContext.Provider>
-      </ScrollChatContext.Provider>
+        </ChatInputFocusContext>
+      </ScrollChatContext>
     </SocketProvider>
   );
 }

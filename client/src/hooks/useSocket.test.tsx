@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fakeSocket } from '../../test/helpers/fakeSocket.ts';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
 import resetSocket from '../controllers/Socket/resetSocket.ts';
-import SocketContext, { contextDefaultValue } from '../controllers/Socket/socketContext.ts';
+import SocketContext from '../controllers/Socket/socketContext.ts';
 import { isChatLoaderVisibleState } from '../store/chat.ts';
 import { messagesState } from '../store/messages.ts';
 import { useSocket } from './useSocket.ts';
@@ -17,7 +17,7 @@ vi.mock('../controllers/Socket/resetSocket.ts', () => ({ default: vi.fn() }));
 function renderUseSocket(isConnected: boolean, store = createStore()) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <Provider store={store}>
-      <SocketContext.Provider value={{ ...contextDefaultValue, isConnected }}>{children}</SocketContext.Provider>
+      <SocketContext value={{ isConnected }}>{children}</SocketContext>
     </Provider>
   );
   return renderHook(
@@ -82,5 +82,12 @@ describe('useSocket', () => {
     result.current.socket.reset();
 
     expect(resetSocket).toHaveBeenCalledWith(store);
+  });
+
+  it('refuses to run outside SocketProvider', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined); // React logs the error it rethrows
+    expect(() => renderHook(() => useSocket(), { wrapper: Provider })).toThrow(
+      'useSocketContext must be used within SocketProvider',
+    );
   });
 });

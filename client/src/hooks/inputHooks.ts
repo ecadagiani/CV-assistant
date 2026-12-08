@@ -15,11 +15,17 @@ type ChatInputFocus = {
   registerFocusCallback: (method: () => void) => void;
 };
 
-export const ChatInputFocusContext = createContext<ChatInputFocus>({
-  focusChatInput: () => undefined,
-  formShake: false,
-  registerFocusCallback: () => undefined,
-});
+export const ChatInputFocusContext = createContext<ChatInputFocus | null>(null);
+
+/**
+ * Reads the focus of the chat input that the Chat controller gives.
+ * @returns the focus methods and the shake state of the form
+ */
+const useChatInputFocusContext = (): ChatInputFocus => {
+  const context = useContext(ChatInputFocusContext);
+  if (!context) throw new Error('useChatInputFocusContext must be used within ChatInputFocusContext');
+  return context;
+};
 
 export const useCreateContextChatInputFocus = (): ChatInputFocus => {
   const focusMethod = useRef<(() => void) | null>(null);
@@ -63,7 +69,7 @@ export const useCreateContextChatInputFocus = (): ChatInputFocus => {
 };
 
 export const useRegisterChatInputFocus = () => {
-  const { formShake, registerFocusCallback } = useContext(ChatInputFocusContext);
+  const { formShake, registerFocusCallback } = useChatInputFocusContext();
 
   // shortcut function, to register the focus method and trigger the shake with the inputRef
   const registerInput = (inputRef: RefObject<HTMLElement | null>) => {
@@ -82,7 +88,7 @@ export const useRegisterChatInputFocus = () => {
 };
 
 export const useChatInputFocus = () => {
-  const { focusChatInput } = useContext(ChatInputFocusContext);
+  const { focusChatInput } = useChatInputFocusContext();
   return focusChatInput;
 };
 

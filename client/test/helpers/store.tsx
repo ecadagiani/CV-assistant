@@ -9,7 +9,8 @@ import type { ReactNode } from 'react';
 import { act, render } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
 
-import SocketContext, { contextDefaultValue } from '../../src/controllers/Socket/socketContext.ts';
+import SocketContext from '../../src/controllers/Socket/socketContext.ts';
+import { ChatInputFocusContext } from '../../src/hooks/inputHooks.ts';
 
 type RenderOptions = {
   /** Whether the socket counts as connected, for the components that send messages. */
@@ -29,11 +30,20 @@ export function getStore(): Store {
   return store;
 }
 
-/** Renders children in a fresh store and a socket context. */
+/** The focus of the chat input: no input registers in these tests, so nothing to focus and no shake. */
+const chatInputFocus = {
+  focusChatInput: () => undefined,
+  formShake: false,
+  registerFocusCallback: () => undefined,
+};
+
+/** Renders children in a fresh store, a socket context and a chat input focus context. */
 export function renderWithStore(children: ReactNode = null, { isConnected = true }: RenderOptions = {}): RenderResult {
   return render(
     <Provider store={resetStore()}>
-      <SocketContext.Provider value={{ ...contextDefaultValue, isConnected }}>{children}</SocketContext.Provider>
+      <SocketContext value={{ isConnected }}>
+        <ChatInputFocusContext value={chatInputFocus}>{children}</ChatInputFocusContext>
+      </SocketContext>
     </Provider>,
   );
 }

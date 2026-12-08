@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DISABLED_INPUT_TIMEOUT } from '../constants/index.ts';
 import { isInputDisabledState } from '../store/chat.ts';
-import { useResponseWaitingWithTimeout } from './inputHooks.ts';
+import { useChatInputFocus, useResponseWaitingWithTimeout } from './inputHooks.ts';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -63,5 +63,14 @@ describe('useResponseWaitingWithTimeout', () => {
     });
     expect(result.current.waiting).toBe(true);
     expectTimeout(result);
+  });
+});
+
+describe('useChatInputFocus', () => {
+  it('refuses to run outside the chat input focus context', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined); // React logs the error it rethrows
+    expect(() => renderHook(() => useChatInputFocus())).toThrow(
+      'useChatInputFocusContext must be used within ChatInputFocusContext',
+    );
   });
 });

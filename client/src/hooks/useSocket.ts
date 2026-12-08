@@ -1,13 +1,12 @@
 import { useSetAtom, useStore } from 'jotai';
 import { uniqueId } from 'lodash';
-import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { UserMessage } from 'contract/payloads';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 import resetSocket from 'src/controllers/Socket/resetSocket';
-import SocketContext from 'src/controllers/Socket/socketContext';
+import { useSocketContext } from 'src/controllers/Socket/socketContext';
 import { emitSendUserMessage } from 'src/services/socket';
 import { isChatLoaderVisibleState, isInputDisabledState } from 'src/store/chat';
 import { addMessageState } from 'src/store/messages';
@@ -16,7 +15,7 @@ import { addMessageState } from 'src/store/messages';
 type DistributiveOmit<Union, Key extends PropertyKey> = Union extends unknown ? Omit<Union, Key> : never;
 
 export function useSocket() {
-  const context = useContext(SocketContext);
+  const { isConnected } = useSocketContext();
   const store = useStore();
   const { i18n } = useTranslation();
   const setChatLoaderVisible = useSetAtom(isChatLoaderVisibleState);
@@ -25,7 +24,7 @@ export function useSocket() {
 
   const templateSendMessage = (message: DistributiveOmit<UserMessage, 'language'>) => {
     const { content, type } = message;
-    if (context.isConnected) {
+    if (isConnected) {
       // send message
       setInputDisabled(true);
       setChatLoaderVisible(true);
@@ -68,7 +67,7 @@ export function useSocket() {
   };
 
   return {
-    isConnected: context.isConnected,
+    isConnected,
     reset,
     sendCancelContactMessage,
     sendContactMessage,
