@@ -32,7 +32,7 @@ export const useResponseWaitingWithTimeout = () => {
 
   useEffect(() => {
     if (!isInputDisabled) return undefined;
-    // If the server is waiting for a response, we disable the form for 4 seconds
+    // the form stops waiting for the reply after DISABLED_INPUT_TIMEOUT ms
     const timer = setTimeout(() => {
       setTimedOut(true);
     }, DISABLED_INPUT_TIMEOUT);

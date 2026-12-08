@@ -84,17 +84,7 @@ export default defineConfig([
               target: './src/main.tsx',
             },
             {
-              except: [
-                './assets',
-                './chat',
-                './constants',
-                './hooks',
-                './i18n',
-                './services',
-                './store',
-                './styles',
-                './utils',
-              ],
+              except: ['./chat', './constants', './hooks', './i18n', './services', './store', './styles', './utils'],
               from: './src',
               message: 'chat holds the chat logic without UI: it imports neither controllers nor components.',
               target: './src/chat',
@@ -106,7 +96,7 @@ export default defineConfig([
               target: './src/components',
             },
             {
-              except: ['./assets', './constants', './hooks', './i18n', './styles', './utils'],
+              except: ['./constants', './hooks', './i18n', './styles', './utils'],
               from: './src',
               message: 'hooks are generic: they import only styles, i18n, constants and utils.',
               target: './src/hooks',
