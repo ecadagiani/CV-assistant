@@ -1,37 +1,37 @@
 /**
- * POST /api/start (src/routes/startRoute/index.js): the first call of the client, which creates or
+ * POST /api/start (src/routes/startRoute/index.ts): the first call of the client, which creates or
  * resumes the visitor and the conversation before the socket opens. The handler is called with
  * a fake request and response, as Express would call it.
  */
+import type { Request, Response } from 'express';
+
 import cachegoose from 'recachegoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getIpData } from '../../src/controllers/ipController/index.js';
-import rateLimiters from '../../src/infra/rateLimiters/index.js';
-import Ban from '../../src/models/ban/index.js';
-import Conversation from '../../src/models/conversation/index.js';
-import Message from '../../src/models/message/index.js';
-import User from '../../src/models/user/index.js';
-import startRoute from '../../src/routes/startRoute/index.js';
+import { getIpData } from '../../src/controllers/ipController/index.ts';
+import rateLimiters from '../../src/infra/rateLimiters/index.ts';
+import Ban from '../../src/models/ban/index.ts';
+import Conversation from '../../src/models/conversation/index.ts';
+import Message from '../../src/models/message/index.ts';
+import User from '../../src/models/user/index.ts';
+import startRoute from '../../src/routes/startRoute/index.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 
 useTestDatabase();
 
-interface StartResponse {
+type StartResponse = {
   buttons: unknown[];
   conversationId: string;
   input: unknown;
   responses: { content: unknown; isUser: boolean }[];
   userId: string;
-}
+};
 
 const IP = '10.60.0.1';
 
 beforeEach(async () => {
   cachegoose.clearCache(null, undefined);
-  const limiter = rateLimiters.startPerIp?.rateLimiter;
-  if (!limiter) throw new Error('The startPerIp rate limiter does not exist');
-  await limiter.delete(IP); // 3 calls per second per IP
+  await rateLimiters.startPerIp.rateLimiter.delete(IP); // 3 calls per second per IP
 });
 
 async function start(body: Record<string, unknown>): Promise<{ body: unknown; status: number }> {
@@ -48,7 +48,8 @@ async function start(body: Record<string, unknown>): Promise<{ body: unknown; st
     },
   };
   const request = { body, get: (header: string) => (header === 'User-Agent' ? 'vitest' : undefined), ip: IP };
-  await startRoute(request, response);
+  // only what the route reads of a request and a response
+  await startRoute(request as unknown as Request, response as unknown as Response);
   return result;
 }
 

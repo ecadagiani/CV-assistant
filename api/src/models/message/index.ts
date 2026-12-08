@@ -1,0 +1,197 @@
+import type { HydratedDocument, Types } from 'mongoose';
+
+import mongoose from 'mongoose';
+
+import type { ModelSize } from '../../constants.ts';
+import type { InputType, ResponseType, UserMessageType } from '../../contract/constants.ts';
+
+import { MODEL_SIZE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants.ts';
+
+const { Schema } = mongoose;
+
+/** A response of the chatbot, as stored: its content is checked by nothing. */
+export type StoredResponse = {
+  _id?: Types.ObjectId | undefined;
+  content?: unknown;
+  noDelay?: boolean | undefined;
+  noScroll?: boolean | undefined;
+  type?: ResponseType | undefined;
+};
+
+export type StoredButton = {
+  _id?: Types.ObjectId | undefined;
+  payload?: string | undefined;
+  text?: { en?: string | undefined; fr?: string | undefined } | undefined;
+};
+
+/**
+ * One exchange of a conversation: what the visitor sent, how the chat understood it, and what it answered.
+ * The middlewares of the chat fill it step by step, which is why almost every field is optional.
+ * Written by hand: the schema below must follow it, nothing checks one against the other.
+ */
+export type Message = {
+  buttons: StoredButton[];
+  conversation?: Types.ObjectId | undefined;
+  createdAt: Date;
+  /** Null when the text is too short to tell its language. */
+  detectedLanguage?: null | string | undefined;
+  error?: { message?: string | undefined; name?: string | undefined; stack?: string | undefined } | undefined;
+  /** Whether the LLM generated the response. With `semanticCache` and `semanticCacheCreated`: see the schema. */
+  generated?: boolean | undefined;
+  input?:
+    | {
+        data?: { body?: string | undefined; email?: string | undefined; name?: string | undefined } | undefined;
+        type?: InputType | undefined;
+      }
+    | null
+    | undefined;
+  /** The intent of Dialogflow, whose fields can be null, or a static intent. */
+  intent?: { displayName?: null | string | undefined; isFallback?: boolean | null | undefined } | undefined;
+  isDifferentLanguage?: boolean | undefined;
+  isInitiate?: boolean | undefined;
+  isLongTimeNoSee?: boolean | undefined;
+  isNewConversation?: boolean | undefined;
+  isNewUser?: boolean | undefined;
+  isSupportedLanguage?: boolean | undefined;
+  /** Given by the conversation, or by `userMessage.language` when it is 'fr' or 'en'. */
+  language?: string | undefined;
+  /** The model that generated the response, or that the semantic cache search used. */
+  model?: null | string | undefined;
+  /** Null when it is copied from a semantic cache saved without it. */
+  modelSize?: ModelSize | null | undefined;
+  /** The parameters Dialogflow extracted from the visitor message. */
+  parameters?: null | Record<string, unknown> | undefined;
+  questionId?: string | undefined;
+  /** When the server received the message. */
+  receivedAt: Date;
+  /** When the server replied. */
+  repliedAt?: Date | undefined;
+  responseId?: string | undefined;
+  responses: StoredResponse[];
+  semanticCache?: Types.ObjectId | undefined;
+  semanticCacheCreated?: boolean | undefined;
+  tokens?: { completion?: number | undefined; embedding?: number | undefined } | undefined;
+  updatedAt: Date;
+  userMessage?:
+    | {
+        content?:
+          | {
+              body?: string | undefined;
+              email?: string | undefined;
+              name?: string | undefined;
+              payload?: string | undefined;
+              text?: string | undefined;
+            }
+          | undefined;
+        language?: string | undefined;
+        type?: undefined | UserMessageType;
+      }
+    | undefined;
+};
+
+/** `model` is also a method of every Mongoose document: the path of the schema replaces it on a message. */
+export type MessageDocument = Omit<HydratedDocument<Message>, 'model'> & Pick<Message, 'model'>;
+
+const Message = new Schema<Message>(
+  {
+    conversation: { type: Schema.Types.ObjectId, ref: 'Conversation' },
+
+    // user message fields
+    userMessage: {
+      type: { type: String, enum: Object.values(USER_MESSAGE_TYPE) },
+      content: {
+        // type: DEFAULT
+        text: { type: String },
+        payload: { type: String },
+
+        // type: CONTACT_SIMPLE_SEND
+        email: { type: String },
+        name: { type: String },
+        body: { type: String },
+      },
+      language: { type: String },
+    },
+
+    // process fields
+    intent: {
+      displayName: { type: String },
+      isFallback: { type: Boolean },
+    },
+    parameters: { type: Object },
+    language: { type: String }, // gived by conversation, or userMessage.language if exist and is 'fr' or 'en'
+    detectedLanguage: { type: String },
+    isDifferentLanguage: { type: Boolean },
+    isSupportedLanguage: { type: Boolean },
+    isInitiate: { type: Boolean },
+    isNewUser: { type: Boolean },
+    isNewConversation: { type: Boolean },
+    isLongTimeNoSee: { type: Boolean },
+    error: {
+      name: { type: String },
+      message: { type: String },
+      stack: { type: String },
+    },
+
+    // stats fields
+    questionId: { type: String },
+    responseId: { type: String },
+    receivedAt: { type: Date, default: Date.now }, // when the message is received by the server
+    repliedAt: { type: Date }, // when the message is replied by the server
+
+    // llm fields
+    model: { type: String }, // model used to generate the response, or used by the semanticCache find
+    modelSize: { type: String, enum: Object.values(MODEL_SIZE) },
+    tokens: {
+      embedding: { type: Number },
+      completion: { type: Number },
+    },
+    semanticCache: { type: Schema.Types.ObjectId, ref: 'SemanticCache' },
+    semanticCacheCreated: { type: Boolean },
+    generated: { type: Boolean },
+    // if generated=true && semanticCacheCreated=true, this is a new question, with a new response saved in semanticCache
+    // if generated=true && semanticCache && semanticCacheCreated=false, this is NOT a question, but semanticCache have shouldUseCache===false
+    // if generated=false && semanticCache && semanticCacheCreated=false, this is NOT a question, with a usable cache
+    // generated=false && semanticCacheCreated=true, CANNOT be possible
+    // !semanticCache && semanticCacheCreated=true, CANNOT be possible
+
+    // responses fields
+    responses: [
+      {
+        type: { type: String, enum: Object.values(RESPONSE_TYPE) },
+        content: { type: Schema.Types.Mixed }, // string or object or array
+      },
+    ],
+    buttons: [
+      {
+        text: {
+          en: { type: String },
+          fr: { type: String },
+        },
+        payload: { type: String },
+      },
+    ],
+    input: {
+      type: { type: String },
+      data: {
+        // type: CONTACT_SIMPLE
+        email: { type: String },
+        name: { type: String },
+        body: { type: String },
+      },
+    },
+  },
+  { timestamps: true, strict: false },
+);
+
+Message.index({
+  conversation: 1,
+  responseId: 1,
+  semanticCacheCreated: 1,
+  generated: 1,
+  createdAt: 1,
+  updatedAt: 1,
+});
+
+const MessageModel = mongoose.model('Message', Message);
+
+export default MessageModel;

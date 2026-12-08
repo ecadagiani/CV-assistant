@@ -1,13 +1,13 @@
 /** One-off migration of the OpenAI-only LLM settings to the provider:model settings of the multi-provider layer. */
-import SettingModel from '../../../models/setting/index.js';
-import { DEFAULT_SETTINGS } from '../defaults/index.js';
+import SettingModel from '../../../models/setting/index.ts';
+import { DEFAULT_SETTINGS } from '../defaults/index.ts';
 
-interface LegacySetting {
+type LegacySetting = {
   from: string;
   /** Prepended to a string value, so that the model of an existing database keeps being used. */
   prefix: string;
   to: string;
-}
+};
 
 const LEGACY_SETTINGS: readonly LegacySetting[] = [
   { from: 'OPENAI_SLIM_MODEL', prefix: 'openai:', to: 'LLM_SLIM_MODEL' },

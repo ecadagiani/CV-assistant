@@ -1,24 +1,24 @@
 /** The LLM answer of the chat, from the provider named by the model id (see providers/index.ts). */
 import type { ChatUsage } from '../providers/types.ts';
 
-import { logInfo } from '../../../utils/logger/index.js';
-import { getSetting } from '../../settingController/index.js';
+import { logInfo } from '../../../utils/logger/index.ts';
+import { getSetting } from '../../settingController/index.ts';
 import { getChatProvider, parseModelId, parseReasoningEffort } from '../providers/index.ts';
 
 /** A previous exchange of the conversation, as parsePreviousMessagesForLLM returns it. */
-export interface PreviousExchange {
+export type PreviousExchange = {
   assistant: string;
   user: string;
-}
+};
 
 /** The whole answer so far after each piece of text, then a last item with isDone and the tokens of the request. */
-export interface LlmStreamItem {
+export type LlmStreamItem = {
   content?: string;
   isDone: boolean;
   isStreamDone: boolean;
   response: string;
   totalTokens?: number;
-}
+};
 
 /**
  * Streams the answer of the LLM to the question.

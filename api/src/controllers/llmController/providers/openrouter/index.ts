@@ -3,7 +3,7 @@ import { OpenRouter } from '@openrouter/sdk';
 
 import type { ChatEvent, ChatProvider, ChatRequest, EmbeddingProvider, EmbeddingResult } from '../types.ts';
 
-import { OPENROUTER_API_KEY } from '../../../../config/index.js';
+import { OPENROUTER_API_KEY } from '../../../../config/index.ts';
 
 let client: OpenRouter | undefined;
 

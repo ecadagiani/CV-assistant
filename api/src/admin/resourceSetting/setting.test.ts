@@ -2,21 +2,21 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { reindexEmbeddings } from '../../controllers/llmController/reindex/index.ts';
-import { clearSettingsCache } from '../../controllers/settingController/index.js';
-import SettingResource from './setting.js';
+import { clearSettingsCache } from '../../controllers/settingController/index.ts';
+import SettingResource from './setting.ts';
 
-vi.mock('../components.js', () => ({ Components: {} }));
+vi.mock('../components.ts', () => ({ Components: {} }));
 vi.mock(import('../../controllers/llmController/reindex/index.ts'), () => ({
   reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),
 }));
-vi.mock(import('../../controllers/settingController/index.js'), async () => {
+vi.mock(import('../../controllers/settingController/index.ts'), async () => {
   const fake = await import('../../../test/helpers/fakeSettings.ts');
   return { ...fake, clearSettingsCache: vi.fn() };
 });
 
-interface ActionResponse {
+type ActionResponse = {
   record?: { params?: { key?: string } };
-}
+};
 type AfterHook = (response: ActionResponse, request: { method: string }) => Promise<ActionResponse>;
 
 const { actions } = SettingResource.options as unknown as {

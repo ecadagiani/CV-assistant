@@ -3,18 +3,24 @@
  * welcome, a button, a free question answered by the LLM in streaming, the contact form,
  * and the conversation found again after a reload.
  */
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
-import { type ChatSocket, type FakeApi, type ServerMessage, type StartData, startFakeApi } from './fakeApi.ts';
+import { expect, test } from '@playwright/test';
+
+import type { ChatInput, ServerMessage, StartResponse } from 'contract/payloads';
+
+import type { ChatSocket, FakeApi } from './fakeApi.ts';
+
+import { startFakeApi } from './fakeApi.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const SKILLS_BUTTON = { payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } };
 const CONTACT_BUTTON = { payload: 'contact_simple', text: { en: 'Contact', fr: 'Contact' } };
-const DEFAULT_INPUT = { data: {}, type: 'DEFAULT' };
+const DEFAULT_INPUT: ChatInput = { data: {}, type: 'DEFAULT' };
 
 const botText = (id: string, content: string): ServerMessage => ({ content, date: DATE, id, type: 'TEXT_RESPONSE' });
 
-const newConversation = (conversationId: string): StartData => ({
+const newConversation = (conversationId: string): StartResponse => ({
   buttons: [],
   conversationId,
   input: null,
@@ -62,13 +68,14 @@ test.beforeEach(async () => {
       return newConversation(`conversation-${String(conversationCount)}`);
     },
     userMessage: (message, socket) => {
-      if (message.content['payload'] === 'skills') {
+      const payload = message.type === 'DEFAULT' ? message.content.payload : undefined;
+      if (payload === 'skills') {
         socket.sendResponses({
           buttons: [CONTACT_BUTTON],
           input: DEFAULT_INPUT,
           responses: [botText('q1_response0', 'Alex works with TypeScript and React.')],
         });
-      } else if (message.content['payload'] === 'contact_simple') {
+      } else if (payload === 'contact_simple') {
         socket.sendResponses({
           buttons: [],
           input: { data: {}, type: 'CONTACT_SIMPLE' },

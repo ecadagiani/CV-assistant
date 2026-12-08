@@ -3,18 +3,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store.tsx';
-import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants/index.js';
-import { EVENT_CHAT_RESET } from '../../services/event.js';
-import { buttonsState } from '../../store/buttons.js';
-import { conversationIdState, incognitoState, showAllConversationsState, userIdState } from '../../store/chat.js';
-import { inputTypeState } from '../../store/input.js';
-import { messagesState } from '../../store/messages.js';
-import resetSocket from './resetSocket.js';
-import startSocketJs from './startSocket.js';
+import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants/index.ts';
+import { EVENT_CHAT_RESET } from '../../services/event.ts';
+import { buttonsState } from '../../store/buttons.ts';
+import { conversationIdState, incognitoState, showAllConversationsState, userIdState } from '../../store/chat.ts';
+import { inputTypeState } from '../../store/input.ts';
+import { messagesState } from '../../store/messages.ts';
+import resetSocket from './resetSocket.ts';
+import startSocketModule from './startSocket.ts';
 
-vi.mock('./startSocket.js', () => ({ default: vi.fn() }));
+vi.mock('./startSocket.ts', () => ({ default: vi.fn() }));
 
-const startSocket = vi.mocked(startSocketJs as unknown as (store: unknown, params: unknown) => Promise<unknown>);
+const startSocket = vi.mocked(startSocketModule);
 
 beforeEach(() => {
   resetStore();
@@ -46,7 +46,7 @@ describe('resetSocket', () => {
   });
 
   it('starts a new conversation for the same user, then initializes it on the socket', async () => {
-    startSocket.mockResolvedValue({ conversationId: 'conversation-2', userId: 'user-1' });
+    startSocket.mockResolvedValue({ conversationId: 'conversation-2', responses: [], userId: 'user-1' });
     setStoreValue(incognitoState, true);
 
     act(() => {

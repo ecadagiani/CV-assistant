@@ -3,56 +3,35 @@
  * The external services are faked by test/integration/setup.ts.
  */
 import type { AddressInfo } from 'node:net';
+import type { Socket as ClientSocket } from 'socket.io-client';
 
 import { createServer } from 'node:http';
-import { type Socket as ClientSocket, io as connectClient } from 'socket.io-client';
+import { io as connectClient } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 
-import createSocket from '../../src/chat/index.js';
-import { USER_MESSAGE_TYPE } from '../../src/constants.js';
-import { streamLlmResponse } from '../../src/controllers/llmController/index.js';
-import { DFdetectIntent } from '../../src/controllers/nluController/index.js';
-import rateLimiters from '../../src/infra/rateLimiters/index.js';
-import Conversation from '../../src/models/conversation/index.js';
-import User from '../../src/models/user/index.js';
+import type { UserMessageType } from '../../src/contract/constants.ts';
+import type { ServerMessage, ServerResponses, StreamChunk } from '../../src/contract/payloads.ts';
+
+import createSocket from '../../src/chat/index.ts';
+import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
+import { streamLlmResponse } from '../../src/controllers/llmController/index.ts';
+import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
+import rateLimiters from '../../src/infra/rateLimiters/index.ts';
+import Conversation from '../../src/models/conversation/index.ts';
+import User from '../../src/models/user/index.ts';
 import { fakeLlmStream } from './llmStream.ts';
 
-export interface FrontResponse {
-  content: unknown;
-  id: string;
-  type: string;
-}
-
-interface FrontButton {
-  payload: string;
-  text: { en: string; fr: string };
-}
-
-export interface ServerResponses {
-  buttons: FrontButton[];
-  input: { data: Record<string, unknown>; type: string };
-  keepWaiting?: boolean;
-  language: string;
-  responses: FrontResponse[];
-}
-
-export interface StreamEvent {
-  content: string;
-  isDone: boolean;
-  messageId: string;
-}
-
-export interface Visitor {
+export type Visitor = {
   conversationId: string;
   socket: ClientSocket;
   userId: string;
-}
+};
 
-interface VisitorOptions {
+type VisitorOptions = {
   country?: string;
   ipAddress?: string;
   language?: string;
-}
+};
 
 /** How long a test waits for the server: an event, a saved document. */
 export const EVENT_TIMEOUT_MS = 5000;
@@ -121,13 +100,13 @@ export function eventsDuring<T = ServerResponses>(
   });
 }
 
-export function collectStream(socket: ClientSocket): Promise<StreamEvent[]> {
+export function collectStream(socket: ClientSocket): Promise<StreamChunk[]> {
   return new Promise((resolve, reject) => {
-    const events: StreamEvent[] = [];
+    const events: StreamChunk[] = [];
     const timer = setTimeout(() => {
       reject(new Error('The LLM stream did not finish'));
     }, EVENT_TIMEOUT_MS);
-    const onStream = (event: StreamEvent): void => {
+    const onStream = (event: StreamChunk): void => {
       events.push(event);
       if (event.isDone) {
         clearTimeout(timer);
@@ -168,8 +147,7 @@ export async function createVisitor({
 
 /** Every test socket comes from the loopback address, limited to 10 connections per second by the server. */
 export async function resetConnectionLimit(): Promise<void> {
-  const limiter = rateLimiters.socketConnectionPerIp?.rateLimiter;
-  if (!limiter) throw new Error('The socketConnectionPerIp rate limiter does not exist');
+  const limiter = rateLimiters.socketConnectionPerIp.rateLimiter;
   await Promise.all(['127.0.0.1', '::1', '::ffff:127.0.0.1'].map((address) => limiter.delete(address)));
 }
 
@@ -202,7 +180,6 @@ export async function connectVisitor(options: VisitorOptions = {}): Promise<Visi
  */
 export async function waitForReplyLock(userId: string): Promise<void> {
   const { oneReplyAtTimePerUser } = rateLimiters;
-  if (!oneReplyAtTimePerUser) throw new Error('The oneReplyAtTimePerUser rate limiter does not exist');
   await vi.waitFor(async () => {
     const limit = await oneReplyAtTimePerUser.rateLimiter.get(userId);
     expect(limit?.consumedPoints ?? 0).toBeLessThanOrEqual(0);
@@ -216,7 +193,7 @@ export async function waitForReplyLock(userId: string): Promise<void> {
 export async function ask(
   visitor: Visitor,
   content: Record<string, string>,
-  type = USER_MESSAGE_TYPE.DEFAULT,
+  type: UserMessageType = USER_MESSAGE_TYPE.DEFAULT,
 ): Promise<ServerResponses> {
   await waitForReplyLock(visitor.userId);
   const answerPromise = nextEvent(visitor.socket);
@@ -229,7 +206,10 @@ export async function ask(
 /** The next free text is recognized by Dialogflow as this intent (a fallback when isFallback). */
 export function scriptIntent(
   displayName: string,
-  { isFallback = false, parameters = null }: { isFallback?: boolean; parameters?: unknown } = {},
+  {
+    isFallback = false,
+    parameters = null,
+  }: { isFallback?: boolean; parameters?: Awaited<ReturnType<typeof DFdetectIntent>>['parameters'] } = {},
 ): void {
   vi.mocked(DFdetectIntent).mockResolvedValueOnce({ intent: { displayName, isFallback }, parameters });
 }
@@ -242,6 +222,6 @@ export function scriptLlmStream(chunks: string[], totalTokens: number): void {
   vi.mocked(streamLlmResponse).mockImplementation(fakeLlmStream(chunks, totalTokens));
 }
 
-export function contentOf(response: FrontResponse | undefined): unknown {
-  return response?.content;
+export function contentOf(response: ServerMessage | undefined): unknown {
+  return response && 'content' in response ? response.content : undefined;
 }

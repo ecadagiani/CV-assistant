@@ -1,11 +1,11 @@
 /**
- * LLM quotas stored in MongoDB (src/controllers/llmController/limiter/index.js): the per-user limits,
+ * LLM quotas stored in MongoDB (src/controllers/llmController/limiter/index.ts): the per-user limits,
  * lowered when the month's global budget would be exceeded, and the limiter of a conversation.
- * Default settings (src/controllers/settingController/defaults/index.js): user limits 5 large / 15 slim, minimums 2 / 2, global limits 1000 / 6000.
+ * Default settings (src/controllers/settingController/defaults/index.ts): user limits 5 large / 15 slim, minimums 2 / 2, global limits 1000 / 6000.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MODEL_SIZE } from '../../src/constants.js';
+import { MODEL_SIZE } from '../../src/constants.ts';
 import {
   getAverageLlmUserPerDay,
   getLlmLimiterForConversation,
@@ -13,10 +13,10 @@ import {
   getModelFromLimiter,
   getTokenConsumedForMonth,
   incrementModelCount,
-} from '../../src/controllers/llmController/limiter/index.js';
-import Conversation from '../../src/models/conversation/index.js';
-import LlmLimiter from '../../src/models/llmLimiter/index.js';
-import User from '../../src/models/user/index.js';
+} from '../../src/controllers/llmController/limiter/index.ts';
+import Conversation from '../../src/models/conversation/index.ts';
+import LlmLimiter from '../../src/models/llmLimiter/index.ts';
+import User from '../../src/models/user/index.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 
 useTestDatabase();

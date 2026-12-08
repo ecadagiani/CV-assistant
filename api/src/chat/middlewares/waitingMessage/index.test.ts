@@ -1,18 +1,14 @@
 /** waitingMessage sends a waiting response when the rest of the chain is slow. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  type ChatMiddleware,
-  fakeConversation,
-  fakeMessage,
-  fakeSocket,
-  runMiddleware,
-} from '../../../../test/helpers/chatFakes.ts';
-import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
-import waitingMessageMiddleware from './index.js';
+import type { ChatMiddleware } from '../../../../test/helpers/chatFakes.ts';
 
-vi.mock(import('../../../controllers/responsesController/responses/index.js'), () => ({
-  getResponse: vi.fn(() => () => [{ content: 'Let me think...', type: 'TEXT_RESPONSE' }]),
+import { fakeConversation, fakeMessage, fakeSocket, runMiddleware } from '../../../../test/helpers/chatFakes.ts';
+import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
+import waitingMessageMiddleware from './index.ts';
+
+vi.mock(import('../../../controllers/responsesController/responses/index.ts'), () => ({
+  getResponse: vi.fn(() => () => [{ content: 'Let me think...', type: 'TEXT_RESPONSE' as const }]),
 }));
 
 afterEach(() => {

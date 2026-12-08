@@ -1,25 +1,21 @@
 /** findTextResponses and the response handlers of src/controllers/responsesController, on the fixtures. */
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { INTENTS } from '#resources/constants/intents.js';
-import { PAYLOADS } from '#resources/constants/payloads.js';
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { INTENTS } from '#resources/constants/intents.ts';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import {
-  type FakeMessage,
-  payloadMessage,
-  runMiddleware,
-  stringParameter,
-  textMessage,
-} from '../../../../test/helpers/chatFakes.ts';
-import { RESPONSE_TYPE } from '../../../constants.js';
-import initI18n from '../../../infra/i18n/index.js';
-import findTextResponsesMiddleware from './index.js';
+import type { FakeMessage } from '../../../../test/helpers/chatFakes.ts';
 
-interface Response {
+import { payloadMessage, runMiddleware, stringParameter, textMessage } from '../../../../test/helpers/chatFakes.ts';
+import { RESPONSE_TYPE } from '../../../constants.ts';
+import initI18n from '../../../infra/i18n/index.ts';
+import findTextResponsesMiddleware from './index.ts';
+
+type Response = {
   content: unknown;
   type: string;
-}
+};
 
 beforeAll(async () => {
   await initI18n();

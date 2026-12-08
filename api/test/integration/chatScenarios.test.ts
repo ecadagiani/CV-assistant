@@ -1,20 +1,23 @@
-import { verifyEmail } from '@devmehq/email-validator-js';
 /**
  * Conversations beyond the reference one of chat.test.ts: returning visitors, language changes,
  * static intents and the contact form, over a real socket.
  */
+import { verifyEmail } from '@devmehq/email-validator-js';
 import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 
-import { INTENTS } from '#resources/constants/intents.js';
-import { PAYLOADS } from '#resources/constants/payloads.js';
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { INTENTS } from '#resources/constants/intents.ts';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.js';
-import { sendContactSimpleMail } from '../../src/controllers/emailController/index.js';
-import { detectLanguageGT, DFdetectIntent } from '../../src/controllers/nluController/index.js';
-import Conversation from '../../src/models/conversation/index.js';
-import Message from '../../src/models/message/index.js';
+import type { ServerResponses } from '../../src/contract/payloads.ts';
+import type { Visitor } from '../helpers/chatClient.ts';
+
+import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
+import { sendContactSimpleMail } from '../../src/controllers/emailController/index.ts';
+import { detectLanguageGT, DFdetectIntent } from '../../src/controllers/nluController/index.ts';
+import Conversation from '../../src/models/conversation/index.ts';
+import Message from '../../src/models/message/index.ts';
 import {
   ask,
   connectSocket,
@@ -25,9 +28,7 @@ import {
   nextEvent,
   scriptFallbackIntent,
   scriptIntent,
-  type ServerResponses,
   useChatServer,
-  type Visitor,
 } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { HOUR } from '../helpers/time.ts';
@@ -212,6 +213,6 @@ describe('contact form', () => {
     const answer = await ask(visitor, {}, USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL);
 
     expect(answer.responses.map(contentOf)).toContain('Contact cancelled.');
-    expect(answer.input.type).toBe(INPUT_TYPE.DEFAULT);
+    expect(answer.input?.type).toBe(INPUT_TYPE.DEFAULT);
   });
 });

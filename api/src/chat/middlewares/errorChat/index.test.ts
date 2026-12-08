@@ -1,12 +1,24 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { fakeConversation, fakeSocket } from '../../../../test/helpers/chatFakes.ts';
-import initI18n from '../../../infra/i18n/index.js';
-import Conversation from '../../../models/conversation/index.js';
-import Message from '../../../models/message/index.js';
-import errorChatMiddleware, { handleError } from './index.js';
+import initI18n from '../../../infra/i18n/index.ts';
+import Conversation from '../../../models/conversation/index.ts';
+import Message from '../../../models/message/index.ts';
+import typedErrorChatMiddleware, { handleError as typedHandleError } from './index.ts';
+
+// Called by hand with fakes, which hold only what the handler reads
+const handleError = typedHandleError as (
+  error: unknown,
+  args: unknown[],
+  socket: unknown,
+  conversation: unknown,
+) => Promise<void>;
+const errorChatMiddleware = typedErrorChatMiddleware as (
+  socket: unknown,
+  conversation: unknown,
+) => (next: () => void) => (error: unknown, args: unknown[]) => Promise<void> | void;
 
 beforeAll(async () => {
   await initI18n();

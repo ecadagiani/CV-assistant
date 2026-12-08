@@ -1,17 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { ORIGIN_QUERY_MAX_LENGTH } from '../constants/index.js';
-import apiJs from './api.js';
+import { ORIGIN_QUERY_MAX_LENGTH } from '../constants/index.ts';
+import apiClient from './api.ts';
 
-interface StartBody {
+type StartBody = {
   allConversations: boolean;
   conversationId: null | string;
   language: string;
   origin: unknown;
   userId: null | string;
-}
+};
 
-const api = apiJs as unknown as {
+/** `post` is replaced by a spy that answers with only the field the client reads. */
+const api = apiClient as unknown as {
   post: (url: string, body: unknown, config: unknown) => Promise<unknown>;
   postStart: (body: StartBody, cancelToken?: unknown) => Promise<unknown>;
 };
@@ -29,6 +30,14 @@ describe('api.postStart', () => {
       { allConversations: false, conversationId: 'c1', language: 'fr', origin: 'linkedin', userId: 'u1' },
       { cancelToken: 'cancel-token' },
     );
+  });
+
+  it('sends no cancel token when it has none', async () => {
+    const post = vi.spyOn(api, 'post').mockResolvedValue({ data: {} });
+
+    await api.postStart(BODY);
+
+    expect(post.mock.calls[0]?.[2]).toStrictEqual({});
   });
 
   it(`trims the origin and cuts it at ${String(ORIGIN_QUERY_MAX_LENGTH)} characters`, async () => {

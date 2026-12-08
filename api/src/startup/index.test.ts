@@ -1,40 +1,40 @@
 /**
- * Startup of the services (src/startup/index.js) with every service mocked: the order of the steps,
+ * Startup of the services (src/startup/index.ts) with every service mocked: the order of the steps,
  * and initDatabase with the models spied on. test/integration/*.test.ts run startServices on an
  * in-memory MongoDB, with Redis faked.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TEST_SETTINGS } from '../../test/helpers/fakeSettings.ts';
-import { populateKnowledgeBase } from '../controllers/llmController/knowledge/index.js';
+import { populateKnowledgeBase } from '../controllers/llmController/knowledge/index.ts';
 import { reindexEmbeddings } from '../controllers/llmController/reindex/index.ts';
-import { DEFAULT_SETTINGS } from '../controllers/settingController/defaults/index.js';
-import { saveNewSetting } from '../controllers/settingController/index.js';
+import { DEFAULT_SETTINGS } from '../controllers/settingController/defaults/index.ts';
+import { saveNewSetting } from '../controllers/settingController/index.ts';
 import { migrateLlmSettings } from '../controllers/settingController/migrateLlmSettings/index.ts';
-import initI18n from '../infra/i18n/index.js';
-import connectToMongo from '../infra/mongo/index.js';
-import { initRedis } from '../infra/redis/index.js';
-import BanModel from '../models/ban/index.js';
-import ConversationModel from '../models/conversation/index.js';
-import KnowledgeModel from '../models/knowledge/index.js';
-import LlmLimiterModel from '../models/llmLimiter/index.js';
-import MessageModel from '../models/message/index.js';
-import SemanticCacheModel from '../models/semanticCache/index.js';
-import SettingModel from '../models/setting/index.js';
-import UserModel from '../models/user/index.js';
-import { initDatabase, startServices } from './index.js';
+import initI18n from '../infra/i18n/index.ts';
+import connectToMongo from '../infra/mongo/index.ts';
+import { initRedis } from '../infra/redis/index.ts';
+import BanModel from '../models/ban/index.ts';
+import ConversationModel from '../models/conversation/index.ts';
+import KnowledgeModel from '../models/knowledge/index.ts';
+import LlmLimiterModel from '../models/llmLimiter/index.ts';
+import MessageModel from '../models/message/index.ts';
+import SemanticCacheModel from '../models/semanticCache/index.ts';
+import SettingModel from '../models/setting/index.ts';
+import UserModel from '../models/user/index.ts';
+import { initDatabase, startServices } from './index.ts';
 
-vi.mock('../infra/i18n/index.js', () => ({ default: vi.fn() }));
-vi.mock('../infra/mongo/index.js', () => ({ default: vi.fn() }));
-vi.mock('../infra/redis/index.js', () => ({ initRedis: vi.fn(() => Promise.resolve({ created: false })) }));
-vi.mock(import('../controllers/llmController/knowledge/index.js'), () => ({ populateKnowledgeBase: vi.fn() }));
+vi.mock('../infra/i18n/index.ts', () => ({ default: vi.fn() }));
+vi.mock('../infra/mongo/index.ts', () => ({ default: vi.fn() }));
+vi.mock('../infra/redis/index.ts', () => ({ initRedis: vi.fn(() => Promise.resolve({ created: false })) }));
+vi.mock(import('../controllers/llmController/knowledge/index.ts'), () => ({ populateKnowledgeBase: vi.fn() }));
 vi.mock(import('../controllers/llmController/reindex/index.ts'), () => ({
   reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),
 }));
 vi.mock(import('../controllers/settingController/migrateLlmSettings/index.ts'), () => ({
   migrateLlmSettings: vi.fn(() => Promise.resolve([])),
 }));
-vi.mock(import('../controllers/settingController/index.js'), async () => {
+vi.mock(import('../controllers/settingController/index.ts'), async () => {
   const fake = await import('../../test/helpers/fakeSettings.ts');
   return { ...fake, saveNewSetting: vi.fn(fake.saveNewSetting) };
 });
@@ -76,7 +76,7 @@ describe('initDatabase', () => {
 
     expect(saveNewSetting).toHaveBeenCalledTimes(DEFAULT_SETTINGS.length);
     const [first] = DEFAULT_SETTINGS;
-    expect(saveNewSetting).toHaveBeenCalledWith(first?.key, first?.value, first?.description);
+    expect(saveNewSetting).toHaveBeenCalledWith(first.key, first.value, first.description);
   });
 
   it('adds the knowledges of the resources that are not stored yet', async () => {

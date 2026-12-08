@@ -1,18 +1,18 @@
 /** reindexEmbeddings, with Redis and the re-embedding of each store mocked. */
 import { describe, expect, it, vi } from 'vitest';
 
-import { ensureVectorIndexes } from '../../../infra/redis/index.js';
+import { ensureVectorIndexes } from '../../../infra/redis/index.ts';
 import { getEmbedding } from '../embedding/index.ts';
-import { reEmbedAllKnowledge } from '../knowledge/index.js';
-import { reEmbedAllSemanticCache } from '../semanticCache/index.js';
+import { reEmbedAllKnowledge } from '../knowledge/index.ts';
+import { reEmbedAllSemanticCache } from '../semanticCache/index.ts';
 import { reindexEmbeddings } from './index.ts';
 
-vi.mock('../../../infra/redis/index.js', () => ({ ensureVectorIndexes: vi.fn() }));
+vi.mock('../../../infra/redis/index.ts', () => ({ ensureVectorIndexes: vi.fn() }));
 vi.mock(import('../embedding/index.ts'), () => ({
   getEmbedding: vi.fn(() => Promise.resolve({ embedding: Array.from({ length: 3072 }, () => 0), totalTokens: 2 })),
 }));
-vi.mock('../knowledge/index.js', () => ({ reEmbedAllKnowledge: vi.fn(() => Promise.resolve(40)) }));
-vi.mock('../semanticCache/index.js', () => ({ reEmbedAllSemanticCache: vi.fn(() => Promise.resolve(7)) }));
+vi.mock('../knowledge/index.ts', () => ({ reEmbedAllKnowledge: vi.fn(() => Promise.resolve(40)) }));
+vi.mock('../semanticCache/index.ts', () => ({ reEmbedAllSemanticCache: vi.fn(() => Promise.resolve(7)) }));
 
 describe('reindexEmbeddings', () => {
   it('creates the indexes of the embedding model, then embeds the knowledges and the semantic caches', async () => {

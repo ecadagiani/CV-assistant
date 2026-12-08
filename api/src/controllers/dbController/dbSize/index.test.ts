@@ -2,7 +2,7 @@
 import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getDataSizeGB } from './index.js';
+import { getDataSizeGB } from './index.ts';
 
 describe('getDataSizeGB', () => {
   it('converts the dataSize of the database stats to GiB', async () => {

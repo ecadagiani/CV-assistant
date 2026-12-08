@@ -5,11 +5,13 @@
 import cachegoose from 'recachegoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PAYLOADS } from '#resources/constants/payloads.js';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
 
-import { USER_MESSAGE_TYPE } from '../../src/constants.js';
-import Ban from '../../src/models/ban/index.js';
-import Message from '../../src/models/message/index.js';
+import type { ServerResponses } from '../../src/contract/payloads.ts';
+
+import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
+import Ban from '../../src/models/ban/index.ts';
+import Message from '../../src/models/message/index.ts';
 import {
   ask,
   connectSocket,
@@ -21,7 +23,6 @@ import {
   nextEvent,
   openSocket,
   resetConnectionLimit,
-  type ServerResponses,
   useChatServer,
 } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';

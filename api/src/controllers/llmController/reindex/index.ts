@@ -1,9 +1,9 @@
 /** Fills the Redis index of the current embedding model, after a change of the LLM_EMBEDDING_* settings. */
-import { ensureVectorIndexes } from '../../../infra/redis/index.js';
-import { getSettings } from '../../settingController/index.js';
+import { ensureVectorIndexes } from '../../../infra/redis/index.ts';
+import { getSettings } from '../../settingController/index.ts';
 import { getEmbedding } from '../embedding/index.ts';
-import { reEmbedAllKnowledge } from '../knowledge/index.js';
-import { reEmbedAllSemanticCache } from '../semanticCache/index.js';
+import { reEmbedAllKnowledge } from '../knowledge/index.ts';
+import { reEmbedAllSemanticCache } from '../semanticCache/index.ts';
 
 /**
  * Creates the missing indexes of the LLM_EMBEDDING_MODEL and LLM_EMBEDDING_SIZE settings, then embeds every knowledge
@@ -14,13 +14,7 @@ import { reEmbedAllSemanticCache } from '../semanticCache/index.js';
  *   AdminJS saves one setting at a time, so a switch to a model of another size fails until both are saved.
  */
 export async function reindexEmbeddings(): Promise<{ knowledgeTokens: number; semanticCacheTokens: number }> {
-  const { LLM_EMBEDDING_MODEL, LLM_EMBEDDING_SIZE } = (await getSettings(
-    'LLM_EMBEDDING_MODEL',
-    'LLM_EMBEDDING_SIZE',
-  )) as {
-    LLM_EMBEDDING_MODEL: string;
-    LLM_EMBEDDING_SIZE: number;
-  };
+  const { LLM_EMBEDDING_MODEL, LLM_EMBEDDING_SIZE } = await getSettings('LLM_EMBEDDING_MODEL', 'LLM_EMBEDDING_SIZE');
   const { embedding } = await getEmbedding('size check', LLM_EMBEDDING_MODEL);
   if (embedding.length !== LLM_EMBEDDING_SIZE) {
     throw new Error(

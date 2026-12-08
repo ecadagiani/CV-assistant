@@ -3,14 +3,15 @@
  * API, retried once after a second, and the contact form email built from the conversations.
  */
 import { render } from '@react-email/render';
+import { Types } from 'mongoose';
 import { RateLimiterRes } from 'rate-limiter-flexible';
 import { describe, expect, it, vi } from 'vitest';
 
-import { EMAIL_ADDRESS } from '../../config/index.js';
-import rateLimiters from '../../infra/rateLimiters/index.js';
-import Conversation from '../../models/conversation/index.js';
-import { TooManyEmailsSendedAtTime } from '../../utils/errors/index.js';
-import { createTransporter, sendContactSimpleMail, sendEmail, testMail } from './index.js';
+import { EMAIL_ADDRESS } from '../../config/index.ts';
+import rateLimiters from '../../infra/rateLimiters/index.ts';
+import Conversation from '../../models/conversation/index.ts';
+import { TooManyEmailsSendedAtTime } from '../../utils/errors/index.ts';
+import { createTransporter, sendContactSimpleMail, sendEmail, testMail } from './index.ts';
 
 const { createTransport, NewContactSimple, sendMail } = vi.hoisted(() => {
   const sendMailMock = vi.fn();
@@ -26,13 +27,7 @@ vi.mock('@react-email/render', () => ({ render: vi.fn(() => '<html>contact</html
 // built by `npm run email:build`, absent from a fresh clone: mocked without importing it here
 vi.mock('../../react-email/dist/NewContactSimple.js', () => ({ default: NewContactSimple }));
 
-function getEmailLimiter() {
-  // created in an async init(): typed as possibly undefined, though set at import
-  const limiter = rateLimiters.sendEmail;
-  if (!limiter) throw new Error('The sendEmail rate limiter does not exist');
-  return limiter;
-}
-const emailLimiter = getEmailLimiter();
+const emailLimiter = rateLimiters.sendEmail;
 
 function limitEmails(...results: ('free' | 'limited')[]) {
   const consume = vi.spyOn(emailLimiter, 'consume');
@@ -119,6 +114,15 @@ describe('sendEmail', () => {
 });
 
 describe('sendContactSimpleMail', () => {
+  it('refuses a contact message without body before reading the conversations', async () => {
+    const find = vi.spyOn(Conversation, 'find');
+
+    await expect(
+      sendContactSimpleMail({ _id: new Types.ObjectId() }, 'visitor@example.test', 'Visitor', undefined),
+    ).rejects.toThrow('The contact message has no body');
+    expect(find).not.toHaveBeenCalled();
+  });
+
   it('renders the visitor message and all their conversations, newest first, without the user', async () => {
     limitEmails('free');
     const exec = vi.fn(() => Promise.resolve([{ toObject: () => ({ _id: 'c1', messages: [], user: 'u1' }) }]));
@@ -127,7 +131,7 @@ describe('sendContactSimpleMail', () => {
     const find = vi
       .spyOn(Conversation, 'find')
       .mockReturnValue({ populate } as unknown as ReturnType<typeof Conversation.find>);
-    const user = { _id: { toString: () => 'u1' } };
+    const user = { _id: new Types.ObjectId() };
 
     await sendContactSimpleMail(user, 'visitor@example.test', 'Visitor', 'Hello');
 
@@ -142,7 +146,7 @@ describe('sendContactSimpleMail', () => {
       email: 'visitor@example.test',
       messages: [{ _id: 'c1', messages: [], user: undefined }],
       name: 'Visitor',
-      userId: 'u1',
+      userId: user._id.toString(),
     });
     expect(sendMail).toHaveBeenCalledWith(
       expect.objectContaining({ html: '<html>contact</html>', subject: 'Webchat CV - Un nouveau message de Visitor' }),

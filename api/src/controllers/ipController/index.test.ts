@@ -5,8 +5,8 @@
 /* eslint-disable @typescript-eslint/naming-convention -- the broker answers are snake_case */
 import { describe, expect, it, vi } from 'vitest';
 
-import BanModel from '../../models/ban/index.js';
-import { getIpData, isCountryBanned, isIpBanned } from './index.js';
+import BanModel from '../../models/ban/index.ts';
+import { getIpData, isCountryBanned, isIpBanned } from './index.ts';
 
 const { get, shuffle } = vi.hoisted(() => ({
   get: vi.fn<(url: string) => Promise<unknown>>(),

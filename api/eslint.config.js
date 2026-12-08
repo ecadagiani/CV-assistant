@@ -31,7 +31,7 @@ export default defineConfig([
       perfectionist.configs['recommended-alphabetical'],
       security.configs.recommended,
     ],
-    files: ['**/*.{js,jsx,ts}'],
+    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx}'],
     languageOptions: {
       ecmaVersion: 'latest',
       globals: { ...globals.node },
@@ -42,11 +42,11 @@ export default defineConfig([
       // Files and folders
       'check-file/filename-naming-convention': [
         'error',
-        { '**/*.{js,ts}': 'CAMEL_CASE', '**/*.jsx': 'PASCAL_CASE' },
+        { '**/*.ts': 'CAMEL_CASE', '**/*.tsx': 'PASCAL_CASE' },
         { ignoreMiddleExtensions: true },
       ],
       'check-file/folder-naming-convention': ['error', { '**/': 'CAMEL_CASE' }],
-      'import-x/no-cycle': 'error',
+      'import-x/no-cycle': ['error', { includeTypes: true }],
       'import-x/no-extraneous-dependencies': 'error',
       'import-x/no-named-as-default': 'off', // modules export the same value as default and named
       'import-x/no-named-as-default-member': 'off', // i18next.t on the default instance is the documented use
@@ -71,9 +71,9 @@ export default defineConfig([
   },
 
   // Layers of src: a folder imports only the folders listed below it.
-  // startup > chat, routes, admin > controllers > react-email, models > infra > utils > config, constants.js
+  // startup > chat, routes, admin > controllers > react-email, models > infra > utils > config, constants.ts > contract
   {
-    files: ['src/**/*.{js,jsx,ts}'],
+    files: ['src/**/*.{ts,tsx}'],
     rules: {
       'import-x/no-restricted-paths': [
         'error',
@@ -147,10 +147,16 @@ export default defineConfig([
               target: 'src/utils',
             },
             {
-              except: ['./config', './constants.js'],
+              except: ['./config', './constants.ts', './contract'],
               from: 'src',
-              message: 'config and constants.js import nothing from src.',
-              target: ['src/config', 'src/constants.js'],
+              message: 'config, constants.ts and resourceShapes.ts import only each other and the contract.',
+              target: ['src/config', 'src/constants.ts', 'src/resourceShapes.ts'],
+            },
+            {
+              except: ['./contract'],
+              from: 'src',
+              message: 'the contract imports nothing: the client bundles it as it is.',
+              target: 'src/contract',
             },
           ],
         },
@@ -180,29 +186,28 @@ export default defineConfig([
   {
     files: [
       'resources.fixtures/**',
-      'src/admin/**/*.js',
+      'src/admin/admin.ts',
+      'src/admin/resource*/*.ts',
       'src/controllers/dbController/**',
-      'src/controllers/llmController/limiter/index.js',
+      'src/controllers/llmController/limiter/index.ts',
       'src/models/**',
     ],
     rules: { 'perfectionist/sort-objects': 'off' },
   },
 
-  // JavaScript: the existing code, converted to TypeScript later
+  // TypeScript only: a JavaScript file is refused. This file is the exception: ESLint needs an extra loader
+  // (jiti) to read a TypeScript config, and its plugins ship incomplete types.
   {
-    files: ['**/*.{js,jsx}'],
-    linterOptions: {
-      // flags directives left over from the former airbnb config
-      reportUnusedDisableDirectives: 'error',
-    },
-    rules: {
-      camelcase: ['error', { properties: 'never' }],
-      'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
-    },
+    files: ['**/*.{js,jsx,mjs,cjs}'],
+    ignores: ['eslint.config.js'],
+    rules: { 'check-file/filename-blocklist': ['error', { '**/*.{js,jsx,mjs,cjs}': '*.ts' }] },
+  },
+  {
+    linterOptions: { reportUnusedDisableDirectives: 'error' },
   },
   {
     extends: [react.configs.flat.recommended],
-    files: ['src/admin/**/*.jsx', 'src/react-email/**/*.jsx'],
+    files: ['src/admin/**/*.tsx', 'src/react-email/**/*.tsx'],
     languageOptions: {
       globals: { ...globals.browser },
     },
@@ -215,13 +220,10 @@ export default defineConfig([
     settings: { react: { version: '18.3' } },
   },
   {
-    // Bundled by AdminJS: extensionless imports, and the design system is provided by adminjs
-    files: ['src/admin/**/*.{js,jsx}'],
+    // Bundled by AdminJS, which provides the design system
+    files: ['src/admin/**/*.{ts,tsx}'],
     settings: {
       'import-x/core-modules': ['@adminjs/design-system', '@adminjs/design-system/styled-components'],
-      'import-x/resolver-next': [
-        createNodeResolver({ conditionNames: ['fixtures', 'node', 'import', 'default'], extensions: ['.js', '.jsx'] }),
-      ],
     },
   },
 
@@ -232,7 +234,7 @@ export default defineConfig([
       tseslint.configs.stylisticTypeChecked,
       importX.flatConfigs.typescript,
     ],
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -240,6 +242,8 @@ export default defineConfig([
       },
     },
     rules: {
+      '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
+      '@typescript-eslint/consistent-type-exports': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/naming-convention': [
         'error',
@@ -251,11 +255,46 @@ export default defineConfig([
         // MongoDB's _id
         { filter: { match: true, regex: '^_id$' }, format: null, selector: 'property' },
         { format: ['camelCase', 'UPPER_CASE', 'PascalCase'], selector: 'property' },
-        { format: ['camelCase', 'PascalCase'], selector: 'import' },
+        { format: ['camelCase', 'UPPER_CASE'], selector: 'objectLiteralMethod' },
+        { filter: { match: true, regex: '^_$' }, format: null, selector: 'import' }, // lodash
+        { format: ['camelCase', 'PascalCase', 'UPPER_CASE'], selector: 'import' },
       ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
-      '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      // A default case also handles the stored values that the type does not list
+      '@typescript-eslint/switch-exhaustiveness-check': ['error', { considerDefaultExhaustiveForUnions: true }],
+      'import-x/consistent-type-specifier-style': ['error', 'prefer-top-level'],
     },
+  },
+
+  // Mongoose reads a schema definition from plain objects, where its types name the SchemaTypeOptions class
+  {
+    files: ['src/models/**/*.ts'],
+    rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
+  },
+
+  // AdminJS resources: isTitle is deprecated but still what marks the title of a record, and the filter
+  // properties of the messages are named after the AdminJS filter they feed
+  {
+    files: ['src/admin/resource*/*.ts'],
+    rules: { '@typescript-eslint/no-deprecated': 'off' },
+  },
+  {
+    files: ['src/admin/resourceMessage/message.ts'],
+    rules: { '@typescript-eslint/naming-convention': 'off' },
+  },
+
+  // Express takes async route handlers and ignores the promise: each one answers its own errors
+  {
+    files: ['src/routes/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: { arguments: false } }],
+    },
+  },
+
+  // The keys of the resources are ids of the content
+  {
+    files: ['resources.fixtures/**/*.ts'],
+    rules: { '@typescript-eslint/naming-convention': 'off' },
   },
 
   // Tests: next to the code they test (src/**/*.test.ts) or in test/ for integration tests

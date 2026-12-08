@@ -1,13 +1,13 @@
 /** The errors of the contact form: errorChat and execActions pick the response by their name. */
 import { describe, expect, it } from 'vitest';
 
-import { ERROR_CODES } from '../../constants.js';
+import { ERROR_CODES } from '../../constants.ts';
 import {
   InvalidEmailAddressError,
   InvalidEmailFormatError,
   TooManyEmailsSendedAtTime,
   TooManySimpleContactByUser,
-} from './index.js';
+} from './index.ts';
 
 describe('errors', () => {
   it.each<[Error, string, string]>([

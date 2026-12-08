@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { INTENTS } from '#resources/constants/intents.js';
-import { PAYLOADS } from '#resources/constants/payloads.js';
-import { QUESTION_ID } from '#resources/constants/questionId.js';
+import { INTENTS } from '#resources/constants/intents.ts';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
+import { QUESTION_ID } from '#resources/constants/questionId.ts';
+
+import type { FakeMessage } from '../../../../test/helpers/chatFakes.ts';
 
 import {
   fakeMessage,
-  type FakeMessage,
   payloadMessage,
   runMiddleware,
   stringParameter,
   textMessage,
 } from '../../../../test/helpers/chatFakes.ts';
-import { USER_MESSAGE_TYPE } from '../../../constants.js';
-import setQuestionIdMiddleware from './index.js';
+import { USER_MESSAGE_TYPE } from '../../../constants.ts';
+import setQuestionIdMiddleware from './index.ts';
 
 async function questionIdOf(message: FakeMessage): Promise<unknown> {
   await runMiddleware(setQuestionIdMiddleware, message);

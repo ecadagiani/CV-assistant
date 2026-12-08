@@ -1,42 +1,35 @@
-import type { Store } from 'jotai';
-
 import { act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store.tsx';
-import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants/index.js';
-import i18n from '../../i18n/index.js';
-import { EVENT_CHAT_RECEIVE_MESSAGE } from '../../services/event.js';
-import { buttonsState } from '../../store/buttons.js';
-import { isChatLoaderVisibleState, isInputDisabledState } from '../../store/chat.js';
-import { inputTypeState } from '../../store/input.js';
-import { messagesState } from '../../store/messages.js';
-import onSendResponseSocketJs from './onSendResponseSocket.js';
-import resetSocket from './resetSocket.js';
+import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants/index.ts';
+import i18n from '../../i18n/index.ts';
+import { EVENT_CHAT_RECEIVE_MESSAGE } from '../../services/event.ts';
+import { buttonsState } from '../../store/buttons.ts';
+import { isChatLoaderVisibleState, isInputDisabledState } from '../../store/chat.ts';
+import { inputTypeState } from '../../store/input.ts';
+import { messagesState } from '../../store/messages.ts';
+import onSendResponseSocket from './onSendResponseSocket.ts';
+import resetSocket from './resetSocket.ts';
 
-vi.mock('./resetSocket.js', () => ({ default: vi.fn() }));
+vi.mock('./resetSocket.ts', () => ({ default: vi.fn() }));
 
-interface ServerResponse {
+type ServerResponse = {
   content?: unknown;
   date: string;
   id: string;
   noDelay?: boolean;
   noScroll?: boolean;
   type: string;
-}
+};
 
-interface ServerResponses {
+type ServerResponses = {
   buttons?: { payload: string; text: { en: string; fr: string } | string }[];
   input?: { data: Record<string, unknown>; type: string };
   keepWaiting?: boolean;
   language?: string;
   responses: ServerResponse[];
-}
-
-const onSendResponseSocket = onSendResponseSocketJs as unknown as (
-  store: Store,
-  response: ServerResponses,
-) => Promise<void>;
+};
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const text = (id: string, content: string, rest: Partial<ServerResponse> = {}): ServerResponse => ({
@@ -121,7 +114,21 @@ describe('onSendResponseSocket', () => {
 
     window.removeEventListener(EVENT_CHAT_RECEIVE_MESSAGE, listener);
     expect(listener).toHaveBeenCalledOnce();
-    expect((listener.mock.calls[0]?.[0] as CustomEvent).detail).toBe(response);
+    expect((listener.mock.calls[0]?.[0] as CustomEvent).detail).toStrictEqual(response);
+  });
+
+  it('frees the chat and changes nothing else when the payload is not usable', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    setStoreValue(isInputDisabledState, true);
+    setStoreValue(isChatLoaderVisibleState, true);
+
+    await act(() => onSendResponseSocket(getStore(), { responses: 'none' }));
+
+    expect(consoleError).toHaveBeenCalledOnce();
+    consoleError.mockRestore();
+    expect(getStoreValue(messagesState)).toStrictEqual([]);
+    expect(getStoreValue(isInputDisabledState)).toBe(false);
+    expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
   });
 
   it('restarts the conversation on a RESTART response, without adding it', async () => {

@@ -1,10 +1,12 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import type { HistoryUserMessage } from 'contract/payloads';
+
 import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
-import { USER_MESSAGE_TYPE } from '../../constants/index.js';
-import { showAllConversationsState } from '../../store/chat.js';
-import MessageUser from './index.jsx';
+import { USER_MESSAGE_TYPE } from '../../constants/index.ts';
+import { showAllConversationsState } from '../../store/chat.ts';
+import MessageUser from './index.tsx';
 
 const DATE = new Date(2026, 11, 7, 10, 30);
 
@@ -14,6 +16,12 @@ describe('MessageUser', () => {
       <MessageUser data={{ content: { text: 'Hello there' }, type: USER_MESSAGE_TYPE.DEFAULT }} date={DATE} />,
     );
     expect(screen.getByText('Hello there')).toBeDefined();
+  });
+
+  it('shows an empty bubble for a message stored without its text', () => {
+    const { container } = renderWithStore(<MessageUser data={{ type: USER_MESSAGE_TYPE.DEFAULT }} date={DATE} />);
+    expect(container.firstElementChild).not.toBeNull();
+    expect(container.textContent).toBe('');
   });
 
   it('sums up a sent contact form, and its cancellation', () => {
@@ -41,7 +49,9 @@ describe('MessageUser', () => {
   });
 
   it('shows nothing for an unknown message type', () => {
-    const { container } = renderWithStore(<MessageUser data={{ type: 'UNKNOWN' }} date={DATE} />);
+    const { container } = renderWithStore(
+      <MessageUser data={{ type: 'UNKNOWN' } as unknown as HistoryUserMessage} date={DATE} />,
+    );
     expect(container.textContent).toBe('');
   });
 });

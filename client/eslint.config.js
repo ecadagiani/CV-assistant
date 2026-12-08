@@ -31,7 +31,7 @@ export default defineConfig([
       perfectionist.configs['recommended-alphabetical'],
       security.configs.recommended,
     ],
-    files: ['**/*.{js,jsx,ts,tsx}'],
+    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx}'],
     languageOptions: {
       ecmaVersion: 'latest',
       globals: { ...globals.browser },
@@ -39,13 +39,13 @@ export default defineConfig([
     },
     plugins: { 'check-file': checkFile, 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     rules: {
-      // Files and folders: a component or a controller is a PascalCase folder with index.jsx and styles.js
+      // Files and folders: a component or a controller is a PascalCase folder with index.tsx and styles.ts
       'check-file/filename-naming-convention': [
         'error',
-        { '**/!(index).{jsx,tsx}': 'PASCAL_CASE', '**/*.{js,ts}': 'CAMEL_CASE' },
+        { '**/!(index).tsx': 'PASCAL_CASE', '**/*.ts': 'CAMEL_CASE' },
         { ignoreMiddleExtensions: true },
       ],
-      'check-file/folder-match-with-fex': ['error', { '*.{jsx,tsx}': 'src/{components,controllers,styles}/**/' }],
+      'check-file/folder-match-with-fex': ['error', { '*.tsx': 'src/{components,controllers,styles}/**/' }],
       'check-file/folder-naming-convention': [
         'error',
         {
@@ -56,10 +56,25 @@ export default defineConfig([
       ],
 
       // Imports
-      'import-x/no-cycle': 'error',
+      'import-x/no-cycle': ['error', { includeTypes: true }],
       'import-x/no-extraneous-dependencies': 'error',
       'import-x/no-named-as-default': 'off', // modules export the same value as default and named
       'import-x/no-named-as-default-member': 'off',
+      // The client shares the contract with the API, and nothing else
+      'import-x/no-restricted-paths': [
+        'error',
+        {
+          basePath: import.meta.dirname,
+          zones: [
+            {
+              except: ['./src/contract'],
+              from: '../api',
+              message: 'the client imports only api/src/contract, through contract/*.',
+              target: '.',
+            },
+          ],
+        },
+      ],
       'import-x/no-self-import': 'error',
       'import-x/no-useless-path-segments': 'error',
 
@@ -69,7 +84,7 @@ export default defineConfig([
 
       // Sorting: imports, named imports and exports, object keys, types, JSX props
       'perfectionist/sort-classes': 'off',
-      'perfectionist/sort-imports': ['error', { internalPattern: ['^src/'] }],
+      'perfectionist/sort-imports': ['error', { internalPattern: ['^src/', '^contract/'] }],
       'perfectionist/sort-modules': 'off',
 
       // React
@@ -81,17 +96,22 @@ export default defineConfig([
       'security/detect-object-injection': 'off',
     },
     settings: {
+      // contract/* is api/src/contract: without this, no-extraneous-dependencies asks for the api package
+      'import-x/internal-regex': '^contract/',
       'import-x/resolver-next': [
         createNodeResolver({
-          alias: { src: [path.resolve(import.meta.dirname, 'src')] },
-          extensions: ['.js', '.jsx', '.ts', '.tsx'],
+          alias: {
+            contract: [path.resolve(import.meta.dirname, '../api/src/contract')],
+            src: [path.resolve(import.meta.dirname, 'src')],
+          },
+          extensions: ['.js', '.ts', '.tsx'],
         }),
       ],
       react: { version: '19.3' },
     },
   },
   {
-    files: ['src/main.jsx'],
+    files: ['src/main.tsx'],
     rules: { 'check-file/filename-naming-convention': 'off', 'check-file/folder-match-with-fex': 'off' },
   },
 
@@ -102,18 +122,15 @@ export default defineConfig([
     rules: { 'check-file/filename-naming-convention': 'off', 'compat/compat': 'off' },
   },
 
-  // JavaScript: the existing code, converted to TypeScript later
+  // TypeScript only: a JavaScript file is refused. This file is the exception: ESLint needs an extra loader
+  // (jiti) to read a TypeScript config, and its plugins ship incomplete types.
   {
-    files: ['**/*.{js,jsx}'],
-    linterOptions: {
-      // flags directives left over from the former airbnb config
-      reportUnusedDisableDirectives: 'error',
-    },
-    rules: {
-      camelcase: ['error', { properties: 'never' }],
-      'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' }],
-      'react/display-name': 'off',
-    },
+    files: ['**/*.{js,jsx,mjs,cjs}'],
+    ignores: ['eslint.config.js'],
+    rules: { 'check-file/filename-blocklist': ['error', { '**/*.{js,jsx,mjs,cjs}': '*.ts' }] },
+  },
+  {
+    linterOptions: { reportUnusedDisableDirectives: 'error' },
   },
 
   // TypeScript: strictest typed rules
@@ -131,6 +148,8 @@ export default defineConfig([
       },
     },
     rules: {
+      '@typescript-eslint/consistent-type-definitions': ['error', 'type'],
+      '@typescript-eslint/consistent-type-exports': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/naming-convention': [
         'error',
@@ -143,7 +162,14 @@ export default defineConfig([
         { format: ['camelCase', 'PascalCase'], selector: 'import' },
       ],
       '@typescript-eslint/no-import-type-side-effects': 'error',
+      // `const { noDelay, ...body } = message` is how a message loses the keys the store does not keep
+      '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
+      // Numbers are interpolated in CSS (styled-components) on every other line
+      '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
+      'import-x/consistent-type-specifier-style': ['error', 'prefer-top-level'],
+      'react/display-name': 'off',
+      'react/prop-types': 'off', // props are typed
     },
   },
 

@@ -1,27 +1,33 @@
 /**
  * Fakes for the unit tests of the chat middlewares (src/chat/middlewares): a middleware is
- * `(socket, conversation) => (next) => async (message) => {}`, see src/chat/middlewareSystem/index.js.
+ * `(socket, conversation) => (next) => async (message) => {}`, see src/chat/middlewareSystem/index.ts.
  * The fakes hold only what the middlewares read; MongoDB documents are replaced by plain objects
  * with a save() spy.
  */
-import { type Mock, vi } from 'vitest';
+import type { Mock } from 'vitest';
 
-import { USER_MESSAGE_TYPE } from '../../src/constants.js';
+import { vi } from 'vitest';
 
-type Next = (message: unknown) => Promise<void>;
+import type { ChatMiddleware as TypedChatMiddleware } from '../../src/chat/types.ts';
+import type { PopulatedConversation } from '../../src/models/conversation/index.ts';
+
+import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
+
+type Next = (message: unknown) => Promise<void> | void;
+/** A middleware called by hand in a test, with fakes. */
 export type ChatMiddleware = (
   socket: unknown,
   conversation: unknown,
 ) => (next: Next) => (message: unknown) => Promise<void>;
 
-export interface FakeSocket {
+export type FakeSocket = {
   handshake: { address: string };
   sendResponses: Mock;
   sendStream: Mock;
-}
+};
 
 /** The fields the middlewares read or write on a message; any other field can be added. */
-export interface FakeMessage {
+export type FakeMessage = {
   _id: string;
   [field: string]: unknown;
   buttons?: unknown;
@@ -39,9 +45,9 @@ export interface FakeMessage {
   responses?: unknown;
   save: Mock;
   userMessage: unknown;
-}
+};
 
-export interface FakeConversation {
+export type FakeConversation = {
   _id: string;
   [field: string]: unknown;
   findLastMessageNotEmpty: Mock;
@@ -52,7 +58,7 @@ export interface FakeConversation {
   populateAll: Mock;
   save: Mock;
   user: unknown;
-}
+};
 
 export function fakeSocket(): FakeSocket {
   return { handshake: { address: '10.0.0.1' }, sendResponses: vi.fn(), sendStream: vi.fn() };
@@ -100,21 +106,22 @@ export function fakeConversation(fields: Record<string, unknown> = {}): FakeConv
   };
 }
 
-interface RunOptions {
+type RunOptions = {
   conversation?: FakeConversation;
   socket?: FakeSocket;
-}
+};
 
 /**
  * Runs one middleware on the message. Resolves with the value passed to next, or with undefined
  * when the middleware stops the chain.
  */
 export async function runMiddleware(
-  middleware: ChatMiddleware,
+  middleware: TypedChatMiddleware<never, unknown>,
   message: unknown,
   { conversation = fakeConversation(), socket = fakeSocket() }: RunOptions = {},
 ): Promise<{ next: Mock<Next>; passed: unknown }> {
   const next = vi.fn<Next>(() => Promise.resolve());
-  await middleware(socket, conversation)(next)(message);
+  // The fakes hold only what the middlewares read: see the top of the file
+  await middleware(socket, conversation as unknown as PopulatedConversation)(next)(message as never);
   return { next, passed: next.mock.calls[0]?.[0] };
 }

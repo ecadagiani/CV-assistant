@@ -1,6 +1,6 @@
 /**
  * An Express app serving one router on a free port, called with fetch: the routes run behind
- * express.json(), as in index.js, without adding a request library.
+ * express.json(), as in index.ts, without adding a request library.
  */
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -9,10 +9,10 @@ import { createRequire } from 'node:module';
 import { afterAll, beforeAll } from 'vitest';
 
 // express has no types in this project: the few calls used here, typed by hand
-interface ExpressApp {
+type ExpressApp = {
   listen(port: number, host: string, callback: () => void): Server;
   use(...handlers: unknown[]): void;
-}
+};
 const express = createRequire(import.meta.url)('express') as { (): ExpressApp; json(): unknown };
 
 // global and unflagged since Node.js 18, marked stable in 21: the tests run on the Node.js of CI

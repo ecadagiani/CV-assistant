@@ -1,7 +1,7 @@
 /** BPromisify gives a native promise the Bluebird helpers. */
 import { describe, expect, it } from 'vitest';
 
-import { BPromisify } from './index.js';
+import { BPromisify } from './index.ts';
 
 describe('BPromisify', () => {
   it('wraps a native promise in a Bluebird promise that settles the same way', async () => {

@@ -1,43 +1,25 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  findTimeSkipsForEvent,
-  getTimelineMonths as getTimelineMonthsJs,
-  parseServerTimelineData as parseJs,
-} from './utils.js';
-
-interface Month {
-  date: Date;
-  events: { id: string; timeSkips: unknown[] }[];
-  isEndOfLine: boolean;
-  isSkip: boolean;
-  withName: boolean;
-}
-
-interface ServerTimeline {
-  events: { end?: string; id: string; start: string }[];
-  params?: Record<string, unknown>;
-}
-
-const parseServerTimelineData = parseJs as unknown as (timeline: ServerTimeline) => unknown;
-const getTimelineMonths = getTimelineMonthsJs as unknown as (timeline: unknown) => Month[];
+import { findTimeSkipsForEvent, getTimelineMonths, parseServerTimelineData } from './utils.ts';
 
 const month = (year: number, monthIndex: number) => new Date(year, monthIndex);
+/** The fields of an event that the timeline layout does not read. */
+const DISPLAY = { text: 'Text', timelinePosition: 0, title: 'Title' };
 
 describe('parseServerTimelineData', () => {
   it('turns the event dates into the first day of their month', () => {
     const parsed = parseServerTimelineData({
       events: [
-        { end: '2020-03-10', id: 'a', start: '2020-01-15' },
-        { id: 'b', start: '2021-01-01' },
+        { ...DISPLAY, end: '2020-03-10', id: 'a', start: '2020-01-15' },
+        { ...DISPLAY, id: 'b', start: '2021-01-01' },
       ],
       params: { skipMinLength: 3 },
     });
 
     expect(parsed).toStrictEqual({
       events: [
-        { end: month(2020, 2), id: 'a', start: month(2020, 0) },
-        { end: undefined, id: 'b', start: month(2021, 0) },
+        { ...DISPLAY, end: month(2020, 2), id: 'a', start: month(2020, 0) },
+        { ...DISPLAY, end: undefined, id: 'b', start: month(2021, 0) },
       ],
       params: { skipMinLength: 3 },
     });
@@ -48,8 +30,8 @@ describe('getTimelineMonths', () => {
   it('lists the months from the most recent, and skips a long empty period', () => {
     const timeline = parseServerTimelineData({
       events: [
-        { end: '2020-03-10', id: 'a', start: '2020-01-15' },
-        { id: 'b', start: '2021-01-01' },
+        { ...DISPLAY, end: '2020-03-10', id: 'a', start: '2020-01-15' },
+        { ...DISPLAY, id: 'b', start: '2021-01-01' },
       ],
     });
 
@@ -69,6 +51,12 @@ describe('getTimelineMonths', () => {
       { date: month(2020, 1), events: [], isEndOfLine: false, isSkip: false, withName: false },
       { date: month(2020, 0), events: [], isEndOfLine: true, isSkip: false, withName: true },
     ]);
+  });
+});
+
+describe('getTimelineMonths of an empty timeline', () => {
+  it('has no month', () => {
+    expect(getTimelineMonths({ events: [] })).toStrictEqual([]);
   });
 });
 

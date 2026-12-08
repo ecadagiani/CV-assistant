@@ -1,39 +1,40 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { BUTTONS } from '#resources/constants/buttons.js';
-import { INTENTS } from '#resources/constants/intents.js';
-import { PAYLOADS } from '#resources/constants/payloads.js';
-import { QUESTION_ID } from '#resources/constants/questionId.js';
-import { RESPONSE_ID } from '#resources/constants/responseId.js';
+import { BUTTONS } from '#resources/constants/buttons.ts';
+import { INTENTS } from '#resources/constants/intents.ts';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
+import { QUESTION_ID } from '#resources/constants/questionId.ts';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
+
+import type { FakeMessage } from '../../../../test/helpers/chatFakes.ts';
 
 import {
   fakeConversation,
   fakeMessage,
-  type FakeMessage,
   payloadMessage,
   runMiddleware,
   textMessage,
 } from '../../../../test/helpers/chatFakes.ts';
-import { ERROR_CODES, USER_MESSAGE_TYPE } from '../../../constants.js';
-import initI18n from '../../../infra/i18n/index.js';
+import { ERROR_CODES, USER_MESSAGE_TYPE } from '../../../constants.ts';
+import initI18n from '../../../infra/i18n/index.ts';
 import findButtonsMiddleware, {
   getButtonsIdFromPayload,
   getButtonsIdFromQuestionId,
   selectRandomButtons,
-} from './index.js';
+} from './index.ts';
 
-interface Button {
+type Button = {
   payload: string;
   text: unknown;
-}
+};
 
 const ALL_KEYS = Object.keys(BUTTONS);
 
-interface SelectOptions {
+type SelectOptions = {
   avoidKeys?: string[];
   forbiddenKeys?: string[];
   unrecommendedKeys?: string[];
-}
+};
 // the JSDoc defaults type the options as never[]
 const selectButtons = selectRandomButtons as (count: number, options: SelectOptions) => Button[];
 const REPEAT = 30; // selectRandomButtons shuffles: check the rules on several draws

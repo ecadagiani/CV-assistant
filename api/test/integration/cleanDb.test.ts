@@ -1,14 +1,14 @@
 /**
- * The daily clean of the database (src/controllers/dbController/cleanDb/index.js), called by the
+ * The daily clean of the database (src/controllers/dbController/cleanDb/index.ts), called by the
  * scheduled_cleandb workflow through POST /api/clean_db.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { cleanEmptyConversations, cleanOlderThanDate } from '../../src/controllers/dbController/cleanDb/index.js';
-import Conversation from '../../src/models/conversation/index.js';
-import LlmLimiter from '../../src/models/llmLimiter/index.js';
-import Message from '../../src/models/message/index.js';
-import User from '../../src/models/user/index.js';
+import { cleanEmptyConversations, cleanOlderThanDate } from '../../src/controllers/dbController/cleanDb/index.ts';
+import Conversation from '../../src/models/conversation/index.ts';
+import LlmLimiter from '../../src/models/llmLimiter/index.ts';
+import Message from '../../src/models/message/index.ts';
+import User from '../../src/models/user/index.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { DAY } from '../helpers/time.ts';
 

@@ -1,7 +1,7 @@
 /** The Redis client (node-redis mocked): one shared connection, the vector indexes and the KNN query. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as RedisClientModule from './index.js';
+import type * as RedisClientModule from './index.ts';
 
 type RedisModule = typeof RedisClientModule;
 
@@ -28,16 +28,16 @@ const MODEL = 'openai:text-embedding-3-small';
 const EMBEDDING_SIZE = 1536;
 const STORE = `${MODEL}:${String(EMBEDDING_SIZE)}`;
 
-interface ClientOptions {
+type ClientOptions = {
   socket: { reconnectStrategy: (retries: number) => Error | number };
   url: string;
-}
+};
 
 // the client is a module-level singleton: each test starts from a fresh module
 let redis: RedisModule;
 beforeEach(async () => {
   vi.resetModules();
-  redis = await import('./index.js');
+  redis = await import('./index.ts');
 });
 
 describe('getRedisClient', () => {

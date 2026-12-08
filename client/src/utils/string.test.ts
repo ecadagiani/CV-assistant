@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { escapeForId, regexLastIndexOf, sliceWithoutBreakWord } from './string.js';
+import { escapeForId, regexLastIndexOf, sliceWithoutBreakWord } from './string.ts';
 
 describe('string utils', () => {
   it('finds the last match of a regex', () => {

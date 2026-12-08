@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { INTENTS } from '#resources/constants/intents.js';
-import { PAYLOADS } from '#resources/constants/payloads.js';
+import { INTENTS } from '#resources/constants/intents.ts';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
+
+import type { FakeMessage } from '../../../../test/helpers/chatFakes.ts';
 
 import {
   fakeConversation,
-  type FakeMessage,
   payloadMessage,
   runMiddleware,
   stringParameter,
   textMessage,
 } from '../../../../test/helpers/chatFakes.ts';
-import changeLanguageMiddleware from './index.js';
+import changeLanguageMiddleware from './index.ts';
 
 async function languageAfter(message: FakeMessage, conversationLanguage = 'en') {
   const conversation = fakeConversation({ language: conversationLanguage });

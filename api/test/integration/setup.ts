@@ -1,3 +1,5 @@
+import { vi } from 'vitest';
+
 /**
  * Fakes every external service for the integration tests: no network, no secret, no Docker.
  * Real: MongoDB (in memory, see test/helpers/database.ts), the socket server, the middlewares, i18n.
@@ -5,10 +7,10 @@
  * The fakes are vi.fn: a test scripts them with vi.mocked(...), and mockReset (vitest.config.ts)
  * restores the default behavior below after each test.
  */
-import { vi } from 'vitest';
+import type * as RedisModule from '../../src/infra/redis/index.ts';
 
 // Dialogflow and Google Translate: each test scripts DFdetectIntent
-vi.mock(import('../../src/controllers/nluController/index.js'), async (importOriginal) => ({
+vi.mock(import('../../src/controllers/nluController/index.ts'), async (importOriginal) => ({
   ...(await importOriginal()),
   detectLanguageGT: vi.fn(() => Promise.resolve(null)),
   DFdetectIntent: vi.fn(),
@@ -19,10 +21,11 @@ vi.mock(import('../../src/controllers/llmController/embedding/index.ts'), async 
   const { fakeGetEmbedding } = await import('../helpers/fakeVectorStore.ts');
   return { ...(await importOriginal()), getEmbedding: vi.fn(fakeGetEmbedding) };
 });
-vi.mock(import('../../src/infra/redis/index.js'), async (importOriginal) => {
+// the string form: the fake client holds only the commands the code calls
+vi.mock('../../src/infra/redis/index.ts', async (importOriginal) => {
   const { fakeDeleteVectorDocuments, fakeQuerySimilarVectorByKNN, fakeRedisClient } =
     await import('../helpers/fakeVectorStore.ts');
-  const original = await importOriginal();
+  const original = await importOriginal<typeof RedisModule>();
   return {
     ...original,
     default: vi.fn(() => Promise.resolve(fakeRedisClient)),
@@ -30,20 +33,19 @@ vi.mock(import('../../src/infra/redis/index.js'), async (importOriginal) => {
     deleteVectorDocuments: vi.fn(fakeDeleteVectorDocuments),
     ensureVectorIndexes: vi.fn(() => Promise.resolve({ created: false })),
     initRedis: vi.fn(() => Promise.resolve({ created: false })),
-    // its JSDoc types the results as Redis documents, the function returns their values
-    querySimilarVectorByKNN: vi.fn(fakeQuerySimilarVectorByKNN) as unknown as typeof original.querySimilarVectorByKNN,
+    querySimilarVectorByKNN: vi.fn(fakeQuerySimilarVectorByKNN),
   };
 });
 
 // LLM: each test scripts the stream, see scriptLlmStream in test/helpers/chatClient.ts. Mocked
 // where the chat middleware imports it, so that the fake does not depend on the provider module.
-vi.mock(import('../../src/controllers/llmController/index.js'), async (importOriginal) => ({
+vi.mock(import('../../src/controllers/llmController/index.ts'), async (importOriginal) => ({
   ...(await importOriginal()),
   streamLlmResponse: vi.fn(),
 }));
 
 // Emails: nothing is sent, and the address check makes no DNS or SMTP call
-vi.mock(import('../../src/controllers/emailController/index.js'), () => ({
+vi.mock(import('../../src/controllers/emailController/index.ts'), () => ({
   createTransporter: vi.fn(),
   sendContactSimpleMail: vi.fn(() => Promise.resolve()),
   sendEmail: vi.fn(() => Promise.resolve()),
@@ -55,7 +57,7 @@ vi.mock(import('@devmehq/email-validator-js'), async (importOriginal) => ({
 }));
 
 // IP geolocation brokers (ipapi, ipinfo...): an unknown location
-vi.mock(import('../../src/controllers/ipController/index.js'), async (importOriginal) => ({
+vi.mock(import('../../src/controllers/ipController/index.ts'), async (importOriginal) => ({
   ...(await importOriginal()),
   getIpData: vi.fn(() => Promise.resolve({ city: null, country: null, region: null })),
 }));

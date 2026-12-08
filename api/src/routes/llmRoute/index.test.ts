@@ -1,21 +1,23 @@
 /**
- * The admin routes of the LLM (src/routes/llmRoute/index.js), served by Express and called with fetch,
+ * The admin routes of the LLM (src/routes/llmRoute/index.ts), served by Express and called with fetch,
  * with the LLM controller mocked: knowledge base update and test answer.
  */
 import { describe, expect, it, vi } from 'vitest';
 
+import type { HttpResponse } from '../../../test/helpers/httpServer.ts';
+
 import { TEST_SETTINGS } from '../../../test/helpers/fakeSettings.ts';
-import { ADMIN_AUTHORIZATION, type HttpResponse, useRouter } from '../../../test/helpers/httpServer.ts';
+import { ADMIN_AUTHORIZATION, useRouter } from '../../../test/helpers/httpServer.ts';
 import {
   createPrompt,
   getKnowledges,
   getLlmResponse,
   populateKnowledgeBase,
-} from '../../controllers/llmController/index.js';
-import { logError } from '../../utils/logger/index.js';
-import routerLLM from './index.js';
+} from '../../controllers/llmController/index.ts';
+import { logError } from '../../utils/logger/index.ts';
+import routerLLM from './index.ts';
 
-vi.mock('../../controllers/llmController/index.js', () => ({
+vi.mock('../../controllers/llmController/index.ts', () => ({
   createPrompt: vi.fn((knowledges: { knowledgeText: string }[], question: string) =>
     Promise.resolve(`prompt[${knowledges.map((k) => k.knowledgeText).join(',')}|${question}]`),
   ),
@@ -123,7 +125,7 @@ describe('GET /llm/response', () => {
     });
     expect(getKnowledges).toHaveBeenCalledWith({
       question: 'Who is Robin?',
-      resultCount: TEST_SETTINGS['LLM_KNOWLEDGE_COUNT'],
+      resultCount: TEST_SETTINGS.LLM_KNOWLEDGE_COUNT,
     });
     expect(createPrompt).toHaveBeenCalledWith([{ knowledgeText: 'fact' }], 'Who is Robin?', TEST_SETTINGS.LLM_PROMPT);
     expect(getLlmResponse).toHaveBeenCalledWith('prompt[fact|Who is Robin?]', 'Who is Robin?', 'test', [], {

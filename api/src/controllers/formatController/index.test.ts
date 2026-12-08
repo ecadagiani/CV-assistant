@@ -1,26 +1,26 @@
 /** The shapes sent to the front: a whole conversation, an error and a waiting message. */
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { PAYLOADS } from '#resources/constants/payloads.js';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
 
-import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants.js';
-import initI18n from '../../infra/i18n/index.js';
-import * as format from './index.js';
+import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants.ts';
+import initI18n from '../../infra/i18n/index.ts';
+import * as format from './index.ts';
 
-interface FrontResponse {
+type FrontResponse = {
   content: unknown;
   id: string;
   isUser?: boolean;
-}
-interface FrontMessage {
+};
+type FrontMessage = {
   buttons: { payload: string; text?: unknown }[];
   input: unknown;
   keepWaiting?: boolean;
   language?: string;
   responses: FrontResponse[];
-}
+};
 
-// the module is untyped JavaScript: give the results the shape sent to the front
+// The tests give partial messages with string ids: loosen the inputs, and read the results as sent to the front
 const formatConversationToFront = format.formatConversationToFront as (conversation: unknown) => FrontMessage;
 const formatErrorResponseToFront = format.formatErrorResponseToFront as (options?: unknown) => FrontMessage;
 const formatModelMessageToFront = format.formatModelMessageToFront as (message: unknown) => FrontMessage;

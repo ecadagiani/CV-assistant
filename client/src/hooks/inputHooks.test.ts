@@ -2,9 +2,9 @@ import { act, renderHook } from '@testing-library/react';
 import { Provider, useSetAtom } from 'jotai';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DISABLED_INPUT_TIMEOUT } from '../constants/index.js';
-import { isInputDisabledState } from '../store/chat.js';
-import { useResponseWaitingWithTimeout } from './inputHooks.js';
+import { DISABLED_INPUT_TIMEOUT } from '../constants/index.ts';
+import { isInputDisabledState } from '../store/chat.ts';
+import { useResponseWaitingWithTimeout } from './inputHooks.ts';
 
 beforeEach(() => {
   vi.useFakeTimers();

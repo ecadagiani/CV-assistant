@@ -1,17 +1,10 @@
 /** The quota methods of a limiter document, built in memory without a database. */
 import { describe, expect, it } from 'vitest';
 
-import { MODEL_SIZE } from '../../constants.js';
-import LlmLimiterModel from './index.js';
+import type { ModelSize } from '../../constants.ts';
 
-interface Limiter {
-  incrementModelCount: (modelSize: unknown) => void;
-  isLimitReached: () => boolean;
-  isTooOld: (date?: Date) => boolean;
-  largeModelCount: number;
-  slimModelCount: number;
-  whichModelToUse: () => null | string;
-}
+import { MODEL_SIZE } from '../../constants.ts';
+import LlmLimiterModel from './index.ts';
 
 const limiter = (fields: Record<string, unknown> = {}) =>
   new LlmLimiterModel({
@@ -20,7 +13,7 @@ const limiter = (fields: Record<string, unknown> = {}) =>
     slimModelLimit: 1,
     user: '507f1f77bcf86cd799439011',
     ...fields,
-  }) as unknown as Limiter;
+  });
 
 describe('LlmLimiter methods', () => {
   it.each([
@@ -44,9 +37,10 @@ describe('LlmLimiter methods', () => {
     document.incrementModelCount(MODEL_SIZE.SLIM);
 
     expect([document.largeModelCount, document.slimModelCount]).toStrictEqual([1, 1]);
-    // characterization: the size is passed as a second argument of Error, so the message ends at the colon
+    // characterization: the message ends at the colon, without the size
     expect(() => {
-      document.incrementModelCount('medium');
+      // a size the types forbid, as a document of the database could hold
+      document.incrementModelCount('medium' as ModelSize);
     }).toThrow(/^Invalid model size: $/);
   });
 

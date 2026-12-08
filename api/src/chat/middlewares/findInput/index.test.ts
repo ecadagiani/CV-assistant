@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import { INTENTS } from '#resources/constants/intents.js';
-import { PAYLOADS } from '#resources/constants/payloads.js';
+import { INTENTS } from '#resources/constants/intents.ts';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
+
+import type { FakeMessage } from '../../../../test/helpers/chatFakes.ts';
 
 import {
   fakeConversation,
   fakeMessage,
-  type FakeMessage,
   payloadMessage,
   runMiddleware,
   textMessage,
 } from '../../../../test/helpers/chatFakes.ts';
-import { ERROR_CODES, INPUT_TYPE, USER_MESSAGE_TYPE } from '../../../constants.js';
-import findInputMiddleware from './index.js';
+import { ERROR_CODES, INPUT_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
+import findInputMiddleware from './index.ts';
 
 const DEFAULT_INPUT = { data: {}, type: INPUT_TYPE.DEFAULT };
 const contact = { body: 'Hello', email: 'visitor@example.com', name: 'Visitor' };

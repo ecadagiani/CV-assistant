@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { getStoreValue, renderWithStore } from '../../../test/helpers/store.tsx';
-import { USER_MESSAGE_TYPE } from '../../constants/index.js';
-import i18n from '../../i18n/index.js';
-import { defaultInputValueState } from '../../store/input.js';
-import TextChat from './index.jsx';
+import { USER_MESSAGE_TYPE } from '../../constants/index.ts';
+import i18n from '../../i18n/index.ts';
+import { defaultInputValueState } from '../../store/input.ts';
+import TextChat from './index.tsx';
 
 describe('TextChat', () => {
   it('renders the markdown of the text in the language of the visitor', async () => {

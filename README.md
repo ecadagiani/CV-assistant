@@ -80,7 +80,7 @@ This project is licensed under the [Attribution-NonCommercial 4.0 International 
 
    > **Port configuration (defaults should work out of the box):**
    >
-   > The Vite client dev server runs on **port 3000** (configured in `client/vite.config.js`).
+   > The Vite client dev server runs on **port 3000** (configured in `client/vite.config.ts`).
    > The API runs inside Docker on port 3000 internally, and is mapped to the host via `NODE_PORT` (default **3001**).
    > `FRONT_URL` must match the client URL (`http://localhost:3000`) — it controls CORS for both Express and Socket.IO.
    > `API_URL` must match the host-mapped API port (`http://localhost:3001`).
@@ -140,12 +140,12 @@ Each package runs, in order:
 | `typecheck`, `test` | TypeScript 7, Vitest | type errors, failing tests |
 
 - **Browser tests (client).** `npm run test:e2e` in `client/` plays the chat in Chromium with Playwright: the production build of the client against a scripted fake API (`client/e2e/fakeApi.ts`), on ports 3100 and 3101. Run `npx playwright install chromium` once before the first run. They are not part of `npm run check`; the `Client` job of the CI runs them after it.
-- **Naming.** Files and folders in camelCase; React components in PascalCase `.jsx` files, and in the client each component or controller is a PascalCase folder with `index.jsx` and `styles.js`. In `api/src`, each module (middleware, controller, model, util, route) is a camelCase folder with `index.js` and its unit tests in `index.test.ts`; `src/constants.js` stays a file because the resources submodule imports it. `api/src` groups them by role (`startup/`, `chat/`, `routes/`, `admin/`, `controllers/`, `react-email/`, `models/`, `infra/`, `utils/`, `config/`), and a folder imports only the layers below it: the order and its zones are in `api/eslint.config.js` (`import-x/no-restricted-paths`). Integration tests of the api are in `api/test/`. In the client, unit tests sit next to the code (`*.test.ts`, `*.test.tsx` for components) and their helpers in `client/test/`.
+- **Naming.** Files and folders in camelCase; React components in PascalCase `.tsx` files, and in the client each component or controller is a PascalCase folder with `index.tsx` and `styles.ts`. In `api/src`, each module (middleware, controller, model, util, route) is a camelCase folder with `index.ts` and its unit tests in `index.test.ts`; `src/constants.ts` stays a file because the resources submodule imports it. `api/src` groups them by role (`startup/`, `chat/`, `routes/`, `admin/`, `controllers/`, `react-email/`, `models/`, `infra/`, `utils/`, `config/`), and a folder imports only the layers below it: the order and its zones are in `api/eslint.config.js` (`import-x/no-restricted-paths`). Integration tests of the api are in `api/test/`. In the client, unit tests sit next to the code (`*.test.ts`, `*.test.tsx` for components) and their helpers in `client/test/`.
 - **Key order that carries meaning.** `perfectionist/sort-objects` is off in the Mongoose models, the aggregation queries and the AdminJS resources, where the order of keys makes the index, the sort or the display order. Elsewhere, disable it around an object whose order matters.
 
 - **Private submodules.** `api/resources` holds the real resume content, `docs/` the maintainer's private notes (known bugs, infrastructure). Neither is needed to run the checks; the image build needs only `api/resources`, and neither CI, the image nor the server ever fetches `docs/`, so always fetch a submodule by its path: `npm run pull_submodules` fetches `api/resources`, `npm run pull_docs` fetches `docs/` on its `main` branch, then runs `npm run sync_agent_rules`, which replaces the gitignored agent rules and skills folders of the root (`.claude/rules`, `.cursor/skills`…) with their copies from `docs/`.
 - **Without the private submodule.** The tests run on `api/resources.fixtures`, a public stand-in with fictional content (see its `README.md`). No secret, Docker or network service is needed: MongoDB runs in memory, Dialogflow, the LLM, Redis and the email are faked.
-- **TypeScript.** New code is written in TypeScript with the strictest settings (`tsconfig.base.json`); the existing JavaScript is not type-checked yet. `npm run typecheck` runs TypeScript 7 (alias `typescript-7`, called by its path because the `tsc` command of `node_modules/.bin` is TypeScript 6), while ESLint loads TypeScript 6 through the `typescript` alias, until typescript-eslint supports TypeScript 7. Do not name the TypeScript 7 alias `@typescript/native`: typescript-eslint declares an optional peer dependency of that name, and npm then refuses `npm ci --omit=dev` (seen with npm 10).
+- **TypeScript.** All the code is TypeScript with the strictest settings (`tsconfig.base.json`), and ESLint refuses a `.js`, `.jsx`, `.mjs` or `.cjs` file (`check-file/filename-blocklist`). The two `eslint.config.js` are the exception, because ESLint needs an extra loader to read a TypeScript config. The API runs its `.ts` files directly with Node.js, which strips the types, so imports name the `.ts` file; the client is built by Vite. The payloads that the API and the client exchange are typed once, in `api/src/contract/`, and the client validates what it receives with the zod schemas of `client/src/services/serverSchemas.ts`. `npm run typecheck` runs TypeScript 7 (alias `typescript-7`, called by its path because the `tsc` command of `node_modules/.bin` is TypeScript 6), while ESLint loads TypeScript 6 through the `typescript` alias, until typescript-eslint supports TypeScript 7. Do not name the TypeScript 7 alias `@typescript/native`: typescript-eslint declares an optional peer dependency of that name, and npm then refuses `npm ci --omit=dev` (seen with npm 10).
 - **Branches and deploy.** Pull requests are squash-merged into `main`, which deploys nothing. Once `main` is tested locally, it goes to `prod`: only a push to `prod` runs `.github/workflows/deploy_aws_ec2.yaml`, and the server checks out `prod`.
 - **CI.** `.github/workflows/ci.yaml` runs `npm run check` on every pull request, and the production deploy runs it before building. On pull requests, the `Docker` job also builds `Dockerfile.prod` for arm64, with `api/resources.fixtures` in place of the submodule. The image and the CI both run Node 24 and its npm 11.
 - **npm.** `api/.npmrc` and `client/.npmrc` disable the install scripts of dependencies (`ignore-scripts`) and resolve only versions published at least 14 days ago (`min-release-age`). `devEngines` in each `package.json` makes npm 10.9 to 11.16 fail, since npm 10 ignores `min-release-age` and `--min-release-age-exclude` needs npm 11.17; npm older than 10.9 ignores `devEngines` too, hence Node 24. The age is checked when versions are resolved (`npm install <package>`, `npm update`), not by `npm ci` or an install from an existing lockfile. A dependency that needs its install script gets an explicit command instead, like `npx playwright install chromium`. For an urgent fix published less than 14 days ago, pass `--min-release-age-exclude=<package>` to that install.
@@ -172,13 +172,13 @@ api/resources/
 ├── images/
 ├── documents/
 ├── constants/
-│   ├── buttons.js
-│   ├── entity.js
-│   ├── intents.js
-│   ├── payloads.js
-│   ├── questionId.js
-│   ├── responseId.js
-│   └── responsesData.js
+│   ├── buttons.ts
+│   ├── entity.ts
+│   ├── intents.ts
+│   ├── payloads.ts
+│   ├── questionId.ts
+│   ├── responseId.ts
+│   └── responsesData.ts
 ├── locales/
 │   ├── en/
 │   │   ├── button.json
@@ -198,9 +198,11 @@ api/resources/
 
 #### Constants Files
 
-##### 1. `constants/intents.js`
+Every file is TypeScript. `api/resources.fixtures/` is a complete fictional example, the one the tests read, and `api/src/resourceShapes.ts` holds the shape that each constant must satisfy (`as const satisfies ...`).
 
-```javascript
+##### 1. `constants/intents.ts`
+
+```typescript
 // Define your chatbot intents:
 export const INTENTS = {
   WELCOME: "welcome",
@@ -236,9 +238,9 @@ export const STATIC_INTENTS = [
 ];
 ```
 
-##### 2. `constants/payloads.js`
+##### 2. `constants/payloads.ts`
 
-```javascript
+```typescript
 // Define button payloads:
 export const PAYLOADS = {
   SUMMARY: "summary",
@@ -248,9 +250,9 @@ export const PAYLOADS = {
 };
 ```
 
-##### 3. `constants/questionId.js`
+##### 3. `constants/questionId.ts`
 
-```javascript
+```typescript
 // Map questions to specific IDs:
 export const QUESTION_ID = {
   Q_UNKNOWN: "unknown",
@@ -267,9 +269,9 @@ export const QUESTION_ID_MAP = {
 };
 ```
 
-##### 4. `constants/responseId.js`
+##### 4. `constants/responseId.ts`
 
-```javascript
+```typescript
 // Define response identifiers:
 export const RESPONSE_ID = {
   R_UNKNOWN: "unknown",
@@ -286,9 +288,9 @@ export const RESPONSE_ID_MAP = {
 };
 ```
 
-##### 5. `constants/buttons.js`
+##### 5. `constants/buttons.ts`
 
-```javascript
+```typescript
 // Define button configurations:
 export const BUTTONS = {
   SUMMARY: {
@@ -300,11 +302,11 @@ export const BUTTONS = {
 };
 ```
 
-##### 6. `constants/responsesData.js`
+##### 6. `constants/responsesData.ts`
 
 Define response templates:
 
-```javascript
+```typescript
 /**
  * Response data structure for chat messages
  *
@@ -369,11 +371,11 @@ export const RESPONSES_DATA = {
 };
 ```
 
-##### 7. `constants/entity.js`
+##### 7. `constants/entity.ts`
 
 Define entities for natural language understanding:
 
-```javascript
+```typescript
 export const COMPANY_ENTITY = {
   name: ["company"],
   values: {

@@ -5,7 +5,7 @@
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type * as LoggerModule from './index.js';
+import type * as LoggerModule from './index.ts';
 
 type Logger = typeof LoggerModule;
 
@@ -36,7 +36,7 @@ async function loadLogger(environment: string): Promise<Logger> {
   vi.stubEnv('AWS_CLOUDWATCH_GROUP', 'test-group');
   vi.stubEnv('AWS_CLOUDWATCH_STREAM', 'test-stream');
   vi.resetModules();
-  return vi.importActual<Logger>('./index.js');
+  return vi.importActual<Logger>('./index.ts');
 }
 
 afterEach(() => {
@@ -70,11 +70,11 @@ describe('logger outside production', () => {
 
     await logError({}, 'e');
     await logWarn({}, 'w');
-    await log({ level: 'UNKNOWN' }, 'u');
+    await log({}, 'i');
 
     expect(error).toHaveBeenCalledWith('ERROR - e');
     expect(warn).toHaveBeenCalledWith('WARN - w');
-    expect(info).toHaveBeenCalledWith('UNKNOWN - u');
+    expect(info).toHaveBeenCalledWith('INFO - i');
   });
 
   it('adds one line per extra argument, inspecting objects and errors', async () => {

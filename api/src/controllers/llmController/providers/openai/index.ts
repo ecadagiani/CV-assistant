@@ -4,7 +4,7 @@ import OpenAI from 'openai';
 
 import type { ChatEvent, ChatProvider, ChatRequest, EmbeddingProvider, EmbeddingResult } from '../types.ts';
 
-import { OPENAI_API_KEY } from '../../../../config/index.js';
+import { OPENAI_API_KEY } from '../../../../config/index.ts';
 
 let client: OpenAI | undefined;
 

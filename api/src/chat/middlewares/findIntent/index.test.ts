@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { INTENTS } from '#resources/constants/intents.js';
-import { PAYLOADS } from '#resources/constants/payloads.js';
+import { INTENTS } from '#resources/constants/intents.ts';
+import { PAYLOADS } from '#resources/constants/payloads.ts';
 
 import {
   fakeConversation,
@@ -10,11 +10,11 @@ import {
   runMiddleware,
   textMessage,
 } from '../../../../test/helpers/chatFakes.ts';
-import { USER_MESSAGE_TYPE } from '../../../constants.js';
-import { detectLanguageGT, detectLanguageLocal, DFdetectIntent } from '../../../controllers/nluController/index.js';
-import findIntentMiddleware from './index.js';
+import { USER_MESSAGE_TYPE } from '../../../constants.ts';
+import { detectLanguageGT, detectLanguageLocal, DFdetectIntent } from '../../../controllers/nluController/index.ts';
+import findIntentMiddleware from './index.ts';
 
-vi.mock(import('../../../controllers/nluController/index.js'), async (importOriginal) => ({
+vi.mock(import('../../../controllers/nluController/index.ts'), async (importOriginal) => ({
   ...(await importOriginal()),
   detectLanguageGT: vi.fn(() => Promise.resolve(null)),
   detectLanguageLocal: vi.fn(() => null),

@@ -1,7 +1,7 @@
 /** Dialogflow and the language detection, with the Google clients mocked. */
 import { describe, expect, it, vi } from 'vitest';
 
-import { detectLanguageGT, detectLanguageLocal, DFdetectIntent, getEntityValue } from './index.js';
+import { detectLanguageGT, detectLanguageLocal, DFdetectIntent, getEntityValue } from './index.ts';
 
 const { detect, detectIntent } = vi.hoisted(() => ({ detect: vi.fn(), detectIntent: vi.fn() }));
 
@@ -33,7 +33,7 @@ describe('getEntityValue', () => {
     [{ technology: { stringValue: '' } }, 'technology', undefined],
     [null, 'technology', undefined],
   ])('reads %o for %o', (parameters, name, expected) => {
-    expect(getEntityValue(parameters as object, name)).toBe(expected);
+    expect(getEntityValue(parameters, name)).toBe(expected);
   });
 });
 

@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { fakeConversation, fakeSocket, runMiddleware } from '../../../../test/helpers/chatFakes.ts';
-import { isCountryBanned, isIpBanned } from '../../../controllers/ipController/index.js';
-import checkBanIpSocketMiddleware from './index.js';
+import { isCountryBanned, isIpBanned } from '../../../controllers/ipController/index.ts';
+import checkBanIpSocketMiddleware from './index.ts';
 
-vi.mock(import('../../../controllers/ipController/index.js'), () => ({
-  isCountryBanned: vi.fn((country: string) => Promise.resolve(country === 'ZZ')),
-  isIpBanned: vi.fn((ip: string) => Promise.resolve(ip === '10.66.0.1')),
+vi.mock(import('../../../controllers/ipController/index.ts'), () => ({
+  isCountryBanned: vi.fn((country: null | string | undefined) => Promise.resolve(country === 'ZZ')),
+  isIpBanned: vi.fn((ip: string | undefined) => Promise.resolve(ip === '10.66.0.1')),
 }));
 
 function run(conversationIp: Record<string, string>, socketAddress = '10.0.0.1') {

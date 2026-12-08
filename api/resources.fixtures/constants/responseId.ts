@@ -1,0 +1,195 @@
+import type { ResponseTriggers } from '../../src/resourceShapes.ts';
+
+import { INTENTS } from './intents.ts';
+import { PAYLOADS } from './payloads.ts';
+
+export const RESPONSE_ID = {
+  R_EMPTY: 'R_EMPTY',
+  R_ERROR: 'R_ERROR',
+  R_FALLBACK: 'R_FALLBACK',
+  R_RESTART: 'R_RESTART',
+  R_LLM: 'R_LLM',
+  R_FIRST_WELCOME: 'R_FIRST_WELCOME',
+  R_LONG_TIME_WELCOME: 'R_LONG_TIME_WELCOME',
+  R_HELLO: 'R_HELLO',
+
+  R_CHANGE_LANGUAGE: 'R_CHANGE_LANGUAGE',
+  R_NOT_SUPPORTED_LANGUAGE: 'R_NOT_SUPPORTED_LANGUAGE',
+  R_WHO_ARE_YOU: 'R_WHO_ARE_YOU',
+  R_WHO_IS_EDEN: 'R_WHO_IS_EDEN',
+  R_SKILLS: 'R_SKILLS',
+  R_DEGREE: 'R_DEGREE',
+  R_EXPERIENCES: 'R_EXPERIENCES',
+  R_EXPERIENCE_FREELANCE: 'R_EXPERIENCE_FREELANCE',
+  R_ACHIEVEMENTS: 'R_ACHIEVEMENTS',
+  R_PORTFOLIO: 'R_PORTFOLIO',
+  R_TIMELINE: 'R_TIMELINE',
+  R_REWARDS: 'R_REWARDS',
+  R_PRIVACY_POLICY: 'R_PRIVACY_POLICY',
+  R_TERM_OF_USE: 'R_TERM_OF_USE',
+  R_SUMMARY: 'R_SUMMARY',
+  R_HOBBIES: 'R_HOBBIES',
+  R_QUALITIES_DEFECT: 'R_QUALITIES_DEFECT',
+  R_JOKE: 'R_JOKE',
+  R_LOOKS_LIKE: 'R_LOOKS_LIKE',
+  R_PDF_VERSION: 'R_PDF_VERSION',
+  R_LIVING_REGION: 'R_LIVING_REGION',
+  R_PRICE: 'R_PRICE',
+  R_WORKING_CONDITIONS: 'R_WORKING_CONDITIONS',
+  R_AVAILABILITY: 'R_AVAILABILITY',
+  R_ALL_POSSIBILITIES: 'R_ALL_POSSIBILITIES',
+  R_TEST: 'R_TEST',
+
+  R_CONTACT_SIMPLE: 'R_CONTACT_SIMPLE',
+  R_CANCEL_CONTACT_SIMPLE: 'R_CANCEL_CONTACT_SIMPLE',
+  R_SEND_CONTACT_SIMPLE: 'R_SEND_CONTACT_SIMPLE',
+  R_CONTACT_SIMPLE_EMAIL_FORMAT_INVALID: 'R_CONTACT_SIMPLE_EMAIL_FORMAT_INVALID',
+  R_CONTACT_SIMPLE_EMAIL_ADDRESS_INVALID: 'R_CONTACT_SIMPLE_EMAIL_ADDRESS_INVALID',
+  R_TOO_MANY_CONTACT_SIMPLE_BY_USER: 'R_TOO_MANY_CONTACT_SIMPLE_BY_USER',
+  R_TOO_MANY_EMAIL_SENDED_AT_TIME: 'R_TOO_MANY_EMAIL_SENDED_AT_TIME',
+  R_SOCIAL_LINKS: 'R_SOCIAL_LINKS',
+
+  R_COMPANY_EXPERIENCE: 'R_COMPANY_EXPERIENCE-',
+  R_CAN_WORK_TECHNOLOGY: 'R_CAN_WORK_TECHNOLOGY-',
+  R_DID_WORK_TECHNOLOGY: 'R_DID_WORK_TECHNOLOGY-',
+  R_SMALLTALK: 'R_SMALLTALK-',
+
+  R_LLM_TIMEOUT: 'R_LLM_TIMEOUT',
+  R_WAITING: 'R_WAITING',
+} as const;
+
+export const makeResponseIdCompanyExperience = (company: string | undefined): string =>
+  RESPONSE_ID.R_COMPANY_EXPERIENCE + String(company);
+export const makeResponseIdCanWorkTechnology = (technoLevel: string | undefined): string =>
+  RESPONSE_ID.R_CAN_WORK_TECHNOLOGY + String(technoLevel);
+export const makeResponseIdDidWorkTechnology = (technology: string | undefined): string =>
+  RESPONSE_ID.R_DID_WORK_TECHNOLOGY + String(technology);
+export const makeResponseIdSmalltalk = (intentName: string): string =>
+  RESPONSE_ID.R_SMALLTALK + intentName.slice(INTENTS.SMALLTALKS_PREFIX.length); // slice to remove 'smalltalk'
+
+export const RESPONSE_ID_MAP: Record<string, ResponseTriggers> = {
+  [RESPONSE_ID.R_TEST]: {
+    intents: [INTENTS.TEST],
+    payloads: [],
+  },
+  [RESPONSE_ID.R_ERROR]: {},
+  [RESPONSE_ID.R_FALLBACK]: {},
+  [RESPONSE_ID.R_RESTART]: {
+    intents: [INTENTS.A_RESTART],
+  },
+  [RESPONSE_ID.R_HELLO]: {
+    intents: [INTENTS.WELCOME],
+    payloads: [],
+  },
+  [RESPONSE_ID.R_FIRST_WELCOME]: {},
+  [RESPONSE_ID.R_LONG_TIME_WELCOME]: {},
+  [RESPONSE_ID.R_NOT_SUPPORTED_LANGUAGE]: {},
+  [RESPONSE_ID.R_CHANGE_LANGUAGE]: {},
+  [RESPONSE_ID.R_PRIVACY_POLICY]: {
+    intents: [INTENTS.Q_PRIVACY_POLICY],
+    payloads: [PAYLOADS.PRIVACY_POLICY],
+  },
+  [RESPONSE_ID.R_TERM_OF_USE]: {
+    intents: [INTENTS.Q_TERM_OF_USE],
+    payloads: [PAYLOADS.TERM_OF_USE],
+  },
+  [RESPONSE_ID.R_CONTACT_SIMPLE]: {
+    intents: [INTENTS.Q_CONTACT_SIMPLE],
+    payloads: [PAYLOADS.CONTACT_SIMPLE],
+  },
+  [RESPONSE_ID.R_CANCEL_CONTACT_SIMPLE]: {},
+  [RESPONSE_ID.R_SEND_CONTACT_SIMPLE]: {},
+  [RESPONSE_ID.R_CONTACT_SIMPLE_EMAIL_FORMAT_INVALID]: {},
+  [RESPONSE_ID.R_CONTACT_SIMPLE_EMAIL_ADDRESS_INVALID]: {},
+  [RESPONSE_ID.R_TOO_MANY_CONTACT_SIMPLE_BY_USER]: {},
+  [RESPONSE_ID.R_TOO_MANY_EMAIL_SENDED_AT_TIME]: {},
+  [RESPONSE_ID.R_WHO_ARE_YOU]: {
+    intents: [INTENTS.Q_WHO_ARE_YOU],
+    payloads: [],
+  },
+  [RESPONSE_ID.R_WHO_IS_EDEN]: {
+    intents: [INTENTS.Q_WHO_IS_EDEN],
+    payloads: [PAYLOADS.WHO_IS_EDEN],
+  },
+  [RESPONSE_ID.R_SKILLS]: {
+    intents: [INTENTS.Q_SKILLS],
+    payloads: [PAYLOADS.SKILLS],
+  },
+  [RESPONSE_ID.R_DEGREE]: {
+    intents: [INTENTS.Q_DEGREE],
+    payloads: [PAYLOADS.DEGREE],
+  },
+  [RESPONSE_ID.R_EXPERIENCES]: {
+    intents: [INTENTS.Q_EXPERIENCES],
+    payloads: [PAYLOADS.EXPERIENCE],
+  },
+  [RESPONSE_ID.R_EXPERIENCE_FREELANCE]: {
+    intents: [INTENTS.Q_EXPERIENCE_FREELANCE],
+    payloads: [],
+  },
+  [RESPONSE_ID.R_ACHIEVEMENTS]: {
+    intents: [INTENTS.Q_ACHIEVEMENTS, INTENTS.Q_PROJECTS],
+    payloads: [],
+  },
+  [RESPONSE_ID.R_PORTFOLIO]: {
+    intents: [INTENTS.Q_PORTFOLIO],
+    payloads: [],
+  },
+  [RESPONSE_ID.R_TIMELINE]: {
+    intents: [INTENTS.Q_TIMELINE],
+    payloads: [],
+  },
+  [RESPONSE_ID.R_REWARDS]: {
+    intents: [INTENTS.Q_REWARDS],
+    payloads: [PAYLOADS.REWARDS],
+  },
+  [RESPONSE_ID.R_SUMMARY]: {
+    intents: [INTENTS.Q_SUMMARY],
+    payloads: [PAYLOADS.SUMMARY],
+  },
+  [RESPONSE_ID.R_HOBBIES]: {
+    intents: [INTENTS.Q_HOBBIES],
+    payloads: [PAYLOADS.HOBBIES],
+  },
+  [RESPONSE_ID.R_QUALITIES_DEFECT]: {
+    intents: [INTENTS.Q_QUALITIES_DEFECT],
+    payloads: [PAYLOADS.QUALITIES_DEFECT],
+  },
+  [RESPONSE_ID.R_JOKE]: {
+    intents: [INTENTS.Q_JOKE],
+    payloads: [PAYLOADS.JOKE],
+  },
+  [RESPONSE_ID.R_LOOKS_LIKE]: {
+    intents: [INTENTS.Q_LOOKS_LIKE],
+    payloads: [],
+  },
+  [RESPONSE_ID.R_PDF_VERSION]: {
+    intents: [INTENTS.Q_PAPER_CV],
+    payloads: [PAYLOADS.PDF_CV],
+  },
+  [RESPONSE_ID.R_LIVING_REGION]: {
+    intents: [INTENTS.Q_LIVING_REGION],
+    payloads: [],
+  },
+  [RESPONSE_ID.R_PRICE]: {
+    intents: [INTENTS.Q_PRICE],
+    payloads: [PAYLOADS.PRICING],
+  },
+  [RESPONSE_ID.R_WORKING_CONDITIONS]: {
+    intents: [INTENTS.Q_WORKING_CONDITIONS],
+    payloads: [PAYLOADS.WORKING_CONDITIONS],
+  },
+  [RESPONSE_ID.R_AVAILABILITY]: {
+    intents: [INTENTS.Q_AVAILABILITY],
+    payloads: [],
+  },
+  [RESPONSE_ID.R_ALL_POSSIBILITIES]: {
+    intents: [INTENTS.Q_ALL_POSSIBILITIES],
+    payloads: [PAYLOADS.ALL_POSSIBILITIES],
+  },
+  [RESPONSE_ID.R_SOCIAL_LINKS]: {
+    intents: [INTENTS.Q_SOCIAL_LINKS],
+    payloads: [PAYLOADS.SOCIAL_LINKS],
+  },
+};
+export default RESPONSE_ID;

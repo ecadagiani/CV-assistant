@@ -1,18 +1,18 @@
 /**
- * Stand-in for the socket.io-client socket of src/services/socket.js, installed by test/setup.ts.
+ * Stand-in for the socket.io-client socket of src/services/socket.ts, installed by test/setup.ts.
  * A test plays the server with `receive` and reads what the client sent in `emitted`.
  */
 type Listener = (...args: unknown[]) => unknown;
 
-interface Registration {
+type Registration = {
   listener: Listener;
   once: boolean;
-}
+};
 
-export interface EmittedEvent {
+export type EmittedEvent = {
   event: string;
   payload: unknown;
-}
+};
 
 class FakeSocket {
   auth: unknown = undefined;

@@ -1,0 +1,150 @@
+import type { Types } from 'mongoose';
+
+import _ from 'lodash';
+
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
+
+import type { ConversationDocument } from '../../../models/conversation/index.ts';
+import type { PreviousExchange } from '../chat/index.ts';
+
+import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
+import { sliceAddEllipsis } from '../../../utils/string/index.ts';
+import { getSettings } from '../../settingController/index.ts';
+
+/**
+ * The content of the stored responses read here. The schema stores contents untyped (Mixed), so the casts
+ * below trust what the chat saved.
+ */
+type TextContent = {
+  text?: string | undefined;
+  title?: string | undefined;
+};
+
+/**
+ * Turns the previous messages of a conversation into the exchanges given to the LLM as context.
+ *
+ * @param conversation - The conversation, whose messages with a response are read.
+ * @param message - The current message, left out; its language chooses the text of the static responses.
+ * @returns The exchanges, oldest first; the oldest ones are shortened further.
+ */
+export async function parsePreviousMessagesForLLM(
+  conversation: Pick<ConversationDocument, 'findPreviousMessagesNotEmpty'>,
+  message: { _id: Types.ObjectId; language?: string | undefined },
+): Promise<PreviousExchange[]> {
+  const previousMessages = await conversation.findPreviousMessagesNotEmpty(message._id);
+  if (!previousMessages || previousMessages.length === 0) {
+    return [];
+  }
+  const {
+    LLM_PREVIOUS_MESSAGE_MAX_LENGTH,
+    LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH,
+    LLM_PREVIOUS_MESSAGES_MAX,
+    LLM_PREVIOUS_MESSAGES_SUMMARIZED,
+    USER_TEXT_MAX_LENGTH,
+  } = await getSettings(
+    'USER_TEXT_MAX_LENGTH',
+    'LLM_PREVIOUS_MESSAGES_MAX',
+    'LLM_PREVIOUS_MESSAGES_SUMMARIZED',
+    'LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH',
+    'LLM_PREVIOUS_MESSAGE_MAX_LENGTH',
+  );
+  return _.chain(previousMessages)
+    .slice(previousMessages.length - LLM_PREVIOUS_MESSAGES_MAX, previousMessages.length) // retain only the last LLM_PREVIOUS_MESSAGES_MAX messages
+    .map((previousMessage, index) => {
+      const isMessageToSummarize = index < LLM_PREVIOUS_MESSAGES_SUMMARIZED;
+      let userMessage = '';
+      let assistantMessage = '';
+      const { content: userContent, type: userMessageType } = previousMessage.userMessage ?? {};
+      switch (userMessageType) {
+        case USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL:
+          userMessage = '--cancel_send_mail--';
+          break;
+        case USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND:
+          userMessage =
+            '--send_mail--' + `\n<body>${sliceAddEllipsis(userContent?.body ?? '', USER_TEXT_MAX_LENGTH)}</body>`;
+          break;
+        case USER_MESSAGE_TYPE.DEFAULT:
+          userMessage = userContent?.text ?? '';
+          break;
+        case USER_MESSAGE_TYPE.INITIATE:
+          userMessage = '--open_conversation--';
+          break;
+        default:
+          return null;
+      }
+
+      switch (previousMessage.responseId) {
+        case RESPONSE_ID.R_ACHIEVEMENTS:
+          assistantMessage = '<timeline_achievements/>';
+          break;
+        case RESPONSE_ID.R_DEGREE:
+          assistantMessage = '<timeline_degree/>';
+          break;
+        case RESPONSE_ID.R_EXPERIENCE_FREELANCE:
+          assistantMessage = '<timeline_freelance/>';
+          break;
+        case RESPONSE_ID.R_EXPERIENCES:
+        case RESPONSE_ID.R_TIMELINE:
+          assistantMessage = '<timeline_all/>';
+          break;
+        case RESPONSE_ID.R_LLM_TIMEOUT:
+          return null;
+        case RESPONSE_ID.R_PORTFOLIO:
+          assistantMessage = '<timeline_portfolio/>';
+          break;
+        case RESPONSE_ID.R_PRIVACY_POLICY:
+          assistantMessage = '<privacy_policy/>';
+          break;
+        case RESPONSE_ID.R_REWARDS:
+          assistantMessage = '<timeline_rewards/>';
+          break;
+        case RESPONSE_ID.R_SKILLS:
+          assistantMessage = '<skills_tree/>';
+          break;
+        case RESPONSE_ID.R_TERM_OF_USE:
+          assistantMessage = '<term_of_use/>';
+          break;
+        default: {
+          const parsedResponses = previousMessage.responses.map((response) => {
+            switch (response.type) {
+              case RESPONSE_TYPE.EVENT: {
+                const { text, title } = response.content as TextContent;
+                if (isMessageToSummarize) return `<event(${String(title)})/>`;
+                return `<event(${String(title)})>${sliceAddEllipsis(text ?? '', LLM_PREVIOUS_MESSAGE_MAX_LENGTH)}</event>`;
+              }
+              case RESPONSE_TYPE.LLM_RESPONSE:
+              case RESPONSE_TYPE.TEXT_WITH_IMAGE: {
+                const { text } = response.content as TextContent;
+                if (isMessageToSummarize) {
+                  return sliceAddEllipsis(text ?? '', LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH);
+                }
+                return sliceAddEllipsis(text ?? '', LLM_PREVIOUS_MESSAGE_MAX_LENGTH);
+              }
+              case RESPONSE_TYPE.TEXT_RESPONSE: {
+                // A text, or one text per language
+                const content = response.content as Record<string, string | undefined> | string;
+                const text = typeof content === 'object' ? content[message.language ?? ''] : content;
+                if (isMessageToSummarize)
+                  return sliceAddEllipsis(text ?? '', LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH);
+                return sliceAddEllipsis(text ?? '', LLM_PREVIOUS_MESSAGE_MAX_LENGTH);
+              }
+              default:
+                return 'unsuported';
+            }
+          });
+          if (parsedResponses.includes('unsuported')) {
+            return null;
+          }
+          assistantMessage = parsedResponses.join('\n');
+          break;
+        }
+      }
+
+      return {
+        assistant: assistantMessage,
+        user: userMessage,
+      };
+    })
+    .compact()
+    .value();
+}
