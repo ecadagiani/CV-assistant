@@ -31,7 +31,7 @@ export default defineConfig([
       perfectionist.configs['recommended-alphabetical'],
       security.configs.recommended,
     ],
-    files: ['**/*.{js,ts,tsx}'],
+    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx}'],
     languageOptions: {
       ecmaVersion: 'latest',
       globals: { ...globals.node },
@@ -42,7 +42,7 @@ export default defineConfig([
       // Files and folders
       'check-file/filename-naming-convention': [
         'error',
-        { '**/*.{js,ts}': 'CAMEL_CASE', '**/*.tsx': 'PASCAL_CASE' },
+        { '**/*.ts': 'CAMEL_CASE', '**/*.tsx': 'PASCAL_CASE' },
         { ignoreMiddleExtensions: true },
       ],
       'check-file/folder-naming-convention': ['error', { '**/': 'CAMEL_CASE' }],
@@ -195,17 +195,15 @@ export default defineConfig([
     rules: { 'perfectionist/sort-objects': 'off' },
   },
 
-  // JavaScript: the existing code, converted to TypeScript later
+  // TypeScript only: a JavaScript file is refused. This file is the exception: ESLint needs an extra loader
+  // (jiti) to read a TypeScript config, and its plugins ship incomplete types.
   {
-    files: ['**/*.js'],
-    linterOptions: {
-      // flags directives left over from the former airbnb config
-      reportUnusedDisableDirectives: 'error',
-    },
-    rules: {
-      camelcase: ['error', { properties: 'never' }],
-      'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
-    },
+    files: ['**/*.{js,jsx,mjs,cjs}'],
+    ignores: ['eslint.config.js'],
+    rules: { 'check-file/filename-blocklist': ['error', { '**/*.{js,jsx,mjs,cjs}': '*.ts' }] },
+  },
+  {
+    linterOptions: { reportUnusedDisableDirectives: 'error' },
   },
   {
     extends: [react.configs.flat.recommended],

@@ -31,7 +31,7 @@ export default defineConfig([
       perfectionist.configs['recommended-alphabetical'],
       security.configs.recommended,
     ],
-    files: ['**/*.{js,jsx,ts,tsx}'],
+    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx}'],
     languageOptions: {
       ecmaVersion: 'latest',
       globals: { ...globals.browser },
@@ -39,13 +39,13 @@ export default defineConfig([
     },
     plugins: { 'check-file': checkFile, 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
     rules: {
-      // Files and folders: a component or a controller is a PascalCase folder with index.jsx and styles.js
+      // Files and folders: a component or a controller is a PascalCase folder with index.tsx and styles.ts
       'check-file/filename-naming-convention': [
         'error',
-        { '**/!(index).{jsx,tsx}': 'PASCAL_CASE', '**/*.{js,ts}': 'CAMEL_CASE' },
+        { '**/!(index).tsx': 'PASCAL_CASE', '**/*.ts': 'CAMEL_CASE' },
         { ignoreMiddleExtensions: true },
       ],
-      'check-file/folder-match-with-fex': ['error', { '*.{jsx,tsx}': 'src/{components,controllers,styles}/**/' }],
+      'check-file/folder-match-with-fex': ['error', { '*.tsx': 'src/{components,controllers,styles}/**/' }],
       'check-file/folder-naming-convention': [
         'error',
         {
@@ -104,7 +104,7 @@ export default defineConfig([
             contract: [path.resolve(import.meta.dirname, '../api/src/contract')],
             src: [path.resolve(import.meta.dirname, 'src')],
           },
-          extensions: ['.js', '.jsx', '.ts', '.tsx'],
+          extensions: ['.js', '.ts', '.tsx'],
         }),
       ],
       react: { version: '19.3' },
@@ -122,18 +122,15 @@ export default defineConfig([
     rules: { 'check-file/filename-naming-convention': 'off', 'compat/compat': 'off' },
   },
 
-  // JavaScript: the existing code, converted to TypeScript later
+  // TypeScript only: a JavaScript file is refused. This file is the exception: ESLint needs an extra loader
+  // (jiti) to read a TypeScript config, and its plugins ship incomplete types.
   {
-    files: ['**/*.{js,jsx}'],
-    linterOptions: {
-      // flags directives left over from the former airbnb config
-      reportUnusedDisableDirectives: 'error',
-    },
-    rules: {
-      camelcase: ['error', { properties: 'never' }],
-      'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none', varsIgnorePattern: '^_' }],
-      'react/display-name': 'off',
-    },
+    files: ['**/*.{js,jsx,mjs,cjs}'],
+    ignores: ['eslint.config.js'],
+    rules: { 'check-file/filename-blocklist': ['error', { '**/*.{js,jsx,mjs,cjs}': '*.ts' }] },
+  },
+  {
+    linterOptions: { reportUnusedDisableDirectives: 'error' },
   },
 
   // TypeScript: strictest typed rules

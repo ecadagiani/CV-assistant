@@ -12,7 +12,7 @@
     "@react-email/preview-server", // loaded by `email dev`, not installed yet: email:dev may need it
   ],
   "ignoreExportsUsedInFile": true,
-  "project": ["**/*.{js,ts,tsx}"],
+  "project": ["**/*.{ts,tsx}"],
   "rules": {
     "duplicates": "off", // `export function x` plus `export default x` is the project's style
     "exports": "warn", // dead exports are listed, they do not fail the check

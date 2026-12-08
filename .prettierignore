@@ -7,4 +7,3 @@ api/src/react-email/dist/
 api/src/admin/static/
 *.min.js
 package-lock.json
-client/src/services/console.js

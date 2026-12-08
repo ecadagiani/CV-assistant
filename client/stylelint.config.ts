@@ -1,7 +1,8 @@
+import type { Config } from 'stylelint';
+
 // eslint-disable-next-line security/detect-unsafe-regex -- run on our own CSS
 const SNAKE_OR_KEBAB_CASE = /^_?[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/;
 
-/** @type {import('stylelint').Config} */
 export default {
   extends: ['stylelint-config-standard'],
   ignoreFiles: [
@@ -13,7 +14,7 @@ export default {
     {
       // styled-components: CSS in tagged template literals
       customSyntax: 'postcss-styled-syntax',
-      files: ['src/**/*.{js,jsx,ts,tsx}'],
+      files: ['src/**/*.{ts,tsx}'],
       rules: {
         'media-query-no-invalid': null, // media queries come from interpolations: ${DEVICE.tablet}
         'no-empty-source': null, // styled.div`` is a valid empty component
@@ -35,4 +36,4 @@ export default {
 
     'selector-id-pattern': null, // #__next and #root come from the frameworks
   },
-};
+} satisfies Config;

@@ -10,7 +10,7 @@
     "src/react-email/dist/**",
     "src/admin/static/**"
   ],
-  "pattern": "**/*.{js,jsx,ts}",
+  "pattern": "**/*.{ts,tsx}",
   "reporters": ["console"],
   "threshold": 5
 }

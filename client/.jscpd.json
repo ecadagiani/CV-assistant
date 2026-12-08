@@ -3,7 +3,7 @@
   "absolute": false,
   "gitignore": true,
   "ignore": ["**/node_modules/**", "dist/**"],
-  "pattern": "src/**/*.{js,jsx,ts,tsx}",
+  "pattern": "src/**/*.{ts,tsx}",
   "reporters": ["console"],
   "threshold": 3
 }
