@@ -8,13 +8,13 @@ import { Card, NumberChart } from './styles.ts';
 
 /** What a card shows: a figure, or a Google chart. */
 export type ChartCardContent = {
-  boxWidth?: number[];
+  boxWidth?: number[] | undefined;
   title: string;
 } & (
   | {
-      chartHeight?: string;
+      chartHeight?: string | undefined;
       chartType: 'LineChart' | 'PieChart';
-      chartWidth?: string;
+      chartWidth?: string | undefined;
       data: unknown[][];
       options?: Record<string, unknown>;
       type: 'chart';
@@ -22,7 +22,7 @@ export type ChartCardContent = {
   | { data: number | string; type: 'number' }
 );
 
-type ChartCardProps = { controllers?: ReactNode; link?: string | undefined } & ChartCardContent;
+type ChartCardProps = { controllers?: ReactNode | undefined; link?: string | undefined } & ChartCardContent;
 
 export function ChartCard({ boxWidth = [1, 1 / 2], controllers, link, title, ...chart }: ChartCardProps) {
   return (

@@ -13,6 +13,7 @@ export const rateLimitSocketMiddleware: ChatMiddleware<unknown> =
     } catch (rateLimiterReplyError) {
       if (rateLimiterReplyError instanceof Error) {
         throw rateLimiterReplyError;
+        // what is not an Error is the rejection of the rate limiter
       } else if ((rateLimiterReplyError as ReplyLimitRejection).isFirstBlock) {
         // if is the first block, send RateLimiterMessage, if not just block and return
         socket.sendResponses(

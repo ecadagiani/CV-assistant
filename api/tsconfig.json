@@ -7,8 +7,6 @@
     // dom: the AdminJS components (src/admin/**/*.tsx) run in the browser of the admin
     "lib": ["es2024", "dom"],
     "jsx": "react",
-    // the emails are imported from their build (src/react-email/dist), absent from a fresh clone: typed from their source
-    "rootDirs": ["src/react-email/emails", "src/react-email/dist"],
     // its package.json lists "import" before "types", so its types are never found
     "paths": {
       "@adminjs/design-system": ["./node_modules/@adminjs/design-system/types/src/index.d.ts"],

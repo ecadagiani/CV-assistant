@@ -6,7 +6,7 @@ import { messagesState } from 'src/store/messages';
 
 import useWaitForScrollEnd from './useWaitForScrollEnd';
 
-type ScrollChatToBottom = (options?: { ignoreNoScroll?: boolean }) => void;
+type ScrollChatToBottom = (options?: { ignoreNoScroll?: boolean | undefined }) => void;
 
 export const ScrollChatContext = createContext<null | ScrollChatToBottom>(null);
 

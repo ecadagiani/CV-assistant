@@ -18,14 +18,14 @@ export interface IpData {
 /* eslint-disable @typescript-eslint/naming-convention -- the names of the brokers */
 type BrokerAnswer =
   | {
-      city?: string;
-      country?: string;
-      country_code?: string;
+      city?: string | undefined;
+      country?: string | undefined;
+      country_code?: string | undefined;
       error?: unknown;
-      location?: { city?: string; country?: string };
-      network?: { autonomous_system?: { country?: string } };
-      reason?: string;
-      region?: string;
+      location?: { city?: string | undefined; country?: string | undefined };
+      network?: { autonomous_system?: { country?: string | undefined } };
+      reason?: string | undefined;
+      region?: string | undefined;
     }
   | null
   | undefined;

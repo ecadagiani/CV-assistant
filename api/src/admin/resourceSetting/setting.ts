@@ -64,6 +64,7 @@ const parseSubmittedValue: Before = (request) => {
     fields: Record<string, unknown>;
     payload: Record<string, unknown>;
   } & ActionRequest;
+  // the value field of the settings form is a text input
   const parsedValue = parseValue(payload['value'] as string);
   payload['value'] = parsedValue;
   fields['value'] = parsedValue;

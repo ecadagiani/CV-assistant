@@ -1,0 +1,8 @@
+{
+  // Type-checks the private resources submodule (api/resources) against api/src/resourceShapes.ts.
+  // The default config resolves #resources/* to the fixtures and leaves the submodule out.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "customConditions": [] },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "resources/**/*.ts"],
+  "exclude": ["node_modules", "client-build", ".adminjs", "src/**/*.test.ts"]
+}

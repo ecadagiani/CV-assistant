@@ -15,8 +15,8 @@ interface IdOption {
 }
 
 interface ChartCardMultipleLineProps {
-  cumulative?: boolean;
-  data?: DayIds[];
+  cumulative?: boolean | undefined;
+  data?: DayIds[] | undefined;
   title: string;
 }
 

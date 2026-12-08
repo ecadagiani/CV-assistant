@@ -6,8 +6,8 @@ import React from 'react';
 /** The props a resource gives to the property: where the chat is, and which param holds the id. */
 interface ChatLinkOptions {
   frontUrl: string;
-  idKey?: string;
-  queryKey?: string;
+  idKey?: string | undefined;
+  queryKey?: string | undefined;
 }
 
 function ChatLink({ property, record }: Pick<ShowPropertyProps, 'property' | 'record'>) {

@@ -21,6 +21,7 @@
     "admin:build": "node ./bin/bundleAdmin.ts",
     "lint": "eslint .",
     "typecheck": "node node_modules/typescript-7/bin/tsc",
+    "typecheck:resources": "node node_modules/typescript-7/bin/tsc -p tsconfig.resources.json",
     "test": "vitest run",
     "check": "npm run format:check && npm run lint && npm run knip && npm run duplicates && npm run typecheck && npm run test",
     "format": "prettier --write . --ignore-path ../.gitignore --ignore-path ../.prettierignore",

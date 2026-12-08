@@ -51,7 +51,7 @@ interface NewContactSimpleProps {
   body: string;
   email: string | undefined;
   /** The conversations of the visitor: sent with the email data, not shown yet. */
-  messages?: unknown[];
+  messages?: undefined | unknown[];
   name: string | undefined;
   userId: string;
 }

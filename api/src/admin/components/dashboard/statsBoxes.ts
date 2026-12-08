@@ -5,35 +5,35 @@ import type { DayIds } from './ChartCardMultipleLine.tsx';
 
 /** A day of a series: a day without activity, added by the aggregation, has only its date. */
 interface DayCount {
-  count?: number;
+  count?: number | undefined;
   date: string;
 }
 
 /** The figures and daily series of the dashboard, as the handler of the dashboard answers them. */
 export interface DashboardStats {
   averageConversationLength: number;
-  averageConversationLengthPerDayEvolution: { average?: null | number; date: string }[];
+  averageConversationLengthPerDayEvolution: { average?: null | number | undefined; date: string }[];
   ipCountryRepartition: { count: number; country: string }[];
   messageProcessDurationPerDayEvolution?: {
     date: string;
-    processDurationAvg?: number;
-    processDurationMax?: number;
-    processDurationMin?: number;
+    processDurationAvg?: number | undefined;
+    processDurationMax?: number | undefined;
+    processDurationMin?: number | undefined;
     /** [firstQuartile, median, thirdQuartile] */
-    processDurationPercentile?: number[];
+    processDurationPercentile?: number[] | undefined;
   }[];
   nbConversations: number;
   nbFallbackNErrorPerDayEvolution: { date: string; isError: number; isFallback: number; isLlmTimeout: number }[];
   nbLiveConversationPerDayEvolutionLastMonth: DayCount[];
   nbLiveConversationPerDayEvolutionLastYear: DayCount[];
-  nbLlmLargeGenerationRemaining?: number;
+  nbLlmLargeGenerationRemaining?: number | undefined;
   nbLlmResponsePerDayEvolution?: {
     date: string;
     isCached: number;
     isLargeGenerated: number;
     isSlimGenerated: number;
   }[];
-  nbLlmSlimGenerationRemaining?: number;
+  nbLlmSlimGenerationRemaining?: number | undefined;
   nbMessages: number;
   nbNewUserPerDayEvolution: DayCount[];
   nbQuestionIdPerDayEvolution: DayIds[];
@@ -44,11 +44,11 @@ export interface DashboardStats {
   originRepartition: { count: number; origin: string }[];
   pricePerDayEvolution?: {
     date: string;
-    embeddingTokens?: number;
-    largeCompletionTokens?: number;
-    nbIntentRequest?: number;
-    price?: null | number;
-    slimCompletionTokens?: number;
+    embeddingTokens?: number | undefined;
+    largeCompletionTokens?: number | undefined;
+    nbIntentRequest?: number | undefined;
+    price?: null | number | undefined;
+    slimCompletionTokens?: number | undefined;
   }[];
 }
 
@@ -56,7 +56,7 @@ export interface DashboardStats {
 export type StatsBox = { getLink?: (h: ViewHelpers) => string } & ChartCardContent;
 
 /** Replaces the given keys of each row by their running total over the rows. */
-function getCumulativeStatsList<Key extends string, Row extends Partial<Record<Key, null | number>>>(
+function getCumulativeStatsList<Key extends string, Row extends Partial<Record<Key, null | number | undefined>>>(
   stats: Row[],
   cumulativeKeys: Key[],
 ): (Record<Key, number> & Row)[] {

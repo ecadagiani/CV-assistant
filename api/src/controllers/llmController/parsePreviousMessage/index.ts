@@ -16,8 +16,8 @@ import { getSettings } from '../../settingController/index.ts';
  * below trust what the chat saved.
  */
 interface TextContent {
-  text?: string;
-  title?: string;
+  text?: string | undefined;
+  title?: string | undefined;
 }
 
 /**

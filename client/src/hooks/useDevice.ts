@@ -32,6 +32,7 @@ export function useMobile() {
         )
       )
         check = true;
+      // window.opera: the old Opera browsers
     })((navigator.userAgent || navigator.vendor || (window as { opera?: string }).opera) ?? '');
     /* eslint-enable no-useless-escape */
 

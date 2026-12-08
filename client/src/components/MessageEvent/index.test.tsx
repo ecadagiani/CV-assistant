@@ -20,6 +20,16 @@ describe('MessageEvent', () => {
     expect(screen.getByText('Daily use.')).toBeDefined();
   });
 
+  it('leaves a skill without usage ratio out of the usage bar', () => {
+    const skillWithoutRatio = { icon: SKILL.icon, id: SKILL.id, name: SKILL.name, text: SKILL.text };
+    const { container } = render(
+      <MessageEvent event={{ ...EVENT, skills: [skillWithoutRatio], withSkillsDetails: true }} />,
+    );
+
+    expect(screen.getByText('Daily use.')).toBeDefined();
+    expect(container.querySelectorAll('[data-tooltip-id^="timeline_event_modal_skillbar_tooltip"]')).toHaveLength(0);
+  });
+
   it('shows no skill detail for an event without skills', () => {
     const description = render(<MessageEvent event={EVENT} />).container.textContent;
     const { container } = render(<MessageEvent event={{ ...EVENT, withSkillsDetails: true }} />);

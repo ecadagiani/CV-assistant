@@ -37,6 +37,7 @@ const KnowledgeResource: ResourceWithOptions = {
             if (response.notice?.type === 'success') {
               // The response of the new action holds the created record: AdminJS types it as any
               const { id, params } = (response as { record: RecordJSON }).record;
+              // key and text are required strings of the Knowledge model
               const key = params['key'] as string;
               const totalTokens = await updateKnowledgeEmbedding(id, key, params['text'] as string);
               void logInfo(

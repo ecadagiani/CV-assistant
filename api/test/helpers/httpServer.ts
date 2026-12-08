@@ -1,6 +1,6 @@
 /**
  * An Express app serving one router on a free port, called with fetch: the routes run behind
- * express.json(), as in index.js, without adding a request library.
+ * express.json(), as in index.ts, without adding a request library.
  */
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';

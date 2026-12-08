@@ -3,7 +3,7 @@ import { defaultStyles, JsonView } from 'react-json-view-lite';
 
 interface JsonSectionProps {
   data: object | undefined;
-  style?: typeof defaultStyles;
+  style?: typeof defaultStyles | undefined;
 }
 
 function JsonSection({ data, style = defaultStyles }: JsonSectionProps) {

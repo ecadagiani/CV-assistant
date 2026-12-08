@@ -7,14 +7,26 @@ import { getSetting, getSettings } from '../../../controllers/settingController/
 
 /** The visitor message once cleaned: only the known fields, as trimmed, cut and escaped strings. */
 export interface CleanedUserMessage {
-  content?: { body?: string; email?: string; name?: string; payload?: string; text?: string };
+  content?: {
+    body?: string | undefined;
+    email?: string | undefined;
+    name?: string | undefined;
+    payload?: string | undefined;
+    text?: string | undefined;
+  };
   language: string;
   type: string;
 }
 
 /** The payload of `send_userMessage`: only its type is checked before the fields are cleaned. */
 interface RawUserMessage {
-  content?: { body?: unknown; email?: unknown; name?: unknown; payload?: unknown; text?: unknown } | null;
+  content?: {
+    body?: unknown;
+    email?: unknown;
+    name?: unknown;
+    payload?: unknown;
+    text?: unknown;
+  } | null;
   language?: unknown;
   type: string;
 }
@@ -70,6 +82,7 @@ const validateUserMessageMiddleware: ChatMiddleware<unknown, CleanedUserMessage>
     if (typeof userMessage !== 'object') {
       throw new Error('send_userMessage argument is not an object');
     }
+    // the argument of the socket event: an object or null, not validated yet
     const type = (userMessage as { type?: unknown } | null)?.type;
     // a name inherited from Object, such as `toString`, passes here: saving the message refuses it
     if (!type || typeof type !== 'string' || !(USER_MESSAGE_TYPE as Record<string, string | undefined>)[type]) {
