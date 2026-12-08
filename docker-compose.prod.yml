@@ -3,7 +3,9 @@ services:
     image: ${AWS_ACCOUNT_ID}.dkr.ecr.eu-west-3.amazonaws.com/resume-assistant:latest
     restart: always
     ports:
-      - "3000:3000"
+      # loopback only: nginx reaches api:3000 over the Docker network, and a direct call would bypass
+      # nginx's X-Forwarded-For, which the per-IP limits read
+      - "127.0.0.1:3000:3000"
     logging:
       driver: awslogs
       options:
