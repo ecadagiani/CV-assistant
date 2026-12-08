@@ -8,9 +8,11 @@
 # testing
 /coverage
 
-# Playwright results of the client browser tests
+# Playwright results of the client and admin browser tests
 client/test-results/
 client/playwright-report/
+admin/test-results/
+admin/playwright-report/
 
 # production
 /build
