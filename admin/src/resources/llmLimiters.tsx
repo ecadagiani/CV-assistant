@@ -4,7 +4,7 @@ import { formatValue } from 'src/utils/format';
 
 import type { ResourceDescriptor } from './types.ts';
 
-import { COMMON_FILTER_LABELS, referenceLink, TIMESTAMP_COLUMNS, timestampFields } from './render.tsx';
+import { COMMON_FILTER_LABELS, referenceCell, referenceLink, TIMESTAMP_COLUMNS, timestampFields } from './render.tsx';
 
 /** The counters and their limits, in the order of the list and of the form. */
 const COUNTERS = [
@@ -18,7 +18,7 @@ const COUNTERS = [
 const llmLimiters: ResourceDescriptor<'llm-limiters'> = {
   canRemove: true,
   columns: [
-    { header: 'User', render: (limiter) => referenceLink('users', limiter.user), sortBy: 'user' },
+    { header: 'User', render: (limiter) => referenceCell('users', limiter.user), sortBy: 'user' },
     { header: 'IP address', render: (limiter) => formatValue(limiter.ipAddress), sortBy: 'ipAddress' },
     ...COUNTERS.map(({ label, name }) => ({
       header: label,

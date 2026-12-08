@@ -25,7 +25,7 @@ const knowledges: ResourceDescriptor<'knowledges'> = {
   ],
   filterLabels: { ...COMMON_FILTER_LABELS, key: 'Key', text: 'Text' },
   form: [
-    { input: 'text', label: 'Key', name: 'key' },
+    { input: 'text', label: 'Key', name: 'key', required: true },
     { description: 'Embedded again when the key or the text changes.', input: 'textarea', label: 'Text', name: 'text' },
   ],
   group: 'llm',

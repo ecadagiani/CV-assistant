@@ -5,13 +5,15 @@ import type { FormInput } from 'src/utils/formValues';
 type Props = {
   /** How the value is read, shown between the label and the input. */
   description?: string | undefined;
-  /** Shown under the input, in red: the error of the API for this field. */
+  /** Shown under the input, in red: "Required", a value that does not convert, or the error of the API. */
   error?: string | undefined;
   input: FormInput;
   label: string;
   onChange: (value: string) => void;
   /** The choices of a select. */
   options?: readonly string[] | undefined;
+  /** Marks the label with an asterisk; the form checks the value. */
+  required?: boolean;
   /** The draft as text: 'true' or 'false' for a boolean, the JSON text for json, any text for mixed. */
   value: string;
 };
@@ -19,8 +21,8 @@ type Props = {
 /**
  * One input of a form, chosen by the kind of value it edits. Every value is a string: the form converts it on submit.
  */
-function Field({ description, error, input, label, onChange, options = [], value }: Props) {
-  const common = { description, error, label };
+function Field({ description, error, input, label, onChange, options = [], required = false, value }: Props) {
+  const common = { description, error, label, required };
   switch (input) {
     case 'boolean':
       return (

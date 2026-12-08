@@ -1,5 +1,6 @@
 /**
- * The figures and charts of the dashboard, built from GET /api/admin/stats, in the order of the AdminJS dashboard.
+ * The figures and charts of the dashboard, built from GET /api/admin/stats: the failures and costs first, then the
+ * visitors, their activity, and the counts per id.
  */
 import type { AdminStats } from 'contract/admin';
 

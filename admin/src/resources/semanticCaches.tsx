@@ -5,7 +5,7 @@ import BooleanBadge from 'src/components/BooleanBadge';
 import DataTable from 'src/components/DataTable';
 import { adminFetch } from 'src/services/api';
 import { noContentSchema } from 'src/services/schemas';
-import { formatValue } from 'src/utils/format';
+import { formatDistance, formatValue } from 'src/utils/format';
 
 import type { ResourceDescriptor } from './types.ts';
 
@@ -13,7 +13,7 @@ import {
   cellText,
   COMMON_FILTER_LABELS,
   longText,
-  referenceLink,
+  referenceCell,
   TIMESTAMP_COLUMNS,
   timestampFields,
 } from './render.tsx';
@@ -31,9 +31,10 @@ const RESPONSE_COLUMNS: Column<AdminSemanticCacheResponse>[] = [
 
 const QUERY_COLUMNS: Column<AdminSemanticCacheQuery>[] = [
   { header: 'Question', render: (query) => formatValue(query.question) },
-  { header: 'Distance', numeric: true, render: (query) => formatValue(query.distance) },
+  // the L2 distance of the two embeddings, as in the nearest semantic caches
+  { header: 'Distance', numeric: true, render: (query) => formatDistance(query.distance) },
   { header: 'Used', render: (query) => <BooleanBadge value={query.wasUsed} /> },
-  { header: 'Message', render: (query) => referenceLink('messages', query.message) },
+  { header: 'Message', render: (query) => referenceCell('messages', query.message) },
 ];
 
 const ARRAY_DESCRIPTION = 'A JSON array, which replaces the stored one.';

@@ -34,9 +34,10 @@ describe('SemanticCacheNearest', () => {
 
     expect(await screen.findByText('Which languages are spoken?')).toBeDefined();
     expect(fetchMock.mock.calls[0]?.[0]).toBe(`/api/admin/semantic-caches/${ID}/nearest`);
-    expect(screen.getByRole('link', { name: NEIGHBOUR_ID }).getAttribute('href')).toBe(
-      `#/semantic-caches/${NEIGHBOUR_ID}`,
-    );
+    // a table cell names the cache by the end of its id, the whole id in its tooltip
+    const link = screen.getByRole('link', { name: '…e5f60719' });
+    expect(link.getAttribute('href')).toBe(`#/semantic-caches/${NEIGHBOUR_ID}`);
+    expect(link.getAttribute('title')).toBe(NEIGHBOUR_ID);
     expect(screen.getByText('0.01235')).toBeDefined();
     expect(screen.getByText('Embedding the question took 7 tokens.')).toBeDefined();
   });

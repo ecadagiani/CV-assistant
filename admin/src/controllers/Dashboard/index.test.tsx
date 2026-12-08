@@ -39,6 +39,15 @@ describe('Dashboard', () => {
     expect(fetch).toHaveBeenCalledWith('/api/admin/stats', expect.anything());
   });
 
+  it('accepts the nulls of a day without durations and of a limit setting that is not a number', async () => {
+    stats([200, { ...STATS_SAMPLE, nbLlmLargeGenerationRemaining: null }]);
+    renderWithTheme(<Dashboard />);
+
+    expect(await screen.findByRole('link', { name: /Number of conversations/ })).toBeDefined();
+    expect(screen.getByText('—')).toBeDefined();
+    expect(screen.queryByText('The statistics cannot load')).toBeNull();
+  });
+
   it('says that a new database has no conversation yet', async () => {
     stats([200, STATS_EMPTY]);
     renderWithTheme(<Dashboard />);

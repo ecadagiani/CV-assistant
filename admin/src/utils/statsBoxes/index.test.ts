@@ -6,7 +6,7 @@ import { STATS_EMPTY, STATS_SAMPLE } from '../../../test/statsSample.ts';
 import { getStatsBoxes } from './index.ts';
 
 describe('getStatsBoxes', () => {
-  it('keeps the charts of the AdminJS dashboard, in its order', () => {
+  it('lists the charts in their dashboard order: failures and costs, visitors, activity, counts per id', () => {
     expect(getStatsBoxes(STATS_SAMPLE).charts.map((box) => [box.chart.type, box.title])).toStrictEqual([
       ['line', 'Timeouts, fallbacks and errors over the last month'],
       ['line', 'Message compute time over the last month'],

@@ -1,9 +1,14 @@
 import type { AdminStats } from 'contract/admin';
 
+import { EMPTY } from 'src/utils/format';
+
 import type { StatsNumber } from './types.ts';
 
 const integer = new Intl.NumberFormat('en', { maximumFractionDigits: 0 });
 const oneDecimal = new Intl.NumberFormat('en', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+
+/** A count that the API may answer as null: a dash rather than a misleading 0. */
+const count = (value: null | number) => (value === null ? EMPTY : integer.format(value));
 
 /** The 6 figures at the top of the dashboard: 4 counts on a row, then the LLM generations left this month. */
 export function getStatsNumbers(stats: AdminStats): StatsNumber[] {
@@ -24,12 +29,12 @@ export function getStatsNumbers(stats: AdminStats): StatsNumber[] {
     {
       span: 'half',
       title: 'Large LLM generations left this month',
-      value: integer.format(stats.nbLlmLargeGenerationRemaining ?? 0),
+      value: count(stats.nbLlmLargeGenerationRemaining),
     },
     {
       span: 'half',
       title: 'Slim LLM generations left this month',
-      value: integer.format(stats.nbLlmSlimGenerationRemaining ?? 0),
+      value: count(stats.nbLlmSlimGenerationRemaining),
     },
   ];
 }

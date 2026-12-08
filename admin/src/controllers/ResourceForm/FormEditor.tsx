@@ -95,6 +95,7 @@ function FormEditor({ back, descriptor, form, id, initial }: Props) {
                 setFieldErrors(Object.fromEntries(Object.entries(fieldErrors).filter(([path]) => path !== field.name)));
               }}
               options={field.options}
+              required={field.required === true}
               value={drafts[field.name] ?? ''}
             />
           ))}

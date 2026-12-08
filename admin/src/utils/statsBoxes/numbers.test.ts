@@ -15,7 +15,17 @@ describe('getStatsNumbers', () => {
     ]);
   });
 
-  it('shows 0 for a new database and for the missing LLM figures', () => {
+  it('shows 0 for a new database', () => {
     expect(getStatsNumbers(STATS_EMPTY).map((figure) => figure.value)).toStrictEqual(['0', '0', '0', '0.0', '0', '0']);
+  });
+
+  it('shows a dash for the LLM generations left that the API answers as null', () => {
+    const stats = { ...STATS_SAMPLE, nbLlmLargeGenerationRemaining: null, nbLlmSlimGenerationRemaining: null };
+
+    expect(
+      getStatsNumbers(stats)
+        .slice(4)
+        .map((figure) => figure.value),
+    ).toStrictEqual(['—', '—']);
   });
 });

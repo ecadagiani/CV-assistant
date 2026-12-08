@@ -4,7 +4,9 @@
 import type { AdminResourceName } from 'contract/admin';
 import type { Column } from 'src/components/DataTable';
 
+import CellDate from 'src/components/CellDate';
 import CellText from 'src/components/CellText';
+import IdLink from 'src/components/IdLink';
 import JsonBlock from 'src/components/JsonBlock';
 import Link from 'src/components/Link';
 import LongText from 'src/components/LongText';
@@ -17,6 +19,17 @@ type Timestamped = { createdAt?: string | undefined; updatedAt?: string | undefi
 export function referenceLink(resource: AdminResourceName, id: string | undefined) {
   if (!id) return EMPTY;
   return <Link href={routeHref({ id, page: 'show', resource })}>{id}</Link>;
+}
+
+/** referenceLink in a table cell: the end of the id, on one line. */
+export function referenceCell(resource: AdminResourceName, id: string | undefined) {
+  if (!id) return EMPTY;
+  return <IdLink href={routeHref({ id, page: 'show', resource })} id={id} />;
+}
+
+/** A date in a table cell: compact, on one line, the full date in its tooltip. */
+export function dateCell(value: null | string | undefined) {
+  return <CellDate value={value} />;
 }
 
 /** A value of any type on a page: a non-empty object or array as indented JSON, anything else as text. */
@@ -47,8 +60,8 @@ export const COMMON_FILTER_LABELS = { _id: 'ID', createdAt: 'Created at', update
 
 /** The last columns of most lists: when the document was created and last updated. */
 export const TIMESTAMP_COLUMNS: Column<Timestamped>[] = [
-  { header: 'Created at', render: (doc) => formatDate(doc.createdAt), sortBy: 'createdAt' },
-  { header: 'Updated at', render: (doc) => formatDate(doc.updatedAt), sortBy: 'updatedAt' },
+  { header: 'Created at', render: (doc) => dateCell(doc.createdAt), sortBy: 'createdAt' },
+  { header: 'Updated at', render: (doc) => dateCell(doc.updatedAt), sortBy: 'updatedAt' },
 ];
 
 /** The dates of a document on its page. */

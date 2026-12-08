@@ -1,5 +1,6 @@
 /**
  * GET /api/admin/stats answers for the tests: 3 days of invented activity, and a new database.
+ * STATS_SAMPLE holds the nulls the API answers for a day without durations.
  */
 import type { AdminStats } from 'contract/admin';
 
@@ -25,7 +26,14 @@ export const STATS_SAMPLE: AdminStats = {
       processDurationMin: 35,
       processDurationPercentile: [180, 320, 900],
     },
-    { date: DAYS[1] },
+    // a day whose messages have no repliedAt: MongoDB averages nothing to null
+    {
+      date: DAYS[1],
+      processDurationAvg: null,
+      processDurationMax: null,
+      processDurationMin: null,
+      processDurationPercentile: [null, null, null],
+    },
     {
       date: DAYS[2],
       processDurationAvg: 510,
@@ -115,6 +123,8 @@ export const STATS_EMPTY: AdminStats = {
   nbFallbackNErrorPerDayEvolution: [],
   nbLiveConversationPerDayEvolutionLastMonth: [],
   nbLiveConversationPerDayEvolutionLastYear: [],
+  nbLlmLargeGenerationRemaining: 0,
+  nbLlmSlimGenerationRemaining: 0,
   nbMessages: 0,
   nbNewUserPerDayEvolution: [],
   nbQuestionIdPerDayEvolution: [],

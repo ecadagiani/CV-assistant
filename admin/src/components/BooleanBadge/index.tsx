@@ -6,7 +6,8 @@ import { Badge } from '@mantine/core';
 function BooleanBadge({ value }: { value: boolean | null | undefined }) {
   if (value === undefined || value === null) return '—';
   return (
-    <Badge color={value ? 'teal' : 'gray'} variant="light">
+    // max-content: a badge in a narrow table column keeps its word instead of an ellipsis
+    <Badge color={value ? 'teal' : 'gray'} miw="max-content" variant="light">
       {value ? 'Yes' : 'No'}
     </Badge>
   );

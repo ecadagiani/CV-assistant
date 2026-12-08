@@ -8,6 +8,7 @@ import {
   cellText,
   COMMON_FILTER_LABELS,
   countOf,
+  referenceCell,
   referenceLink,
   TIMESTAMP_COLUMNS,
   timestampFields,
@@ -17,7 +18,7 @@ import {
 const conversations: ResourceDescriptor<'conversations'> = {
   canRemove: true,
   columns: [
-    { header: 'User', render: (conversation) => referenceLink('users', conversation.user), sortBy: 'user' },
+    { header: 'User', render: (conversation) => referenceCell('users', conversation.user), sortBy: 'user' },
     { header: 'Language', render: (conversation) => formatValue(conversation.language), sortBy: 'language' },
     { header: 'Origin', render: (conversation) => cellText(conversation.origin), sortBy: 'origin' },
     { header: 'Country', render: (conversation) => formatValue(conversation.ip?.country), sortBy: 'ip.country' },

@@ -25,7 +25,7 @@ const settings: ResourceDescriptor<'settings'> = {
   ],
   filterLabels: { description: 'Description', key: 'Key' },
   form: [
-    { input: 'text', label: 'Key', name: 'key' },
+    { input: 'text', label: 'Key', name: 'key', required: true },
     { input: 'textarea', label: 'Description', name: 'description' },
     {
       description: 'Read as JSON, else as a number, else as true or false, else as text. Left empty, it becomes 0.',

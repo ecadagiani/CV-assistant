@@ -4,13 +4,13 @@ import type { Column } from 'src/components/DataTable';
 import DataTable from 'src/components/DataTable';
 import { formatValue } from 'src/utils/format';
 
-import { referenceLink } from './render.tsx';
+import { referenceCell } from './render.tsx';
 
 type Message = { position: number } & NonNullable<AdminConversationShow['messages']>[number];
 
 const MESSAGE_COLUMNS: Column<Message>[] = [
   { header: '#', numeric: true, render: (message) => message.position },
-  { header: 'Message', render: (message) => referenceLink('messages', message._id) },
+  { header: 'Message', render: (message) => referenceCell('messages', message._id) },
   { header: 'Question ID', render: (message) => formatValue(message.questionId) },
   { header: 'Response ID', render: (message) => formatValue(message.responseId) },
 ];

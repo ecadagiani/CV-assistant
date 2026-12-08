@@ -1,6 +1,7 @@
 /**
  * GET /api/admin/stats: the figures and daily series of the dashboard, checked against the contract. Objects are
- * not strict: an extra key of an aggregation is dropped instead of failing the whole dashboard.
+ * not strict: an extra key of an aggregation is dropped instead of failing the whole dashboard. Every value that
+ * MongoDB can answer as null is nullable: one day without durations must not fail it either.
  */
 import { z } from 'zod';
 
@@ -22,10 +23,10 @@ export const statsSchema = matches<AdminStats>()(
       .array(
         z.object({
           date: z.string(),
-          processDurationAvg: z.number().optional(),
-          processDurationMax: z.number().optional(),
-          processDurationMin: z.number().optional(),
-          processDurationPercentile: z.array(z.number()).optional(),
+          processDurationAvg: z.number().nullable().optional(),
+          processDurationMax: z.number().nullable().optional(),
+          processDurationMin: z.number().nullable().optional(),
+          processDurationPercentile: z.array(z.number().nullable()).optional(),
         }),
       )
       .optional(),
@@ -35,7 +36,7 @@ export const statsSchema = matches<AdminStats>()(
     ),
     nbLiveConversationPerDayEvolutionLastMonth: z.array(dayCountSchema),
     nbLiveConversationPerDayEvolutionLastYear: z.array(dayCountSchema),
-    nbLlmLargeGenerationRemaining: z.number().optional(),
+    nbLlmLargeGenerationRemaining: z.number().nullable(),
     nbLlmResponsePerDayEvolution: z
       .array(
         z.object({
@@ -46,7 +47,7 @@ export const statsSchema = matches<AdminStats>()(
         }),
       )
       .optional(),
-    nbLlmSlimGenerationRemaining: z.number().optional(),
+    nbLlmSlimGenerationRemaining: z.number().nullable(),
     nbMessages: z.number(),
     nbNewUserPerDayEvolution: z.array(dayCountSchema),
     nbQuestionIdPerDayEvolution: z.array(dayIdsSchema),

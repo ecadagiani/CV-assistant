@@ -3,6 +3,8 @@ import { formatDate, formatValue } from 'src/utils/format';
 
 import type { ResourceDescriptor } from './types.ts';
 
+import { dateCell } from './render.tsx';
+
 const TYPE_LABELS: Record<string, string> = { COUNTRY: 'Country', IP: 'IP address', IP_REGEX: 'IP regex' };
 const TYPES = Object.keys(TYPE_LABELS);
 
@@ -16,12 +18,12 @@ const bans: ResourceDescriptor<'bans'> = {
     { header: 'Type', render: (ban) => typeLabel(ban.type), sortBy: 'type' },
     { header: 'Value', render: (ban) => formatValue(ban.value), sortBy: 'value' },
     { header: 'Active', render: (ban) => <BooleanBadge value={ban.active} />, sortBy: 'active' },
-    { header: 'Created at', render: (ban) => formatDate(ban.createdAt), sortBy: 'createdAt' },
+    { header: 'Created at', render: (ban) => dateCell(ban.createdAt), sortBy: 'createdAt' },
   ],
   form: [
-    { input: 'select', label: 'Type', name: 'type', options: TYPES },
-    { input: 'text', label: 'Value', name: 'value' },
-    { input: 'textarea', label: 'Reason', name: 'reason' },
+    { input: 'select', label: 'Type', name: 'type', options: TYPES, required: true },
+    { input: 'text', label: 'Value', name: 'value', required: true },
+    { input: 'textarea', label: 'Reason', name: 'reason', required: true },
     { defaultValue: 'true', input: 'boolean', label: 'Active', name: 'active' },
   ],
   group: 'configuration',

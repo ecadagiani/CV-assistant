@@ -10,16 +10,17 @@ import Loading from 'src/components/Loading';
 import Notice from 'src/components/Notice';
 import useAdminQuery from 'src/hooks/useAdminQuery';
 import { nearestSchema } from 'src/services/schemas';
+import { formatDistance } from 'src/utils/format';
 
-import { referenceLink } from './render.tsx';
+import { referenceCell } from './render.tsx';
 
 type Neighbour = { position: number } & AdminNearestResponse['nearest'][number];
 
 const NEIGHBOUR_COLUMNS: Column<Neighbour>[] = [
   { header: '#', numeric: true, render: (neighbour) => neighbour.position },
-  { header: 'Semantic cache', render: (neighbour) => referenceLink('semantic-caches', neighbour._id) },
+  { header: 'Semantic cache', render: (neighbour) => referenceCell('semantic-caches', neighbour._id) },
   // the L2 distance of the two embeddings: 0 for the same question
-  { header: 'Distance', numeric: true, render: (neighbour) => neighbour.score.toFixed(5) },
+  { header: 'Distance', numeric: true, render: (neighbour) => formatDistance(neighbour.score) },
   { header: 'Question', render: (neighbour) => neighbour.question },
 ];
 

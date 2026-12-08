@@ -17,6 +17,8 @@ export type FormField = {
   name: string;
   /** The choices of a select. */
   options?: readonly string[];
+  /** The API refuses the document without it: an empty draft stops the submit with "Required". */
+  required?: true;
 };
 
 /** A button of the list page, run after its warning is confirmed. */

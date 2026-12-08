@@ -31,24 +31,41 @@ afterEach(() => {
 });
 
 describe('ResourceForm', () => {
+  it('stops the submit under each empty required field, without calling the API', () => {
+    const fetchMock = answers();
+    renderWithTheme(<ResourceForm descriptor={bans} />);
+
+    fireEvent.change(screen.getByRole('textbox', { name: /^Reason/ }), { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+
+    // type, value, and a reason of blanks only
+    expect(screen.getAllByText('Required')).toHaveLength(3);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('shows each field error of a 400 under its field, and the others above the form', async () => {
     const fetchMock = answers([
       400,
-      { error: 'Validation failed', fields: { other: 'Unknown field', value: 'Path `value` is required.' } },
+      { error: 'Validation failed', fields: { other: 'Unknown field', value: 'Already banned' } },
     ]);
     renderWithTheme(<ResourceForm descriptor={bans} />);
 
+    fireEvent.click(screen.getByRole('combobox', { name: /^Type/ }));
+    fireEvent.click(await screen.findByRole('option', { name: 'COUNTRY' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /^Value/ }), { target: { value: 'XX' } });
+    fireEvent.change(screen.getByRole('textbox', { name: /^Reason/ }), { target: { value: 'Spam' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
 
-    expect(await screen.findByText('Path `value` is required.')).toBeDefined();
+    expect(await screen.findByText('Already banned')).toBeDefined();
     expect(screen.getByText('Validation failed')).toBeDefined();
     expect(screen.getByText('other: Unknown field')).toBeDefined();
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/admin/bans');
-    // the type select left empty is left out; the switch starts on, as the model defaults it
+    // the switch starts on, as the model defaults it
     expect(JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string)).toStrictEqual({
       active: true,
-      reason: '',
-      value: '',
+      reason: 'Spam',
+      type: 'COUNTRY',
+      value: 'XX',
     });
   });
 
