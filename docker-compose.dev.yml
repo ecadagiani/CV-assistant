@@ -31,7 +31,7 @@ services:
     image: redis/redis-stack:7.4.0-v0
     restart: always
     ports:
-      - 8001:8001
+      - "${REDIS_INSIGHT_PORT:-8001}:8001"
     environment:
       REDIS_PORT: ${REDIS_PORT}
       REDIS_ARGS: --requirepass ${REDIS_PASSWORD}

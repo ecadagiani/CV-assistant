@@ -12,8 +12,7 @@ import { Server } from 'socket.io';
 import type { ClientToServerEvents, ServerToClientEvents, Unvalidated } from 'contract/events';
 import type { ServerResponses, StartResponse, UserMessage } from 'contract/payloads';
 
-/** The browser tests run the client with VITE_API_URL pointing to this port (playwright.config.ts). */
-export const FAKE_API_PORT = 3101;
+import { FAKE_API_PORT } from './ports.ts';
 
 /** The server side of the chat socket, as the handlers of a test see it. */
 export type ChatSocket = {

@@ -1,8 +1,13 @@
 import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
+import { loadEnv } from 'vite';
 import svgr from 'vite-plugin-svgr';
 import { defineConfig } from 'vitest/config';
+
+// The dev server listens on the port of FRONT_URL in the root .env (set per worktree by `npm run dev_ports`), the URL
+// that the API allows through CORS
+const { FRONT_URL } = loadEnv('', fileURLToPath(new URL('..', import.meta.url)), 'FRONT_URL');
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -18,7 +23,8 @@ export default defineConfig({
     },
   },
   server: {
-    port: 3000,
+    port: Number(new URL(FRONT_URL ?? 'http://localhost:3000').port || 3000),
+    strictPort: true,
   },
   test: {
     environment: 'jsdom',
