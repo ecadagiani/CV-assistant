@@ -1,13 +1,13 @@
+import { useAtom, useAtomValue } from 'jotai';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRecoilState, useRecoilValue } from 'recoil';
 
 import SendIcon from 'src/assets/icons/send.svg?react';
-import { DEFAULT_INPUT_MAX_LENGTH, INPUT_TYPE } from 'src/constants';
+import { DEFAULT_INPUT_MAX_LENGTH } from 'src/constants';
 import { useRegisterChatInputFocus, useResponseWaitingWithTimeout } from 'src/hooks/inputHooks';
 import { useSocket } from 'src/hooks/useSocket';
 import { incognitoState } from 'src/store/chat';
-import { inputValueStateFamily } from 'src/store/input';
+import { defaultInputValueState } from 'src/store/input';
 
 import Input from './Input';
 import SettingsButton from './SettingsButton';
@@ -16,9 +16,9 @@ import { Form, FormContainer, SubmitButton } from './styles';
 function MemoizedFormDefault() {
   const { t } = useTranslation();
   const { isConnected, sendDefaultMessage } = useSocket();
-  const [inputValue, setInputValue] = useRecoilState(inputValueStateFamily(INPUT_TYPE.DEFAULT)); // { value: '', payload: ''}
+  const [inputValue, setInputValue] = useAtom(defaultInputValueState); // { value: '', payload: ''}
   const disabledForResponseWaiting = useResponseWaitingWithTimeout();
-  const disabledForIncognito = useRecoilValue(incognitoState);
+  const disabledForIncognito = useAtomValue(incognitoState);
   const { formShake } = useRegisterChatInputFocus();
 
   const hasNoValue = !inputValue.value?.trim();

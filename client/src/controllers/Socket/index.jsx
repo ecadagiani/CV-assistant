@@ -1,8 +1,8 @@
 import axios from 'axios';
+import { useAtomValue, useStore } from 'jotai';
 import PropTypes from 'prop-types';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRecoilValue } from 'recoil';
 
 import { conversationIdState, incognitoState, showAllConversationsState, userIdState } from 'src/store/chat';
 
@@ -15,10 +15,11 @@ import startSocket from './startSocket';
 
 function SocketProvider({ children }) {
   const { i18n } = useTranslation();
-  const showAllConversations = useRecoilValue(showAllConversationsState);
-  const userId = useRecoilValue(userIdState);
-  const conversationId = useRecoilValue(conversationIdState);
-  const incognitoMode = useRecoilValue(incognitoState);
+  const store = useStore();
+  const showAllConversations = useAtomValue(showAllConversationsState);
+  const userId = useAtomValue(userIdState);
+  const conversationId = useAtomValue(conversationIdState);
+  const incognitoMode = useAtomValue(incognitoState);
   const [isConnected, setIsConnected] = useState(false);
 
   /** ***************
@@ -32,15 +33,15 @@ function SocketProvider({ children }) {
       setIsConnected(false);
     });
 
-    socket.on('send_responses', onSendResponseSocket);
-    socket.on('send_stream', onSendStreamSocket);
+    socket.on('send_responses', (serverResponse) => onSendResponseSocket(store, serverResponse));
+    socket.on('send_stream', (payload) => onSendStreamSocket(store, payload));
 
     return () => {
       socket.off('connect');
       socket.off('disconnect');
       socket.off('send_responses');
     };
-  }, []);
+  }, [store]);
 
   /** ***************
    * Initialize the chat on mount
@@ -48,6 +49,7 @@ function SocketProvider({ children }) {
   useMount(() => {
     const source = axios.CancelToken.source();
     startSocket(
+      store,
       {
         // call /api/start to get userId and conversationId, and old messages
         allConversations: showAllConversations,

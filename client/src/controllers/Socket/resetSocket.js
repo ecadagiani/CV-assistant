@@ -1,4 +1,4 @@
-import { getRecoil, resetRecoil } from 'recoil-nexus';
+import { RESET } from 'jotai/utils';
 
 import i18n from 'src/i18n';
 import { emitEventChatReset } from 'src/services/event';
@@ -10,24 +10,28 @@ import { messagesState } from 'src/store/messages';
 
 import startSocket from './startSocket';
 
-function resetSocket() {
+/**
+ * Empties the conversation, then starts a new one for the same user.
+ * @param {import('jotai').Store} store - The Jotai store of the app.
+ */
+function resetSocket(store) {
   emitEventChatReset();
-  resetRecoil(conversationIdState);
-  resetRecoil(messagesState);
-  resetRecoil(buttonsState);
-  resetRecoil(inputTypeState);
+  store.set(conversationIdState, RESET);
+  store.set(messagesState, RESET);
+  store.set(buttonsState, RESET);
+  store.set(inputTypeState, RESET);
 
-  const userId = getRecoil(userIdState);
-  const showAllConversations = getRecoil(showAllConversationsState);
+  const userId = store.get(userIdState);
+  const showAllConversations = store.get(showAllConversationsState);
 
-  startSocket({
+  startSocket(store, {
     allConversations: showAllConversations,
     conversationId: null,
     language: i18n.language,
     userId,
   })
     .then((data) => {
-      const incognitoMode = getRecoil(incognitoState);
+      const incognitoMode = store.get(incognitoState);
       emitInitializeConversation(data.userId, data.conversationId, i18n.language, incognitoMode);
     })
     .catch((err) => {

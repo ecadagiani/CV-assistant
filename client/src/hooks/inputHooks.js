@@ -1,5 +1,5 @@
+import { useAtomValue, useSetAtom } from 'jotai';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { useRecoilValue, useSetRecoilState } from 'recoil';
 
 import { DISABLED_INPUT_TIMEOUT } from 'src/constants';
 import { isInputDisabledState } from 'src/store/chat';
@@ -82,7 +82,7 @@ export const useChatInputFocus = () => {
 };
 
 export const useSetInputType = () => {
-  const setInput = useSetRecoilState(inputTypeState);
+  const setInput = useSetAtom(inputTypeState);
   return useCallback(
     (inputType, data = {}) => {
       setInput({ data, type: inputType });
@@ -92,7 +92,7 @@ export const useSetInputType = () => {
 };
 
 export const useResponseWaitingWithTimeout = () => {
-  const isInputDisabled = useRecoilValue(isInputDisabledState);
+  const isInputDisabled = useAtomValue(isInputDisabledState);
   const [disabled, setDisabled] = useState(false);
   useEffect(() => {
     if (isInputDisabled) {

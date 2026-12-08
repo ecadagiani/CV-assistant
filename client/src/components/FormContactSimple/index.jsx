@@ -1,6 +1,6 @@
+import { useAtom, useAtomValue } from 'jotai';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRecoilState, useRecoilValue } from 'recoil';
 
 import CancelIcon from 'src/assets/icons/cancel.svg?react';
 import SendIcon from 'src/assets/icons/send.svg?react';
@@ -8,7 +8,7 @@ import { CONTACT_BODY_MAX_LENGTH, CONTACT_INPUT_MAX_LENGTH, INPUT_TYPE } from 's
 import { useSetInputType } from 'src/hooks/inputHooks';
 import { useSocket } from 'src/hooks/useSocket';
 import { incognitoState, isInputDisabledState } from 'src/store/chat';
-import { inputTypeState, inputValueStateFamily } from 'src/store/input';
+import { contactInputValueState, inputTypeState } from 'src/store/input';
 
 import Alert from '../Alert';
 import { useFormContactSimpleErrors, useFormContactSimpleFocus, useTextAreaHeight } from './hooks';
@@ -17,12 +17,12 @@ import { ButtonContainer, CancelButton, Form, InputEmail, InputName, SubmitButto
 
 function FormContactSimple() {
   const { t } = useTranslation();
-  const { data: serverInputData } = useRecoilValue(inputTypeState);
-  const [inputValue, setInputValue] = useRecoilState(inputValueStateFamily(INPUT_TYPE.CONTACT_SIMPLE)); // { body: '', email: '', name: ''}
+  const { data: serverInputData } = useAtomValue(inputTypeState);
+  const [inputValue, setInputValue] = useAtom(contactInputValueState); // { body: '', email: '', name: ''}
   const setInputType = useSetInputType();
   const { sendCancelContactMessage, sendContactMessage } = useSocket();
-  const isInputDisabled = useRecoilValue(isInputDisabledState);
-  const disabledForIncognito = useRecoilValue(incognitoState);
+  const isInputDisabled = useAtomValue(isInputDisabledState);
+  const disabledForIncognito = useAtomValue(incognitoState);
   const { isConnected } = useSocket();
 
   // Alert show state

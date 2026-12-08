@@ -1,6 +1,6 @@
+import { useAtomValue } from 'jotai';
 import PropTypes from 'prop-types';
 import { forwardRef } from 'react';
-import { useRecoilValue } from 'recoil';
 
 import MessageBubble from 'src/components/MessageBubble';
 import MessageWithImage from 'src/components/MessageBubbleWithImage';
@@ -20,7 +20,7 @@ import FormSpacer from './FormSpacer';
 import { MessagesContainer, ScrollContainer } from './styles';
 
 const ChatMessagesList = forwardRef(({ formHeight = 0 }, ref) => {
-  const messages = useRecoilValue(messageStateWithContent);
+  const messages = useAtomValue(messageStateWithContent);
 
   return (
     <ScrollContainer id="message-list" ref={ref}>

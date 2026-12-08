@@ -1,5 +1,4 @@
-import { RecoilRoot } from 'recoil';
-import RecoilNexus from 'recoil-nexus';
+import { Provider } from 'jotai';
 
 import Scene3D from 'src/components/Scene3D';
 import StyleProvider from 'src/styles/StyleProvider';
@@ -10,13 +9,12 @@ import { AppContainer } from './styles';
 function App() {
   return (
     <AppContainer id="App">
-      <RecoilRoot>
-        <RecoilNexus />
+      <Provider>
         <StyleProvider>
           <Scene3D />
           <Chat />
         </StyleProvider>
-      </RecoilRoot>
+      </Provider>
     </AppContainer>
   );
 }

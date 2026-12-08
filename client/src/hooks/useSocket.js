@@ -1,21 +1,22 @@
+import { useSetAtom, useStore } from 'jotai';
 import { uniqueId } from 'lodash';
 import { useCallback, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSetRecoilState } from 'recoil';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 import resetSocket from 'src/controllers/Socket/resetSocket';
 import SocketContext from 'src/controllers/Socket/socketContext';
 import { emitSendUserMessage } from 'src/services/socket';
 import { isChatLoaderVisibleState, isInputDisabledState } from 'src/store/chat';
-import { addMessageStateSelector } from 'src/store/messages';
+import { addMessageState } from 'src/store/messages';
 
 export function useSocket() {
   const context = useContext(SocketContext);
+  const store = useStore();
   const { i18n } = useTranslation();
-  const setChatLoaderVisible = useSetRecoilState(isChatLoaderVisibleState);
-  const setInputDisabled = useSetRecoilState(isInputDisabledState);
-  const addMessage = useSetRecoilState(addMessageStateSelector);
+  const setChatLoaderVisible = useSetAtom(isChatLoaderVisibleState);
+  const setInputDisabled = useSetAtom(isInputDisabledState);
+  const addMessage = useSetAtom(addMessageState);
 
   const templateSendMessage = useCallback(
     ({ content, type }) => {
@@ -65,9 +66,11 @@ export function useSocket() {
     [templateSendMessage],
   );
 
+  const reset = useCallback(() => resetSocket(store), [store]);
+
   return {
     isConnected: context.isConnected,
-    reset: resetSocket,
+    reset,
     sendCancelContactMessage,
     sendContactMessage,
     sendDefaultMessage,

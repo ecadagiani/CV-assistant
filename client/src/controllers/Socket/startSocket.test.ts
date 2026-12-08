@@ -1,8 +1,9 @@
+import type { Store } from 'jotai';
+
 import { act } from '@testing-library/react';
-import { getRecoil } from 'recoil-nexus';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderWithStore } from '../../../test/helpers/store.tsx';
+import { getStore, getStoreValue, resetStore } from '../../../test/helpers/store.tsx';
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.js';
 import apiJs from '../../services/api.js';
 import { EVENT_CHAT_START } from '../../services/event.js';
@@ -20,7 +21,11 @@ interface StartParams {
 }
 
 const api = apiJs as unknown as { postStart: (params: unknown, cancelToken?: unknown) => Promise<{ data: unknown }> };
-const startSocket = startSocketJs as unknown as (params: StartParams, cancelToken?: unknown) => Promise<unknown>;
+const startSocket = startSocketJs as unknown as (
+  store: Store,
+  params: StartParams,
+  cancelToken?: unknown,
+) => Promise<unknown>;
 
 const PARAMS: StartParams = { allConversations: false, conversationId: null, language: 'en', userId: null };
 const DATE = '2026-12-07T10:00:00.000Z';
@@ -43,7 +48,7 @@ const START_DATA = {
 };
 
 beforeEach(() => {
-  renderWithStore();
+  resetStore();
 });
 
 describe('startSocket', () => {
@@ -51,7 +56,7 @@ describe('startSocket', () => {
     window.history.replaceState(null, '', '/?o=linkedin');
     const postStart = vi.spyOn(api, 'postStart').mockResolvedValue({ data: START_DATA });
 
-    await act(() => startSocket({ ...PARAMS, conversationId: 'c0', userId: 'u0' }, 'cancel-token'));
+    await act(() => startSocket(getStore(), { ...PARAMS, conversationId: 'c0', userId: 'u0' }, 'cancel-token'));
 
     expect(postStart).toHaveBeenCalledWith(
       { allConversations: false, conversationId: 'c0', language: 'en', origin: 'linkedin', userId: 'u0' },
@@ -64,13 +69,13 @@ describe('startSocket', () => {
     const onStart = vi.fn();
     window.addEventListener(EVENT_CHAT_START, onStart);
 
-    const data = await act(() => startSocket(PARAMS));
+    const data = await act(() => startSocket(getStore(), PARAMS));
 
     window.removeEventListener(EVENT_CHAT_START, onStart);
     expect(data).toBe(START_DATA);
-    expect(getRecoil(userIdState)).toBe('user-1');
-    expect(getRecoil(conversationIdState)).toBe('conversation-1');
-    expect(getRecoil(messagesState)).toStrictEqual([
+    expect(getStoreValue(userIdState)).toBe('user-1');
+    expect(getStoreValue(conversationIdState)).toBe('conversation-1');
+    expect(getStoreValue(messagesState)).toStrictEqual([
       {
         content: START_DATA.responses[0]?.content,
         date: new Date(DATE),
@@ -88,10 +93,10 @@ describe('startSocket', () => {
         type: RESPONSE_TYPE.TEXT_RESPONSE,
       },
     ]);
-    expect(getRecoil(buttonsState)).toMatchObject([{ payload: 'skills' }]);
-    expect(getRecoil(inputTypeState)).toStrictEqual(START_DATA.input);
-    expect(getRecoil(isInputDisabledState)).toBe(false);
-    expect(getRecoil(isChatLoaderVisibleState)).toBe(false);
+    expect(getStoreValue(buttonsState)).toMatchObject([{ payload: 'skills' }]);
+    expect(getStoreValue(inputTypeState)).toStrictEqual(START_DATA.input);
+    expect(getStoreValue(isInputDisabledState)).toBe(false);
+    expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
     expect((onStart.mock.calls[0]?.[0] as CustomEvent).detail).toBe(START_DATA);
   });
 
@@ -100,11 +105,11 @@ describe('startSocket', () => {
     vi.spyOn(api, 'postStart').mockRejectedValue(error);
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    await expect(startSocket(PARAMS)).rejects.toBe(error);
+    await expect(startSocket(getStore(), PARAMS)).rejects.toBe(error);
 
     expect(consoleError).toHaveBeenCalledWith(error);
-    expect(getRecoil(isInputDisabledState)).toBe(false);
-    expect(getRecoil(isChatLoaderVisibleState)).toBe(false);
+    expect(getStoreValue(isInputDisabledState)).toBe(false);
+    expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
   });
 
   it('never settles when the request is canceled, which only happens on unmount', async () => {
@@ -115,7 +120,7 @@ describe('startSocket', () => {
     const markSettled = () => {
       settled = true;
     };
-    void startSocket(PARAMS).then(markSettled, markSettled);
+    void startSocket(getStore(), PARAMS).then(markSettled, markSettled);
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
     expect(settled).toBe(false);

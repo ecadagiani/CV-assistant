@@ -1,11 +1,15 @@
 import { act, renderHook } from '@testing-library/react';
-import { RecoilRoot, type RecoilState, useRecoilState, useRecoilValue, useResetRecoilState } from 'recoil';
+import { type Atom, Provider, useAtom, useAtomValue, type WritableAtom } from 'jotai';
+import { type RESET, useResetAtom } from 'jotai/utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import { conversationIdState, incognitoState, showAllConversationsState, userIdState } from './chat.js';
 
-const userId = userIdState as unknown as RecoilState<null | string>;
-const conversationId = conversationIdState as unknown as RecoilState<null | string>;
+type ChatIdAtom = WritableAtom<null | string, [null | string | typeof RESET], void>;
+const userId = userIdState as unknown as ChatIdAtom;
+const conversationId = conversationIdState as unknown as ChatIdAtom;
+const incognito = incognitoState as unknown as Atom<boolean>;
+const showAllConversations = showAllConversationsState as unknown as Atom<boolean>;
 
 function visit(search: string): void {
   window.history.replaceState(null, '', `/${search}`);
@@ -14,24 +18,21 @@ function visit(search: string): void {
 function renderUserId() {
   return renderHook(
     () => ({
-      incognito: useRecoilValue(incognitoState),
-      reset: useResetRecoilState(userId),
-      state: useRecoilState(userId),
+      incognito: useAtomValue(incognito),
+      reset: useResetAtom(userId),
+      state: useAtom(userId),
     }),
-    { wrapper: RecoilRoot },
+    { wrapper: Provider },
   );
 }
-
-// incognito is read asynchronously by the onSet effect
-const flush = () => act(() => Promise.resolve());
 
 describe('userIdState and conversationIdState', () => {
   it('start from the ids saved by a previous visit', () => {
     localStorage.setItem('userId', JSON.stringify('saved-user'));
     localStorage.setItem('conversationId', JSON.stringify('saved-conversation'));
 
-    const { result } = renderHook(() => [useRecoilValue(userId), useRecoilValue(conversationId)], {
-      wrapper: RecoilRoot,
+    const { result } = renderHook(() => [useAtomValue(userId), useAtomValue(conversationId)], {
+      wrapper: Provider,
     });
 
     expect(result.current).toStrictEqual(['saved-user', 'saved-conversation']);
@@ -63,24 +64,22 @@ describe('userIdState and conversationIdState', () => {
     expect(localStorage.getItem('userId')).toBeNull();
   });
 
-  it('save every new value, and save null on reset', async () => {
+  it('save every new value, and save null on reset', () => {
     const { result } = renderUserId();
 
     act(() => {
       result.current.state[1]('new-user');
     });
-    await flush();
     expect(localStorage.getItem('userId')).toBe('"new-user"');
 
     act(() => {
       result.current.reset();
     });
-    await flush();
-    // onSet gets the default value, never a DefaultValue: the removeItem branch is dead, and null reads back as null
+    // characterization: reset stores "null" instead of removing the key (docs/bugs/known-bugs.md)
     expect(localStorage.getItem('userId')).toBe('null');
   });
 
-  it('save nothing in incognito mode', async () => {
+  it('save nothing in incognito mode', () => {
     localStorage.setItem('userId', JSON.stringify('saved-user'));
     visit('?incognito=true&userId="shared-user"');
 
@@ -92,7 +91,6 @@ describe('userIdState and conversationIdState', () => {
     act(() => {
       result.current.state[1]('new-user');
     });
-    await flush();
     expect(localStorage.getItem('userId')).toBe('"saved-user"');
   });
 });
@@ -100,16 +98,16 @@ describe('userIdState and conversationIdState', () => {
 describe('query string flags', () => {
   it('read allConversations and incognito as JSON', () => {
     visit('?allConversations=true&incognito=false');
-    const { result } = renderHook(() => [useRecoilValue(showAllConversationsState), useRecoilValue(incognitoState)], {
-      wrapper: RecoilRoot,
+    const { result } = renderHook(() => [useAtomValue(showAllConversations), useAtomValue(incognito)], {
+      wrapper: Provider,
     });
     expect(result.current).toStrictEqual([true, false]);
   });
 
-  // characterization: queryStringInitEffect parses the raw value without a try (docs/bugs/known-bugs.md)
+  // characterization: readQueryStringFlag parses the raw value without a try (docs/bugs/known-bugs.md)
   it('throw on a value that is not JSON, which breaks the whole app', () => {
     visit('?incognito=yes');
     vi.spyOn(console, 'error').mockImplementation(() => undefined); // React logs the uncaught error
-    expect(() => renderHook(() => useRecoilValue(incognitoState), { wrapper: RecoilRoot })).toThrow(SyntaxError);
+    expect(() => renderHook(() => useAtomValue(incognito), { wrapper: Provider })).toThrow(SyntaxError);
   });
 });

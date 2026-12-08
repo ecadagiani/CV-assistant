@@ -30,7 +30,7 @@ This project is licensed under the [Attribution-NonCommercial 4.0 International 
 
 ### Core Components
 
-- **Frontend**: React, Recoil, styled-components
+- **Frontend**: React, Jotai, styled-components
 - **Backend**: Express.js server with Socket.IO
 - **Database**: MongoDB for persistence, Redis for caching
 - **Infrastructure**: Docker, Google Cloud Platform, AWS

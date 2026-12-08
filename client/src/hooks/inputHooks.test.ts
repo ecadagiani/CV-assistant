@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { RecoilRoot, useSetRecoilState } from 'recoil';
+import { Provider, useSetAtom } from 'jotai';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DISABLED_INPUT_TIMEOUT } from '../constants/index.js';
@@ -16,8 +16,8 @@ afterEach(() => {
 
 function renderWaiting() {
   return renderHook(
-    () => ({ setInputDisabled: useSetRecoilState(isInputDisabledState), waiting: useResponseWaitingWithTimeout() }),
-    { wrapper: RecoilRoot },
+    () => ({ setInputDisabled: useSetAtom(isInputDisabledState), waiting: useResponseWaitingWithTimeout() }),
+    { wrapper: Provider },
   );
 }
 

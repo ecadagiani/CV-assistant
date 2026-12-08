@@ -1,7 +1,7 @@
 import { Popover, PopoverButton, PopoverPanel, Transition } from '@headlessui/react';
+import { useAtomValue } from 'jotai';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRecoilValue } from 'recoil';
 
 import CogIcon from 'src/assets/icons/cog.svg?react';
 import MailIcon from 'src/assets/icons/mail.svg?react';
@@ -17,7 +17,7 @@ import * as Styled from './styles';
 function SettingsButton() {
   const { i18n, t } = useTranslation();
   const { isConnected, reset, sendDefaultMessage } = useSocket();
-  const disabledForIncognito = useRecoilValue(incognitoState);
+  const disabledForIncognito = useAtomValue(incognitoState);
   const isMobileSize = useMobileSize();
 
   const onLanguageChange = (language) => () => {

@@ -1,7 +1,7 @@
+import { useAtomValue } from 'jotai';
 import PropTypes from 'prop-types';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { useRecoilValue } from 'recoil';
 
 import { USER_MESSAGE_TYPE } from 'src/constants';
 import { showAllConversationsState } from 'src/store/chat';
@@ -31,7 +31,7 @@ ConversationSplitter.propTypes = {
 
 function MessageUser({ data, date, isOwn = true }) {
   const { t } = useTranslation();
-  const showAllConversations = useRecoilValue(showAllConversationsState);
+  const showAllConversations = useAtomValue(showAllConversationsState);
 
   if (!data) {
     return null;

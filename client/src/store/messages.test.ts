@@ -1,9 +1,9 @@
-import { type RecoilState, type RecoilValue, snapshot_UNSTABLE } from 'recoil';
+import { type Atom, createStore, type WritableAtom } from 'jotai';
 import { describe, expect, it } from 'vitest';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.js';
 import {
-  addMessageStateSelector,
+  addMessageState,
   botMessageLengthState,
   isChatJustOpenedState,
   lastMessageState,
@@ -17,15 +17,17 @@ interface Message {
   type: string;
 }
 
-const messages = messagesState as unknown as RecoilState<Message[]>;
-const addMessage = addMessageStateSelector as unknown as RecoilState<Message>;
+const messages = messagesState as unknown as WritableAtom<Message[], [Message[]], void>;
+const addMessage = addMessageState as unknown as WritableAtom<null, [Message], void>;
 
-function readWith<T>(selector: RecoilValue<T>, initialMessages: Message[]): T {
-  return snapshot_UNSTABLE(({ set }) => {
-    set(messages, initialMessages);
-  })
-    .getLoadable(selector)
-    .getValue();
+function storeWith(initialMessages: Message[]) {
+  const store = createStore();
+  store.set(messages, initialMessages);
+  return store;
+}
+
+function readWith<T>(derived: Atom<T>, initialMessages: Message[]): T {
+  return storeWith(initialMessages).get(derived);
 }
 
 const bot = (id: string, content: unknown = 'hello'): Message => ({ content, id, type: RESPONSE_TYPE.TEXT_RESPONSE });
@@ -35,25 +37,21 @@ const user = (id: string, type: string = USER_MESSAGE_TYPE.DEFAULT): Message => 
   type: RESPONSE_TYPE.USER_MESSAGE,
 });
 
-describe('addMessageStateSelector', () => {
+describe('addMessageState', () => {
   it('appends a message with a new id', () => {
-    const snapshot = snapshot_UNSTABLE(({ set }) => {
-      set(messages, [bot('a')]);
-      set(addMessage, bot('b'));
-    });
-    expect(snapshot.getLoadable(messages).getValue()).toStrictEqual([bot('a'), bot('b')]);
+    const store = storeWith([bot('a')]);
+    store.set(addMessage, bot('b'));
+    expect(store.get(messages)).toStrictEqual([bot('a'), bot('b')]);
   });
 
   it('replaces the message with the same id in place', () => {
-    const snapshot = snapshot_UNSTABLE(({ set }) => {
-      set(messages, [bot('a'), bot('b'), bot('c')]);
-      set(addMessage, bot('b', 'edited'));
-    });
-    expect(snapshot.getLoadable(messages).getValue()).toStrictEqual([bot('a'), bot('b', 'edited'), bot('c')]);
+    const store = storeWith([bot('a'), bot('b'), bot('c')]);
+    store.set(addMessage, bot('b', 'edited'));
+    expect(store.get(messages)).toStrictEqual([bot('a'), bot('b', 'edited'), bot('c')]);
   });
 });
 
-describe('message selectors', () => {
+describe('derived message atoms', () => {
   it('leaves out the messages without content', () => {
     const llmBeforeStream = bot('c', { isVerified: false, text: '' });
     expect(readWith(messageStateWithContent, [bot('a'), bot('b', ''), llmBeforeStream])).toStrictEqual([

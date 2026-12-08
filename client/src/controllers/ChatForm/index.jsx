@@ -1,5 +1,5 @@
+import { useAtomValue } from 'jotai';
 import React from 'react';
-import { useRecoilValue } from 'recoil';
 
 import FormContactSimple from 'src/components/FormContactSimple';
 import FormDefault from 'src/components/FormDefault';
@@ -10,7 +10,7 @@ import FormTransition from './FormTransition';
 import { FormContainer } from './styles';
 
 function ChatForm() {
-  const input = useRecoilValue(inputTypeState);
+  const input = useAtomValue(inputTypeState);
   let showedType = input?.type;
   switch (input?.type) {
     case INPUT_TYPE.CONTACT_SIMPLE:

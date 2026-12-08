@@ -1,6 +1,6 @@
+import { useAtomValue } from 'jotai';
 import { last } from 'lodash';
 import { createContext, useCallback, useContext, useLayoutEffect, useRef } from 'react';
-import { useRecoilValue } from 'recoil';
 
 import { messagesState } from 'src/store/messages';
 
@@ -10,7 +10,7 @@ export const ScrollChatContext = createContext(null);
 
 export const useCreateContextChatScroll = () => {
   const messageListRef = useRef(null);
-  const messages = useRecoilValue(messagesState);
+  const messages = useAtomValue(messagesState);
   const waitForScrollEnd = useWaitForScrollEnd(messageListRef);
 
   const scrollChatToBottom = useCallback(
