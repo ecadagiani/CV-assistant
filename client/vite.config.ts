@@ -1,4 +1,5 @@
-import react from '@vitejs/plugin-react';
+import babel from '@rolldown/plugin-babel';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import svgr from 'vite-plugin-svgr';
 import { defineConfig } from 'vitest/config';
@@ -6,7 +7,7 @@ import { defineConfig } from 'vitest/config';
 // https://vitejs.dev/config/
 export default defineConfig({
   envDir: '../',
-  plugins: [svgr(), react()],
+  plugins: [svgr(), react(), babel({ presets: [reactCompilerPreset()] })],
   resolve: {
     alias: {
       // the payload types and constants shared with the API: the only code of api/ the client bundles
