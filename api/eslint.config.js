@@ -310,6 +310,12 @@ export default defineConfig([
     },
   },
 
+  // The admin API: 200 lines of code per file, tests included
+  {
+    files: ['src/routes/adminRoute/**', 'src/controllers/adminController/**', 'test/integration/admin*.test.ts'],
+    rules: { 'max-lines': ['error', { max: 200, skipBlankLines: true, skipComments: true }] },
+  },
+
   // Formatting is Prettier's job
   prettier,
 ]);
