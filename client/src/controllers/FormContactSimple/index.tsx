@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import CancelIcon from 'src/assets/icons/cancel.svg?react';
 import SendIcon from 'src/assets/icons/send.svg?react';
-import { useSetInputType } from 'src/chat/inputFocus';
+import { useSetInputType } from 'src/chat/input';
 import { useSocket } from 'src/chat/socket/useSocket';
 import Alert from 'src/components/Alert';
 import { CONTACT_BODY_MAX_LENGTH, CONTACT_INPUT_MAX_LENGTH, INPUT_TYPE } from 'src/constants';

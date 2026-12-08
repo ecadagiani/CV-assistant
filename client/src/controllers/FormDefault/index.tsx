@@ -4,7 +4,8 @@ import { useAtom, useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 
 import SendIcon from 'src/assets/icons/send.svg?react';
-import { useRegisterChatInputFocus, useResponseWaitingWithTimeout } from 'src/chat/inputFocus';
+import { useResponseWaitingWithTimeout } from 'src/chat/input';
+import { useRegisterChatInputFocus } from 'src/chat/inputFocus';
 import { useSocket } from 'src/chat/socket/useSocket';
 import { DEFAULT_INPUT_MAX_LENGTH } from 'src/constants';
 import { incognitoState } from 'src/store/chat';

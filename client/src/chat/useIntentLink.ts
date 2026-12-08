@@ -1,6 +1,7 @@
 import { useSetAtom } from 'jotai';
 
-import { useChatInputFocus, useSetInputType } from 'src/chat/inputFocus';
+import { useSetInputType } from 'src/chat/input';
+import { useChatInputFocus } from 'src/chat/inputFocus';
 import { useSocket } from 'src/chat/socket/useSocket';
 import { INPUT_TYPE } from 'src/constants';
 import { defaultInputValueState } from 'src/store/input';

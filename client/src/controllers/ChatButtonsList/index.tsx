@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { StoredButton } from 'src/store/buttons';
 
-import { useResponseWaitingWithTimeout } from 'src/chat/inputFocus';
+import { useResponseWaitingWithTimeout } from 'src/chat/input';
 import { useSocket } from 'src/chat/socket/useSocket';
 import { buttonsState } from 'src/store/buttons';
 
