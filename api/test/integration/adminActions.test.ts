@@ -1,11 +1,11 @@
 /**
- * The fixed routes of the admin (src/routes/adminRoute/actions.ts): dashboard stats, the background
- * reindex and re-embedding, and the nearest semantic caches.
+ * The fixed routes of the admin (src/routes/adminRoute/actions.ts): the background reindex and re-embedding,
+ * and the nearest semantic caches. The dashboard stats are in adminStats.test.ts.
  */
 import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { AdminNearestResponse, AdminStats } from '../../src/contract/admin.ts';
+import type { AdminNearestResponse } from '../../src/contract/admin.ts';
 
 import { reindexEmbeddings } from '../../src/controllers/llmController/reindex/index.ts';
 import {
@@ -13,7 +13,6 @@ import {
   reEmbedAllSemanticCache,
 } from '../../src/controllers/llmController/semanticCache/index.ts';
 import SemanticCache from '../../src/models/semanticCache/index.ts';
-import User from '../../src/models/user/index.ts';
 import { useAdminApi } from '../helpers/adminClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { fakeEmbedding } from '../helpers/fakeVectorStore.ts';
@@ -40,18 +39,6 @@ function cacheOf(question: string) {
     response: `Answer to ${question}`,
   });
 }
-
-describe('GET /api/admin/stats', () => {
-  it('answers the figures of the dashboard', async () => {
-    await User.create({});
-
-    const { body, status } = await admin.json<AdminStats>('/stats');
-
-    expect(status).toBe(200);
-    expect(body.nbUsers).toBeGreaterThanOrEqual(1);
-    expect(body.nbNewUserPerDayEvolution).toBeInstanceOf(Array);
-  });
-});
 
 describe('background actions', () => {
   it('starts the reindex of the embeddings and answers 202 at once', async () => {

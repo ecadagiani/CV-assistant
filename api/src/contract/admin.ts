@@ -74,7 +74,10 @@ type AdminDayCount = { count?: number | undefined; date: string };
 /** A day of a series of ids (questionId, responseId): the count of each id that day. */
 export type AdminDayIds = { date: string; ids?: Record<string, number> | undefined };
 
-/** GET /api/admin/stats: the figures and daily series of the dashboard. */
+/**
+ * GET /api/admin/stats: the figures and daily series of the dashboard. A null is what MongoDB answers for an
+ * average, a minimum, a maximum or a percentile over no value, and what JSON makes of NaN.
+ */
 export type AdminStats = {
   averageConversationLength: number;
   averageConversationLengthPerDayEvolution: { average?: null | number | undefined; date: string }[];
@@ -82,21 +85,23 @@ export type AdminStats = {
   messageProcessDurationPerDayEvolution?:
     | {
         date: string;
-        processDurationAvg?: number | undefined;
-        processDurationMax?: number | undefined;
-        processDurationMin?: number | undefined;
+        /** Null, as the minimum, the maximum and each percentile, on a day whose messages have no `repliedAt`. */
+        processDurationAvg?: null | number | undefined;
+        processDurationMax?: null | number | undefined;
+        processDurationMin?: null | number | undefined;
         /** [firstQuartile, median, thirdQuartile] */
-        processDurationPercentile?: number[] | undefined;
+        processDurationPercentile?: (null | number)[] | undefined;
       }[]
     | undefined;
   nbConversations: number;
   nbFallbackNErrorPerDayEvolution: { date: string; isError: number; isFallback: number; isLlmTimeout: number }[];
   nbLiveConversationPerDayEvolutionLastMonth: AdminDayCount[];
   nbLiveConversationPerDayEvolutionLastYear: AdminDayCount[];
-  nbLlmLargeGenerationRemaining?: number | undefined;
+  /** The global limit setting minus this month's consumption: null when the setting is not a number. */
+  nbLlmLargeGenerationRemaining: null | number;
   nbLlmResponsePerDayEvolution?:
     { date: string; isCached: number; isLargeGenerated: number; isSlimGenerated: number }[] | undefined;
-  nbLlmSlimGenerationRemaining?: number | undefined;
+  nbLlmSlimGenerationRemaining: null | number;
   nbMessages: number;
   nbNewUserPerDayEvolution: AdminDayCount[];
   nbQuestionIdPerDayEvolution: AdminDayIds[];

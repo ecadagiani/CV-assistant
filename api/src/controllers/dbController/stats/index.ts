@@ -32,11 +32,11 @@ export async function getStats() {
   const threeMonthPastDate = new Date(nowDate.getFullYear(), nowDate.getMonth() - 3, nowDate.getDate());
   const oneMonthPastDate = new Date(nowDate.getFullYear(), nowDate.getMonth() - 1, nowDate.getDate());
 
-  // get average number of messages per conversation
+  // get average number of messages per conversation; an old conversation without `messages` counts 0
   const promiseAverageConversationLength = Conversation.aggregate<{ average: null | number }>([
     {
       $project: {
-        length: { $size: '$messages' },
+        length: { $size: { $ifNull: ['$messages', []] } },
       },
     },
     {
@@ -60,7 +60,7 @@ export async function getStats() {
         _id: {
           $dateToString: { format: '%Y-%m-%d', date: '$updatedAt' },
         },
-        average: { $avg: { $size: '$messages' } },
+        average: { $avg: { $size: { $ifNull: ['$messages', []] } } },
       },
     },
     {
