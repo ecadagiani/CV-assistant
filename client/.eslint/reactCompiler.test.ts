@@ -70,8 +70,31 @@ ruleTester.run('react-compiler/compiled', reactCompiler.rules.compiled, {
       errors: [{ data: { name: 'useLogger' }, messageId: 'skipped' }],
       filename: 'useLogger.ts',
     },
+    {
+      // no name: the compiler does not see a component
+      code: `
+        export default () => <h1>Title</h1>;`,
+      errors: [{ data: { name: 'The default export' }, messageId: 'skipped' }],
+      filename,
+    },
+    {
+      code: `
+        import { useState } from 'react';
+        export default function () {
+          const [count] = useState(0);
+          return <p>{count}</p>;
+        }`,
+      errors: [{ data: { name: 'The default export' }, messageId: 'skipped' }],
+      filename,
+    },
   ],
   valid: [
+    {
+      // an anonymous default export with no JSX and no hook call is not a component
+      code: `
+        export default () => 42;`,
+      filename: 'answer.ts',
+    },
     {
       code: `
         export function Title({ text }: { text: string }) {

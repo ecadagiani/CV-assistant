@@ -7,6 +7,8 @@ import { defineConfig } from 'vitest/config';
 // https://vitejs.dev/config/
 export default defineConfig({
   envDir: '../',
+  // @babel/core stays on 7.x: with Babel 8, babel-plugin-react-compiler 1.0.0 silently skips every function that has
+  // a default value in its destructured props
   plugins: [svgr(), react(), babel({ presets: [reactCompilerPreset()] })],
   resolve: {
     alias: {

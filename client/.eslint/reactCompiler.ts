@@ -108,7 +108,8 @@ function isFailure(event: LoggerEvent): event is FailureEvent {
  * Compiles the file and reports each candidate that the compiler does not optimize.
  * @param context - the context of the rule
  * @param program - the root of the file, where a crash of Babel is reported
- * @param candidates - the hooks, and the components that contain JSX or a hook call
+ * @param candidates - the hooks, and the components (named, or the anonymous default export) that contain JSX or a
+ * hook call
  */
 function reportUncompiled(context: Rule.RuleContext, program: AST.Program, candidates: Candidate[]): void {
   let events: LoggerEvent[];
@@ -176,6 +177,15 @@ const compiled: Rule.RuleModule = {
       if (name.type === 'Identifier' && isHookName(name.name)) markEnclosingFunctions(node);
     };
 
+    const onExportDefaultDeclaration: NonNullable<Rule.NodeListener['ExportDefaultDeclaration']> = (node) => {
+      // `export default () => …` or `export default function () {}`: the compiler skips a function with no name, so
+      // it is a candidate, checked when it contains JSX or a hook call
+      const declaration = node.declaration as Rule.Node;
+      if (!isFunction(declaration)) return;
+      const anonymous = declaration.type === 'ArrowFunctionExpression' || !declaration.id;
+      if (anonymous) candidates.push({ name: 'The default export', node: declaration });
+    };
+
     const onFunctionDeclaration: NonNullable<Rule.NodeListener['FunctionDeclaration']> = (node) => {
       // the id is null in `export default function () {}`
       addCandidate((node.id as null | typeof node.id)?.name, node);
@@ -202,6 +212,7 @@ const compiled: Rule.RuleModule = {
 
     return {
       CallExpression: onCallExpression,
+      ExportDefaultDeclaration: onExportDefaultDeclaration,
       FunctionDeclaration: onFunctionDeclaration,
       JSXElement: markEnclosingFunctions,
       JSXFragment: markEnclosingFunctions,
