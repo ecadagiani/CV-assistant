@@ -8,5 +8,10 @@ api/node_modules
 api/resources/documents
 api/resources/images
 client/node_modules
+admin/node_modules
+admin/dist
+admin/e2e/dist
+admin/test-results
+admin/playwright-report
 api/resources.fixtures
 docs
