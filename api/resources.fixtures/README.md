@@ -13,4 +13,6 @@ Public stand-in for the private submodule `api/resources`, so that the API runs 
 | `import … from '#resources/…'`                                     | `api/resources/…`        | `api/resources.fixtures/…` with the `fixtures` condition: `node --conditions=fixtures`, or Vitest (see `vitest.config.ts`) |
 | Files read at runtime (locales, knowledge base, images, documents) | `RESOURCES_DIR` unset    | `RESOURCES_DIR=resources.fixtures`                                                                                         |
 
+`npm run typecheck` checks the fixtures. `npm run typecheck:resources` checks the real submodule against the same shapes (`src/resourceShapes.ts`): run it after a change in `api/resources`.
+
 Vitest sets both. To run the whole API on the fixtures: `RESOURCES_DIR=resources.fixtures node --conditions=fixtures index.ts`.

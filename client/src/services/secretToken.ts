@@ -1,4 +1,4 @@
-/* eslint-disable -- obfuscated on purpose, see below */
+/* eslint-disable -- obfuscated on purpose: a joke for who reads the bundle, kept as generated */
 // @ts-nocheck
 
 // a joke for the most curious

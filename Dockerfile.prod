@@ -39,8 +39,9 @@ COPY --chown=node:node --from=build_client /client/dist /home/node/app/client-bu
 RUN npm run email:build
 RUN npm run admin:build
 
-# Fails the build when a module of the chat cannot be loaded, an unconverted api/resources for example
-RUN node --input-type=module -e "await import('./src/chat/index.ts'); process.exit(0)"
+# Fails the build when a module of the chat cannot be loaded, an unconverted api/resources for example.
+# Not as production: the logger would send its lines to CloudWatch.
+RUN ENVIRONMENT=build node --input-type=module -e "await import('./src/chat/index.ts'); process.exit(0)"
 
 USER node
 
