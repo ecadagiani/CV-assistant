@@ -43,7 +43,7 @@ export const useCreateContextChatInputFocus = (): ChatInputFocus => {
     }, 1000);
   };
 
-  // save the focus method, gived by the input, in useRegisterChatInputFocus
+  // save the focus method, given by the input through useRegisterChatInputFocus
   const registerFocusCallback = (method: () => void) => {
     focusMethod.current = method;
   };
@@ -66,7 +66,7 @@ export const useCreateContextChatInputFocus = (): ChatInputFocus => {
 export const useRegisterChatInputFocus = () => {
   const { formShake, registerFocusCallback } = useChatInputFocusContext();
 
-  // shortcut function, to register the focus method and trigger the shake with the inputRef
+  // shortcut function, to register the focus method of the inputRef
   const registerInput = (inputRef: RefObject<HTMLElement | null>) => {
     registerFocusCallback(() => {
       if (inputRef.current) {

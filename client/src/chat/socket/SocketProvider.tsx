@@ -10,7 +10,7 @@ import { conversationIdState, incognitoState, showAllConversationsState, userIdS
 import { connect, emitInitializeConversation, socket } from '../../services/socket';
 import onSendResponseSocket from './onSendResponseSocket';
 import onSendStreamSocket from './onSendStreamSocket';
-import SocketContext from './socketContext';
+import { SocketContext } from './socketContext';
 import startSocket from './startSocket';
 
 function SocketProvider({ children }: { children: ReactNode }) {

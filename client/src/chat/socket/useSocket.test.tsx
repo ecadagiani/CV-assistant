@@ -9,7 +9,7 @@ import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
 import { isChatLoaderVisibleState } from '../../store/chat.ts';
 import { messagesState } from '../../store/messages.ts';
 import resetSocket from './resetSocket.ts';
-import SocketContext from './socketContext.ts';
+import { SocketContext } from './socketContext.ts';
 import { useSocket } from './useSocket.ts';
 
 vi.mock('./resetSocket.ts', () => ({ default: vi.fn() }));

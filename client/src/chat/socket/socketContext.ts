@@ -4,7 +4,7 @@ type SocketContextValue = {
   isConnected: boolean;
 };
 
-const SocketContext = createContext<null | SocketContextValue>(null);
+export const SocketContext = createContext<null | SocketContextValue>(null);
 
 /**
  * Reads the state of the socket that SocketProvider gives.
@@ -15,5 +15,3 @@ export function useSocketContext(): SocketContextValue {
   if (!context) throw new Error('useSocketContext must be used within SocketProvider');
   return context;
 }
-
-export default SocketContext;

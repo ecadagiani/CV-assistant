@@ -56,7 +56,9 @@ export function useFormContactSimpleFocus() {
     }
   };
 
-  // Register the focus callback
+  // Register the focus callback. Runs once on mount:
+  // React Compiler keeps registerFocusCallback stable
+
   useEffect(() => {
     registerFocusCallback(focusFirstEmptyInput);
     focusFirstEmptyInput();
