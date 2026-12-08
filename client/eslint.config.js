@@ -31,6 +31,7 @@ export default defineConfig([
       jsxA11y.flatConfigs.recommended,
       compat.configs['flat/recommended'],
       perfectionist.configs['recommended-alphabetical'],
+      reactHooks.configs.flat['recommended-latest'],
       security.configs.recommended,
     ],
     files: ['**/*.{js,jsx,mjs,cjs,ts,tsx}'],
@@ -39,7 +40,7 @@ export default defineConfig([
       globals: { ...globals.browser },
       sourceType: 'module',
     },
-    plugins: { 'check-file': checkFile, 'react-hooks': reactHooks, 'react-refresh': reactRefresh },
+    plugins: { 'check-file': checkFile, 'react-refresh': reactRefresh },
     rules: {
       // Files and folders: a component or a controller is a PascalCase folder with index.tsx and styles.ts
       'check-file/filename-naming-convention': [
@@ -90,7 +91,7 @@ export default defineConfig([
       'perfectionist/sort-modules': 'off',
 
       // React
-      'react-hooks/exhaustive-deps': 'warn',
+      'react-hooks/exhaustive-deps': 'error',
       'react-hooks/rules-of-hooks': 'error',
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
 
