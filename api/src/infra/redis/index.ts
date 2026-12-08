@@ -1,4 +1,4 @@
-import { createClient, SchemaFieldTypes, VectorAlgorithms } from 'redis';
+import { createClient, SCHEMA_FIELD_TYPE, SCHEMA_VECTOR_FIELD_ALGORITHM } from 'redis';
 
 import { REDIS_HOST, REDIS_PASSWORD, REDIS_PORT } from '../../config/index.ts';
 import { float32Buffer } from '../../utils/buffer/index.ts';
@@ -12,6 +12,8 @@ const getRedisClient = async (): Promise<RedisClient> => {
   if (!redisClient) {
     redisClient = createClient({
       ...(REDIS_PASSWORD === undefined ? {} : { password: REDIS_PASSWORD }),
+      // RESP2, the protocol of redis 4 and 5: the FT.SEARCH, FT._LIST and JSON.GET replies keep their shape
+      RESP: 2,
       socket: {
         reconnectStrategy(retries: number) {
           if (retries > 20) {
@@ -60,18 +62,18 @@ export function vectorStoreKeys(embeddingModel: string, embeddingSize: number) {
 const LEGACY_INDEX_KEYS = ['idx:knowledges', 'idx:semanticCache'];
 
 function textField(name: string) {
-  return { AS: name, NOSTEM: true, SORTABLE: false, type: SchemaFieldTypes.TEXT } as const;
+  return { AS: name, NOSTEM: true, SORTABLE: false, type: SCHEMA_FIELD_TYPE.TEXT } as const;
 }
 
 function vectorField(name: string, embeddingSize: number) {
   return {
-    ALGORITHM: VectorAlgorithms.FLAT,
+    ALGORITHM: SCHEMA_VECTOR_FIELD_ALGORITHM.FLAT,
     AS: name,
     BLOCK_SIZE: 111,
     DIM: embeddingSize,
     DISTANCE_METRIC: 'L2',
     INITIAL_CAP: 111,
-    type: SchemaFieldTypes.VECTOR,
+    type: SCHEMA_FIELD_TYPE.VECTOR,
     TYPE: 'FLOAT32',
   } as const;
 }
@@ -135,8 +137,9 @@ export async function ensureVectorIndexes({
  */
 export async function deleteVectorDocuments(collection: 'knowledges' | 'semanticCache', id: string): Promise<void> {
   const client = await getRedisClient();
-  for await (const key of client.scanIterator({ MATCH: `emb:*:${collection}:${id}` })) {
-    await client.del(key);
+  // each iteration yields the keys of one SCAN reply, possibly none
+  for await (const keys of client.scanIterator({ MATCH: `emb:*:${collection}:${id}` })) {
+    if (keys.length > 0) await client.del(keys);
   }
 }
 

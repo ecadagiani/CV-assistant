@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react';
 
-import { Body, Container, Head, Heading, Hr, Html, Link, Preview, Text } from '@react-email/components';
-import he from 'he';
+import { decode } from 'he';
 import React from 'react';
+import { Body, Container, Head, Heading, Hr, Html, Link, Preview, Text } from 'react-email';
 
 import { FRONT_URL } from '../../config/index.ts';
 
@@ -83,7 +83,7 @@ export function NewContactSimple({ body, email, name, userId }: NewContactSimple
             </Link>
           </Text>
           <Hr />
-          <Text style={text}>{he.decode(body)}</Text>
+          <Text style={text}>{decode(body)}</Text>
           <Text
             style={{
               ...text,
