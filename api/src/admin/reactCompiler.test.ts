@@ -39,36 +39,40 @@ describe('createReactCompilerPlugin', () => {
   });
 });
 
-// Regression guard: a component that React Compiler cannot compile is left unoptimized without any
-// error in the build, so this test fails instead and the compiler event names the reason.
+// Regression guard: a component that React Compiler cannot compile, or does not recognize as a
+// component, is left unoptimized without any error in the build. This test fails instead: the
+// compiler event names the reason, and a file where it compiled nothing is reported too.
 describe('React Compiler on the admin components', () => {
+  /** Files without any component for the compiler: no hook and no JSX. */
+  const NOTHING_TO_COMPILE = [path.join('semanticCache', 'SemanticCacheListResponseExample.tsx')];
+
   const componentFiles = readdirSync(COMPONENTS_DIR, { recursive: true })
     .map(String)
-    .filter((file) => file.endsWith('.tsx'))
-    .map((file) => path.join(COMPONENTS_DIR, file));
+    .filter((file) => file.endsWith('.tsx') && !NOTHING_TO_COMPILE.includes(file));
 
   it('finds the components', () => {
     expect(componentFiles.length).toBeGreaterThan(0);
   });
 
-  it.each(componentFiles.map((file) => [path.relative(COMPONENTS_DIR, file), file]))(
-    'compiles %s without a CompileError',
-    async (_name, file) => {
-      const errors: LoggerEvent[] = [];
-      const plugin = createReactCompilerPlugin({
-        logger: {
-          logEvent: (_filename, event) => {
-            if (event.kind === 'CompileError' || event.kind === 'PipelineError') errors.push(event);
-          },
+  it.each(componentFiles)('compiles %s', async (file) => {
+    const errors: LoggerEvent[] = [];
+    let compiled = 0;
+    const plugin = createReactCompilerPlugin({
+      logger: {
+        logEvent: (_filename, event) => {
+          if (event.kind === 'CompileSuccess') compiled += 1;
+          if (event.kind === 'CompileError' || event.kind === 'PipelineError') errors.push(event);
         },
-      });
+      },
+    });
 
-      // eslint-disable-next-line security/detect-non-literal-fs-filename -- a file listed from the components folder
-      await plugin.transform(readFileSync(file, 'utf8'), file);
+    const filePath = path.join(COMPONENTS_DIR, file);
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- a file listed from the components folder
+    await plugin.transform(readFileSync(filePath, 'utf8'), filePath);
 
-      expect(errors).toStrictEqual([]);
-    },
-  );
+    expect(errors).toStrictEqual([]);
+    expect(compiled).toBeGreaterThan(0);
+  });
 });
 
 describe('registerReactCompiler', () => {
