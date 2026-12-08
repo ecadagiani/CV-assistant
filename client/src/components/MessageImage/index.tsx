@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { ImageContent } from 'contract/payloads';
 
@@ -47,5 +47,4 @@ function MessageImage({ data, date, isOwn = false }: { data: ImageContent; date:
   );
 }
 
-const MemoizedMessageImage = React.memo(MessageImage);
-export default MemoizedMessageImage;
+export default MessageImage;

@@ -1,5 +1,3 @@
-import React from 'react';
-
 import type { SkillItem as SkillItemData } from 'contract/payloads';
 
 import Tooltip from 'src/components/Tooltip';
@@ -35,5 +33,4 @@ function SkillItem({
   );
 }
 
-const MemoizedSkillItem = React.memo(SkillItem);
-export default MemoizedSkillItem;
+export default SkillItem;

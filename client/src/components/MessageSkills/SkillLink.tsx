@@ -1,11 +1,9 @@
-import React, { useMemo } from 'react';
-
 import { LinkDiagonal, LinkVertical } from './styles';
 import { getSkillCoord } from './utils';
 
 function SkillLink({ from, to }: { from: string; to: string }) {
-  const fromPos = useMemo(() => getSkillCoord(from), [from]);
-  const toPos = useMemo(() => getSkillCoord(to), [to]);
+  const fromPos = getSkillCoord(from);
+  const toPos = getSkillCoord(to);
 
   const isVertical = fromPos.x === toPos.x;
   const isDiagonal = fromPos.y < toPos.y && fromPos.x !== toPos.x;
@@ -20,5 +18,4 @@ function SkillLink({ from, to }: { from: string; to: string }) {
   return <LinkVertical $fromPos={fromPos} />;
 }
 
-const MemoizedSkillLink = React.memo(SkillLink);
-export default MemoizedSkillLink;
+export default SkillLink;

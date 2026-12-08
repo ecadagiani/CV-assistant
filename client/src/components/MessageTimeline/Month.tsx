@@ -1,5 +1,3 @@
-import React from 'react';
-
 import { useComponentHeight } from 'src/hooks/useComponentSize';
 
 import type { TimelineMonthEvent } from './utils';
@@ -54,5 +52,4 @@ function Month({
   );
 }
 
-const MemoizedMonth = React.memo(Month);
-export default MemoizedMonth;
+export default Month;

@@ -1,6 +1,6 @@
 import { useAtomValue } from 'jotai';
 import { last } from 'lodash';
-import { createContext, useCallback, useContext, useLayoutEffect, useRef } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef } from 'react';
 
 import { messagesState } from 'src/store/messages';
 
@@ -15,16 +15,13 @@ export const useCreateContextChatScroll = () => {
   const messages = useAtomValue(messagesState);
   const waitForScrollEnd = useWaitForScrollEnd(messageListRef);
 
-  const scrollChatToBottom = useCallback<ScrollChatToBottom>(
-    ({ ignoreNoScroll = false } = {}) => {
-      if (messageListRef.current) {
-        if (ignoreNoScroll || !last(messages)?.noScroll) {
-          messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
-        }
+  const scrollChatToBottom: ScrollChatToBottom = ({ ignoreNoScroll = false } = {}) => {
+    if (messageListRef.current) {
+      if (ignoreNoScroll || !last(messages)?.noScroll) {
+        messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
       }
-    },
-    [messageListRef, messages],
-  );
+    }
+  };
 
   useLayoutEffect(() => {
     if (messageListRef.current) {

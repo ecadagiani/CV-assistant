@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import { forwardRef } from 'react';
 
 import type { TimelineMonthEvent } from './utils';
 
@@ -61,5 +61,4 @@ const Event = forwardRef<HTMLDivElement, EventProps>(
   ),
 );
 
-const MemoizedEvent = React.memo(Event);
-export default MemoizedEvent;
+export default Event;

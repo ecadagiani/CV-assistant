@@ -1,5 +1,4 @@
 import { last, orderBy } from 'lodash';
-import React, { useMemo } from 'react';
 
 import type { TimeSkip } from 'src/utils/date';
 
@@ -27,42 +26,39 @@ type Line = {
 
 function EventLine({ color, end, onOpenEventModal, start, timeSkips, title, titleLine = '' }: EventLineProps) {
   const id = useUniqId('tooltip-eventline-');
-  const nbMonths = useMemo(() => getNbMonthsBetweenDates(start, end, timeSkips), [start, end, timeSkips]);
+  const nbMonths = getNbMonthsBetweenDates(start, end, timeSkips);
 
-  const memoizedLines = useMemo(() => {
-    // create lines [{startIndex, endIndex, isSkip, timeSkip}, ...] startIndex and endIndex are month indexes transformed to percentage in the svg
-    // the lines are draw top (most recent) to bottom (oldest)
-    // startIndex=0 is the top of the svg, endIndex=100 is the bottom of the svg
-    const lines: Line[] = [];
+  // create lines [{startIndex, endIndex, isSkip, timeSkip}, ...] startIndex and endIndex are month indexes transformed to percentage in the svg
+  // the lines are draw top (most recent) to bottom (oldest)
+  // startIndex=0 is the top of the svg, endIndex=100 is the bottom of the svg
+  const lines: Line[] = [];
 
-    orderBy(timeSkips, ['start'], ['desc']).forEach((timeSkip) => {
-      // create the normal line, and the skipped next line
-      // get the previous top date
-      const previousLine = last(lines);
-      const previousTopDate = previousLine?.timeSkip?.start ?? end;
-      const normalLineStartIndex = previousLine?.endIndex ?? 0;
-      const normalLineEndIndex = normalLineStartIndex + getNbMonthsBetweenDates(timeSkip.end, previousTopDate);
-      const skippedLineStartIndex = normalLineEndIndex;
-      const skippedLineEndIndex = skippedLineStartIndex + 1;
+  orderBy(timeSkips, ['start'], ['desc']).forEach((timeSkip) => {
+    // create the normal line, and the skipped next line
+    // get the previous top date
+    const previousLine = last(lines);
+    const previousTopDate = previousLine?.timeSkip?.start ?? end;
+    const normalLineStartIndex = previousLine?.endIndex ?? 0;
+    const normalLineEndIndex = normalLineStartIndex + getNbMonthsBetweenDates(timeSkip.end, previousTopDate);
+    const skippedLineStartIndex = normalLineEndIndex;
+    const skippedLineEndIndex = skippedLineStartIndex + 1;
 
-      lines.push({ endIndex: normalLineEndIndex, isSkip: false, startIndex: normalLineStartIndex });
-      lines.push({
-        endIndex: skippedLineEndIndex,
-        isSkip: true,
-        startIndex: skippedLineStartIndex,
-        timeSkip,
-      });
+    lines.push({ endIndex: normalLineEndIndex, isSkip: false, startIndex: normalLineStartIndex });
+    lines.push({
+      endIndex: skippedLineEndIndex,
+      isSkip: true,
+      startIndex: skippedLineStartIndex,
+      timeSkip,
     });
+  });
 
-    lines.push({ endIndex: nbMonths, isSkip: false, startIndex: last(lines)?.endIndex ?? 0 });
-    return lines;
-  }, [end, timeSkips, nbMonths]);
+  lines.push({ endIndex: nbMonths, isSkip: false, startIndex: last(lines)?.endIndex ?? 0 });
 
   return (
     <>
       <Styled.EventLineContainer $nbMonths={nbMonths} data-tooltip-id={id} onClick={onOpenEventModal}>
         <svg height="100%" width="100%" xmlns="http://www.w3.org/2000/svg">
-          {memoizedLines.map(({ endIndex, isSkip, startIndex }) => (
+          {lines.map(({ endIndex, isSkip, startIndex }) => (
             <line
               key={`${startIndex}-${endIndex}`}
               stroke={applyColor(color)}
@@ -86,5 +82,4 @@ function EventLine({ color, end, onOpenEventModal, start, timeSkips, title, titl
   );
 }
 
-const MemoizedEventLine = React.memo(EventLine);
-export default MemoizedEventLine;
+export default EventLine;

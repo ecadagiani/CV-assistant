@@ -209,6 +209,31 @@ export default defineConfig([
     plugins: { 'react-compiler': reactCompiler },
     rules: { 'react-compiler/compiled': 'error' },
   },
+  // and it memoizes them: no manual memoization
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              importNames: ['useMemo', 'useCallback', 'memo'],
+              message: 'React Compiler memoizes: write the plain value or function.',
+              name: 'react',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          message: 'React Compiler memoizes: write the plain value or function.',
+          selector: 'MemberExpression[object.name="React"][property.name=/^(memo|useMemo|useCallback)$/]',
+        },
+      ],
+    },
+  },
 
   // Formatting is Prettier's job
   prettier,

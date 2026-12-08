@@ -2,7 +2,7 @@
 import { Bounds, Environment, PerspectiveCamera } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import Color from 'color';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useErrorBoundary } from 'use-error-boundary';
 
 import { MAX_META_BALL, RESPONSE_TYPE } from 'src/constants';
@@ -99,15 +99,11 @@ function Scene3D() {
     };
   }, []);
 
-  const balls2D = useMemo(
-    () =>
-      metaBalls.map((ball, index) => ({
-        color: getMetaBallColor(0),
-        size: Math.round(Math.abs(Math.cos(index)) * 200) + 100,
-        spawnMode: ball.spawnMode,
-      })),
-    [metaBalls],
-  );
+  const balls2D = metaBalls.map((ball, index) => ({
+    color: getMetaBallColor(0),
+    size: Math.round(Math.abs(Math.cos(index)) * 200) + 100,
+    spawnMode: ball.spawnMode,
+  }));
 
   return (
     <SceneContainer>

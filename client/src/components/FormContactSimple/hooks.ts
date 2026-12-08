@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { emailRegex } from 'src/constants/regex';
@@ -10,29 +10,23 @@ export function useFormContactSimpleErrors(email: string, name: string, body: st
   const { t } = useTranslation();
   const [errors, setErrors] = useState({ body: '', email: '', name: '' });
 
-  const findErrors = useCallback(
-    (_email: string, _name: string, _body: string) => {
-      const newErrors = { body: '', email: '', name: '' };
-      if (!_email.trim()) {
-        newErrors.email = t('Email is required');
-      } else if (!emailRegex.test(_email.trim())) {
-        newErrors.email = t('Email is not valid');
-      }
-      if (!_name.trim()) {
-        newErrors.name = t('Name is required');
-      }
-      if (!_body.trim()) {
-        newErrors.body = t('Message is required');
-      }
-      return newErrors;
-    },
-    [t],
-  );
+  const findErrors = (_email: string, _name: string, _body: string) => {
+    const newErrors = { body: '', email: '', name: '' };
+    if (!_email.trim()) {
+      newErrors.email = t('Email is required');
+    } else if (!emailRegex.test(_email.trim())) {
+      newErrors.email = t('Email is not valid');
+    }
+    if (!_name.trim()) {
+      newErrors.name = t('Name is required');
+    }
+    if (!_body.trim()) {
+      newErrors.body = t('Message is required');
+    }
+    return newErrors;
+  };
 
-  const hasError = useMemo(() => {
-    const errorFinded = findErrors(email, name, body);
-    return Object.values(errorFinded).some((error) => error);
-  }, [email, name, body, findErrors]);
+  const hasError = Object.values(findErrors(email, name, body)).some((error) => error);
 
   return {
     errors,

@@ -1,5 +1,3 @@
-import React from 'react';
-
 import type { LocalizedText } from 'contract/payloads';
 
 import DateMessagePopover from 'src/components/DateMessagePopover';
@@ -35,5 +33,4 @@ function MessageWithImage({ date, isOwn = false, picture, pictureAlt, text }: Me
   );
 }
 
-const MemoizedMessageWithImage = React.memo(MessageWithImage);
-export default MemoizedMessageWithImage;
+export default MessageWithImage;

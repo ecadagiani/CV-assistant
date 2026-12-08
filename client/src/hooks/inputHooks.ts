@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 
 import { useAtomValue, useSetAtom } from 'jotai';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import type { ChatInput } from 'contract/payloads';
 
@@ -25,9 +25,9 @@ export const useCreateContextChatInputFocus = (): ChatInputFocus => {
   const focusMethod = useRef<(() => void) | null>(null);
   const [formShake, setFormShake] = useState(false);
 
-  const triggerShake = useCallback(() => {
+  const triggerShake = () => {
     setFormShake(true);
-  }, []);
+  };
 
   // reset the formShake after 500ms
   useEffect(() => {
@@ -43,43 +43,36 @@ export const useCreateContextChatInputFocus = (): ChatInputFocus => {
   }, [formShake]);
 
   // save the focus method, gived by the input, in useRegisterChatInputFocus
-  const registerFocusCallback = useCallback((method: () => void) => {
+  const registerFocusCallback = (method: () => void) => {
     focusMethod.current = method;
-  }, []);
+  };
 
   // call the focus method
-  const focusChatInput = useCallback(() => {
+  const focusChatInput = () => {
     if (focusMethod.current) {
       triggerShake();
       focusMethod.current();
     }
-  }, [triggerShake]);
+  };
 
-  const value = useMemo(
-    () => ({
-      focusChatInput,
-      formShake,
-      registerFocusCallback,
-    }),
-    [formShake, registerFocusCallback, focusChatInput],
-  );
-  return value;
+  return {
+    focusChatInput,
+    formShake,
+    registerFocusCallback,
+  };
 };
 
 export const useRegisterChatInputFocus = () => {
   const { formShake, registerFocusCallback } = useContext(ChatInputFocusContext);
 
   // shortcut function, to register the focus method and trigger the shake with the inputRef
-  const registerInput = useCallback(
-    (inputRef: RefObject<HTMLElement | null>) => {
-      registerFocusCallback(() => {
-        if (inputRef.current) {
-          inputRef.current.focus();
-        }
-      });
-    },
-    [registerFocusCallback],
-  );
+  const registerInput = (inputRef: RefObject<HTMLElement | null>) => {
+    registerFocusCallback(() => {
+      if (inputRef.current) {
+        inputRef.current.focus();
+      }
+    });
+  };
 
   return {
     formShake,
@@ -95,13 +88,10 @@ export const useChatInputFocus = () => {
 
 export const useSetInputType = () => {
   const setInput = useSetAtom(inputTypeState);
-  return useCallback(
-    (inputType: ChatInput['type'], data: ChatInput['data'] = {}) => {
-      // The caller pairs the type of the form with the data of that form
-      setInput({ data, type: inputType } as ChatInput);
-    },
-    [setInput],
-  );
+  return (inputType: ChatInput['type'], data: ChatInput['data'] = {}) => {
+    // The caller pairs the type of the form with the data of that form
+    setInput({ data, type: inputType } as ChatInput);
+  };
 };
 
 export const useResponseWaitingWithTimeout = () => {

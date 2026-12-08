@@ -1,7 +1,7 @@
 import type { ChangeEvent, SyntheticEvent } from 'react';
 
 import { useAtom, useAtomValue } from 'jotai';
-import React, { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import CancelIcon from 'src/assets/icons/cancel.svg?react';
@@ -65,13 +65,10 @@ function FormContactSimple() {
     }
   }, [setInputValue, focusFirstEmptyInput, serverInputData]);
 
-  const onInputChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setInputValue((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-      setErrors((prev) => ({ ...prev, [e.target.name]: '' }));
-    },
-    [setErrors, setInputValue],
-  );
+  const onInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setInputValue((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    setErrors((prev) => ({ ...prev, [e.target.name]: '' }));
+  };
 
   const onSubmit = (e: SyntheticEvent) => {
     e.preventDefault();
@@ -184,5 +181,4 @@ function FormContactSimple() {
   );
 }
 
-const MemoizedFormContactSimple = React.memo(FormContactSimple);
-export default MemoizedFormContactSimple;
+export default FormContactSimple;

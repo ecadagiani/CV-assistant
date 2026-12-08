@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 
-import { memo, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styled, { keyframes } from 'styled-components';
 import { Vector3 } from 'three';
 
@@ -137,7 +137,6 @@ function Ball({
     />
   );
 }
-const MemoizedBall = memo(Ball);
 
 type LavaLamp2DProps = {
   backgroundColor?: string | undefined;
@@ -175,13 +174,7 @@ function LavaLamp2D({
     <Container $background={backgroundColor}>
       <LavaContainer>
         {balls.map((ball, index) => (
-          <MemoizedBall
-            coordinate={coordinates[index]}
-            index={index}
-            key={index}
-            setCoordinates={setCoordinates}
-            {...ball}
-          />
+          <Ball coordinate={coordinates[index]} index={index} key={index} setCoordinates={setCoordinates} {...ball} />
         ))}
       </LavaContainer>
       <svg version="1.1" xmlns="http://www.w3.org/2000/svg">

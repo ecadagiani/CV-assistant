@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import axios from 'axios';
 import { useStore } from 'jotai';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import i18n from 'src/i18n';
 import { conversationIdState, incognitoState, showAllConversationsState, userIdState } from 'src/store/chat';
@@ -79,13 +79,10 @@ function SocketProvider({ children }: { children: ReactNode }) {
   /** ***************
    * Provide the socket context
    **************** */
-  const contextValue = useMemo(
-    () => ({
-      ...contextDefaultValue,
-      isConnected,
-    }),
-    [isConnected],
-  );
+  const contextValue = {
+    ...contextDefaultValue,
+    isConnected,
+  };
   // reset]);
   return <SocketContext.Provider value={contextValue}>{children}</SocketContext.Provider>;
 }

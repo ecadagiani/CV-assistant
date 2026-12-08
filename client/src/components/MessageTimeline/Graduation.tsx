@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import * as Styled from './styles';
@@ -51,5 +50,4 @@ function Graduation({ date, isFirst = false, isSkip = false, withName = false }:
   );
 }
 
-const MemoizedGraduation = React.memo(Graduation);
-export default MemoizedGraduation;
+export default Graduation;

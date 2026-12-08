@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createGlobalStyle, ThemeProvider } from 'styled-components';
 
 import useEventListener from 'src/hooks/useEventListener';
@@ -51,14 +51,11 @@ function StyleProvider({ children }: { children: ReactNode }) {
     setBaseFontSize(measure.offsetHeight / 10);
     document.body.removeChild(measure);
   }, []);
-  const theme = useMemo(
-    () => ({
-      baseFontSize,
-      isBigFont: baseFontSize >= 30,
-      isUsingKeyboard,
-    }),
-    [isUsingKeyboard, baseFontSize],
-  );
+  const theme = {
+    baseFontSize,
+    isBigFont: baseFontSize >= 30,
+    isUsingKeyboard,
+  };
 
   return (
     <ThemeProvider theme={theme}>

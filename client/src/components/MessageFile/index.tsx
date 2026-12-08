@@ -1,4 +1,3 @@
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { FileContent } from 'contract/payloads';
@@ -39,5 +38,4 @@ function MessageFile({ data, date, isOwn = false }: { data: FileContent; date: D
   );
 }
 
-const MemoizedMessageFile = React.memo(MessageFile);
-export default MemoizedMessageFile;
+export default MessageFile;

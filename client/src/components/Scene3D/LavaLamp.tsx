@@ -5,7 +5,7 @@ import type { Group } from 'three';
 import { MarchingCube, MarchingCubes } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { defaults } from 'lodash';
-import React, { useEffect, useImperativeHandle, useMemo, useRef } from 'react';
+import React, { useEffect, useImperativeHandle, useRef } from 'react';
 import { Color, Vector3 } from 'three';
 
 import { useMobile } from 'src/hooks/useDevice';
@@ -55,8 +55,8 @@ const MetaBall = React.forwardRef<MetaBallHandle, MetaBallProps>(
   ({ childsRef, color, index, options: optionsProp, spawnMode, strength, subtract }, forwardRef) => {
     const marchingCubeRef = useRef<Group>(null);
     const directionRef = useRef<undefined | Vector3>(undefined);
-    const cubeColor = useMemo(() => new Color(color), [color]);
-    const options = useMemo(() => defaults({ ...optionsProp }, defaultOptions), [optionsProp]);
+    const cubeColor = new Color(color);
+    const options = defaults({ ...optionsProp }, defaultOptions);
 
     useImperativeHandle(forwardRef, () => {
       if (!marchingCubeRef.current) throw new TypeError('The meta ball is not mounted');

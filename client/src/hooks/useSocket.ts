@@ -1,6 +1,6 @@
 import { useSetAtom, useStore } from 'jotai';
 import { uniqueId } from 'lodash';
-import { useCallback, useContext } from 'react';
+import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { UserMessage } from 'contract/payloads';
@@ -23,58 +23,49 @@ export function useSocket() {
   const setInputDisabled = useSetAtom(isInputDisabledState);
   const addMessage = useSetAtom(addMessageState);
 
-  const templateSendMessage = useCallback(
-    (message: DistributiveOmit<UserMessage, 'language'>) => {
-      const { content, type } = message;
-      if (context.isConnected) {
-        // send message
-        setInputDisabled(true);
-        setChatLoaderVisible(true);
-        emitSendUserMessage({ ...message, language: i18n.language });
+  const templateSendMessage = (message: DistributiveOmit<UserMessage, 'language'>) => {
+    const { content, type } = message;
+    if (context.isConnected) {
+      // send message
+      setInputDisabled(true);
+      setChatLoaderVisible(true);
+      emitSendUserMessage({ ...message, language: i18n.language });
 
-        // add user message to the list
-        addMessage({
-          content: { content, type },
-          date: new Date(),
-          id: uniqueId('user_message-'),
-          isOwn: true,
-          type: RESPONSE_TYPE.USER_MESSAGE,
-        });
-      }
-    },
-    [context.isConnected, i18n.language, addMessage, setChatLoaderVisible, setInputDisabled],
-  );
-
-  const sendDefaultMessage = useCallback(
-    ({ payload, text }: { payload?: string | undefined; text?: string | undefined }) => {
-      templateSendMessage({
-        content: { payload, text },
-        type: USER_MESSAGE_TYPE.DEFAULT,
+      // add user message to the list
+      addMessage({
+        content: { content, type },
+        date: new Date(),
+        id: uniqueId('user_message-'),
+        isOwn: true,
+        type: RESPONSE_TYPE.USER_MESSAGE,
       });
-    },
-    [templateSendMessage],
-  );
+    }
+  };
 
-  const sendContactMessage = useCallback(
-    ({ body, email, name }: { body: string; email: string; name: string }) => {
-      templateSendMessage({
-        content: { body, email, name },
-        type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND,
-      });
-    },
-    [templateSendMessage],
-  );
+  const sendDefaultMessage = ({ payload, text }: { payload?: string | undefined; text?: string | undefined }) => {
+    templateSendMessage({
+      content: { payload, text },
+      type: USER_MESSAGE_TYPE.DEFAULT,
+    });
+  };
 
-  const sendCancelContactMessage = useCallback(() => {
+  const sendContactMessage = ({ body, email, name }: { body: string; email: string; name: string }) => {
+    templateSendMessage({
+      content: { body, email, name },
+      type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND,
+    });
+  };
+
+  const sendCancelContactMessage = () => {
     templateSendMessage({
       content: {},
       type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL,
     });
-  }, [templateSendMessage]);
+  };
 
-  const reset = useCallback(() => {
+  const reset = () => {
     resetSocket(store);
-  }, [store]);
+  };
 
   return {
     isConnected: context.isConnected,

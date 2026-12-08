@@ -1,5 +1,3 @@
-import React, { useMemo } from 'react';
-
 import type { SkillCategory } from 'contract/payloads';
 
 import SkillItem from './SkillItem';
@@ -9,13 +7,8 @@ import { SkillCard, SkillTree, SkillTreeItem } from './styles';
 import { getSkillCoord } from './utils';
 
 function SkillColumn({ skillLinks, skills }: { skillLinks: SkillCategory['links']; skills: SkillCategory['skills'] }) {
-  const { nbColumns, nbRows } = useMemo(
-    () => ({
-      nbColumns: Object.keys(skills).reduce((acc, skillPos) => Math.max(acc, getSkillCoord(skillPos).x + 1), 0),
-      nbRows: Object.keys(skills).reduce((acc, skillPos) => Math.max(acc, getSkillCoord(skillPos).y + 1), 0),
-    }),
-    [skills],
-  );
+  const nbColumns = Object.keys(skills).reduce((acc, skillPos) => Math.max(acc, getSkillCoord(skillPos).x + 1), 0);
+  const nbRows = Object.keys(skills).reduce((acc, skillPos) => Math.max(acc, getSkillCoord(skillPos).y + 1), 0);
 
   return (
     <SkillCard>
@@ -37,5 +30,4 @@ function SkillColumn({ skillLinks, skills }: { skillLinks: SkillCategory['links'
   );
 }
 
-const MemoizedSkillColumn = React.memo(SkillColumn);
-export default MemoizedSkillColumn;
+export default SkillColumn;

@@ -1,5 +1,4 @@
 import { useAtomValue } from 'jotai';
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { HistoryUserMessage } from 'contract/payloads';
@@ -59,5 +58,4 @@ function MessageUser({
   return <MessageBubble date={date} isOwn={isOwn} text={text} />;
 }
 
-const MemoizedMessageUser = React.memo(MessageUser);
-export default MemoizedMessageUser;
+export default MessageUser;

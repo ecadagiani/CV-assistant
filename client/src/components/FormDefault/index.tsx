@@ -1,7 +1,6 @@
 import type { ChangeEvent, SyntheticEvent } from 'react';
 
 import { useAtom, useAtomValue } from 'jotai';
-import React from 'react';
 import { useTranslation } from 'react-i18next';
 
 import SendIcon from 'src/assets/icons/send.svg?react';
@@ -15,7 +14,7 @@ import Input from './Input';
 import SettingsButton from './SettingsButton';
 import { Form, FormContainer, SubmitButton } from './styles';
 
-function MemoizedFormDefault() {
+function FormDefault() {
   const { t } = useTranslation();
   const { isConnected, sendDefaultMessage } = useSocket();
   const [inputValue, setInputValue] = useAtom(defaultInputValueState); // { value: '', payload: ''}
@@ -71,5 +70,4 @@ function MemoizedFormDefault() {
   );
 }
 
-const MemoizedMemoizedFormDefault = React.memo(MemoizedFormDefault);
-export default MemoizedMemoizedFormDefault;
+export default FormDefault;

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 
 import { useSetAtom } from 'jotai';
-import { useCallback } from 'react';
 
 import { INPUT_TYPE } from 'src/constants';
 import { useChatInputFocus, useSetInputType } from 'src/hooks/inputHooks';
@@ -25,7 +24,7 @@ function IntentLink({ autoSend: autoSendAttribute = 'true', children, input, pay
   const focusChatInput = useChatInputFocus();
   const { sendDefaultMessage } = useSocket();
 
-  const onClick = useCallback(() => {
+  const onClick = () => {
     setInputType(INPUT_TYPE.DEFAULT);
     if (autoSend) {
       sendDefaultMessage({ payload, text: input });
@@ -35,7 +34,7 @@ function IntentLink({ autoSend: autoSendAttribute = 'true', children, input, pay
       setInput({ payload, value: input });
       focusChatInput();
     }
-  }, [setInputType, setInput, sendDefaultMessage, focusChatInput, input, autoSend, payload]);
+  };
 
   return (
     <IntentLinkButton onClick={onClick} type="button">

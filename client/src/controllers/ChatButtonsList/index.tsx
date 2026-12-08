@@ -1,5 +1,4 @@
 import { useAtomValue } from 'jotai';
-import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { StoredButton } from 'src/store/buttons';
@@ -15,12 +14,7 @@ function ChatButton({ id, payload, text }: StoredButton) {
   const { isConnected, sendDefaultMessage } = useSocket();
   const disabledForResponseWaiting = useResponseWaitingWithTimeout();
 
-  const textToDisplay = useMemo(() => {
-    if (typeof text === 'object') {
-      return i18n.language === 'fr' ? text.fr : text.en;
-    }
-    return text;
-  }, [i18n.language, text]);
+  const textToDisplay = typeof text === 'object' ? (i18n.language === 'fr' ? text.fr : text.en) : text;
 
   const handleClick = () => {
     if (!isConnected || disabledForResponseWaiting) {
@@ -55,5 +49,4 @@ function ChatButtonsList() {
   );
 }
 
-const MemoizedChatButtonsList = React.memo(ChatButtonsList);
-export default MemoizedChatButtonsList;
+export default ChatButtonsList;
