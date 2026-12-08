@@ -11,7 +11,7 @@ import router from './src/routes/index.ts';
 import { startServices } from './src/startup/index.ts';
 import { logError, logInfo } from './src/utils/logger/index.ts';
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 // file deepcode ignore UseCsurfForExpress: We don't have login, so we don't need csrf
 // file deepcode ignore HttpToHttps: in prod, we have nginx to handle https

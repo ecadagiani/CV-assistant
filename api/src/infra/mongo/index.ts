@@ -13,9 +13,9 @@ declare module 'mongoose' {
     ResultType,
     DocType,
     THelpers = {},
-    RawDocType = DocType,
+    RawDocType = unknown,
     QueryOp = 'find',
-    TInstanceMethods = Record<string, never>,
+    TDocOverrides = Record<string, never>,
   > {
     /** Caches the result of the query in memory for `ttl` seconds. */
     cache(ttl?: number, customKey?: string): this;

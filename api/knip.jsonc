@@ -9,7 +9,6 @@
     "@babel/preset-typescript", // named on the command line of email:build
     "@types/styled-components", // types of the design system that AdminJS provides
     "@types/styled-system", // types of the design system that AdminJS provides
-    "@react-email/preview-server", // loaded by `email dev`, not installed yet: email:dev may need it
   ],
   "ignoreExportsUsedInFile": true,
   "project": ["**/*.{ts,tsx}"],

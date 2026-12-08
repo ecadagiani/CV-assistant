@@ -1,7 +1,10 @@
 import { Box, Text } from '@adminjs/design-system';
 import { styled } from '@adminjs/design-system/styled-components';
 
-export const Card = styled(Box)`
+export const Card = styled(Box).attrs({
+  boxShadow: 'card',
+  variant: 'container',
+})`
   display: ${({ flex }) => (flex ? 'flex' : 'block')};
   color: ${({ theme }) => theme.colors.grey100};
   height: 100%;
@@ -21,11 +24,6 @@ export const Card = styled(Box)`
     height: 64px;
   }
 `;
-
-Card.defaultProps = {
-  boxShadow: 'card',
-  variant: 'container',
-};
 
 export const NumberChart = styled(Text)`
   font-size: 40px !important;

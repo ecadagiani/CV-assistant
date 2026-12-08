@@ -29,6 +29,7 @@ const EMBEDDING_SIZE = 1536;
 const STORE = `${MODEL}:${String(EMBEDDING_SIZE)}`;
 
 type ClientOptions = {
+  RESP: number;
   socket: { reconnectStrategy: (retries: number) => Error | number };
   url: string;
 };
@@ -50,6 +51,13 @@ describe('getRedisClient', () => {
     expect(createClient).toHaveBeenCalledOnce();
     expect(fakeClient.connect).toHaveBeenCalledOnce();
     expect(fakeClient.on).toHaveBeenCalledWith('error', expect.any(Function));
+  });
+
+  it('speaks RESP2, whose FT.SEARCH, FT._LIST and JSON.GET replies the callers read', async () => {
+    await redis.default();
+    const [options] = createClient.mock.calls[0] as unknown as [ClientOptions];
+
+    expect(options.RESP).toBe(2);
   });
 
   it('retries every 500 ms more, and gives up after 20 attempts', async () => {
@@ -141,19 +149,21 @@ describe('initRedis', () => {
 });
 
 describe('deleteVectorDocuments', () => {
-  it('deletes the document of every embedding model', async () => {
+  it('deletes the document of every embedding model, one SCAN reply at a time', async () => {
+    // each iteration yields the keys of one SCAN reply, which can be empty
     fakeClient.scanIterator.mockImplementationOnce(async function* scan() {
       await Promise.resolve();
-      yield 'emb:openai:a:knowledges:42';
-      yield 'emb:openrouter:b/c:knowledges:42';
+      yield ['emb:openai:a:knowledges:42', 'emb:openrouter:b/c:knowledges:42'];
+      yield [];
+      yield ['emb:openai:d:knowledges:42'];
     });
 
     await redis.deleteVectorDocuments('knowledges', '42');
 
     expect(fakeClient.scanIterator).toHaveBeenCalledWith({ MATCH: 'emb:*:knowledges:42' });
     expect(fakeClient.del.mock.calls).toStrictEqual([
-      ['emb:openai:a:knowledges:42'],
-      ['emb:openrouter:b/c:knowledges:42'],
+      [['emb:openai:a:knowledges:42', 'emb:openrouter:b/c:knowledges:42']],
+      [['emb:openai:d:knowledges:42']],
     ]);
   });
 });

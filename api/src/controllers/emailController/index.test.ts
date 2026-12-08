@@ -2,9 +2,9 @@
  * Emails sent to Eden (nodemailer mocked): the rate limit of 5 emails per second for the whole
  * API, retried once after a second, and the contact form email built from the conversations.
  */
-import { render } from '@react-email/render';
 import { Types } from 'mongoose';
 import { RateLimiterRes } from 'rate-limiter-flexible';
+import { render } from 'react-email';
 import { describe, expect, it, vi } from 'vitest';
 
 import { EMAIL_ADDRESS } from '../../config/index.ts';
@@ -23,7 +23,7 @@ const { createTransport, NewContactSimple, sendMail } = vi.hoisted(() => {
 });
 
 vi.mock('nodemailer', () => ({ default: { createTransport } }));
-vi.mock('@react-email/render', () => ({ render: vi.fn(() => '<html>contact</html>') }));
+vi.mock('react-email', () => ({ render: vi.fn(() => Promise.resolve('<html>contact</html>')) }));
 // built by `npm run email:build`, absent from a fresh clone: mocked without importing it here
 vi.mock('../../react-email/dist/NewContactSimple.js', () => ({ default: NewContactSimple }));
 

@@ -23,8 +23,6 @@ AdminJS.registerAdapter({
   Database: AdminJSMongoose.Database,
 });
 
-type SessionStoreOptions = Parameters<typeof MongoStore.create>[0];
-
 const authenticate = (email: string, password: string) => {
   const DEFAULT_ADMIN = {
     email: ADMIN_USER,
@@ -38,8 +36,7 @@ const authenticate = (email: string, password: string) => {
 
 export function startAdminJS() {
   const sessionStore = MongoStore.create({
-    // The MongoDB driver of Mongoose and the one connect-mongo is typed against are two installed versions
-    client: mongoose.connection.getClient() as unknown as NonNullable<SessionStoreOptions['client']>,
+    client: mongoose.connection.getClient(),
     collectionName: 'sessionAdminJS',
     stringify: false,
     autoRemove: 'interval',

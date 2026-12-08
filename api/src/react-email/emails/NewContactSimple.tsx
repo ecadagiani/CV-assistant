@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react';
 
-import { Body, Container, Head, Heading, Hr, Html, Link, Preview, Text } from '@react-email/components';
-import he from 'he';
+import { decode } from 'he';
 import React from 'react';
+import { Body, Container, Head, Heading, Hr, Html, Link, Preview, Text } from 'react-email';
 
 import { FRONT_URL } from '../../config/index.ts';
 
@@ -61,7 +61,8 @@ export function NewContactSimple({ body, email, name, userId }: NewContactSimple
   return (
     <Html>
       <Head />
-      <Preview>{body.slice(0, 256)}</Preview>
+      {/* no <title>: React 18 leaves it outside <head>. Preview cuts the text itself */}
+      <Preview useTitleTag={false}>{body}</Preview>
       <Body style={main}>
         <Container style={container}>
           <Heading as="h1" style={h1}>
@@ -83,7 +84,7 @@ export function NewContactSimple({ body, email, name, userId }: NewContactSimple
             </Link>
           </Text>
           <Hr />
-          <Text style={text}>{he.decode(body)}</Text>
+          <Text style={text}>{decode(body)}</Text>
           <Text
             style={{
               ...text,

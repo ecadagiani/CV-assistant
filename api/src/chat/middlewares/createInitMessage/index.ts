@@ -2,7 +2,7 @@ import type { ChatMessage, ChatMiddleware } from '../../types.ts';
 
 import { USER_MESSAGE_TYPE } from '../../../constants.ts';
 import Message from '../../../models/message/index.ts';
-import { addMessageId } from '../../addMessageId/index.ts';
+import { addMessage } from '../../addMessage/index.ts';
 
 /** Starts the init chain with a message of type INITIATE, from the payload of `send_init`. */
 const createInitMessageMiddleware: ChatMiddleware<unknown, ChatMessage> =
@@ -20,7 +20,7 @@ const createInitMessageMiddleware: ChatMiddleware<unknown, ChatMessage> =
         type: USER_MESSAGE_TYPE.INITIATE,
       },
     });
-    addMessageId(conversation, message._id);
+    addMessage(conversation, message);
     await conversation.save();
     // created with its user message just above
     await next(message as ChatMessage);

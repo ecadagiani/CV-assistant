@@ -12,7 +12,7 @@ import { formatErrorResponseToFront } from '../../../controllers/formatControlle
 import Conversation from '../../../models/conversation/index.ts';
 import Message from '../../../models/message/index.ts';
 import { logError } from '../../../utils/logger/index.ts';
-import { addMessageId } from '../../addMessageId/index.ts';
+import { addMessage } from '../../addMessage/index.ts';
 
 /** The ids for the logs. The handler must not throw, even on a conversation whose user is gone. */
 function logContext(conversation: PopulatedConversation): {
@@ -79,7 +79,7 @@ export const handleError = async (
             })),
           });
           await message.save();
-          addMessageId(conversation, message._id);
+          addMessage(conversation, message);
           await conversation.save();
         } catch (saveConversationError) {
           void logError(

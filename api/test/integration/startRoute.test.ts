@@ -59,6 +59,26 @@ async function startOk(body: Record<string, unknown>): Promise<StartResponse> {
   return json as StartResponse;
 }
 
+/** Saves a question and its answer in a conversation, as the chat does. */
+async function saveExchange(conversationId: string): Promise<void> {
+  const message = await Message.create({
+    conversation: conversationId,
+    responses: [{ content: 'Saved answer.', type: 'TEXT_RESPONSE' }],
+    userMessage: { content: { text: 'Saved question' }, type: 'DEFAULT' },
+  });
+  await Conversation.updateOne({ _id: conversationId }, { $push: { messages: message._id } });
+}
+
+/** What the route sends back for the exchange of saveExchange. */
+const SAVED_EXCHANGE = [
+  [true, { content: { text: 'Saved question' }, type: 'DEFAULT' }],
+  [false, 'Saved answer.'],
+];
+
+function exchangesOf(json: StartResponse): unknown[][] {
+  return json.responses.map((response) => [response.isUser, response.content]);
+}
+
 describe('POST /api/start', () => {
   it('creates a visitor and a conversation with the location of the IP', async () => {
     vi.mocked(getIpData).mockResolvedValueOnce({ city: 'Testville', country: 'FR', region: 'Test' });
@@ -78,20 +98,12 @@ describe('POST /api/start', () => {
 
   it('resumes the conversation of a returning visitor with its messages', async () => {
     const first = await startOk({ language: 'en' });
-    const message = await Message.create({
-      conversation: first.conversationId,
-      responses: [{ content: 'Saved answer.', type: 'TEXT_RESPONSE' }],
-      userMessage: { content: { text: 'Saved question' }, type: 'DEFAULT' },
-    });
-    await Conversation.updateOne({ _id: first.conversationId }, { $push: { messages: message._id } });
+    await saveExchange(first.conversationId);
 
     const resumed = await startOk({ conversationId: first.conversationId, language: 'en', userId: first.userId });
 
     expect([resumed.userId, resumed.conversationId]).toStrictEqual([first.userId, first.conversationId]);
-    expect(resumed.responses.map((response) => [response.isUser, response.content])).toStrictEqual([
-      [true, { content: { text: 'Saved question' }, type: 'DEFAULT' }],
-      [false, 'Saved answer.'],
-    ]);
+    expect(exchangesOf(resumed)).toStrictEqual(SAVED_EXCHANGE);
   });
 
   it('opens a new conversation when the conversation belongs to another visitor', async () => {
@@ -104,6 +116,24 @@ describe('POST /api/start', () => {
     expect(json.conversationId).not.toBe(owner.conversationId);
     expect(json.conversationId).not.toBe(other.conversationId);
     expect((await User.findById(other.userId).lean())?.conversations).toHaveLength(2);
+  });
+
+  it('sends the messages of the former conversations with a new conversation, when asked for all of them', async () => {
+    const first = await startOk({ language: 'en' });
+    await saveExchange(first.conversationId);
+    const stranger = await startOk({ language: 'en' });
+
+    // a conversation of another visitor: the route opens a new one for this visitor
+    const json = await startOk({
+      allConversations: true,
+      conversationId: stranger.conversationId,
+      language: 'en',
+      userId: first.userId,
+    });
+
+    expect(json.conversationId).not.toBe(first.conversationId);
+    expect(exchangesOf(json)).toStrictEqual(SAVED_EXCHANGE);
+    expect((await User.findById(first.userId).lean())?.conversations).toHaveLength(2);
   });
 
   it('refuses a call without language', async () => {

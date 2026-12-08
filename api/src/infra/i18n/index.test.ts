@@ -18,6 +18,12 @@ describe('initI18n', () => {
     expect(i18next.t('message:hobbies', { lng: 'de' })).toBe('Robin enjoys fictional hiking.');
   });
 
+  it('keeps an empty translation empty, where i18next would show its key', () => {
+    i18next.addResource('en', 'message', 'emptyOnPurpose', '');
+
+    expect(i18next.t('message:emptyOnPurpose')).toBe('');
+  });
+
   it('loads every namespace the responses read', () => {
     expect(i18next.options.ns).toStrictEqual([
       'common',

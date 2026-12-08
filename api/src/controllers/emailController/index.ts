@@ -1,10 +1,10 @@
 import type { Types } from 'mongoose';
 import type Mail from 'nodemailer/lib/mailer/index.js';
 
-import { render } from '@react-email/render';
 import BPromise from 'bluebird';
 import nodemailer from 'nodemailer';
 import React from 'react';
+import { render } from 'react-email';
 
 import { EMAIL_ADDRESS, EMAIL_APP_PASSWORD, EMAIL_APP_USER } from '../../config/index.ts';
 import rateLimiters from '../../infra/rateLimiters/index.ts';
@@ -82,7 +82,7 @@ export async function sendContactSimpleMail(
     user: undefined,
   }));
   const subject = `Webchat CV - Un nouveau message de ${String(name)}`;
-  const emailHtml = render(
+  const emailHtml = await render(
     React.createElement(
       NewContactSimple,
       {

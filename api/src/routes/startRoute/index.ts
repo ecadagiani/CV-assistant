@@ -1,5 +1,4 @@
 import type { Request, Response } from 'express';
-import type { Types } from 'mongoose';
 
 import _ from 'lodash';
 
@@ -134,11 +133,11 @@ async function start(req: Request, res: Response): Promise<Response> {
         userAgent: req.get('User-Agent'),
       });
 
-      // Mongoose takes an id in the loaded array
-      (user.conversations as unknown as Types.ObjectId[]).push(created._id);
-      await user.save();
       // a new conversation has no message: its empty array is also the loaded one, and its user is not read
       conversation = created as unknown as StartConversation;
+      // The document, not its id: an id pushed into the loaded array turns every conversation back into an id
+      user.conversations.push(created as unknown as PopulatedConversation);
+      await user.save();
       void logInfo({ conversationId: conversation._id, userId: user._id }, 'start - conversation created');
     }
 
