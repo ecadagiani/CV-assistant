@@ -63,7 +63,8 @@ export default defineConfig([
       'import-x/no-extraneous-dependencies': 'error',
       'import-x/no-named-as-default': 'off', // modules export the same value as default and named
       'import-x/no-named-as-default-member': 'off',
-      // The client shares the contract with the API, and nothing else
+      // The client shares the contract with the API, and nothing else. In src, controllers connect the views to
+      // the chat, chat holds the chat logic, components are driven by their props, and the layers below know no UI.
       'import-x/no-restricted-paths': [
         'error',
         {
@@ -74,6 +75,114 @@ export default defineConfig([
               from: '../api',
               message: 'the client imports only api/src/contract, through contract/*.',
               target: '.',
+            },
+            {
+              from: ['./src/chat', './src/components', './src/hooks', './src/store'],
+              message: 'main.tsx imports only controllers, services, styles, i18n, constants and utils.',
+              target: './src/main.tsx',
+            },
+            {
+              from: ['./src/components', './src/controllers'],
+              message: 'chat holds the chat logic without UI: it imports neither controllers nor components.',
+              target: './src/chat',
+            },
+            {
+              from: ['./src/chat', './src/controllers', './src/services', './src/store'],
+              message: 'components are driven by their props: a controller connects them to the chat.',
+              target: './src/components',
+            },
+            {
+              from: ['./src/chat', './src/components', './src/controllers', './src/services', './src/store'],
+              message: 'hooks are generic: they import only styles, i18n, constants and utils.',
+              target: './src/hooks',
+            },
+            {
+              from: [
+                './src/assets',
+                './src/chat',
+                './src/components',
+                './src/controllers',
+                './src/hooks',
+                './src/i18n',
+                './src/services',
+                './src/styles',
+              ],
+              message: 'store imports only constants and utils.',
+              target: './src/store',
+            },
+            {
+              from: [
+                './src/assets',
+                './src/chat',
+                './src/components',
+                './src/controllers',
+                './src/hooks',
+                './src/i18n',
+                './src/store',
+                './src/styles',
+              ],
+              message: 'services import only constants and utils.',
+              target: './src/services',
+            },
+            {
+              from: [
+                './src/assets',
+                './src/chat',
+                './src/components',
+                './src/controllers',
+                './src/hooks',
+                './src/i18n',
+                './src/services',
+                './src/store',
+              ],
+              message: 'styles import only constants and utils.',
+              target: './src/styles',
+            },
+            {
+              from: [
+                './src/assets',
+                './src/chat',
+                './src/components',
+                './src/controllers',
+                './src/hooks',
+                './src/services',
+                './src/store',
+                './src/styles',
+              ],
+              message: 'i18n imports only constants and utils.',
+              target: './src/i18n',
+            },
+            {
+              from: [
+                './src/assets',
+                './src/chat',
+                './src/components',
+                './src/controllers',
+                './src/hooks',
+                './src/i18n',
+                './src/services',
+                './src/store',
+                './src/styles',
+                './src/utils',
+              ],
+              message: 'constants import only contract/*.',
+              target: './src/constants',
+            },
+            {
+              from: [
+                './src/assets',
+                './src/chat',
+                './src/components',
+                './src/constants',
+                './src/controllers',
+                './src/hooks',
+                './src/i18n',
+                './src/services',
+                './src/store',
+                './src/styles',
+              ],
+              message: 'utils import only contract/*.',
+              target: './src/utils',
             },
           ],
         },
@@ -236,6 +345,23 @@ export default defineConfig([
         {
           message: 'React Compiler memoizes: write the plain value or function.',
           selector: 'MemberExpression[object.name="React"][property.name=/^(memo|useMemo|useCallback)$/]',
+        },
+      ],
+    },
+  },
+  // store, services, constants and utils hold no UI: no React. This block replaces the paths of the one above for
+  // these folders: banning the whole of react keeps useMemo, useCallback and memo out.
+  {
+    files: ['src/{constants,services,store,utils}/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            { message: 'store, services, constants and utils hold no UI: no React.', name: 'react' },
+            { message: 'store, services, constants and utils hold no UI: no React.', name: 'react-dom' },
+          ],
+          patterns: [{ group: ['react-dom/*'], message: 'store, services, constants and utils hold no UI: no React.' }],
         },
       ],
     },
