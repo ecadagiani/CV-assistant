@@ -2,8 +2,10 @@ import BPromise from 'bluebird';
 
 import { RESOURCES_DIR } from '../config/index.js';
 import { populateKnowledgeBase } from '../controllers/llmController/knowledge/index.js';
+import { reindexEmbeddings } from '../controllers/llmController/reindex/index.ts';
 import { DEFAULT_SETTINGS } from '../controllers/settingController/defaults/index.js';
-import { getSetting, saveNewSetting } from '../controllers/settingController/index.js';
+import { clearSettingsCache, getSettings, saveNewSetting } from '../controllers/settingController/index.js';
+import { migrateLlmSettings } from '../controllers/settingController/migrateLlmSettings/index.ts';
 import initI18n from '../infra/i18n/index.js';
 import connectToMongo from '../infra/mongo/index.js';
 import { initRedis } from '../infra/redis/index.js';
@@ -16,7 +18,7 @@ import SemanticCacheModel from '../models/semanticCache/index.js';
 import SettingModel from '../models/setting/index.js';
 import UserModel from '../models/user/index.js';
 import { readJson } from '../utils/files/index.js';
-import { logInfo } from '../utils/logger/index.js';
+import { logError, logInfo } from '../utils/logger/index.js';
 
 /**
  * Syncs the indexes, inserts the missing settings and the new knowledges.
@@ -37,7 +39,11 @@ export async function initDatabase() {
 
   // Initialize settings
   logInfo({ withStdOut: true }, 'Initializing settings...');
-
+  const renamedSettings = await migrateLlmSettings();
+  if (renamedSettings.length > 0) {
+    clearSettingsCache();
+    logInfo({ withStdOut: true }, `Settings renamed to their LLM_* key: ${renamedSettings.join(', ')}`);
+  }
   await BPromise.map(DEFAULT_SETTINGS, ({ description, key, value }) => saveNewSetting(key, value, description));
   logInfo({ withStdOut: true }, 'Settings initialized');
 
@@ -59,5 +65,12 @@ export async function startServices({ mongoUri } = {}) {
   await initI18n();
   await connectToMongo(mongoUri);
   await initDatabase();
-  await initRedis({ embeddingSize: await getSetting('OPENAI_EMBEDDING_SIZE') });
+  const { LLM_EMBEDDING_MODEL, LLM_EMBEDDING_SIZE } = await getSettings('LLM_EMBEDDING_MODEL', 'LLM_EMBEDDING_SIZE');
+  const redis = await initRedis({ embeddingModel: LLM_EMBEDDING_MODEL, embeddingSize: LLM_EMBEDDING_SIZE });
+  if (redis?.created) {
+    // a new embedding model, or the first start after the per-model indexes: fill its index in the background
+    reindexEmbeddings()
+      .then((tokens) => logInfo({ withStdOut: true }, 'Embeddings reindexed', tokens))
+      .catch((error) => logError({ withStdOut: true }, 'Embeddings reindex error:', error));
+  }
 }

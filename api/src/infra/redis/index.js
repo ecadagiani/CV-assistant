@@ -38,97 +38,120 @@ const getRedisClient = async () => {
 
 export default getRedisClient;
 
-export const KNOWLEDGES_KEY_PREFIX = 'knowledges';
-export const KNOWLEDGES_INDEX_KEY = 'idx:knowledges';
-
-export const SEMANTIC_CACHE_KEY_PREFIX = 'semanticCache';
-export const SEMANTIC_CACHE_INDEX_KEY = 'idx:semanticCache';
-
-const createRedisIndex = async (embeddingSize) => {
-  // https://redis.io/learn/howtos/solutions/vector/getting-started-vector
-  const nodeRedisClient = await getRedisClient();
-
-  const knowledgeSchema = {
-    '$.knowledgeId': {
-      AS: 'knowledgeId',
-      NOSTEM: true,
-      SORTABLE: false,
-      type: SchemaFieldTypes.TEXT,
-    },
-    '$.knowledgeKey': {
-      AS: 'knowledgeKey',
-      NOSTEM: true,
-      SORTABLE: false,
-      type: SchemaFieldTypes.TEXT,
-    },
-    '$.knowledgeText': {
-      AS: 'knowledgeText',
-      NOSTEM: true,
-      SORTABLE: false,
-      type: SchemaFieldTypes.TEXT,
-    },
-    '$.knowledgeVector': {
-      ALGORITHM: VectorAlgorithms.FLAT,
-      AS: 'knowledgeVector',
-      BLOCK_SIZE: 111,
-      DIM: embeddingSize,
-      DISTANCE_METRIC: 'L2',
-      INITIAL_CAP: 111,
-      type: SchemaFieldTypes.VECTOR,
-      TYPE: 'FLOAT32',
-    },
+/**
+ * Redis names of the vectors of one embedding model and size: the vectors of two models never share an index, and
+ * an index is never queried with vectors of another size (its DIM is fixed at creation).
+ *
+ * @param {string} embeddingModel - The provider:model id of the embedding model, e.g. openai:text-embedding-3-large.
+ * @param {number} embeddingSize - The dimension of its vectors.
+ * @returns {{knowledges: {indexKey: string, keyPrefix: string}, semanticCache: {indexKey: string, keyPrefix: string}}}
+ *   The JSON documents are stored at `${keyPrefix}:${mongoId}`.
+ */
+export function vectorStoreKeys(embeddingModel, embeddingSize) {
+  const store = `${embeddingModel}:${embeddingSize}`;
+  return {
+    knowledges: { indexKey: `idx:${store}:knowledges`, keyPrefix: `emb:${store}:knowledges` },
+    semanticCache: { indexKey: `idx:${store}:semanticCache`, keyPrefix: `emb:${store}:semanticCache` },
   };
-  const semanticCacheSchema = {
-    '$.semanticCacheId': {
-      AS: 'semanticCacheId',
-      NOSTEM: true,
-      SORTABLE: false,
-      type: SchemaFieldTypes.TEXT,
-    },
-    '$.semanticCacheQuestion': {
-      AS: 'semanticCacheQuestion',
-      NOSTEM: true,
-      SORTABLE: false,
-      type: SchemaFieldTypes.TEXT,
-    },
-    '$.semanticCacheVector': {
-      ALGORITHM: VectorAlgorithms.FLAT,
-      AS: 'semanticCacheVector',
-      BLOCK_SIZE: 111,
-      DIM: embeddingSize,
-      DISTANCE_METRIC: 'L2',
-      INITIAL_CAP: 111,
-      type: SchemaFieldTypes.VECTOR,
-      TYPE: 'FLOAT32',
-    },
-  };
+}
 
-  try {
-    await nodeRedisClient.ft.dropIndex(KNOWLEDGES_INDEX_KEY);
-    await nodeRedisClient.ft.dropIndex(SEMANTIC_CACHE_INDEX_KEY);
-  } catch (indexErr) {
-    logError({ withStdOut: true }, 'Redis index drop error:', indexErr);
-  }
-  await nodeRedisClient.ft.create(KNOWLEDGES_INDEX_KEY, knowledgeSchema, {
-    ON: 'JSON',
-    PREFIX: `${KNOWLEDGES_KEY_PREFIX}:`,
-  });
-  await nodeRedisClient.ft.create(SEMANTIC_CACHE_INDEX_KEY, semanticCacheSchema, {
-    ON: 'JSON',
-    PREFIX: `${SEMANTIC_CACHE_KEY_PREFIX}:`,
-  });
-  logInfo({ withStdOut: true }, 'Redis index created');
-};
+// Indexes of the single embedding model of the first versions: dropped with their documents at startup. The 'emb:'
+// prefix of the per-model keys keeps them out of these indexes, whose prefixes are 'knowledges:' and 'semanticCache:'.
+const LEGACY_INDEX_KEYS = ['idx:knowledges', 'idx:semanticCache'];
+
+function textField(name) {
+  return { AS: name, NOSTEM: true, SORTABLE: false, type: SchemaFieldTypes.TEXT };
+}
+
+function vectorField(name, embeddingSize) {
+  return {
+    ALGORITHM: VectorAlgorithms.FLAT,
+    AS: name,
+    BLOCK_SIZE: 111,
+    DIM: embeddingSize,
+    DISTANCE_METRIC: 'L2',
+    INITIAL_CAP: 111,
+    type: SchemaFieldTypes.VECTOR,
+    TYPE: 'FLOAT32',
+  };
+}
 
 /**
- * Recreates the vector indexes of the knowledge base and the semantic cache.
+ * Creates the knowledge and semantic cache indexes of an embedding model and size, each one only if it does not exist
+ * yet.
  *
  * @param {Object} options
- * @param {number} options.embeddingSize - Dimension of the embedding vectors, the OPENAI_EMBEDDING_SIZE setting.
+ * @param {string} options.embeddingModel - The provider:model id, the LLM_EMBEDDING_MODEL setting.
+ * @param {number} options.embeddingSize - Dimension of its vectors, the LLM_EMBEDDING_SIZE setting.
+ * @returns {Promise<{created: boolean}>} created is true when at least one index was created.
+ */
+export async function ensureVectorIndexes({ embeddingModel, embeddingSize }) {
+  // https://redis.io/learn/howtos/solutions/vector/getting-started-vector
+  const client = await getRedisClient();
+  const { knowledges, semanticCache } = vectorStoreKeys(embeddingModel, embeddingSize);
+  const indexes = [
+    {
+      ...knowledges,
+      schema: {
+        '$.knowledgeId': textField('knowledgeId'),
+        '$.knowledgeKey': textField('knowledgeKey'),
+        '$.knowledgeText': textField('knowledgeText'),
+        '$.knowledgeVector': vectorField('knowledgeVector', embeddingSize),
+      },
+    },
+    {
+      ...semanticCache,
+      schema: {
+        '$.semanticCacheId': textField('semanticCacheId'),
+        '$.semanticCacheQuestion': textField('semanticCacheQuestion'),
+        '$.semanticCacheVector': vectorField('semanticCacheVector', embeddingSize),
+      },
+    },
+  ];
+
+  const existing = await client.ft._list();
+  let created = false;
+  for (const { indexKey, keyPrefix, schema } of indexes) {
+    if (!existing.includes(indexKey)) {
+      await client.ft.create(indexKey, schema, { ON: 'JSON', PREFIX: `${keyPrefix}:` });
+      logInfo({ withStdOut: true }, `Redis index ${indexKey} created`);
+      created = true;
+    }
+  }
+  return { created };
+}
+
+/**
+ * Deletes the Redis documents of a knowledge or a semantic cache, for every embedding model.
+ *
+ * @param {'knowledges' | 'semanticCache'} collection
+ * @param {string} id - The MongoDB id of the knowledge or the semantic cache.
  * @returns {Promise<void>}
  */
-export async function initRedis({ embeddingSize }) {
-  await createRedisIndex(embeddingSize);
+export async function deleteVectorDocuments(collection, id) {
+  const client = await getRedisClient();
+  for await (const key of client.scanIterator({ MATCH: `emb:*:${collection}:${id}` })) {
+    await client.del(key);
+  }
+}
+
+/**
+ * Drops the indexes of the first versions with their documents, then creates the indexes of the embedding model.
+ *
+ * @param {Object} options
+ * @param {string} options.embeddingModel - The provider:model id, the LLM_EMBEDDING_MODEL setting.
+ * @param {number} options.embeddingSize - Dimension of its vectors, the LLM_EMBEDDING_SIZE setting.
+ * @returns {Promise<{created: boolean}>} created is true when an index of the model was created: its documents
+ *   then have to be embedded again.
+ */
+export async function initRedis({ embeddingModel, embeddingSize }) {
+  const client = await getRedisClient();
+  const existing = await client.ft._list();
+  for (const indexKey of LEGACY_INDEX_KEYS.filter((key) => existing.includes(key))) {
+    await client.ft.dropIndex(indexKey, { DD: true });
+    logInfo({ withStdOut: true }, `Legacy Redis index ${indexKey} dropped with its documents`);
+  }
+  return ensureVectorIndexes({ embeddingModel, embeddingSize });
 }
 
 /**

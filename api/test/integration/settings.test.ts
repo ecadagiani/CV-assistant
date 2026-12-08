@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_SETTINGS } from '../../src/controllers/settingController/defaults/index.js';
 import {
+  clearSettingsCache,
   getAllSettings,
   getSetting,
   getSettings,
@@ -24,10 +25,13 @@ afterEach(() => {
 
 describe('settings', () => {
   it('inserts the default settings at startup', async () => {
-    expect(await getSettings('DIALOGFLOW_TIMEOUT', 'OPENAI_LARGE_MODEL', 'LLM_TIMEOUT')).toStrictEqual({
+    expect(
+      await getSettings('DIALOGFLOW_TIMEOUT', 'LLM_LARGE_MODEL', 'LLM_REASONING_EFFORT', 'LLM_TIMEOUT'),
+    ).toStrictEqual({
       DIALOGFLOW_TIMEOUT: 5000,
+      LLM_LARGE_MODEL: 'openai:gpt-6.2-sol',
+      LLM_REASONING_EFFORT: '', // an empty value is stored: the provider's default
       LLM_TIMEOUT: 10_000,
-      OPENAI_LARGE_MODEL: 'test-large-model', // from OPENAI_DEFAULT_LARGE_MODEL
     });
     expect(await getSetting('LLM_PROMPT')).toContain('{{knowledges}}');
     const keys = DEFAULT_SETTINGS.map(({ key }) => key);
@@ -51,6 +55,38 @@ describe('settings', () => {
 
     vi.advanceTimersByTime(HOUR + 1);
     expect(await getSetting('DETECT_LANGUAGE_MAX_CHAR')).toBe(99);
+  });
+
+  it('serves a value edited in the database at once after clearSettingsCache, as AdminJS calls it', async () => {
+    await getAllSettings(); // fills the cache
+    await Setting.updateOne({ key: 'DETECT_LANGUAGE_TIMEOUT' }, { value: 1500 });
+
+    clearSettingsCache();
+
+    expect(await getSetting('DETECT_LANGUAGE_TIMEOUT')).toBe(1500);
+  });
+
+  it('renames the OPENAI_* settings of a former database to LLM_*, keeping their values', async () => {
+    await Setting.deleteMany({ key: { $in: ['LLM_SLIM_MODEL', 'LLM_EMBEDDING_SIZE'] } });
+    await Setting.create([
+      { description: 'OpenAI slim model to use', key: 'OPENAI_SLIM_MODEL', value: 'gpt-edited' },
+      { description: 'Size of OpenAI embeddings', key: 'OPENAI_EMBEDDING_SIZE', value: 1536 },
+      // LLM_LARGE_MODEL exists: its legacy key stays as it is
+      { description: 'OpenAI large model to use', key: 'OPENAI_LARGE_MODEL', value: 'gpt-ignored' },
+    ]);
+
+    await initDatabase();
+
+    expect(await getSettings('LLM_SLIM_MODEL', 'LLM_EMBEDDING_SIZE', 'LLM_LARGE_MODEL')).toStrictEqual({
+      LLM_EMBEDDING_SIZE: 1536,
+      LLM_LARGE_MODEL: 'openai:gpt-6.2-sol',
+      LLM_SLIM_MODEL: 'openai:gpt-edited',
+    });
+    expect(await Setting.findOne({ key: 'LLM_SLIM_MODEL' }).lean()).toMatchObject({
+      description: DEFAULT_SETTINGS.find(({ key }) => key === 'LLM_SLIM_MODEL')?.description,
+    });
+    expect(await Setting.exists({ key: { $in: ['OPENAI_SLIM_MODEL', 'OPENAI_EMBEDDING_SIZE'] } })).toBeNull();
+    expect(await Setting.exists({ key: 'OPENAI_LARGE_MODEL' })).not.toBeNull();
   });
 
   it('throws on an unknown key', async () => {

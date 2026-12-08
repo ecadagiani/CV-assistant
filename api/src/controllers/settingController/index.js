@@ -40,6 +40,15 @@ export async function saveNewSetting(key, value, description = '') {
   return true; // Indicate that a new setting was saved
 }
 
+/**
+ * Empties the settings cache: the next read fetches every setting from the database. Called after an edit in AdminJS.
+ *
+ * @returns {void}
+ */
+export function clearSettingsCache() {
+  cachedSettings = null;
+}
+
 export async function getAllSettings() {
   const now = Date.now();
   if (!cachedSettings || now - lastFetchTime > CACHE_DURATION) {
