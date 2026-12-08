@@ -1,5 +1,5 @@
 /**
- * The in-memory rate limiters, shared by the socket, the start route and the contact form.
+ * The in-memory rate limiters, shared by the socket, the start route, the contact form and the admin logins.
  * A rejected consume rejects with a RateLimiterRes (not an Error): the callers tell the two apart.
  * Each test uses its own key, since the limiters live for the whole file.
  */
@@ -11,6 +11,7 @@ import rateLimiters from './index.ts';
 // the limits set in src/infra/rateLimiters/index.ts
 const START_BLOCK_MS = 5000;
 const CONTACT_WINDOW_MS = 30_000;
+const ADMIN_LOGIN_BLOCK_SECONDS = 15 * 60;
 // a consume takes far less than this: msBeforeNext is still close to the full duration
 const ELAPSED_MARGIN_MS = 1000;
 
@@ -82,5 +83,35 @@ describe('rateLimiters', () => {
     await consumeTimes(() => rateLimiters.sendEmail.consume(), 5);
 
     await expect(rateLimiters.sendEmail.consume()).rejects.toBeInstanceOf(RateLimiterRes);
+  });
+});
+
+describe('rateLimiters.adminLoginPerIp', () => {
+  const { adminLoginPerIp } = rateLimiters;
+
+  it('blocks an IP for 15 minutes at its 5th failure, and no other IP', async () => {
+    await consumeTimes(() => adminLoginPerIp.fail('10.2.0.1'), 4);
+    await expect(adminLoginPerIp.isBlocked('10.2.0.1')).resolves.toBeUndefined();
+
+    await adminLoginPerIp.fail('10.2.0.1');
+
+    expect(await adminLoginPerIp.isBlocked('10.2.0.1')).toBeGreaterThan(ADMIN_LOGIN_BLOCK_SECONDS - 2);
+    await expect(adminLoginPerIp.isBlocked('10.2.0.2')).resolves.toBeUndefined();
+  });
+
+  it('forgets the failures of an IP after a success', async () => {
+    await consumeTimes(() => adminLoginPerIp.fail('10.2.0.3'), 4);
+    await adminLoginPerIp.succeed('10.2.0.3');
+    await consumeTimes(() => adminLoginPerIp.fail('10.2.0.3'), 4);
+
+    await expect(adminLoginPerIp.isBlocked('10.2.0.3')).resolves.toBeUndefined();
+  });
+
+  it('forgets every IP on reset', async () => {
+    await consumeTimes(() => adminLoginPerIp.fail('10.2.0.4'), 5);
+
+    adminLoginPerIp.reset();
+
+    await expect(adminLoginPerIp.isBlocked('10.2.0.4')).resolves.toBeUndefined();
   });
 });
