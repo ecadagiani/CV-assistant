@@ -4,7 +4,7 @@
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "customConditions": ["fixtures"],
-    // dom: the AdminJS components (src/admin/**/*.tsx) run in the browser of the admin
+    // dom: the AdminJS components (src/admin/components/**) run in the browser of the admin
     "lib": ["es2024", "dom"],
     "jsx": "react",
     // its package.json lists "import" before "types", so its types are never found
