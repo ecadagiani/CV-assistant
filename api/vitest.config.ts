@@ -15,7 +15,7 @@ export default defineConfig({
   },
   test: {
     env: {
-      // basic auth of the admin routes (src/routes/index.ts, src/routes/llmRoute/index.ts)
+      // admin credentials: basic auth (src/routes/index.ts, src/routes/llmRoute/index.ts) and session login (src/routes/adminRoute)
       ADMIN_PASSWORD: 'test-admin-password',
       ADMIN_USER: 'test-admin',
       ANTHROPIC_API_KEY: 'test-key',
