@@ -75,13 +75,13 @@ export const formatConversationToFront = (conversation: { messages: FormattedMes
   };
 };
 
-interface ErrorResponseOptions {
+type ErrorResponseOptions = {
   buttons?: ChatButton[] | undefined;
   input?: ChatInput | undefined;
   language?: string | undefined;
   /** The translation key of the text, `message:error` by default. */
   text?: string | undefined;
-}
+};
 
 export const formatErrorResponseToFront = ({
   buttons,

@@ -11,10 +11,10 @@ import { createStore, Provider } from 'jotai';
 
 import SocketContext, { contextDefaultValue } from '../../src/controllers/Socket/socketContext.ts';
 
-interface RenderOptions {
+type RenderOptions = {
   /** Whether the socket counts as connected, for the components that send messages. */
   isConnected?: boolean;
-}
+};
 
 let store = createStore();
 

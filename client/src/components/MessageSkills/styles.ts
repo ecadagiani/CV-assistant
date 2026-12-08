@@ -65,10 +65,10 @@ function getCssSkillVariables(v = desktopSkillVar) {
 }
 
 /** A cell of the skill grid: its column and its row, from 0. */
-export interface GridPosition {
+export type GridPosition = {
   x: number;
   y: number;
-}
+};
 
 function getYOffset(y: number) {
   return `calc(var(--row_size) * ${y} + (var(--row_size) / 2))`;

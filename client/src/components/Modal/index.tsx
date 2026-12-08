@@ -7,7 +7,7 @@ import CloseIcon from 'src/assets/icons/close.svg?react';
 
 import * as Styled from './styles';
 
-interface ModalProps {
+type ModalProps = {
   /** Shown beside the close button. */
   buttons?: ReactNode;
   children?: ReactNode;
@@ -17,7 +17,7 @@ interface ModalProps {
   withCloseButton?: boolean | undefined;
   withOverlay?: boolean | undefined;
   withPanelStyle?: boolean | undefined;
-}
+};
 
 function Modal({
   buttons = null,

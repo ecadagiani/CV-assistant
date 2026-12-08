@@ -4,13 +4,13 @@ import type { ChartCardContent } from './ChartCard.tsx';
 import type { DayIds } from './ChartCardMultipleLine.tsx';
 
 /** A day of a series: a day without activity, added by the aggregation, has only its date. */
-interface DayCount {
+type DayCount = {
   count?: number | undefined;
   date: string;
-}
+};
 
 /** The figures and daily series of the dashboard, as the handler of the dashboard answers them. */
-export interface DashboardStats {
+export type DashboardStats = {
   averageConversationLength: number;
   averageConversationLengthPerDayEvolution: { average?: null | number | undefined; date: string }[];
   ipCountryRepartition: { count: number; country: string }[];
@@ -50,7 +50,7 @@ export interface DashboardStats {
     price?: null | number | undefined;
     slimCompletionTokens?: number | undefined;
   }[];
-}
+};
 
 /** A card of the dashboard: a ChartCard whose link is built once the URL helpers exist. */
 export type StatsBox = { getLink?: (h: ViewHelpers) => string } & ChartCardContent;

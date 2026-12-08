@@ -28,10 +28,10 @@ const MODEL = 'openai:text-embedding-3-small';
 const EMBEDDING_SIZE = 1536;
 const STORE = `${MODEL}:${String(EMBEDDING_SIZE)}`;
 
-interface ClientOptions {
+type ClientOptions = {
   socket: { reconnectStrategy: (retries: number) => Error | number };
   url: string;
-}
+};
 
 // the client is a module-level singleton: each test starts from a fresh module
 let redis: RedisModule;

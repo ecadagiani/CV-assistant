@@ -33,23 +33,23 @@ const defaultOptions: MovementOptions = {
   speed: 0.001,
 };
 
-export interface MetaBallConfig {
+export type MetaBallConfig = {
   /** A CSS color. */
   color: string;
   spawnMode: SpawnMode;
   strength: number;
   subtract: number;
-}
+};
 
 /** The 3D object of a meta ball, with the size its neighbours read to keep away from it. */
 type MetaBallHandle = { strength: number } & Group;
 
-interface MetaBallProps extends MetaBallConfig {
+type MetaBallProps = {
   /** The meta balls of the lamp, this one included. */
   childsRef: RefObject<(MetaBallHandle | null)[]>;
   index: number;
   options?: Partial<MovementOptions> | undefined;
-}
+} & MetaBallConfig;
 
 const MetaBall = React.forwardRef<MetaBallHandle, MetaBallProps>(
   ({ childsRef, color, index, options: optionsProp, spawnMode, strength, subtract }, forwardRef) => {
@@ -100,11 +100,11 @@ const MetaBall = React.forwardRef<MetaBallHandle, MetaBallProps>(
   },
 );
 
-interface LavaLampProps {
+type LavaLampProps = {
   metaBalls?: MetaBallConfig[] | undefined;
   options?: Partial<MovementOptions> | undefined;
   roughness?: number | undefined;
-}
+};
 
 function LavaLamp({
   metaBalls = [

@@ -15,10 +15,10 @@ import { getSettings } from '../../settingController/index.ts';
  * The content of the stored responses read here. The schema stores contents untyped (Mixed), so the casts
  * below trust what the chat saved.
  */
-interface TextContent {
+type TextContent = {
   text?: string | undefined;
   title?: string | undefined;
-}
+};
 
 /**
  * Turns the previous messages of a conversation into the exchanges given to the LLM as context.

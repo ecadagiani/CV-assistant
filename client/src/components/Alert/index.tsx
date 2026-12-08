@@ -11,7 +11,7 @@ import {
   AlertTitle,
 } from './styles';
 
-interface AlertProps {
+type AlertProps = {
   /** Replaces the cancel and confirm buttons. */
   buttons?: ReactNode;
   cancelButtonText?: ReactNode;
@@ -22,7 +22,7 @@ interface AlertProps {
   showCancelButton?: boolean | undefined;
   text?: ReactNode;
   title: ReactNode;
-}
+};
 
 function Alert({
   buttons = null,

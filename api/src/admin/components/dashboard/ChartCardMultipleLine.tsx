@@ -4,21 +4,21 @@ import Select from 'react-select';
 import ChartCard from './ChartCard.tsx';
 
 /** A day of a series counted per id (question id, response id, origin). */
-export interface DayIds {
+export type DayIds = {
   date: string;
   ids?: Record<string, number> | undefined;
-}
+};
 
-interface IdOption {
+type IdOption = {
   label: string;
   value: string;
-}
+};
 
-interface ChartCardMultipleLineProps {
+type ChartCardMultipleLineProps = {
   cumulative?: boolean | undefined;
   data?: DayIds[] | undefined;
   title: string;
-}
+};
 
 export function ChartCardMultipleLine({ cumulative = false, data = [], title }: ChartCardMultipleLineProps) {
   const [selectValue, setSelectValue] = useState<readonly IdOption[]>([]);

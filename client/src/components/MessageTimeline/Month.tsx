@@ -8,7 +8,7 @@ import Event from './Event';
 import Graduation from './Graduation';
 import * as Styled from './styles';
 
-interface MonthProps {
+type MonthProps = {
   date: Date;
   events: TimelineMonthEvent[];
   isFirst?: boolean | undefined;
@@ -16,7 +16,7 @@ interface MonthProps {
   isSkip?: boolean | undefined;
   onOpenEventModal: (event: TimelineMonthEvent) => void;
   withName?: boolean | undefined;
-}
+};
 
 function Month({
   date,

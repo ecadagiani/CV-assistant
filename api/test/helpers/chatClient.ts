@@ -21,17 +21,17 @@ import Conversation from '../../src/models/conversation/index.ts';
 import User from '../../src/models/user/index.ts';
 import { fakeLlmStream } from './llmStream.ts';
 
-export interface Visitor {
+export type Visitor = {
   conversationId: string;
   socket: ClientSocket;
   userId: string;
-}
+};
 
-interface VisitorOptions {
+type VisitorOptions = {
   country?: string;
   ipAddress?: string;
   language?: string;
-}
+};
 
 /** How long a test waits for the server: an event, a saved document. */
 export const EVENT_TIMEOUT_MS = 5000;

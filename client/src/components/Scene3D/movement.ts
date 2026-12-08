@@ -1,19 +1,19 @@
 import { random } from 'lodash';
 import { Vector3 } from 'three';
 
-interface AxisRange {
+type AxisRange = {
   max: number;
   min: number;
-}
+};
 
 /** The box the meta balls move in. */
-export interface SceneEdges {
+export type SceneEdges = {
   x: AxisRange;
   y: AxisRange;
   z: AxisRange;
-}
+};
 
-export interface MovementOptions {
+export type MovementOptions = {
   /** Force to bounce the meta ball. */
   bounceForce: number;
   /** Distance between balls to bounce. */
@@ -34,25 +34,25 @@ export interface MovementOptions {
   edges: SceneEdges;
   noiseScale: number;
   speed: number;
-}
+};
 
 export type SpawnMode = 'center' | 'inside' | 'outside';
 
-interface BallEdges {
+type BallEdges = {
   max: Vector3;
   min: Vector3;
-}
+};
 
-interface OtherBall {
+type OtherBall = {
   position: Vector3;
   size: number;
-}
+};
 
 /** Where a meta ball is and where it goes. */
-export interface MetaBallMovement {
+export type MetaBallMovement = {
   direction: Vector3;
   position: Vector3;
-}
+};
 
 export function getMetaBallEdges(metaBallSize: number, edges: SceneEdges): BallEdges {
   const radius = metaBallSize / 2;

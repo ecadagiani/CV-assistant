@@ -10,26 +10,26 @@ import { MODEL_SIZE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants.ts
 const { Schema } = mongoose;
 
 /** A response of the chatbot, as stored: its content is checked by nothing. */
-export interface StoredResponse {
+export type StoredResponse = {
   _id?: Types.ObjectId | undefined;
   content?: unknown;
   noDelay?: boolean | undefined;
   noScroll?: boolean | undefined;
   type?: ResponseType | undefined;
-}
+};
 
-export interface StoredButton {
+export type StoredButton = {
   _id?: Types.ObjectId | undefined;
   payload?: string | undefined;
   text?: { en?: string | undefined; fr?: string | undefined } | undefined;
-}
+};
 
 /**
  * One exchange of a conversation: what the visitor sent, how the chat understood it, and what it answered.
  * The middlewares of the chat fill it step by step, which is why almost every field is optional.
  * Written by hand: the schema below must follow it, nothing checks one against the other.
  */
-export interface Message {
+export type Message = {
   buttons: StoredButton[];
   conversation?: Types.ObjectId | undefined;
   createdAt: Date;
@@ -87,7 +87,7 @@ export interface Message {
         type?: undefined | UserMessageType;
       }
     | undefined;
-}
+};
 
 /** `model` is also a method of every Mongoose document: the path of the schema replaces it on a message. */
 export type MessageDocument = Omit<HydratedDocument<Message>, 'model'> & Pick<Message, 'model'>;

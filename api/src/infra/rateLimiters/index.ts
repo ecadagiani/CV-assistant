@@ -5,9 +5,9 @@ import { RateLimiterMemory } from 'rate-limiter-flexible';
 import { logInfo } from '../../utils/logger/index.ts';
 
 /** A user document, of which the limiters only read the id. */
-interface WithId {
+type WithId = {
   _id: { toString: () => string };
-}
+};
 
 /** What RateLimiterReplyPerUser rejects with when the user is over the limit. */
 export type ReplyLimitRejection = {

@@ -19,13 +19,13 @@ import { useTestDatabase } from '../helpers/database.ts';
 
 useTestDatabase();
 
-interface StartResponse {
+type StartResponse = {
   buttons: unknown[];
   conversationId: string;
   input: unknown;
   responses: { content: unknown; isUser: boolean }[];
   userId: string;
-}
+};
 
 const IP = '10.60.0.1';
 

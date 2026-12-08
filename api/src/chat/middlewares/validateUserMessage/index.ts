@@ -6,7 +6,7 @@ import { USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { getSetting, getSettings } from '../../../controllers/settingController/index.ts';
 
 /** The visitor message once cleaned: only the known fields, as trimmed, cut and escaped strings. */
-export interface CleanedUserMessage {
+export type CleanedUserMessage = {
   content?: {
     body?: string | undefined;
     email?: string | undefined;
@@ -16,10 +16,10 @@ export interface CleanedUserMessage {
   };
   language: string;
   type: string;
-}
+};
 
 /** The payload of `send_userMessage`: only its type is checked before the fields are cleaned. */
-interface RawUserMessage {
+type RawUserMessage = {
   content?: {
     body?: unknown;
     email?: unknown;
@@ -29,7 +29,7 @@ interface RawUserMessage {
   } | null;
   language?: unknown;
   type: string;
-}
+};
 
 /** @throws {TypeError} When the text is neither a string nor undefined. */
 const cleanString = (text: unknown = '', maxLength = 128): string => {

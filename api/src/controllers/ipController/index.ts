@@ -7,12 +7,12 @@ import BanModel from '../../models/ban/index.ts';
 import { logError, logInfo } from '../../utils/logger/index.ts';
 
 /** Where an IP address is, as far as a broker knows. */
-export interface IpData {
+export type IpData = {
   city: null | string | undefined;
   /** The ISO 3166-1 alpha-2 code of the country. */
   country: null | string | undefined;
   region: null | string | undefined;
-}
+};
 
 /** The fields read in the body a broker answers with. Each broker has its own, and nothing checks them. */
 /* eslint-disable @typescript-eslint/naming-convention -- the names of the brokers */
@@ -31,11 +31,11 @@ type BrokerAnswer =
   | undefined;
 /* eslint-enable @typescript-eslint/naming-convention */
 
-interface IpDataBroker {
+type IpDataBroker = {
   brockerName: string;
   dataExtractor: (data: BrokerAnswer) => IpData;
   urlConstructor: (ip: string) => string;
-}
+};
 
 function fetchIpDataGeneric({ brockerName, dataExtractor, urlConstructor }: IpDataBroker) {
   return async (ip: string): Promise<IpData | null> => {

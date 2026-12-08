@@ -76,10 +76,10 @@ function vectorField(name: string, embeddingSize: number) {
   } as const;
 }
 
-interface EmbeddingStore {
+type EmbeddingStore = {
   embeddingModel: string;
   embeddingSize: number;
-}
+};
 
 /**
  * Creates the knowledge and semantic cache indexes of an embedding model and size, each one only if it does not exist
@@ -157,7 +157,7 @@ export async function initRedis({ embeddingModel, embeddingSize }: EmbeddingStor
   return ensureVectorIndexes({ embeddingModel, embeddingSize });
 }
 
-interface KnnQuery {
+type KnnQuery = {
   /** The key of the index to search. */
   indexKey: string;
   /** The number of results to return. */
@@ -166,7 +166,7 @@ interface KnnQuery {
   returnFields: string[];
   /** The field in the index that contains the vector data. */
   vectorField: string;
-}
+};
 
 /**
  * Queries the top N documents that best match the query vector using K-Nearest Neighbors (KNN).

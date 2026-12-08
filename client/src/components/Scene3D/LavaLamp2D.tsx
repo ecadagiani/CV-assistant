@@ -62,19 +62,19 @@ const defaultOptions: MovementOptions = {
   speed: 0.0002,
 };
 
-interface Ball2D {
+type Ball2D = {
   color?: string | undefined;
   size?: number | undefined;
   spawnMode?: SpawnMode | undefined;
   wobbleSpeed?: number | undefined;
-}
+};
 
-interface BallProps extends Ball2D {
+type BallProps = {
   /** Where the ball is and where it goes: null until its first move. */
   coordinate: MetaBallMovement | null | undefined;
   index: number;
   setCoordinates: Dispatch<SetStateAction<(MetaBallMovement | null)[]>>;
-}
+} & Ball2D;
 
 function Ball({
   color = '#e8630a',
@@ -139,10 +139,10 @@ function Ball({
 }
 const MemoizedBall = memo(Ball);
 
-interface LavaLamp2DProps {
+type LavaLamp2DProps = {
   backgroundColor?: string | undefined;
   balls?: Ball2D[] | undefined;
-}
+};
 
 function LavaLamp2D({
   backgroundColor,

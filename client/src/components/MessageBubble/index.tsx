@@ -9,11 +9,11 @@ import useMessageDate from 'src/hooks/useMessageDate';
 
 import { Bubble, BubbleContainer } from './styles';
 
-interface MessageBubbleProps {
+type MessageBubbleProps = {
   date: Date;
   isOwn?: boolean | undefined;
   text: LocalizedText;
-}
+};
 
 function MessageBubble({ date, isOwn = false, text }: MessageBubbleProps) {
   const { displayDate, toggleDate } = useMessageDate();

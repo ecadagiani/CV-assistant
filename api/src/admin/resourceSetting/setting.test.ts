@@ -14,9 +14,9 @@ vi.mock(import('../../controllers/settingController/index.ts'), async () => {
   return { ...fake, clearSettingsCache: vi.fn() };
 });
 
-interface ActionResponse {
+type ActionResponse = {
   record?: { params?: { key?: string } };
-}
+};
 type AfterHook = (response: ActionResponse, request: { method: string }) => Promise<ActionResponse>;
 
 const { actions } = SettingResource.options as unknown as {

@@ -22,12 +22,12 @@ import {
   CardTopContainer,
 } from './styles';
 
-interface EventCardProps extends Pick<
+type EventCardProps = {
+  onOpenEventModal: () => void;
+} & Pick<
   TimelineMonthEvent,
   'end' | 'icon' | 'iconAlt' | 'skills' | 'start' | 'summarizedText' | 'text' | 'title' | 'withEventDetail'
-> {
-  onOpenEventModal: () => void;
-}
+>;
 
 function EventCard({
   end,

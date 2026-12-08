@@ -33,7 +33,7 @@ const { knowledges: KNOWLEDGES, semanticCache: SEMANTIC_CACHE } = vectorStoreKey
 
 // The JSDoc of these JavaScript functions types messageId as null (its default) and the KNN results
 // as Redis documents, while the functions take an id and return the documents' values.
-interface CacheEntryInput {
+type CacheEntryInput = {
   language: string;
   messageId?: unknown;
   model: string;
@@ -42,7 +42,7 @@ interface CacheEntryInput {
   question: string;
   questionEmbedding: number[];
   response: string;
-}
+};
 const createCacheEntry = createSemanticCache as unknown as (
   entry: CacheEntryInput,
 ) => ReturnType<typeof createSemanticCache>;

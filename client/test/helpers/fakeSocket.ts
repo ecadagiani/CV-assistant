@@ -4,15 +4,15 @@
  */
 type Listener = (...args: unknown[]) => unknown;
 
-interface Registration {
+type Registration = {
   listener: Listener;
   once: boolean;
-}
+};
 
-export interface EmittedEvent {
+export type EmittedEvent = {
   event: string;
   payload: unknown;
-}
+};
 
 class FakeSocket {
   auth: unknown = undefined;

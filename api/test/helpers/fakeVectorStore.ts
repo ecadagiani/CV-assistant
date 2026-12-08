@@ -13,12 +13,12 @@
 
 type StoredDocument = Record<string, unknown>;
 
-interface KnnOptions {
+type KnnOptions = {
   indexKey: string;
   resultCount?: number;
   returnFields: string[];
   vectorField: string;
-}
+};
 
 const EMBEDDING_SIZE = 26;
 

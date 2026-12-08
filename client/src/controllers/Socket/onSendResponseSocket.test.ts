@@ -14,22 +14,22 @@ import resetSocket from './resetSocket.ts';
 
 vi.mock('./resetSocket.ts', () => ({ default: vi.fn() }));
 
-interface ServerResponse {
+type ServerResponse = {
   content?: unknown;
   date: string;
   id: string;
   noDelay?: boolean;
   noScroll?: boolean;
   type: string;
-}
+};
 
-interface ServerResponses {
+type ServerResponses = {
   buttons?: { payload: string; text: { en: string; fr: string } | string }[];
   input?: { data: Record<string, unknown>; type: string };
   keepWaiting?: boolean;
   language?: string;
   responses: ServerResponse[];
-}
+};
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const text = (id: string, content: string, rest: Partial<ServerResponse> = {}): ServerResponse => ({

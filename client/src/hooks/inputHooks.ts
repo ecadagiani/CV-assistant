@@ -9,11 +9,11 @@ import { DISABLED_INPUT_TIMEOUT } from 'src/constants';
 import { isInputDisabledState } from 'src/store/chat';
 import { inputTypeState } from 'src/store/input';
 
-interface ChatInputFocus {
+type ChatInputFocus = {
   focusChatInput: () => void;
   formShake: boolean;
   registerFocusCallback: (method: () => void) => void;
-}
+};
 
 export const ChatInputFocusContext = createContext<ChatInputFocus>({
   focusChatInput: () => undefined,

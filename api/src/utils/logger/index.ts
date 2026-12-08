@@ -15,16 +15,16 @@ type Level = (typeof LEVELS)[keyof typeof LEVELS];
 type LogId = { toString: () => string } | string;
 
 /** Who a log line is about, and where it goes. */
-export interface LogContext {
+export type LogContext = {
   conversationId?: LogId | null | undefined;
   userId?: LogId | null | undefined;
   /** Also writes to the console in production, where the logs go to CloudWatch. */
   withStdOut?: boolean | undefined;
-}
+};
 
-interface LogOptions extends LogContext {
+type LogOptions = {
   level?: Level | undefined;
-}
+} & LogContext;
 
 function parseObjectToLog(obj: null | object, { colors = true } = {}): string {
   try {

@@ -11,12 +11,12 @@ import SemanticCacheModel from '../../../models/semanticCache/index.ts';
 import { getSetting } from '../../settingController/index.ts';
 import { getEmbedding, getVectorStore } from '../embedding/index.ts';
 
-interface SemanticCacheCheck {
+type SemanticCacheCheck = {
   questionEmbedding: number[];
   /** The closest cache within `LLM_SEMANTIC_CACHE_MAX_DISTANCE`, usable or not (`shouldUseCache`). */
   semanticCache: null | SemanticCacheDocument;
   totalTokens: number;
-}
+};
 
 /**
  * Looks for a cached answer to a question close enough to this one, and records the question on the cache found.

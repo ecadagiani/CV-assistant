@@ -11,12 +11,12 @@ import { defaultInputValueState } from 'src/store/input';
 import { IntentLinkButton } from './styles';
 
 /** The attributes of the `:intent-link[...]{...}` markdown directive: all strings. */
-interface IntentLinkProps {
+type IntentLinkProps = {
   autoSend?: string | undefined;
   children?: ReactNode;
   input: string;
   payload?: string | undefined;
-}
+};
 
 function IntentLink({ autoSend: autoSendAttribute = 'true', children, input, payload }: IntentLinkProps) {
   const autoSend = autoSendAttribute === 'true';

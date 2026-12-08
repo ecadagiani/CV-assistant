@@ -7,18 +7,18 @@ import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants.ts';
 import initI18n from '../../infra/i18n/index.ts';
 import * as format from './index.ts';
 
-interface FrontResponse {
+type FrontResponse = {
   content: unknown;
   id: string;
   isUser?: boolean;
-}
-interface FrontMessage {
+};
+type FrontMessage = {
   buttons: { payload: string; text?: unknown }[];
   input: unknown;
   keepWaiting?: boolean;
   language?: string;
   responses: FrontResponse[];
-}
+};
 
 // The tests give partial messages with string ids: loosen the inputs, and read the results as sent to the front
 const formatConversationToFront = format.formatConversationToFront as (conversation: unknown) => FrontMessage;

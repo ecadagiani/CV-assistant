@@ -15,9 +15,9 @@ lngDetector.setLanguageType('iso2');
 const translate = new googleTranslate.v2.Translate();
 
 /** A document, of which only the id is read. */
-interface WithId {
+type WithId = {
   _id: { toString: () => string };
-}
+};
 
 /**
  * Retrieves the value of nlu entity parameters for a given entity name or list of names.

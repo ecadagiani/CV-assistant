@@ -8,11 +8,11 @@ import React, { useState } from 'react';
 import { StyledLink } from '../components/styledLink.ts';
 
 /** A semantic cache close to the one shown, as the getNearest action of the resource answers it. */
-interface NearestSemanticCache {
+type NearestSemanticCache = {
   _id: string;
   question: string;
   score: number;
-}
+};
 
 function SemanticCacheNearest({ record, resource }: Pick<ShowPropertyProps, 'record' | 'resource'>) {
   const [nearest, setNearest] = useState<NearestSemanticCache[]>([]);

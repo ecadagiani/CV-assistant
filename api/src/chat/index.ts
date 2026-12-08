@@ -37,10 +37,10 @@ import ChatMiddlewareSystem from './middlewareSystem/index.ts';
 type VisitorSocket = Socket<Unvalidated<ClientToServerEvents>, ServerToClientEvents<Date | string>>;
 
 /** What the visitor says to be, in the `auth` of the connection. */
-interface Handshake {
+type Handshake = {
   conversationId?: string | undefined;
   userId?: string | undefined;
-}
+};
 
 async function onConnection(socket: VisitorSocket): Promise<void> {
   // the auth object comes from the visitor, unchecked: the ids are looked up in the database below

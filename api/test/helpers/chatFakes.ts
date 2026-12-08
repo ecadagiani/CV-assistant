@@ -20,14 +20,14 @@ export type ChatMiddleware = (
   conversation: unknown,
 ) => (next: Next) => (message: unknown) => Promise<void>;
 
-export interface FakeSocket {
+export type FakeSocket = {
   handshake: { address: string };
   sendResponses: Mock;
   sendStream: Mock;
-}
+};
 
 /** The fields the middlewares read or write on a message; any other field can be added. */
-export interface FakeMessage {
+export type FakeMessage = {
   _id: string;
   [field: string]: unknown;
   buttons?: unknown;
@@ -45,9 +45,9 @@ export interface FakeMessage {
   responses?: unknown;
   save: Mock;
   userMessage: unknown;
-}
+};
 
-export interface FakeConversation {
+export type FakeConversation = {
   _id: string;
   [field: string]: unknown;
   findLastMessageNotEmpty: Mock;
@@ -58,7 +58,7 @@ export interface FakeConversation {
   populateAll: Mock;
   save: Mock;
   user: unknown;
-}
+};
 
 export function fakeSocket(): FakeSocket {
   return { handshake: { address: '10.0.0.1' }, sendResponses: vi.fn(), sendStream: vi.fn() };
@@ -106,10 +106,10 @@ export function fakeConversation(fields: Record<string, unknown> = {}): FakeConv
   };
 }
 
-interface RunOptions {
+type RunOptions = {
   conversation?: FakeConversation;
   socket?: FakeSocket;
-}
+};
 
 /**
  * Runs one middleware on the message. Resolves with the value passed to next, or with undefined

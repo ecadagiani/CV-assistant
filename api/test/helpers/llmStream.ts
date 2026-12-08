@@ -1,10 +1,10 @@
 /** A scripted LLM answer, in the shape streamLlmResponse yields (src/controllers/llmController/chat/index.ts). */
-export interface LlmChunk {
+export type LlmChunk = {
   isDone: boolean;
   isStreamDone: boolean;
   response: string;
   totalTokens?: number;
-}
+};
 
 /**
  * Builds a stream that yields the whole text so far after each chunk, then the total of tokens.

@@ -5,11 +5,11 @@ import mongoose from 'mongoose';
 
 const { Schema } = mongoose;
 
-export interface User {
+export type User = {
   conversations: Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
-}
+};
 
 export type UserDocument = HydratedDocument<User>;
 

@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next';
 
 import * as Styled from './styles';
 
-interface GraduationProps {
+type GraduationProps = {
   date: Date;
   isFirst?: boolean | undefined;
   isSkip?: boolean | undefined;
   withName?: boolean | undefined;
-}
+};
 
 function Graduation({ date, isFirst = false, isSkip = false, withName = false }: GraduationProps) {
   const { i18n } = useTranslation();

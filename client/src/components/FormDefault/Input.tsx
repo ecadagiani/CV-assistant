@@ -7,12 +7,12 @@ import { useRegisterChatInputFocus } from 'src/hooks/inputHooks';
 
 import { InputTextArea } from './styles';
 
-interface InputFormProps {
+type InputFormProps = {
   maxLength?: number | undefined;
   onChange: (event: ChangeEvent<HTMLTextAreaElement>) => void;
   onEnter?: (() => void) | undefined;
   value: string;
-}
+};
 
 function InputForm({ maxLength, onChange, onEnter, value }: InputFormProps) {
   const { t } = useTranslation();

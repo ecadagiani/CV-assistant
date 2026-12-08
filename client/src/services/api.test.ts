@@ -3,13 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { ORIGIN_QUERY_MAX_LENGTH } from '../constants/index.ts';
 import apiClient from './api.ts';
 
-interface StartBody {
+type StartBody = {
   allConversations: boolean;
   conversationId: null | string;
   language: string;
   origin: unknown;
   userId: null | string;
-}
+};
 
 /** `post` is replaced by a spy that answers with only the field the client reads. */
 const api = apiClient as unknown as {

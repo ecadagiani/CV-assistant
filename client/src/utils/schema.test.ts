@@ -5,11 +5,11 @@ import { matches } from './schema.ts';
 
 type Vehicle = { nbWheel: number; type: 'car' } | { type: 'human' };
 
-interface Visitor {
+type Visitor = {
   language?: string | undefined;
   name: string;
   vehicle: Vehicle;
-}
+};
 
 const car = z.object({ nbWheel: z.number(), type: z.literal('car') });
 const human = z.object({ type: z.literal('human') });

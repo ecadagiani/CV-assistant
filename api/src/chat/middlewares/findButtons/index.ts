@@ -30,14 +30,14 @@ export function getButtonsIdFromQuestionId(questionId: string | undefined): (str
   return [];
 }
 
-interface SelectionRules {
+type SelectionRules = {
   /** Keys to remove if possible, but strongly avoid them. */
   avoidKeys?: string[] | undefined;
   /** Keys to never include. */
   forbiddenKeys?: string[] | undefined;
   /** Keys to remove if possible, but not strongly avoid them. */
   unrecommendedKeys?: string[] | undefined;
-}
+};
 
 /** Picks buttons at random, leaving out the keys of the rules as far as enough buttons remain. */
 export function selectRandomButtons(

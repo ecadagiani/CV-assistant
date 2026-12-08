@@ -16,25 +16,25 @@ import type { ServerResponses, StartResponse, UserMessage } from 'contract/paylo
 export const FAKE_API_PORT = 3101;
 
 /** The server side of the chat socket, as the handlers of a test see it. */
-export interface ChatSocket {
+export type ChatSocket = {
   sendResponses: (responses: ServerResponses) => void;
   sendStream: (messageId: string, content: string, isDone: boolean) => void;
-}
+};
 
-interface Handlers {
+type Handlers = {
   init: (socket: ChatSocket) => void;
   start: (body: Record<string, unknown>) => StartResponse;
   userMessage: (message: UserMessage, socket: ChatSocket) => void;
-}
+};
 
-export interface FakeApi {
+export type FakeApi = {
   close: () => Promise<void>;
   handlers: Handlers;
   /** Bodies of the POST /api/start requests, oldest first. */
   startRequests: Record<string, unknown>[];
   /** Messages the visitor sent on the socket, oldest first. */
   userMessages: UserMessage[];
-}
+};
 
 function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {

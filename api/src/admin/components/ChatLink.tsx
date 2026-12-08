@@ -4,11 +4,11 @@ import { ValueGroup } from '@adminjs/design-system';
 import React from 'react';
 
 /** The props a resource gives to the property: where the chat is, and which param holds the id. */
-interface ChatLinkOptions {
+type ChatLinkOptions = {
   frontUrl: string;
   idKey?: string | undefined;
   queryKey?: string | undefined;
-}
+};
 
 function ChatLink({ property, record }: Pick<ShowPropertyProps, 'property' | 'record'>) {
   // The props that the resource gives to this property: AdminJS types them as any

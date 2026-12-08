@@ -12,18 +12,18 @@ import type { TimelineMonthEvent } from './utils';
 
 import * as Styled from './styles';
 
-interface EventLineProps extends Pick<TimelineMonthEvent, 'color' | 'start' | 'timeSkips' | 'title' | 'titleLine'> {
+type EventLineProps = {
   end: Date;
   onOpenEventModal: () => void;
-}
+} & Pick<TimelineMonthEvent, 'color' | 'start' | 'timeSkips' | 'title' | 'titleLine'>;
 
 /** A part of the line, between two month indexes counted from the top (the most recent month). */
-interface Line {
+type Line = {
   endIndex: number;
   isSkip: boolean;
   startIndex: number;
   timeSkip?: TimeSkip | undefined;
-}
+};
 
 function EventLine({ color, end, onOpenEventModal, start, timeSkips, title, titleLine = '' }: EventLineProps) {
   const id = useUniqId('tooltip-eventline-');

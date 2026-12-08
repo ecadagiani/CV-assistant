@@ -9,13 +9,13 @@ import useMessageDate from 'src/hooks/useMessageDate';
 
 import { Image, ImageContainer, MessageLineWithProfilPics } from './styles';
 
-interface MessageWithImageProps {
+type MessageWithImageProps = {
   date: Date;
   isOwn?: boolean | undefined;
   picture: string;
   pictureAlt: string;
   text: LocalizedText;
-}
+};
 
 function MessageWithImage({ date, isOwn = false, picture, pictureAlt, text }: MessageWithImageProps) {
   const { displayDate, toggleDate } = useMessageDate();

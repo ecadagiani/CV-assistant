@@ -8,26 +8,26 @@ import type { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE, UserMessageType } fr
 /** A text the server sends translated, or in both languages when the visitor can still switch (greeting, buttons). */
 export type LocalizedText = { en: string; fr: string } | string;
 
-export interface ChatButton {
+export type ChatButton = {
   payload: string;
   text: LocalizedText;
-}
+};
 
-export interface FileContent {
+export type FileContent = {
   fileType: string;
   name: string;
   url: string;
-}
+};
 
-export interface ImageContent {
+export type ImageContent = {
   alt: string;
   height?: number | undefined;
   id?: string | undefined;
   src: string;
   width?: number | undefined;
-}
+};
 
-export interface EventSkill {
+export type EventSkill = {
   color?: string | undefined;
   icon: string;
   iconOutlined?: string | undefined;
@@ -35,13 +35,13 @@ export interface EventSkill {
   name: string;
   text?: string | undefined;
   usageRatio?: number | undefined;
-}
+};
 
 /**
  * One entry of the career timeline. DateValue is `string` on the wire; the API, which builds events
  * from Date objects, uses `Date | string`.
  */
-export interface TimelineEvent<DateValue = string> {
+export type TimelineEvent<DateValue = string> = {
   captures?: string[] | undefined;
   capturesOptions?: { width?: string | undefined } | undefined;
   color?: string | undefined;
@@ -60,9 +60,9 @@ export interface TimelineEvent<DateValue = string> {
   titleLine?: string | undefined;
   withEventDetail?: boolean | undefined;
   withSkillsDetails?: boolean | undefined;
-}
+};
 
-export interface TimelineContent<DateValue = string> {
+export type TimelineContent<DateValue = string> = {
   events: TimelineEvent<DateValue>[];
   params?:
     | {
@@ -71,9 +71,9 @@ export interface TimelineContent<DateValue = string> {
         skipMinLength?: number | undefined;
       }
     | undefined;
-}
+};
 
-export interface SkillItem {
+export type SkillItem = {
   highlight?: boolean | undefined;
   image: string;
   name: string;
@@ -81,15 +81,15 @@ export interface SkillItem {
   shrinkText?: boolean | undefined;
   tooltipText?: string | undefined;
   transformImageSize?: number | undefined;
-}
+};
 
-export interface SkillCategory {
+export type SkillCategory = {
   key: string;
   /** Lines drawn between two cells of the grid, named like the keys of `skills`. */
   links: { from: string; to: string }[];
   /** Keyed by the cell of the grid: a column letter and a row number, such as `B2`. */
   skills: Record<string, { item: SkillItem; variant?: SkillItem | undefined }>;
-}
+};
 
 /** What the client sends on `send_userMessage`. */
 export type UserMessage =
@@ -114,7 +114,7 @@ export type UserMessage =
  * purpose. An INITIATE message has no language, and a message stored without a visitor message
  * comes back as `{ content: {} }`.
  */
-export interface HistoryUserMessage {
+export type HistoryUserMessage = {
   content?:
     | {
         body?: string | undefined;
@@ -126,7 +126,7 @@ export interface HistoryUserMessage {
     | undefined;
   language?: string | undefined;
   type?: undefined | UserMessageType;
-}
+};
 
 /** One reply of the bot, as the server builds, stores and sends it: `content` depends on `type`. */
 export type ResponseBody<DateValue = string> =
@@ -168,34 +168,34 @@ export type ChatInput =
   | { data: Record<string, never>; type: typeof INPUT_TYPE.DEFAULT };
 
 /** Payload of `send_responses`, and the conversation part of the answer of /api/start. */
-export interface ServerResponses<DateValue = string> {
+export type ServerResponses<DateValue = string> = {
   buttons?: ChatButton[] | undefined;
   input?: ChatInput | null | undefined;
   /** The server is still working: the client keeps its loader and its input disabled. */
   keepWaiting?: boolean | undefined;
   language?: string | undefined;
   responses: ServerMessage<DateValue>[];
-}
+};
 
 /** Body of POST /api/start. */
-export interface StartRequest {
+export type StartRequest = {
   allConversations: boolean;
   conversationId: null | string;
   language: string;
   /** The `o` query parameter of the page, null without one. */
   origin: null | string;
   userId: null | string;
-}
+};
 
 /** Answer of POST /api/start. */
-export interface StartResponse<DateValue = string> extends ServerResponses<DateValue> {
+export type StartResponse<DateValue = string> = {
   conversationId: string;
   userId: string;
-}
+} & ServerResponses<DateValue>;
 
 /** Payload of `send_stream`: the whole text of the streamed reply so far. */
-export interface StreamChunk {
+export type StreamChunk = {
   content: string;
   isDone: boolean;
   messageId: string;
-}
+};

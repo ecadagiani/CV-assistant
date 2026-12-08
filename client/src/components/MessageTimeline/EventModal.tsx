@@ -7,10 +7,10 @@ import Modal from 'src/components/Modal';
 import type { TimelineMonthEvent } from './utils';
 
 /** The event shown, absent until the visitor opens one. */
-interface EventModalProps extends Partial<TimelineMonthEvent> {
+type EventModalProps = {
   isOpen: boolean;
   onClose: () => void;
-}
+} & Partial<TimelineMonthEvent>;
 
 function EventModal({
   captures = [],

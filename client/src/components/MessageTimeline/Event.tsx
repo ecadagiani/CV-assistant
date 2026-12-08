@@ -6,9 +6,9 @@ import EventCard from './EventCard';
 import EventLine from './EventLine';
 import * as Styled from './styles';
 
-interface EventProps extends TimelineMonthEvent {
+type EventProps = {
   onOpenEventModal: () => void;
-}
+} & TimelineMonthEvent;
 
 const Event = forwardRef<HTMLDivElement, EventProps>(
   (

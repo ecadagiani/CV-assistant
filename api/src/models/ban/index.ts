@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 /** Written by hand: inferred from the schema, `expiresAt` would lose its null. */
-interface Ban {
+type Ban = {
   active: boolean;
   createdAt: Date;
   /** Null for a ban that never expires. */
@@ -10,7 +10,7 @@ interface Ban {
   type: 'COUNTRY' | 'IP_REGEX' | 'IP';
   updatedAt: Date;
   value: string;
-}
+};
 
 const BanSchema = new mongoose.Schema<Ban>(
   {

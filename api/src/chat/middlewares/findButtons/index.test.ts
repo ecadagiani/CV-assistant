@@ -23,18 +23,18 @@ import findButtonsMiddleware, {
   selectRandomButtons,
 } from './index.ts';
 
-interface Button {
+type Button = {
   payload: string;
   text: unknown;
-}
+};
 
 const ALL_KEYS = Object.keys(BUTTONS);
 
-interface SelectOptions {
+type SelectOptions = {
   avoidKeys?: string[];
   forbiddenKeys?: string[];
   unrecommendedKeys?: string[];
-}
+};
 // the JSDoc defaults type the options as never[]
 const selectButtons = selectRandomButtons as (count: number, options: SelectOptions) => Button[];
 const REPEAT = 30; // selectRandomButtons shuffles: check the rules on several draws

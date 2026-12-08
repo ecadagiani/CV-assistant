@@ -4,10 +4,10 @@ import { useRef } from 'react';
 import useDeviceOrientation from 'src/hooks/useDeviceOrientation';
 import useEventListener from 'src/hooks/useEventListener';
 
-interface CameraControllerProps {
+type CameraControllerProps = {
   gyroscopeSensitivity?: number | undefined;
   pointerSensitivity?: number | undefined;
-}
+};
 
 function CameraController({ gyroscopeSensitivity = 1, pointerSensitivity = 0.1 }: CameraControllerProps) {
   const { camera } = useThree();

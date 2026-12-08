@@ -12,10 +12,10 @@ import { RESPONSE_TYPE } from '../../../constants.ts';
 import initI18n from '../../../infra/i18n/index.ts';
 import findTextResponsesMiddleware from './index.ts';
 
-interface Response {
+type Response = {
   content: unknown;
   type: string;
-}
+};
 
 beforeAll(async () => {
   await initI18n();

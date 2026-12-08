@@ -1,8 +1,8 @@
 /** A period that does not count in a duration. */
-export interface TimeSkip {
+export type TimeSkip = {
   end: Date;
   start: Date;
-}
+};
 
 export function getNbMonthsBetweenDates(startDate: Date, endDate: Date, timeSkips: TimeSkip[] = []): number {
   const nbMonth = endDate.getMonth() - startDate.getMonth() + 12 * (endDate.getFullYear() - startDate.getFullYear());

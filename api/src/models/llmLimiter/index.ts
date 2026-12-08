@@ -9,7 +9,7 @@ import { MODEL_SIZE } from '../../constants.ts';
 const { Schema } = mongoose;
 
 /** The LLM answers a visitor has used this month, and how many they may use. */
-interface LlmLimiter {
+type LlmLimiter = {
   createdAt: Date;
   ipAddress: string;
   largeModelCount: number;
@@ -18,9 +18,9 @@ interface LlmLimiter {
   slimModelLimit: number;
   updatedAt: Date;
   user: Types.ObjectId;
-}
+};
 
-interface LlmLimiterMethods {
+type LlmLimiterMethods = {
   incrementModelCount: (modelSize: ModelSize) => void;
   isLargeModelLimitReached: () => boolean;
   isLimitReached: () => boolean;
@@ -28,7 +28,7 @@ interface LlmLimiterMethods {
   isTooOld: (date?: Date) => boolean;
   /** The largest model the visitor may still use, null when both limits are reached. */
   whichModelToUse: () => ModelSize | null;
-}
+};
 
 export type LlmLimiterDocument = HydratedDocument<LlmLimiter, LlmLimiterMethods>;
 

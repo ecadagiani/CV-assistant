@@ -13,7 +13,7 @@ import { escapeForId } from 'src/utils/string';
 
 import * as Styled from './styles';
 
-interface EventDescriptionProps {
+type EventDescriptionProps = {
   end?: Date | undefined;
   skills?: EventSkill[] | undefined;
   start?: Date | undefined;
@@ -22,7 +22,7 @@ interface EventDescriptionProps {
   /** The modal gives its own title component, for accessibility. */
   titleAs?: 'h2' | typeof DialogTitle | undefined;
   withSkillsDetails?: boolean | undefined;
-}
+};
 
 function EventDescription({
   end,

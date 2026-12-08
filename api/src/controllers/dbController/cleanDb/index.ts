@@ -9,11 +9,11 @@ import Message from '../../../models/message/index.ts';
 import User from '../../../models/user/index.ts';
 import { getDataSizeGB } from '../dbSize/index.ts';
 
-interface DeletedCounts {
+type DeletedCounts = {
   deletedConversations: number;
   deletedMessages: number;
   deletedUsers: number;
-}
+};
 
 /** Deletes the users, with their conversations and messages, who never went past one message per conversation. */
 export async function cleanEmptyConversations(): Promise<DeletedCounts> {

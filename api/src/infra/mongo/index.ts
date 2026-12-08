@@ -8,6 +8,7 @@ declare module 'mongoose' {
   // recachegoose adds `cache` to queries at runtime, but its own types still augment `DocumentQuery`, which
   // Mongoose 8 no longer has. The type parameters must repeat those of Mongoose's `Query` to merge with it.
   /* eslint-disable @typescript-eslint/no-unused-vars, @typescript-eslint/no-empty-object-type */
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- a declaration merge needs an interface
   interface Query<
     ResultType,
     DocType,

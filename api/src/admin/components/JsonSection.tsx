@@ -1,10 +1,10 @@
 import React from 'react';
 import { defaultStyles, JsonView } from 'react-json-view-lite';
 
-interface JsonSectionProps {
+type JsonSectionProps = {
   data: object | undefined;
   style?: typeof defaultStyles | undefined;
-}
+};
 
 function JsonSection({ data, style = defaultStyles }: JsonSectionProps) {
   if (!data) return null;

@@ -5,12 +5,12 @@ export type ProviderName = 'anthropic' | 'openai' | 'openrouter';
 /** The values of the LLM_REASONING_EFFORT setting; each provider maps them to its own parameter. */
 export type ReasoningEffort = 'high' | 'low' | 'max' | 'medium' | 'minimal' | 'none' | 'xhigh';
 
-export interface ChatMessage {
+export type ChatMessage = {
   content: string;
   role: 'assistant' | 'user';
-}
+};
 
-export interface ChatRequest {
+export type ChatRequest = {
   /** The history then the question, starting with a user message. */
   messages: ChatMessage[];
   /** The model id of the provider, without the provider prefix of the settings. */
@@ -20,10 +20,10 @@ export interface ChatRequest {
   system: string;
   /** Opaque id of the visitor, for the abuse detection of the provider. */
   userId: string;
-}
+};
 
 /** What the request cost, as the provider reports it at the end of the stream. */
-export interface ChatUsage {
+export type ChatUsage = {
   /** In dollars, when the provider returns it (OpenRouter). */
   costUsd?: number;
   /** The prompt, history and system included, cached tokens too. */
@@ -33,20 +33,20 @@ export interface ChatUsage {
   /** The part of outputTokens spent reasoning, when the provider tells it apart (OpenAI, OpenRouter). */
   reasoningTokens?: number;
   totalTokens: number;
-}
+};
 
 /** A piece of the answer, or the usage of the whole request, sent once at the end. */
 export type ChatEvent = { text: string; type: 'text' } | { type: 'usage'; usage: ChatUsage };
 
-export interface ChatProvider {
+export type ChatProvider = {
   streamChat: (request: ChatRequest) => AsyncGenerator<ChatEvent>;
-}
+};
 
-export interface EmbeddingResult {
+export type EmbeddingResult = {
   embedding: number[];
   totalTokens: number;
-}
+};
 
-export interface EmbeddingProvider {
+export type EmbeddingProvider = {
   embed: (model: string, text: string) => Promise<EmbeddingResult>;
-}
+};

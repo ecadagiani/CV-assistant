@@ -1,11 +1,11 @@
 /* eslint-disable react/no-unknown-property */
 import { Plane } from '@react-three/drei';
 
-interface GroundProps {
+type GroundProps = {
   color?: string | undefined;
   groundLevel?: number | undefined;
   groundSize?: number | undefined;
-}
+};
 
 function Ground({ color = 'white', groundLevel = -0.5, groundSize = 500 }: GroundProps) {
   return (

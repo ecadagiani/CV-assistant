@@ -12,7 +12,7 @@ import Message from '../message/index.ts';
 const { Schema } = mongoose;
 
 /** Written by hand: the schema below must follow it, nothing checks one against the other. */
-export interface Conversation {
+export type Conversation = {
   createdAt: Date;
   ip?:
     | {
@@ -30,9 +30,9 @@ export interface Conversation {
   updatedAt: Date;
   user?: Types.ObjectId | undefined;
   userAgent?: string | undefined;
-}
+};
 
-interface ConversationMethods {
+type ConversationMethods = {
   /**
    * The messages found by the two methods below, kept until the conversation gets a new message.
    * Not a method: declared here to be on the document type without being a path of the schema.
@@ -53,7 +53,7 @@ interface ConversationMethods {
   ) => Promise<MessageDocument[] | null | undefined>;
   /** Loads the messages, the user and the conversations of the user, in place. */
   populateAll: () => Promise<void>;
-}
+};
 
 export type ConversationDocument = HydratedDocument<Conversation, ConversationMethods>;
 
@@ -61,19 +61,19 @@ export type ConversationDocument = HydratedDocument<Conversation, ConversationMe
  * What the paths of a conversation hold once populated. The user is taken as present: the chat and the
  * start route load a conversation through its user.
  */
-interface PopulatedPaths {
+type PopulatedPaths = {
   messages: MessageDocument[];
   user: { conversations: ConversationDocument[] } & Omit<UserDocument, 'conversations'>;
-}
+};
 
 /** A conversation with its messages, its user, and the conversations of its user. */
 export type PopulatedConversation = HydratedDocument<MergeType<Conversation, PopulatedPaths>, ConversationMethods>;
 
-interface ConversationModel extends Model<Conversation, object, ConversationMethods> {
+type ConversationModel = {
   findByIdWithPopulate: (id: string | Types.ObjectId) => Promise<null | PopulatedConversation>;
   findOneWithPopulate: (filter: FilterQuery<Conversation>) => Promise<null | PopulatedConversation>;
   findWithPopulate: (filter: FilterQuery<Conversation>) => Promise<PopulatedConversation[]>;
-}
+} & Model<Conversation, object, ConversationMethods>;
 
 const Conversation = new Schema<Conversation, ConversationModel, ConversationMethods>(
   {

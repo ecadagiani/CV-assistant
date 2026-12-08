@@ -10,7 +10,7 @@ export type ParsedTimeline = TimelineContent<Date>;
 
 export type TimelineMonthEvent = { timeSkips: TimeSkip[] } & TimelineEvent<Date>;
 
-export interface TimelineMonth {
+export type TimelineMonth = {
   date: Date;
   events: TimelineMonthEvent[];
   /** The month is the last of an event's line. */
@@ -19,7 +19,7 @@ export interface TimelineMonth {
   isSkip: boolean;
   /** Display the month name. */
   withName: boolean;
-}
+};
 
 function createYearMonthDate(date: string) {
   const d = new Date(date);

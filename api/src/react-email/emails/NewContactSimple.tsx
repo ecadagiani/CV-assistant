@@ -47,14 +47,14 @@ const link: CSSProperties = {
   textDecoration: 'underline',
 };
 
-interface NewContactSimpleProps {
+type NewContactSimpleProps = {
   body: string;
   email: string | undefined;
   /** The conversations of the visitor: sent with the email data, not shown yet. */
   messages?: undefined | unknown[];
   name: string | undefined;
   userId: string;
-}
+};
 
 export function NewContactSimple({ body, email, name, userId }: NewContactSimpleProps) {
   const conversationsLink = `${FRONT_URL}?userId="${userId}"&allConversations=true&incognito=true`;

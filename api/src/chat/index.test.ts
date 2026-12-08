@@ -37,13 +37,13 @@ import waitingMessageMiddleware from './middlewares/waitingMessage/index.ts';
 
 type Handler = (...args: unknown[]) => Promise<void>;
 
-interface FakeChain {
+type FakeChain = {
   conversation: unknown;
   errorMiddlewares: unknown[];
   execute: ReturnType<typeof vi.fn>;
   middlewares: unknown[];
   setConversation: ReturnType<typeof vi.fn>;
-}
+};
 
 const { chains, Server } = vi.hoisted(() => {
   const createdChains: FakeChain[] = [];
@@ -90,7 +90,7 @@ vi.mock(import('./middlewareSystem/index.ts'), () => ({
 
 const connectionLimiter = allRateLimiters.socketConnectionPerIp;
 
-interface FakeClientSocket {
+type FakeClientSocket = {
   disconnect: ReturnType<typeof vi.fn>;
   emit: ReturnType<typeof vi.fn>;
   handlers: Record<string, Handler>;
@@ -98,7 +98,7 @@ interface FakeClientSocket {
   on: (event: string, handler: Handler) => void;
   sendResponses?: (responses: unknown) => Promise<void>;
   sendStream?: (messageId: string, content: string, isDone: boolean) => Promise<void>;
-}
+};
 
 function clientSocket(auth: Record<string, string | undefined> = { conversationId: 'c1', userId: 'u1' }) {
   const socket: FakeClientSocket = {
