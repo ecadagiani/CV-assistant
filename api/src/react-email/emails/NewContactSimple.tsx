@@ -61,7 +61,8 @@ export function NewContactSimple({ body, email, name, userId }: NewContactSimple
   return (
     <Html>
       <Head />
-      <Preview>{body.slice(0, 256)}</Preview>
+      {/* no <title>: React 18 leaves it outside <head>. Preview cuts the text itself */}
+      <Preview useTitleTag={false}>{body}</Preview>
       <Body style={main}>
         <Container style={container}>
           <Heading as="h1" style={h1}>

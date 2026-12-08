@@ -57,7 +57,7 @@
     "@babel/core": "7.29.13",
     "@babel/preset-react": "7.29.7",
     "@babel/preset-typescript": "7.29.7",
-    "@devmehq/email-validator-js": "2.10.4",
+    "@devmehq/email-validator-js": "1.0.19",
     "@google-cloud/dialogflow": "8.4.0",
     "@google-cloud/translate": "10.3.0",
     "@openrouter/sdk": "1.5.135",
