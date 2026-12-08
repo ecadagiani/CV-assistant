@@ -1,10 +1,13 @@
+import type { BoxProps } from '@adminjs/design-system';
+import type { ActionResponse, RecordJSON, ResourceWithOptions } from 'adminjs';
+
 import { updateKnowledgeEmbedding } from '../../controllers/llmController/knowledge/index.ts';
 import { reindexEmbeddings } from '../../controllers/llmController/reindex/index.ts';
 import KnowledgeModel from '../../models/knowledge/index.ts';
 import { logError, logInfo } from '../../utils/logger/index.ts';
-import { Components } from '../components.js';
+import { Components } from '../components.ts';
 
-const categoryStyle = {
+const categoryStyle: BoxProps = {
   flexDirection: 'row',
   flexWrap: 'wrap',
   flex: true,
@@ -13,8 +16,7 @@ const categoryStyle = {
   paddingBottom: 20,
 };
 
-const KnowledgeResource = {
-  id: 'Knowledge',
+const KnowledgeResource: ResourceWithOptions = {
   resource: KnowledgeModel,
   options: {
     navigation: {
@@ -31,39 +33,33 @@ const KnowledgeResource = {
     actions: {
       new: {
         after: [
-          async (request, context) => {
-            if (request?.notice?.type === 'success') {
-              const totalTokens = await updateKnowledgeEmbedding(
-                request.record.id,
-                request.record.params.key,
-                request.record.params.text,
-              );
-              logInfo(
+          async (response: ActionResponse) => {
+            if (response.notice?.type === 'success') {
+              // The response of the new action holds the created record: AdminJS types it as any
+              const { id, params } = (response as { record: RecordJSON }).record;
+              const key = params['key'] as string;
+              const totalTokens = await updateKnowledgeEmbedding(id, key, params['text'] as string);
+              void logInfo(
                 { withStdOut: true },
-                `New knowledge created, key=${request.record.params.key}, totalTokens=${totalTokens}`,
+                `New knowledge created, key=${key}, totalTokens=${String(totalTokens)}`,
               );
             }
-            return request;
+            return response;
           },
         ],
       },
       edit: {
         before: [
-          async (request, context) => {
-            if (request.method === 'post') {
-              const preKnowledge = await KnowledgeModel.findById(request.payload._id);
-              if (
-                preKnowledge &&
-                (preKnowledge.key !== request.payload.key || preKnowledge.text !== request.payload.text)
-              ) {
-                const totalTokens = await updateKnowledgeEmbedding(
-                  request.payload._id,
-                  request.payload.key,
-                  request.payload.text,
-                );
-                logInfo(
+          async (request) => {
+            // The fields of the edit form: AdminJS types them as any
+            const payload = request.payload as { _id: string; key: string; text: string } | undefined;
+            if (request.method === 'post' && payload) {
+              const preKnowledge = await KnowledgeModel.findById(payload._id);
+              if (preKnowledge && (preKnowledge.key !== payload.key || preKnowledge.text !== payload.text)) {
+                const totalTokens = await updateKnowledgeEmbedding(payload._id, payload.key, payload.text);
+                void logInfo(
                   { withStdOut: true },
-                  `Knowledge updated, key=${request.payload.key}, totalTokens=${totalTokens}`,
+                  `Knowledge updated, key=${payload.key}, totalTokens=${String(totalTokens)}`,
                 );
               }
             }
@@ -77,11 +73,11 @@ const KnowledgeResource = {
         icon: 'Package', // https://feathericons.com/
         guard:
           'This embeds again every knowledge and every semantic cache question with LLM_EMBEDDING_MODEL, into its own Redis index, and costs a little money. Are you sure?',
-        handler: async (request, response, context) => {
-          logInfo({ withStdOut: true }, 'Reindexing the embeddings');
+        handler: () => {
+          void logInfo({ withStdOut: true }, 'Reindexing the embeddings');
           reindexEmbeddings()
             .then((tokens) => logInfo({ withStdOut: true }, 'Embeddings reindexed', tokens))
-            .catch((error) => logError({ withStdOut: true }, 'Embeddings reindex error:', error));
+            .catch((error: unknown) => logError({ withStdOut: true }, 'Embeddings reindex error:', error));
 
           return { success: true, msg: 'running' };
         },

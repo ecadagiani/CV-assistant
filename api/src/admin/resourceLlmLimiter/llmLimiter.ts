@@ -1,7 +1,10 @@
-import LlmLimiterModel from '../../models/llmLimiter/index.ts';
-import { Components } from '../components.js';
+import type { BoxProps } from '@adminjs/design-system';
+import type { ResourceWithOptions } from 'adminjs';
 
-const categoryStyle = {
+import LlmLimiterModel from '../../models/llmLimiter/index.ts';
+import { Components } from '../components.ts';
+
+const categoryStyle: BoxProps = {
   flexDirection: 'row',
   flexWrap: 'wrap',
   flex: true,
@@ -10,8 +13,7 @@ const categoryStyle = {
   paddingBottom: 20,
 };
 
-const llmLimiterResource = {
-  id: 'llmLimiterResource',
+const llmLimiterResource: ResourceWithOptions = {
   resource: LlmLimiterModel,
   options: {
     navigation: {

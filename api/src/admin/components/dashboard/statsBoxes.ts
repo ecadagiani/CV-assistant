@@ -1,38 +1,78 @@
-/* eslint-disable max-lines -- admin dashboard, split when it moves to TypeScript */
-import { Box } from '@adminjs/design-system';
-import { ApiClient, ViewHelpers } from 'adminjs';
-import React, { useEffect, useMemo, useState } from 'react';
+import type { ViewHelpers } from 'adminjs';
 
-import ChartCard from './ChartCard';
-import ChartCardMultipleLine from './ChartCardMultipleLine';
-import Header from './Header';
+import type { ChartCardContent } from './ChartCard.tsx';
+import type { DayIds } from './ChartCardMultipleLine.tsx';
 
-function getCumulativeStatsList(stats, cumulativeKeys) {
-  if (typeof cumulativeKeys === 'string') {
-    cumulativeKeys = [cumulativeKeys];
-  }
-
-  const cumulativeData = {};
-
-  const cumulativeStats = stats.map((statObject) => {
-    const result = { ...statObject }; // Copy all properties from the original stat object
-
-    cumulativeKeys.forEach((key) => {
-      if (!cumulativeData[key]) {
-        cumulativeData[key] = 0;
-      }
-      if (statObject[key]) {
-        cumulativeData[key] += statObject[key];
-      }
-      result[key] = cumulativeData[key]; // Override with cumulative value for specified keys
-    });
-
-    return result;
-  });
-  return cumulativeStats;
+/** A day of a series: a day without activity, added by the aggregation, has only its date. */
+interface DayCount {
+  count?: number;
+  date: string;
 }
 
-const emptyStats = {
+/** The figures and daily series of the dashboard, as the handler of the dashboard answers them. */
+export interface DashboardStats {
+  averageConversationLength: number;
+  averageConversationLengthPerDayEvolution: { average?: null | number; date: string }[];
+  ipCountryRepartition: { count: number; country: string }[];
+  messageProcessDurationPerDayEvolution?: {
+    date: string;
+    processDurationAvg?: number;
+    processDurationMax?: number;
+    processDurationMin?: number;
+    /** [firstQuartile, median, thirdQuartile] */
+    processDurationPercentile?: number[];
+  }[];
+  nbConversations: number;
+  nbFallbackNErrorPerDayEvolution: { date: string; isError: number; isFallback: number; isLlmTimeout: number }[];
+  nbLiveConversationPerDayEvolutionLastMonth: DayCount[];
+  nbLiveConversationPerDayEvolutionLastYear: DayCount[];
+  nbLlmLargeGenerationRemaining?: number;
+  nbLlmResponsePerDayEvolution?: {
+    date: string;
+    isCached: number;
+    isLargeGenerated: number;
+    isSlimGenerated: number;
+  }[];
+  nbLlmSlimGenerationRemaining?: number;
+  nbMessages: number;
+  nbNewUserPerDayEvolution: DayCount[];
+  nbQuestionIdPerDayEvolution: DayIds[];
+  nbResponseIdPerDayEvolution: DayIds[];
+  nbUserAskContactPerDayEvolution: DayCount[];
+  nbUsers: number;
+  originPerDayEvolution: { date: string; origins?: Record<string, number> }[];
+  originRepartition: { count: number; origin: string }[];
+  pricePerDayEvolution?: {
+    date: string;
+    embeddingTokens?: number;
+    largeCompletionTokens?: number;
+    nbIntentRequest?: number;
+    price?: null | number;
+    slimCompletionTokens?: number;
+  }[];
+}
+
+/** A card of the dashboard: a ChartCard whose link is built once the URL helpers exist. */
+export type StatsBox = { getLink?: (h: ViewHelpers) => string } & ChartCardContent;
+
+/** Replaces the given keys of each row by their running total over the rows. */
+function getCumulativeStatsList<Key extends string, Row extends Partial<Record<Key, null | number>>>(
+  stats: Row[],
+  cumulativeKeys: Key[],
+): (Record<Key, number> & Row)[] {
+  // Object.fromEntries loses the keys: every cumulative key starts at 0
+  const cumulativeData = Object.fromEntries(cumulativeKeys.map((key) => [key, 0])) as Record<Key, number>;
+
+  return stats.map((statObject) => {
+    cumulativeKeys.forEach((key) => {
+      cumulativeData[key] += statObject[key] ?? 0;
+    });
+    // Copy all properties from the original stat object, with the cumulative value for the specified keys
+    return { ...statObject, ...cumulativeData };
+  });
+}
+
+export const emptyStats: DashboardStats = {
   averageConversationLength: 0,
   averageConversationLengthPerDayEvolution: [],
   ipCountryRepartition: [],
@@ -50,46 +90,43 @@ const emptyStats = {
   originRepartition: [],
 };
 
-const getStatsBoxs = (stats) => [
+export const getStatsBoxs = (stats: DashboardStats): StatsBox[] => [
   {
     boxWidth: [1, 1 / 2, 1 / 3, 1 / 4],
     data: stats.nbUsers,
-    getLink: (h) => h.resourceUrl({ resourceId: 'User' }),
-    isLink: true,
+    getLink: (h: ViewHelpers) => h.resourceUrl({ resourceId: 'User' }),
     title: "Nombre d'utilisateurs",
     type: 'number',
   },
   {
     boxWidth: [1, 1 / 2, 1 / 3, 1 / 4],
     data: stats.nbConversations,
-    getLink: (h) => h.resourceUrl({ resourceId: 'Conversation' }),
-    isLink: true,
+    getLink: (h: ViewHelpers) => h.resourceUrl({ resourceId: 'Conversation' }),
     title: 'Nombre de conversations',
     type: 'number',
   },
   {
     boxWidth: [1, 1 / 2, 1 / 3, 1 / 4],
     data: stats.nbMessages,
-    getLink: (h) => h.resourceUrl({ resourceId: 'Message' }),
-    isLink: true,
+    getLink: (h: ViewHelpers) => h.resourceUrl({ resourceId: 'Message' }),
     title: 'Nombre de messages',
     type: 'number',
   },
   {
     boxWidth: [1, 1 / 2, 1 / 3, 1 / 4],
-    data: (stats?.averageConversationLength || 0).toFixed(1),
+    data: (stats.averageConversationLength || 0).toFixed(1),
     title: 'Nombre moyen de messages par conversation',
     type: 'number',
   },
   {
     boxWidth: [1, 1 / 2],
-    data: (stats?.nbLlmLargeGenerationRemaining || 0).toFixed(0),
+    data: (stats.nbLlmLargeGenerationRemaining ?? 0).toFixed(0),
     title: 'Nombre de generation LLM Large restantes',
     type: 'number',
   },
   {
     boxWidth: [1, 1 / 2],
-    data: (stats?.nbLlmSlimGenerationRemaining || 0).toFixed(0),
+    data: (stats.nbLlmSlimGenerationRemaining ?? 0).toFixed(0),
     title: 'Nombre de generation LLM Slim restantes',
     type: 'number',
   },
@@ -98,7 +135,7 @@ const getStatsBoxs = (stats) => [
     chartType: 'LineChart',
     data: [
       ['Date', 'Nombre de fallbacks (sans llm)', 'Nombre de timeout (llm)', "Nombre d'erreurs"],
-      ...(stats.nbFallbackNErrorPerDayEvolution || []).map((o) => [o.date, o.isFallback, o.isLlmTimeout, o.isError]),
+      ...stats.nbFallbackNErrorPerDayEvolution.map((o) => [o.date, o.isFallback, o.isLlmTimeout, o.isError]),
     ],
     options: {
       legend: { position: 'bottom' },
@@ -120,7 +157,7 @@ const getStatsBoxs = (stats) => [
         { id: 'thirdQuartile', role: 'interval', type: 'number' },
         { id: 'tooltip', role: 'tooltip', type: 'string' },
       ],
-      ...(stats.messageProcessDurationPerDayEvolution || []).map((o) => [
+      ...(stats.messageProcessDurationPerDayEvolution ?? []).map((o) => [
         o.date,
         // [firstQuartile, median, thirdQuartile]
         o.processDurationPercentile?.[1],
@@ -130,12 +167,12 @@ const getStatsBoxs = (stats) => [
         o.processDurationPercentile?.[1],
         o.processDurationPercentile?.[2],
         `${o.date}\n` +
-          `Max: ${o.processDurationMax}ms\n` +
-          `3eme quartile: ${o.processDurationPercentile?.[2]}ms\n` +
-          `Mediane: ${o.processDurationPercentile?.[1]}ms\n` +
-          `1er quartile: ${o.processDurationPercentile?.[0]}ms\n` +
-          `Min: ${o.processDurationMin}ms\n` +
-          `Average: ${o.processDurationAvg}ms`,
+          `Max: ${String(o.processDurationMax)}ms\n` +
+          `3eme quartile: ${String(o.processDurationPercentile?.[2])}ms\n` +
+          `Mediane: ${String(o.processDurationPercentile?.[1])}ms\n` +
+          `1er quartile: ${String(o.processDurationPercentile?.[0])}ms\n` +
+          `Min: ${String(o.processDurationMin)}ms\n` +
+          `Average: ${String(o.processDurationAvg)}ms`,
       ]),
     ],
     options: {
@@ -175,7 +212,7 @@ const getStatsBoxs = (stats) => [
         'price ($)',
         { id: 'tooltip', role: 'tooltip', type: 'string' },
       ],
-      ...getCumulativeStatsList(stats.pricePerDayEvolution || [], [
+      ...getCumulativeStatsList(stats.pricePerDayEvolution ?? [], [
         'embeddingTokens',
         'largeCompletionTokens',
         'slimCompletionTokens',
@@ -189,11 +226,11 @@ const getStatsBoxs = (stats) => [
         o.nbIntentRequest,
         o.price,
         `${o.date}\n` +
-          `Embedding: ${o.embeddingTokens}\n` +
-          `Large completion: ${o.largeCompletionTokens}\n` +
-          `Slim completion: ${o.slimCompletionTokens}\n` +
-          `Intent request: ${o.nbIntentRequest}\n` +
-          `Price: $${o.price}`,
+          `Embedding: ${String(o.embeddingTokens)}\n` +
+          `Large completion: ${String(o.largeCompletionTokens)}\n` +
+          `Slim completion: ${String(o.slimCompletionTokens)}\n` +
+          `Intent request: ${String(o.nbIntentRequest)}\n` +
+          `Price: $${String(o.price)}`,
       ]),
     ],
     options: {
@@ -223,7 +260,7 @@ const getStatsBoxs = (stats) => [
     chartType: 'LineChart',
     data: [
       ['Date', 'Nombre de nouveaux utilisateurs'],
-      ...getCumulativeStatsList(stats.nbNewUserPerDayEvolution || [], 'count').map((o) => [o.date, o.count]),
+      ...getCumulativeStatsList(stats.nbNewUserPerDayEvolution, ['count']).map((o) => [o.date, o.count]),
     ],
     options: {
       curveType: 'function',
@@ -234,10 +271,7 @@ const getStatsBoxs = (stats) => [
   },
   {
     chartType: 'PieChart',
-    data: [
-      ['Country', 'Nombre de conversations'],
-      ...(stats.ipCountryRepartition || []).map((o) => [o.country, o.count]),
-    ],
+    data: [['Country', 'Nombre de conversations'], ...stats.ipCountryRepartition.map((o) => [o.country, o.count])],
     options: {
       is3D: false,
       pieHole: 0.4,
@@ -247,7 +281,7 @@ const getStatsBoxs = (stats) => [
   },
   {
     chartType: 'PieChart',
-    data: [['Origine', 'Nombre de conversations'], ...(stats.originRepartition || []).map((o) => [o.origin, o.count])],
+    data: [['Origine', 'Nombre de conversations'], ...stats.originRepartition.map((o) => [o.origin, o.count])],
     options: {
       is3D: false,
       pieHole: 0.4,
@@ -260,7 +294,7 @@ const getStatsBoxs = (stats) => [
     chartType: 'LineChart',
     data: [
       ['Date', 'Conversations avec au moins un message ce jour'],
-      ...(stats.nbLiveConversationPerDayEvolutionLastMonth || []).map((o) => [o.date, o.count]),
+      ...stats.nbLiveConversationPerDayEvolutionLastMonth.map((o) => [o.date, o.count]),
     ],
     options: {
       legend: { position: 'bottom' },
@@ -273,7 +307,7 @@ const getStatsBoxs = (stats) => [
     chartType: 'LineChart',
     data: [
       ['Date', 'Conversations avec au moins un message ce jour'],
-      ...getCumulativeStatsList(stats.nbLiveConversationPerDayEvolutionLastYear || [], 'count').map((o) => [
+      ...getCumulativeStatsList(stats.nbLiveConversationPerDayEvolutionLastYear, ['count']).map((o) => [
         o.date,
         o.count,
       ]),
@@ -290,7 +324,7 @@ const getStatsBoxs = (stats) => [
     chartType: 'LineChart',
     data: [
       ['Date', 'Large', 'Slim', 'Cache'],
-      ...(stats.nbLlmResponsePerDayEvolution || []).map((o) => [
+      ...(stats.nbLlmResponsePerDayEvolution ?? []).map((o) => [
         o.date,
         o.isLargeGenerated,
         o.isSlimGenerated,
@@ -308,7 +342,7 @@ const getStatsBoxs = (stats) => [
     chartType: 'LineChart',
     data: [
       ['Date', 'moyenne du nombre de messages'],
-      ...(stats.averageConversationLengthPerDayEvolution || []).reduce(
+      ...stats.averageConversationLengthPerDayEvolution.reduce<{ list: [string, number][]; previousAverage: number }>(
         ({ list, previousAverage }, { average, date }) => {
           // when average is null, we keep the previous average
           if (average) {
@@ -337,7 +371,7 @@ const getStatsBoxs = (stats) => [
     chartType: 'LineChart',
     data: [
       ['Date', 'Nombre de demandes de contact'],
-      ...getCumulativeStatsList(stats.nbUserAskContactPerDayEvolution || [], 'count').map((o) => [o.date, o.count]),
+      ...getCumulativeStatsList(stats.nbUserAskContactPerDayEvolution, ['count']).map((o) => [o.date, o.count]),
     ],
     options: {
       curveType: 'function',
@@ -347,74 +381,3 @@ const getStatsBoxs = (stats) => [
     type: 'chart',
   },
 ];
-
-export function Dashboard() {
-  const [stats, setStats] = useState(emptyStats);
-  const h = new ViewHelpers();
-
-  useEffect(() => {
-    const api = new ApiClient();
-    api
-      .getDashboard()
-      .then((response) => {
-        console.info(response.data);
-        setStats(response.data);
-      })
-      .catch((error) => {});
-  }, []);
-
-  const statsBoxs = useMemo(() => getStatsBoxs(stats), [stats]);
-
-  console.info(stats);
-  return (
-    <Box>
-      <Header />
-      <Box
-        flex
-        flexDirection="row"
-        flexWrap="wrap"
-        mb="xl"
-        mt={['xl', 'xl', '-100px']}
-        mx={[0, 0, 0, 'auto']}
-        position="relative"
-        px={['default', 'lg', 'xxl', '0']}
-        width={[1, 1, 1, 1024]}
-      >
-        {statsBoxs.map((box, index) => (
-          <ChartCard
-            boxWidth={box.boxWidth}
-            chartHeight={box.chartHeight}
-            chartType={box.chartType}
-            chartWidth={box.chartWidth}
-            data={box.data}
-            key={index}
-            link={box.getLink ? box.getLink(h) : undefined}
-            options={box.options}
-            title={box.title}
-            type={box.type}
-          />
-        ))}
-        <ChartCardMultipleLine
-          cumulative
-          data={stats.originPerDayEvolution.map((o) => ({
-            date: o.date,
-            ids: o.origins,
-          }))}
-          title="Origine des conversations (cumulés) des 3 derniers mois"
-        />
-        <ChartCardMultipleLine
-          cumulative
-          data={stats.nbQuestionIdPerDayEvolution}
-          title="Nombre de questionId (cumulés) par jour des 3 derniers mois"
-        />
-        <ChartCardMultipleLine
-          cumulative
-          data={stats.nbResponseIdPerDayEvolution}
-          title="Nombre de responseId (cumulés) par jour des 3 derniers mois"
-        />
-      </Box>
-    </Box>
-  );
-}
-
-export default Dashboard;

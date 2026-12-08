@@ -1,32 +1,35 @@
-import { Box, Button, ButtonCSS, Text, ValueGroup } from '@adminjs/design-system';
-import { styled } from '@adminjs/design-system/styled-components';
+import type { ShowPropertyProps } from 'adminjs';
+
+import { Box, Button, Text, ValueGroup } from '@adminjs/design-system';
 import { ApiClient, ViewHelpers } from 'adminjs';
 import _ from 'lodash';
-import PropTypes from 'prop-types';
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
 
-const StyledLink = styled(Link)`
-  ${ButtonCSS};
-  padding-left: ${({ theme }) => theme.space.xs};
-  padding-right: ${({ theme }) => theme.space.xs};
-`;
+import { StyledLink } from '../components/styledLink.ts';
 
-function SemanticCacheNearest({ record, resource }) {
-  const [nearest, setNearest] = useState([]);
+/** A semantic cache close to the one shown, as the getNearest action of the resource answers it. */
+interface NearestSemanticCache {
+  _id: string;
+  question: string;
+  score: number;
+}
+
+function SemanticCacheNearest({ record, resource }: Pick<ShowPropertyProps, 'record' | 'resource'>) {
+  const [nearest, setNearest] = useState<NearestSemanticCache[]>([]);
   const [totalTokens, setTotalTokens] = useState(0);
 
-  const loadNearest = async () => {
+  const loadNearest = () => {
     const api = new ApiClient();
-    api
+    void api
       .recordAction({
         actionName: 'getNearest',
         recordId: record.id,
         resourceId: 'SemanticCache',
       })
       .then((response) => {
-        setNearest(response.data.nearest);
-        setTotalTokens(response.data.totalTokens);
+        // What the getNearest action of the resource answers: AdminJS types it as any
+        setNearest(response.data['nearest'] as NearestSemanticCache[]);
+        setTotalTokens(response.data['totalTokens'] as number);
       });
   };
 
@@ -68,11 +71,5 @@ function SemanticCacheNearest({ record, resource }) {
     </Box>
   );
 }
-
-SemanticCacheNearest.propTypes = {
-  record: PropTypes.shape({
-    params: PropTypes.object,
-  }).isRequired,
-};
 
 export default SemanticCacheNearest;

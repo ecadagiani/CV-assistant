@@ -31,7 +31,7 @@ export default defineConfig([
       perfectionist.configs['recommended-alphabetical'],
       security.configs.recommended,
     ],
-    files: ['**/*.{js,jsx,ts}'],
+    files: ['**/*.{js,ts,tsx}'],
     languageOptions: {
       ecmaVersion: 'latest',
       globals: { ...globals.node },
@@ -42,7 +42,7 @@ export default defineConfig([
       // Files and folders
       'check-file/filename-naming-convention': [
         'error',
-        { '**/*.{js,ts}': 'CAMEL_CASE', '**/*.jsx': 'PASCAL_CASE' },
+        { '**/*.{js,ts}': 'CAMEL_CASE', '**/*.tsx': 'PASCAL_CASE' },
         { ignoreMiddleExtensions: true },
       ],
       'check-file/folder-naming-convention': ['error', { '**/': 'CAMEL_CASE' }],
@@ -73,7 +73,7 @@ export default defineConfig([
   // Layers of src: a folder imports only the folders listed below it.
   // startup > chat, routes, admin > controllers > react-email, models > infra > utils > config, constants.ts > contract
   {
-    files: ['src/**/*.{js,jsx,ts}'],
+    files: ['src/**/*.{ts,tsx}'],
     rules: {
       'import-x/no-restricted-paths': [
         'error',
@@ -186,7 +186,8 @@ export default defineConfig([
   {
     files: [
       'resources.fixtures/**',
-      'src/admin/**/*.js',
+      'src/admin/admin.ts',
+      'src/admin/resource*/*.ts',
       'src/controllers/dbController/**',
       'src/controllers/llmController/limiter/index.ts',
       'src/models/**',
@@ -196,7 +197,7 @@ export default defineConfig([
 
   // JavaScript: the existing code, converted to TypeScript later
   {
-    files: ['**/*.{js,jsx}'],
+    files: ['**/*.js'],
     linterOptions: {
       // flags directives left over from the former airbnb config
       reportUnusedDisableDirectives: 'error',
@@ -208,7 +209,7 @@ export default defineConfig([
   },
   {
     extends: [react.configs.flat.recommended],
-    files: ['src/admin/**/*.jsx', 'src/react-email/**/*.jsx'],
+    files: ['src/admin/**/*.tsx', 'src/react-email/**/*.tsx'],
     languageOptions: {
       globals: { ...globals.browser },
     },
@@ -221,13 +222,10 @@ export default defineConfig([
     settings: { react: { version: '18.3' } },
   },
   {
-    // Bundled by AdminJS: extensionless imports, and the design system is provided by adminjs
-    files: ['src/admin/**/*.{js,jsx}'],
+    // Bundled by AdminJS, which provides the design system
+    files: ['src/admin/**/*.{ts,tsx}'],
     settings: {
       'import-x/core-modules': ['@adminjs/design-system', '@adminjs/design-system/styled-components'],
-      'import-x/resolver-next': [
-        createNodeResolver({ conditionNames: ['fixtures', 'node', 'import', 'default'], extensions: ['.js', '.jsx'] }),
-      ],
     },
   },
 
@@ -238,7 +236,7 @@ export default defineConfig([
       tseslint.configs.stylisticTypeChecked,
       importX.flatConfigs.typescript,
     ],
-    files: ['**/*.ts'],
+    files: ['**/*.{ts,tsx}'],
     languageOptions: {
       parserOptions: {
         projectService: true,
@@ -273,6 +271,17 @@ export default defineConfig([
   {
     files: ['src/models/**/*.ts'],
     rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
+  },
+
+  // AdminJS resources: isTitle is deprecated but still what marks the title of a record, and the filter
+  // properties of the messages are named after the AdminJS filter they feed
+  {
+    files: ['src/admin/resource*/*.ts'],
+    rules: { '@typescript-eslint/no-deprecated': 'off' },
+  },
+  {
+    files: ['src/admin/resourceMessage/message.ts'],
+    rules: { '@typescript-eslint/naming-convention': 'off' },
   },
 
   // Express takes async route handlers and ignores the promise: each one answers its own errors

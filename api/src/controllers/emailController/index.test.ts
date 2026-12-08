@@ -114,6 +114,15 @@ describe('sendEmail', () => {
 });
 
 describe('sendContactSimpleMail', () => {
+  it('refuses a contact message without body before reading the conversations', async () => {
+    const find = vi.spyOn(Conversation, 'find');
+
+    await expect(
+      sendContactSimpleMail({ _id: new Types.ObjectId() }, 'visitor@example.test', 'Visitor', undefined),
+    ).rejects.toThrow('The contact message has no body');
+    expect(find).not.toHaveBeenCalled();
+  });
+
   it('renders the visitor message and all their conversations, newest first, without the user', async () => {
     limitEmails('free');
     const exec = vi.fn(() => Promise.resolve([{ toObject: () => ({ _id: 'c1', messages: [], user: 'u1' }) }]));

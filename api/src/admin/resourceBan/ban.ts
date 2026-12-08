@@ -1,6 +1,8 @@
+import type { ResourceWithOptions } from 'adminjs';
+
 import BanModel from '../../models/ban/index.ts';
 
-const BanResource = {
+const BanResource: ResourceWithOptions = {
   resource: BanModel,
   options: {
     navigation: {

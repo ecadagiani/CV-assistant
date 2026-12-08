@@ -1,9 +1,12 @@
+import type { BoxProps } from '@adminjs/design-system';
+import type { ResourceWithOptions } from 'adminjs';
+
 import { FRONT_URL } from '../../config/index.ts';
 import UserModel from '../../models/user/index.ts';
-import { Components } from '../components.js';
-import { bulkDeleteAdminJSHandler, deleteAdminJSHandler } from '../utils/actionHandler.js';
+import { Components } from '../components.ts';
+import { bulkDeleteAdminJSHandler, deleteAdminJSHandler } from '../utils/actionHandler.ts';
 
-const categoryStyle = {
+const categoryStyle: BoxProps = {
   flexDirection: 'row',
   flexWrap: 'wrap',
   flex: true,
@@ -12,8 +15,7 @@ const categoryStyle = {
   paddingBottom: 20,
 };
 
-const UserResource = {
-  id: 'User',
+const UserResource: ResourceWithOptions = {
   resource: UserModel,
   options: {
     sort: {
@@ -47,11 +49,11 @@ const UserResource = {
       },
       bulkDelete: {
         actionType: 'bulk',
-        handler: bulkDeleteAdminJSHandler(async (recordId, context) => UserModel.findOneAndDelete({ _id: recordId })),
+        handler: bulkDeleteAdminJSHandler(async (recordId) => UserModel.findOneAndDelete({ _id: recordId })),
       },
       delete: {
         actionType: 'record',
-        handler: deleteAdminJSHandler(async (recordId, context) => UserModel.findOneAndDelete({ _id: recordId })),
+        handler: deleteAdminJSHandler(async (recordId) => UserModel.findOneAndDelete({ _id: recordId })),
       },
     },
     properties: {

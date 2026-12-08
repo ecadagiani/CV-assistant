@@ -4,7 +4,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { createServer } from 'http';
 
-import { startAdminJS } from './src/admin/admin.js';
+import { startAdminJS } from './src/admin/admin.ts';
 import createSocket from './src/chat/index.ts';
 import { ADMIN_ROOT_PATH, FRONT_URL, IS_PRODUCTION, PORT, RESOURCES_DIR } from './src/config/index.ts';
 import router from './src/routes/index.ts';

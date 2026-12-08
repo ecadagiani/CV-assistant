@@ -1,15 +1,18 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   // Loaded by path: the AdminJS component loader and the react-email CLI. The contract is read by the client too.
-  "entry": ["bin/*.ts", "scripts/*.ts", "src/admin/**/*.jsx", "src/contract/*.ts", "src/react-email/emails/*.jsx"],
+  "entry": ["bin/*.ts", "scripts/*.ts", "src/admin/**/*.tsx", "src/contract/*.ts", "src/react-email/emails/*.tsx"],
   "ignore": ["resources/**", "resources.fixtures/**"],
   "ignoreDependencies": [
     "@adminjs/design-system", // provided by adminjs to the components it bundles
     "@babel/preset-react", // named on the command line of email:build
+    "@babel/preset-typescript", // named on the command line of email:build
+    "@types/styled-components", // types of the design system that AdminJS provides
+    "@types/styled-system", // types of the design system that AdminJS provides
     "@react-email/preview-server", // loaded by `email dev`, not installed yet: email:dev may need it
   ],
   "ignoreExportsUsedInFile": true,
-  "project": ["**/*.{js,jsx,ts}"],
+  "project": ["**/*.{js,ts,tsx}"],
   "rules": {
     "duplicates": "off", // `export function x` plus `export default x` is the project's style
     "exports": "warn", // dead exports are listed, they do not fail the check

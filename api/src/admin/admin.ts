@@ -8,35 +8,38 @@ import { ADMIN_PASSWORD, ADMIN_ROOT_PATH, ADMIN_USER, API_URL, IS_PRODUCTION } f
 import { getStats } from '../controllers/dbController/stats/index.ts';
 import { logError } from '../utils/logger/index.ts';
 import { genRandomString } from '../utils/string/index.ts';
-import { componentLoader, Components } from './components.js';
-import BanResource from './resourceBan/ban.js';
-import ConversationResource from './resourceConversation/conversation.js';
-import KnowledgeResource from './resourceKnowledge/knowledge.js';
-import llmLimiterResource from './resourceLlmLimiter/llmLimiter.js';
-import MessageResource from './resourceMessage/message.js';
-import SemanticCacheResource from './resourceSemanticCache/semanticCache.js';
-import SettingResource from './resourceSetting/setting.js';
-import UserResource from './resourceUser/user.js';
+import { componentLoader, Components } from './components.ts';
+import BanResource from './resourceBan/ban.ts';
+import ConversationResource from './resourceConversation/conversation.ts';
+import KnowledgeResource from './resourceKnowledge/knowledge.ts';
+import llmLimiterResource from './resourceLlmLimiter/llmLimiter.ts';
+import MessageResource from './resourceMessage/message.ts';
+import SemanticCacheResource from './resourceSemanticCache/semanticCache.ts';
+import SettingResource from './resourceSetting/setting.ts';
+import UserResource from './resourceUser/user.ts';
 
 AdminJS.registerAdapter({
   Resource: AdminJSMongoose.Resource,
   Database: AdminJSMongoose.Database,
 });
 
-const authenticate = async (email, password) => {
+type SessionStoreOptions = Parameters<typeof MongoStore.create>[0];
+
+const authenticate = (email: string, password: string) => {
   const DEFAULT_ADMIN = {
     email: ADMIN_USER,
     password: ADMIN_PASSWORD,
   };
   if (email === DEFAULT_ADMIN.email && password === DEFAULT_ADMIN.password) {
-    return Promise.resolve(DEFAULT_ADMIN);
+    return DEFAULT_ADMIN;
   }
   return null;
 };
 
 export function startAdminJS() {
   const sessionStore = MongoStore.create({
-    client: mongoose.connection.getClient(),
+    // The MongoDB driver of Mongoose and the one connect-mongo is typed against are two installed versions
+    client: mongoose.connection.getClient() as unknown as NonNullable<SessionStoreOptions['client']>,
     collectionName: 'sessionAdminJS',
     stringify: false,
     autoRemove: 'interval',
@@ -45,10 +48,12 @@ export function startAdminJS() {
 
   const sessionSecret = genRandomString(20);
 
+  // Set wherever the API runs: api/index.ts mounts the router on the same path
+  const rootPath = String(ADMIN_ROOT_PATH);
   const adminJS = new AdminJS({
-    rootPath: ADMIN_ROOT_PATH,
-    loginPath: `${ADMIN_ROOT_PATH}/login`,
-    logoutPath: `${ADMIN_ROOT_PATH}/logout`,
+    rootPath,
+    loginPath: `${rootPath}/login`,
+    logoutPath: `${rootPath}/logout`,
     componentLoader,
     resources: [
       UserResource,
@@ -61,14 +66,14 @@ export function startAdminJS() {
       KnowledgeResource,
     ],
     // in production, we use bin/bundleAdmin.ts to bundle the adminjs assets, and serve them from the API
-    assetsCDN: IS_PRODUCTION ? `${API_URL}${ADMIN_ROOT_PATH}-bundle/` : undefined,
+    ...(IS_PRODUCTION && { assetsCDN: `${String(API_URL)}${rootPath}-bundle/` }),
     assets: {
       styles: [
-        `${ADMIN_ROOT_PATH}-static/messageView.css`,
-        `${ADMIN_ROOT_PATH}-static/conversationView.css`,
-        `${ADMIN_ROOT_PATH}-static/semanticCacheView.css`,
-        `${ADMIN_ROOT_PATH}-static/userView.css`,
-        `${ADMIN_ROOT_PATH}-static/reactJsonViewLite.css`,
+        `${rootPath}-static/messageView.css`,
+        `${rootPath}-static/conversationView.css`,
+        `${rootPath}-static/semanticCacheView.css`,
+        `${rootPath}-static/userView.css`,
+        `${rootPath}-static/reactJsonViewLite.css`,
       ],
     },
     dashboard: {
@@ -77,7 +82,7 @@ export function startAdminJS() {
         try {
           return await getStats();
         } catch (e) {
-          logError({}, 'Error getting stats for admin dashboard:', e);
+          void logError({}, 'Error getting stats for admin dashboard:', e);
           return null;
         }
       },
@@ -86,9 +91,9 @@ export function startAdminJS() {
 
   if (IS_PRODUCTION) {
     // in production, we bundle adminjs assets in image creation
-    adminJS.initialize();
+    void adminJS.initialize();
   } else {
-    adminJS.watch();
+    void adminJS.watch();
   }
 
   const adminRouter = AdminJSExpress.buildAuthenticatedRouter(

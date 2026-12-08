@@ -1,3 +1,6 @@
+import type { BoxProps } from '@adminjs/design-system';
+import type { ResourceWithOptions } from 'adminjs';
+
 import { INTENTS } from '#resources/constants/intents.ts';
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 import { QUESTION_ID } from '#resources/constants/questionId.ts';
@@ -6,9 +9,9 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 import { FRONT_URL } from '../../config/index.ts';
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../constants.ts';
 import MessageModel from '../../models/message/index.ts';
-import { Components } from '../components.js';
+import { Components } from '../components.ts';
 
-const categoryStyle = {
+const categoryStyle: BoxProps = {
   flexDirection: 'row',
   flexWrap: 'wrap',
   flex: true,
@@ -17,8 +20,7 @@ const categoryStyle = {
   paddingBottom: 20,
 };
 
-const MessageResource = {
-  id: 'Message',
+const MessageResource: ResourceWithOptions = {
   resource: MessageModel,
   options: {
     sort: {
@@ -186,7 +188,7 @@ const MessageResource = {
         ],
       },
       list: {
-        before: (request, context) => {
+        before: (request) => {
           const { query = {} } = request;
           if (query['filters.isError_forFilter'] === 'true') {
             delete query['filters.isError_forFilter'];

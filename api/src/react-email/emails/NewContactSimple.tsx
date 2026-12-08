@@ -1,21 +1,22 @@
+import type { CSSProperties } from 'react';
+
 import { Body, Container, Head, Heading, Hr, Html, Link, Preview, Text } from '@react-email/components';
 import he from 'he';
-import PropTypes from 'prop-types';
 import React from 'react';
 
 import { FRONT_URL } from '../../config/index.ts';
 
-const main = {
+const main: CSSProperties = {
   backgroundColor: '#ffffff',
 };
 
-const container = {
+const container: CSSProperties = {
   margin: '0 auto',
   paddingLeft: '6px',
   paddingRight: '6px',
 };
 
-const text = {
+const text: CSSProperties = {
   color: '#333',
   fontFamily:
     "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif",
@@ -23,7 +24,7 @@ const text = {
   margin: '0',
 };
 
-const h1 = {
+const h1: CSSProperties = {
   ...text,
   fontSize: '24px',
   fontWeight: 'bold',
@@ -32,7 +33,7 @@ const h1 = {
   textAlign: 'center',
 };
 
-const h2 = {
+const h2: CSSProperties = {
   ...text,
   fontSize: '20px',
   fontWeight: '500',
@@ -40,13 +41,22 @@ const h2 = {
   padding: '0',
 };
 
-const link = {
+const link: CSSProperties = {
   ...text,
   color: '#2754C5',
   textDecoration: 'underline',
 };
 
-export function NewContactSimple({ body, email, messages, name, userId }) {
+interface NewContactSimpleProps {
+  body: string;
+  email: string | undefined;
+  /** The conversations of the visitor: sent with the email data, not shown yet. */
+  messages?: unknown[];
+  name: string | undefined;
+  userId: string;
+}
+
+export function NewContactSimple({ body, email, name, userId }: NewContactSimpleProps) {
   const conversationsLink = `${FRONT_URL}?userId="${userId}"&allConversations=true&incognito=true`;
   return (
     <Html>
@@ -68,12 +78,12 @@ export function NewContactSimple({ body, email, messages, name, userId }) {
           </Text>
           <Text style={text}>
             Répondre:{' '}
-            <Link href={`mailto:${email}`} style={link} target="_blank">
+            <Link href={`mailto:${String(email)}`} style={link} target="_blank">
               {email}
             </Link>
           </Text>
           <Hr />
-          <Text style={{ ...text, text: 'justify' }}>{he.decode(body)}</Text>
+          <Text style={text}>{he.decode(body)}</Text>
           <Text
             style={{
               ...text,
@@ -88,14 +98,6 @@ export function NewContactSimple({ body, email, messages, name, userId }) {
     </Html>
   );
 }
-
-NewContactSimple.propTypes = {
-  body: PropTypes.string.isRequired,
-  email: PropTypes.string.isRequired,
-  messages: PropTypes.arrayOf(PropTypes.object).isRequired,
-  name: PropTypes.string.isRequired,
-  userId: PropTypes.string.isRequired,
-};
 
 NewContactSimple.PreviewProps = {
   body: 'On vous met une dague sous le cou et on traverse le camp en gueulant &quot;bougez-pas, bougez-pas ou un bute le roi&quot;. S&#39;il y a un autre qui groupe qui arrive par là on est marron des deux côtés. Faut faire un feu en forme de cercle autour d&#39;eux, comme ça ils se suicident, pendant que nous on fait le tour, et on lance de la caillasse de l&#39;autre côté pour brouiller.',
@@ -224,6 +226,6 @@ NewContactSimple.PreviewProps = {
   ],
   name: 'John Doe',
   userId: '123456',
-};
+} satisfies NewContactSimpleProps;
 
 export default NewContactSimple;

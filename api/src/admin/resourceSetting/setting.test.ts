@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { reindexEmbeddings } from '../../controllers/llmController/reindex/index.ts';
 import { clearSettingsCache } from '../../controllers/settingController/index.ts';
-import SettingResource from './setting.js';
+import SettingResource from './setting.ts';
 
-vi.mock('../components.js', () => ({ Components: {} }));
+vi.mock('../components.ts', () => ({ Components: {} }));
 vi.mock(import('../../controllers/llmController/reindex/index.ts'), () => ({
   reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),
 }));

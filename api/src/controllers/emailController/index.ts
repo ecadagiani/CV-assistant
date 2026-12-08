@@ -74,6 +74,7 @@ export async function sendContactSimpleMail(
   name: string | undefined,
   body: string | undefined,
 ): Promise<void> {
+  if (body === undefined) throw new TypeError('The contact message has no body');
   // Fetch conversations, and populate messages
   const conversations = await Conversation.find({ user: user._id }).populate('messages').sort({ createdAt: -1 }).exec();
   const rawConversations = conversations.map((conv) => ({

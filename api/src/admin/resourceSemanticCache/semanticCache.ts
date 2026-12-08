@@ -1,3 +1,6 @@
+import type { BoxProps } from '@adminjs/design-system';
+import type { ResourceWithOptions } from 'adminjs';
+
 import {
   getNearestSemanticCache,
   reEmbedAllSemanticCache,
@@ -5,9 +8,9 @@ import {
 } from '../../controllers/llmController/semanticCache/index.ts';
 import SemanticCacheModel from '../../models/semanticCache/index.ts';
 import { logError, logInfo } from '../../utils/logger/index.ts';
-import { Components } from '../components.js';
+import { Components } from '../components.ts';
 
-const categoryStyle = {
+const categoryStyle: BoxProps = {
   flexDirection: 'row',
   flexWrap: 'wrap',
   flex: true,
@@ -16,8 +19,7 @@ const categoryStyle = {
   paddingBottom: 20,
 };
 
-const SemanticCacheResource = {
-  id: 'SemanticCache',
+const SemanticCacheResource: ResourceWithOptions = {
   resource: SemanticCacheModel,
   options: {
     navigation: {
@@ -48,13 +50,18 @@ const SemanticCacheResource = {
       },
       getNearest: {
         actionType: 'record',
-        handler: async (request, response, context) => {
+        handler: async (_request, _response, context) => {
           // get nearest caches
           const { record, currentAdmin } = context;
-          const { nearest, totalTokens } = await getNearestSemanticCache(record.params.question, 6);
+          if (!record) throw new TypeError('getNearest is a record action');
+          const { nearest, totalTokens } = await getNearestSemanticCache(
+            // The params of a record: AdminJS types them as any
+            record.params['question'] as string,
+            6,
+          );
           return {
             record: record.toJSON(currentAdmin),
-            nearest: nearest.filter((item) => item._id.toString() !== record.params._id.toString()),
+            nearest: nearest.filter((item) => item._id.toString() !== String(record.params['_id'])),
             totalTokens,
           };
         },
@@ -65,24 +72,26 @@ const SemanticCacheResource = {
         icon: 'Package', // https://feathericons.com/
         guard:
           'Be careful this will re-embed all semanticCache ! And will cost some money (~0.13$ for 100 000 questions). Are you sure?',
-        handler: async (request, response, context) => {
-          logInfo({ withStdOut: true }, 'Re-embedding the semantic caches');
+        handler: () => {
+          void logInfo({ withStdOut: true }, 'Re-embedding the semantic caches');
           reEmbedAllSemanticCache()
             .then((totalTokens) => {
-              logInfo({ withStdOut: true }, `Re-embedding semanticCache done, totalTokens=${totalTokens}`);
+              void logInfo({ withStdOut: true }, `Re-embedding semanticCache done, totalTokens=${String(totalTokens)}`);
             })
-            .catch((error) => logError({ withStdOut: true }, 'Re-embedding semanticCache error:', error));
+            .catch((error: unknown) => logError({ withStdOut: true }, 'Re-embedding semanticCache error:', error));
           return { success: true, msg: 'running' };
         },
       },
       edit: {
         before: [
-          async (request, context) => {
+          async (request) => {
+            // The fields of the edit form: AdminJS types them as any
+            const payload = request.payload as { _id: string; question: string } | undefined;
             // update embedding if question is changed
-            if (request.method === 'post') {
-              const preSemanticCache = await SemanticCacheModel.findById(request.payload._id);
-              if (preSemanticCache && preSemanticCache.question !== request.payload.question) {
-                await updateSemanticCacheEmbedding(preSemanticCache._id.toString(), request.payload.question);
+            if (request.method === 'post' && payload) {
+              const preSemanticCache = await SemanticCacheModel.findById(payload._id);
+              if (preSemanticCache && preSemanticCache.question !== payload.question) {
+                await updateSemanticCacheEmbedding(preSemanticCache._id.toString(), payload.question);
               }
             }
             return request;
