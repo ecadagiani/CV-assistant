@@ -11,8 +11,10 @@ import {
   isSessionLoginEnabled,
   SESSION_DURATION_MS,
 } from '../../controllers/adminController/auth/index.ts';
+import { loginBody } from '../../controllers/adminController/requestSchemas/index.ts';
 import { logError } from '../../utils/logger/index.ts';
 import { attemptAdminLogin } from '../shared/index.ts';
+import actionsRouter from './actions.ts';
 import {
   ADMIN_COOKIE_PATH,
   ADMIN_SESSION_COOKIE,
@@ -23,6 +25,7 @@ import {
   requireAdmin,
   sameOriginWrites,
 } from './middlewares.ts';
+import resourceRouter from './resourceRouter/index.ts';
 
 const COOKIE_OPTIONS: CookieOptions = {
   httpOnly: true,
@@ -31,18 +34,14 @@ const COOKIE_OPTIONS: CookieOptions = {
   secure: IS_PRODUCTION,
 };
 
-/** The credentials of a login body, undefined unless both are strings. */
-function readLoginBody(body: unknown): { password: string; username: string } | undefined {
-  if (typeof body !== 'object' || body === null) return undefined;
-  const { password, username } = body as Record<string, unknown>;
-  return typeof password === 'string' && typeof username === 'string' ? { password, username } : undefined;
-}
-
 function sendError(res: Response, status: number, error: string): void {
   res.status(status).json({ error } satisfies AdminWriteError);
 }
 
-/** POST /api/admin/session { username, password }: 204 with the session cookie, 400, 401, 429 or 503. */
+/**
+ * POST /api/admin/session { username, password }: 204 with the session cookie, 400, 401, 429 or 503.
+ * A body other than exactly these two strings answers 400, without counting a failed login.
+ */
 async function login(req: Request, res: Response): Promise<void> {
   const ip = req.ip ?? 'undefined';
   if (!isSessionLoginEnabled()) {
@@ -50,7 +49,7 @@ async function login(req: Request, res: Response): Promise<void> {
     sendError(res, 503, 'Login disabled: ADMIN_PASSWORD must have at least 16 characters in production');
     return;
   }
-  const outcome = await attemptAdminLogin(ip, readLoginBody(req.body), 'session');
+  const outcome = await attemptAdminLogin(ip, loginBody.safeParse(req.body).data, 'session');
   switch (outcome.status) {
     case 'accepted':
       // the session the browser held before, if any, ends with the new login
@@ -90,7 +89,11 @@ adminRouter.delete('/session', (req, res) => {
   res.status(204).end();
 });
 
-// the resource routers are mounted here, before the error middleware, which must stay last
+// the fixed routes first: `/:resource` would catch /meta and /stats
+adminRouter.use(actionsRouter);
+adminRouter.use(resourceRouter);
+
+// last: the error middleware of every route above
 adminRouter.use(handleAdminError);
 
 export default adminRouter;
