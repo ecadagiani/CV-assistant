@@ -1,0 +1,35 @@
+#!/bin/sh
+# Prepares a new worktree of the maintainer's clone: fetches the private submodules, copies the agent rules of docs/
+# to the root, and copies the root .env and api/credentials of the main checkout, so a session started there can run
+# Docker and the tests. `npm run dev_ports -- <base>` then gives the worktree its own ports.
+# `npm run pull_docs` installs it through .githooks/install.sh in that clone only: CI, the image and the server never run it.
+# It never fails the checkout: a failed step only prints a warning.
+
+# The previous HEAD is all zeros only on the first checkout of a new worktree or clone
+case "$1" in *[!0]*) exit 0 ;; esac
+# A linked worktree only, never a fresh clone
+[ "$(git rev-parse --git-dir)" != "$(git rev-parse --git-common-dir)" ] || exit 0
+
+main_checkout="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)"
+
+echo "post-checkout: preparing the new worktree (api/resources, docs, agent rules, .env, api/credentials)"
+# Borrow the objects the main checkout already has, then copy them, so the worktree does not depend on it
+for path in api/resources docs; do
+  modules="$(git rev-parse --git-common-dir)/modules/$path"
+  if [ -d "$modules" ]; then
+    git submodule update --init --reference "$modules" --dissociate "$path"
+  else
+    git submodule update --init "$path"
+  fi || echo "post-checkout: could not fetch $path" >&2
+done
+npm run --silent pull_docs || echo "post-checkout: could not fetch docs/ or copy the agent rules" >&2
+if [ ! -e .env ] && [ -f "$main_checkout/.env" ]; then
+  cp "$main_checkout/.env" .env || echo "post-checkout: could not copy .env" >&2
+fi
+# The Dialogflow key, read by the API container through the bind mount of api/ (the folder is tracked, its keys are not)
+for key in "$main_checkout"/api/credentials/*; do
+  [ -f "$key" ] && [ ! -e "api/credentials/${key##*/}" ] || continue
+  cp "$key" api/credentials/ || echo "post-checkout: could not copy api/credentials/${key##*/}" >&2
+done
+echo "post-checkout: run npm run dev_ports -- <base> before starting the dev stack next to another checkout"
+exit 0
