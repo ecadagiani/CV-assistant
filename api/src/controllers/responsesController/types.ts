@@ -1,4 +1,5 @@
-import type { ResponseBody } from '../../contract/payloads.ts';
+import type { ResponseBody } from '@cv-assistant/contract/payloads.ts';
+
 import type { Message } from '../../models/message/index.ts';
 
 /** A response as the chat builds it, before it is stored in the message and sent with a date and an id. */

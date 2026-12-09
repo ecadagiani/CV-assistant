@@ -2,7 +2,7 @@
  * GET /api/admin/stats answers for the tests: 3 days of invented activity, and a new database.
  * STATS_SAMPLE holds the nulls the API answers for a day without durations.
  */
-import type { AdminStats } from 'contract/admin';
+import type { AdminStats } from '@cv-assistant/contract/admin.ts';
 
 const DAYS = ['2026-11-01', '2026-11-02', '2026-11-03'] as const;
 

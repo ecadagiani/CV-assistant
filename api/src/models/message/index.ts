@@ -1,9 +1,9 @@
+import type { InputType, ResponseType, UserMessageType } from '@cv-assistant/contract/constants.ts';
 import type { HydratedDocument, Types } from 'mongoose';
 
 import mongoose from 'mongoose';
 
 import type { ModelSize } from '../../constants.ts';
-import type { InputType, ResponseType, UserMessageType } from '../../contract/constants.ts';
 
 import { MODEL_SIZE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants.ts';
 

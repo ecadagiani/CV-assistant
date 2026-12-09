@@ -14,7 +14,7 @@ import type {
   AdminResourceName,
   AdminShowDocuments,
   AdminWriteError,
-} from 'contract/admin';
+} from '@cv-assistant/contract/admin.ts';
 
 import { matches } from 'src/utils/schema';
 

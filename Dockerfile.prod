@@ -1,37 +1,38 @@
-FROM --platform=linux/arm64/v8 node:24-bookworm-slim as build_client
-
+# The dev tools and the dependencies of the client and the admin, installed once for their two builds
+FROM --platform=linux/arm64/v8 node:24-bookworm-slim as front_deps
 LABEL maintainer = "Eden Cadagiani <e.cadagiani@gmail.com>"
+
+WORKDIR /build
+COPY ./package.json ./package-lock.json ./.npmrc ./
+COPY ./api/package.json ./api/
+COPY ./client/package.json ./client/
+COPY ./admin/package.json ./admin/
+COPY ./email/package.json ./email/
+# the payload types and constants shared with the API, a package the client and the admin bundle
+COPY ./contract ./contract
+# the root holds the build tools (Vite, TypeScript), so it is installed with the two packages
+RUN npm ci --workspace client --workspace admin --include-workspace-root
+# client/tsconfig.json and admin/tsconfig.json extend it, and Vite 8 (Oxc) reads tsconfig.json when it transforms the code
+COPY ./tsconfig.base.json ./
+
+
+FROM front_deps as build_client
 
 ARG VITE_API_URL
 ENV VITE_API_URL $VITE_API_URL
 ENV ENVIRONMENT PRODUCTION
 # not NODE_ENV=production because vite is install in devDependencies, and build is already a production mode
 
-WORKDIR /client
-COPY ./client/package.json ./client/package-lock.json ./client/.npmrc ./
-RUN npm ci
-COPY ./client .
-# client/tsconfig.json extends it, and Vite 8 (Oxc) reads tsconfig.json when it transforms the SVG components
-COPY ./tsconfig.base.json /tsconfig.base.json
-# the payload types and constants the client shares with the API (the contract/* alias)
-COPY ./api/src/contract /api/src/contract
-RUN npm run build
+COPY ./client ./client
+RUN npm run build --workspace client
 
 
-FROM --platform=linux/arm64/v8 node:24-bookworm-slim as build_admin
-LABEL maintainer = "Eden Cadagiani <e.cadagiani@gmail.com>"
+FROM front_deps as build_admin
 
 # no VITE_API_URL: the admin calls /api with a relative path, on the origin that serves it
 
-WORKDIR /admin
-COPY ./admin/package.json ./admin/package-lock.json ./admin/.npmrc ./
-RUN npm ci
-COPY ./admin .
-# admin/tsconfig.json extends it, and Vite 8 (Oxc) reads tsconfig.json when it transforms the code
-COPY ./tsconfig.base.json /tsconfig.base.json
-# the request and response types the admin shares with the API (the contract/* alias)
-COPY ./api/src/contract /api/src/contract
-RUN npm run build
+COPY ./admin ./admin
+RUN npm run build --workspace admin
 
 
 FROM --platform=linux/arm64/v8 node:24-bookworm-slim as production
@@ -43,15 +44,29 @@ ENV ENVIRONMENT PRODUCTION
 
 RUN apt-get update && apt-get install -y --no-install-recommends dumb-init
 
+# The repository as npm workspaces: node_modules at the root, the API in api/, and next to it the two packages
+# it reads, the contract and the built emails
+WORKDIR /home/node/cv-assistant
+# /home/node/app was the folder of the API before the workspaces. The .env files (GOOGLE_APPLICATION_CREDENTIALS)
+# and the volumes of the compose files still name it.
+RUN ln -s cv-assistant/api /home/node/app
 ENV NODE_APP_PATH /home/node/app
+
+COPY --chown=node:node ./package.json ./package-lock.json ./.npmrc ./
+COPY --chown=node:node ./api/package.json ./api/
+COPY --chown=node:node ./client/package.json ./client/
+COPY --chown=node:node ./admin/package.json ./admin/
+COPY --chown=node:node ./contract ./contract
+COPY --chown=node:node ./email ./email
+
+# the dependencies of the API only: React, which builds the emails, stays out
+RUN npm ci --omit=dev --workspace api
+
+COPY --chown=node:node ./api ./api
+COPY --chown=node:node --from=build_client /build/client/dist ./api/client-build
+COPY --chown=node:node --from=build_admin /build/admin/dist ./api/admin-build
+
 WORKDIR /home/node/app
-COPY --chown=node:node ./api/package*.json ./api/.npmrc ./
-
-RUN npm ci --omit=dev
-
-COPY --chown=node:node ./api /home/node/app
-COPY --chown=node:node --from=build_client /client/dist /home/node/app/client-build
-COPY --chown=node:node --from=build_admin /admin/dist /home/node/app/admin-build
 
 # Fails the build when a module of the chat cannot be loaded, an unconverted api/resources for example.
 # Not as production: the logger would send its lines to CloudWatch.

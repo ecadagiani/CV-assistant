@@ -145,4 +145,4 @@ api/admin-build/*
 .github/hooks/
 
 # the build of the emails is committed: the API reads it and never loads React
-!api/src/react-email/dist/
+!email/dist/

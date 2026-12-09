@@ -1,7 +1,7 @@
 import { EffectCards, Keyboard, Navigation, Pagination } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 
-import type { SkillCategory } from 'contract/payloads';
+import type { SkillCategory } from '@cv-assistant/contract/payloads.ts';
 
 import MessageLine from 'src/components/MessageLine';
 

@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import type { ServerResponses, StartResponse } from 'contract/payloads';
+import type { ServerResponses, StartResponse } from '@cv-assistant/contract/payloads.ts';
 
 import { SERVER_MESSAGES } from '../../../test/helpers/serverPayloads.ts';
 import { getMetaBallColor } from '../../components/Scene3D/metaBallColor.ts';

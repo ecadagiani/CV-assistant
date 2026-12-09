@@ -2,7 +2,7 @@ import { useSetAtom, useStore } from 'jotai';
 import { uniqueId } from 'lodash';
 import { useTranslation } from 'react-i18next';
 
-import type { UserMessage } from 'contract/payloads';
+import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
 
 import resetSocket from 'src/chat/socket/resetSocket';
 import { useSocketContext } from 'src/chat/socket/socketContext';

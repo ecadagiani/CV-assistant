@@ -17,8 +17,6 @@ export default defineConfig({
   plugins: [svgr(), react(), babel({ presets: [reactCompilerPreset()] })],
   resolve: {
     alias: {
-      // the payload types and constants shared with the API: the only code of api/ the client bundles
-      contract: fileURLToPath(new URL('../api/src/contract', import.meta.url)),
       src: '/src',
     },
   },

@@ -2,7 +2,7 @@ import type { AxiosResponse, CancelToken } from 'axios';
 
 import axios from 'axios';
 
-import type { StartRequest } from 'contract/payloads';
+import type { StartRequest } from '@cv-assistant/contract/payloads.ts';
 
 import { ORIGIN_QUERY_MAX_LENGTH } from 'src/constants';
 

@@ -1,7 +1,7 @@
 import { useAtomValue, useSetAtom } from 'jotai';
 import { useEffect, useState } from 'react';
 
-import type { ChatInput } from 'contract/payloads';
+import type { ChatInput } from '@cv-assistant/contract/payloads.ts';
 
 import { DISABLED_INPUT_TIMEOUT } from 'src/constants';
 import { isInputDisabledState } from 'src/store/chat';

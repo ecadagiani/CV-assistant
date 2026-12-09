@@ -4,7 +4,7 @@
  */
 import { z } from 'zod';
 
-import type { AdminWriteError } from 'contract/admin';
+import type { AdminWriteError } from '@cv-assistant/contract/admin.ts';
 
 import { writeErrorSchema } from './schemas.ts';
 import { endSession } from './session.ts';

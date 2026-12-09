@@ -1,3 +1,5 @@
+import type { AdminWriteError } from '@cv-assistant/contract/admin.ts';
+
 /**
  * The creations and updates of the admin (src/routes/adminRoute/resourceRouter/write.ts): body schemas,
  * validation errors, the settings cache, and the embeddings written before a knowledge or a semantic
@@ -5,8 +7,6 @@
  */
 import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
-
-import type { AdminWriteError } from '../../src/contract/admin.ts';
 
 import { getEmbedding } from '../../src/controllers/llmController/embedding/index.ts';
 import { reindexEmbeddings } from '../../src/controllers/llmController/reindex/index.ts';

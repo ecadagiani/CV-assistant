@@ -1,6 +1,7 @@
+import type { AdminLlmLimiterInput } from '@cv-assistant/contract/admin.ts';
+
 import { z } from 'zod';
 
-import type { AdminLlmLimiterInput } from '../../../contract/admin.ts';
 import type { AdminResource } from './types.ts';
 
 import LlmLimiterModel from '../../../models/llmLimiter/index.ts';

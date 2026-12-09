@@ -1,4 +1,4 @@
-import type { AdminLlmLimiter } from 'contract/admin';
+import type { AdminLlmLimiter } from '@cv-assistant/contract/admin.ts';
 
 import { formatValue } from 'src/utils/format';
 

@@ -1,3 +1,5 @@
+import type { UserMessageType } from '@cv-assistant/contract/constants.ts';
+import type { ServerMessage, ServerResponses, StreamChunk } from '@cv-assistant/contract/payloads.ts';
 /**
  * A real Socket.IO server running the chat middlewares, and a visitor that talks to it.
  * The external services are faked by test/integration/setup.ts.
@@ -8,9 +10,6 @@ import type { Socket as ClientSocket } from 'socket.io-client';
 import { createServer } from 'node:http';
 import { io as connectClient } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
-
-import type { UserMessageType } from '../../src/contract/constants.ts';
-import type { ServerMessage, ServerResponses, StreamChunk } from '../../src/contract/payloads.ts';
 
 import createSocket from '../../src/chat/index.ts';
 import { USER_MESSAGE_TYPE } from '../../src/constants.ts';

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import type { AdminDocuments, AdminResourceName, AdminShowDocuments } from 'contract/admin';
+import type { AdminDocuments, AdminResourceName, AdminShowDocuments } from '@cv-assistant/contract/admin.ts';
 import type { Column } from 'src/components/DataTable';
 import type { FormInput } from 'src/utils/formValues';
 

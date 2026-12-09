@@ -1,4 +1,4 @@
-import type { AdminMessage } from 'contract/admin';
+import type { AdminMessage } from '@cv-assistant/contract/admin.ts';
 import type { Column } from 'src/components/DataTable';
 
 import { formatValue } from 'src/utils/format';

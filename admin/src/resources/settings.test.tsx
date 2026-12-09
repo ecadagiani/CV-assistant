@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import type { AdminSetting } from 'contract/admin';
+import type { AdminSetting } from '@cv-assistant/contract/admin.ts';
 
 import Theme from 'src/components/Theme';
 

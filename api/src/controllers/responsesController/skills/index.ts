@@ -1,8 +1,9 @@
+import type { SkillCategory } from '@cv-assistant/contract/payloads.ts';
+
 import i18next from 'i18next';
 
 import { SKILLS_DATA } from '#resources/constants/responseSkillsData.ts';
 
-import type { SkillCategory } from '../../../contract/payloads.ts';
 import type { SkillCategoryData } from '../../../resourceShapes.ts';
 
 import { DEFAULT_LANGUAGE } from '../../../config/index.ts';

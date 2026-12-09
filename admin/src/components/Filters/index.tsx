@@ -3,7 +3,7 @@ import type { SubmitEvent } from 'react';
 import { Button, SimpleGrid } from '@mantine/core';
 import { useState } from 'react';
 
-import type { AdminFilterType } from 'contract/admin';
+import type { AdminFilterType } from '@cv-assistant/contract/admin.ts';
 
 import Panel from 'src/components/Panel';
 import { isObjectId, readFilterValues, withFilters } from 'src/utils/listQuery';

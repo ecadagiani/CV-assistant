@@ -1,9 +1,8 @@
+import type { AdminWriteError } from '@cv-assistant/contract/admin.ts';
 import type { Response } from 'express';
 
 import mongoose from 'mongoose';
 import { z } from 'zod';
-
-import type { AdminWriteError } from '../../../contract/admin.ts';
 
 /** Each field a zod error names, with its message; an unknown key is a field of its own. */
 function zodFields(error: z.ZodError): Record<string, string> {

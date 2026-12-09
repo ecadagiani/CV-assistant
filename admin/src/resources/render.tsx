@@ -1,7 +1,7 @@
 /**
  * Renders shared by the descriptors. Every field of a document may be missing: each render shows a dash for it.
  */
-import type { AdminResourceName } from 'contract/admin';
+import type { AdminResourceName } from '@cv-assistant/contract/admin.ts';
 import type { Column } from 'src/components/DataTable';
 
 import CellDate from 'src/components/CellDate';

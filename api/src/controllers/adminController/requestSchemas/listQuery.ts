@@ -1,3 +1,5 @@
+import type { AdminFilterType } from '@cv-assistant/contract/admin.ts';
+
 /**
  * The query string of GET /api/admin/:resource, for example
  * `?page=2&perPage=20&sortBy=createdAt&direction=desc&filters.responseId=R_LLM&filters.createdAt.from=2026-11-01`.
@@ -6,7 +8,6 @@ import _ from 'lodash';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 
-import type { AdminFilterType } from '../../../contract/admin.ts';
 import type { AdminResource, MongoFilter } from '../resources/types.ts';
 
 export type ListQuery = { filter: MongoFilter; limit: number; skip: number; sort: Record<string, -1 | 1> };

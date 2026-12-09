@@ -1,3 +1,4 @@
+import type { AdminBulkDeleteResponse } from '@cv-assistant/contract/admin.ts';
 /**
  * The writes of the admin. A write goes parse → new document or findById + set → validate → beforeSave →
  * save → afterWrite, and a removal goes through findOneAndDelete, one document at a time, so that the
@@ -6,7 +7,6 @@
  */
 import type { Request, Response } from 'express';
 
-import type { AdminBulkDeleteResponse } from '../../../contract/admin.ts';
 import type { AdminDocument, AdminResource } from '../../../controllers/adminController/resources/index.ts';
 
 import { bulkDeleteBody } from '../../../controllers/adminController/requestSchemas/index.ts';

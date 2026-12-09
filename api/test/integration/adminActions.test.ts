@@ -1,11 +1,11 @@
+import type { AdminNearestResponse } from '@cv-assistant/contract/admin.ts';
+
 /**
  * The fixed routes of the admin (src/routes/adminRoute/actions.ts): the background reindex and re-embedding,
  * and the nearest semantic caches. The dashboard stats are in adminStats.test.ts.
  */
 import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
-
-import type { AdminNearestResponse } from '../../src/contract/admin.ts';
 
 import { reindexEmbeddings } from '../../src/controllers/llmController/reindex/index.ts';
 import {

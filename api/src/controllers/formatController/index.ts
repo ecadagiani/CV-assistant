@@ -1,3 +1,4 @@
+import type { ChatButton, ChatInput, ServerMessage, ServerResponses } from '@cv-assistant/contract/payloads.ts';
 import type { Types } from 'mongoose';
 
 import i18next from 'i18next';
@@ -6,7 +7,6 @@ import { randomUUID } from 'node:crypto';
 
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 
-import type { ChatButton, ChatInput, ServerMessage, ServerResponses } from '../../contract/payloads.ts';
 import type { Message, StoredResponse } from '../../models/message/index.ts';
 import type { ChatResponse } from '../responsesController/types.ts';
 

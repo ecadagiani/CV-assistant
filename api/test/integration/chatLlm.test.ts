@@ -1,3 +1,5 @@
+import type { ServerResponses } from '@cv-assistant/contract/payloads.ts';
+
 /**
  * The LLM fallback over a real socket: the semantic cache, the per-user quota, the history sent
  * to the LLM, and the errors of the stream. The vector store is the deterministic fake of
@@ -7,7 +9,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import type { ServerResponses } from '../../src/contract/payloads.ts';
 import type { Visitor } from '../helpers/chatClient.ts';
 
 import { MODEL_SIZE, RESPONSE_TYPE } from '../../src/constants.ts';

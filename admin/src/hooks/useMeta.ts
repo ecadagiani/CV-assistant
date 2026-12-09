@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 
-import type { AdminMeta } from 'contract/admin';
+import type { AdminMeta } from '@cv-assistant/contract/admin.ts';
 
 /** GET /api/admin/meta, loaded once after the login and provided to the screens by the app shell. */
 export const MetaContext = createContext<AdminMeta | null>(null);

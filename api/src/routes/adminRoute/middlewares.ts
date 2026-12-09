@@ -1,6 +1,5 @@
+import type { AdminWriteError } from '@cv-assistant/contract/admin.ts';
 import type { ErrorRequestHandler, Request, RequestHandler } from 'express';
-
-import type { AdminWriteError } from '../../contract/admin.ts';
 
 import { hasSession } from '../../controllers/adminController/auth/index.ts';
 import { logError } from '../../utils/logger/index.ts';

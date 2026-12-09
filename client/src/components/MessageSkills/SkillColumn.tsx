@@ -1,4 +1,4 @@
-import type { SkillCategory } from 'contract/payloads';
+import type { SkillCategory } from '@cv-assistant/contract/payloads.ts';
 
 import SkillItem from './SkillItem';
 import SkillItemVariant from './SkillItemVariant';

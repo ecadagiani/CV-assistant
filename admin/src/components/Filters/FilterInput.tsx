@@ -1,6 +1,6 @@
 import { Group, Input, NumberInput, SegmentedControl, Select, Text, TextInput } from '@mantine/core';
 
-import type { AdminFilterType } from 'contract/admin';
+import type { AdminFilterType } from '@cv-assistant/contract/admin.ts';
 
 const BOOLEAN_CHOICES = [
   { label: 'Any', value: '' },

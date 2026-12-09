@@ -2,6 +2,7 @@ name: CI
 
 # Checks and tests of the api, the client and the admin, and the production image build, without the private resources
 # submodule: the api tests and the image build use api/resources.fixtures.
+# The repository is one npm workspace: each job installs it at the root, then checks its packages.
 on:
   pull_request:
   workflow_call:
@@ -19,9 +20,6 @@ jobs:
   api:
     name: API
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: api
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,26 +29,27 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: api/package-lock.json
 
       - name: Cache the MongoDB binary of mongodb-memory-server
         uses: actions/cache@v4
         with:
           path: ~/.cache/mongodb-binaries
-          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('api/package-lock.json') }}
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Install dependencies
         run: npm ci
 
+      # the contract and the emails are the two small packages the API reads
       - name: Lint, typecheck and test
-        run: npm run check
+        run: npm run check --workspace api --workspace contract --workspace email
+
+      # an unused dev tool of the root shows only when knip reads every package
+      - name: Unused dependencies of the root
+        run: npm run knip
 
   client:
     name: Client
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: client
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -60,29 +59,25 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: client/package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
       - name: Lint, typecheck and test
-        run: npm run check
+        run: npm run check --workspace client
 
       - name: Build
-        run: npm run build
+        run: npm run build --workspace client
 
       - name: Install Chromium for the browser tests
         run: npx playwright install --with-deps chromium
 
       - name: Browser tests
-        run: npm run test:e2e
+        run: npm run test:e2e --workspace client
 
   admin:
     name: Admin
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: admin
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -92,22 +87,21 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: admin/package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
       - name: Lint, typecheck and test
-        run: npm run check
+        run: npm run check --workspace admin
 
       - name: Build
-        run: npm run build
+        run: npm run build --workspace admin
 
       - name: Install Chromium for the browser tests
         run: npx playwright install --with-deps chromium
 
       - name: Browser tests
-        run: npm run test:e2e
+        run: npm run test:e2e --workspace admin
 
   docker:
     name: Docker

@@ -21,9 +21,9 @@ import type {
   StreamChunk,
   TimelineContent,
   TimelineEvent,
-} from 'contract/payloads';
+} from '@cv-assistant/contract/payloads.ts';
 
-import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'contract/constants';
+import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '@cv-assistant/contract/constants.ts';
 import { matches } from 'src/utils/schema';
 
 const localizedTextSchema = matches<LocalizedText>()(

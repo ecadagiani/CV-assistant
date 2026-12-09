@@ -1,6 +1,7 @@
+import type { AdminSettingInput } from '@cv-assistant/contract/admin.ts';
+
 import { z } from 'zod';
 
-import type { AdminSettingInput } from '../../../contract/admin.ts';
 import type { AdminDocument, AdminResource } from './types.ts';
 
 import SettingModel from '../../../models/setting/index.ts';

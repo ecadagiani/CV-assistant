@@ -17,6 +17,11 @@ import tseslint from 'typescript-eslint';
 
 import reactCompiler from './.eslint/reactCompiler.ts';
 
+const ROOT = path.join(import.meta.dirname, '..');
+
+// import-x reads these globs from the folder ESLint runs in: anchored here, they also hold in an editor opened at the root
+const inPackage = (...globs) => globs.map((glob) => path.join(import.meta.dirname, glob));
+
 const MEMOIZATION_MESSAGE = 'React Compiler memoizes: write the plain value or function.';
 // React Compiler memoizes components and hooks: no manual memoization
 const BANNED_MEMOIZATION = {
@@ -74,9 +79,18 @@ export default defineConfig([
 
       // Imports
       'import-x/no-cycle': ['error', { includeTypes: true }],
-      'import-x/no-extraneous-dependencies': 'error',
+      // the dev tools are declared once, in the package.json of the root: only the tests and the configs import them
+      'import-x/no-extraneous-dependencies': [
+        'error',
+        {
+          devDependencies: inPackage('**/*.test.{ts,tsx}', 'test/**', 'e2e/**', '.eslint/**', '*.config.{js,ts}'),
+          packageDir: [import.meta.dirname, ROOT],
+        },
+      ],
       'import-x/no-named-as-default': 'off', // modules export the same value as default and named
       'import-x/no-named-as-default-member': 'off',
+      // another package of the repository is imported by its name, never by a path that leaves this one
+      'import-x/no-relative-packages': 'error',
       // The admin shares the contract with the API, and nothing else. In src, controllers are the screens,
       // resources describe each collection, components are driven by their props and alone see Mantine, hooks
       // and services talk to the API, and utils know no UI.
@@ -87,9 +101,8 @@ export default defineConfig([
           basePath: import.meta.dirname,
           zones: [
             {
-              except: ['./src/contract'],
               from: '../api',
-              message: 'the admin imports only api/src/contract, through contract/*.',
+              message: 'the admin shares only @cv-assistant/contract with the API.',
               target: '.',
             },
             {
@@ -131,7 +144,7 @@ export default defineConfig([
             {
               except: ['./utils'],
               from: './src',
-              message: 'utils import only contract/*.',
+              message: 'utils import only the contract.',
               target: './src/utils',
             },
           ],
@@ -146,7 +159,7 @@ export default defineConfig([
 
       // Sorting: imports, named imports and exports, object keys, types, JSX props
       'perfectionist/sort-classes': 'off',
-      'perfectionist/sort-imports': ['error', { internalPattern: ['^src/', '^contract/'] }],
+      'perfectionist/sort-imports': ['error', { internalPattern: ['^src/', '^@cv-assistant/'] }],
       'perfectionist/sort-modules': 'off',
 
       // React
@@ -158,12 +171,9 @@ export default defineConfig([
       'security/detect-object-injection': 'off',
     },
     settings: {
-      // contract/* is api/src/contract: without this, no-extraneous-dependencies asks for the api package
-      'import-x/internal-regex': '^contract/',
       'import-x/resolver-next': [
         createNodeResolver({
           alias: {
-            contract: [path.resolve(import.meta.dirname, '../api/src/contract')],
             src: [path.resolve(import.meta.dirname, 'src')],
           },
           extensions: ['.js', '.ts', '.tsx'],

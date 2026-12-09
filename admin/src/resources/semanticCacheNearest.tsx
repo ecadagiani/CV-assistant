@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { AdminNearestResponse } from 'contract/admin';
+import type { AdminNearestResponse } from '@cv-assistant/contract/admin.ts';
 import type { Column } from 'src/components/DataTable';
 
 import Button from 'src/components/Button';

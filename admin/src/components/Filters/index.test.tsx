@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { AdminFilterType } from 'contract/admin';
+import type { AdminFilterType } from '@cv-assistant/contract/admin.ts';
 
 import { routeHref } from 'src/hooks/useRoute';
 

@@ -1,4 +1,4 @@
-import type { AdminStats } from 'contract/admin';
+import type { AdminStats } from '@cv-assistant/contract/admin.ts';
 
 import type { StatsChart } from './types.ts';
 

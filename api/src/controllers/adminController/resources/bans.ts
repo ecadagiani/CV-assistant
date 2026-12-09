@@ -1,6 +1,7 @@
+import type { AdminBanInput } from '@cv-assistant/contract/admin.ts';
+
 import { z } from 'zod';
 
-import type { AdminBanInput } from '../../../contract/admin.ts';
 import type { AdminResource } from './types.ts';
 
 import BanModel from '../../../models/ban/index.ts';

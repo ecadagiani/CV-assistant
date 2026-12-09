@@ -2,7 +2,7 @@
  * GET /api/admin/:resource for the fake API: paging, sort and the `text` and `enum` filters, with the strict
  * parameters of the real API (api/src/controllers/adminController/requestSchemas/listQuery.ts).
  */
-import type { AdminFilterType, AdminListResponse, AdminWriteError } from 'contract/admin';
+import type { AdminFilterType, AdminListResponse, AdminWriteError } from '@cv-assistant/contract/admin.ts';
 
 type Row = Record<string, unknown>;
 

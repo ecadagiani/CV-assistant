@@ -8,7 +8,13 @@ import perfectionist from 'eslint-plugin-perfectionist';
 import security from 'eslint-plugin-security';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
+import path from 'node:path';
 import tseslint from 'typescript-eslint';
+
+const ROOT = path.join(import.meta.dirname, '..');
+
+// import-x reads these globs from the folder ESLint runs in: anchored here, they also hold in an editor opened at the root
+const inPackage = (...globs) => globs.map((glob) => path.join(import.meta.dirname, glob));
 
 export default defineConfig([
   globalIgnores([
@@ -43,13 +49,19 @@ export default defineConfig([
       ],
       'check-file/folder-naming-convention': ['error', { '**/': 'CAMEL_CASE' }],
       'import-x/no-cycle': ['error', { includeTypes: true }],
-      // production installs no devDependencies: only the tests, the configs and the email source import them
+      // production installs no devDependencies: only the tests and the configs import them.
+      // The dev tools are declared once, in the package.json of the root.
       'import-x/no-extraneous-dependencies': [
         'error',
-        { devDependencies: ['**/*.test.ts', 'test/**', 'src/react-email/**', '*.config.{js,ts}'] },
+        {
+          devDependencies: inPackage('**/*.test.ts', 'test/**', '*.config.{js,ts}'),
+          packageDir: [import.meta.dirname, ROOT],
+        },
       ],
       'import-x/no-named-as-default': 'off', // modules export the same value as default and named
       'import-x/no-named-as-default-member': 'off', // i18next.t on the default instance is the documented use
+      // another package of the repository is imported by its name, never by a path that leaves this one
+      'import-x/no-relative-packages': 'error',
       'import-x/no-self-import': 'error',
       'import-x/no-useless-path-segments': 'error',
       'max-depth': ['error', 4],
@@ -70,8 +82,8 @@ export default defineConfig([
   },
 
   // Layers of src: a folder imports only the folders listed below it.
-  // startup > chat, routes > controllers > models > infra > utils > config, constants.ts > contract.
-  // react-email imports none of them: the API reads its build, not its source.
+  // startup > chat, routes > controllers > models > infra > utils > config, constants.ts.
+  // Every layer may import the contract, the package @cv-assistant/contract.
   {
     files: ['src/**/*.{ts,tsx}'],
     rules: {
@@ -96,53 +108,25 @@ export default defineConfig([
               target: 'src/controllers',
             },
             {
-              from: [
-                'src/chat',
-                'src/config',
-                'src/controllers',
-                'src/infra',
-                'src/models',
-                'src/routes',
-                'src/startup',
-                'src/utils',
-              ],
-              message: 'react-email imports nothing of the API: its build is a static file.',
-              target: 'src/react-email',
-            },
-            {
-              from: ['src/chat', 'src/controllers', 'src/react-email', 'src/routes', 'src/startup'],
+              from: ['src/chat', 'src/controllers', 'src/routes', 'src/startup'],
               message: 'models import only infra, utils, config and constants.',
               target: 'src/models',
             },
             {
-              from: ['src/chat', 'src/controllers', 'src/models', 'src/react-email', 'src/routes', 'src/startup'],
+              from: ['src/chat', 'src/controllers', 'src/models', 'src/routes', 'src/startup'],
               message: 'infra imports only utils, config and constants: pass it what it needs from above.',
               target: 'src/infra',
             },
             {
-              from: [
-                'src/chat',
-                'src/controllers',
-                'src/infra',
-                'src/models',
-                'src/react-email',
-                'src/routes',
-                'src/startup',
-              ],
+              from: ['src/chat', 'src/controllers', 'src/infra', 'src/models', 'src/routes', 'src/startup'],
               message: 'utils import only config and constants.',
               target: 'src/utils',
             },
             {
-              except: ['./config', './constants.ts', './contract'],
+              except: ['./config', './constants.ts'],
               from: 'src',
               message: 'config, constants.ts and resourceShapes.ts import only each other and the contract.',
               target: ['src/config', 'src/constants.ts', 'src/resourceShapes.ts'],
-            },
-            {
-              except: ['./contract'],
-              from: 'src',
-              message: 'the contract imports nothing: the client bundles it as it is.',
-              target: 'src/contract',
             },
           ],
         },
@@ -159,7 +143,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['resources.fixtures/**', 'src/react-email/**'],
+    files: ['resources.fixtures/**'],
     rules: { 'check-file/folder-naming-convention': 'off' },
   },
   {

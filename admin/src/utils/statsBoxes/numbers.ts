@@ -1,4 +1,4 @@
-import type { AdminStats } from 'contract/admin';
+import type { AdminStats } from '@cv-assistant/contract/admin.ts';
 
 import { EMPTY } from 'src/utils/format';
 

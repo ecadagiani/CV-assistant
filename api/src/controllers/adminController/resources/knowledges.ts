@@ -1,7 +1,8 @@
+import type { AdminKnowledgeInput } from '@cv-assistant/contract/admin.ts';
+
 import mongoose from 'mongoose';
 import { z } from 'zod';
 
-import type { AdminKnowledgeInput } from '../../../contract/admin.ts';
 import type { AdminDocument, AdminResource } from './types.ts';
 
 import { deleteVectorDocuments } from '../../../infra/redis/index.ts';

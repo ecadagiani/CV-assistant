@@ -1,4 +1,5 @@
-import type { AdminResourceName } from '../../../contract/admin.ts';
+import type { AdminResourceName } from '@cv-assistant/contract/admin.ts';
+
 import type { AdminResource } from './types.ts';
 
 import { bans } from './bans.ts';

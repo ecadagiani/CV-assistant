@@ -1,10 +1,11 @@
+import type { RESPONSE_TYPE } from '@cv-assistant/contract/constants.ts';
+import type { EventSkill, SkillItem, TimelineContent, TimelineEvent } from '@cv-assistant/contract/payloads.ts';
+
 /**
  * The shapes of the data in the resources folder (`#resources/constants`), which holds the content of the CV.
  * The texts there are translation keys of the locales, and the images are paths under its images folder.
  */
 import type { TECH_PROFICIENCY } from './constants.ts';
-import type { RESPONSE_TYPE } from './contract/constants.ts';
-import type { EventSkill, SkillItem, TimelineContent, TimelineEvent } from './contract/payloads.ts';
 
 /** One image of a joke, by its id. */
 export type JokeData = {

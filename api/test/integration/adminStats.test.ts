@@ -1,3 +1,5 @@
+import type { AdminStats } from '@cv-assistant/contract/admin.ts';
+
 /**
  * GET /api/admin/stats (src/controllers/dbController/stats): the figures of the dashboard, also over the old
  * incomplete documents that `strict: false` collections hold, and the nulls MongoDB answers for them.
@@ -5,8 +7,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
-
-import type { AdminStats } from '../../src/contract/admin.ts';
 
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
 import Conversation from '../../src/models/conversation/index.ts';

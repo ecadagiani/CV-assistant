@@ -29,8 +29,6 @@ export default defineConfig({
   preview: { proxy: API_PROXY },
   resolve: {
     alias: {
-      // the request and response types shared with the API: the only code of api/ the admin bundles
-      contract: fileURLToPath(new URL('../api/src/contract', import.meta.url)),
       src: '/src',
     },
   },

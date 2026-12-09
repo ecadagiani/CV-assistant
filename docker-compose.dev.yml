@@ -11,8 +11,10 @@ services:
     env_file:
       - .env
     volumes:
-      - ./api:/home/node/app
-      - /home/node/app/node_modules
+      # node_modules is the image's, at the root of the workspaces: run npm run dev_api_build after a dependency change
+      - ./api:/home/node/cv-assistant/api
+      - ./contract:/home/node/cv-assistant/contract
+      - ./email:/home/node/cv-assistant/email
 
   mongo:
     image: mongo:7

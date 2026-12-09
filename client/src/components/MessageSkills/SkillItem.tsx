@@ -1,4 +1,4 @@
-import type { SkillItem as SkillItemData } from 'contract/payloads';
+import type { SkillItem as SkillItemData } from '@cv-assistant/contract/payloads.ts';
 
 import Tooltip from 'src/components/Tooltip';
 import { useUniqId } from 'src/hooks/useUniqId';

@@ -1,8 +1,7 @@
+import type { AdminWriteError } from '@cv-assistant/contract/admin.ts';
 import type { CookieOptions, Request, Response } from 'express';
 
 import express from 'express';
-
-import type { AdminWriteError } from '../../contract/admin.ts';
 
 import { IS_PRODUCTION } from '../../config/index.ts';
 import {

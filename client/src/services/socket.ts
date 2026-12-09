@@ -2,8 +2,8 @@ import type { Socket } from 'socket.io-client';
 
 import io from 'socket.io-client';
 
-import type { ClientToServerEvents, ServerToClientEvents, Unvalidated } from 'contract/events';
-import type { UserMessage } from 'contract/payloads';
+import type { ClientToServerEvents, ServerToClientEvents, Unvalidated } from '@cv-assistant/contract/events.ts';
+import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
 
 import { emitEventChatSendMessage } from './event';
 

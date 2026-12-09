@@ -1,6 +1,6 @@
+import type { AdminWriteError } from '@cv-assistant/contract/admin.ts';
 import type { Request, Response } from 'express';
 
-import type { AdminWriteError } from '../../../contract/admin.ts';
 import type { AdminResource } from '../../../controllers/adminController/resources/index.ts';
 
 import { objectId } from '../../../controllers/adminController/requestSchemas/index.ts';

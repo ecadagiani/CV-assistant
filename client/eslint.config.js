@@ -17,6 +17,11 @@ import tseslint from 'typescript-eslint';
 
 import reactCompiler from './.eslint/reactCompiler.ts';
 
+const ROOT = path.join(import.meta.dirname, '..');
+
+// import-x reads these globs from the folder ESLint runs in: anchored here, they also hold in an editor opened at the root
+const inPackage = (...globs) => globs.map((glob) => path.join(import.meta.dirname, glob));
+
 export default defineConfig([
   globalIgnores(['node_modules/', 'dist/', 'e2e/dist/', 'playwright-report/', 'test-results/']),
 
@@ -60,9 +65,18 @@ export default defineConfig([
 
       // Imports
       'import-x/no-cycle': ['error', { includeTypes: true }],
-      'import-x/no-extraneous-dependencies': 'error',
+      // the dev tools are declared once, in the package.json of the root: only the tests and the configs import them
+      'import-x/no-extraneous-dependencies': [
+        'error',
+        {
+          devDependencies: inPackage('**/*.test.{ts,tsx}', 'test/**', 'e2e/**', '.eslint/**', '*.config.{js,ts}'),
+          packageDir: [import.meta.dirname, ROOT],
+        },
+      ],
       'import-x/no-named-as-default': 'off', // modules export the same value as default and named
       'import-x/no-named-as-default-member': 'off',
+      // another package of the repository is imported by its name, never by a path that leaves this one
+      'import-x/no-relative-packages': 'error',
       // The client shares the contract with the API, and nothing else. In src, controllers connect the views to
       // the chat, chat holds the chat logic, components are driven by their props, and the layers below know no UI.
       // Each zone lists what a layer may import, so a new folder is forbidden until a zone allows it.
@@ -72,9 +86,8 @@ export default defineConfig([
           basePath: import.meta.dirname,
           zones: [
             {
-              except: ['./src/contract'],
               from: '../api',
-              message: 'the client imports only api/src/contract, through contract/*.',
+              message: 'the client shares only @cv-assistant/contract with the API.',
               target: '.',
             },
             {
@@ -128,13 +141,13 @@ export default defineConfig([
             {
               except: ['./constants'],
               from: './src',
-              message: 'constants import only contract/*.',
+              message: 'constants import only the contract.',
               target: './src/constants',
             },
             {
               except: ['./utils'],
               from: './src',
-              message: 'utils import only contract/*.',
+              message: 'utils import only the contract.',
               target: './src/utils',
             },
           ],
@@ -149,7 +162,7 @@ export default defineConfig([
 
       // Sorting: imports, named imports and exports, object keys, types, JSX props
       'perfectionist/sort-classes': 'off',
-      'perfectionist/sort-imports': ['error', { internalPattern: ['^src/', '^contract/'] }],
+      'perfectionist/sort-imports': ['error', { internalPattern: ['^src/', '^@cv-assistant/'] }],
       'perfectionist/sort-modules': 'off',
 
       // React
@@ -161,12 +174,9 @@ export default defineConfig([
       'security/detect-object-injection': 'off',
     },
     settings: {
-      // contract/* is api/src/contract: without this, no-extraneous-dependencies asks for the api package
-      'import-x/internal-regex': '^contract/',
       'import-x/resolver-next': [
         createNodeResolver({
           alias: {
-            contract: [path.resolve(import.meta.dirname, '../api/src/contract')],
             src: [path.resolve(import.meta.dirname, 'src')],
           },
           extensions: ['.js', '.ts', '.tsx'],

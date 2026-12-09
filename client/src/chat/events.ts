@@ -1,4 +1,4 @@
-import type { ServerResponses, StartResponse } from 'contract/payloads';
+import type { ServerResponses, StartResponse } from '@cv-assistant/contract/payloads.ts';
 import type { ChatEventDetails } from 'src/services/event';
 
 import useEventListener from 'src/hooks/useEventListener';

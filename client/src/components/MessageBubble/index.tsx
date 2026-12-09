@@ -1,4 +1,4 @@
-import type { LocalizedText } from 'contract/payloads';
+import type { LocalizedText } from '@cv-assistant/contract/payloads.ts';
 
 import DateMessagePopover from 'src/components/DateMessagePopover';
 import MessageLine from 'src/components/MessageLine';

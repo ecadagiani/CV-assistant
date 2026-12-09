@@ -19,7 +19,7 @@ import type {
   AdminUser,
   AdminUserShow,
   AdminWriteError,
-} from 'contract/admin';
+} from '@cv-assistant/contract/admin.ts';
 
 import type { FakeDb } from './fakeData.ts';
 

@@ -1,4 +1,4 @@
-import type { AdminSemanticCacheQuery, AdminSemanticCacheResponse } from 'contract/admin';
+import type { AdminSemanticCacheQuery, AdminSemanticCacheResponse } from '@cv-assistant/contract/admin.ts';
 import type { Column } from 'src/components/DataTable';
 
 import BooleanBadge from 'src/components/BooleanBadge';
