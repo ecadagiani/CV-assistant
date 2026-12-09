@@ -3,6 +3,8 @@ import type { FormField } from 'src/resources';
 import { fromDraft } from 'src/utils/formValues';
 
 export const REQUIRED_ERROR = 'Required';
+/** "Required" would not say how to clear the list of a JSON field. */
+const EMPTY_JSON_ERROR = 'Cannot be empty: type [] for an empty list';
 
 /**
  * The write body of a form and the errors of the drafts that do not convert or that leave a required field empty.
@@ -27,7 +29,7 @@ export function buildBody(
     const parsed = fromDraft(field.input, draft);
     if ('error' in parsed) errors[field.name] = parsed.error;
     else if ('value' in parsed) body[field.name] = parsed.value;
-    else if (initial) errors[field.name] = REQUIRED_ERROR;
+    else if (initial) errors[field.name] = field.input === 'json' ? EMPTY_JSON_ERROR : REQUIRED_ERROR;
   });
   return { body, errors };
 }

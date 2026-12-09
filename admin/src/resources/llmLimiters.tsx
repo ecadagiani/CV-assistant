@@ -34,7 +34,7 @@ const llmLimiters: ResourceDescriptor<'llm-limiters'> = {
     ipAddress: 'IP address',
     user: 'User ID',
   },
-  form: COUNTERS.map(({ label, name }) => ({ input: 'number', label, name })),
+  form: COUNTERS.map(({ label, name }) => ({ input: 'number', label, name, required: true })),
   group: 'llm',
   label: 'LLM limiters',
   name: 'llm-limiters',

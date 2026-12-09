@@ -8,7 +8,7 @@ import useAdminQuery from 'src/hooks/useAdminQuery';
 import { MetaContext } from 'src/hooks/useMeta';
 import useRoute, { routeHref } from 'src/hooks/useRoute';
 import { listDescriptors, RESOURCE_GROUPS } from 'src/resources';
-import { adminFetch } from 'src/services/api';
+import { AdminApiError, adminFetch } from 'src/services/api';
 import { metaSchema, noContentSchema } from 'src/services/schemas';
 import { setSessionStatus } from 'src/services/session';
 
@@ -30,7 +30,9 @@ function Workspace() {
       await adminFetch('/session', noContentSchema, { method: 'DELETE' });
       setSessionStatus('signedOut');
     } catch (error) {
-      setLogoutError(error instanceof Error ? error.message : String(error));
+      // a session that had already expired answers 401: it is signed out all the same
+      if (error instanceof AdminApiError && error.status === 401) setSessionStatus('signedOut');
+      else setLogoutError(error instanceof Error ? error.message : String(error));
     }
   };
 

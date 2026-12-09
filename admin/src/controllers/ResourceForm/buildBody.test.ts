@@ -40,7 +40,7 @@ describe('buildBody', () => {
   it('refuses an edit that empties a number, a select or a JSON field, which it could not send', () => {
     expect(buildBody(OPTIONAL_FORM, { ...STORED, data: ' ', limit: '', type: '' }, STORED)).toStrictEqual({
       body: {},
-      errors: { data: 'Required', limit: 'Required', type: 'Required' },
+      errors: { data: 'Cannot be empty: type [] for an empty list', limit: 'Required', type: 'Required' },
     });
   });
 

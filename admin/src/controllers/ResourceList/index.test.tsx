@@ -81,6 +81,23 @@ describe('ResourceList', () => {
     expect(screen.queryByText('No bans yet.')).toBeNull();
   });
 
+  it('hides the pagination of a list in error, whatever its page', async () => {
+    answer(500, { error: 'Internal error' });
+    renderList('page=3');
+
+    expect(await screen.findByText('The list cannot load')).toBeDefined();
+    expect(screen.queryByText(/^Page \d+ of/)).toBeNull();
+  });
+
+  it('clears the filters from the empty state, keeping the sort and the page size', async () => {
+    answer(200, { items: [], total: 0 });
+    renderList('filters.type=IP&sortBy=value&direction=asc&perPage=50&page=2');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear filters' }));
+
+    expect(window.location.hash).toBe('#/bans?sortBy=value&direction=asc&perPage=50');
+  });
+
   it('says that a list without document is empty', async () => {
     answer(200, { items: [], total: 0 });
     renderList('');

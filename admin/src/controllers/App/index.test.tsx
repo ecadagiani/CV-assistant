@@ -76,9 +76,12 @@ describe('App', () => {
     expect(await screen.findByText('Your session expired, sign in again.')).toBeDefined();
   });
 
-  it('says nothing about an expiry after a sign out', async () => {
+  it.each([
+    ['answers', 204],
+    ['has already expired', 401],
+  ])('says nothing about an expiry after a sign out whose session %s', async (_case, deleteStatus) => {
     api({
-      'DELETE /api/admin/session': [204],
+      'DELETE /api/admin/session': [deleteStatus, deleteStatus === 401 ? { error: 'Unauthorized' } : undefined],
       'GET /api/admin/meta': [200, META],
       'GET /api/admin/session': [204],
     });
@@ -88,5 +91,6 @@ describe('App', () => {
 
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeDefined();
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText('Your session expired, sign in again.')).toBeNull();
   });
 });

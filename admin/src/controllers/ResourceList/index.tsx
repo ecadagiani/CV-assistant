@@ -22,6 +22,7 @@ import {
   readPage,
   readPerPage,
   readSort,
+  withFilters,
   withPage,
   withSort,
 } from 'src/utils/listQuery';
@@ -41,7 +42,7 @@ function ResourceList({ descriptor, query }: Props) {
   const filters = useMeta().filters[name];
   const path = listApiPath(name, query);
   const list = useAdminQuery(path, listSchema);
-  // the selection belongs to the page it was made on: another page, sort or filter starts empty
+  // kept with the path it was made on: another page, sort or filter shows none, and coming back shows it again
   const [selection, setSelection] = useState({ ids: NO_SELECTION, path });
   const selected = selection.path === path ? selection.ids : NO_SELECTION;
   // the result of the last action, shown until the list moves to another page, sort or filter
@@ -55,7 +56,9 @@ function ResourceList({ descriptor, query }: Props) {
     navigate({ page: 'list', query: next, resource: name });
   };
   const page = readPage(query);
-  const pageCount = list.data ? Math.max(1, Math.ceil(list.data.total / readPerPage(query))) : page;
+  // while loading, the current page keeps the pagination in place; under an error, 1 hides it
+  const fallbackPageCount = list.error ? 1 : page;
+  const pageCount = list.data ? Math.max(1, Math.ceil(list.data.total / readPerPage(query))) : fallbackPageCount;
   // what a removal deletes besides the document
   const removeNote = descriptor.removeNote ? ` ${descriptor.removeNote}` : '';
   const editable = descriptor.form !== undefined;
@@ -87,7 +90,7 @@ function ResourceList({ descriptor, query }: Props) {
         No {label} match these filters.{' '}
         <Button
           onClick={() => {
-            go(new URLSearchParams());
+            go(withFilters(query, {}));
           }}
           size="xs"
           variant="subtle"
