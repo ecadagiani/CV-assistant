@@ -69,6 +69,35 @@ describe('GET /api/admin/stats', () => {
     });
   });
 
+  it('keeps each series to its window, leaving out older documents and those without date', async () => {
+    const now = new Date();
+    const twoYearsAgo = new Date(now.getFullYear() - 2, now.getMonth(), now.getDate());
+    // the bound of the code: local midnight one month ago
+    const oneMonthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
+    await Message.collection.insertMany([
+      { createdAt: twoYearsAgo, responseId: 'R_GREETING', updatedAt: twoYearsAgo },
+      { responseId: 'R_GREETING' },
+    ]);
+    await Conversation.collection.insertMany([{ createdAt: twoYearsAgo, updatedAt: twoYearsAgo }, {}]);
+
+    const { body, status } = await admin.json<AdminStats>('/stats');
+
+    expect(status).toBe(200);
+    const series = [
+      body.averageConversationLengthPerDayEvolution,
+      body.originPerDayEvolution,
+      body.nbFallbackNErrorPerDayEvolution,
+      body.nbLiveConversationPerDayEvolutionLastYear,
+      body.nbResponseIdPerDayEvolution,
+      body.nbLiveConversationPerDayEvolutionLastMonth,
+    ];
+    for (const days of series) {
+      expect(days.map((day) => day.date)).not.toContain(dayOf(twoYearsAgo));
+      expect(days.map((day) => day.date)).not.toContain(null);
+    }
+    expect(body.nbLiveConversationPerDayEvolutionLastMonth.every((day) => day.date >= dayOf(oneMonthAgo))).toBe(true);
+  });
+
   it('answers null generations left when a global limit setting is not a number', async () => {
     // the live one-hour cache that getSettings reads
     const settings = (await getAllSettings()) as { LLM_LARGE_MODEL_GLOBAL_LIMIT?: unknown };
