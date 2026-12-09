@@ -74,6 +74,20 @@ export function nextEvent<T = ServerResponses>(socket: ClientSocket, event = 'se
   });
 }
 
+/** Collects the next `count` send_responses events of the visitor, with one listener so that none is missed. */
+export function eventsAfter(visitor: Visitor, count: number): Promise<ServerResponses[]> {
+  return new Promise((resolve) => {
+    const events: ServerResponses[] = [];
+    const onEvent = (event: ServerResponses): void => {
+      events.push(event);
+      if (events.length < count) return;
+      visitor.socket.off('send_responses', onEvent);
+      resolve(events);
+    };
+    visitor.socket.on('send_responses', onEvent);
+  });
+}
+
 /** Resolves with the events received during `durationMs`: for the cases where the server stays silent. */
 export function eventsDuring<T = ServerResponses>(
   socket: ClientSocket,

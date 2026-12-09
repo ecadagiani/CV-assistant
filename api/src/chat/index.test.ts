@@ -9,6 +9,9 @@ import type { MockInstance } from 'vitest';
 import { RateLimiterRes } from 'rate-limiter-flexible';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { FakeClientSocket, Handler } from '../../test/helpers/socketServer.ts';
+
+import { chains, clientSocket, FakeServer as Server } from '../../test/helpers/socketServer.ts';
 import allRateLimiters from '../infra/rateLimiters/index.ts';
 import Conversation from '../models/conversation/index.ts';
 import User from '../models/user/index.ts';
@@ -35,81 +38,12 @@ import setResponseIdMiddleware from './middlewares/setResponseId/index.ts';
 import validateUserMessageMiddleware from './middlewares/validateUserMessage/index.ts';
 import waitingMessageMiddleware from './middlewares/waitingMessage/index.ts';
 
-type Handler = (...args: unknown[]) => Promise<void>;
-
-type FakeChain = {
-  conversation: unknown;
-  errorMiddlewares: unknown[];
-  execute: ReturnType<typeof vi.fn>;
-  middlewares: unknown[];
-  setConversation: ReturnType<typeof vi.fn>;
-};
-
-const { chains, Server } = vi.hoisted(() => {
-  const createdChains: FakeChain[] = [];
-  return {
-    chains: createdChains,
-    Server: vi.fn(
-      class {
-        handlers: Record<string, Handler> = {};
-        on(event: string, handler: Handler) {
-          this.handlers[event] = handler;
-        }
-      },
-    ),
-  };
-});
-
-vi.mock('socket.io', () => ({ Server }));
-// a chain records its middlewares instead of running them
-vi.mock(import('./middlewareSystem/index.ts'), () => ({
-  default: vi.fn(
-    class {
-      conversation: unknown;
-      errorMiddlewares: unknown[] = [];
-      execute = vi.fn();
-      middlewares: unknown[] = [];
-      setConversation = vi.fn((conversation: unknown) => {
-        this.conversation = conversation;
-      });
-      constructor(_socket: unknown, conversation: unknown) {
-        this.conversation = conversation;
-        chains.push(this);
-      }
-      onError(middleware: unknown) {
-        this.errorMiddlewares.push(middleware);
-      }
-      use(middleware: unknown) {
-        this.middlewares.push(middleware);
-      }
-    } as never,
-  ),
+vi.mock('socket.io', async () => ({ Server: (await import('../../test/helpers/socketServer.ts')).FakeServer }));
+vi.mock(import('./middlewareSystem/index.ts'), async () => ({
+  default: (await import('../../test/helpers/socketServer.ts')).FakeMiddlewareSystem as never,
 }));
 
 const connectionLimiter = allRateLimiters.socketConnectionPerIp;
-
-type FakeClientSocket = {
-  disconnect: ReturnType<typeof vi.fn>;
-  emit: ReturnType<typeof vi.fn>;
-  handlers: Record<string, Handler>;
-  handshake: { address: string; auth: Record<string, string | undefined> };
-  on: (event: string, handler: Handler) => void;
-  sendResponses?: (responses: unknown) => Promise<void>;
-  sendStream?: (messageId: string, content: string, isDone: boolean) => Promise<void>;
-};
-
-function clientSocket(auth: Record<string, string | undefined> = { conversationId: 'c1', userId: 'u1' }) {
-  const socket: FakeClientSocket = {
-    disconnect: vi.fn(),
-    emit: vi.fn(),
-    handlers: {},
-    handshake: { address: '10.2.0.1', auth },
-    on(event, handler) {
-      socket.handlers[event] = handler;
-    },
-  };
-  return socket;
-}
 
 const conversation = { _id: 'c1' };
 

@@ -1,5 +1,3 @@
-import type { ServerResponses } from '@cv-assistant/contract/payloads.ts';
-
 /**
  * The LLM fallback over a real socket: the semantic cache, the per-user quota, the history sent
  * to the LLM, and the errors of the stream. The vector store is the deterministic fake of
@@ -23,6 +21,7 @@ import {
   connectVisitor,
   contentOf,
   EVENT_TIMEOUT_MS,
+  eventsAfter,
   scriptFallbackIntent,
   scriptIntent,
   scriptLlmStream,
@@ -239,17 +238,3 @@ describe('history and errors', () => {
     expect((await savedMessage(visitor, 'Is Dialogflow up?'))?.responseId).toBe(RESPONSE_ID.R_ERROR);
   });
 });
-
-/** Collects the next `count` send_responses events of the visitor, with one listener so that none is missed. */
-function eventsAfter(visitor: Visitor, count: number): Promise<ServerResponses[]> {
-  return new Promise((resolve) => {
-    const events: ServerResponses[] = [];
-    const onEvent = (event: ServerResponses): void => {
-      events.push(event);
-      if (events.length < count) return;
-      visitor.socket.off('send_responses', onEvent);
-      resolve(events);
-    };
-    visitor.socket.on('send_responses', onEvent);
-  });
-}
