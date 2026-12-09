@@ -1,7 +1,7 @@
 import { atom } from 'jotai';
 import { atomWithReset } from 'jotai/utils';
 
-import type { ResponseBody } from 'contract/payloads';
+import type { ResponseBody } from '@cv-assistant/contract/payloads.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 

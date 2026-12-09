@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import type { FileContent } from 'contract/payloads';
+import type { FileContent } from '@cv-assistant/contract/payloads.ts';
 
 import DownloadIcon from 'src/assets/icons/download.svg?react';
 import PdfIcon from 'src/assets/icons/file_pdf.svg?react';

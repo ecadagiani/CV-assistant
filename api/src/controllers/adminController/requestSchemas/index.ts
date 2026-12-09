@@ -1,11 +1,11 @@
+import type { AdminBulkDeleteInput, AdminLoginInput } from '@cv-assistant/contract/admin.ts';
+
 /**
  * The zod schemas of the admin requests: the barrier against NoSQL injection and against writing a field
  * that no resource declares. Nothing of a request reaches Mongoose without going through one of them.
  */
 import mongoose from 'mongoose';
 import { z } from 'zod';
-
-import type { AdminBulkDeleteInput, AdminLoginInput } from '../../../contract/admin.ts';
 
 import { matches } from './matches.ts';
 

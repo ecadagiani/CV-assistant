@@ -1,4 +1,4 @@
-export { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'contract/constants';
+export { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '@cv-assistant/contract/constants.ts';
 
 export const DEFAULT_INPUT_MAX_LENGTH = 256;
 export const CONTACT_INPUT_MAX_LENGTH = 256;

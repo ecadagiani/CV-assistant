@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { ImageContent } from 'contract/payloads';
+import type { ImageContent } from '@cv-assistant/contract/payloads.ts';
 
 import DateMessagePopover from 'src/components/DateMessagePopover';
 import { BubbleContainer } from 'src/components/MessageBubble/styles';

@@ -4,7 +4,6 @@
  * contract shared with the API. Like the real API, it refuses a write whose Origin is not its Host: a proxy that
  * rewrites Host fails the tests.
  */
-/* eslint-disable @typescript-eslint/naming-convention -- `_id`, the id key of MongoDB, in every document */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { createServer } from 'node:http';
@@ -19,7 +18,7 @@ import type {
   AdminUser,
   AdminUserShow,
   AdminWriteError,
-} from 'contract/admin';
+} from '@cv-assistant/contract/admin.ts';
 
 import type { FakeDb } from './fakeData.ts';
 

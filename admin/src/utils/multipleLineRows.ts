@@ -1,4 +1,4 @@
-import type { AdminDayIds } from 'contract/admin';
+import type { AdminDayIds } from '@cv-assistant/contract/admin.ts';
 
 type MultipleLines = { datasets: { data: number[]; label: string }[]; labels: string[] };
 

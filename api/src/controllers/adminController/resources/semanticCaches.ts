@@ -1,10 +1,11 @@
-import { z } from 'zod';
-
 import type {
   AdminSemanticCacheInput,
   AdminSemanticCacheQuery,
   AdminSemanticCacheResponse,
-} from '../../../contract/admin.ts';
+} from '@cv-assistant/contract/admin.ts';
+
+import { z } from 'zod';
+
 import type { AdminDocument, AdminResource } from './types.ts';
 
 import SemanticCacheModel from '../../../models/semanticCache/index.ts';

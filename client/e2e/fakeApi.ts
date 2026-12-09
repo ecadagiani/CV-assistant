@@ -9,8 +9,8 @@ import type { Socket } from 'socket.io';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 
-import type { ClientToServerEvents, ServerToClientEvents, Unvalidated } from 'contract/events';
-import type { ServerResponses, StartResponse, UserMessage } from 'contract/payloads';
+import type { ClientToServerEvents, ServerToClientEvents, Unvalidated } from '@cv-assistant/contract/events.ts';
+import type { ServerResponses, StartResponse, UserMessage } from '@cv-assistant/contract/payloads.ts';
 
 import { FAKE_API_PORT } from './ports.ts';
 

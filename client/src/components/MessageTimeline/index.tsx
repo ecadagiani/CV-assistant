@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { TimelineContent } from 'contract/payloads';
+import type { TimelineContent } from '@cv-assistant/contract/payloads.ts';
 
 import MessageLine from 'src/components/MessageLine';
 

@@ -1,4 +1,4 @@
-import type { AdminMessage } from 'contract/admin';
+import type { AdminMessage } from '@cv-assistant/contract/admin.ts';
 
 import BooleanBadge from 'src/components/BooleanBadge';
 import { formatDate, formatValue } from 'src/utils/format';

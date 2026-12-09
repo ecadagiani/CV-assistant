@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from '@playwright/test';
 
-import type { ChatInput, ServerMessage, StartResponse } from 'contract/payloads';
+import type { ChatInput, ServerMessage, StartResponse } from '@cv-assistant/contract/payloads.ts';
 
 import type { ChatSocket, FakeApi } from './fakeApi.ts';
 

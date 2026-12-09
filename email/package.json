@@ -1,0 +1,21 @@
+{
+  "name": "@cv-assistant/email",
+  "version": "1.0.0",
+  "description": "The emails the API sends, written with React Email and built into static HTML",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./dist/*.html": "./dist/*.html"
+  },
+  "scripts": {
+    "dev": "email dev --port 3030 --dir ./emails",
+    "build": "vitest run --update",
+    "lint": "eslint .",
+    "typecheck": "node ../node_modules/typescript-7/bin/tsc",
+    "test": "vitest run",
+    "check": "npm run format:check && npm run lint && npm run knip && npm run typecheck && npm run test",
+    "format": "prettier --write . --ignore-path ../.gitignore --ignore-path ../.prettierignore",
+    "format:check": "prettier --check . --ignore-path ../.gitignore --ignore-path ../.prettierignore",
+    "knip": "knip --directory .. --workspace email"
+  }
+}

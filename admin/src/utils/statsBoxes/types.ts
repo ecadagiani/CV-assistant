@@ -1,4 +1,4 @@
-import type { AdminResourceName } from 'contract/admin';
+import type { AdminResourceName } from '@cv-assistant/contract/admin.ts';
 import type { ChartData } from 'src/utils/chartData';
 
 /** A figure of the dashboard, already formatted. */

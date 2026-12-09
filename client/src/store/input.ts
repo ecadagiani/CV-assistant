@@ -1,7 +1,7 @@
 import { atom } from 'jotai';
 import { atomWithReset } from 'jotai/utils';
 
-import type { ChatInput } from 'contract/payloads';
+import type { ChatInput } from '@cv-assistant/contract/payloads.ts';
 
 import { INPUT_TYPE } from 'src/constants';
 

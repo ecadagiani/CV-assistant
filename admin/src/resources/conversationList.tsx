@@ -1,4 +1,4 @@
-import type { AdminUserShow } from 'contract/admin';
+import type { AdminUserShow } from '@cv-assistant/contract/admin.ts';
 import type { Column } from 'src/components/DataTable';
 
 import DataTable from 'src/components/DataTable';

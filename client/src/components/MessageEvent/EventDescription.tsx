@@ -3,7 +3,7 @@ import type { DialogTitle } from '@headlessui/react';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { EventSkill } from 'contract/payloads';
+import type { EventSkill } from '@cv-assistant/contract/payloads.ts';
 
 import TextChat from 'src/components/TextChat';
 import Tooltip from 'src/components/Tooltip';

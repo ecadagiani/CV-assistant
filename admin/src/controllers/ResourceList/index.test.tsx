@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { AdminMeta } from 'contract/admin';
+import type { AdminMeta } from '@cv-assistant/contract/admin.ts';
 
 import { MetaContext } from 'src/hooks/useMeta';
 import { getDescriptor } from 'src/resources';

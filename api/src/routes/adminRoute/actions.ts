@@ -1,9 +1,8 @@
+import type { AdminMeta, AdminNearestResponse, AdminStats, AdminWriteError } from '@cv-assistant/contract/admin.ts';
 import type { Request, Response } from 'express';
 
 import express from 'express';
 import _ from 'lodash';
-
-import type { AdminMeta, AdminNearestResponse, AdminStats, AdminWriteError } from '../../contract/admin.ts';
 
 import { FRONT_URL } from '../../config/index.ts';
 import { runInBackground } from '../../controllers/adminController/background/index.ts';

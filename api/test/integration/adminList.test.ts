@@ -1,11 +1,11 @@
+import type { AdminListResponse, AdminMeta, AdminWriteError } from '@cv-assistant/contract/admin.ts';
+
 /**
  * The reads of the admin (src/routes/adminRoute/resourceRouter/read.ts): filters, computed filters of the
  * messages, sort, pagination, show with its populated references, and the refused queries.
  */
 import mongoose from 'mongoose';
 import { beforeAll, describe, expect, it } from 'vitest';
-
-import type { AdminListResponse, AdminMeta, AdminWriteError } from '../../src/contract/admin.ts';
 
 import Ban from '../../src/models/ban/index.ts';
 import Conversation from '../../src/models/conversation/index.ts';

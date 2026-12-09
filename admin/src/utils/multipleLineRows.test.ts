@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { AdminDayIds } from 'contract/admin';
+import type { AdminDayIds } from '@cv-assistant/contract/admin.ts';
 
 import { getMultipleLines } from './multipleLineRows.ts';
 

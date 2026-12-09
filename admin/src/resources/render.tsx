@@ -1,7 +1,7 @@
 /**
  * Renders shared by the descriptors. Every field of a document may be missing: each render shows a dash for it.
  */
-import type { AdminResourceName } from 'contract/admin';
+import type { AdminResourceName } from '@cv-assistant/contract/admin.ts';
 import type { Column } from 'src/components/DataTable';
 
 import CellDate from 'src/components/CellDate';
@@ -55,7 +55,6 @@ export function countOf(list: readonly unknown[] | undefined) {
 }
 
 /** The labels of the filters that most resources share. */
-// eslint-disable-next-line @typescript-eslint/naming-convention -- the id key of MongoDB
 export const COMMON_FILTER_LABELS = { _id: 'ID', createdAt: 'Created at', updatedAt: 'Updated at' };
 
 /** The last columns of most lists: when the document was created and last updated. */

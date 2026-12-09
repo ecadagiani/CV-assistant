@@ -1,4 +1,4 @@
-import type { AdminResourceName } from 'contract/admin';
+import type { AdminResourceName } from '@cv-assistant/contract/admin.ts';
 
 import { AdminApiError, adminFetch } from 'src/services/api';
 import { documentSchema } from 'src/services/schemas';

@@ -1,10 +1,10 @@
+import type { ClientToServerEvents, ServerToClientEvents, Unvalidated } from '@cv-assistant/contract/events.ts';
 import type { Server as HttpServer } from 'node:http';
 import type { RateLimiterRes } from 'rate-limiter-flexible';
 import type { Socket } from 'socket.io';
 
 import { Server } from 'socket.io';
 
-import type { ClientToServerEvents, ServerToClientEvents, Unvalidated } from '../contract/events.ts';
 import type { ChatSocket } from './types.ts';
 
 import rateLimiters from '../infra/rateLimiters/index.ts';

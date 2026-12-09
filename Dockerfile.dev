@@ -5,14 +5,26 @@ LABEL maintainer = "Eden Cadagiani <e.cadagiani@gmail.com>"
 ENV PORT 3000
 ENV NODE_ENV development
 
+# The repository as npm workspaces: node_modules at the root, the API in api/, and next to it the two packages
+# it reads, the contract and the built emails.
+# docker-compose.dev.yml mounts api/, contract/ and email/ over these folders, and node_modules stays the image's.
+WORKDIR /home/node/cv-assistant
+# /home/node/app was the folder of the API before the workspaces: the .env (GOOGLE_APPLICATION_CREDENTIALS) still names it
+RUN ln -s cv-assistant/api /home/node/app
 ENV NODE_APP_PATH /home/node/app
-WORKDIR /home/node/app
-ADD ./api/package.json package.json
-ADD ./api/package-lock.json package-lock.json
-ADD ./api/.npmrc .npmrc
-RUN npm install
 
-COPY ./api /home/node/app
+COPY ./package.json ./package-lock.json ./.npmrc ./
+COPY ./api/package.json ./api/
+COPY ./client/package.json ./client/
+COPY ./admin/package.json ./admin/
+COPY ./contract ./contract
+COPY ./email ./email
+# what production installs: the API runs without its dev tools
+RUN npm ci --omit=dev --workspace api
+
+COPY ./api ./api
+
+WORKDIR /home/node/app
 
 EXPOSE $PORT
 

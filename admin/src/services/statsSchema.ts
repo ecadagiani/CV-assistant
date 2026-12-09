@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 
-import type { AdminStats } from 'contract/admin';
+import type { AdminStats } from '@cv-assistant/contract/admin.ts';
 
 import { matches } from 'src/utils/schema';
 

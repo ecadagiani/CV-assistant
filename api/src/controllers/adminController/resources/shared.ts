@@ -1,6 +1,7 @@
+import type { AdminFilterType } from '@cv-assistant/contract/admin.ts';
+
 import _ from 'lodash';
 
-import type { AdminFilterType } from '../../../contract/admin.ts';
 import type { AdminDocument } from './types.ts';
 
 /** The timestamps of Mongoose, filtered by a range of days. */

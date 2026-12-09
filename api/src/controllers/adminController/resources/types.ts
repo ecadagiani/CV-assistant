@@ -1,7 +1,6 @@
+import type { AdminFilterType, AdminResourceName } from '@cv-assistant/contract/admin.ts';
 import type { Document, Model, PopulateOptions } from 'mongoose';
 import type { z } from 'zod';
-
-import type { AdminFilterType, AdminResourceName } from '../../../contract/admin.ts';
 
 /** A MongoDB filter built by the admin, never read from a request as it is. */
 export type MongoFilter = Record<string, unknown>;

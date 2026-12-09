@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import type { HistoryUserMessage } from 'contract/payloads';
+import type { HistoryUserMessage } from '@cv-assistant/contract/payloads.ts';
 
 import { USER_MESSAGE_TYPE } from '../../constants/index.ts';
 import MessageUser from './index.tsx';

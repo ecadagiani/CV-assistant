@@ -1,3 +1,5 @@
+import type { UserMessageType } from '@cv-assistant/contract/constants.ts';
+import type { ServerMessage, ServerResponses, StreamChunk } from '@cv-assistant/contract/payloads.ts';
 /**
  * A real Socket.IO server running the chat middlewares, and a visitor that talks to it.
  * The external services are faked by test/integration/setup.ts.
@@ -8,9 +10,6 @@ import type { Socket as ClientSocket } from 'socket.io-client';
 import { createServer } from 'node:http';
 import { io as connectClient } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
-
-import type { UserMessageType } from '../../src/contract/constants.ts';
-import type { ServerMessage, ServerResponses, StreamChunk } from '../../src/contract/payloads.ts';
 
 import createSocket from '../../src/chat/index.ts';
 import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
@@ -72,6 +71,20 @@ export function nextEvent<T = ServerResponses>(socket: ClientSocket, event = 'se
       clearTimeout(timer);
       resolve(payload);
     });
+  });
+}
+
+/** Collects the next `count` send_responses events of the visitor, with one listener so that none is missed. */
+export function eventsAfter(visitor: Visitor, count: number): Promise<ServerResponses[]> {
+  return new Promise((resolve) => {
+    const events: ServerResponses[] = [];
+    const onEvent = (event: ServerResponses): void => {
+      events.push(event);
+      if (events.length < count) return;
+      visitor.socket.off('send_responses', onEvent);
+      resolve(events);
+    };
+    visitor.socket.on('send_responses', onEvent);
   });
 }
 

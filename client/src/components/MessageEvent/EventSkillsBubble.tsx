@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 
-import type { EventSkill } from 'contract/payloads';
+import type { EventSkill } from '@cv-assistant/contract/payloads.ts';
 
 import Tooltip from 'src/components/Tooltip';
 import { useFlip } from 'src/hooks/useFlip';

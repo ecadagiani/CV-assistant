@@ -1,3 +1,5 @@
+import type { ServerResponses } from '@cv-assistant/contract/payloads.ts';
+
 /**
  * What stops a message before it is answered: banned IPs and countries, the reply rate limits,
  * and invalid payloads. Played over a real socket, see chat.test.ts.
@@ -5,8 +7,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PAYLOADS } from '#resources/constants/payloads.ts';
-
-import type { ServerResponses } from '../../src/contract/payloads.ts';
 
 import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { clearBanCache } from '../../src/controllers/ipController/index.ts';

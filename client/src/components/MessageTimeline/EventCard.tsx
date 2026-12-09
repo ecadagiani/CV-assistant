@@ -8,8 +8,8 @@ import { escapeForId, sliceWithoutBreakWord } from 'src/utils/string';
 
 import type { TimelineMonthEvent } from './utils';
 
-import * as Styled from './styles';
 import {
+  Card,
   CardContentContainer,
   CardEventDuration,
   CardIcon,
@@ -20,7 +20,7 @@ import {
   CardTitle,
   CardTitleContainer,
   CardTopContainer,
-} from './styles';
+} from './cardStyles';
 
 type EventCardProps = {
   onOpenEventModal: () => void;
@@ -45,7 +45,7 @@ function EventCard({
   const eventDuration = getDateDurationText(t, start, end);
 
   return (
-    <Styled.Card>
+    <Card>
       <CardTopContainer>
         {eventDuration && <CardEventDuration>{eventDuration}</CardEventDuration>}
         <CardTitleContainer>
@@ -84,7 +84,7 @@ function EventCard({
           )}
         </CardText>
       </CardContentContainer>
-    </Styled.Card>
+    </Card>
   );
 }
 

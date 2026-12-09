@@ -7,7 +7,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import type { ServerResponses } from '../../src/contract/payloads.ts';
 import type { Visitor } from '../helpers/chatClient.ts';
 
 import { MODEL_SIZE, RESPONSE_TYPE } from '../../src/constants.ts';
@@ -22,6 +21,7 @@ import {
   connectVisitor,
   contentOf,
   EVENT_TIMEOUT_MS,
+  eventsAfter,
   scriptFallbackIntent,
   scriptIntent,
   scriptLlmStream,
@@ -238,17 +238,3 @@ describe('history and errors', () => {
     expect((await savedMessage(visitor, 'Is Dialogflow up?'))?.responseId).toBe(RESPONSE_ID.R_ERROR);
   });
 });
-
-/** Collects the next `count` send_responses events of the visitor, with one listener so that none is missed. */
-function eventsAfter(visitor: Visitor, count: number): Promise<ServerResponses[]> {
-  return new Promise((resolve) => {
-    const events: ServerResponses[] = [];
-    const onEvent = (event: ServerResponses): void => {
-      events.push(event);
-      if (events.length < count) return;
-      visitor.socket.off('send_responses', onEvent);
-      resolve(events);
-    };
-    visitor.socket.on('send_responses', onEvent);
-  });
-}

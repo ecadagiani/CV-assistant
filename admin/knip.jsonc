@@ -1,8 +1,0 @@
-{
-  "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignoreExportsUsedInFile": true,
-  "rules": {
-    "duplicates": "off", // `export const x` plus `export default x` is the project's style
-    "exports": "warn", // dead exports are listed, they do not fail the check
-  },
-}

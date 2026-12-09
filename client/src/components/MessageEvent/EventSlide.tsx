@@ -1,7 +1,7 @@
 import { EffectCoverflow, Keyboard, Navigation, Pagination } from 'swiper/modules';
 import { SwiperSlide } from 'swiper/react';
 
-import type { TimelineEvent } from 'contract/payloads';
+import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
 import * as Styled from './styles';
 

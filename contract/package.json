@@ -1,0 +1,18 @@
+{
+  "name": "@cv-assistant/contract",
+  "version": "1.0.0",
+  "description": "The payloads and constants the API shares with the client and the admin",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*.ts": "./src/*.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "node ../node_modules/typescript-7/bin/tsc",
+    "check": "npm run format:check && npm run lint && npm run knip && npm run typecheck",
+    "format": "prettier --write . --ignore-path ../.gitignore --ignore-path ../.prettierignore",
+    "format:check": "prettier --check . --ignore-path ../.gitignore --ignore-path ../.prettierignore",
+    "knip": "knip --directory .. --workspace contract"
+  }
+}

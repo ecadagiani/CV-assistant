@@ -1,7 +1,7 @@
 /**
  * The registry of the resource descriptors: the menu, the list, the page and the form of each resource read it.
  */
-import type { AdminResourceName } from 'contract/admin';
+import type { AdminResourceName } from '@cv-assistant/contract/admin.ts';
 
 import type { AnyResourceDescriptor, ResourceDescriptor, ResourceGroup } from './types.ts';
 

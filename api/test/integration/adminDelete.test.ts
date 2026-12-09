@@ -1,11 +1,11 @@
+import type { AdminBulkDeleteResponse } from '@cv-assistant/contract/admin.ts';
+
 /**
  * The removals of the admin (src/routes/adminRoute/resourceRouter/write.ts): one document at a time
  * through findOneAndDelete, so that the hooks of the models remove what depends on it.
  */
 import mongoose from 'mongoose';
 import { describe, expect, it } from 'vitest';
-
-import type { AdminBulkDeleteResponse } from '../../src/contract/admin.ts';
 
 import { isIpBanned } from '../../src/controllers/ipController/index.ts';
 import { updateKnowledgeEmbedding } from '../../src/controllers/llmController/knowledge/index.ts';

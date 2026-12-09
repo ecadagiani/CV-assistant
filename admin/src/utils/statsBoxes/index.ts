@@ -2,7 +2,7 @@
  * The figures and charts of the dashboard, built from GET /api/admin/stats: the failures and costs first, then the
  * visitors, their activity, and the counts per id.
  */
-import type { AdminStats } from 'contract/admin';
+import type { AdminStats } from '@cv-assistant/contract/admin.ts';
 
 import type { StatsChart, StatsNumber } from './types.ts';
 

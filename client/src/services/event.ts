@@ -1,4 +1,4 @@
-import type { ServerResponses, StartResponse, UserMessage } from 'contract/payloads';
+import type { ServerResponses, StartResponse, UserMessage } from '@cv-assistant/contract/payloads.ts';
 
 export const EVENT_CHAT_START = 'event:chat:start';
 export const EVENT_CHAT_RESET = 'event:chat:reset';

@@ -1,6 +1,4 @@
 /**
- * Copy of client/.eslint/reactCompiler.ts: change both files together.
- *
  * ESLint plugin that runs the React Compiler of the build on each file, and reports every component or hook it does
  * not optimize, with the reason the compiler gives.
  */
@@ -41,7 +39,7 @@ function isFunction(node: Rule.Node | undefined): node is FunctionNode {
  * @returns "line:column" of the start of the location
  */
 function locationKey(location: Location): string {
-  return `${location.start.line}:${location.start.column}`;
+  return `${String(location.start.line)}:${String(location.start.column)}`;
 }
 
 /**

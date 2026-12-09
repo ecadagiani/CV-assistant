@@ -1,4 +1,4 @@
-import type { GridPosition } from './styles';
+import type { GridPosition } from './styleVariables';
 
 export function getSkillCoord(skillPosition: string): GridPosition {
   // skillPosition is a string like 'A1'

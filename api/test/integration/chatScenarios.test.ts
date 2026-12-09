@@ -1,3 +1,5 @@
+import type { ServerResponses } from '@cv-assistant/contract/payloads.ts';
+
 /**
  * Conversations beyond the reference one of chat.test.ts: returning visitors, language changes,
  * static intents and the contact form, over a real socket.
@@ -10,7 +12,6 @@ import { INTENTS } from '#resources/constants/intents.ts';
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import type { ServerResponses } from '../../src/contract/payloads.ts';
 import type { Visitor } from '../helpers/chatClient.ts';
 
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';

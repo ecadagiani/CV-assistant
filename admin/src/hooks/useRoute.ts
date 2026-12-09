@@ -5,7 +5,7 @@
  */
 import { useSyncExternalStore } from 'react';
 
-import type { AdminResourceName } from 'contract/admin';
+import type { AdminResourceName } from '@cv-assistant/contract/admin.ts';
 
 export type Route =
   | { id: string; page: 'edit' | 'show'; resource: AdminResourceName }

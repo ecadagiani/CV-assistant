@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import type { HistoryUserMessage } from 'contract/payloads';
+import type { HistoryUserMessage } from '@cv-assistant/contract/payloads.ts';
 
 import { USER_MESSAGE_TYPE } from 'src/constants';
 

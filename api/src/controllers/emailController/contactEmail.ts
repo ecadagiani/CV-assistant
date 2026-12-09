@@ -3,9 +3,9 @@ import { readFileSync } from 'node:fs';
 
 import { FRONT_URL } from '../../config/index.ts';
 
-/** Built from `src/react-email/emails/NewContactSimple.tsx` by `npm run email:build`, and committed. */
+/** Built from `email/emails/NewContactSimple.tsx` by `npm run build` in `email/`, and committed. */
 // eslint-disable-next-line security/detect-non-literal-fs-filename -- path built by the code, not by a visitor
-const TEMPLATE = readFileSync(new URL('../../react-email/dist/NewContactSimple.html', import.meta.url), 'utf8');
+const TEMPLATE = readFileSync(new URL(import.meta.resolve('@cv-assistant/email/dist/NewContactSimple.html')), 'utf8');
 
 type ContactEmail = {
   body: string;

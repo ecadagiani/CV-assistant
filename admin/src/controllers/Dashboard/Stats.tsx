@@ -1,4 +1,4 @@
-import type { AdminStats } from 'contract/admin';
+import type { AdminStats } from '@cv-assistant/contract/admin.ts';
 
 import { CardGrid, CardGridItem } from 'src/components/CardGrid';
 import Chart from 'src/components/Chart';

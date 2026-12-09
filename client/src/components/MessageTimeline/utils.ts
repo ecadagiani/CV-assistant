@@ -1,6 +1,6 @@
 import { findIndex, orderBy } from 'lodash';
 
-import type { TimelineContent, TimelineEvent } from 'contract/payloads';
+import type { TimelineContent, TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 import type { TimeSkip } from 'src/utils/date';
 
 import { getNbMonthsBetweenDates } from 'src/utils/date';

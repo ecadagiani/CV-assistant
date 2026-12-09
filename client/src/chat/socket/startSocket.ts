@@ -2,7 +2,7 @@ import type { CancelToken } from 'axios';
 
 import { uniqueId } from 'lodash';
 
-import type { StartRequest, StartResponse } from 'contract/payloads';
+import type { StartRequest, StartResponse } from '@cv-assistant/contract/payloads.ts';
 import type { AppStore } from 'src/store/chat';
 
 import { ORIGIN_QUERY_PARAM } from 'src/constants';

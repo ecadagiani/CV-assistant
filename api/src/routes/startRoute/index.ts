@@ -1,8 +1,8 @@
+import type { StartRequest } from '@cv-assistant/contract/payloads.ts';
 import type { Request, Response } from 'express';
 
 import _ from 'lodash';
 
-import type { StartRequest } from '../../contract/payloads.ts';
 import type { IpData } from '../../controllers/ipController/index.ts';
 import type { PopulatedConversation } from '../../models/conversation/index.ts';
 

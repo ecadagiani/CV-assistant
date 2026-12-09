@@ -1,4 +1,4 @@
-import type { TimelineEvent } from 'contract/payloads';
+import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
 import { Bubble } from 'src/components/MessageBubble/styles';
 import MessageLine from 'src/components/MessageLine';

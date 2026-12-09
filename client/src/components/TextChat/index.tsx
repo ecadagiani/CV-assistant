@@ -6,7 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkDirective from 'remark-directive';
 import remarkDirectiveRehype from 'remark-directive-rehype';
 
-import type { LocalizedText } from 'contract/payloads';
+import type { LocalizedText } from '@cv-assistant/contract/payloads.ts';
 
 import IntentLink from './IntentLink';
 import { TextContainer } from './styles';

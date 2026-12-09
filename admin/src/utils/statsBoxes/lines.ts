@@ -1,4 +1,4 @@
-import type { AdminDayIds, AdminStats } from 'contract/admin';
+import type { AdminDayIds, AdminStats } from '@cv-assistant/contract/admin.ts';
 import type { LineChartData, LineSeries } from 'src/utils/chartData';
 
 import { getMultipleLines } from 'src/utils/multipleLineRows';

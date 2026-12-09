@@ -1,6 +1,5 @@
+import type { AdminListResponse } from '@cv-assistant/contract/admin.ts';
 import type { Request, Response } from 'express';
-
-import type { AdminListResponse } from '../../../contract/admin.ts';
 
 import { listQuerySchema } from '../../../controllers/adminController/requestSchemas/index.ts';
 import { idOf, resourceOf, sendNotFound } from './params.ts';
