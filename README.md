@@ -139,14 +139,14 @@ npm run check   # format, lint, dead code, duplication, types and tests of every
 
 `npm run check --workspace api` (or `npm run check` in `api/`) checks one package. Each package runs, in order:
 
-| Script | Tool | What fails |
-| --- | --- | --- |
-| `format:check` (`format` fixes) | Prettier, config in `.prettierrc.json` | unformatted code |
-| `lint` | ESLint 9, one config for every package: `eslint.config.js` at the root, its parts in `.eslint/` | import cycles, undeclared dependencies, unsorted imports and keys (perfectionist), file and folder names, nesting over 4, files over 200 lines, security patterns, Node.js (api) or browser (client and admin, `browserslist`) features not supported; in the client and the admin, a component or hook that React Compiler does not optimize (`react-compiler/compiled`), and `useMemo`, `useCallback` or `memo`, since the compiler memoizes |
-| `lint:css` (client and admin) | Stylelint on the CSS of styled-components, config in `stylelint.config.ts` at the root | invalid or outdated CSS |
-| `knip` | Knip, config in `knip.jsonc` at the root | unused files and dependencies, dependencies imported but not declared (unused exports are only listed). An unused dev tool of the root is reported only by `npm run knip` at the root, which `npm run check` at the root and the `API` job of the CI run |
-| `duplicates` | jscpd | duplicated code over 5% (api) or 3% (client and admin) |
-| `typecheck`, `test` | TypeScript 7, Vitest | type errors, failing tests |
+| Script                          | Tool                                                                                            | What fails                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `format:check` (`format` fixes) | Prettier, config in `.prettierrc.json`                                                          | unformatted code                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `lint`                          | ESLint 9, one config for every package: `eslint.config.js` at the root, its parts in `.eslint/` | import cycles, undeclared dependencies, unsorted imports and keys (perfectionist), file and folder names, nesting over 4, files over 200 lines, security patterns, Node.js (api) or browser (client and admin, `browserslist`) features not supported; in the client and the admin, a component or hook that React Compiler does not optimize (`react-compiler/compiled`), and `useMemo`, `useCallback` or `memo`, since the compiler memoizes |
+| `lint:css` (client and admin)   | Stylelint on the CSS of styled-components, config in `stylelint.config.ts` at the root          | invalid or outdated CSS                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `knip`                          | Knip, config in `knip.jsonc` at the root                                                        | unused files and dependencies, dependencies imported but not declared (unused exports are only listed). An unused dev tool of the root is reported only by `npm run knip` at the root, which `npm run check` at the root and the `API` job of the CI run                                                                                                                                                                                       |
+| `duplicates`                    | jscpd                                                                                           | duplicated code over 5% (api) or 3% (client and admin)                                                                                                                                                                                                                                                                                                                                                                                         |
+| `typecheck`, `test`             | TypeScript 7, Vitest                                                                            | type errors, failing tests                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 At the root, `npm run check` then runs `check:tools`, which checks the format, the lint, the types and the tests of the shared config of the root (the `*.config.js` and `*.config.ts` files of the root, and `.eslint/`), and `knip`.
 
@@ -218,9 +218,9 @@ Every file is TypeScript. `api/resources.fixtures/` is a complete fictional exam
 ```typescript
 // Define your chatbot intents:
 export const INTENTS = {
-  WELCOME: "welcome",
-  FALLBACK: "Default Fallback Intent",
-  SUMMARY: "question.summary",
+  WELCOME: 'welcome',
+  FALLBACK: 'Default Fallback Intent',
+  SUMMARY: 'question.summary',
   // Add more intents
 };
 
@@ -232,8 +232,8 @@ export const STATIC_INTENTS = [
       // Ways to match this intent
       fullEqual: [
         // Array of exact text matches
-        "string1",
-        "string2",
+        'string1',
+        'string2',
       ],
       regex: [
         // Array of regex patterns to match
@@ -242,11 +242,11 @@ export const STATIC_INTENTS = [
       ],
       firstWord: [
         // Array of words to match at start
-        "word1",
-        "word2",
+        'word1',
+        'word2',
       ],
     },
-    displayName: "intent.name", // Intent name to trigger
+    displayName: 'intent.name', // Intent name to trigger
   },
 ];
 ```
@@ -256,9 +256,9 @@ export const STATIC_INTENTS = [
 ```typescript
 // Define button payloads:
 export const PAYLOADS = {
-  SUMMARY: "summary",
-  SKILLS: "skills",
-  EXPERIENCE: "experience",
+  SUMMARY: 'summary',
+  SKILLS: 'skills',
+  EXPERIENCE: 'experience',
   // Add more payloads
 };
 ```
@@ -268,9 +268,9 @@ export const PAYLOADS = {
 ```typescript
 // Map questions to specific IDs:
 export const QUESTION_ID = {
-  Q_UNKNOWN: "unknown",
-  Q_SUMMARY: "summary",
-  Q_SKILLS: "skills",
+  Q_UNKNOWN: 'unknown',
+  Q_SUMMARY: 'summary',
+  Q_SKILLS: 'skills',
   // Add more question IDs
 };
 
@@ -287,9 +287,9 @@ export const QUESTION_ID_MAP = {
 ```typescript
 // Define response identifiers:
 export const RESPONSE_ID = {
-  R_UNKNOWN: "unknown",
-  R_SUMMARY: "summary",
-  R_SKILLS: "skills",
+  R_UNKNOWN: 'unknown',
+  R_SUMMARY: 'summary',
+  R_SKILLS: 'skills',
   // Add more response IDs
 };
 
@@ -307,9 +307,9 @@ export const RESPONSE_ID_MAP = {
 // Define button configurations:
 export const BUTTONS = {
   SUMMARY: {
-    id: "summary",
+    id: 'summary',
     payload: PAYLOADS.SUMMARY,
-    translationKey: "summary",
+    translationKey: 'summary',
   },
   // Add more buttons
 };
@@ -373,9 +373,9 @@ export const RESPONSES_DATA = {
   [RESPONSE_ID.R_SUMMARY]: {
     responses: [
       {
-        type: "TEXT_RESPONSE",
+        type: 'TEXT_RESPONSE',
         content: {
-          translations: ["summary_response"],
+          translations: ['summary_response'],
         },
       },
     ],
@@ -390,15 +390,15 @@ Define entities for natural language understanding:
 
 ```typescript
 export const COMPANY_ENTITY = {
-  name: ["company"],
+  name: ['company'],
   values: {
-    company1: { value: "company1", title: "Company One" },
-    company2: { value: "company2", title: "Company Two" },
+    company1: { value: 'company1', title: 'Company One' },
+    company2: { value: 'company2', title: 'Company Two' },
   },
 };
 
 export const TECHNOLOGY_ENTITY = {
-  name: ["technology", "technology2"],
+  name: ['technology', 'technology2'],
   values: TECHNOLOGY_VALUES,
 };
 ```

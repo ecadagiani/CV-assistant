@@ -1,4 +1,5 @@
-import { last, orderBy } from 'lodash';
+import last from 'lodash/last';
+import orderBy from 'lodash/orderBy';
 
 import type { TimeSkip } from 'src/utils/date';
 

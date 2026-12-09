@@ -1,5 +1,5 @@
 import { useSetAtom, useStore } from 'jotai';
-import { uniqueId } from 'lodash';
+import uniqueId from 'lodash/uniqueId';
 import { useTranslation } from 'react-i18next';
 
 import type { UserMessage } from '@cv-assistant/contract/payloads.ts';

@@ -1,4 +1,6 @@
-import { first, last, uniqueId } from 'lodash';
+import first from 'lodash/first';
+import last from 'lodash/last';
+import uniqueId from 'lodash/uniqueId';
 
 import type { AppStore } from 'src/store/chat';
 
