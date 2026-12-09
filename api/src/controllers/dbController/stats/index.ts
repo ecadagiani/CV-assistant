@@ -26,11 +26,13 @@ export async function getStats() {
     'LLM_SLIM_MODEL_GLOBAL_LIMIT',
   );
 
+  // the windows start at UTC midnight, as the series name their days by UTC date
   const nowDate = new Date();
-  const oneYearPastDate = new Date(nowDate.getFullYear() - 1, nowDate.getMonth(), nowDate.getDate());
-  // const sixMonthPastDate = new Date(nowDate.getFullYear(), nowDate.getMonth() - 6, nowDate.getDate());
-  const threeMonthPastDate = new Date(nowDate.getFullYear(), nowDate.getMonth() - 3, nowDate.getDate());
-  const oneMonthPastDate = new Date(nowDate.getFullYear(), nowDate.getMonth() - 1, nowDate.getDate());
+  const utcMidnight = (yearsAgo: number, monthsAgo: number) =>
+    new Date(Date.UTC(nowDate.getUTCFullYear() - yearsAgo, nowDate.getUTCMonth() - monthsAgo, nowDate.getUTCDate()));
+  const oneYearPastDate = utcMidnight(1, 0);
+  const threeMonthPastDate = utcMidnight(0, 3);
+  const oneMonthPastDate = utcMidnight(0, 1);
 
   // get average number of messages per conversation; an old conversation without `messages` counts 0
   const promiseAverageConversationLength = Conversation.aggregate<{ average: null | number }>([
@@ -259,9 +261,19 @@ export async function getStats() {
       $match: { createdAt: { $gte: threeMonthPastDate }, responseId: RESPONSE_ID.R_CONTACT_SIMPLE },
     },
     {
+      $lookup: {
+        from: Conversation.collection.name,
+        localField: 'conversation',
+        foreignField: '_id',
+        pipeline: [{ $project: { user: 1 } }],
+        as: 'conversation',
+      },
+    },
+    {
+      // one distinct user per day; the messages whose conversation or user is gone count as one unknown user
       $group: {
         _id: {
-          user: '$conversation.user',
+          user: { $ifNull: [{ $first: '$conversation.user' }, 'unknown'] },
           date: {
             $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
           },
