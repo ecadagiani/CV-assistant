@@ -1,5 +1,3 @@
-import BPromise from 'bluebird';
-
 import { RESOURCES_DIR } from '../config/index.ts';
 import { populateKnowledgeBase } from '../controllers/llmController/knowledge/index.ts';
 import { reindexEmbeddings } from '../controllers/llmController/reindex/index.ts';
@@ -19,6 +17,7 @@ import SettingModel from '../models/setting/index.ts';
 import UserModel from '../models/user/index.ts';
 import { readJson } from '../utils/files/index.ts';
 import { logError, logInfo } from '../utils/logger/index.ts';
+import { mapAsync } from '../utils/promise/index.ts';
 
 /**
  * Syncs the indexes, inserts the missing settings and the new knowledges.
@@ -42,7 +41,7 @@ export async function initDatabase(): Promise<void> {
     clearSettingsCache();
     void logInfo({ withStdOut: true }, `Settings renamed to their LLM_* key: ${renamedSettings.join(', ')}`);
   }
-  await BPromise.map(DEFAULT_SETTINGS, ({ description, key, value }) => saveNewSetting(key, value, description));
+  await mapAsync(DEFAULT_SETTINGS, ({ description, key, value }) => saveNewSetting(key, value, description));
   void logInfo({ withStdOut: true }, 'Settings initialized');
 
   void logInfo({ withStdOut: true }, 'Initializing knowledges...');

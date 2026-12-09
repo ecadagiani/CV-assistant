@@ -5,7 +5,7 @@ import _ from 'lodash';
 
 import { DIALOGFLOW_ENVIRONMENT_ID, DIALOGFLOW_PROJECT_ID } from '../../config/index.ts';
 import { logError } from '../../utils/logger/index.ts';
-import { BPromisify } from '../../utils/promise/index.ts';
+import { withTimeout } from '../../utils/promise/index.ts';
 import { limitStringByDelimitor } from '../../utils/string/index.ts';
 import { getSetting } from '../settingController/index.ts';
 
@@ -60,7 +60,7 @@ export async function DFdetectIntent(
       conversation.user._id.toString(),
       conversation._id.toString(),
     );
-    const [response] = await BPromisify(
+    const [response] = await withTimeout(
       dialogflowSessionsClient.detectIntent({
         queryInput: {
           text: {
@@ -70,7 +70,8 @@ export async function DFdetectIntent(
         },
         session: dialogflowSessionPath,
       }),
-    ).timeout(DIALOGFLOW_TIMEOUT);
+      DIALOGFLOW_TIMEOUT,
+    );
     const { queryResult } = response;
     if (!queryResult) throw new TypeError('Dialogflow answered without a query result');
     const { intent } = queryResult;

@@ -1,12 +1,11 @@
 import type { Types } from 'mongoose';
 
-import BPromise from 'bluebird';
-
 import { MAX_DB_SIZE_GB } from '../../../config/index.ts';
 import Conversation from '../../../models/conversation/index.ts';
 import LlmLimiterModel from '../../../models/llmLimiter/index.ts';
 import Message from '../../../models/message/index.ts';
 import User from '../../../models/user/index.ts';
+import { mapAsync } from '../../../utils/promise/index.ts';
 import { getDataSizeGB } from '../dbSize/index.ts';
 
 type DeletedCounts = {
@@ -67,8 +66,8 @@ export async function cleanEmptyConversations(): Promise<DeletedCounts> {
   let deletedConversations = 0;
   let deletedUsers = 0;
 
-  await BPromise.map(users, async (user) => {
-    await BPromise.map(user.conversations, async (conversation) => {
+  await mapAsync(users, async (user) => {
+    await mapAsync(user.conversations, async (conversation) => {
       // delete messages
       const resMessages = await Message.deleteMany({ conversation: conversation._id });
       deletedMessages += resMessages.deletedCount;
@@ -95,7 +94,7 @@ export async function cleanOlderThanDate(date: Date): Promise<{ deletedLlmLimite
   // delete old conversation without message
   let deletedConversations = 0;
   const conversations = await Conversation.find({ updatedAt: { $lte: date } });
-  await BPromise.map(conversations, async (conversation) => {
+  await mapAsync(conversations, async (conversation) => {
     if (await Message.exists({ conversation: conversation._id })) {
       const res = await Conversation.deleteOne({ _id: conversation._id });
       deletedConversations += res.deletedCount;
@@ -105,7 +104,7 @@ export async function cleanOlderThanDate(date: Date): Promise<{ deletedLlmLimite
   // delete old user without conversation
   let deletedUsers = 0;
   const users = await User.find({ updatedAt: { $lte: date } });
-  await BPromise.map(users, async (user) => {
+  await mapAsync(users, async (user) => {
     if (await Conversation.exists({ user: user._id })) {
       const res = await User.deleteOne({ _id: user._id });
       deletedUsers += res.deletedCount;
@@ -114,7 +113,7 @@ export async function cleanOlderThanDate(date: Date): Promise<{ deletedLlmLimite
 
   let deletedLlmLimiter = 0;
   const llmLimiter = await LlmLimiterModel.find({ updatedAt: { $lte: date } });
-  await BPromise.map(llmLimiter, async (limiter) => {
+  await mapAsync(llmLimiter, async (limiter) => {
     const res = await LlmLimiterModel.deleteOne({ _id: limiter._id });
     deletedLlmLimiter += res.deletedCount;
   });

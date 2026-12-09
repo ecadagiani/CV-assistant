@@ -1,7 +1,8 @@
 import type { HydratedDocument, Types } from 'mongoose';
 
-import BPromise from 'bluebird';
 import mongoose from 'mongoose';
+
+import { mapAsync } from '../../utils/promise/index.ts';
 
 const { Schema } = mongoose;
 
@@ -24,7 +25,7 @@ User.index({ createdAt: 1, updatedAt: 1 });
 
 User.post('findOneAndDelete', async (user: null | UserDocument) => {
   if (user?.conversations && user.conversations.length > 0) {
-    await BPromise.map(user.conversations, async (conversation) => {
+    await mapAsync(user.conversations, async (conversation) => {
       // by its name: importing the Conversation model here would be an import cycle
       await mongoose.model('Conversation').findOneAndDelete({ _id: conversation._id });
     });

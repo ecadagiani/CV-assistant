@@ -1,9 +1,8 @@
 import type { Types } from 'mongoose';
 
-import BPromise from 'bluebird';
-
 import getRedisClient, { querySimilarVectorByKNN } from '../../../infra/redis/index.ts';
 import KnowledgeModel from '../../../models/knowledge/index.ts';
+import { mapAsync } from '../../../utils/promise/index.ts';
 import { getSetting } from '../../settingController/index.ts';
 import { getEmbedding, getVectorStore } from '../embedding/index.ts';
 
@@ -44,7 +43,7 @@ export async function updateKnowledgeEmbedding(
 export async function reEmbedAllKnowledge(): Promise<number> {
   const knowledges = await KnowledgeModel.find({});
   let totalTokens = 0;
-  await BPromise.map(
+  await mapAsync(
     knowledges,
     async (knowledge) => {
       // An entry without text cannot be embedded: the provider refused it before, with its own error.
@@ -82,7 +81,7 @@ export async function populateKnowledgeBase(
     updated: 0,
   };
 
-  await BPromise.map(
+  await mapAsync(
     knowledges,
     async ({ key, text }) => {
       if (!key || !text) {

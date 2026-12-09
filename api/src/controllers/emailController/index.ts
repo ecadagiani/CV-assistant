@@ -1,12 +1,12 @@
 import type { Types } from 'mongoose';
 import type Mail from 'nodemailer/lib/mailer/index.js';
 
-import BPromise from 'bluebird';
 import nodemailer from 'nodemailer';
 
 import { EMAIL_ADDRESS, EMAIL_APP_PASSWORD, EMAIL_APP_USER } from '../../config/index.ts';
 import rateLimiters from '../../infra/rateLimiters/index.ts';
 import { TooManyEmailsSendedAtTime } from '../../utils/errors/index.ts';
+import { delay } from '../../utils/promise/index.ts';
 import { renderContactEmail } from './contactEmail.ts';
 
 // eslint-disable-next-line @typescript-eslint/require-await -- async as before: its callers await it
@@ -53,7 +53,7 @@ export async function sendEmail(subject: string, html = '', text = ''): Promise<
     if (error1 instanceof Error) throw error1;
 
     // Can't consume, wait 1s and retry
-    await BPromise.delay(1000);
+    await delay(1000);
     try {
       await rateLimiters.sendEmail.consume(); // throw error if can't consume
       await internalSendEmail();
