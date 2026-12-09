@@ -33,8 +33,9 @@ type StartConversation = Pick<PopulatedConversation, '_id' | 'ip' | 'messages' |
  * messages to show.
  */
 async function start(req: Request, res: Response): Promise<Response> {
-  // The body as the client sends it: express.json always gives an object, and nothing checks its fields
-  const body = req.body as Partial<StartRequest>;
+  // The body as the client sends it: nothing checks its fields. Express 5 leaves it undefined for a request
+  // without a JSON body
+  const body = (req.body ?? {}) as Partial<StartRequest>;
   try {
     let user: null | undefined | UserWithConversations;
     let conversation: null | StartConversation | undefined;

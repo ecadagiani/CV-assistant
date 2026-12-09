@@ -3,10 +3,6 @@
   // Loaded by path: the react-email CLI. The contract is read by the client and the admin too.
   "entry": ["scripts/*.ts", "src/contract/*.ts", "src/react-email/emails/*.tsx"],
   "ignore": ["resources/**", "resources.fixtures/**"],
-  "ignoreDependencies": [
-    "@babel/preset-react", // named on the command line of email:build
-    "@babel/preset-typescript", // named on the command line of email:build
-  ],
   "ignoreExportsUsedInFile": true,
   "project": ["**/*.{ts,tsx}"],
   "rules": {

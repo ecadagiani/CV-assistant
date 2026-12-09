@@ -1,12 +1,12 @@
 import cx from 'classnames';
 import { useState } from 'react';
-import { Flipped, Flipper } from 'react-flip-toolkit';
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 
 import type { EventSkill } from 'contract/payloads';
 
 import Tooltip from 'src/components/Tooltip';
+import { useFlip } from 'src/hooks/useFlip';
 import { applyColor } from 'src/styles/colors';
 import { escapeForId } from 'src/utils/string';
 
@@ -20,6 +20,7 @@ function EventSkillsBubble({ skills }: { skills: EventSkill[] }) {
 
   // deepcode ignore NoZeroReturnedInSort: add highlightedSkill in first, and other after
   const sortedSkills = skillsWithText.sort((a) => (a.id === highlightedSkill ? -1 : 1));
+  const skillTextsRef = useFlip<HTMLUListElement>(sortedSkills.map((x) => x.id).join(''));
 
   return (
     <>
@@ -44,20 +45,20 @@ function EventSkillsBubble({ skills }: { skills: EventSkill[] }) {
           </Styled.SkillUsageBarItem>
         ))}
       </Styled.SkillUsageBarContainer>
-      <Styled.SkillTextContainer>
-        <Flipper flipKey={sortedSkills.map((x) => x.id).join('')}>
-          {sortedSkills.map((skill) => (
-            <Flipped flipId={skill.id} key={skill.id}>
-              <Styled.SkillTextItem className={cx({ highlighted: highlightedSkill === skill.id })}>
-                <Styled.SkillTextIcon alt={t(skill.name)} src={skill.icon} />
-                <Styled.SkillTextText>
-                  <Styled.SkillTextTitle>{t(skill.name)}</Styled.SkillTextTitle>
-                  <ReactMarkdown>{t(skill.text ?? '')}</ReactMarkdown>
-                </Styled.SkillTextText>
-              </Styled.SkillTextItem>
-            </Flipped>
-          ))}
-        </Flipper>
+      <Styled.SkillTextContainer ref={skillTextsRef}>
+        {sortedSkills.map((skill) => (
+          <Styled.SkillTextItem
+            className={cx({ highlighted: highlightedSkill === skill.id })}
+            data-flip-id={skill.id}
+            key={skill.id}
+          >
+            <Styled.SkillTextIcon alt={t(skill.name)} src={skill.icon} />
+            <Styled.SkillTextText>
+              <Styled.SkillTextTitle>{t(skill.name)}</Styled.SkillTextTitle>
+              <ReactMarkdown>{t(skill.text ?? '')}</ReactMarkdown>
+            </Styled.SkillTextText>
+          </Styled.SkillTextItem>
+        ))}
       </Styled.SkillTextContainer>
     </>
   );

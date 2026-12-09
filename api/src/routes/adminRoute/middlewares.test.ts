@@ -1,28 +1,22 @@
 /**
  * The middlewares of the admin router: cookie reading, same-origin writes, and the error middleware
- * behind asyncHandler, served by Express and called with fetch.
+ * that Express 5 calls when an async handler rejects, served by Express and called with fetch.
  */
 import express from 'express';
 import { describe, expect, it } from 'vitest';
 
 import { useRouter } from '../../../test/helpers/httpServer.ts';
 import { logError } from '../../utils/logger/index.ts';
-import { asyncHandler, handleAdminError, readCookie, sameOriginWrites } from './middlewares.ts';
+import { handleAdminError, readCookie, sameOriginWrites } from './middlewares.ts';
 
 const router = express.Router();
 router.use(sameOriginWrites);
 router.all('/echo', (_req, res) => {
   res.status(204).end();
 });
-router.get(
-  '/fail',
-  asyncHandler(() => Promise.reject(new Error('Mongo down'))),
-);
-router.get(
-  '/fail-with-value',
-  // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- a rejection that is not an Error
-  asyncHandler(() => Promise.reject('not an error')),
-);
+router.get('/fail', () => Promise.reject(new Error('Mongo down')));
+// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- a rejection that is not an Error
+router.get('/fail-with-value', () => Promise.reject('not an error'));
 router.use(handleAdminError);
 const request = useRouter(router);
 
@@ -77,7 +71,7 @@ describe('sameOriginWrites', () => {
   });
 });
 
-describe('asyncHandler and handleAdminError', () => {
+describe('handleAdminError', () => {
   it('answers 500 with the message of a rejected handler, and logs it', async () => {
     const response = await request('/fail');
 

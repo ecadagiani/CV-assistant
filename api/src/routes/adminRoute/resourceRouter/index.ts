@@ -1,6 +1,5 @@
 import express from 'express';
 
-import { asyncHandler } from '../middlewares.ts';
 import { listDocuments, showDocument } from './read.ts';
 import { bulkDelete, createDocument, deleteDocument, updateDocument } from './write.ts';
 
@@ -12,11 +11,11 @@ import { bulkDelete, createDocument, deleteDocument, updateDocument } from './wr
  */
 const resourceRouter = express.Router();
 
-resourceRouter.get('/:resource', asyncHandler(listDocuments));
-resourceRouter.post('/:resource', asyncHandler(createDocument));
-resourceRouter.post('/:resource/bulk-delete', asyncHandler(bulkDelete));
-resourceRouter.get('/:resource/:id', asyncHandler(showDocument));
-resourceRouter.patch('/:resource/:id', asyncHandler(updateDocument));
-resourceRouter.delete('/:resource/:id', asyncHandler(deleteDocument));
+resourceRouter.get('/:resource', listDocuments);
+resourceRouter.post('/:resource', createDocument);
+resourceRouter.post('/:resource/bulk-delete', bulkDelete);
+resourceRouter.get('/:resource/:id', showDocument);
+resourceRouter.patch('/:resource/:id', updateDocument);
+resourceRouter.delete('/:resource/:id', deleteDocument);
 
 export default resourceRouter;

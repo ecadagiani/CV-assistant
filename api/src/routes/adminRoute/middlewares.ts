@@ -1,4 +1,4 @@
-import type { ErrorRequestHandler, NextFunction, Request, RequestHandler, Response } from 'express';
+import type { ErrorRequestHandler, Request, RequestHandler } from 'express';
 
 import type { AdminWriteError } from '../../contract/admin.ts';
 
@@ -30,18 +30,6 @@ export function readCookie(header: string | undefined, name: string): string | u
 /** The session token the request presents, undefined without the cookie. */
 export function readSessionToken(req: Request): string | undefined {
   return readCookie(req.headers.cookie, ADMIN_SESSION_COOKIE);
-}
-
-/**
- * Wraps an async handler so that its rejection reaches the error middleware of the router: Express 4
- * ignores the promise, and Node stops the process on an unhandled rejection.
- */
-export function asyncHandler(
-  handler: (req: Request, res: Response, next: NextFunction) => Promise<unknown>,
-): RequestHandler {
-  return (req, res, next) => {
-    handler(req, res, next).catch(next);
-  };
 }
 
 /** No cache, browser or proxy, keeps an admin response. */
@@ -86,7 +74,10 @@ export const requireAdmin: RequestHandler = (req, res, next) => {
   next();
 };
 
-/** Last middleware of the admin router: logs the error, then answers 500 `{ error }`. */
+/**
+ * Last middleware of the admin router: logs the error, then answers 500 `{ error }`. Express 5 sends it the
+ * rejection of an async handler.
+ */
 export const handleAdminError: ErrorRequestHandler = (error: unknown, req, res, next) => {
   void logError({ withStdOut: true }, `Admin route error: ${req.method} ${req.originalUrl}`, error);
   if (res.headersSent) {

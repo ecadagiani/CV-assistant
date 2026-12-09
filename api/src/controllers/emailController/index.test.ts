@@ -1,31 +1,23 @@
 /**
  * Emails sent to Eden (nodemailer mocked): the rate limit of 5 emails per second for the whole
- * API, retried once after a second, and the contact form email built from the conversations.
+ * API, retried once after a second, and the contact form email.
  */
 import { Types } from 'mongoose';
 import { RateLimiterRes } from 'rate-limiter-flexible';
-import { render } from 'react-email';
 import { describe, expect, it, vi } from 'vitest';
 
 import { EMAIL_ADDRESS } from '../../config/index.ts';
 import rateLimiters from '../../infra/rateLimiters/index.ts';
-import Conversation from '../../models/conversation/index.ts';
 import { TooManyEmailsSendedAtTime } from '../../utils/errors/index.ts';
+import { renderContactEmail } from './contactEmail.ts';
 import { createTransporter, sendContactSimpleMail, sendEmail, testMail } from './index.ts';
 
-const { createTransport, NewContactSimple, sendMail } = vi.hoisted(() => {
+const { createTransport, sendMail } = vi.hoisted(() => {
   const sendMailMock = vi.fn();
-  return {
-    createTransport: vi.fn(() => ({ sendMail: sendMailMock })),
-    NewContactSimple: vi.fn(),
-    sendMail: sendMailMock,
-  };
+  return { createTransport: vi.fn(() => ({ sendMail: sendMailMock })), sendMail: sendMailMock };
 });
 
 vi.mock('nodemailer', () => ({ default: { createTransport } }));
-vi.mock('react-email', () => ({ render: vi.fn(() => Promise.resolve('<html>contact</html>')) }));
-// built by `npm run email:build`, absent from a fresh clone: mocked without importing it here
-vi.mock('../../react-email/dist/NewContactSimple.js', () => ({ default: NewContactSimple }));
 
 const emailLimiter = rateLimiters.sendEmail;
 
@@ -114,43 +106,30 @@ describe('sendEmail', () => {
 });
 
 describe('sendContactSimpleMail', () => {
-  it('refuses a contact message without body before reading the conversations', async () => {
-    const find = vi.spyOn(Conversation, 'find');
-
+  it('refuses a contact message without body, and sends nothing', async () => {
     await expect(
       sendContactSimpleMail({ _id: new Types.ObjectId() }, 'visitor@example.test', 'Visitor', undefined),
     ).rejects.toThrow('The contact message has no body');
-    expect(find).not.toHaveBeenCalled();
+    expect(sendMail).not.toHaveBeenCalled();
   });
 
-  it('renders the visitor message and all their conversations, newest first, without the user', async () => {
+  it('sends the contact email of the visitor as HTML, with their name in the subject', async () => {
     limitEmails('free');
-    const exec = vi.fn(() => Promise.resolve([{ toObject: () => ({ _id: 'c1', messages: [], user: 'u1' }) }]));
-    const sort = vi.fn(() => ({ exec }));
-    const populate = vi.fn(() => ({ sort }));
-    const find = vi
-      .spyOn(Conversation, 'find')
-      .mockReturnValue({ populate } as unknown as ReturnType<typeof Conversation.find>);
     const user = { _id: new Types.ObjectId() };
 
     await sendContactSimpleMail(user, 'visitor@example.test', 'Visitor', 'Hello');
 
-    expect(find).toHaveBeenCalledWith({ user: user._id });
-    expect(populate).toHaveBeenCalledWith('messages');
-    expect(sort).toHaveBeenCalledWith({ createdAt: -1 });
-    const [element] = vi.mocked(render).mock.calls[0] as unknown as [{ props: unknown; type: unknown }];
-    expect(element.type).toBe(NewContactSimple);
-    expect(element.props).toStrictEqual({
-      body: 'Hello',
-      children: null, // third argument of React.createElement
-      email: 'visitor@example.test',
-      messages: [{ _id: 'c1', messages: [], user: undefined }],
-      name: 'Visitor',
-      userId: user._id.toString(),
+    expect(sendMail).toHaveBeenCalledExactlyOnceWith({
+      from: EMAIL_ADDRESS,
+      html: renderContactEmail({
+        body: 'Hello',
+        email: 'visitor@example.test',
+        name: 'Visitor',
+        userId: user._id.toString(),
+      }),
+      subject: 'Webchat CV - Un nouveau message de Visitor',
+      to: EMAIL_ADDRESS,
     });
-    expect(sendMail).toHaveBeenCalledWith(
-      expect.objectContaining({ html: '<html>contact</html>', subject: 'Webchat CV - Un nouveau message de Visitor' }),
-    );
   });
 });
 

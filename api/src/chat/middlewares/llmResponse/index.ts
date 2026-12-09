@@ -1,4 +1,3 @@
-import BPromise from 'bluebird';
 import sanitizeHtml from 'sanitize-html';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
@@ -27,6 +26,7 @@ import {
 import { getResponse } from '../../../controllers/responsesController/responses/index.ts';
 import { getSetting } from '../../../controllers/settingController/index.ts';
 import { logError, logInfo } from '../../../utils/logger/index.ts';
+import { TimeoutError, withTimeout } from '../../../utils/promise/index.ts';
 import { handleError } from '../errorChat/index.ts';
 
 const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) => async (message) => {
@@ -99,7 +99,7 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
     void logInfo({ conversationId: conversation._id, userId: conversation.user._id }, 'LLM Response - Start stream', {
       question,
     });
-    await BPromise.resolve(streamGenerator.next()).timeout(LLM_TIMEOUT);
+    await withTimeout(streamGenerator.next(), LLM_TIMEOUT);
 
     // add LLM message to responses
     message.responseId = RESPONSE_ID.R_LLM;
@@ -178,7 +178,7 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
     };
     void execStream(); // execute the stream, without waiting for it to finish
   } catch (error) {
-    if (error instanceof BPromise.TimeoutError) {
+    if (error instanceof TimeoutError) {
       void logInfo(
         { conversationId: conversation._id, userId: conversation.user._id },
         'LLM Response - Timeout error',

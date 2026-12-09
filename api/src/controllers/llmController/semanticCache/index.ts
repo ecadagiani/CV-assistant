@@ -1,6 +1,5 @@
 import type { Types } from 'mongoose';
 
-import BPromise from 'bluebird';
 import _ from 'lodash';
 
 import type { ModelSize } from '../../../constants.ts';
@@ -8,6 +7,7 @@ import type { SemanticCacheDocument } from '../../../models/semanticCache/index.
 
 import getRedisClient, { querySimilarVectorByKNN } from '../../../infra/redis/index.ts';
 import SemanticCacheModel from '../../../models/semanticCache/index.ts';
+import { mapAsync } from '../../../utils/promise/index.ts';
 import { getSetting } from '../../settingController/index.ts';
 import { getEmbedding, getVectorStore } from '../embedding/index.ts';
 
@@ -197,7 +197,7 @@ export async function getNearestSemanticCache(question: string, resultCount = 5)
     vectorField: 'semanticCacheVector',
   });
 
-  const nearest = await BPromise.map(redisSemanticCache, async (cache) => {
+  const nearest = await mapAsync(redisSemanticCache, async (cache) => {
     // A returned field of the index: the id written by createSemanticCache
     const semanticCacheId = cache['semanticCacheId'] as string;
     const semanticCache = await SemanticCacheModel.findById(semanticCacheId);
@@ -216,7 +216,7 @@ export async function getNearestSemanticCache(question: string, resultCount = 5)
  */
 export async function reEmbedAllSemanticCache(): Promise<number> {
   const semanticCaches = await SemanticCacheModel.find({}, { question: 1 });
-  const results = await BPromise.map(
+  const results = await mapAsync(
     semanticCaches,
     (semanticCache) => {
       // A cache without question cannot be embedded: the provider refused it before, with its own error.

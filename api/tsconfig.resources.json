@@ -3,6 +3,6 @@
   // The default config resolves #resources/* to the fixtures and leaves the submodule out.
   "extends": "./tsconfig.json",
   "compilerOptions": { "customConditions": [] },
-  "include": ["src/**/*.ts", "src/**/*.tsx", "resources/**/*.ts", "scripts/**/*.ts"],
+  "include": ["src/**/*.ts", "resources/**/*.ts", "scripts/**/*.ts"],
   "exclude": ["node_modules", "client-build", "admin-build", "src/**/*.test.ts"]
 }

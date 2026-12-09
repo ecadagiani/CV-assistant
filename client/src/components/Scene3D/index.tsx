@@ -2,11 +2,11 @@ import { Bounds, Environment, PerspectiveCamera } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import Color from 'color';
 import { useEffect, useState } from 'react';
-import { useErrorBoundary } from 'use-error-boundary';
 
 import type { MetaBallConfig } from './LavaLamp';
 
 import CameraController from './CameraController';
+import ErrorBoundary from './ErrorBoundary';
 import Ground from './Ground';
 import LavaLamp from './LavaLamp';
 import LavaLamp2D from './LavaLamp2D';
@@ -46,7 +46,6 @@ function getSkyBackgroundColor(date = new Date()) {
 }
 
 function Scene3D({ metaBalls }: { metaBalls: MetaBallConfig[] }) {
-  const { didCatch, ErrorBoundary } = useErrorBoundary();
   const [backgroundColor, setBackgroundColor] = useState(getSkyBackgroundColor);
 
   useEffect(() => {
@@ -67,35 +66,31 @@ function Scene3D({ metaBalls }: { metaBalls: MetaBallConfig[] }) {
 
   return (
     <SceneContainer>
-      {didCatch ? (
-        <LavaLamp2D backgroundColor={backgroundColor} balls={balls2D} />
-      ) : (
-        <ErrorBoundary>
-          <Canvas dpr={[1, 1.5]} shadows="percentage">
-            <PerspectiveCamera fov={15} makeDefault position={[0, 0, 5]} />
-            <fog args={[backgroundColor, 5, 60]} attach="fog" />
-            <color args={[backgroundColor]} attach="background" />
-            <Environment files={`${import.meta.env.VITE_API_URL}/images/environment3d.hdr`} />
-            <Lights color={backgroundColor} />
-            <Ground color={backgroundColor} />
-            <CameraController />
-            <LavaLamp
-              metaBalls={metaBalls}
-              options={{
-                clampToEdges: false,
-              }}
-              roughness={1}
-            />
-            <Bounds clip fit margin={1} maxDuration={0} observe>
-              {/* zoom to fit the Lavalamp MarchingCube inside the bounds */}
-              <mesh visible={false}>
-                {/* simple box 1,1, same size than LavaLamp MarchingCube */}
-                <boxGeometry />
-              </mesh>
-            </Bounds>
-          </Canvas>
-        </ErrorBoundary>
-      )}
+      <ErrorBoundary fallback={<LavaLamp2D backgroundColor={backgroundColor} balls={balls2D} />}>
+        <Canvas dpr={[1, 1.5]} shadows="percentage">
+          <PerspectiveCamera fov={15} makeDefault position={[0, 0, 5]} />
+          <fog args={[backgroundColor, 5, 60]} attach="fog" />
+          <color args={[backgroundColor]} attach="background" />
+          <Environment files={`${import.meta.env.VITE_API_URL}/images/environment3d.hdr`} />
+          <Lights color={backgroundColor} />
+          <Ground color={backgroundColor} />
+          <CameraController />
+          <LavaLamp
+            metaBalls={metaBalls}
+            options={{
+              clampToEdges: false,
+            }}
+            roughness={1}
+          />
+          <Bounds clip fit margin={1} maxDuration={0} observe>
+            {/* zoom to fit the Lavalamp MarchingCube inside the bounds */}
+            <mesh visible={false}>
+              {/* simple box 1,1, same size than LavaLamp MarchingCube */}
+              <boxGeometry />
+            </mesh>
+          </Bounds>
+        </Canvas>
+      </ErrorBoundary>
     </SceneContainer>
   );
 }

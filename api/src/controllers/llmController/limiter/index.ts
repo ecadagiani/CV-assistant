@@ -1,7 +1,7 @@
-import type { Types } from 'mongoose';
+import type { QueryFilter, Types } from 'mongoose';
 
 import type { ModelSize } from '../../../constants.ts';
-import type { LlmLimiterDocument } from '../../../models/llmLimiter/index.ts';
+import type { LlmLimiter, LlmLimiterDocument } from '../../../models/llmLimiter/index.ts';
 
 import { MODEL_SIZE } from '../../../constants.ts';
 import LlmLimiterModel from '../../../models/llmLimiter/index.ts';
@@ -135,9 +135,11 @@ export async function getLlmLimiterForConversation(conversation: {
   const ipAddress = conversation.ip.address;
 
   // find llmLimiter by user or ipAdress
+  // Either can be undefined, which the types of Mongoose 9 refuse in a filter and in create(): the casts keep
+  // the query as it was, and the required paths of the schema still refuse an undefined value at create()
   let llmLimiter = await LlmLimiterModel.findOne({
     $or: [{ user }, { ipAddress }],
-  });
+  } as QueryFilter<LlmLimiter>);
 
   // if too old, reinit limit
   if (llmLimiter?.isTooOld()) {
@@ -157,7 +159,7 @@ export async function getLlmLimiterForConversation(conversation: {
       ipAddress,
       largeModelLimit,
       slimModelLimit,
-    });
+    } as Partial<LlmLimiter>);
   }
   return llmLimiter;
 }

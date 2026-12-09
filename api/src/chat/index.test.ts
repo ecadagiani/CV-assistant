@@ -61,8 +61,6 @@ const { chains, Server } = vi.hoisted(() => {
 });
 
 vi.mock('socket.io', () => ({ Server }));
-// imports src/react-email/dist, built by `npm run email:build` and absent from a fresh clone
-vi.mock('../controllers/emailController/index.ts', () => ({ sendContactSimpleMail: vi.fn() }));
 // a chain records its middlewares instead of running them
 vi.mock(import('./middlewareSystem/index.ts'), () => ({
   default: vi.fn(

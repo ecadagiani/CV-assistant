@@ -1,6 +1,7 @@
 /** Dialogflow and the language detection, with the Google clients mocked. */
 import { describe, expect, it, vi } from 'vitest';
 
+import { TimeoutError } from '../../utils/promise/index.ts';
 import { detectLanguageGT, detectLanguageLocal, DFdetectIntent, getEntityValue } from './index.ts';
 
 const { detect, detectIntent } = vi.hoisted(() => ({ detect: vi.fn(), detectIntent: vi.fn() }));
@@ -63,7 +64,7 @@ describe('DFdetectIntent', () => {
       const result = DFdetectIntent(conversation, 'en', 'hi').catch((error: unknown) => error);
       await vi.advanceTimersByTimeAsync(5000);
 
-      expect(await result).toStrictEqual(expect.objectContaining({ message: 'operation timed out' }));
+      expect(await result).toBeInstanceOf(TimeoutError);
     } finally {
       vi.useRealTimers();
     }

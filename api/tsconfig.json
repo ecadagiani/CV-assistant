@@ -1,10 +1,10 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
+    "jsx": "react",
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "customConditions": ["fixtures"],
-    "jsx": "react",
     "types": ["node"]
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "scripts/**/*.ts", "resources.fixtures/**/*.ts", "*.ts"],

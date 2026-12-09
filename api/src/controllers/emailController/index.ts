@@ -1,16 +1,13 @@
 import type { Types } from 'mongoose';
 import type Mail from 'nodemailer/lib/mailer/index.js';
 
-import BPromise from 'bluebird';
 import nodemailer from 'nodemailer';
-import React from 'react';
-import { render } from 'react-email';
 
 import { EMAIL_ADDRESS, EMAIL_APP_PASSWORD, EMAIL_APP_USER } from '../../config/index.ts';
 import rateLimiters from '../../infra/rateLimiters/index.ts';
-import Conversation from '../../models/conversation/index.ts';
-import NewContactSimple from '../../react-email/dist/NewContactSimple.js';
 import { TooManyEmailsSendedAtTime } from '../../utils/errors/index.ts';
+import { delay } from '../../utils/promise/index.ts';
+import { renderContactEmail } from './contactEmail.ts';
 
 // eslint-disable-next-line @typescript-eslint/require-await -- async as before: its callers await it
 export async function createTransporter() {
@@ -56,7 +53,7 @@ export async function sendEmail(subject: string, html = '', text = ''): Promise<
     if (error1 instanceof Error) throw error1;
 
     // Can't consume, wait 1s and retry
-    await BPromise.delay(1000);
+    await delay(1000);
     try {
       await rateLimiters.sendEmail.consume(); // throw error if can't consume
       await internalSendEmail();
@@ -67,7 +64,7 @@ export async function sendEmail(subject: string, html = '', text = ''): Promise<
   }
 }
 
-/** Sends the message of the contact form, with every conversation of the visitor. */
+/** Sends the message of the contact form, with a link to the conversations of the visitor. */
 export async function sendContactSimpleMail(
   user: { _id: Types.ObjectId },
   email: string | undefined,
@@ -75,28 +72,8 @@ export async function sendContactSimpleMail(
   body: string | undefined,
 ): Promise<void> {
   if (body === undefined) throw new TypeError('The contact message has no body');
-  // Fetch conversations, and populate messages
-  const conversations = await Conversation.find({ user: user._id }).populate('messages').sort({ createdAt: -1 }).exec();
-  const rawConversations = conversations.map((conv) => ({
-    ...conv.toObject(),
-    user: undefined,
-  }));
   const subject = `Webchat CV - Un nouveau message de ${String(name)}`;
-  const emailHtml = await render(
-    React.createElement(
-      NewContactSimple,
-      {
-        body,
-        email,
-        messages: rawConversations,
-        name,
-        userId: user._id.toString(),
-      },
-      null,
-    ),
-  );
-
-  await sendEmail(subject, emailHtml);
+  await sendEmail(subject, renderContactEmail({ body, email, name, userId: user._id.toString() }));
 }
 
 export async function testMail(): Promise<void> {

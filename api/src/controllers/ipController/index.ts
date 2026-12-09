@@ -2,6 +2,8 @@ import axios from 'axios';
 import _ from 'lodash';
 import net from 'net';
 
+import type { BanDocument } from '../../models/ban/index.ts';
+
 import { IPDATA_API_KEY } from '../../config/index.ts';
 import BanModel from '../../models/ban/index.ts';
 import { logError, logInfo } from '../../utils/logger/index.ts';
@@ -118,14 +120,37 @@ export async function getIpData(ip: string | undefined): Promise<IpData> {
   };
 }
 
+const BAN_CACHE_MS = 30_000;
+let cachedBans: { bans: Promise<BanDocument[]>; expiresAt: number } | undefined;
+
+/**
+ * The active bans, read from the database at most once every 30 seconds: every message checks them.
+ * The cache holds the read itself, so a read started before clearBanCache() is never stored after it.
+ */
+function getActiveBans(): Promise<BanDocument[]> {
+  if (!cachedBans || cachedBans.expiresAt <= Date.now()) {
+    const read = { bans: BanModel.find({ active: true }).exec(), expiresAt: Date.now() + BAN_CACHE_MS };
+    cachedBans = read;
+    // a failed read is not kept: the next check reads again
+    read.bans.catch(() => {
+      if (cachedBans === read) cachedBans = undefined;
+    });
+  }
+  return cachedBans.bans;
+}
+
+/** Forgets the cached bans, so the next check reads the database: the admin calls it after each write of a ban. */
+export function clearBanCache(): void {
+  cachedBans = undefined;
+}
+
 /**
  * Checks if an IP address is banned.
  * @param ip - The IP address to check.
  * @returns A boolean indicating if the IP address is banned.
  */
 export const isIpBanned = async (ip: string | undefined): Promise<boolean> => {
-  // Fetch all active bans and cache for 30 seconds
-  const activeBans = await BanModel.find({ active: true }).cache(30).exec();
+  const activeBans = await getActiveBans();
 
   // Check if IP matches any ban
   const isBanned = activeBans.some((ban) => {
@@ -152,8 +177,7 @@ export const isIpBanned = async (ip: string | undefined): Promise<boolean> => {
 export const isCountryBanned = async (countryCode: null | string | undefined): Promise<boolean> => {
   if (!countryCode || typeof countryCode !== 'string') return false;
 
-  // Fetch all active bans and cache for 30 seconds
-  const activeBans = await BanModel.find({ active: true }).cache(30).exec();
+  const activeBans = await getActiveBans();
 
   // Check if country matches any ban
   const isBanned = activeBans.some(

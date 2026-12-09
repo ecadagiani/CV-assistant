@@ -3,13 +3,10 @@
  * test/integration/*.test.ts connect for real to an in-memory MongoDB.
  */
 import mongoose from 'mongoose';
-import cachegoose from 'recachegoose';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } from '../../config/index.ts';
 import connectToMongo from './index.ts';
-
-vi.mock('recachegoose', () => ({ default: vi.fn() }));
 
 describe('connectToMongo', () => {
   function spyConnection() {
@@ -26,14 +23,13 @@ describe('connectToMongo', () => {
     return { connect, handlers };
   }
 
-  it('connects to the URI, sets up the memory query cache and resolves once open', async () => {
+  it('connects to the URI and resolves once open', async () => {
     const { connect, handlers } = spyConnection();
 
     const connected = connectToMongo('mongodb://db.test:27017/cv');
     await handlers['open']?.();
     await connected;
 
-    expect(cachegoose).toHaveBeenCalledWith(mongoose, { engine: 'memory' });
     expect(connect).toHaveBeenCalledWith('mongodb://db.test:27017/cv');
   });
 

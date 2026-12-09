@@ -2,7 +2,6 @@
  * What stops a message before it is answered: banned IPs and countries, the reply rate limits,
  * and invalid payloads. Played over a real socket, see chat.test.ts.
  */
-import cachegoose from 'recachegoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PAYLOADS } from '#resources/constants/payloads.ts';
@@ -10,6 +9,7 @@ import { PAYLOADS } from '#resources/constants/payloads.ts';
 import type { ServerResponses } from '../../src/contract/payloads.ts';
 
 import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
+import { clearBanCache } from '../../src/controllers/ipController/index.ts';
 import Ban from '../../src/models/ban/index.ts';
 import Message from '../../src/models/message/index.ts';
 import {
@@ -35,7 +35,7 @@ const SILENCE_MS = 500;
 
 beforeEach(() => {
   // isIpBanned caches the active bans for 30 seconds
-  cachegoose.clearCache(null, undefined);
+  clearBanCache();
 });
 
 describe('banned visitors', () => {

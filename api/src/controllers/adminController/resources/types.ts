@@ -35,7 +35,7 @@ export type AdminResource = {
   /** The fields a list returns, those of its columns, besides `_id`. */
   listFields: readonly string[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the 8 models have unrelated document types
-  model: Model<any>;
+  model: Model<any, object, any, any>;
   name: AdminResourceName;
   /** Undoes what beforeSave wrote outside MongoDB, when the save of a new document fails after it. */
   onCreateFailed?: (doc: AdminDocument) => Promise<void>;

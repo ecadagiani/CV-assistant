@@ -5,10 +5,9 @@
  */
 import type { Request, Response } from 'express';
 
-import cachegoose from 'recachegoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getIpData } from '../../src/controllers/ipController/index.ts';
+import { clearBanCache, getIpData } from '../../src/controllers/ipController/index.ts';
 import rateLimiters from '../../src/infra/rateLimiters/index.ts';
 import Ban from '../../src/models/ban/index.ts';
 import Conversation from '../../src/models/conversation/index.ts';
@@ -30,11 +29,11 @@ type StartResponse = {
 const IP = '10.60.0.1';
 
 beforeEach(async () => {
-  cachegoose.clearCache(null, undefined);
+  clearBanCache();
   await rateLimiters.startPerIp.rateLimiter.delete(IP); // 3 calls per second per IP
 });
 
-async function start(body: Record<string, unknown>): Promise<{ body: unknown; status: number }> {
+async function start(body: Record<string, unknown> | undefined): Promise<{ body: unknown; status: number }> {
   const result = { body: undefined as unknown, status: 200 };
   const response = {
     json(json: unknown) {
@@ -138,6 +137,10 @@ describe('POST /api/start', () => {
 
   it('refuses a call without language', async () => {
     expect(await start({})).toStrictEqual({ body: 'Missing language', status: 400 });
+  });
+
+  it('refuses a call without a JSON body, which Express 5 leaves undefined', async () => {
+    expect(await start(undefined)).toStrictEqual({ body: 'Missing language', status: 400 });
   });
 
   it('refuses a banned IP', async () => {

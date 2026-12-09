@@ -1,4 +1,4 @@
-import type { FilterQuery, HydratedDocument, MergeType, Model, Types } from 'mongoose';
+import type { HydratedDocument, MergeType, Model, QueryFilter, Types } from 'mongoose';
 
 import mongoose from 'mongoose';
 
@@ -67,12 +67,12 @@ type PopulatedPaths = {
 };
 
 /** A conversation with its messages, its user, and the conversations of its user. */
-export type PopulatedConversation = HydratedDocument<MergeType<Conversation, PopulatedPaths>, ConversationMethods>;
+export type PopulatedConversation = MergeType<ConversationDocument, PopulatedPaths>;
 
 type ConversationModel = {
   findByIdWithPopulate: (id: string | Types.ObjectId) => Promise<null | PopulatedConversation>;
-  findOneWithPopulate: (filter: FilterQuery<Conversation>) => Promise<null | PopulatedConversation>;
-  findWithPopulate: (filter: FilterQuery<Conversation>) => Promise<PopulatedConversation[]>;
+  findOneWithPopulate: (filter: QueryFilter<Conversation>) => Promise<null | PopulatedConversation>;
+  findWithPopulate: (filter: QueryFilter<Conversation>) => Promise<PopulatedConversation[]>;
 } & Model<Conversation, object, ConversationMethods>;
 
 const Conversation = new Schema<Conversation, ConversationModel, ConversationMethods>(

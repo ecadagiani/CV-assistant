@@ -1,5 +1,3 @@
-import BPromise from 'bluebird';
-
 import { STATIC_INTENTS } from '#resources/constants/intents.ts';
 
 import type { StaticIntentData } from '../../../resourceShapes.ts';
@@ -10,6 +8,7 @@ import { USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { detectLanguageGT, detectLanguageLocal, DFdetectIntent } from '../../../controllers/nluController/index.ts';
 import { getSetting } from '../../../controllers/settingController/index.ts';
 import { logInfo } from '../../../utils/logger/index.ts';
+import { withTimeout } from '../../../utils/promise/index.ts';
 
 const supportedLanguages: readonly string[] = SUPPORTED_LANGUAGES;
 
@@ -31,7 +30,7 @@ async function detectLanguage(text: string): Promise<null | string> {
   const DETECT_LANGUAGE_TIMEOUT = await getSetting('DETECT_LANGUAGE_TIMEOUT');
   try {
     // detect language with Google Translate
-    const gtResult = await BPromise.method(detectLanguageGT)(text).timeout(DETECT_LANGUAGE_TIMEOUT);
+    const gtResult = await withTimeout(detectLanguageGT(text), DETECT_LANGUAGE_TIMEOUT);
     return gtResult;
   } catch {
     return localResult;

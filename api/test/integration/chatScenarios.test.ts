@@ -2,8 +2,8 @@
  * Conversations beyond the reference one of chat.test.ts: returning visitors, language changes,
  * static intents and the contact form, over a real socket.
  */
-import { verifyEmail } from '@devmehq/email-validator-js';
 import mongoose from 'mongoose';
+import { resolveMx } from 'node:dns/promises';
 import { describe, expect, it, vi } from 'vitest';
 
 import { INTENTS } from '#resources/constants/intents.ts';
@@ -186,7 +186,6 @@ describe('contact form', () => {
 
   it('keeps the form open with the name and body when the email format is invalid', async () => {
     const visitor = await connectVisitor({ ipAddress: '10.30.0.3' });
-    vi.mocked(verifyEmail).mockResolvedValueOnce({ validFormat: false, validMx: null, validSmtp: null });
 
     const answer = await ask(visitor, { ...contact, email: 'not-an-email' }, USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND);
 
@@ -200,7 +199,7 @@ describe('contact form', () => {
 
   it('answers that the address does not exist when its domain has no mail server', async () => {
     const visitor = await connectVisitor({ ipAddress: '10.30.0.4' });
-    vi.mocked(verifyEmail).mockResolvedValueOnce({ validFormat: true, validMx: false, validSmtp: null });
+    vi.mocked(resolveMx).mockResolvedValueOnce([]);
 
     const answer = await ask(visitor, contact, USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND);
 

@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 
-import BPromise from 'bluebird';
 import { useState } from 'react';
 import styled, { css } from 'styled-components';
 
 import { fadeSlide, horizontalShake } from 'src/styles/keyframes';
+import { delay } from 'src/utils/delay';
 
 const FADE_ANIMATION_DELAY = 300;
 
@@ -51,11 +51,11 @@ function SkillItemVariant({ item, variant }: { item: ReactNode; variant: ReactNo
     const willDisplayVariant = !displayVariant;
     setFadeOut(true);
     setShakeAnimation(false);
-    await BPromise.delay(FADE_ANIMATION_DELAY);
+    await delay(FADE_ANIMATION_DELAY);
     setFadeOut(false);
     setFadeIn(true);
     setDisplayVariant(willDisplayVariant);
-    await BPromise.delay(FADE_ANIMATION_DELAY);
+    await delay(FADE_ANIMATION_DELAY);
     setFadeIn(false);
     setShakeAnimation(!willDisplayVariant);
   };

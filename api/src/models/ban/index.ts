@@ -1,3 +1,5 @@
+import type { HydratedDocument } from 'mongoose';
+
 import mongoose from 'mongoose';
 
 /** Written by hand: inferred from the schema, `expiresAt` would lose its null. */
@@ -12,6 +14,8 @@ type Ban = {
   value: string;
 };
 
+export type BanDocument = HydratedDocument<Ban>;
+
 const BanSchema = new mongoose.Schema<Ban>(
   {
     type: {
@@ -25,8 +29,9 @@ const BanSchema = new mongoose.Schema<Ban>(
       // isIpBanned runs new RegExp(value) for every visitor: an invalid pattern would throw for each of them
       validate: {
         message: 'Invalid regular expression',
-        validator(this: Ban, value: string) {
-          if (this.type !== 'IP_REGEX') return true;
+        validator(value: string) {
+          // an update query is not validated: the admin writes a ban through save(), where `this` is the ban
+          if (this instanceof mongoose.Query || this.type !== 'IP_REGEX') return true;
           try {
             // eslint-disable-next-line security/detect-non-literal-regexp -- only compiled to check it, never run
             new RegExp(value);

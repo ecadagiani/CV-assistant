@@ -1,3 +1,5 @@
+import type { QueryFilter } from 'mongoose';
+
 import _ from 'lodash';
 import mongoose from 'mongoose';
 
@@ -6,6 +8,7 @@ import { QUESTION_ID } from '#resources/constants/questionId.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { ConversationDocument } from '../src/models/conversation/index.ts';
+import type { LlmLimiter } from '../src/models/llmLimiter/index.ts';
 import type { UserDocument } from '../src/models/user/index.ts';
 
 import { selectRandomButtons } from '../src/chat/middlewares/findButtons/index.ts';
@@ -122,9 +125,10 @@ async function createLLMMessage({
 }) {
   const ipAddress = conversation.ip?.address;
   // find llmLimiter by user or ipAdress
+  // the casts: see getLlmLimiterForConversation, which this copies
   let llmLimiter = await LlmLimiterModel.findOne({
     $or: [{ user: conversation.user }, { ipAddress }],
-  });
+  } as QueryFilter<LlmLimiter>);
   if (!llmLimiter) {
     const { largeModelLimit, slimModelLimit } = await getLlmUserLimit(date);
     llmLimiter = await LlmLimiterModel.create({
@@ -132,7 +136,7 @@ async function createLLMMessage({
       largeModelLimit,
       slimModelLimit,
       user: conversation.user,
-    });
+    } as Partial<LlmLimiter>);
     llmLimiter.createdAt = date;
     await llmLimiter.save();
   }
