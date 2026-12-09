@@ -11,6 +11,7 @@ import rateLimiters from '../infra/rateLimiters/index.ts';
 import Conversation from '../models/conversation/index.ts';
 import User from '../models/user/index.ts';
 import { logError, logInfo } from '../utils/logger/index.ts';
+import { validObjectId } from '../utils/objectId/index.ts';
 import changeLanguageMiddleware from './middlewares/changeLanguage/index.ts';
 import checkBanIpSocketMiddleware from './middlewares/checkBanIp/index.ts';
 import checkUserMessageMiddleware from './middlewares/checkUserMessage/index.ts';
@@ -36,15 +37,17 @@ import ChatMiddlewareSystem from './middlewareSystem/index.ts';
 /** The API sends its dates as Date objects, which Socket.IO serializes. Nothing received is trusted. */
 type VisitorSocket = Socket<Unvalidated<ClientToServerEvents>, ServerToClientEvents<Date | string>>;
 
-/** What the visitor says to be, in the `auth` of the connection. */
+/** What the visitor says to be, in the `auth` of the connection: unchecked. */
 type Handshake = {
-  conversationId?: string | undefined;
-  userId?: string | undefined;
+  conversationId?: unknown;
+  userId?: unknown;
 };
 
 async function onConnection(socket: VisitorSocket): Promise<void> {
-  // the auth object comes from the visitor, unchecked: the ids are looked up in the database below
-  const { conversationId, userId } = socket.handshake.auth as Handshake;
+  // the auth object comes from the visitor: an id that is not the string of an ObjectId counts as missing
+  const auth = socket.handshake.auth as Handshake;
+  const userId = validObjectId(auth.userId);
+  const conversationId = validObjectId(auth.conversationId);
   void logInfo({ userId }, 'try to connect');
   // rate limit of X connections per second per ip
   try {
@@ -120,18 +123,24 @@ async function onConnection(socket: VisitorSocket): Promise<void> {
   chatMiddlewareReplyInstance.use(sendResponseMiddleware);
 
   socket.on('send_init', async (arg) => {
-    // unchecked payload of the visitor: a payload without conversation id finds no conversation
-    const initConversationId = (arg as { conversationId: string }).conversationId;
+    // unchecked payload of the visitor: a payload without a valid conversation id finds no conversation
+    const initConversationId = validObjectId((arg as { conversationId?: unknown } | null | undefined)?.conversationId);
     void logInfo({ conversationId: initConversationId, userId }, 'send_init');
-    const newConversation = await Conversation.findByIdWithPopulate(initConversationId);
-    if (!newConversation) {
-      void logError({ conversationId: initConversationId, userId }, 'send_init - conversation not found');
+    // Socket.IO does not catch the rejection of a listener: one left here would end the process
+    try {
+      const newConversation = initConversationId && (await Conversation.findByIdWithPopulate(initConversationId));
+      if (!newConversation) {
+        void logError({ conversationId: initConversationId, userId }, 'send_init - conversation not found');
+        socket.disconnect();
+        return;
+      }
+      chatMiddlewareInitInstance.setConversation(newConversation);
+      chatMiddlewareReplyInstance.setConversation(newConversation);
+      await chatMiddlewareInitInstance.execute(arg);
+    } catch (err) {
+      void logError({ conversationId: initConversationId, userId }, 'ERROR - socket send_init', err);
       socket.disconnect();
-      return;
     }
-    chatMiddlewareInitInstance.setConversation(newConversation);
-    chatMiddlewareReplyInstance.setConversation(newConversation);
-    await chatMiddlewareInitInstance.execute(arg);
   });
 
   socket.on('send_userMessage', (arg) => {

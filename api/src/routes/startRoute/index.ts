@@ -13,6 +13,7 @@ import rateLimiters from '../../infra/rateLimiters/index.ts';
 import Conversation from '../../models/conversation/index.ts';
 import User from '../../models/user/index.ts';
 import { logError, logInfo } from '../../utils/logger/index.ts';
+import { validObjectId } from '../../utils/objectId/index.ts';
 
 const USER_CONVERSATIONS = {
   path: 'conversations',
@@ -36,6 +37,9 @@ async function start(req: Request, res: Response): Promise<Response> {
   // The body as the client sends it: nothing checks its fields. Express 5 leaves it undefined for a request
   // without a JSON body
   const body = (req.body ?? {}) as Partial<StartRequest>;
+  // an id that is not the string of an ObjectId is treated as absent: an object would act as a query operator
+  const userId = validObjectId(body.userId);
+  const conversationId = validObjectId(body.conversationId);
   try {
     let user: null | undefined | UserWithConversations;
     let conversation: null | StartConversation | undefined;
@@ -55,10 +59,7 @@ async function start(req: Request, res: Response): Promise<Response> {
     try {
       const isIpBan = await isIpBanned(req.ip);
       if (isIpBan) {
-        void logInfo(
-          { conversationId: body.conversationId, userId: body.userId },
-          `Banned IP detected - ${String(req.ip)}`,
-        );
+        void logInfo({ conversationId, userId }, `Banned IP detected - ${String(req.ip)}`);
         return res.status(403).json('Forbidden');
       }
     } catch (err) {
@@ -67,7 +68,6 @@ async function start(req: Request, res: Response): Promise<Response> {
     }
 
     // FIND USER AND CONVERSATION
-    const { conversationId, userId } = body;
     // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- any falsy value means no
     const allConversations = body.allConversations || false;
     if (userId) {
@@ -98,7 +98,7 @@ async function start(req: Request, res: Response): Promise<Response> {
           return res.status(403).json('Forbidden');
         }
       } catch (err) {
-        void logError({ conversationId: body.conversationId, userId: body.userId }, 'start - getIpData error', err);
+        void logError({ conversationId, userId }, 'start - getIpData error', err);
         // do not return error, or block user
       }
     }
@@ -108,7 +108,7 @@ async function start(req: Request, res: Response): Promise<Response> {
       return res.status(400).json('Missing language');
     }
 
-    void logInfo({ conversationId: body.conversationId, userId: body.userId }, 'start');
+    void logInfo({ conversationId, userId }, 'start');
 
     // CREATE USER
     if (!user) {
@@ -167,7 +167,7 @@ async function start(req: Request, res: Response): Promise<Response> {
       userId: user._id,
     });
   } catch (error) {
-    void logError({ conversationId: body.conversationId, userId: body.userId }, 'start route error', error);
+    void logError({ conversationId, userId }, 'start route error', error);
     return res.status(500).json(String(error));
   }
 }
