@@ -26,9 +26,8 @@ import type { FakeDb } from './fakeData.ts';
 import { STATS_SAMPLE } from '../test/statsSample.ts';
 import { FAKE_META, fakeId, seedDb } from './fakeData.ts';
 import { listPage } from './fakeList.ts';
+import { FAKE_API_PORT } from './ports.ts';
 
-/** vite preview relays /api to this port (playwright.config.ts). */
-export const FAKE_API_PORT = 3201;
 export const FAKE_LOGIN: AdminLoginInput = { password: 'sample-password-1234', username: 'admin' };
 export const SESSION_COOKIE = { name: 'admin_session', value: 'fake-session-token' };
 

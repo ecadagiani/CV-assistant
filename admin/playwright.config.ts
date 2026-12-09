@@ -1,8 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { FAKE_API_PORT } from './e2e/fakeApi.ts';
+import { ADMIN_PORT, FAKE_API_PORT } from './e2e/ports.ts';
 
-const ADMIN_PORT = 3200;
 const isCi = Boolean(process.env['CI']);
 // a Chromium installed elsewhere than Playwright's cache, e.g. in a sandbox without download access
 const chromiumPath = process.env['PLAYWRIGHT_CHROMIUM_PATH'];
