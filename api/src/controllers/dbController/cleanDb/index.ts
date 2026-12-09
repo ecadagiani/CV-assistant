@@ -1,5 +1,7 @@
 import type { Types } from 'mongoose';
 
+import type { RemovedDanglingIds } from './danglingIds.ts';
+
 import { MAX_DB_SIZE_GB } from '../../../config/index.ts';
 import Conversation from '../../../models/conversation/index.ts';
 import LlmLimiterModel from '../../../models/llmLimiter/index.ts';
@@ -7,6 +9,7 @@ import Message from '../../../models/message/index.ts';
 import User from '../../../models/user/index.ts';
 import { mapAsync } from '../../../utils/promise/index.ts';
 import { getDataSizeGB } from '../dbSize/index.ts';
+import { removeDanglingIds } from './danglingIds.ts';
 
 type DeletedCounts = {
   deletedConversations: number;
@@ -128,9 +131,12 @@ export async function cleanOlderThanDate(date: Date): Promise<{ deletedLlmLimite
 
 /**
  * Deletes the empty conversations and the data older than a year, then older data week by week, up to last
- * week, while the database is larger than `MAX_DB_SIZE_GB`.
+ * week, while the database is larger than `MAX_DB_SIZE_GB`. Last, removes the ids of the deleted documents
+ * from the conversations and the users that still list them.
  */
-export async function cleanDb(): Promise<{ dataSizeGB: number; deletedLlmLimiter: number } & DeletedCounts> {
+export async function cleanDb(): Promise<
+  { dataSizeGB: number; deletedLlmLimiter: number } & DeletedCounts & RemovedDanglingIds
+> {
   // last year date at midnight
   const lastWeek = new Date();
   lastWeek.setDate(lastWeek.getDate() - 7);
@@ -158,7 +164,10 @@ export async function cleanDb(): Promise<{ dataSizeGB: number; deletedLlmLimiter
     dataSizeGB = await getDataSizeGB();
   }
 
+  const removedDanglingIds = await removeDanglingIds();
+
   return {
+    ...removedDanglingIds,
     deletedMessages: accDeletedMessages,
     deletedConversations: accDeletedConversations,
     deletedUsers: accDeletedUsers,

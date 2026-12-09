@@ -1,4 +1,4 @@
-import type { AdminBulkDeleteResponse } from '@cv-assistant/contract/admin.ts';
+import type { AdminBulkDeleteResponse, AdminListResponse } from '@cv-assistant/contract/admin.ts';
 
 /**
  * The removals of the admin (src/routes/adminRoute/resourceRouter/write.ts): one document at a time
@@ -12,7 +12,9 @@ import { updateKnowledgeEmbedding } from '../../src/controllers/llmController/kn
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
 import Conversation from '../../src/models/conversation/index.ts';
 import Knowledge from '../../src/models/knowledge/index.ts';
+import LlmLimiter from '../../src/models/llmLimiter/index.ts';
 import Message from '../../src/models/message/index.ts';
+import SemanticCache from '../../src/models/semanticCache/index.ts';
 import Setting from '../../src/models/setting/index.ts';
 import User from '../../src/models/user/index.ts';
 import { useAdminApi } from '../helpers/adminClient.ts';
@@ -56,6 +58,66 @@ describe('DELETE /api/admin/:resource/:id', () => {
     expect(response.status).toBe(204);
     expect(await Conversation.exists({ _id: conversation._id })).toBeNull();
     expect(await Message.countDocuments({ _id: { $in: messages.map((m) => m._id) } })).toBe(0);
+  });
+
+  it('removes a message from its conversation, keeping the order, and from the queries of a semantic cache', async () => {
+    const conversation = new Conversation();
+    const messages = await Message.create(
+      [0, 1, 2].map(() => ({ conversation: conversation._id, responses: [] })),
+      { ordered: true },
+    );
+    const [first, removed, last] = messages.map((m) => m._id);
+    conversation.messages = messages.map((m) => m._id);
+    await conversation.save();
+    const { updatedAt } = conversation;
+    const cache = await SemanticCache.create({
+      queries: [
+        { message: removed, question: 'Who are you?' },
+        { message: last, question: 'Hello?' },
+      ],
+    });
+
+    const response = await admin.call(`/messages/${String(removed)}`, { method: 'DELETE' });
+
+    expect(response.status).toBe(204);
+    const stored = await Conversation.findById(conversation._id).lean();
+    expect(stored?.messages).toStrictEqual([first, last]);
+    expect(stored?.updatedAt).toStrictEqual(updatedAt); // removing a reference is no activity
+    const list = await admin.json<AdminListResponse<{ _id: string; messages: unknown[] }>>('/conversations');
+    expect(list.body.items.find((item) => item._id === conversation._id.toString())?.messages).toHaveLength(2);
+    const queries = (await SemanticCache.findById(cache._id).lean())?.queries;
+    expect(queries?.map((query) => [query.question, query.message])).toStrictEqual([
+      ['Who are you?', undefined],
+      ['Hello?', last],
+    ]);
+  });
+
+  it('removes a conversation from its user', async () => {
+    const user = new User();
+    const [kept, removed] = await Conversation.create([{ user: user._id }, { user: user._id }], { ordered: true });
+    user.conversations = [kept?._id, removed?._id].filter((id) => id !== undefined);
+    await user.save();
+
+    await admin.call(`/conversations/${String(removed?._id)}`, { method: 'DELETE' });
+
+    expect((await User.findById(user._id).lean())?.conversations).toStrictEqual([kept?._id]);
+  });
+
+  it('keeps the LLM limiter of a removed user, with its counts: the month usage and the IP quota', async () => {
+    const user = await User.create({});
+    const limiter = await LlmLimiter.create({
+      ipAddress: '198.51.100.1',
+      largeModelCount: 3,
+      largeModelLimit: 5,
+      slimModelCount: 2,
+      slimModelLimit: 10,
+      user: user._id,
+    });
+
+    await admin.call(`/users/${user._id.toString()}`, { method: 'DELETE' });
+
+    expect(await User.exists({ _id: user._id })).toBeNull();
+    expect(await LlmLimiter.findById(limiter._id).lean()).toMatchObject({ largeModelCount: 3, slimModelCount: 2 });
   });
 
   it('removes the vector of a knowledge from Redis', async () => {

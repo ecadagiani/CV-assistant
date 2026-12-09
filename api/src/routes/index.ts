@@ -29,7 +29,15 @@ router.get('/test_mail', adminAuth(), async (_req, res) => {
 
 router.post('/clean_db', adminAuth(), async (_req, res) => {
   try {
-    const { dataSizeGB, deletedConversations, deletedLlmLimiter, deletedMessages, deletedUsers } = await cleanDb();
+    const {
+      dataSizeGB,
+      deletedConversations,
+      deletedLlmLimiter,
+      deletedMessages,
+      deletedUsers,
+      removedDanglingConversationIds,
+      removedDanglingMessageIds,
+    } = await cleanDb();
     res.send({
       dataSizeGB,
       deletedConversations,
@@ -37,6 +45,8 @@ router.post('/clean_db', adminAuth(), async (_req, res) => {
       deletedMessages,
       deletedUsers,
       message: 'success',
+      removedDanglingConversationIds,
+      removedDanglingMessageIds,
     });
   } catch (e) {
     res.status(500).send({

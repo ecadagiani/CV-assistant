@@ -23,6 +23,7 @@ const User = new Schema<User>(
 
 User.index({ createdAt: 1, updatedAt: 1 });
 
+// keeps the LLM limiters of the user: they hold the month's usage (the global budget sums it) and the quota of its IP
 User.post('findOneAndDelete', async (user: null | UserDocument) => {
   if (user?.conversations && user.conversations.length > 0) {
     await mapAsync(user.conversations, async (conversation) => {

@@ -7,7 +7,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 import type { MessageDocument } from '../message/index.ts';
 import type { UserDocument } from '../user/index.ts';
 
-import Message from '../message/index.ts';
+import Message, { unsetSemanticCacheMessages } from '../message/index.ts';
 
 const { Schema } = mongoose;
 
@@ -138,8 +138,16 @@ async function findPreviousMessagesNotEmpty(
 Conversation.methods.findPreviousMessagesNotEmpty = findPreviousMessagesNotEmpty;
 
 Conversation.post('findOneAndDelete', async (conversation: ConversationDocument | null) => {
-  if (conversation?.messages && conversation.messages.length > 0) {
+  if (!conversation) return;
+  if (conversation.messages.length > 0) {
     await Message.deleteMany({ _id: { $in: conversation.messages } });
+    await unsetSemanticCacheMessages(conversation.messages);
+  }
+  // by its name: the User model reaches this one through its own hook. Without timestamps, as for a message
+  if (conversation.user) {
+    await mongoose
+      .model('User')
+      .updateOne({ _id: conversation.user }, { $pull: { conversations: conversation._id } }, { timestamps: false });
   }
 });
 
