@@ -3,7 +3,7 @@ import { formatDate, formatValue } from 'src/utils/format';
 
 import type { ResourceDescriptor } from './types.ts';
 
-import { dateCell } from './render.tsx';
+import { COMMON_FILTER_LABELS, dateCell } from './render.tsx';
 
 const TYPE_LABELS: Record<string, string> = { COUNTRY: 'Country', IP: 'IP address', IP_REGEX: 'IP regex' };
 const TYPES = Object.keys(TYPE_LABELS);
@@ -20,6 +20,7 @@ const bans: ResourceDescriptor<'bans'> = {
     { header: 'Active', render: (ban) => <BooleanBadge value={ban.active} />, sortBy: 'active' },
     { header: 'Created at', render: (ban) => dateCell(ban.createdAt), sortBy: 'createdAt' },
   ],
+  filterLabels: { ...COMMON_FILTER_LABELS, active: 'Active', type: 'Type', value: 'Value' },
   form: [
     { input: 'select', label: 'Type', name: 'type', options: TYPES, required: true },
     { input: 'text', label: 'Value', name: 'value', required: true },

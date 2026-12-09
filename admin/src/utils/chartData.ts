@@ -20,6 +20,8 @@ export type LineChartData = {
   /** The axis of the series marked `rightAxis`. */
   rightAxis?: { title: string; unit: 'dollar' };
   type: 'line';
+  /** The left axis counts things: its ticks are whole numbers only. */
+  yCounts?: true;
   /** Logarithmic for series of very different sizes; values of 0 or less are not drawn. */
   yScale?: 'logarithmic';
   yTitle?: string;

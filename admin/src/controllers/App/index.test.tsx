@@ -45,6 +45,8 @@ describe('App', () => {
     render(<App />);
 
     fireEvent.change(await screen.findByLabelText(/Username/), { target: { value: 'admin' } });
+    // no session on the first load is not an expiry
+    expect(screen.queryByRole('alert')).toBeNull();
     fireEvent.change(screen.getByLabelText(/Password/), { target: { value: 'secret' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
@@ -65,5 +67,26 @@ describe('App', () => {
 
     expect(await screen.findByRole('alert')).toBeDefined();
     expect(screen.getByText(/Too many failed attempts from this IP/)).toBeDefined();
+  });
+
+  it('says that the session expired when a request of the session answers 401', async () => {
+    api({ 'GET /api/admin/meta': [401, { error: 'Unauthorized' }], 'GET /api/admin/session': [204] });
+    render(<App />);
+
+    expect(await screen.findByText('Your session expired, sign in again.')).toBeDefined();
+  });
+
+  it('says nothing about an expiry after a sign out', async () => {
+    api({
+      'DELETE /api/admin/session': [204],
+      'GET /api/admin/meta': [200, META],
+      'GET /api/admin/session': [204],
+    });
+    render(<App />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

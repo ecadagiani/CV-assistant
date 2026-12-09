@@ -31,6 +31,7 @@ describe('line charts', () => {
         ],
         labels: LABELS,
         type: 'line',
+        yCounts: true,
       },
       title: 'Timeouts, fallbacks and errors over the last month',
     });
@@ -70,6 +71,7 @@ describe('line charts', () => {
         datasets: [{ data: [6, 6, 15], label: 'Conversations with at least one message that day' }],
         labels: LABELS,
         type: 'line',
+        yCounts: true,
       },
       title: 'Activity (cumulative) over the last year',
     });
@@ -79,6 +81,8 @@ describe('line charts', () => {
     const { chart } = getAverageLengthChart(STATS_SAMPLE);
 
     expect(chart.type === 'line' && chart.datasets[0]?.data).toStrictEqual([3.5, 3.5, 5]);
+    // an average keeps its decimal ticks
+    expect(chart).not.toHaveProperty('yCounts');
   });
 });
 
@@ -94,6 +98,7 @@ describe('getMultipleLineCharts', () => {
       ],
       labels: LABELS,
       type: 'line',
+      yCounts: true,
     });
     expect(questions?.title).toBe('QuestionIds (cumulative) per day over the last 3 months');
     expect(responses?.chart.type === 'line' && responses.chart.datasets.map((series) => series.label)).toStrictEqual([

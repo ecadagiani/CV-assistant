@@ -40,7 +40,7 @@ function App() {
 
   const screen = () => {
     if (status === 'signedIn') return <Workspace />;
-    if (status === 'signedOut') return <Login />;
+    if (status === 'signedOut' || status === 'expired') return <Login expired={status === 'expired'} />;
     if (!checkError) return <Loading label="Checking the session" />;
     return (
       <Notice

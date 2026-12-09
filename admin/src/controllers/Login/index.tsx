@@ -7,10 +7,13 @@ import { setSessionStatus } from 'src/services/session';
 
 import { loginError } from './loginError.ts';
 
+const EXPIRED = 'Your session expired, sign in again.';
+
 /**
- * The sign-in screen: POST /api/admin/session, then the app shows the admin.
+ * The sign-in screen: POST /api/admin/session, then the app shows the admin. `expired`: a request of the session
+ * answered 401, which the screen says until an attempt fails.
  */
-function Login() {
+function Login({ expired }: { expired: boolean }) {
   const [error, setError] = useState<string | undefined>();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -28,7 +31,7 @@ function Login() {
 
   return (
     <LoginForm
-      error={error}
+      error={error ?? (expired ? EXPIRED : undefined)}
       isSubmitting={isSubmitting}
       onSubmit={(credentials) => {
         void submit(credentials);

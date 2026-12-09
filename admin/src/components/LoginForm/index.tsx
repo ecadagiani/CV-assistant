@@ -4,7 +4,7 @@ import { Alert, Button, Center, Paper, PasswordInput, Stack, TextInput, Title } 
 import { useState } from 'react';
 
 type Props = {
-  /** Why the last attempt failed, shown above the button. */
+  /** Why the last attempt failed, or why the session ended, shown above the button. */
   error?: ReactNode;
   isSubmitting: boolean;
   onSubmit: (credentials: { password: string; username: string }) => void;

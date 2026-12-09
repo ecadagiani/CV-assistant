@@ -1,8 +1,9 @@
 /**
- * Whether the browser holds an admin session: `checking` until the first GET /api/admin/session answers.
+ * Whether the browser holds an admin session: `checking` until the first GET /api/admin/session answers, `expired`
+ * when a request of a signed-in session answered 401, `signedOut` without a session or after a sign out.
  * It lives outside React because adminFetch, which is not a component, signs the app out on a 401.
  */
-export type SessionStatus = 'checking' | 'signedIn' | 'signedOut';
+export type SessionStatus = 'checking' | 'expired' | 'signedIn' | 'signedOut';
 
 let status: SessionStatus = 'checking';
 const listeners = new Set<() => void>();
@@ -25,4 +26,10 @@ export function subscribeSession(listener: () => void): () => void {
   return () => {
     listeners.delete(listener);
   };
+}
+
+/** A 401 of the API: the session expired if it was signed in, there is none if it was checking. */
+export function endSession(): void {
+  if (status === 'signedIn') setSessionStatus('expired');
+  else if (status === 'checking') setSessionStatus('signedOut');
 }

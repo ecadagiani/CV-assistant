@@ -19,6 +19,9 @@ test('filters and pages the messages, the hash keeping the state', async ({ api,
   await expect(page).toHaveURL(/#\/messages\?filters\.responseId=R_FALLBACK$/);
   await expect(page.getByText(`${String(FALLBACK_COUNT)} in total`)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Filters (1)' })).toBeVisible();
+  // the panel closes, so the rows stay in view
+  await expect(page.getByRole('button', { name: 'Apply filters' })).toBeHidden();
+  await expect(rows.first()).toBeInViewport();
   await expect(page.getByText('Page 1 of 2')).toBeVisible();
 
   await page.getByRole('button', { exact: true, name: '2' }).click();
@@ -29,6 +32,7 @@ test('filters and pages the messages, the hash keeping the state', async ({ api,
 
   await page.reload();
   await expect(page.getByText('Page 2 of 2')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Apply filters' })).toBeHidden();
   await expect(rows).toHaveCount(FALLBACK_COUNT - 20);
   await expect(rows.first()).toContainText('R_FALLBACK');
 

@@ -6,8 +6,6 @@ const VARIANTS = { primary: 'filled', secondary: 'default', subtle: 'subtle' } a
 
 type Props = {
   children: ReactNode;
-  /** Red: the action deletes. */
-  danger?: boolean;
   disabled?: boolean;
   /** Renders a link that looks like a button. */
   href?: string;
@@ -25,7 +23,6 @@ type Props = {
  */
 function Button({
   children,
-  danger = false,
   disabled = false,
   href,
   isLoading = false,
@@ -34,11 +31,7 @@ function Button({
   type = 'button',
   variant = 'secondary',
 }: Props) {
-  const common = {
-    ...(danger && { color: 'red' }),
-    size,
-    variant: VARIANTS[variant],
-  };
+  const common = { size, variant: VARIANTS[variant] };
   if (href !== undefined) {
     return (
       <MantineButton component="a" href={href} {...common}>

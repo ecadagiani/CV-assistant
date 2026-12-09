@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { AdminWriteError } from 'contract/admin';
 
 import { writeErrorSchema } from './schemas.ts';
-import { setSessionStatus } from './session.ts';
+import { endSession } from './session.ts';
 
 const API_ROOT = '/api/admin';
 // the only request whose 401 means wrong credentials rather than an expired session
@@ -75,7 +75,7 @@ export async function adminFetch<Response>(
   }
 
   if (!response.ok) {
-    if (response.status === 401 && !(path === LOGIN_PATH && method === 'POST')) setSessionStatus('signedOut');
+    if (response.status === 401 && !(path === LOGIN_PATH && method === 'POST')) endSession();
     throw new AdminApiError(response.status, await readErrorBody(response), readRetryAfter(response));
   }
 

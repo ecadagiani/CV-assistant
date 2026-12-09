@@ -58,11 +58,23 @@ describe('adminFetch', () => {
     });
   });
 
-  it('signs the app out on a 401 of any request but the login', async () => {
+  it('expires a signed-in session on a 401 of any request but the login', async () => {
     setSessionStatus('signedIn');
     answer(401, { error: 'Unauthorized' });
 
     await expect(adminFetch('/bans', okSchema)).rejects.toMatchObject({ status: 401 });
+    expect(getSessionStatus()).toBe('expired');
+
+    // a later 401 of a request already in flight keeps the reason
+    answer(401, { error: 'Unauthorized' });
+    await expect(adminFetch('/meta', okSchema)).rejects.toMatchObject({ status: 401 });
+    expect(getSessionStatus()).toBe('expired');
+  });
+
+  it('signs the app out on a 401 of the first session check', async () => {
+    answer(401, { error: 'Unauthorized' });
+
+    await expect(adminFetch('/session', okSchema)).rejects.toMatchObject({ status: 401 });
     expect(getSessionStatus()).toBe('signedOut');
   });
 

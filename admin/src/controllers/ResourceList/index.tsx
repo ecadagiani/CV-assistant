@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { useState } from 'react';
 
 import type { AnyResourceDescriptor } from 'src/resources';
@@ -46,7 +48,8 @@ function ResourceList({ descriptor, query }: Props) {
   const [notice, setNotice] = useState<{ path: string; text: string } | undefined>();
   const noticeText = notice?.path === path ? notice.text : undefined;
   const activeFilters = Object.keys(readFilterValues(query)).length;
-  const [showFilters, setShowFilters] = useState(activeFilters > 0);
+  // closed on load and after applying, so the rows stay in view; the button shows the count of active filters
+  const [showFilters, setShowFilters] = useState(false);
 
   const go = (next: URLSearchParams) => {
     navigate({ page: 'list', query: next, resource: name });
@@ -56,6 +59,44 @@ function ResourceList({ descriptor, query }: Props) {
   // what a removal deletes besides the document
   const removeNote = descriptor.removeNote ? ` ${descriptor.removeNote}` : '';
   const editable = descriptor.form !== undefined;
+  const label = descriptor.label.toLowerCase();
+
+  // why the table has no row; nothing under the error notice
+  let empty: ReactNode = `No ${label} yet.`;
+  if (list.error) {
+    empty = null;
+  } else if (list.data && list.data.total > 0) {
+    // a page past the last one, as after deleting the whole last page
+    empty = (
+      <>
+        Nothing on this page.{' '}
+        <Button
+          onClick={() => {
+            go(withPage(query, pageCount));
+          }}
+          size="xs"
+          variant="subtle"
+        >
+          Go to the last page
+        </Button>
+      </>
+    );
+  } else if (activeFilters > 0) {
+    empty = (
+      <>
+        No {label} match these filters.{' '}
+        <Button
+          onClick={() => {
+            go(new URLSearchParams());
+          }}
+          size="xs"
+          variant="subtle"
+        >
+          Clear filters
+        </Button>
+      </>
+    );
+  }
 
   const removeSelected = async () => {
     const { deleted } = await adminFetch(`/${name}/bulk-delete`, bulkDeleteSchema, {
@@ -72,17 +113,10 @@ function ResourceList({ descriptor, query }: Props) {
       actions={
         <ListActions
           activeFilters={activeFilters}
-          descriptor={descriptor}
-          onActionDone={(text) => {
-            setNotice({ path, text });
-          }}
-          onToggleFilters={() => {
-            setShowFilters(!showFilters);
-          }}
-          removeSelection={
+          bulkDeleteButton={
             descriptor.canRemove && (
               <ConfirmButton
-                confirm={`Do you really want to delete ${String(selected.size)} selected ${descriptor.label.toLowerCase()}?${removeNote} This cannot be undone.`}
+                confirm={`Do you really want to delete ${String(selected.size)} selected ${label}?${removeNote} This cannot be undone.`}
                 confirmLabel={`Delete ${String(selected.size)}`}
                 danger
                 disabled={selected.size === 0}
@@ -91,6 +125,13 @@ function ResourceList({ descriptor, query }: Props) {
               />
             )
           }
+          descriptor={descriptor}
+          onActionDone={(text) => {
+            setNotice({ path, text });
+          }}
+          onToggleFilters={() => {
+            setShowFilters(!showFilters);
+          }}
         />
       }
       subtitle={list.data ? `${String(list.data.total)} in total` : undefined}
@@ -101,7 +142,10 @@ function ResourceList({ descriptor, query }: Props) {
           filters={filters}
           key={JSON.stringify(readFilterValues(query))}
           labels={descriptor.filterLabels}
-          onApply={go}
+          onApply={(next) => {
+            setShowFilters(false);
+            go(next);
+          }}
           query={query}
         />
       )}
@@ -122,24 +166,7 @@ function ResourceList({ descriptor, query }: Props) {
       )}
       <DataTable<AdminDocument>
         columns={descriptor.columns}
-        empty={
-          activeFilters > 0 ? (
-            <>
-              No {descriptor.label.toLowerCase()} match these filters.{' '}
-              <Button
-                onClick={() => {
-                  go(new URLSearchParams());
-                }}
-                size="xs"
-                variant="subtle"
-              >
-                Clear filters
-              </Button>
-            </>
-          ) : (
-            `No ${descriptor.label.toLowerCase()} yet.`
-          )
-        }
+        empty={empty}
         getRowId={(doc) => doc._id}
         isLoading={list.isLoading}
         onSort={(by) => {

@@ -121,7 +121,11 @@ function lineConfig(chart: LineChartData): ChartConfiguration<'line'> {
         x: { grid: { display: false }, ticks: { autoSkipPadding: 16, maxRotation: 0 } },
         y: {
           beginAtZero: true,
-          ...(chart.yScale === 'logarithmic' && { ticks: { callback: logTick } }),
+          ticks: {
+            ...(chart.yScale === 'logarithmic' && { callback: logTick }),
+            // a count has no tick between two whole numbers
+            ...(chart.yCounts && { precision: 0 }),
+          },
           title: title(chart.yTitle),
           type: chart.yScale ?? 'linear',
         },

@@ -25,17 +25,22 @@ function lineChart(
   };
 }
 
-/** A chart of one series: no legend, the caption says what it counts. */
+/** A chart of one count: no legend, the caption says what it counts. */
 function singleLineChart(title: string, days: readonly { date: string }[], label: string, data: LineSeries['data']) {
-  return lineChart(title, days, [{ data, label }], { caption: label });
+  return lineChart(title, days, [{ data, label }], { caption: label, yCounts: true });
 }
 
 export function getFallbackChart({ nbFallbackNErrorPerDayEvolution: days }: AdminStats): StatsChart {
-  return lineChart('Timeouts, fallbacks and errors over the last month', days, [
-    { data: days.map((day) => day.isFallback), label: 'Fallbacks (without LLM)' },
-    { data: days.map((day) => day.isLlmTimeout), label: 'Timeouts (LLM)' },
-    { data: days.map((day) => day.isError), label: 'Errors' },
-  ]);
+  return lineChart(
+    'Timeouts, fallbacks and errors over the last month',
+    days,
+    [
+      { data: days.map((day) => day.isFallback), label: 'Fallbacks (without LLM)' },
+      { data: days.map((day) => day.isLlmTimeout), label: 'Timeouts (LLM)' },
+      { data: days.map((day) => day.isError), label: 'Errors' },
+    ],
+    { yCounts: true },
+  );
 }
 
 /** Minimum, quartiles and maximum per day, on a logarithmic scale: the median is a few hundred ms, the maximum seconds. */
@@ -102,18 +107,25 @@ export function getActivityYearChart({ nbLiveConversationPerDayEvolutionLastYear
 }
 
 export function getLlmAnswersChart({ nbLlmResponsePerDayEvolution: days = [] }: AdminStats): StatsChart {
-  return lineChart('LLM answers over the last 3 months', days, [
-    { data: days.map((day) => day.isLargeGenerated), label: 'Large' },
-    { data: days.map((day) => day.isSlimGenerated), label: 'Slim' },
-    { data: days.map((day) => day.isCached), label: 'Cache' },
-  ]);
+  return lineChart(
+    'LLM answers over the last 3 months',
+    days,
+    [
+      { data: days.map((day) => day.isLargeGenerated), label: 'Large' },
+      { data: days.map((day) => day.isSlimGenerated), label: 'Slim' },
+      { data: days.map((day) => day.isCached), label: 'Cache' },
+    ],
+    { yCounts: true },
+  );
 }
 
 /** A day without a conversation has no average: it keeps the one of the day before, 0 before the first one. */
 export function getAverageLengthChart({ averageConversationLengthPerDayEvolution: days }: AdminStats): StatsChart {
   let previous = 0;
   const averages = days.map(({ average }) => (previous = average ?? previous));
-  return singleLineChart('Average conversation length over the year', days, 'Average number of messages', averages);
+  const label = 'Average number of messages';
+  // an average keeps its decimals on the axis
+  return lineChart('Average conversation length over the year', days, [{ data: averages, label }], { caption: label });
 }
 
 export function getContactsChart({ nbUserAskContactPerDayEvolution: days }: AdminStats): StatsChart {
@@ -141,6 +153,7 @@ function multipleLineChart(title: string, data: readonly AdminDayIds[]): StatsCh
       datasets: datasets.map((series, index) => (index < VISIBLE_SERIES ? series : { ...series, hidden: true })),
       labels,
       type: 'line',
+      yCounts: true,
     },
     title,
   };

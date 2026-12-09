@@ -50,7 +50,7 @@ function useAdminQuery<Data>(path: string, schema: z.ZodType<Data>): AdminQuery<
     ...(current?.error && { error: current.error }),
     isLoading: current?.reloads !== reloads,
     reload: () => {
-      setReloads(reloads + 1);
+      setReloads((count) => count + 1);
     },
   };
 }
