@@ -115,6 +115,18 @@ describe('FormContactSimple', () => {
     expect(fakeSocket.emitted).toStrictEqual([]);
   });
 
+  it('sends nothing when incognito mode turns on behind the open confirm alert', async () => {
+    renderForm();
+    fill({ body: 'Hello', email: 'sam@example.test', name: 'Sam' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    const yes = await screen.findByRole('button', { name: 'Yes' });
+
+    setStoreValue(incognitoState, true);
+    fireEvent.click(yes);
+
+    expect(fakeSocket.emitted).toStrictEqual([]);
+  });
+
   it('gives each required mark its own tooltip', () => {
     renderForm();
 

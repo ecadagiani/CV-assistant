@@ -25,7 +25,8 @@ function FormContactSimple() {
   const { isConnected, sendCancelContactMessage, sendContactMessage } = useSocket();
   const isInputDisabled = useAtomValue(isInputDisabledState);
   const isIncognito = useAtomValue(incognitoState);
-  const cannotAct = isInputDisabled || !isConnected || isIncognito;
+  // the buttons, and the confirm alerts they open; useSocket drops the message itself in incognito mode
+  const areButtonsDisabled = isInputDisabled || !isConnected || isIncognito;
 
   // Alert show state
   const [showCancelAlert, setShowCancelAlert] = useState(false);
@@ -59,24 +60,24 @@ function FormContactSimple() {
       setErrors(findErrors(email, name, body));
       return;
     }
-    if (cannotAct) return;
+    if (areButtonsDisabled) return;
     setShowSendAlert(true);
   };
 
   const onCancel = () => {
-    if (cannotAct) return;
+    if (areButtonsDisabled) return;
     setShowCancelAlert(true);
   };
 
   const cancelFormContact = () => {
-    if (cannotAct) return;
+    // the switch back to the default form happens here, out of reach of the guard of useSocket
+    if (areButtonsDisabled) return;
     setShowCancelAlert(false);
     setInputType(INPUT_TYPE.DEFAULT);
     sendCancelContactMessage();
   };
 
   const sendContactForm = () => {
-    if (cannotAct) return;
     setShowSendAlert(false);
     sendContactMessage({ body, email, name });
   };
@@ -123,11 +124,11 @@ function FormContactSimple() {
         />
       </ContactField>
       <ButtonContainer>
-        <CancelButton disabled={cannotAct} onClick={onCancel} type="button">
+        <CancelButton disabled={areButtonsDisabled} onClick={onCancel} type="button">
           <CancelIcon />
           {t('Cancel')}
         </CancelButton>
-        <SubmitButton $formIsInvalid={hasError} disabled={cannotAct} type="submit">
+        <SubmitButton $formIsInvalid={hasError} disabled={areButtonsDisabled} type="submit">
           <SendIcon />
           {t('Send')}
         </SubmitButton>

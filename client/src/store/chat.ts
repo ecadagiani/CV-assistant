@@ -10,19 +10,19 @@ export const isChatLoaderVisibleState = atom(true); // true to wait for the firs
 
 export const isInputDisabledState = atom(true); // true to wait for the first message
 
+/** The values that turn a flag of the query string off, compared trimmed and lowercased. */
+const FLAG_OFF_VALUES = new Set(['', '0', 'false', 'no', 'null', 'off']);
+
 /**
  * Reads a flag of the query string, such as `?incognito=true`.
- * Gives true when the value parses as JSON to a truthy value (`true`, `1`), and false when the parameter is absent,
- * parses to a falsy value (`false`, `0`), or is not JSON (`yes`, `on`).
+ * Gives false when the parameter is absent or its value is empty, `false`, `0`, `null`, `no` or `off`
+ * (trimmed, in any case), and true for any other value (`true`, `1`, `yes`, `on`, a typo): a value it does not
+ * know turns the flag on, so that a mistyped incognito link keeps the page read-only.
  */
 function readQueryStringFlag(key: string): boolean {
   const queryStringValue = new URLSearchParams(window.location.search).get(key);
-  if (!queryStringValue) return false;
-  try {
-    return Boolean(JSON.parse(queryStringValue));
-  } catch {
-    return false;
-  }
+  if (queryStringValue === null) return false;
+  return !FLAG_OFF_VALUES.has(queryStringValue.trim().toLowerCase());
 }
 
 export const showAllConversationsState = atomWithDefault(() => readQueryStringFlag('allConversations'));

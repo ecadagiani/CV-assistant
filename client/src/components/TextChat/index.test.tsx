@@ -56,4 +56,21 @@ describe('TextChat', () => {
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByText('the skills')).toBeDefined();
   });
+
+  it('renders the link as plain text when the handler of the context is null', () => {
+    render(
+      <IntentLinkContext value={null}>
+        <TextChat text=':intent-link[the skills]{input="Show skills" payload=skills}' />
+      </IntentLinkContext>,
+    );
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByText('the skills')).toBeDefined();
+  });
+
+  it('refuses to render an intent link outside IntentLinkContext', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined); // React logs the error it rethrows
+    expect(() => render(<TextChat text=':intent-link[the skills]{input="Show skills"}' />)).toThrow(
+      'useIntentLinkHandler must be used within IntentLinkContext',
+    );
+  });
 });

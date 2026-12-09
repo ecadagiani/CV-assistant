@@ -29,6 +29,11 @@ type Handlers = {
 export type FakeApi = {
   close: () => Promise<void>;
   handlers: Handlers;
+  /**
+   * Resolves once the client answers a heartbeat sent after this call. The answer travels on the socket behind
+   * every message the client sent before it, so they have all arrived: a barrier for asserting that nothing came.
+   */
+  roundTrip: () => Promise<void>;
   /** Bodies of the POST /api/start requests, oldest first. */
   startRequests: Record<string, unknown>[];
   /** Messages the visitor sent on the socket, oldest first. */
@@ -59,10 +64,25 @@ function toChatSocket(socket: Socket<Unvalidated<ClientToServerEvents>, ServerTo
   };
 }
 
+/** Resolves on the answer of the client to the first ping that the connection sends after this call. */
+function roundTrip(connection: Socket['conn']): Promise<void> {
+  return new Promise((resolve) => {
+    const onPacketCreate = (packet: { type: string }) => {
+      if (packet.type !== 'ping') return;
+      connection.off('packetCreate', onPacketCreate);
+      connection.once('heartbeat', () => {
+        resolve();
+      });
+    };
+    connection.on('packetCreate', onPacketCreate);
+  });
+}
+
 export async function startFakeApi(handlers: Handlers): Promise<FakeApi> {
   const fakeApi: FakeApi = {
     close: () => Promise.resolve(),
     handlers,
+    roundTrip: () => Promise.reject(new Error('no client is connected')),
     startRequests: [],
     userMessages: [],
   };
@@ -90,9 +110,14 @@ export async function startFakeApi(handlers: Handlers): Promise<FakeApi> {
       });
   });
 
-  const io = new Server<Unvalidated<ClientToServerEvents>, ServerToClientEvents>(server, { cors: { origin: '*' } });
+  // a short heartbeat, for roundTrip: the server sends the next ping only once the client answered the previous one
+  const io = new Server<Unvalidated<ClientToServerEvents>, ServerToClientEvents>(server, {
+    cors: { origin: '*' },
+    pingInterval: 100,
+  });
   io.on('connection', (socket) => {
     const chatSocket = toChatSocket(socket);
+    fakeApi.roundTrip = () => roundTrip(socket.conn);
     socket.on('send_init', () => {
       fakeApi.handlers.init(chatSocket);
     });

@@ -87,6 +87,16 @@ describe('userIdState and conversationIdState', () => {
     expect(localStorage.getItem('userId')).toBe('"shared-user"');
   });
 
+  it('save nothing when the incognito flag has a value it does not know', () => {
+    localStorage.setItem('userId', JSON.stringify('saved-user'));
+    visit('?incognito=yes&userId="shared-user"');
+
+    const { result } = renderUserId();
+
+    expect(result.current.incognito).toBe(true);
+    expect(localStorage.getItem('userId')).toBe('"saved-user"');
+  });
+
   it('save nothing in incognito mode', () => {
     localStorage.setItem('userId', JSON.stringify('saved-user'));
     visit('?incognito=true&userId="shared-user"');
@@ -104,7 +114,7 @@ describe('userIdState and conversationIdState', () => {
 });
 
 describe('query string flags', () => {
-  it('read allConversations and incognito as JSON', () => {
+  it('read allConversations and incognito', () => {
     visit('?allConversations=true&incognito=false');
     const { result } = renderHook(() => [useAtomValue(showAllConversations), useAtomValue(incognito)], {
       wrapper: Provider,
@@ -114,22 +124,29 @@ describe('query string flags', () => {
 
   it.each([
     ['', false],
-    ['?incognito=true', true],
-    ['?incognito=false', false],
-    ['?incognito=1', true],
-    ['?incognito=0', false],
-    ['?incognito=yes', false],
-    ['?incognito=on', false],
     ['?incognito=', false],
-  ])('read %j as %s, without throwing on a value that is not JSON', (search, expected) => {
+    ['?incognito=%20', false],
+    ['?incognito=false', false],
+    ['?incognito=False', false],
+    ['?incognito=0', false],
+    ['?incognito=null', false],
+    ['?incognito=no', false],
+    ['?incognito=off', false],
+    ['?incognito=true', true],
+    ['?incognito=TRUE', true],
+    ['?incognito=1', true],
+    ['?incognito=yes', true],
+    ['?incognito=on', true],
+    ['?incognito=banana', true],
+  ])('read %j as %s, without throwing', (search, expected) => {
     visit(search);
     const { result } = renderHook(() => useAtomValue(incognito), { wrapper: Provider });
     expect(result.current).toBe(expected);
   });
 
-  it('read allConversations=on as false', () => {
+  it('read allConversations=on as true', () => {
     visit('?allConversations=on');
     const { result } = renderHook(() => useAtomValue(showAllConversations), { wrapper: Provider });
-    expect(result.current).toBe(false);
+    expect(result.current).toBe(true);
   });
 });

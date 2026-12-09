@@ -15,6 +15,8 @@ function IntentLink({ autoSend: autoSendAttribute = 'true', children, input, pay
   const autoSend = autoSendAttribute === 'true';
   const onIntentLink = useIntentLinkHandler();
 
+  if (!onIntentLink) return children;
+
   const onClick = () => {
     onIntentLink({ autoSend, input, payload });
   };
