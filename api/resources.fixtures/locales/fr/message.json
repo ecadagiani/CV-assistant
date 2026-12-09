@@ -66,6 +66,7 @@
   "present_one_company_experience": "Voici l'expérience chez {{company}}.",
   "present_multi_company_experience": "Voici les expériences chez {{company}}.",
   "no_company_experience": "Aucune expérience chez {{company}}.",
+  "no_company_experience_unknown": "Aucune expérience dans cette entreprise.",
   "events_with_technology_one": "Robin a utilisé {{technology}} une fois :",
   "events_with_technology_other": "Robin a utilisé {{technology}} {{count}} fois :",
   "events_with_technology_item_link": "- {{company}}",
