@@ -75,6 +75,7 @@ describe('router', () => {
       deletedLlmLimiter: 4,
       deletedMessages: 5,
       deletedUsers: 6,
+      removedDanglingCacheMessageIds: 9,
       removedDanglingConversationIds: 7,
       removedDanglingMessageIds: 8,
     };

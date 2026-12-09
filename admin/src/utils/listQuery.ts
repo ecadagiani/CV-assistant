@@ -3,11 +3,10 @@
  * `filters.<path>`, and `filters.<path>.from` and `.to` for a date. The hash holds them as they are, defaults left
  * out. Every function returns new parameters and leaves the given ones untouched.
  */
+import type { AdminSort } from '@cv-assistant/contract/admin.ts';
+
 export const DEFAULT_PER_PAGE = 20;
 export const FILTER_PREFIX = 'filters.';
-
-export type SortDirection = 'asc' | 'desc';
-export type ListSort = { by: string; direction: SortDirection };
 
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 
@@ -25,7 +24,7 @@ export function readPerPage(query: URLSearchParams): number {
 }
 
 /** The sort of the list: the one the hash asks, else the default sort of its resource, which the API applies. */
-export function readSort(query: URLSearchParams, defaultSort: ListSort): ListSort {
+export function readSort(query: URLSearchParams, defaultSort: AdminSort): AdminSort {
   const by = query.get('sortBy');
   if (!by) return defaultSort;
   return { by, direction: query.get('direction') === 'asc' ? 'asc' : 'desc' };
@@ -51,7 +50,7 @@ export function withPage(query: URLSearchParams, page: number): URLSearchParams 
  * Sorts by a path, descending first, then flips the direction at each new click on the sorted path, the default
  * sort included: its header shows its direction, so the first click flips it.
  */
-export function withSort(query: URLSearchParams, by: string, defaultSort: ListSort): URLSearchParams {
+export function withSort(query: URLSearchParams, by: string, defaultSort: AdminSort): URLSearchParams {
   const current = readSort(query, defaultSort);
   const next = withPage(query, 1);
   next.set('sortBy', by);

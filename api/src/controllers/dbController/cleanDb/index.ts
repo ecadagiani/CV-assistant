@@ -132,7 +132,7 @@ export async function cleanOlderThanDate(date: Date): Promise<{ deletedLlmLimite
 /**
  * Deletes the empty conversations and the data older than a year, then older data week by week, up to last
  * week, while the database is larger than `MAX_DB_SIZE_GB`. Last, removes the ids of the deleted documents
- * from the conversations and the users that still list them.
+ * from the conversations, the users and the semantic cache queries that still list them.
  */
 export async function cleanDb(): Promise<
   { dataSizeGB: number; deletedLlmLimiter: number } & DeletedCounts & RemovedDanglingIds

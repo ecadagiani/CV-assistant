@@ -1,5 +1,7 @@
 /**
- * The default sort of each resource, as GET /api/admin/meta answers it, for the fake metas of the tests.
+ * The default sort of each resource, as GET /api/admin/meta answers it, for the fake metas of the tests. Written
+ * by hand: keep it in step with the `defaultSort` of each api/src/controllers/adminController/resources/*.ts
+ * (messages/index.ts for the messages).
  */
 import type { AdminMeta } from '@cv-assistant/contract/admin.ts';
 

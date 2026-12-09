@@ -92,6 +92,34 @@ describe('DELETE /api/admin/:resource/:id', () => {
     ]);
   });
 
+  it('unsets the messages of a removed conversation in the semantic cache queries, and only them', async () => {
+    const [removed, kept] = await Conversation.create([{}, {}], { ordered: true });
+    const [removedMessage, keptMessage] = await Message.create(
+      [
+        { conversation: removed?._id, responses: [] },
+        { conversation: kept?._id, responses: [] },
+      ],
+      { ordered: true },
+    );
+    await Conversation.updateOne({ _id: removed?._id }, { messages: [removedMessage?._id] });
+    await Conversation.updateOne({ _id: kept?._id }, { messages: [keptMessage?._id] });
+    const cache = await SemanticCache.create({
+      queries: [
+        { message: removedMessage?._id, question: 'Who are you?' },
+        { message: keptMessage?._id, question: 'Hello?' },
+      ],
+    });
+
+    const response = await admin.call(`/conversations/${String(removed?._id)}`, { method: 'DELETE' });
+
+    expect(response.status).toBe(204);
+    const queries = (await SemanticCache.findById(cache._id).lean())?.queries;
+    expect(queries?.map((query) => [query.question, query.message])).toStrictEqual([
+      ['Who are you?', undefined],
+      ['Hello?', keptMessage?._id],
+    ]);
+  });
+
   it('removes a conversation from its user', async () => {
     const user = new User();
     const [kept, removed] = await Conversation.create([{ user: user._id }, { user: user._id }], { ordered: true });

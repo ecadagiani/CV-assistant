@@ -35,6 +35,7 @@ router.post('/clean_db', adminAuth(), async (_req, res) => {
       deletedLlmLimiter,
       deletedMessages,
       deletedUsers,
+      removedDanglingCacheMessageIds,
       removedDanglingConversationIds,
       removedDanglingMessageIds,
     } = await cleanDb();
@@ -45,6 +46,7 @@ router.post('/clean_db', adminAuth(), async (_req, res) => {
       deletedMessages,
       deletedUsers,
       message: 'success',
+      removedDanglingCacheMessageIds,
       removedDanglingConversationIds,
       removedDanglingMessageIds,
     });

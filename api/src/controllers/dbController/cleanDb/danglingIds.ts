@@ -1,10 +1,13 @@
 import type { Collection, mongo, Types } from 'mongoose';
 
+import mongoose from 'mongoose';
+
 import Conversation from '../../../models/conversation/index.ts';
-import Message from '../../../models/message/index.ts';
+import Message, { unsetSemanticCacheMessages } from '../../../models/message/index.ts';
 import User from '../../../models/user/index.ts';
 
 export type RemovedDanglingIds = {
+  removedDanglingCacheMessageIds: number;
   removedDanglingConversationIds: number;
   removedDanglingMessageIds: number;
 };
@@ -50,8 +53,48 @@ async function pullDanglingIds(collection: Collection, field: string, from: stri
 }
 
 /**
- * Removes the ids of deleted messages from the conversations, and of deleted conversations from the users:
- * the deletes of the clean skip the hooks of the models, which remove them on a single delete.
+ * Unsets the `message` of the semantic cache queries whose message no longer exists, keeping the queries and
+ * the `updatedAt` of the caches. Through the collection, like `unsetSemanticCacheMessages`: the SemanticCache
+ * model would load Redis. Returns the number of queries unset.
+ */
+async function unsetDanglingCacheMessages(): Promise<number> {
+  const caches = await mongoose.connection
+    .collection('semanticcaches')
+    .aggregate<{ dangling: Types.ObjectId[] }>([
+      { $match: { 'queries.message': { $exists: true } } },
+      {
+        $lookup: {
+          from: Message.collection.name,
+          localField: 'queries.message',
+          foreignField: '_id',
+          pipeline: [{ $project: { _id: 1 } }],
+          as: 'found',
+        },
+      },
+      {
+        $project: {
+          dangling: {
+            $filter: {
+              input: '$queries.message',
+              as: 'id',
+              // a null message is no reference: unsetting it would count a query that keeps nothing
+              cond: { $and: [{ $ne: ['$$id', null] }, { $not: [{ $in: ['$$id', '$found._id'] }] }] },
+            },
+          },
+        },
+      },
+      { $match: { 'dangling.0': { $exists: true } } },
+    ])
+    .toArray();
+  const dangling = caches.flatMap((cache) => cache.dangling);
+  await unsetSemanticCacheMessages(dangling);
+  return dangling.length;
+}
+
+/**
+ * Removes the ids of deleted messages from the conversations and the semantic cache queries, and of deleted
+ * conversations from the users: the deletes of the clean skip the hooks of the models, which remove them on a
+ * single delete.
  */
 export async function removeDanglingIds(): Promise<RemovedDanglingIds> {
   const removedDanglingMessageIds = await pullDanglingIds(Conversation.collection, 'messages', Message.collection.name);
@@ -60,5 +103,6 @@ export async function removeDanglingIds(): Promise<RemovedDanglingIds> {
     'conversations',
     Conversation.collection.name,
   );
-  return { removedDanglingConversationIds, removedDanglingMessageIds };
+  const removedDanglingCacheMessageIds = await unsetDanglingCacheMessages();
+  return { removedDanglingCacheMessageIds, removedDanglingConversationIds, removedDanglingMessageIds };
 }
