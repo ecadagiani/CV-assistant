@@ -25,7 +25,7 @@ function FormContactSimple() {
   const { isConnected, sendCancelContactMessage, sendContactMessage } = useSocket();
   const isInputDisabled = useAtomValue(isInputDisabledState);
   const isIncognito = useAtomValue(incognitoState);
-  // the buttons, and the confirm alerts they open; useSocket drops the message itself in incognito mode
+  // disables the buttons and guards the confirm handlers of their alerts; useSocket also drops every send in incognito
   const areButtonsDisabled = isInputDisabled || !isConnected || isIncognito;
 
   // Alert show state
@@ -78,6 +78,8 @@ function FormContactSimple() {
   };
 
   const sendContactForm = () => {
+    // a second click on Yes during the closing animation of the alert, once the first send disabled the input
+    if (areButtonsDisabled) return;
     setShowSendAlert(false);
     sendContactMessage({ body, email, name });
   };

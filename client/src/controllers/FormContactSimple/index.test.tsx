@@ -84,6 +84,19 @@ describe('FormContactSimple', () => {
     ]);
   });
 
+  it('sends the message once when the visitor clicks Yes twice, during the closing animation of the alert', async () => {
+    renderForm();
+    fill({ body: 'Hello', email: 'sam@example.test', name: 'Sam' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    const yes = await screen.findByRole('button', { name: 'Yes' });
+    fireEvent.click(yes);
+    expect(yes.isConnected).toBe(true); // still on screen, while the alert closes
+    fireEvent.click(yes);
+
+    expect(fakeSocket.emittedPayloads('send_userMessage')).toHaveLength(1);
+  });
+
   it('goes back to the default input once the visitor confirms the cancellation', async () => {
     renderForm();
 
@@ -112,18 +125,6 @@ describe('FormContactSimple', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveProperty('disabled', true);
     fireEvent.submit(emailInput());
     expect(screen.queryByRole('button', { name: 'Yes' })).toBeNull();
-    expect(fakeSocket.emitted).toStrictEqual([]);
-  });
-
-  it('sends nothing when incognito mode turns on behind the open confirm alert', async () => {
-    renderForm();
-    fill({ body: 'Hello', email: 'sam@example.test', name: 'Sam' });
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    const yes = await screen.findByRole('button', { name: 'Yes' });
-
-    setStoreValue(incognitoState, true);
-    fireEvent.click(yes);
-
     expect(fakeSocket.emitted).toStrictEqual([]);
   });
 

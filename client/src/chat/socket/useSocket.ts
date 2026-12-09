@@ -28,7 +28,7 @@ export function useSocket() {
    */
   const templateSendMessage = (message: DistributiveOmit<UserMessage, 'language'>) => {
     const { content, type } = message;
-    // read at the time of the send, not of the render: a send never acts on a stale incognito flag
+    // read from the store rather than with useAtomValue: the guard needs no subscription, so no re-render for it
     if (!isConnected || store.get(incognitoState)) return;
 
     // send message

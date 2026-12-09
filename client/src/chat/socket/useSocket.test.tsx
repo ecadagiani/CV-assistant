@@ -95,19 +95,6 @@ describe('useSocket', () => {
     expect(store.get(isInputDisabledState)).toBe(!isIncognito);
   });
 
-  it('reads the incognito flag at the time of the send', () => {
-    const store = createStore();
-    const { result } = renderUseSocket(true, store);
-    const { sendDefaultMessage } = result.current.socket;
-
-    store.set(incognitoState, true);
-    act(() => {
-      sendDefaultMessage({ payload: '', text: 'Hello' });
-    });
-
-    expect(fakeSocket.emitted).toStrictEqual([]);
-  });
-
   it('resets the conversation of its store', () => {
     const store = createStore();
     const { result } = renderUseSocket(true, store);

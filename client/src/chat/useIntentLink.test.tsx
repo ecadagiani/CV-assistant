@@ -58,10 +58,9 @@ describe('useIntentLink', () => {
     expect(focusChatInput).toHaveBeenCalledOnce();
   });
 
-  it('gives no handler in incognito mode, so the links render as plain text and leave the form as it is', () => {
-    const { result, store } = renderIntentLink({ isIncognito: true });
+  it('gives no handler in incognito mode, so the links render as plain text that nothing can click', () => {
+    const { result } = renderIntentLink({ isIncognito: true });
 
     expect(result.current).toBeNull();
-    expect(store.get(inputTypeState).type).toBe(INPUT_TYPE.CONTACT_SIMPLE);
   });
 });

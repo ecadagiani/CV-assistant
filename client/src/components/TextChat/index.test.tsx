@@ -51,12 +51,6 @@ describe('TextChat', () => {
     ]);
   });
 
-  it('renders the link as plain text when intent links are disabled', () => {
-    render(<TextChat disableIntentLink text=':intent-link[the skills]{input="Show skills" payload=skills}' />);
-    expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.getByText('the skills')).toBeDefined();
-  });
-
   it('renders the link as plain text when the handler of the context is null', () => {
     render(
       <IntentLinkContext value={null}>

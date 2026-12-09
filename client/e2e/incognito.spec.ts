@@ -41,19 +41,26 @@ test.afterEach(async () => {
   await api.close();
 });
 
-/** Opens the page, then types the question and presses Enter. */
+/**
+ * Opens the page, then types the question and presses Enter once the textarea holds it. While the 3D background
+ * loads, its Canvas suspends the page: React holds the commit of the typed value and puts the textarea back to
+ * empty, so an Enter pressed at once would find nothing to send.
+ */
 async function askOnEnter(page: Page, search: string) {
   await page.goto(`/${search}`);
   await expect(page.getByText('Hello, I am the assistant of Alex Martin.')).toBeVisible();
 
   const input = page.getByRole('textbox', { name: 'Write a message to the chatbot' });
   await input.fill(QUESTION);
+  await expect(input).toHaveValue(QUESTION);
   await input.press('Enter');
   return input;
 }
 
 test('receives the message sent on Enter by the time of the round trip, outside incognito mode', async ({ page }) => {
   await askOnEnter(page, '');
+  // the client sent it: a failure here means it was never sent, a failure below that the barrier came too early
+  await expect(page.locator('#messages-container').getByText(QUESTION)).toBeVisible();
 
   await api.roundTrip();
   expect(api.userMessages).toMatchObject([{ content: { text: QUESTION } }]);
