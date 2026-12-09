@@ -14,8 +14,12 @@ const routerLLM = express.Router();
 
 routerLLM.post('/populate_knowledges', adminAuth(), async (req, res) => {
   try {
-    // The body as the admin sends it: express.json always gives an object
-    const body = req.body as { forceEmbedding?: boolean; knowledges?: unknown; updateIfTextChanged?: boolean };
+    // The body as the admin sends it. Express 5 leaves it undefined for a request without a JSON body
+    const body = (req.body ?? {}) as {
+      forceEmbedding?: boolean;
+      knowledges?: unknown;
+      updateIfTextChanged?: boolean;
+    };
     const { knowledges } = body;
 
     if (!knowledges || !Array.isArray(knowledges) || knowledges.length === 0) {

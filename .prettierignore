@@ -3,6 +3,5 @@ dist/
 api/resources/
 api/client-build/
 api/admin-build/
-api/src/react-email/dist/
 *.min.js
 package-lock.json

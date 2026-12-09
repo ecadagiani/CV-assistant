@@ -44,17 +44,24 @@ vi.mock(import('../../src/controllers/llmController/index.ts'), async (importOri
   streamLlmResponse: vi.fn(),
 }));
 
-// Emails: nothing is sent, and the address check makes no DNS or SMTP call
+// Emails: nothing is sent, and the address check makes no DNS query
 vi.mock(import('../../src/controllers/emailController/index.ts'), () => ({
   createTransporter: vi.fn(),
   sendContactSimpleMail: vi.fn(() => Promise.resolve()),
   sendEmail: vi.fn(() => Promise.resolve()),
   testMail: vi.fn(),
 }));
-vi.mock(import('@devmehq/email-validator-js'), async (importOriginal) => ({
-  ...(await importOriginal()),
-  verifyEmail: vi.fn(() => Promise.resolve({ validFormat: true, validMx: true, validSmtp: true })),
-}));
+vi.mock('node:dns/promises', async (importOriginal) => {
+  const resolveMx = vi.fn(() => Promise.resolve([{ exchange: 'mail.example.com', priority: 10 }]));
+  // the Resolver that checkUserMessage builds looks up through `resolveMx`, which a test changes for one call
+  return {
+    ...(await importOriginal<object>()),
+    resolveMx,
+    Resolver: class {
+      resolveMx = resolveMx;
+    },
+  };
+});
 
 // IP geolocation brokers (ipapi, ipinfo...): an unknown location
 vi.mock(import('../../src/controllers/ipController/index.ts'), async (importOriginal) => ({

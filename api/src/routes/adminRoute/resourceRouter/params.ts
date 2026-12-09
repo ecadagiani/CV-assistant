@@ -24,7 +24,9 @@ function isDeclared(resource: AdminResource, operation: Operation | undefined): 
 
 /** The resource the URL names; undefined after a 404 for an unknown resource or an undeclared operation. */
 export function resourceOf(req: Request, res: Response, operation?: Operation): AdminResource | undefined {
-  const resource = findResource(req.params['resource'] ?? '');
+  const name = req.params['resource'];
+  // an array only for a wildcard parameter, which no admin route has
+  const resource = findResource(typeof name === 'string' ? name : '');
   if (!resource) {
     res.status(404).json({ error: 'Unknown resource' } satisfies AdminWriteError);
     return undefined;

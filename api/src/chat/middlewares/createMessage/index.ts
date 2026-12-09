@@ -1,3 +1,4 @@
+import type { MessageDocument } from '../../../models/message/index.ts';
 import type { ChatMessage, ChatMiddleware } from '../../types.ts';
 import type { CleanedUserMessage } from '../validateUserMessage/index.ts';
 
@@ -18,7 +19,8 @@ const createMessageMiddleware: ChatMiddleware<CleanedUserMessage, ChatMessage> =
     const message = await Message.create({
       conversation: conversation._id,
       language: messageLanguage,
-      userMessage,
+      // its type is any string here: the enum of the schema refuses an unknown one when the message is saved
+      userMessage: userMessage as NonNullable<MessageDocument['userMessage']>,
     });
     addMessage(conversation, message);
     await conversation.save();

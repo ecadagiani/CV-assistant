@@ -18,7 +18,6 @@ import actionsRouter from './actions.ts';
 import {
   ADMIN_COOKIE_PATH,
   ADMIN_SESSION_COOKIE,
-  asyncHandler,
   handleAdminError,
   noStore,
   readSessionToken,
@@ -74,7 +73,7 @@ async function login(req: Request, res: Response): Promise<void> {
 const adminRouter = express.Router();
 adminRouter.use(noStore, sameOriginWrites);
 
-adminRouter.post('/session', asyncHandler(login));
+adminRouter.post('/session', login);
 
 // every route declared below needs a session
 adminRouter.use(requireAdmin);

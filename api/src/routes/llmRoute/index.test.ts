@@ -14,6 +14,7 @@ import {
   getLlmResponse,
   populateKnowledgeBase,
 } from '../../controllers/llmController/index.ts';
+import * as settingController from '../../controllers/settingController/index.ts';
 import { logError } from '../../utils/logger/index.ts';
 import routerLLM from './index.ts';
 
@@ -49,6 +50,13 @@ describe('the LLM routes', () => {
 describe('POST /llm/populate_knowledges', () => {
   it.each([[undefined], [[]], ['not a list']])('answers 400 for the knowledges %o', async (knowledges) => {
     const response = await post('/populate_knowledges', { knowledges });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toStrictEqual({ error: 'Invalid knowledges', message: 'error' });
+  });
+
+  it('answers 400 for a request without a JSON body, which Express 5 leaves undefined', async () => {
+    const response = await request('/populate_knowledges', { headers: auth, method: 'POST' });
 
     expect(response.status).toBe(400);
     expect(await response.json()).toStrictEqual({ error: 'Invalid knowledges', message: 'error' });
@@ -141,6 +149,14 @@ describe('GET /llm/response', () => {
     expect(getLlmResponse).toHaveBeenCalledWith(expect.any(String), 'hi', 'test', [], {
       model: 'anthropic:other-model',
     });
+  });
+
+  it('answers 500 when the settings cannot be read, before the try of the route', async () => {
+    vi.spyOn(settingController, 'getSettings').mockRejectedValueOnce(new Error('Mongo down'));
+
+    const response = await ask('question=hi');
+
+    expect(response.status).toBe(500);
   });
 
   it('answers 500 when the LLM fails', async () => {

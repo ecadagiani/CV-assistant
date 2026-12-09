@@ -5,8 +5,6 @@ import checkFile from 'eslint-plugin-check-file';
 import { createNodeResolver, importX } from 'eslint-plugin-import-x';
 import n from 'eslint-plugin-n';
 import perfectionist from 'eslint-plugin-perfectionist';
-import react from 'eslint-plugin-react';
-import reactHooks from 'eslint-plugin-react-hooks';
 import security from 'eslint-plugin-security';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
@@ -18,7 +16,6 @@ export default defineConfig([
     'resources/', // private submodule, linted in its own repository
     'client-build/',
     'admin-build/',
-    'src/react-email/dist/',
   ]),
 
   // All files
@@ -46,11 +43,14 @@ export default defineConfig([
       ],
       'check-file/folder-naming-convention': ['error', { '**/': 'CAMEL_CASE' }],
       'import-x/no-cycle': ['error', { includeTypes: true }],
-      'import-x/no-extraneous-dependencies': 'error',
+      // production installs no devDependencies: only the tests, the configs and the email source import them
+      'import-x/no-extraneous-dependencies': [
+        'error',
+        { devDependencies: ['**/*.test.ts', 'test/**', 'src/react-email/**', '*.config.{js,ts}'] },
+      ],
       'import-x/no-named-as-default': 'off', // modules export the same value as default and named
       'import-x/no-named-as-default-member': 'off', // i18next.t on the default instance is the documented use
       'import-x/no-self-import': 'error',
-      'import-x/no-unresolved': ['error', { ignore: ['/react-email/dist/'] }], // built by email:build
       'import-x/no-useless-path-segments': 'error',
       'max-depth': ['error', 4],
       'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
@@ -70,7 +70,8 @@ export default defineConfig([
   },
 
   // Layers of src: a folder imports only the folders listed below it.
-  // startup > chat, routes > controllers > react-email, models > infra > utils > config, constants.ts > contract
+  // startup > chat, routes > controllers > models > infra > utils > config, constants.ts > contract.
+  // react-email imports none of them: the API reads its build, not its source.
   {
     files: ['src/**/*.{ts,tsx}'],
     rules: {
@@ -91,12 +92,13 @@ export default defineConfig([
             },
             {
               from: ['src/chat', 'src/routes', 'src/startup'],
-              message: 'controllers import only react-email, models, infra, utils, config and constants.',
+              message: 'controllers import only models, infra, utils, config and constants.',
               target: 'src/controllers',
             },
             {
               from: [
                 'src/chat',
+                'src/config',
                 'src/controllers',
                 'src/infra',
                 'src/models',
@@ -104,7 +106,7 @@ export default defineConfig([
                 'src/startup',
                 'src/utils',
               ],
-              message: 'react-email imports only config.',
+              message: 'react-email imports nothing of the API: its build is a static file.',
               target: 'src/react-email',
             },
             {
@@ -186,20 +188,6 @@ export default defineConfig([
   },
   {
     linterOptions: { reportUnusedDisableDirectives: 'error' },
-  },
-  {
-    extends: [react.configs.flat.recommended],
-    files: ['src/react-email/**/*.tsx'],
-    languageOptions: {
-      globals: { ...globals.browser },
-    },
-    plugins: { 'react-hooks': reactHooks },
-    rules: {
-      'react-hooks/exhaustive-deps': 'warn',
-      'react-hooks/rules-of-hooks': 'error',
-      'react/prop-types': 'off',
-    },
-    settings: { react: { version: '18.3' } },
   },
 
   // TypeScript: strictest typed rules

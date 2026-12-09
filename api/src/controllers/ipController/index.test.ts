@@ -3,10 +3,10 @@
  * answers, and the bans set in the back-office (Ban model mocked).
  */
 /* eslint-disable @typescript-eslint/naming-convention -- the broker answers are snake_case */
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import BanModel from '../../models/ban/index.ts';
-import { getIpData, isCountryBanned, isIpBanned } from './index.ts';
+import { clearBanCache, getIpData, isCountryBanned, isIpBanned } from './index.ts';
 
 const { get, shuffle } = vi.hoisted(() => ({
   get: vi.fn<(url: string) => Promise<unknown>>(),
@@ -86,18 +86,66 @@ describe('getIpData', () => {
 
 function activeBans(bans: { type: string; value: string }[]) {
   const exec = vi.fn(() => Promise.resolve(bans));
-  const cache = vi.fn(() => ({ exec }));
-  const find = vi.spyOn(BanModel, 'find').mockReturnValue({ cache } as unknown as ReturnType<typeof BanModel.find>);
-  return { cache, find };
+  const find = vi.spyOn(BanModel, 'find').mockReturnValue({ exec } as unknown as ReturnType<typeof BanModel.find>);
+  return { find };
 }
 
-describe('isIpBanned', () => {
-  it('reads the active bans, cached 30 seconds', async () => {
-    const { cache, find } = activeBans([]);
+beforeEach(() => {
+  clearBanCache();
+});
 
+describe('isIpBanned', () => {
+  it('reads the active bans once, then keeps them 30 seconds', async () => {
+    vi.useFakeTimers();
+    try {
+      const { find } = activeBans([]);
+
+      expect(await isIpBanned(IP)).toBe(false);
+      expect(find).toHaveBeenCalledWith({ active: true });
+
+      activeBans([{ type: 'IP', value: IP }]);
+      vi.advanceTimersByTime(29_999);
+      expect(await isIpBanned(IP)).toBe(false);
+
+      vi.advanceTimersByTime(1);
+      expect(await isIpBanned(IP)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reads the bans again once the cache is cleared', async () => {
+    activeBans([]);
     expect(await isIpBanned(IP)).toBe(false);
-    expect(find).toHaveBeenCalledWith({ active: true });
-    expect(cache).toHaveBeenCalledWith(30);
+
+    activeBans([{ type: 'IP', value: IP }]);
+    clearBanCache();
+
+    expect(await isIpBanned(IP)).toBe(true);
+  });
+
+  it('does not keep a read that failed', async () => {
+    const exec = vi.fn(() => Promise.reject(new Error('database down')));
+    vi.spyOn(BanModel, 'find').mockReturnValue({ exec } as unknown as ReturnType<typeof BanModel.find>);
+    await expect(isIpBanned(IP)).rejects.toThrow('database down');
+
+    activeBans([{ type: 'IP', value: IP }]);
+
+    expect(await isIpBanned(IP)).toBe(true);
+  });
+
+  it('does not keep a read that started before the cache was cleared', async () => {
+    let finishSlowRead: (bans: never[]) => void = () => undefined;
+    const exec = vi.fn(() => new Promise<never[]>((resolve) => (finishSlowRead = resolve)));
+    vi.spyOn(BanModel, 'find').mockReturnValue({ exec } as unknown as ReturnType<typeof BanModel.find>);
+    const beforeTheBan = isIpBanned(IP);
+
+    clearBanCache();
+    activeBans([{ type: 'IP', value: IP }]);
+    finishSlowRead([]);
+
+    expect(await beforeTheBan).toBe(false);
+    expect(await isIpBanned(IP)).toBe(true);
   });
 
   it.each([

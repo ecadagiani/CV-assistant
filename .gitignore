@@ -144,7 +144,5 @@ api/admin-build/*
 .github/agents/
 .github/hooks/
 
-# the build of the emails is ignored, not the declaration that types it from its source
+# the build of the emails is committed: the API reads it and never loads React
 !api/src/react-email/dist/
-api/src/react-email/dist/*
-!api/src/react-email/dist/*.d.ts

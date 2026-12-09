@@ -587,7 +587,6 @@ export async function getStats() {
           $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
         },
         processDurationPercentile: {
-          // @ts-expect-error -- $percentile (MongoDB 7) is missing from the types of Mongoose 8
           $percentile: { input: '$processDuration', p: [0.25, 0.5, 0.75], method: 'approximate' },
         },
         processDurationAvg: { $avg: '$processDuration' },

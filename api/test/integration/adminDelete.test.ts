@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { AdminBulkDeleteResponse } from '../../src/contract/admin.ts';
 
+import { isIpBanned } from '../../src/controllers/ipController/index.ts';
 import { updateKnowledgeEmbedding } from '../../src/controllers/llmController/knowledge/index.ts';
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
 import Conversation from '../../src/models/conversation/index.ts';
@@ -74,6 +75,18 @@ describe('DELETE /api/admin/:resource/:id', () => {
     await admin.call(`/settings/${setting._id.toString()}`, { method: 'DELETE' });
 
     expect(await getAllSettings()).not.toHaveProperty('ADMIN_REMOVED_SETTING');
+  });
+
+  it('applies a ban as soon as it is created, and lifts it as soon as it is removed, through the ban cache', async () => {
+    const ip = '198.51.100.99';
+    expect(await isIpBanned(ip)).toBe(false);
+
+    const body = { reason: 'spam', type: 'IP', value: ip };
+    const created = await admin.json<{ _id: string }>('/bans', { body, method: 'POST' });
+    expect(await isIpBanned(ip)).toBe(true);
+
+    await admin.call(`/bans/${created.body._id}`, { method: 'DELETE' });
+    expect(await isIpBanned(ip)).toBe(false);
   });
 
   it('answers 404 to an absent document, and 400 to an invalid id', async () => {

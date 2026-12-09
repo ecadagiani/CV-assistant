@@ -16,7 +16,6 @@ import {
   reEmbedAllSemanticCache,
 } from '../../controllers/llmController/semanticCache/index.ts';
 import SemanticCacheModel from '../../models/semanticCache/index.ts';
-import { asyncHandler } from './middlewares.ts';
 import { idOf, sendNotFound } from './resourceRouter/params.ts';
 
 // the cache itself comes back first: one more than the 5 nearest shown
@@ -50,12 +49,9 @@ actionsRouter.get('/meta', (_req, res) => {
   res.json({ filters: _.mapValues(ADMIN_RESOURCES, declaredFilters), frontUrl: FRONT_URL } satisfies AdminMeta);
 });
 
-actionsRouter.get(
-  '/stats',
-  asyncHandler(async (_req, res) => {
-    res.json((await getStats()) satisfies AdminStats);
-  }),
-);
+actionsRouter.get('/stats', async (_req, res) => {
+  res.json((await getStats()) satisfies AdminStats);
+});
 
 // embeds every knowledge and semantic cache question again with the current model: costs money
 actionsRouter.post('/knowledges/reindex', (_req, res) => {
@@ -68,6 +64,6 @@ actionsRouter.post('/semantic-caches/re-embed', (_req, res) => {
   res.status(202).end();
 });
 
-actionsRouter.get('/semantic-caches/:id/nearest', asyncHandler(nearest));
+actionsRouter.get('/semantic-caches/:id/nearest', nearest);
 
 export default actionsRouter;

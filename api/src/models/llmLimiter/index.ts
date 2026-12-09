@@ -9,7 +9,7 @@ import { MODEL_SIZE } from '../../constants.ts';
 const { Schema } = mongoose;
 
 /** The LLM answers a visitor has used this month, and how many they may use. */
-type LlmLimiter = {
+export type LlmLimiter = {
   createdAt: Date;
   ipAddress: string;
   largeModelCount: number;
