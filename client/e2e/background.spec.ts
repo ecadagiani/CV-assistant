@@ -13,6 +13,13 @@ import { startFakeApi } from './fakeApi.ts';
 const DATE = '2026-12-07T10:00:00.000Z';
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
 const chromiumPath = process.env['PLAYWRIGHT_CHROMIUM_PATH'];
+const SCENE_3D_CHUNK = /\/assets\/Scene3D-.*\.js$/;
+// The environment map of the scene, which the API serves from its private resources: a 1×1 Radiance HDR stands in
+// for it, or the scene would throw on the 404 of the fake API and fall back to the 2D lamp.
+const ENVIRONMENT_HDR = Buffer.concat([
+  Buffer.from('#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 1\n'),
+  Buffer.from([128, 128, 128, 129]),
+]);
 
 // headless Chromium has WebGL only through SwiftShader, its software renderer
 test.use({
@@ -56,12 +63,40 @@ async function trackLazyChunks(page: Page) {
   return chunks;
 }
 
-test('loads the 3D scene in a chunk of its own', async ({ page }) => {
+test('loads the 3D scene in a chunk of its own and renders it', async ({ page }) => {
+  await page.route('**/images/environment3d.hdr', (route) =>
+    route.fulfill({ body: ENVIRONMENT_HDR, headers: { 'Access-Control-Allow-Origin': '*' } }),
+  );
   const chunks = await trackLazyChunks(page);
+  const environment = page.waitForResponse('**/images/environment3d.hdr');
   await page.goto('/');
 
   await expect(page.locator('#messages-container').getByText(WELCOME)).toBeVisible();
-  await expect.poll(() => chunks).toContainEqual(expect.stringMatching(/\/assets\/Scene3D-.*\.js$/));
+  await expect.poll(() => chunks).toContainEqual(expect.stringMatching(SCENE_3D_CHUNK));
+  // The scene rendered under SwiftShader. While the scene loads its environment map, Suspense keeps the canvas
+  // hidden (display: none), and a failure replaces it with the 2D lamp: a visible canvas is a drawn scene.
+  await environment;
+  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.locator('filter#goo')).toHaveCount(0);
+});
+
+test('keeps what the visitor types while the 3D scene loads', async ({ page }) => {
+  // the environment map answers only once the test lets it: until then the scene is suspended
+  const { promise: typed, resolve: release } = Promise.withResolvers<undefined>();
+  await page.route('**/images/environment3d.hdr', async (route) => {
+    await typed;
+    await route.fulfill({ body: ENVIRONMENT_HDR, headers: { 'Access-Control-Allow-Origin': '*' } });
+  });
+  const environment = page.waitForRequest('**/images/environment3d.hdr');
+  await page.goto('/');
+  await expect(page.locator('#messages-container').getByText(WELCOME)).toBeVisible();
+  await environment;
+
+  // a scene that suspended the whole page would hold this update, and React would put the textarea back to empty
+  const input = page.getByRole('textbox', { name: 'Write a message to the chatbot' });
+  await input.fill('Where does Alex live?');
+  await expect(input).toHaveValue('Where does Alex live?');
+  release(undefined);
 });
 
 test('never downloads the 3D scene when the browser has no WebGL', async ({ page }) => {
@@ -81,5 +116,5 @@ test('never downloads the 3D scene when the browser has no WebGL', async ({ page
   // the 2D lamp, drawn through its SVG filter
   await expect(page.locator('filter#goo')).toHaveCount(1);
   await page.waitForLoadState('networkidle');
-  expect(chunks).toStrictEqual([]);
+  expect(chunks).not.toContainEqual(expect.stringMatching(SCENE_3D_CHUNK));
 });
