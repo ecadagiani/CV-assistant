@@ -11,6 +11,7 @@ import type { AdminWriteError } from '../../src/contract/admin.ts';
 import { getEmbedding } from '../../src/controllers/llmController/embedding/index.ts';
 import { reindexEmbeddings } from '../../src/controllers/llmController/reindex/index.ts';
 import { clearSettingsCache, getAllSettings, getSetting } from '../../src/controllers/settingController/index.ts';
+import Ban from '../../src/models/ban/index.ts';
 import Knowledge from '../../src/models/knowledge/index.ts';
 import LlmLimiter from '../../src/models/llmLimiter/index.ts';
 import SemanticCache from '../../src/models/semanticCache/index.ts';
@@ -189,6 +190,11 @@ describe('bans and limiters', () => {
     const created = await admin.json<Saved>('/bans', { body: { ...ban, value: '^10\\.' }, method: 'POST' });
     const update = await admin.json(`/bans/${created.body._id}`, { body: { value: '[' }, method: 'PATCH' });
     expect(update).toStrictEqual({ body: invalid, status: 400 });
+
+    const ip = await admin.json<Saved>('/bans', { body: { ...ban, type: 'IP' }, method: 'POST' });
+    const retyped = await admin.json(`/bans/${ip.body._id}`, { body: { type: 'IP_REGEX' }, method: 'PATCH' });
+    expect(retyped).toStrictEqual({ body: invalid, status: 400 });
+    expect(await Ban.findById(ip.body._id).lean()).toMatchObject({ type: 'IP', value: '(' });
   });
 
   it('updates the counts of a limiter, and refuses any other field', async () => {

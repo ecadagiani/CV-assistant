@@ -4,6 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
+
 import type { AdminStats } from '../../src/contract/admin.ts';
 
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
@@ -74,11 +76,16 @@ describe('GET /api/admin/stats', () => {
     const twoYearsAgo = new Date(now.getFullYear() - 2, now.getMonth(), now.getDate());
     // the bound of the code: local midnight one month ago
     const oneMonthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
-    await Message.collection.insertMany([
-      { createdAt: twoYearsAgo, responseId: 'R_GREETING', updatedAt: twoYearsAgo },
-      { responseId: 'R_GREETING' },
-    ]);
+    // the fields that the other conditions of the pipelines match on, so that only the date leaves them out
+    const fields = { intent: { displayName: 'greeting' }, questionId: 'Q_GREETING' };
+    await Message.collection.insertMany(
+      [RESPONSE_ID.R_CONTACT_SIMPLE, RESPONSE_ID.R_LLM].flatMap((responseId) => [
+        { ...fields, createdAt: twoYearsAgo, responseId, updatedAt: twoYearsAgo },
+        { ...fields, responseId },
+      ]),
+    );
     await Conversation.collection.insertMany([{ createdAt: twoYearsAgo, updatedAt: twoYearsAgo }, {}]);
+    await User.collection.insertMany([{ createdAt: twoYearsAgo, updatedAt: twoYearsAgo }, {}]);
 
     const { body, status } = await admin.json<AdminStats>('/stats');
 
@@ -87,9 +94,15 @@ describe('GET /api/admin/stats', () => {
       body.averageConversationLengthPerDayEvolution,
       body.originPerDayEvolution,
       body.nbFallbackNErrorPerDayEvolution,
+      body.nbUserAskContactPerDayEvolution,
+      body.nbNewUserPerDayEvolution,
       body.nbLiveConversationPerDayEvolutionLastYear,
-      body.nbResponseIdPerDayEvolution,
       body.nbLiveConversationPerDayEvolutionLastMonth,
+      body.nbQuestionIdPerDayEvolution,
+      body.nbResponseIdPerDayEvolution,
+      body.messageProcessDurationPerDayEvolution ?? [],
+      body.nbLlmResponsePerDayEvolution ?? [],
+      body.pricePerDayEvolution ?? [],
     ];
     for (const days of series) {
       expect(days.map((day) => day.date)).not.toContain(dayOf(twoYearsAgo));
