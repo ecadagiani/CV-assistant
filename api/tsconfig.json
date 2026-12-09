@@ -8,5 +8,5 @@
     "types": ["node"]
   },
   "include": ["src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "scripts/**/*.ts", "resources.fixtures/**/*.ts", "*.ts"],
-  "exclude": ["node_modules", "resources", "client-build"]
+  "exclude": ["node_modules", "resources", "client-build", "admin-build"]
 }

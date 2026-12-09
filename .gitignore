@@ -134,6 +134,7 @@ api/credentials/*
 !api/credentials/.gitkeep
 
 api/client-build/*
+api/admin-build/*
 
 # AI agent instructions, copied from docs/ by npm run sync_agent_rules
 .claude/

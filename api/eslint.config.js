@@ -17,6 +17,7 @@ export default defineConfig([
     'node_modules/',
     'resources/', // private submodule, linted in its own repository
     'client-build/',
+    'admin-build/',
     'src/react-email/dist/',
   ]),
 
