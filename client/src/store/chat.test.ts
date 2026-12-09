@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { Provider, useAtom, useAtomValue } from 'jotai';
 import { useResetAtom } from 'jotai/utils';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   conversationIdState as conversationId,
@@ -78,6 +78,15 @@ describe('userIdState and conversationIdState', () => {
     expect(localStorage.getItem('userId')).toBe('null');
   });
 
+  it('save the ids of the query string when incognito is false', () => {
+    visit('?incognito=false&userId="shared-user"');
+
+    const { result } = renderUserId();
+
+    expect(result.current.incognito).toBe(false);
+    expect(localStorage.getItem('userId')).toBe('"shared-user"');
+  });
+
   it('save nothing in incognito mode', () => {
     localStorage.setItem('userId', JSON.stringify('saved-user'));
     visit('?incognito=true&userId="shared-user"');
@@ -103,10 +112,24 @@ describe('query string flags', () => {
     expect(result.current).toStrictEqual([true, false]);
   });
 
-  // characterization: readQueryStringFlag parses the raw value without a try (docs/bugs/known-bugs.md)
-  it('throw on a value that is not JSON, which breaks the whole app', () => {
-    visit('?incognito=yes');
-    vi.spyOn(console, 'error').mockImplementation(() => undefined); // React logs the uncaught error
-    expect(() => renderHook(() => useAtomValue(incognito), { wrapper: Provider })).toThrow(SyntaxError);
+  it.each([
+    ['', false],
+    ['?incognito=true', true],
+    ['?incognito=false', false],
+    ['?incognito=1', true],
+    ['?incognito=0', false],
+    ['?incognito=yes', false],
+    ['?incognito=on', false],
+    ['?incognito=', false],
+  ])('read %j as %s, without throwing on a value that is not JSON', (search, expected) => {
+    visit(search);
+    const { result } = renderHook(() => useAtomValue(incognito), { wrapper: Provider });
+    expect(result.current).toBe(expected);
+  });
+
+  it('read allConversations=on as false', () => {
+    visit('?allConversations=on');
+    const { result } = renderHook(() => useAtomValue(showAllConversations), { wrapper: Provider });
+    expect(result.current).toBe(false);
   });
 });

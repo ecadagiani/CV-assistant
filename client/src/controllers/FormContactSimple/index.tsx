@@ -10,7 +10,7 @@ import { useSetInputType } from 'src/chat/input';
 import { useSocket } from 'src/chat/socket/useSocket';
 import Alert from 'src/components/Alert';
 import { CONTACT_BODY_MAX_LENGTH, CONTACT_INPUT_MAX_LENGTH, INPUT_TYPE } from 'src/constants';
-import { isInputDisabledState } from 'src/store/chat';
+import { incognitoState, isInputDisabledState } from 'src/store/chat';
 import { contactInputValueState, inputTypeState } from 'src/store/input';
 
 import ContactField from './ContactField';
@@ -24,6 +24,8 @@ function FormContactSimple() {
   const setInputType = useSetInputType();
   const { isConnected, sendCancelContactMessage, sendContactMessage } = useSocket();
   const isInputDisabled = useAtomValue(isInputDisabledState);
+  const isIncognito = useAtomValue(incognitoState);
+  const cannotAct = isInputDisabled || !isConnected || isIncognito;
 
   // Alert show state
   const [showCancelAlert, setShowCancelAlert] = useState(false);
@@ -57,28 +59,24 @@ function FormContactSimple() {
       setErrors(findErrors(email, name, body));
       return;
     }
-    if (isInputDisabled) return;
-    if (!isConnected) return;
+    if (cannotAct) return;
     setShowSendAlert(true);
   };
 
   const onCancel = () => {
-    if (isInputDisabled) return;
-    if (!isConnected) return;
+    if (cannotAct) return;
     setShowCancelAlert(true);
   };
 
   const cancelFormContact = () => {
-    if (isInputDisabled) return;
-    if (!isConnected) return;
+    if (cannotAct) return;
     setShowCancelAlert(false);
     setInputType(INPUT_TYPE.DEFAULT);
     sendCancelContactMessage();
   };
 
   const sendContactForm = () => {
-    if (isInputDisabled) return;
-    if (!isConnected) return;
+    if (cannotAct) return;
     setShowSendAlert(false);
     sendContactMessage({ body, email, name });
   };
@@ -125,11 +123,11 @@ function FormContactSimple() {
         />
       </ContactField>
       <ButtonContainer>
-        <CancelButton disabled={isInputDisabled || !isConnected} onClick={onCancel} type="button">
+        <CancelButton disabled={cannotAct} onClick={onCancel} type="button">
           <CancelIcon />
           {t('Cancel')}
         </CancelButton>
-        <SubmitButton $formIsInvalid={hasError} disabled={isInputDisabled || !isConnected} type="submit">
+        <SubmitButton $formIsInvalid={hasError} disabled={cannotAct} type="submit">
           <SendIcon />
           {t('Send')}
         </SubmitButton>

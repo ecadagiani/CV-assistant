@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { getStoreValue, renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
-import { isInputDisabledState } from '../../store/chat.ts';
+import { incognitoState, isInputDisabledState } from '../../store/chat.ts';
 import { inputTypeState, showInputState } from '../../store/input.ts';
 import FormContactSimple from './index.tsx';
 
@@ -101,5 +101,26 @@ describe('FormContactSimple', () => {
 
     expect(screen.getByRole('button', { name: 'Send' })).toHaveProperty('disabled', true);
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveProperty('disabled', true);
+  });
+
+  it('disables its buttons and sends nothing in incognito mode', () => {
+    renderForm();
+    setStoreValue(incognitoState, true);
+    fill({ body: 'Hello', email: 'sam@example.test', name: 'Sam' });
+
+    expect(screen.getByRole('button', { name: 'Send' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveProperty('disabled', true);
+    fireEvent.submit(emailInput());
+    expect(screen.queryByRole('button', { name: 'Yes' })).toBeNull();
+    expect(fakeSocket.emitted).toStrictEqual([]);
+  });
+
+  it('gives each required mark its own tooltip', () => {
+    renderForm();
+
+    const ids = [...document.querySelectorAll('[data-tooltip-id]')].map((mark) => mark.getAttribute('data-tooltip-id'));
+
+    expect(ids).toHaveLength(3);
+    expect(new Set(ids).size).toBe(3);
   });
 });

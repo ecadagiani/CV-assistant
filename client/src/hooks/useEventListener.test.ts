@@ -28,4 +28,18 @@ describe('useEventListener', () => {
 
     expect(second).toHaveBeenCalledOnce();
   });
+
+  it('removes the listener with the options it was added with', () => {
+    const element = new EventTarget();
+    const handler = vi.fn();
+    const options = { capture: true };
+    const { unmount } = renderHook(() => {
+      useEventListener('ping', handler, element, options);
+    });
+
+    unmount();
+    element.dispatchEvent(new Event('ping'));
+
+    expect(handler).not.toHaveBeenCalled();
+  });
 });

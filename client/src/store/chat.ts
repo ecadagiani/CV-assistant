@@ -12,13 +12,17 @@ export const isInputDisabledState = atom(true); // true to wait for the first me
 
 /**
  * Reads a flag of the query string, such as `?incognito=true`.
- * Gives the parsed JSON value, or false when the parameter is absent.
- * Throws a SyntaxError when the value is not JSON, such as `?incognito=yes`.
+ * Gives true when the value parses as JSON to a truthy value (`true`, `1`), and false when the parameter is absent,
+ * parses to a falsy value (`false`, `0`), or is not JSON (`yes`, `on`).
  */
 function readQueryStringFlag(key: string): boolean {
   const queryStringValue = new URLSearchParams(window.location.search).get(key);
-  // Typed as the boolean the flag is meant to be: the value is whatever JSON the URL holds
-  return queryStringValue ? (JSON.parse(queryStringValue) as boolean) : false;
+  if (!queryStringValue) return false;
+  try {
+    return Boolean(JSON.parse(queryStringValue));
+  } catch {
+    return false;
+  }
 }
 
 export const showAllConversationsState = atomWithDefault(() => readQueryStringFlag('allConversations'));
@@ -32,7 +36,7 @@ export const incognitoState = atomWithDefault(() => readQueryStringFlag('incogni
  */
 function readInitialChatId(key: 'conversationId' | 'userId'): null | string {
   const urlParams = new URLSearchParams(window.location.search);
-  const incognitoMode = urlParams.get('incognito');
+  const incognitoMode = readQueryStringFlag('incognito');
   // if we have query string, use it
   if (urlParams.get('userId') || urlParams.get('conversationId')) {
     const queryValue = urlParams.get(key);
