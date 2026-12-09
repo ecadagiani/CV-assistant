@@ -11,7 +11,7 @@ export const client = [
   {
     files: ['client/**/*.{js,jsx,mjs,cjs,ts,tsx}'],
     rules: {
-      // a component or a controller is a PascalCase folder with index.tsx and styles.ts
+      // a .tsx file lives in src/chat, src/components or src/controllers
       'check-file/folder-match-with-fex': ['error', { '*.tsx': '**/src/{chat,components,controllers}/**/' }],
       // the dev tools are declared once, in the package.json of the root: only the tests and the configs import them
       'import-x/no-extraneous-dependencies': [

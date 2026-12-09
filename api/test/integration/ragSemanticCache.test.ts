@@ -10,24 +10,19 @@ import { MODEL_SIZE } from '../../src/constants.ts';
 import {
   addResponseToSemanticCache,
   checkSemanticCache,
+  createSemanticCache,
   getNearestSemanticCache,
 } from '../../src/controllers/llmController/semanticCache/index.ts';
 import { querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis/index.ts';
 import SemanticCache from '../../src/models/semanticCache/index.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { fakeEmbedding, fakeRedisClient, storedKeys } from '../helpers/fakeVectorStore.ts';
-import { createCacheEntry, newCache } from '../helpers/semanticCache.ts';
+import { newCache } from '../helpers/semanticCache.ts';
 
 useTestDatabase();
 
 // the Redis keys of the default LLM_EMBEDDING_MODEL setting
 const { semanticCache: SEMANTIC_CACHE } = vectorStoreKeys('openai:text-embedding-3-large', 3072);
-
-// The JSDoc of this JavaScript function types the KNN results as Redis documents, while it returns the documents' values.
-const checkCache = checkSemanticCache as (
-  question: string,
-  messageId?: unknown,
-) => ReturnType<typeof checkSemanticCache>;
 
 /** Redis returns the score as a string, as the squared L2 distance. */
 function scriptKnnResult(score: number, semanticCacheId: unknown): void {
@@ -39,7 +34,7 @@ function scriptKnnResult(score: number, semanticCacheId: unknown): void {
 describe('semantic cache', () => {
   it('stores a new entry in MongoDB and its vector in the store', async () => {
     const messageId = new mongoose.Types.ObjectId();
-    const cache = await createCacheEntry({
+    const cache = await createSemanticCache({
       language: 'en',
       messageId,
       model: 'test-large-model',
@@ -94,7 +89,7 @@ describe('semantic cache', () => {
       const messageId = new mongoose.Types.ObjectId();
       scriptKnnResult(0.1, cache._id);
 
-      await checkCache('Where does Robin live?', messageId);
+      await checkSemanticCache('Where does Robin live?', messageId);
 
       const saved = await SemanticCache.findById(cache._id).lean();
       expect(saved?.queries[1]).toMatchObject({

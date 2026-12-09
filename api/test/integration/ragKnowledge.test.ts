@@ -19,13 +19,6 @@ useTestDatabase();
 // the Redis keys of the default LLM_EMBEDDING_MODEL setting
 const { knowledges: KNOWLEDGES } = vectorStoreKeys('openai:text-embedding-3-large', 3072);
 
-// The JSDoc of this JavaScript function types the KNN results as Redis documents, while it returns the documents' values.
-const findKnowledges = getKnowledges as unknown as (query: {
-  question?: string;
-  questionEmbedding?: number[];
-  resultCount?: number;
-}) => ReturnType<typeof getKnowledges>;
-
 /** Removes the knowledges the tests added, so that each test starts from the five of the fixtures. */
 async function removeTestKnowledges(): Promise<void> {
   const added = await Knowledge.find({ key: /^test_/ });
@@ -103,7 +96,7 @@ describe('knowledge base', () => {
   it('returns the nearest knowledges, as many as LLM_KNOWLEDGE_COUNT by default', async () => {
     await populateKnowledgeBase([{ key: 'test_cat', text: 'Robin owns a fictional cat.' }]);
 
-    const { knowledges, totalTokens } = await findKnowledges({ question: 'Robin owns a fictional cat.' });
+    const { knowledges, totalTokens } = await getKnowledges({ question: 'Robin owns a fictional cat.' });
 
     expect(totalTokens).toBe(5);
     expect(knowledges).toHaveLength(6); // the five of the fixtures and test_cat, fewer than LLM_KNOWLEDGE_COUNT
@@ -115,11 +108,11 @@ describe('knowledge base', () => {
   });
 
   it('returns at most the given count of knowledges', async () => {
-    expect((await findKnowledges({ question: 'Anything', resultCount: 2 })).knowledges).toHaveLength(2);
+    expect((await getKnowledges({ question: 'Anything', resultCount: 2 })).knowledges).toHaveLength(2);
   });
 
   it('needs a question or its embedding', async () => {
-    await expect(findKnowledges({})).rejects.toThrow('Question or questionEmbedding must be provided');
+    await expect(getKnowledges({})).rejects.toThrow('Question or questionEmbedding must be provided');
   });
 
   it('removes the vector when a knowledge is deleted with findOneAndDelete', async () => {

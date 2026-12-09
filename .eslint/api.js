@@ -108,9 +108,4 @@ export const api = [
     files: ['api/resources.fixtures/**/*.ts'],
     rules: { '@typescript-eslint/naming-convention': 'off' },
   },
-  // Tests: next to the code they test (src/**/*.test.ts) or in test/ for integration tests
-  {
-    files: ['{api,email}/**/*.test.ts'],
-    rules: { 'check-file/folder-match-with-fex': ['error', { '*.test.ts': '**/{src,test}/**/' }] },
-  },
 ];

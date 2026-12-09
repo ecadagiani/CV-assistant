@@ -42,7 +42,12 @@ export const node = [
       '@typescript-eslint/switch-exhaustiveness-check': ['error', { considerDefaultExhaustiveForUnions: true }],
     },
   },
-  // Configuration files at the root of a package
+  // Tests: next to the code they test (src/**/*.test.ts) or in test/ for integration tests
+  {
+    files: ['{api,email}/**/*.test.ts'],
+    rules: { 'check-file/folder-match-with-fex': ['error', { '*.test.ts': '**/{src,test}/**/' }] },
+  },
+  // Configuration files of a package, and the tools of the root
   {
     files: ['{api,contract,email}/*.config.{js,ts}', ...TOOLS],
     rules: {

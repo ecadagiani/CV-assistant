@@ -17,6 +17,7 @@ export const admin = [
   {
     files: ['admin/**/*.{js,jsx,mjs,cjs,ts,tsx}'],
     rules: {
+      // a .tsx file lives in src/components, src/controllers or src/resources
       'check-file/folder-match-with-fex': ['error', { '*.tsx': '**/src/{components,controllers,resources}/**/' }],
       // the dev tools are declared once, in the package.json of the root: only the tests and the configs import them
       'import-x/no-extraneous-dependencies': [
