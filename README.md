@@ -80,12 +80,12 @@ This project is licensed under the [Attribution-NonCommercial 4.0 International 
 
    > **Port configuration (defaults should work out of the box):**
    >
-   > The Vite client dev server runs on **port 3000** (configured in `client/vite.config.ts`).
+   > The Vite client dev server runs on the port of `FRONT_URL` (default **3000**).
    > The Vite admin dev server runs on `ADMIN_PORT` (default **3002**) and relays `/api` to the API at `API_URL` (`ADMIN_API_TARGET` overrides it), so the admin and its API share one origin, as in production.
    > The API runs inside Docker on port 3000 internally, and is mapped to the host via `NODE_PORT` (default **3001**).
    > `FRONT_URL` must match the client URL (`http://localhost:3000`) — it controls CORS for both Express and Socket.IO.
    > `API_URL` must match the host-mapped API port (`http://localhost:3001`).
-   > The Vite dev server listens on the port of `FRONT_URL`, and the Redis dashboard on `REDIS_INSIGHT_PORT`.
+   > The Redis dashboard listens on `REDIS_INSIGHT_PORT` (default **8001**).
    >
    > To run a second checkout (a `git worktree`) at the same time, give it other ports: `npm run dev_ports -- 3200` sets the front on 3200, the API on 3201, the Redis dashboard on 3202, the client browser tests on 3203 and 3204, the admin on 3205 and the admin browser tests on 3206 and 3207, by replacing these lines of its `.env`. `npm run dev_ports` alone sets the defaults back. Each checkout has its own Docker Compose project (named after its folder), so its own containers, database and Redis.
 
