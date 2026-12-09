@@ -31,9 +31,9 @@
   "scripts": {
     "check": "npm run check --workspaces && npm run check:tools && npm run knip",
     "check:tools": "npm run format:check && npm run lint && npm run typecheck && npm run test",
-    "format": "prettier --write eslint.config.js .eslint stylelint.config.ts",
-    "format:check": "prettier --check eslint.config.js .eslint stylelint.config.ts",
-    "lint": "eslint eslint.config.js .eslint stylelint.config.ts",
+    "format": "prettier --write \"*.config.{js,ts}\" .eslint",
+    "format:check": "prettier --check \"*.config.{js,ts}\" .eslint",
+    "lint": "eslint \"*.config.{js,ts}\" .eslint",
     "typecheck": "node node_modules/typescript-7/bin/tsc",
     "test": "vitest run --dir .eslint",
     "knip": "knip",

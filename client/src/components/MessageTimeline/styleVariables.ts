@@ -1,3 +1,4 @@
+/** The sizes and CSS variables of the timeline, and the positions computed from them, for styles.ts and cardStyles.ts. */
 import { css } from 'styled-components';
 
 import { FONT_SIZE } from 'src/styles';

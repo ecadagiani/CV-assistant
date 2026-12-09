@@ -1,3 +1,4 @@
+/** The styles of the card of an event (EventCard.tsx); styles.ts holds the rest of the timeline. */
 import styled from 'styled-components';
 
 import { FONT_WEIGHT } from 'src/styles';

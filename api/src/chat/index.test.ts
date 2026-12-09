@@ -9,9 +9,9 @@ import type { MockInstance } from 'vitest';
 import { RateLimiterRes } from 'rate-limiter-flexible';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { FakeClientSocket, Handler } from '../../test/helpers/socketServer.ts';
+import type { FakeClientSocket, Handler } from '../../test/helpers/fakeSocketServer.ts';
 
-import { chains, clientSocket, FakeServer as Server } from '../../test/helpers/socketServer.ts';
+import { chains, clientSocket, FakeServer as Server } from '../../test/helpers/fakeSocketServer.ts';
 import allRateLimiters from '../infra/rateLimiters/index.ts';
 import Conversation from '../models/conversation/index.ts';
 import User from '../models/user/index.ts';
@@ -38,9 +38,9 @@ import setResponseIdMiddleware from './middlewares/setResponseId/index.ts';
 import validateUserMessageMiddleware from './middlewares/validateUserMessage/index.ts';
 import waitingMessageMiddleware from './middlewares/waitingMessage/index.ts';
 
-vi.mock('socket.io', async () => ({ Server: (await import('../../test/helpers/socketServer.ts')).FakeServer }));
+vi.mock('socket.io', async () => ({ Server: (await import('../../test/helpers/fakeSocketServer.ts')).FakeServer }));
 vi.mock(import('./middlewareSystem/index.ts'), async () => ({
-  default: (await import('../../test/helpers/socketServer.ts')).FakeMiddlewareSystem as never,
+  default: (await import('../../test/helpers/fakeSocketServer.ts')).FakeMiddlewareSystem as never,
 }));
 
 const connectionLimiter = allRateLimiters.socketConnectionPerIp;

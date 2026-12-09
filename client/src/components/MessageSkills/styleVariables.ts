@@ -1,3 +1,4 @@
+/** The sizes and CSS variables of the skill tree, and the positions computed from them, for styles.ts. */
 import Color from 'color';
 import { css } from 'styled-components';
 

@@ -8,7 +8,7 @@ import globals from 'globals';
 
 import reactCompiler from './reactCompiler.ts';
 
-export const MEMOIZATION_MESSAGE = 'React Compiler memoizes: write the plain value or function.';
+const MEMOIZATION_MESSAGE = 'React Compiler memoizes: write the plain value or function.';
 // React Compiler memoizes components and hooks: no manual memoization
 export const BANNED_MEMOIZATION = {
   importNames: ['useMemo', 'useCallback', 'memo'],
