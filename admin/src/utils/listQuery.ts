@@ -3,10 +3,10 @@
  * `filters.<path>`, and `filters.<path>.from` and `.to` for a date. The hash holds them as they are, defaults left
  * out. Every function returns new parameters and leaves the given ones untouched.
  */
+import type { AdminSort } from '@cv-assistant/contract/admin.ts';
+
 export const DEFAULT_PER_PAGE = 20;
 export const FILTER_PREFIX = 'filters.';
-
-export type SortDirection = 'asc' | 'desc';
 
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 
@@ -23,10 +23,10 @@ export function readPerPage(query: URLSearchParams): number {
   return Number.isInteger(perPage) && perPage >= 1 ? perPage : DEFAULT_PER_PAGE;
 }
 
-/** The sort asked by the hash; undefined when the list uses the default sort of its resource. */
-export function readSort(query: URLSearchParams): { by: string; direction: SortDirection } | undefined {
+/** The sort of the list: the one the hash asks, else the default sort of its resource, which the API applies. */
+export function readSort(query: URLSearchParams, defaultSort: AdminSort): AdminSort {
   const by = query.get('sortBy');
-  if (!by) return undefined;
+  if (!by) return defaultSort;
   return { by, direction: query.get('direction') === 'asc' ? 'asc' : 'desc' };
 }
 
@@ -46,12 +46,15 @@ export function withPage(query: URLSearchParams, page: number): URLSearchParams 
   return next;
 }
 
-/** Sorts by a path, descending first, then flips the direction at each new click on the same path. */
-export function withSort(query: URLSearchParams, by: string): URLSearchParams {
-  const current = readSort(query);
+/**
+ * Sorts by a path, descending first, then flips the direction at each new click on the sorted path, the default
+ * sort included: its header shows its direction, so the first click flips it.
+ */
+export function withSort(query: URLSearchParams, by: string, defaultSort: AdminSort): URLSearchParams {
+  const current = readSort(query, defaultSort);
   const next = withPage(query, 1);
   next.set('sortBy', by);
-  next.set('direction', current?.by === by && current.direction === 'desc' ? 'asc' : 'desc');
+  next.set('direction', current.by === by && current.direction === 'desc' ? 'asc' : 'desc');
   return next;
 }
 

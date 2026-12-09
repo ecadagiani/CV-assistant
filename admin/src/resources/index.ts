@@ -14,6 +14,7 @@ import semanticCaches from './semanticCaches.tsx';
 import settings from './settings.tsx';
 import users from './users.tsx';
 
+export { documentTitle } from './title.ts';
 export type { AnyResourceDescriptor, FormField, ResourceGroup } from './types.ts';
 
 /** The groups of the menu, in their order. */

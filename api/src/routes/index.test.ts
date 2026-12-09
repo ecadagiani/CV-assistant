@@ -75,6 +75,9 @@ describe('router', () => {
       deletedLlmLimiter: 4,
       deletedMessages: 5,
       deletedUsers: 6,
+      removedDanglingCacheMessageIds: 9,
+      removedDanglingConversationIds: 7,
+      removedDanglingMessageIds: 8,
     };
     vi.mocked(cleanDb).mockResolvedValueOnce({ ...counts, unexpected: true } as never);
 

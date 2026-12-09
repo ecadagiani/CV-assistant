@@ -50,6 +50,7 @@ const llmLimiters: ResourceDescriptor<'llm-limiters'> = {
       fields: COUNTERS.map(({ label, name }) => ({ label, render: (limiter) => formatValue(limiter[name]), span: 6 })),
     },
   ],
+  singular: 'LLM limiter',
 };
 
 export default llmLimiters;

@@ -1,4 +1,4 @@
-import type { AdminFilterType, AdminResourceName } from '@cv-assistant/contract/admin.ts';
+import type { AdminFilterType, AdminResourceName, AdminSort } from '@cv-assistant/contract/admin.ts';
 import type { Document, Model, PopulateOptions } from 'mongoose';
 import type { z } from 'zod';
 
@@ -28,7 +28,8 @@ export type AdminResource = {
   computedFilters?: Record<string, ComputedFilter>;
   /** The body a creation accepts. Absent: the resource cannot be created. */
   createBody?: WriteBody;
-  defaultSort: { by: string; direction: 'asc' | 'desc' };
+  /** The order of a list whose query names none, shown on its column header by GET /api/admin/meta. */
+  defaultSort: AdminSort;
   /** The list filters, by path of the document. */
   filters: Record<string, AdminFilterType>;
   /** The fields a list returns, those of its columns, besides `_id`. */

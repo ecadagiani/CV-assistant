@@ -74,6 +74,7 @@ const conversations: ResourceDescriptor<'conversations'> = {
       ],
     },
   ],
+  singular: 'Conversation',
 };
 
 export default conversations;

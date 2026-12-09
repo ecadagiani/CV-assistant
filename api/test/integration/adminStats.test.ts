@@ -4,6 +4,7 @@ import type { AdminStats } from '@cv-assistant/contract/admin.ts';
  * GET /api/admin/stats (src/controllers/dbController/stats): the figures of the dashboard, also over the old
  * incomplete documents that `strict: false` collections hold, and the nulls MongoDB answers for them.
  */
+import mongoose from 'mongoose';
 import { describe, expect, it } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
@@ -73,9 +74,9 @@ describe('GET /api/admin/stats', () => {
 
   it('keeps each series to its window, leaving out older documents and those without date', async () => {
     const now = new Date();
-    const twoYearsAgo = new Date(now.getFullYear() - 2, now.getMonth(), now.getDate());
-    // the bound of the code: local midnight one month ago
-    const oneMonthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
+    const twoYearsAgo = new Date(Date.UTC(now.getUTCFullYear() - 2, now.getUTCMonth(), now.getUTCDate()));
+    // the bound of the code: UTC midnight one month ago
+    const oneMonthAgo = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, now.getUTCDate()));
     // the fields that the other conditions of the pipelines match on, so that only the date leaves them out
     const fields = { intent: { displayName: 'greeting' }, questionId: 'Q_GREETING' };
     await Message.collection.insertMany(
@@ -109,6 +110,40 @@ describe('GET /api/admin/stats', () => {
       expect(days.map((day) => day.date)).not.toContain(null);
     }
     expect(body.nbLiveConversationPerDayEvolutionLastMonth.every((day) => day.date >= dayOf(oneMonthAgo))).toBe(true);
+  });
+
+  it('counts the distinct users who asked for contact each day', async () => {
+    await Message.deleteMany({ responseId: RESPONSE_ID.R_CONTACT_SIMPLE }); // left by the tests above
+    const today = new Date();
+    const yesterday = new Date(today.getTime() - DAY_MS);
+    const [first, second] = await User.create([{}, {}]);
+    const [firstConversation, secondConversation] = await Conversation.create([
+      { user: first?._id },
+      { user: second?._id },
+    ]);
+    const gone = new mongoose.Types.ObjectId(); // a conversation deleted since
+    const contact = (conversation: mongoose.Types.ObjectId | undefined, createdAt: Date) => ({
+      conversation,
+      createdAt,
+      responseId: RESPONSE_ID.R_CONTACT_SIMPLE,
+      updatedAt: createdAt,
+    });
+    await Message.collection.insertMany([
+      // today: two users, the first one twice
+      contact(firstConversation?._id, today),
+      contact(firstConversation?._id, today),
+      contact(secondConversation?._id, today),
+      // yesterday: the first user, and two messages whose conversation is gone
+      contact(firstConversation?._id, yesterday),
+      contact(gone, yesterday),
+      contact(gone, yesterday),
+    ]);
+
+    const { body } = await admin.json<AdminStats>('/stats');
+
+    const countOf = (date: Date) => body.nbUserAskContactPerDayEvolution.find((day) => day.date === dayOf(date))?.count;
+    expect(countOf(today)).toBe(2);
+    expect(countOf(yesterday)).toBe(2);
   });
 
   it('answers null generations left when a global limit setting is not a number', async () => {

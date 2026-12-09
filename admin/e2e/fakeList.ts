@@ -2,7 +2,7 @@
  * GET /api/admin/:resource for the fake API: paging, sort and the `text` and `enum` filters, with the strict
  * parameters of the real API (api/src/controllers/adminController/requestSchemas/listQuery.ts).
  */
-import type { AdminFilterType, AdminListResponse, AdminWriteError } from '@cv-assistant/contract/admin.ts';
+import type { AdminFilterType, AdminListResponse, AdminSort, AdminWriteError } from '@cv-assistant/contract/admin.ts';
 
 type Row = Record<string, unknown>;
 
@@ -24,6 +24,7 @@ export function listPage(
   rows: readonly Row[],
   query: URLSearchParams,
   filters: Record<string, AdminFilterType>,
+  defaultSort: AdminSort,
 ): { body: AdminListResponse<Row> | AdminWriteError; status: number } {
   let selected = [...rows];
   for (const [key, value] of query) {
@@ -32,8 +33,8 @@ export function listPage(
     if (type) selected = selected.filter((row) => matches(row, path, type, value));
     else if (!LIST_PARAMS.has(key)) return { body: { error: `Unknown parameter ${key}` }, status: 400 };
   }
-  const by = query.get('sortBy') ?? 'createdAt';
-  const order = query.get('direction') === 'asc' ? 1 : -1;
+  const by = query.get('sortBy') ?? defaultSort.by;
+  const order = (query.get('direction') ?? defaultSort.direction) === 'asc' ? 1 : -1;
   selected.sort((a, b) => order * asText(readPath(a, by)).localeCompare(asText(readPath(b, by))));
   const perPage = Number(query.get('perPage') ?? 20);
   const page = Number(query.get('page') ?? 1);

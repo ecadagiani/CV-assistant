@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { Box, Checkbox, Group, LoadingOverlay, Pagination, Paper, Table, Text } from '@mantine/core';
 
-import type { SortDirection } from 'src/utils/listQuery';
+import type { AdminSort } from '@cv-assistant/contract/admin.ts';
 
 import SortHeader from './SortHeader.tsx';
 
@@ -31,7 +31,7 @@ type Props<Row> = {
   rows: readonly Row[];
   /** Adds a checkbox to each row, and one to the header that toggles the page. */
   selection?: { onChange: (selected: ReadonlySet<string>) => void; selected: ReadonlySet<string> };
-  sort?: { by: string; direction: SortDirection } | undefined;
+  sort?: AdminSort | undefined;
 };
 
 /**

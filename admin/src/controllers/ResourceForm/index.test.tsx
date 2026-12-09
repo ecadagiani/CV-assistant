@@ -49,7 +49,13 @@ describe('ResourceForm', () => {
     renderWithTheme(<ResourceForm descriptor={bans} />);
 
     fireEvent.click(screen.getByRole('combobox', { name: /^Type/ }));
-    fireEvent.click(await screen.findByRole('option', { name: 'COUNTRY' }));
+    // the label of the type is shown, its value is sent
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toStrictEqual([
+      'Country',
+      'IP address',
+      'IP regex',
+    ]);
+    fireEvent.click(await screen.findByRole('option', { name: 'Country' }));
     fireEvent.change(screen.getByRole('textbox', { name: /^Value/ }), { target: { value: 'XX' } });
     fireEvent.change(screen.getByRole('textbox', { name: /^Reason/ }), { target: { value: 'Spam' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
@@ -67,15 +73,19 @@ describe('ResourceForm', () => {
     });
   });
 
-  it('PATCHes only the changed fields, then shows the document', async () => {
+  it('PATCHes only the changed fields, then shows the document, with the query of the list it came from', async () => {
     const fetchMock = answers([200, STORED_BAN], [200, { ...STORED_BAN, reason: 'Abuse' }]);
-    renderWithTheme(<ResourceForm descriptor={bans} id={ID} />);
+    renderWithTheme(<ResourceForm descriptor={bans} id={ID} listQuery={new URLSearchParams('filters.type=IP')} />);
 
-    fireEvent.change(await screen.findByDisplayValue('Spam'), { target: { value: 'Abuse' } });
+    expect(await screen.findByRole('heading', { name: 'Edit IP address 1.2.3.4' })).toBeDefined();
+    expect(screen.getByRole('link', { name: '← IP address 1.2.3.4' }).getAttribute('href')).toBe(
+      `#/bans/${ID}?filters.type=IP`,
+    );
+    fireEvent.change(screen.getByDisplayValue('Spam'), { target: { value: 'Abuse' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => {
-      expect(window.location.hash).toBe(`#/bans/${ID}`);
+      expect(window.location.hash).toBe(`#/bans/${ID}?filters.type=IP`);
     });
     expect(fetchMock.mock.calls[1]?.[0]).toBe(`/api/admin/bans/${ID}`);
     expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ body: '{"reason":"Abuse"}', method: 'PATCH' });

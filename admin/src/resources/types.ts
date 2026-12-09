@@ -15,8 +15,8 @@ export type FormField = {
   input: FormInput;
   label: string;
   name: string;
-  /** The choices of a select. */
-  options?: readonly string[];
+  /** The choices of a select, each value with its label, in their order: { IP: 'IP address' }. */
+  options?: Readonly<Record<string, string>>;
   /** The API refuses the document without it: an empty draft stops the submit with "Required". */
   required?: true;
 };
@@ -36,6 +36,8 @@ export type ResourceDescriptor<Name extends AdminResourceName> = {
   columns: Column<AdminDocuments[Name]>[];
   /** The label of each list filter of GET /api/admin/meta, keyed by path; a filter without one shows its path. */
   filterLabels?: Record<string, string>;
+  /** The labels of the values of an enum filter, keyed by path then value; a value without one shows as it is. */
+  filterOptionLabels?: Record<string, Readonly<Record<string, string>>>;
   /** Absent: the resource is read-only. */
   form?: FormField[];
   group: ResourceGroup;
@@ -54,6 +56,13 @@ export type ResourceDescriptor<Name extends AdminResourceName> = {
     }[];
     title?: string;
   }[];
+  /** For the title of a document without a name: "Ban". */
+  singular: string;
+  /**
+   * What names a document for a human, for the title of its page and its form: a setting by its key. Absent, or
+   * empty for a document, the title is the singular and the end of the id.
+   */
+  title?: (doc: AdminShowDocuments[Name]) => string | undefined;
 };
 
 /** The descriptor of a resource known at runtime only, as the generic screens use it. */

@@ -22,13 +22,16 @@ type Props = {
   id?: string;
   /** The drafts the fields start from. */
   initial: Record<string, string>;
+  /** The query of the list the document was opened from, kept on the way to its page after a save. */
+  listQuery?: undefined | URLSearchParams;
+  title: string;
 };
 
 /**
  * The fields of a form and their submit: POST for a new document, PATCH of the changed fields for an existing one.
  * A 400 shows each error of the API under its field.
  */
-function FormEditor({ back, descriptor, form, id, initial }: Props) {
+function FormEditor({ back, descriptor, form, id, initial, listQuery, title }: Props) {
   const [drafts, setDrafts] = useState(initial);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   // the message of a failed save, then the errors of paths that no field shows
@@ -43,7 +46,7 @@ function FormEditor({ back, descriptor, form, id, initial }: Props) {
     setFormErrors([]);
     if (Object.keys(errors).length > 0) return;
     if (id !== undefined && Object.keys(body).length === 0) {
-      navigate({ id, page: 'show', resource: name });
+      navigate({ id, listQuery, page: 'show', resource: name });
       return;
     }
     setIsSaving(true);
@@ -54,7 +57,7 @@ function FormEditor({ back, descriptor, form, id, initial }: Props) {
       form.map((field) => field.name),
     );
     if (outcome.saved) {
-      navigate({ id: outcome.id, page: 'show', resource: name });
+      navigate({ id: outcome.id, listQuery, page: 'show', resource: name });
       return;
     }
     setFieldErrors(outcome.fieldErrors);
@@ -63,7 +66,7 @@ function FormEditor({ back, descriptor, form, id, initial }: Props) {
   };
 
   return (
-    <Page back={back} title={id === undefined ? 'New' : 'Edit'}>
+    <Page back={back} title={title}>
       <form noValidate onSubmit={(event) => void submit(event)}>
         <Panel
           footer={

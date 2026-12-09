@@ -192,6 +192,34 @@ Message.index({
   updatedAt: 1,
 });
 
+/**
+ * Unsets the reference to these messages in the queries of the semantic caches, keeping the queries. Through
+ * the collection, which keeps `updatedAt`: importing the SemanticCache model here would load Redis with every
+ * message, and a model taken by its name throws where nothing imported it, as in a script.
+ */
+export async function unsetSemanticCacheMessages(messageIds: Types.ObjectId[]): Promise<void> {
+  if (messageIds.length === 0) return;
+  await mongoose.connection
+    .collection('semanticcaches')
+    .updateMany(
+      { 'queries.message': { $in: messageIds } },
+      { $unset: { 'queries.$[query].message': '' } },
+      { arrayFilters: [{ 'query.message': { $in: messageIds } }] },
+    );
+}
+
+Message.post('findOneAndDelete', async (message: MessageDocument | null) => {
+  if (!message) return;
+  // by its name: the Conversation model imports this one. Without timestamps: removing a reference is not an
+  // activity of the conversation, and the nightly clean reads updatedAt to find the old ones
+  if (message.conversation) {
+    await mongoose
+      .model('Conversation')
+      .updateOne({ _id: message.conversation }, { $pull: { messages: message._id } }, { timestamps: false });
+  }
+  await unsetSemanticCacheMessages([message._id]);
+});
+
 const MessageModel = mongoose.model('Message', Message);
 
 export default MessageModel;

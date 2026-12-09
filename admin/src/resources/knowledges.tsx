@@ -40,6 +40,8 @@ const knowledges: ResourceDescriptor<'knowledges'> = {
       ],
     },
   ],
+  singular: 'Knowledge',
+  title: (knowledge) => knowledge.key,
 };
 
 export default knowledges;

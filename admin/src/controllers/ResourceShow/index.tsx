@@ -9,26 +9,32 @@ import Notice from 'src/components/Notice';
 import Page from 'src/components/Page';
 import Panel from 'src/components/Panel';
 import useAdminQuery from 'src/hooks/useAdminQuery';
-import { navigate, routeHref } from 'src/hooks/useRoute';
+import { listRouteOf, navigate, routeHref } from 'src/hooks/useRoute';
+import { documentTitle } from 'src/resources';
 import { adminFetch } from 'src/services/api';
 import { noContentSchema, showDocumentSchema } from 'src/services/schemas';
 
-type Props = { descriptor: AnyResourceDescriptor; id: string };
+type Props = {
+  descriptor: AnyResourceDescriptor;
+  id: string;
+  /** The query of the list the page was opened from: its way back, and where a removal leads. */
+  listQuery?: undefined | URLSearchParams;
+};
 
 /**
  * The page of a document: the sections of its descriptor, then the whole document as JSON.
  */
-function ResourceShow({ descriptor, id }: Props) {
+function ResourceShow({ descriptor, id, listQuery }: Props) {
   const { name } = descriptor;
   const path = `/${name}/${encodeURIComponent(id)}`;
   const doc = useAdminQuery(path, showDocumentSchema);
   // what a removal deletes besides the document
   const removeNote = descriptor.removeNote ? ` ${descriptor.removeNote}` : '';
-  const listHref = routeHref({ page: 'list', query: new URLSearchParams(), resource: name });
+  const listRoute = listRouteOf({ listQuery, resource: name });
 
   const remove = async () => {
     await adminFetch(path, noContentSchema, { method: 'DELETE' });
-    navigate({ page: 'list', query: new URLSearchParams(), resource: name });
+    navigate(listRoute);
   };
 
   const content = () => {
@@ -78,15 +84,15 @@ function ResourceShow({ descriptor, id }: Props) {
               />
             )}
             {descriptor.form && (
-              <Button href={routeHref({ id, page: 'edit', resource: name })} variant="primary">
+              <Button href={routeHref({ id, listQuery, page: 'edit', resource: name })} variant="primary">
                 Edit
               </Button>
             )}
           </>
         )
       }
-      back={{ href: listHref, label: descriptor.label }}
-      title={id}
+      back={{ href: routeHref(listRoute), label: descriptor.label }}
+      title={documentTitle(descriptor, id, doc.data)}
     >
       {content()}
     </Page>

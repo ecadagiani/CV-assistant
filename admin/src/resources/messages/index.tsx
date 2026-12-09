@@ -38,6 +38,7 @@ const messages: ResourceDescriptor<'messages'> = {
   label: 'Messages',
   name: 'messages',
   sections: MESSAGE_SECTIONS,
+  singular: 'Message',
 };
 
 export default messages;

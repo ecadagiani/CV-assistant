@@ -17,6 +17,8 @@ type Props = {
   labels?: Record<string, string> | undefined;
   /** Called with the list parameters of the new filters, back on the first page. */
   onApply: (query: URLSearchParams) => void;
+  /** The labels of the values of an enum filter, keyed by path then value: { type: { IP: 'IP address' } }. */
+  optionLabels?: Record<string, Readonly<Record<string, string>>> | undefined;
   /** The current list parameters. The draft starts from them: give a new `key` when they change. */
   query: URLSearchParams;
 };
@@ -24,7 +26,7 @@ type Props = {
 /**
  * The filter form of a list: one field per filter of the resource, applied together on submit.
  */
-function Filters({ filters, labels = {}, onApply, query }: Props) {
+function Filters({ filters, labels = {}, onApply, optionLabels = {}, query }: Props) {
   const [values, setValues] = useState(() => readFilterValues(query));
   const [hasSubmitted, setHasSubmitted] = useState(false);
 
@@ -64,6 +66,7 @@ function Filters({ filters, labels = {}, onApply, query }: Props) {
               onChange={(key, value) => {
                 setValues({ ...values, [key]: value });
               }}
+              optionLabels={optionLabels[path]}
               path={path}
               type={type}
               values={values}

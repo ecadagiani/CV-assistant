@@ -47,6 +47,8 @@ const settings: ResourceDescriptor<'settings'> = {
       ],
     },
   ],
+  singular: 'Setting',
+  title: (setting) => setting.key,
 };
 
 export default settings;

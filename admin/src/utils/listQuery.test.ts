@@ -12,21 +12,28 @@ import {
 } from './listQuery.ts';
 
 const query = (search: string) => new URLSearchParams(search);
+const BY_DATE = { by: 'createdAt', direction: 'desc' } as const;
+const BY_KEY = { by: 'key', direction: 'asc' } as const;
 
 describe('listQuery', () => {
   it('reads the page and the sort, with their defaults', () => {
     expect(readPage(query(''))).toBe(1);
     expect(readPage(query('page=3'))).toBe(3);
     expect(readPage(query('page=-2'))).toBe(1);
-    expect(readSort(query(''))).toBeUndefined();
-    expect(readSort(query('sortBy=type&direction=asc'))).toStrictEqual({ by: 'type', direction: 'asc' });
+    expect(readSort(query(''), BY_DATE)).toStrictEqual(BY_DATE);
+    expect(readSort(query('sortBy=type&direction=asc'), BY_DATE)).toStrictEqual({ by: 'type', direction: 'asc' });
   });
 
   it('sorts descending first, then flips the direction of the same column, back to page 1', () => {
-    const first = withSort(query('page=4'), 'createdAt');
-    expect(first.toString()).toBe('sortBy=createdAt&direction=desc');
-    expect(withSort(first, 'createdAt').toString()).toBe('sortBy=createdAt&direction=asc');
-    expect(withSort(withSort(first, 'createdAt'), 'type').toString()).toBe('sortBy=type&direction=desc');
+    const first = withSort(query('page=4'), 'type', BY_DATE);
+    expect(first.toString()).toBe('sortBy=type&direction=desc');
+    expect(withSort(first, 'type', BY_DATE).toString()).toBe('sortBy=type&direction=asc');
+    expect(withSort(withSort(first, 'type', BY_DATE), 'value', BY_DATE).toString()).toBe('sortBy=value&direction=desc');
+  });
+
+  it('flips the default sort at the first click on its column, as its header shows it', () => {
+    expect(withSort(query(''), 'createdAt', BY_DATE).toString()).toBe('sortBy=createdAt&direction=asc');
+    expect(withSort(query(''), 'key', BY_KEY).toString()).toBe('sortBy=key&direction=desc');
   });
 
   it('replaces the filters, keeps the sort, and leaves page 1 out of the hash', () => {

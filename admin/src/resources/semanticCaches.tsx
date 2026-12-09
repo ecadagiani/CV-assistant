@@ -5,7 +5,7 @@ import BooleanBadge from 'src/components/BooleanBadge';
 import DataTable from 'src/components/DataTable';
 import { adminFetch } from 'src/services/api';
 import { noContentSchema } from 'src/services/schemas';
-import { formatDistance, formatValue } from 'src/utils/format';
+import { formatDistance, formatValue, shortText } from 'src/utils/format';
 
 import type { ResourceDescriptor } from './types.ts';
 
@@ -18,6 +18,9 @@ import {
   timestampFields,
 } from './render.tsx';
 import SemanticCacheNearest from './semanticCacheNearest.tsx';
+
+// a question is a sentence of a visitor: the title keeps its start
+const TITLE_LENGTH = 60;
 
 /** A row of a nested table: its key, from its id or else its position. */
 const withKeys = <Row extends { _id?: string | undefined }>(rows: readonly Row[] = []) =>
@@ -130,6 +133,8 @@ const semanticCaches: ResourceDescriptor<'semantic-caches'> = {
       ],
     },
   ],
+  singular: 'Semantic cache',
+  title: (cache) => cache.question && shortText(cache.question, TITLE_LENGTH),
 };
 
 export default semanticCaches;

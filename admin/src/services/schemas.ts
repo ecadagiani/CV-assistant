@@ -34,21 +34,23 @@ const filterTypeSchema = matches<AdminFilterType>()(
 );
 
 const filtersSchema = z.record(z.string(), filterTypeSchema);
+const sortSchema = z.strictObject({ by: z.string(), direction: z.enum(['asc', 'desc']) });
+
+/** A value for each resource. */
+const perResource = <Schema extends z.ZodType>(schema: Schema) =>
+  z.strictObject({
+    bans: schema,
+    conversations: schema,
+    knowledges: schema,
+    'llm-limiters': schema,
+    messages: schema,
+    'semantic-caches': schema,
+    settings: schema,
+    users: schema,
+  });
 
 export const metaSchema = matches<AdminMeta>()(
-  z.strictObject({
-    filters: z.strictObject({
-      bans: filtersSchema,
-      conversations: filtersSchema,
-      knowledges: filtersSchema,
-      'llm-limiters': filtersSchema,
-      messages: filtersSchema,
-      'semantic-caches': filtersSchema,
-      settings: filtersSchema,
-      users: filtersSchema,
-    }),
-    frontUrl: z.string(),
-  }),
+  z.strictObject({ defaultSorts: perResource(sortSchema), filters: perResource(filtersSchema), frontUrl: z.string() }),
 );
 
 export const writeErrorSchema = matches<AdminWriteError>()(

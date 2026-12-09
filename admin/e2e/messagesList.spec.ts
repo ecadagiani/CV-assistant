@@ -45,14 +45,17 @@ test('filters and pages the messages, the hash keeping the state', async ({ api,
   await expect(page.getByText(`${String(MESSAGE_COUNT)} in total`)).toBeVisible();
 });
 
-test('sorts by a column header, the newest first by default', async ({ page }) => {
+test('shows the default sort on its header, the newest first, and flips it at the first click', async ({ page }) => {
   await openSignedIn(page, '#/messages');
   const firstRow = page.locator('tbody tr').first();
+  const header = page.getByRole('columnheader', { name: /^Created at/ });
   await expect(firstRow).toContainText('Sample question number 44');
+  await expect(header).toHaveAttribute('aria-sort', 'descending');
+  await expect(header).toContainText('▼');
 
-  await page.getByRole('button', { name: /^Created at/ }).click();
   await page.getByRole('button', { name: /^Created at/ }).click();
 
   await expect(page).toHaveURL(/sortBy=createdAt&direction=asc/);
+  await expect(header).toHaveAttribute('aria-sort', 'ascending');
   await expect(firstRow).toContainText('Sample question number 0');
 });

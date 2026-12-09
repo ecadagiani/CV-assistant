@@ -1,14 +1,16 @@
 /**
  * The navigation of the admin is the URL hash: `#/<resource>?<list query>`, `#/<resource>/new`, `#/<resource>/<id>`
  * and `#/<resource>/<id>/edit`. The hash avoids a SPA fallback on the server, and keeps the state of a list (page,
- * sort, filters) in the URL, so a link can be shared and the back button works.
+ * sort, filters) in the URL, so a link can be shared and the back button works. The page and the form of a document
+ * opened from a list carry its query, `#/<resource>/<id>?<list query>`, so their way back leads to that same list.
  */
 import { useSyncExternalStore } from 'react';
 
 import type { AdminResourceName } from '@cv-assistant/contract/admin.ts';
 
 export type Route =
-  | { id: string; page: 'edit' | 'show'; resource: AdminResourceName }
+  /** `listQuery`: the query of the list the document was opened from; absent when it was not. */
+  | { id: string; listQuery?: undefined | URLSearchParams; page: 'edit' | 'show'; resource: AdminResourceName }
   | { page: 'dashboard' }
   /** `query` holds the list parameters of the API: page, perPage, sortBy, direction, filters.<path>. */
   | { page: 'list'; query: URLSearchParams; resource: AdminResourceName }
@@ -37,10 +39,22 @@ export function parseHash(hash: string): Route {
   if (!isResourceName(resource) || rest.length > 0) return { page: 'dashboard' };
   if (id === undefined) return { page: 'list', query: new URLSearchParams(search), resource };
   const decodedId = decodeURIComponent(id);
-  if (action === undefined)
-    return decodedId === 'new' ? { page: 'new', resource } : { id: decodedId, page: 'show', resource };
-  return action === 'edit' ? { id: decodedId, page: 'edit', resource } : { page: 'dashboard' };
+  if (action === undefined && decodedId === 'new') return { page: 'new', resource };
+  const page = action ?? 'show';
+  if (page !== 'show' && page !== 'edit') return { page: 'dashboard' };
+  return { id: decodedId, ...(search && { listQuery: new URLSearchParams(search) }), page, resource };
 }
+
+/** The list a document page leads back to: the one it was opened from, else the whole list. */
+export function listRouteOf(route: { listQuery?: undefined | URLSearchParams; resource: AdminResourceName }): Route {
+  return { page: 'list', query: new URLSearchParams(route.listQuery), resource: route.resource };
+}
+
+/** `?<query>`, or nothing for an absent or empty query. */
+const searchOf = (query: undefined | URLSearchParams) => {
+  const search = query?.toString() ?? '';
+  return search ? `?${search}` : '';
+};
 
 /** The hash of a route, to put in an `href`: '#/messages?page=2&filters.responseId=R_LLM', '#/messages/<id>'. */
 export function routeHref(route: Route): string {
@@ -48,15 +62,13 @@ export function routeHref(route: Route): string {
     case 'dashboard':
       return '#/';
     case 'edit':
-      return `#/${route.resource}/${encodeURIComponent(route.id)}/edit`;
-    case 'list': {
-      const search = route.query.toString();
-      return `#/${route.resource}${search ? `?${search}` : ''}`;
-    }
+      return `#/${route.resource}/${encodeURIComponent(route.id)}/edit${searchOf(route.listQuery)}`;
+    case 'list':
+      return `#/${route.resource}${searchOf(route.query)}`;
     case 'new':
       return `#/${route.resource}/new`;
     case 'show':
-      return `#/${route.resource}/${encodeURIComponent(route.id)}`;
+      return `#/${route.resource}/${encodeURIComponent(route.id)}${searchOf(route.listQuery)}`;
   }
 }
 

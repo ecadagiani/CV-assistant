@@ -5,9 +5,11 @@ import type { SessionStatus } from 'src/services/session';
 
 import { getSessionStatus, setSessionStatus, subscribeSession } from 'src/services/session';
 
+import { DEFAULT_SORTS } from '../../../test/defaultSorts.ts';
 import App from './index.tsx';
 
 const META = {
+  defaultSorts: DEFAULT_SORTS,
   filters: {
     bans: { active: 'boolean', type: { enum: ['COUNTRY', 'IP', 'IP_REGEX'] } },
     conversations: {},

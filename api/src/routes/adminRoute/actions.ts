@@ -45,7 +45,11 @@ async function nearest(req: Request, res: Response): Promise<void> {
 const actionsRouter = express.Router();
 
 actionsRouter.get('/meta', (_req, res) => {
-  res.json({ filters: _.mapValues(ADMIN_RESOURCES, declaredFilters), frontUrl: FRONT_URL } satisfies AdminMeta);
+  res.json({
+    defaultSorts: _.mapValues(ADMIN_RESOURCES, (resource) => resource.defaultSort),
+    filters: _.mapValues(ADMIN_RESOURCES, declaredFilters),
+    frontUrl: FRONT_URL,
+  } satisfies AdminMeta);
 });
 
 actionsRouter.get('/stats', async (_req, res) => {
