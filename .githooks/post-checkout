@@ -26,9 +26,10 @@ npm run --silent pull_docs || echo "post-checkout: could not fetch docs/ or copy
 if [ ! -e .env ] && [ -f "$main_checkout/.env" ]; then
   cp "$main_checkout/.env" .env || echo "post-checkout: could not copy .env" >&2
 fi
-# The Dialogflow key, read by the API container through the bind mount of api/
-if [ ! -e api/credentials ] && [ -d "$main_checkout/api/credentials" ]; then
-  cp -R "$main_checkout/api/credentials" api/credentials || echo "post-checkout: could not copy api/credentials" >&2
+# The Dialogflow key, read by the API container through the bind mount of api/ (the folder is tracked, its keys are not)
+if [ -d "$main_checkout/api/credentials" ]; then
+  mkdir -p api/credentials && cp -Rn "$main_checkout/api/credentials/." api/credentials/ ||
+    echo "post-checkout: could not copy api/credentials" >&2
 fi
 echo "post-checkout: run npm run dev_ports -- <base> before starting the dev stack next to another checkout"
 exit 0
