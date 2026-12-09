@@ -1,4 +1,3 @@
-import BPromise from 'bluebird';
 import { first, last, uniqueId } from 'lodash';
 
 import type { AppStore } from 'src/store/chat';
@@ -11,6 +10,7 @@ import { buttonsState } from 'src/store/buttons';
 import { isChatLoaderVisibleState, isInputDisabledState } from 'src/store/chat';
 import { showInputState } from 'src/store/input';
 import { addMessageState, messagesState } from 'src/store/messages';
+import { delay } from 'src/utils/delay';
 
 import resetSocket from './resetSocket';
 
@@ -47,7 +47,7 @@ async function onSendResponseSocket(store: AppStore, payload: unknown): Promise<
   const lastMessage = last(store.get(messagesState));
   if (!first(serverResponse.responses)?.noDelay && lastMessage) {
     const nbMsBetweenLastMessage = Date.now() - lastMessage.date.getTime();
-    await BPromise.delay(Math.max(0, 500 - nbMsBetweenLastMessage));
+    await delay(Math.max(0, 500 - nbMsBetweenLastMessage));
   }
 
   if (!serverResponse.keepWaiting) {
@@ -56,22 +56,23 @@ async function onSendResponseSocket(store: AppStore, payload: unknown): Promise<
   }
 
   // loop through messages and add them to the chat with a delay
-  await BPromise.each(serverResponse.responses, async (message, index) => {
-    // wait before each message (if noDelay is false) and we are not at the first message
-    if (!message.noDelay && index > 0) {
-      await BPromise.delay(500);
-    }
+  try {
+    for (const [index, message] of serverResponse.responses.entries()) {
+      // wait before each message (if noDelay is false) and we are not at the first message
+      if (!message.noDelay && index > 0) {
+        await delay(500);
+      }
 
-    if (message.type === RESPONSE_TYPE.RESTART) {
-      resetSocket(store);
-      return;
+      if (message.type === RESPONSE_TYPE.RESTART) {
+        resetSocket(store);
+      } else {
+        const { date, id, isUser, noDelay, noScroll, ...body } = message;
+        store.set(addMessageState, { ...body, date: new Date(date), id, isOwn: false, noScroll: noScroll ?? false });
+      }
     }
-
-    const { date, id, isUser, noDelay, noScroll, ...body } = message;
-    store.set(addMessageState, { ...body, date: new Date(date), id, isOwn: false, noScroll: noScroll ?? false });
-  }).catch((err: unknown) => {
+  } catch (err: unknown) {
     console.error(err);
-  });
+  }
 }
 
 export default onSendResponseSocket;
