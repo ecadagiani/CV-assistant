@@ -49,7 +49,7 @@ export async function parsePreviousMessagesForLLM(
     'LLM_PREVIOUS_MESSAGE_MAX_LENGTH',
   );
   return _.chain(previousMessages)
-    .slice(previousMessages.length - LLM_PREVIOUS_MESSAGES_MAX, previousMessages.length) // retain only the last LLM_PREVIOUS_MESSAGES_MAX messages
+    .takeRight(LLM_PREVIOUS_MESSAGES_MAX) // retain only the last LLM_PREVIOUS_MESSAGES_MAX messages
     .map((previousMessage, index) => {
       const isMessageToSummarize = index < LLM_PREVIOUS_MESSAGES_SUMMARIZED;
       let userMessage = '';

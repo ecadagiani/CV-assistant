@@ -46,13 +46,11 @@ describe('parsePreviousMessagesForLLM', () => {
   it.each([
     [1, ['Q0']],
     [2, ['Q0', 'Q1']],
-    [3, ['Q1', 'Q2']],
-    [4, ['Q3']],
+    [3, ['Q0', 'Q1', 'Q2']],
+    [4, ['Q0', 'Q1', 'Q2', 'Q3']],
     [5, ['Q0', 'Q1', 'Q2', 'Q3', 'Q4']],
+    [6, ['Q1', 'Q2', 'Q3', 'Q4', 'Q5']],
   ])('keeps, out of %i previous exchanges, %o', async (count, users) => {
-    // Characterization of a bug: slice(length - LLM_PREVIOUS_MESSAGES_MAX) gets a negative start
-    // under 5 exchanges, which counts from the end: with 3 or 4 previous exchanges, the LLM
-    // receives only the last 2 or the last 1.
     const history = await parse(filler(count));
 
     expect(history.map((exchange) => exchange.user)).toStrictEqual(users);
@@ -160,7 +158,7 @@ describe('parsePreviousMessagesForLLM', () => {
       previous('Picture?', RESPONSE_ID.R_LOOKS_LIKE, [{ content: {}, type: RESPONSE_TYPE.IMAGE }]),
       { responseId: RESPONSE_ID.R_HOBBIES, responses: [textAnswer('?')], userMessage: { content: {}, type: 'OTHER' } },
       previous('Kept', RESPONSE_ID.R_HOBBIES, [textAnswer('Yes.')]),
-      previous('Also kept', RESPONSE_ID.R_HOBBIES, [textAnswer('Yes.')]), // 5 exchanges: see the slice bug above
+      previous('Also kept', RESPONSE_ID.R_HOBBIES, [textAnswer('Yes.')]),
     ]);
 
     expect(history.map((exchange) => exchange.user)).toStrictEqual(['Kept', 'Also kept']);

@@ -92,14 +92,15 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
   const LLM_TIMEOUT = await getSetting('LLM_TIMEOUT');
   const streamGenerator = streamLlmResponse(prompt, question, conversation.user._id, previousMessages, { model });
 
-  await incrementModelCount(llmLimiter, modelSize);
-
   try {
     // start the stream with a timeout
     void logInfo({ conversationId: conversation._id, userId: conversation.user._id }, 'LLM Response - Start stream', {
       question,
     });
     await withTimeout(streamGenerator.next(), LLM_TIMEOUT);
+
+    // count the answer in the quota only once the LLM has started to answer in time
+    await incrementModelCount(llmLimiter, modelSize);
 
     // add LLM message to responses
     message.responseId = RESPONSE_ID.R_LLM;
@@ -179,6 +180,9 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
     void execStream(); // execute the stream, without waiting for it to finish
   } catch (error) {
     if (error instanceof TimeoutError) {
+      // nobody reads the stream anymore: close it once its pending first chunk arrives,
+      // instead of letting the provider generate the whole answer
+      void streamGenerator.return(undefined).catch(() => undefined);
       void logInfo(
         { conversationId: conversation._id, userId: conversation.user._id },
         'LLM Response - Timeout error',
