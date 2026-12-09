@@ -95,7 +95,7 @@ export async function cleanOlderThanDate(date: Date): Promise<{ deletedLlmLimite
   let deletedConversations = 0;
   const conversations = await Conversation.find({ updatedAt: { $lte: date } });
   await mapAsync(conversations, async (conversation) => {
-    if (await Message.exists({ conversation: conversation._id })) {
+    if (!(await Message.exists({ conversation: conversation._id }))) {
       const res = await Conversation.deleteOne({ _id: conversation._id });
       deletedConversations += res.deletedCount;
     }
@@ -105,7 +105,7 @@ export async function cleanOlderThanDate(date: Date): Promise<{ deletedLlmLimite
   let deletedUsers = 0;
   const users = await User.find({ updatedAt: { $lte: date } });
   await mapAsync(users, async (user) => {
-    if (await Conversation.exists({ user: user._id })) {
+    if (!(await Conversation.exists({ user: user._id }))) {
       const res = await User.deleteOne({ _id: user._id });
       deletedUsers += res.deletedCount;
     }
