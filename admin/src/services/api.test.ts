@@ -58,7 +58,7 @@ describe('adminFetch', () => {
     });
   });
 
-  it('expires a signed-in session on a 401 of any request but the login', async () => {
+  it('expires a signed-in session on a 401 of any request but a write to the session', async () => {
     setSessionStatus('signedIn');
     answer(401, { error: 'Unauthorized' });
 
@@ -85,6 +85,14 @@ describe('adminFetch', () => {
       status: 401,
     });
     expect(getSessionStatus()).toBe('checking');
+  });
+
+  it('leaves a signed-in session alone on a 401 of the logout', async () => {
+    setSessionStatus('signedIn');
+    answer(401, { error: 'Unauthorized' });
+
+    await expect(adminFetch('/session', z.undefined(), { method: 'DELETE' })).rejects.toMatchObject({ status: 401 });
+    expect(getSessionStatus()).toBe('signedIn');
   });
 
   it('reads the delay of a 429', async () => {

@@ -10,8 +10,9 @@ import { writeErrorSchema } from './schemas.ts';
 import { endSession } from './session.ts';
 
 const API_ROOT = '/api/admin';
-// the only request whose 401 means wrong credentials rather than an expired session
-const LOGIN_PATH = '/session';
+// a write to it (the login POST, the logout DELETE) answers 401 for wrong credentials or a session already gone:
+// unlike any other request, the GET probe included, that 401 does not end the session
+const SESSION_PATH = '/session';
 
 /** A failed call: `status` 0 when the API cannot be reached, the HTTP status otherwise. */
 export class AdminApiError extends Error {
@@ -54,7 +55,7 @@ function readRetryAfter(response: Response): number | undefined {
 /**
  * Calls `/api/admin<path>` and returns its answer parsed by `schema`. Rejects with an AdminApiError on an error
  * status, an unreachable API or an answer outside its schema; an aborted call rejects with the AbortError.
- * A 401 on any request but the login signs the app out, which shows the login screen.
+ * A 401 on any request but a write to the session signs the app out, which shows the login screen.
  */
 export async function adminFetch<Response>(
   path: string,
@@ -75,7 +76,9 @@ export async function adminFetch<Response>(
   }
 
   if (!response.ok) {
-    if (response.status === 401 && !(path === LOGIN_PATH && method === 'POST')) endSession();
+    // AdminFetchInit has no 'GET': a method is set only on a write
+    const isSessionWrite = path === SESSION_PATH && method !== undefined;
+    if (response.status === 401 && !isSessionWrite) endSession();
     throw new AdminApiError(response.status, await readErrorBody(response), readRetryAfter(response));
   }
 

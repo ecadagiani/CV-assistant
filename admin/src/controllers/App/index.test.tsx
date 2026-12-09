@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { setSessionStatus } from 'src/services/session';
+import type { SessionStatus } from 'src/services/session';
+
+import { getSessionStatus, setSessionStatus, subscribeSession } from 'src/services/session';
 
 import App from './index.tsx';
 
@@ -86,11 +88,21 @@ describe('App', () => {
       'GET /api/admin/session': [204],
     });
     render(<App />);
+    const statuses: SessionStatus[] = [];
+    const unsubscribe = subscribeSession(() => {
+      statuses.push(getSessionStatus());
+    });
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    try {
+      fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
 
-    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeDefined();
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.queryByText('Your session expired, sign in again.')).toBeNull();
+      expect(await screen.findByRole('button', { name: 'Sign in' })).toBeDefined();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(screen.queryByText('Your session expired, sign in again.')).toBeNull();
+      // not even for one rendered frame before the plain login screen
+      expect(statuses).not.toContain('expired');
+    } finally {
+      unsubscribe();
+    }
   });
 });
