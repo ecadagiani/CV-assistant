@@ -14,7 +14,6 @@ const valueField = settings.sections[0]?.fields.find((field) => field.label === 
 
 /** The text of the Value column and of the Value field of a setting. */
 function renderValue(value: unknown) {
-  // eslint-disable-next-line @typescript-eslint/naming-convention -- the id key of MongoDB
   const setting: AdminSetting = { _id: ID, key: 'SAMPLE_KEY', value };
   const { unmount } = render(
     <Theme>

@@ -57,7 +57,6 @@ export const writeErrorSchema = matches<AdminWriteError>()(
 
 export const nearestSchema = matches<AdminNearestResponse>()(
   z.strictObject({
-    // eslint-disable-next-line @typescript-eslint/naming-convention -- the id key of MongoDB
     nearest: z.array(z.strictObject({ _id: z.string(), question: z.string(), score: z.number() })),
     totalTokens: z.number(),
   }),
@@ -68,7 +67,6 @@ export const bulkDeleteSchema = matches<AdminBulkDeleteResponse>()(z.strictObjec
 /** A 202 or a 204: no body. */
 export const noContentSchema = z.undefined();
 
-// eslint-disable-next-line @typescript-eslint/naming-convention -- the id key of MongoDB
 const looseDocumentSchema = z.looseObject({ _id: z.string() });
 
 // The only cast of a document: the schema checks `_id`, the contract types the rest, and every field render

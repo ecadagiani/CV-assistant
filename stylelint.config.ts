@@ -3,18 +3,19 @@ import type { Config } from 'stylelint';
 // eslint-disable-next-line security/detect-unsafe-regex -- run on our own CSS
 const SNAKE_OR_KEBAB_CASE = /^_?[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/;
 
+/** The CSS rules of the two React apps: the globs are relative to this file, wherever stylelint runs from. */
 export default {
   extends: ['stylelint-config-standard'],
   ignoreFiles: [
-    'dist/**',
-    'node_modules/**',
-    'src/components/MessageSkills/SkillItemVariant.tsx', // css`` used as a value: the parser rejects it
+    '**/dist/**',
+    '**/node_modules/**',
+    'client/src/components/MessageSkills/SkillItemVariant.tsx', // css`` used as a value: the parser rejects it
   ],
   overrides: [
     {
       // styled-components: CSS in tagged template literals
       customSyntax: 'postcss-styled-syntax',
-      files: ['src/**/*.{ts,tsx}'],
+      files: ['{client,admin}/src/**/*.{ts,tsx}'],
       rules: {
         'media-query-no-invalid': null, // media queries come from interpolations: ${DEVICE.tablet}
         'no-empty-source': null, // styled.div`` is a valid empty component

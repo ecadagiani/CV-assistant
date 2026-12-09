@@ -20,7 +20,6 @@ import {
 import SemanticCacheNearest from './semanticCacheNearest.tsx';
 
 /** A row of a nested table: its key, from its id or else its position. */
-// eslint-disable-next-line @typescript-eslint/naming-convention -- the id key of MongoDB
 const withKeys = <Row extends { _id?: string | undefined }>(rows: readonly Row[] = []) =>
   rows.map((row, index) => ({ ...row, key: row._id ?? String(index) }));
 

@@ -55,7 +55,6 @@ export function countOf(list: readonly unknown[] | undefined) {
 }
 
 /** The labels of the filters that most resources share. */
-// eslint-disable-next-line @typescript-eslint/naming-convention -- the id key of MongoDB
 export const COMMON_FILTER_LABELS = { _id: 'ID', createdAt: 'Created at', updatedAt: 'Updated at' };
 
 /** The last columns of most lists: when the document was created and last updated. */

@@ -43,6 +43,10 @@ jobs:
       - name: Lint, typecheck and test
         run: npm run check --workspace api --workspace contract --workspace email
 
+      # the ESLint and stylelint configs of the root, and the tests of the ESLint plugin
+      - name: Lint, typecheck and test the shared tools of the root
+        run: npm run check:tools
+
       # an unused dev tool of the root shows only when knip reads every package
       - name: Unused dependencies of the root
         run: npm run knip

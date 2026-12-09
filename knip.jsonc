@@ -6,8 +6,11 @@
     "exports": "warn", // dead exports are listed, they do not fail the check
   },
   "workspaces": {
-    // the root holds the dev tools of every package, and its own scripts
-    ".": { "entry": ["bin/*.mts"], "project": ["bin/*.mts"] },
+    // the root holds the dev tools of every package, their shared config (ESLint, stylelint) and its own scripts
+    ".": {
+      "entry": ["bin/*.mts"],
+      "project": ["bin/*.mts", ".eslint/**/*.{js,ts}", "*.config.{js,ts}"],
+    },
     "admin": {},
     "api": {
       "entry": ["scripts/*.ts"],

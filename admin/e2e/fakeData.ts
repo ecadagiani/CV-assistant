@@ -1,7 +1,6 @@
 /**
  * The invented documents and filters the fake API starts each test from, in the shapes of the contract.
  */
-/* eslint-disable @typescript-eslint/naming-convention -- `_id`, the id key of MongoDB, in every document */
 import type { AdminDocuments, AdminFilterType, AdminMeta, AdminResourceName } from '@cv-assistant/contract/admin.ts';
 
 export type FakeDb = { [Name in AdminResourceName]: AdminDocuments[Name][] };

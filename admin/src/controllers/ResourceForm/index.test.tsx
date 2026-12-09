@@ -7,9 +7,7 @@ import { renderWithTheme } from '../../../test/renderWithTheme.tsx';
 import ResourceForm from './index.tsx';
 
 const ID = '64b7f0c2a1b2c3d4e5f60718';
-// eslint-disable-next-line @typescript-eslint/naming-convention -- the id key of MongoDB
 const STORED_BAN = { _id: ID, active: true, reason: 'Spam', type: 'IP', value: '1.2.3.4' };
-// eslint-disable-next-line @typescript-eslint/naming-convention -- the id key of MongoDB
 const STORED_SETTING = { _id: ID, key: 'SAMPLE_LIMIT' };
 
 /** A fetch that answers each call with the next response of the list. */

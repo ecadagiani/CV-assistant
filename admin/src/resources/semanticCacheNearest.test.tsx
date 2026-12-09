@@ -23,7 +23,6 @@ afterEach(() => {
 describe('SemanticCacheNearest', () => {
   it('loads the nearest caches only on demand, each linked to its page', async () => {
     const fetchMock = answer(200, {
-      // eslint-disable-next-line @typescript-eslint/naming-convention -- the id key of MongoDB
       nearest: [{ _id: NEIGHBOUR_ID, question: 'Which languages are spoken?', score: 0.0123456 }],
       totalTokens: 7,
     });

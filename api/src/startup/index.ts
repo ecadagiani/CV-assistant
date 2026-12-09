@@ -53,7 +53,7 @@ export async function initDatabase(): Promise<void> {
 
 /**
  * Starts the services the API needs, in order: i18n, MongoDB and its data, then the Redis indexes.
- * The only module of src allowed to import every layer (see the import-x/no-restricted-paths zones of eslint.config.js).
+ * The only module of src allowed to import every layer (see the import-x/no-restricted-paths zones of .eslint/api.js).
  *
  * @param options.mongoUri - Forwarded to connectToMongo; its default applies when omitted.
  */
