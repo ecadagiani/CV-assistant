@@ -6,10 +6,12 @@ import type { AdminMeta } from '@cv-assistant/contract/admin.ts';
 import { MetaContext } from 'src/hooks/useMeta';
 import { getDescriptor } from 'src/resources';
 
+import { DEFAULT_SORTS } from '../../../test/defaultSorts.ts';
 import { renderWithTheme } from '../../../test/renderWithTheme.tsx';
 import ResourceList from './index.tsx';
 
 const META: AdminMeta = {
+  defaultSorts: DEFAULT_SORTS,
   filters: {
     bans: { active: 'boolean', type: { enum: ['COUNTRY', 'IP', 'IP_REGEX'] }, value: 'text' },
     conversations: {},
@@ -24,6 +26,7 @@ const META: AdminMeta = {
 };
 
 const bans = getDescriptor('bans');
+const ID = '64b7f0c2a1b2c3d4e5f60718';
 
 /** A fetch that answers every call with this status and body. */
 function answer(status: number, body: unknown) {
@@ -96,6 +99,30 @@ describe('ResourceList', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Clear filters' }));
 
     expect(window.location.hash).toBe('#/bans?sortBy=value&direction=asc&perPage=50');
+  });
+
+  it('shows the default sort on its header, and flips it at the first click', async () => {
+    answer(200, { items: [], total: 0 });
+    renderList('filters.type=IP');
+
+    const header = await screen.findByRole('columnheader', { name: /^Created at/ });
+    expect(header.getAttribute('aria-sort')).toBe('descending');
+    expect(screen.getByRole('columnheader', { name: /^Value/ }).getAttribute('aria-sort')).toBe('none');
+    fireEvent.click(screen.getByRole('button', { name: /^Created at/ }));
+
+    expect(window.location.hash).toBe('#/bans?filters.type=IP&sortBy=createdAt&direction=asc');
+  });
+
+  it('opens a document with the query of the list, its way back', async () => {
+    answer(200, { items: [{ _id: ID, type: 'IP', value: '1.2.3.4' }], total: 1 });
+    renderList('filters.type=IP&page=2');
+
+    expect((await screen.findByRole('link', { name: 'Show' })).getAttribute('href')).toBe(
+      `#/bans/${ID}?filters.type=IP&page=2`,
+    );
+    expect(screen.getByRole('link', { name: 'Edit' }).getAttribute('href')).toBe(
+      `#/bans/${ID}/edit?filters.type=IP&page=2`,
+    );
   });
 
   it('says that a list without document is empty', async () => {

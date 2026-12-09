@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { Group, Table, Text, UnstyledButton } from '@mantine/core';
 
-import type { SortDirection } from 'src/utils/listQuery';
+import type { ListSort } from 'src/utils/listQuery';
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
 const ARROWS = { asc: '▲', desc: '▼' } as const;
@@ -12,7 +12,7 @@ type Props = {
   /** Right-aligned, above a column of numbers. */
   numeric: boolean;
   onSort: ((by: string) => void) | undefined;
-  sort: { by: string; direction: SortDirection } | undefined;
+  sort: ListSort | undefined;
   /** The path of the column; a plain header without it. */
   sortBy: string | undefined;
 };

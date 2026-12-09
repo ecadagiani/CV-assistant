@@ -5,8 +5,8 @@ import type { ResourceDescriptor } from './types.ts';
 
 import { COMMON_FILTER_LABELS, dateCell } from './render.tsx';
 
+// the one source of the labels of the types: the list, the page, the filter, the form and the title read it
 const TYPE_LABELS: Record<string, string> = { COUNTRY: 'Country', IP: 'IP address', IP_REGEX: 'IP regex' };
-const TYPES = Object.keys(TYPE_LABELS);
 
 /** The label of a ban type; a stored type unknown today shows as it is. */
 const typeLabel = (type: string | undefined) => (type ? (TYPE_LABELS[type] ?? type) : formatValue(type));
@@ -21,8 +21,9 @@ const bans: ResourceDescriptor<'bans'> = {
     { header: 'Created at', render: (ban) => dateCell(ban.createdAt), sortBy: 'createdAt' },
   ],
   filterLabels: { ...COMMON_FILTER_LABELS, active: 'Active', type: 'Type', value: 'Value' },
+  filterOptionLabels: { type: TYPE_LABELS },
   form: [
-    { input: 'select', label: 'Type', name: 'type', options: TYPES, required: true },
+    { input: 'select', label: 'Type', name: 'type', options: TYPE_LABELS, required: true },
     { input: 'text', label: 'Value', name: 'value', required: true },
     { input: 'textarea', label: 'Reason', name: 'reason', required: true },
     { defaultValue: 'true', input: 'boolean', label: 'Active', name: 'active' },
@@ -43,6 +44,8 @@ const bans: ResourceDescriptor<'bans'> = {
       ],
     },
   ],
+  singular: 'Ban',
+  title: (ban) => (ban.value ? `${typeLabel(ban.type)} ${ban.value}` : undefined),
 };
 
 export default bans;

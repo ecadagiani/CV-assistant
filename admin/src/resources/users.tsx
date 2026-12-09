@@ -34,6 +34,7 @@ const users: ResourceDescriptor<'users'> = {
       ],
     },
   ],
+  singular: 'User',
 };
 
 export default users;

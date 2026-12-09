@@ -39,7 +39,9 @@ type Props = { descriptor: AnyResourceDescriptor; query: URLSearchParams };
  */
 function ResourceList({ descriptor, query }: Props) {
   const { name } = descriptor;
-  const filters = useMeta().filters[name];
+  const meta = useMeta();
+  const filters = meta.filters[name];
+  const defaultSort = meta.defaultSorts[name];
   const path = listApiPath(name, query);
   const list = useAdminQuery(path, listSchema);
   // kept with the path it was made on: another page, sort or filter shows none, and coming back shows it again
@@ -149,6 +151,7 @@ function ResourceList({ descriptor, query }: Props) {
             setShowFilters(false);
             go(next);
           }}
+          optionLabels={descriptor.filterOptionLabels}
           query={query}
         />
       )}
@@ -173,7 +176,7 @@ function ResourceList({ descriptor, query }: Props) {
         getRowId={(doc) => doc._id}
         isLoading={list.isLoading}
         onSort={(by) => {
-          go(withSort(query, by));
+          go(withSort(query, by, defaultSort));
         }}
         pagination={{
           onChange: (next) => {
@@ -184,11 +187,19 @@ function ResourceList({ descriptor, query }: Props) {
         }}
         rowActions={(doc) => (
           <>
-            <Button href={routeHref({ id: doc._id, page: 'show', resource: name })} size="xs" variant="subtle">
+            <Button
+              href={routeHref({ id: doc._id, listQuery: query, page: 'show', resource: name })}
+              size="xs"
+              variant="subtle"
+            >
               Show
             </Button>
             {editable && (
-              <Button href={routeHref({ id: doc._id, page: 'edit', resource: name })} size="xs" variant="subtle">
+              <Button
+                href={routeHref({ id: doc._id, listQuery: query, page: 'edit', resource: name })}
+                size="xs"
+                variant="subtle"
+              >
                 Edit
               </Button>
             )}
@@ -203,7 +214,7 @@ function ResourceList({ descriptor, query }: Props) {
             selected,
           },
         })}
-        sort={readSort(query)}
+        sort={readSort(query, defaultSort)}
       />
     </Page>
   );

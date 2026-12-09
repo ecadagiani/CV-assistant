@@ -117,7 +117,8 @@ function resourceRoute(api: FakeApi, method: string, path: string, query: URLSea
     rows.splice(0, rows.length, ...kept);
     return removed;
   };
-  if (id === undefined && method === 'GET') return listPage(rows, query, FAKE_META.filters[resource]);
+  if (id === undefined && method === 'GET')
+    return listPage(rows, query, FAKE_META.filters[resource], FAKE_META.defaultSorts[resource]);
   if (id === undefined && method === 'POST') {
     const refused = duplicateKey(rows, body);
     if (refused) return refused;

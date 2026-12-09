@@ -33,6 +33,16 @@ export function shortId(id: string): string {
   return id.length > 10 ? `…${id.slice(-8)}` : id;
 }
 
+/** The start of a text, cut at the last word that fits in `max` characters, with an ellipsis: "How are…". */
+export function shortText(text: string, max: number): string {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  // a single word longer than half the room is cut inside
+  return `${(lastSpace > max / 2 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+}
+
 /** The distance of two embeddings, to 5 decimals: the digits past them tell nothing. */
 export function formatDistance(value: unknown): string {
   return typeof value === 'number' ? value.toFixed(5) : formatValue(value);

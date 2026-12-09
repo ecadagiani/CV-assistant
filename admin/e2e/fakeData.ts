@@ -3,6 +3,8 @@
  */
 import type { AdminDocuments, AdminFilterType, AdminMeta, AdminResourceName } from '@cv-assistant/contract/admin.ts';
 
+import { DEFAULT_SORTS } from '../test/defaultSorts.ts';
+
 export type FakeDb = { [Name in AdminResourceName]: AdminDocuments[Name][] };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -67,6 +69,7 @@ const NO_FILTER: Record<string, AdminFilterType> = {};
 
 /** GET /api/admin/meta: the filters the journeys use, none elsewhere. */
 export const FAKE_META: AdminMeta = {
+  defaultSorts: DEFAULT_SORTS,
   filters: {
     bans: { type: { enum: ['COUNTRY', 'IP', 'IP_REGEX'] }, value: 'text' },
     conversations: NO_FILTER,

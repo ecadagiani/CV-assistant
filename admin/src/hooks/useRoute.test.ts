@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { Route } from './useRoute.ts';
 
-import useRoute, { navigate, parseHash, routeHref } from './useRoute.ts';
+import useRoute, { listRouteOf, navigate, parseHash, routeHref } from './useRoute.ts';
 
 const ID = '64b7f0c2a1b2c3d4e5f60718';
 
@@ -26,6 +26,14 @@ describe('parseHash and routeHref', () => {
     ['#/bans/new', { page: 'new', resource: 'bans' }],
     [`#/semantic-caches/${ID}`, { id: ID, page: 'show', resource: 'semantic-caches' }],
     [`#/llm-limiters/${ID}/edit`, { id: ID, page: 'edit', resource: 'llm-limiters' }],
+    [
+      `#/bans/${ID}?filters.type=IP&page=2`,
+      { id: ID, listQuery: new URLSearchParams('filters.type=IP&page=2'), page: 'show', resource: 'bans' },
+    ],
+    [
+      `#/bans/${ID}/edit?sortBy=value`,
+      { id: ID, listQuery: new URLSearchParams('sortBy=value'), page: 'edit', resource: 'bans' },
+    ],
   ];
 
   it.each(routes)('reads %s and writes it back', (hash, route) => {
@@ -35,6 +43,16 @@ describe('parseHash and routeHref', () => {
 
   it.each(['', '#', '#/unknown', '#/bans/x/y/z', `#/bans/${ID}/remove`])('leads %s to the dashboard', (hash) => {
     expect(parseHash(hash)).toStrictEqual({ page: 'dashboard' });
+  });
+});
+
+describe('listRouteOf', () => {
+  it('leads a document back to the list it was opened from, else to the whole list', () => {
+    const fromList = parseHash(`#/bans/${ID}?filters.type=IP&page=2`);
+    if (fromList.page !== 'show') throw new Error('a show route');
+
+    expect(routeHref(listRouteOf(fromList))).toBe('#/bans?filters.type=IP&page=2');
+    expect(routeHref(listRouteOf({ resource: 'bans' }))).toBe('#/bans');
   });
 });
 

@@ -66,6 +66,29 @@ describe('Filters', () => {
     expect(screen.getByLabelText('value')).toBeDefined();
   });
 
+  it('labels the values of an enum, and applies the value of the chosen label', async () => {
+    const onApply = vi.fn<(query: URLSearchParams) => void>();
+    renderWithTheme(
+      <Filters
+        filters={FILTERS}
+        onApply={onApply}
+        optionLabels={{ type: { COUNTRY: 'Country', IP: 'IP address' } }}
+        query={new URLSearchParams()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('combobox', { name: 'type' }));
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toStrictEqual([
+      'Country',
+      'IP address',
+      'IP_REGEX',
+    ]);
+    fireEvent.click(await screen.findByRole('option', { name: 'IP address' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
+
+    expect(onApply.mock.lastCall?.[0].toString()).toBe('filters.type=IP');
+  });
+
   it('refuses an id that is not a MongoDB id', () => {
     const { onApply } = renderFilters('');
 

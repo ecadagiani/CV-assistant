@@ -13,8 +13,15 @@ export type AdminResourceName =
 /** How a list filter reads its value: `date` takes `.from` and `.to`, `enum` one of its values. */
 export type AdminFilterType = 'boolean' | 'date' | 'id' | 'number' | 'text' | { enum: readonly string[] };
 
-/** GET /api/admin/meta */
-export type AdminMeta = { filters: Record<AdminResourceName, Record<string, AdminFilterType>>; frontUrl: string };
+/** The order of a list: a path of the document and its direction. */
+export type AdminSort = { by: string; direction: 'asc' | 'desc' };
+
+/** GET /api/admin/meta; `defaultSorts` is the order of a list whose query names none. */
+export type AdminMeta = {
+  defaultSorts: Record<AdminResourceName, AdminSort>;
+  filters: Record<AdminResourceName, Record<string, AdminFilterType>>;
+  frontUrl: string;
+};
 
 /** GET /api/admin/:resource: one page of documents, each holding only the list fields of its resource. */
 export type AdminListResponse<Doc> = { items: Doc[]; total: number };

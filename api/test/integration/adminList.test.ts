@@ -77,7 +77,7 @@ beforeAll(async () => {
 });
 
 describe('GET /api/admin/meta', () => {
-  it('declares the filters of the 8 resources, computed filters included, and the URL of the chat', async () => {
+  it('declares the filters and the default sort of the 8 resources, and the URL of the chat', async () => {
     const { body } = await admin.json<AdminMeta>('/meta');
 
     expect(Object.keys(body.filters).sort()).toStrictEqual([
@@ -93,6 +93,8 @@ describe('GET /api/admin/meta', () => {
     expect(body.filters.messages).toMatchObject({ createdAt: 'date', isError: 'boolean', isFreeText: 'boolean' });
     expect(body.filters.messages['llm']).toStrictEqual({ enum: ['cached', 'generated', 'timeout'] });
     expect(body.filters.bans['type']).toStrictEqual({ enum: ['COUNTRY', 'IP', 'IP_REGEX'] });
+    expect(body.defaultSorts.conversations).toStrictEqual({ by: 'updatedAt', direction: 'desc' });
+    expect(body.defaultSorts.settings).toStrictEqual({ by: 'key', direction: 'asc' });
     expect(body.frontUrl).toBe('http://localhost:3000');
   });
 });

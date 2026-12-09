@@ -11,6 +11,7 @@ test('shows the field error of the API, then saves the value as a number', async
   await openSignedIn(page, '#/settings?filters.key=SAMPLE');
   await expect(page.locator('tbody tr')).toHaveCount(1);
   await page.getByRole('link', { name: 'Edit' }).click();
+  await expect(page.getByRole('heading', { name: 'Edit SAMPLE_LIMIT' })).toBeVisible();
 
   const key = page.getByRole('textbox', { name: /^Key/ });
   const value = page.getByRole('textbox', { name: /^Value/ });
@@ -27,8 +28,10 @@ test('shows the field error of the API, then saves the value as a number', async
   await key.fill('SAMPLE_LIMIT');
   await page.getByRole('button', { name: 'Save' }).click();
 
-  await expect(page).toHaveURL(`/admin/#/settings/${SETTING_ID}`);
-  await expect(page.getByRole('heading', { name: SETTING_ID })).toBeVisible();
+  // the page keeps the query of the list the form was opened from
+  await expect(page).toHaveURL(`/admin/#/settings/${SETTING_ID}?filters.key=SAMPLE`);
+  await expect(page.getByRole('heading', { name: 'SAMPLE_LIMIT' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '← Settings' })).toHaveAttribute('href', '#/settings?filters.key=SAMPLE');
   // the key is back to its stored value: only the value is sent, read as a number
   expect(api.requests.findLast((request) => request.method === 'PATCH')).toStrictEqual({
     body: { value: 12 },

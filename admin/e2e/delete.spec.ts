@@ -7,7 +7,7 @@ import { expect, openSignedIn, test } from './fixtures.ts';
 test('deletes a ban from its page once confirmed', async ({ api, page }) => {
   const banId = fakeId(7, 0);
   await openSignedIn(page, `#/bans/${banId}`);
-  await expect(page.getByRole('heading', { name: banId })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'IP address 10.0.0.1' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Delete' }).click();
   const dialog = page.getByRole('dialog', { name: 'Delete' });
@@ -19,10 +19,27 @@ test('deletes a ban from its page once confirmed', async ({ api, page }) => {
   await page.getByRole('button', { name: 'Delete' }).click();
   await dialog.getByRole('button', { name: 'Delete' }).click();
 
+  // opened without a list before it, the page leads to the whole list
   await expect(page).toHaveURL(/#\/bans$/);
   await expect(page.getByText('2 in total')).toBeVisible();
   expect(api.db.bans.map(({ _id }) => _id)).not.toContain(banId);
   expect(api.requests.findLast((request) => request.method === 'DELETE')?.path).toBe(`/bans/${banId}`);
+});
+
+test('returns to the filtered list a deleted ban was opened from', async ({ api, page }) => {
+  const list = '#/bans?filters.type=IP&sortBy=value&direction=asc';
+  await openSignedIn(page, list);
+  await expect(page.getByText('2 in total')).toBeVisible();
+  await page.locator('tbody tr').first().getByRole('link', { name: 'Show' }).click();
+  await expect(page.getByRole('heading', { name: 'IP address 10.0.0.1' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('dialog', { name: 'Delete' }).getByRole('button', { name: 'Delete' }).click();
+
+  await expect(page).toHaveURL(`/admin/${list}`);
+  await expect(page.getByText('1 in total')).toBeVisible();
+  await expect(page.locator('tbody tr')).toContainText(['10.0.0.2']);
+  expect(api.db.bans.map(({ _id }) => _id)).not.toContain(fakeId(7, 0));
 });
 
 test('deletes the selected bans once confirmed', async ({ api, page }) => {

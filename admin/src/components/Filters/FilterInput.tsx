@@ -13,6 +13,8 @@ type Props = {
   label: string;
   /** Called with the key of the value, `<path>`, or `<path>.from` and `<path>.to` for a date. */
   onChange: (key: string, value: string) => void;
+  /** The label of each value of an enum; a value without one shows as it is. */
+  optionLabels?: Readonly<Record<string, string>> | undefined;
   path: string;
   type: AdminFilterType;
   /** The draft of every filter, keyed like onChange. */
@@ -23,13 +25,13 @@ type Props = {
  * The input of one filter, chosen by its type: text, number, id, a select for an enum, three states for a
  * boolean, and two dates for a date.
  */
-function FilterInput({ error, label, onChange, path, type, values }: Props) {
+function FilterInput({ error, label, onChange, optionLabels = {}, path, type, values }: Props) {
   const value = values[path] ?? '';
   if (typeof type === 'object') {
     return (
       <Select
         clearable
-        data={[...type.enum]}
+        data={type.enum.map((choice) => ({ label: optionLabels[choice] ?? choice, value: choice }))}
         label={label}
         onChange={(next) => {
           onChange(path, next ?? '');

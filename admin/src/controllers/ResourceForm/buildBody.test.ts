@@ -10,7 +10,7 @@ const FORM: FormField[] = [
 ];
 const OPTIONAL_FORM: FormField[] = [
   { input: 'number', label: 'Limit', name: 'limit' },
-  { input: 'select', label: 'Type', name: 'type', options: ['IP'] },
+  { input: 'select', label: 'Type', name: 'type', options: { IP: 'IP address' } },
   { input: 'json', label: 'Data', name: 'data' },
   { input: 'mixed', label: 'Value', name: 'value' },
 ];

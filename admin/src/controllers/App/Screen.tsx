@@ -16,13 +16,27 @@ function Screen({ route }: { route: Route }) {
 
   switch (route.page) {
     case 'edit':
-      return <ResourceForm descriptor={descriptor} id={route.id} key={`edit/${route.resource}/${route.id}`} />;
+      return (
+        <ResourceForm
+          descriptor={descriptor}
+          id={route.id}
+          key={`edit/${route.resource}/${route.id}`}
+          listQuery={route.listQuery}
+        />
+      );
     case 'list':
       return <ResourceList descriptor={descriptor} key={`list/${route.resource}`} query={route.query} />;
     case 'new':
       return <ResourceForm descriptor={descriptor} key={`new/${route.resource}`} />;
     case 'show':
-      return <ResourceShow descriptor={descriptor} id={route.id} key={`show/${route.resource}/${route.id}`} />;
+      return (
+        <ResourceShow
+          descriptor={descriptor}
+          id={route.id}
+          key={`show/${route.resource}/${route.id}`}
+          listQuery={route.listQuery}
+        />
+      );
   }
 }
 
