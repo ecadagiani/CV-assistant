@@ -55,7 +55,7 @@ export function getEmbeddingProvider(provider: ProviderName): EmbeddingProvider 
 }
 
 /**
- * Reads the LLM_REASONING_EFFORT setting. Empty means the provider's default; AdminJS stores an emptied value as 0.
+ * Reads the LLM_REASONING_EFFORT setting. Empty means the provider's default; the admin stores an emptied value as 0.
  *
  * @throws {Error} When the value is not a reasoning effort.
  */

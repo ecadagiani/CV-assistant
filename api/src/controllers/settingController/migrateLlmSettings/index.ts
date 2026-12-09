@@ -19,7 +19,7 @@ const LEGACY_SETTINGS: readonly LegacySetting[] = [
 /**
  * Renames each OPENAI_* setting of the database to its LLM_* key, with the value prefixed by its provider and the
  * description of the new default. Skips a key whose LLM_* setting already exists. Runs before the defaults are
- * inserted (initDatabase), so that they do not replace the values edited in AdminJS.
+ * inserted (initDatabase), so that they do not replace the values edited in the admin.
  *
  * @returns The keys renamed.
  */

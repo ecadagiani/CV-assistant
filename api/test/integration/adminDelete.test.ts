@@ -1,0 +1,119 @@
+/**
+ * The removals of the admin (src/routes/adminRoute/resourceRouter/write.ts): one document at a time
+ * through findOneAndDelete, so that the hooks of the models remove what depends on it.
+ */
+import mongoose from 'mongoose';
+import { describe, expect, it } from 'vitest';
+
+import type { AdminBulkDeleteResponse } from '../../src/contract/admin.ts';
+
+import { updateKnowledgeEmbedding } from '../../src/controllers/llmController/knowledge/index.ts';
+import { getAllSettings } from '../../src/controllers/settingController/index.ts';
+import Conversation from '../../src/models/conversation/index.ts';
+import Knowledge from '../../src/models/knowledge/index.ts';
+import Message from '../../src/models/message/index.ts';
+import Setting from '../../src/models/setting/index.ts';
+import User from '../../src/models/user/index.ts';
+import { useAdminApi } from '../helpers/adminClient.ts';
+import { useTestDatabase } from '../helpers/database.ts';
+import { storedKeys } from '../helpers/fakeVectorStore.ts';
+
+useTestDatabase();
+const admin = useAdminApi();
+
+/** A knowledge in MongoDB and its vector in Redis, as the admin creates it. */
+async function createKnowledge(key: string): Promise<string> {
+  const knowledge = await Knowledge.create({ key, text: `Text of ${key}` });
+  await updateKnowledgeEmbedding(knowledge._id, key, `Text of ${key}`);
+  return knowledge._id.toString();
+}
+
+const hasVector = (id: string) => storedKeys().some((key) => key.endsWith(`:knowledges:${id}`));
+
+describe('DELETE /api/admin/:resource/:id', () => {
+  it('removes a user, its conversations and their messages', async () => {
+    const user = new User();
+    const messages = await Message.create([{ responses: [] }, { responses: [] }]);
+    const conversation = await Conversation.create({ messages: messages.map((m) => m._id), user: user._id });
+    user.conversations = [conversation._id];
+    await user.save();
+
+    const response = await admin.call(`/users/${user._id.toString()}`, { method: 'DELETE' });
+
+    expect(response.status).toBe(204);
+    expect(await User.exists({ _id: user._id })).toBeNull();
+    expect(await Conversation.exists({ _id: conversation._id })).toBeNull();
+    expect(await Message.countDocuments({ _id: { $in: messages.map((m) => m._id) } })).toBe(0);
+  });
+
+  it('removes a conversation and its messages', async () => {
+    const messages = await Message.create([{ responses: [] }, { responses: [] }]);
+    const conversation = await Conversation.create({ messages: messages.map((m) => m._id) });
+
+    const response = await admin.call(`/conversations/${conversation._id.toString()}`, { method: 'DELETE' });
+
+    expect(response.status).toBe(204);
+    expect(await Conversation.exists({ _id: conversation._id })).toBeNull();
+    expect(await Message.countDocuments({ _id: { $in: messages.map((m) => m._id) } })).toBe(0);
+  });
+
+  it('removes the vector of a knowledge from Redis', async () => {
+    const id = await createKnowledge('admin_removed');
+    expect(hasVector(id)).toBe(true);
+
+    await admin.call(`/knowledges/${id}`, { method: 'DELETE' });
+
+    expect(await Knowledge.exists({ _id: id })).toBeNull();
+    expect(hasVector(id)).toBe(false);
+  });
+
+  it('empties the settings cache', async () => {
+    const setting = await Setting.create({ key: 'ADMIN_REMOVED_SETTING', value: 1 });
+    await getAllSettings(); // fills the one-hour cache, which now holds the setting
+
+    await admin.call(`/settings/${setting._id.toString()}`, { method: 'DELETE' });
+
+    expect(await getAllSettings()).not.toHaveProperty('ADMIN_REMOVED_SETTING');
+  });
+
+  it('answers 404 to an absent document, and 400 to an invalid id', async () => {
+    const absent = new mongoose.Types.ObjectId().toString();
+
+    expect((await admin.call(`/messages/${absent}`, { method: 'DELETE' })).status).toBe(404);
+    expect((await admin.call('/messages/123', { method: 'DELETE' })).status).toBe(400);
+  });
+});
+
+describe('POST /api/admin/:resource/bulk-delete', () => {
+  it('removes each document through its hooks, and counts those that existed', async () => {
+    const ids = [await createKnowledge('admin_bulk_1'), await createKnowledge('admin_bulk_2')];
+    const absent = new mongoose.Types.ObjectId().toString();
+
+    const response = await admin.json<AdminBulkDeleteResponse>('/knowledges/bulk-delete', {
+      body: { ids: [...ids, absent] },
+      method: 'POST',
+    });
+
+    expect(response).toStrictEqual({ body: { deleted: 2 }, status: 200 });
+    expect(await Knowledge.countDocuments({ _id: { $in: ids } })).toBe(0);
+    expect(ids.filter(hasVector)).toStrictEqual([]);
+  });
+
+  it.each([
+    ['no id', { ids: [] }],
+    ['an invalid id', { ids: ['123'] }],
+    ['an operator', { ids: { $ne: null } }],
+    ['another key', { filter: {}, ids: [new mongoose.Types.ObjectId().toString()] }],
+  ])('answers 400 to %s, and removes nothing', async (_case, body) => {
+    const count = await Knowledge.countDocuments();
+
+    expect((await admin.call('/knowledges/bulk-delete', { body, method: 'POST' })).status).toBe(400);
+    expect(await Knowledge.countDocuments()).toBe(count);
+  });
+
+  it('answers 404 to an unknown resource', async () => {
+    const body = { ids: [new mongoose.Types.ObjectId().toString()] };
+
+    expect((await admin.call('/unknown/bulk-delete', { body, method: 'POST' })).status).toBe(404);
+  });
+});

@@ -1,6 +1,6 @@
 /**
  * Settings stored in MongoDB (src/controllers/settingController/index.ts, defaults in src/controllers/settingController/defaults/index.ts):
- * edited in AdminJS, cached in memory for one hour.
+ * edited in the admin, cached in memory for one hour.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -62,7 +62,7 @@ describe('settings', () => {
     expect(await getSetting('DETECT_LANGUAGE_MAX_CHAR')).toBe(99);
   });
 
-  it('serves a value edited in the database at once after clearSettingsCache, as AdminJS calls it', async () => {
+  it('serves a value edited in the database at once after clearSettingsCache, as the admin calls it', async () => {
     await getAllSettings(); // fills the cache
     await Setting.updateOne({ key: 'DETECT_LANGUAGE_TIMEOUT' }, { value: 1500 });
 

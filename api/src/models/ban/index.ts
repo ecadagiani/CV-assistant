@@ -22,6 +22,20 @@ const BanSchema = new mongoose.Schema<Ban>(
     value: {
       type: String,
       required: true,
+      // isIpBanned runs new RegExp(value) for every visitor: an invalid pattern would throw for each of them
+      validate: {
+        message: 'Invalid regular expression',
+        validator(this: Ban, value: string) {
+          if (this.type !== 'IP_REGEX') return true;
+          try {
+            // eslint-disable-next-line security/detect-non-literal-regexp -- only compiled to check it, never run
+            new RegExp(value);
+            return true;
+          } catch {
+            return false;
+          }
+        },
+      },
     },
     reason: {
       type: String,

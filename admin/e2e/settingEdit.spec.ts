@@ -1,0 +1,38 @@
+/**
+ * Editing a setting: the field error of the API shows under its field and keeps the drafts, then a corrected save
+ * sends the value with the type it reads as.
+ */
+import { fakeId } from './fakeData.ts';
+import { expect, openSignedIn, test } from './fixtures.ts';
+
+const SETTING_ID = fakeId(8, 0);
+
+test('shows the field error of the API, then saves the value as a number', async ({ api, page }) => {
+  await openSignedIn(page, '#/settings?filters.key=SAMPLE');
+  await expect(page.locator('tbody tr')).toHaveCount(1);
+  await page.getByRole('link', { name: 'Edit' }).click();
+
+  const key = page.getByRole('textbox', { name: /^Key/ });
+  const value = page.getByRole('textbox', { name: /^Value/ });
+  await expect(value).toHaveValue('5');
+  await key.fill('OTHER_LIMIT');
+  await value.fill('12');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  await expect(page.getByText('Already used')).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'Not saved' })).toContainText('Duplicate key');
+  await expect(value).toHaveValue('12');
+  expect(api.db.settings.find(({ _id }) => _id === SETTING_ID)?.value).toBe(5);
+
+  await key.fill('SAMPLE_LIMIT');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  await expect(page).toHaveURL(`/admin/#/settings/${SETTING_ID}`);
+  await expect(page.getByRole('heading', { name: SETTING_ID })).toBeVisible();
+  // the key is back to its stored value: only the value is sent, read as a number
+  expect(api.requests.findLast((request) => request.method === 'PATCH')).toStrictEqual({
+    body: { value: 12 },
+    method: 'PATCH',
+    path: `/settings/${SETTING_ID}`,
+  });
+});

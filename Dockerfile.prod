@@ -18,6 +18,22 @@ COPY ./api/src/contract /api/src/contract
 RUN npm run build
 
 
+FROM --platform=linux/arm64/v8 node:24-bookworm-slim as build_admin
+LABEL maintainer = "Eden Cadagiani <e.cadagiani@gmail.com>"
+
+# no VITE_API_URL: the admin calls /api with a relative path, on the origin that serves it
+
+WORKDIR /admin
+COPY ./admin/package.json ./admin/package-lock.json ./admin/.npmrc ./
+RUN npm ci
+COPY ./admin .
+# admin/tsconfig.json extends it, and Vite 8 (Oxc) reads tsconfig.json when it transforms the code
+COPY ./tsconfig.base.json /tsconfig.base.json
+# the request and response types the admin shares with the API (the contract/* alias)
+COPY ./api/src/contract /api/src/contract
+RUN npm run build
+
+
 FROM --platform=linux/arm64/v8 node:24-bookworm-slim as production
 LABEL maintainer = "Eden Cadagiani <e.cadagiani@gmail.com>"
 
@@ -35,9 +51,9 @@ RUN npm ci --omit=dev
 
 COPY --chown=node:node ./api /home/node/app
 COPY --chown=node:node --from=build_client /client/dist /home/node/app/client-build
+COPY --chown=node:node --from=build_admin /admin/dist /home/node/app/admin-build
 
 RUN npm run email:build
-RUN npm run admin:build
 
 # Fails the build when a module of the chat cannot be loaded, an unconverted api/resources for example.
 # Not as production: the logger would send its lines to CloudWatch.
@@ -46,7 +62,5 @@ RUN ENVIRONMENT=build node --input-type=module -e "await import('./src/chat/inde
 USER node
 
 EXPOSE $PORT
-
-ENV ADMIN_JS_SKIP_BUNDLE="true"
 
 CMD ["dumb-init", "node", "index.ts"]

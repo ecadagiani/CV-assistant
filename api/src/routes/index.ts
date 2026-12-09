@@ -2,6 +2,7 @@ import express from 'express';
 
 import { cleanDb } from '../controllers/dbController/cleanDb/index.ts';
 import { testMail } from '../controllers/emailController/index.ts';
+import adminRouter from './adminRoute/index.ts';
 import routerLLM from './llmRoute/index.ts';
 import { adminAuth, errorMessage } from './shared/index.ts';
 import start from './startRoute/index.ts';
@@ -48,5 +49,7 @@ router.post('/clean_db', adminAuth(), async (_req, res) => {
 router.post('/start', start);
 
 router.use('/llm', routerLLM);
+
+router.use('/admin', adminRouter);
 
 export default router;

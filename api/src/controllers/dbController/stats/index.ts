@@ -32,11 +32,11 @@ export async function getStats() {
   const threeMonthPastDate = new Date(nowDate.getFullYear(), nowDate.getMonth() - 3, nowDate.getDate());
   const oneMonthPastDate = new Date(nowDate.getFullYear(), nowDate.getMonth() - 1, nowDate.getDate());
 
-  // get average number of messages per conversation
+  // get average number of messages per conversation; an old conversation without `messages` counts 0
   const promiseAverageConversationLength = Conversation.aggregate<{ average: null | number }>([
     {
       $project: {
-        length: { $size: '$messages' },
+        length: { $size: { $ifNull: ['$messages', []] } },
       },
     },
     {
@@ -56,11 +56,14 @@ export async function getStats() {
   // get evolution of average number of messages per conversation
   const promiseAverageConversationLengthPerDayEvolution = Conversation.aggregate([
     {
+      $match: { updatedAt: { $gte: oneYearPastDate } },
+    },
+    {
       $group: {
         _id: {
           $dateToString: { format: '%Y-%m-%d', date: '$updatedAt' },
         },
-        average: { $avg: { $size: '$messages' } },
+        average: { $avg: { $size: { $ifNull: ['$messages', []] } } },
       },
     },
     {
@@ -143,6 +146,9 @@ export async function getStats() {
    */
   const promiseOriginPerDayEvolution = Conversation.aggregate([
     {
+      $match: { createdAt: { $gte: threeMonthPastDate } },
+    },
+    {
       $group: {
         _id: {
           origin: '$origin',
@@ -197,6 +203,9 @@ export async function getStats() {
 
   const promiseNbFallbackNErrorPerDayEvolution = Message.aggregate([
     {
+      $match: { createdAt: { $gte: oneMonthPastDate } },
+    },
+    {
       $group: {
         _id: {
           $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
@@ -247,7 +256,7 @@ export async function getStats() {
 
   const promiseNbUserAskContactPerDayEvolution = Message.aggregate([
     {
-      $match: { responseId: RESPONSE_ID.R_CONTACT_SIMPLE },
+      $match: { createdAt: { $gte: threeMonthPastDate }, responseId: RESPONSE_ID.R_CONTACT_SIMPLE },
     },
     {
       $group: {
@@ -297,6 +306,9 @@ export async function getStats() {
 
   const promiseNbNewUserPerDayEvolution = User.aggregate([
     {
+      $match: { createdAt: { $gte: oneYearPastDate } },
+    },
+    {
       $group: {
         _id: {
           $dateToString: { format: '%Y-%m-%d', date: '$createdAt' },
@@ -338,6 +350,9 @@ export async function getStats() {
   // group messages per conversation and createdAt
   const getNbLiveConversationPerDayEvolution = (pastBound = oneYearPastDate) =>
     Message.aggregate([
+      {
+        $match: { createdAt: { $gte: pastBound } },
+      },
       {
         $group: {
           _id: {
@@ -393,6 +408,7 @@ export async function getStats() {
   const promiseNbQuestionIdPerDayEvolution = Message.aggregate([
     {
       $match: {
+        createdAt: { $gte: threeMonthPastDate },
         questionId: { $ne: null },
       },
     },
@@ -446,6 +462,7 @@ export async function getStats() {
   const promiseNbResponseIdPerDayEvolution = Message.aggregate([
     {
       $match: {
+        createdAt: { $gte: threeMonthPastDate },
         responseId: { $ne: null },
       },
     },
@@ -499,6 +516,7 @@ export async function getStats() {
   const promiseNbLlmResponsePerDayEvolution = Message.aggregate([
     {
       $match: {
+        createdAt: { $gte: threeMonthPastDate },
         responseId: RESPONSE_ID.R_LLM,
       },
     },
@@ -554,6 +572,7 @@ export async function getStats() {
   const promiseMessageProcessDurationPerDayEvolution = Message.aggregate([
     {
       $match: {
+        createdAt: { $gte: oneMonthPastDate },
         responseId: { $not: { $eq: RESPONSE_ID.R_SEND_CONTACT_SIMPLE } },
       },
     },
@@ -611,6 +630,7 @@ export async function getStats() {
   const promisePricePerDayEvolution = Message.aggregate([
     {
       $match: {
+        createdAt: { $gte: oneMonthPastDate },
         'intent.displayName': { $exists: true },
       },
     },

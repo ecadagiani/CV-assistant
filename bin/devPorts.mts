@@ -1,8 +1,9 @@
 // Sets the ports of this checkout in its root .env, so that several worktrees can run the dev stack and the browser
 // tests at the same time. It replaces the lines of the keys below (or adds them) and prints only the ports.
 //
-//   npm run dev_ports -- <base>   front <base>, API <base>+1, Redis dashboard <base>+2, browser tests <base>+3 and +4
-//   npm run dev_ports             back to the defaults: 3000, 3001, 8001, 3100 and 3101
+//   npm run dev_ports -- <base>   front <base>, API <base>+1, Redis dashboard <base>+2, client browser tests <base>+3
+//                                 and +4, admin <base>+5, admin browser tests <base>+6 and +7
+//   npm run dev_ports             back to the defaults: 3000, 3001, 8001, 3100, 3101, 3002, 3102 and 3103
 //
 // Restart the stack afterwards (npm run dev_api_restart) for the API and Redis to use the new ports.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -17,7 +18,10 @@ if (base !== undefined && !(Number.isInteger(base) && base >= 1024 && base <= 65
 const front = base ?? 3000;
 const api = base === undefined ? 3001 : base + 1;
 const values = {
+  ADMIN_PORT: base === undefined ? 3002 : base + 5,
   API_URL: `http://localhost:${api}`,
+  E2E_ADMIN_API_PORT: base === undefined ? 3103 : base + 7,
+  E2E_ADMIN_PORT: base === undefined ? 3102 : base + 6,
   E2E_API_PORT: base === undefined ? 3101 : base + 4,
   E2E_CLIENT_PORT: base === undefined ? 3100 : base + 3,
   FRONT_URL: `http://localhost:${front}`,
@@ -40,6 +44,8 @@ for (const [key, value] of Object.entries(values)) {
 writeFileSync(envFile, text);
 
 console.log(`Front     http://localhost:${front}`);
-console.log(`API       http://localhost:${api} (admin: /admin)`);
+console.log(`API       http://localhost:${api}`);
+console.log(`Admin     http://localhost:${values.ADMIN_PORT}/admin/`);
 console.log(`Redis     http://localhost:${values.REDIS_INSIGHT_PORT}`);
 console.log(`Browser tests: client ${values.E2E_CLIENT_PORT}, fake API ${values.E2E_API_PORT}`);
+console.log(`Browser tests of the admin: admin ${values.E2E_ADMIN_PORT}, fake API ${values.E2E_ADMIN_API_PORT}`);

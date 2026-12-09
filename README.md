@@ -31,6 +31,7 @@ This project is licensed under the [Attribution-NonCommercial 4.0 International 
 ### Core Components
 
 - **Frontend**: React, Jotai, styled-components
+- **Admin**: React and Mantine single-page app (`admin/`), served by the API under `/admin/` and backed by the REST routes `/api/admin`
 - **Backend**: Express.js server with Socket.IO
 - **Database**: MongoDB for persistence, Redis for caching
 - **Infrastructure**: Docker, Google Cloud Platform, AWS
@@ -61,8 +62,7 @@ This project is licensed under the [Attribution-NonCommercial 4.0 International 
 2. Install dependencies
 
    ```bash
-   npm --prefix client install
-   npm --prefix api install
+   npm run install_all
    ```
 
 3. Create your `.env` file from the template
@@ -80,13 +80,14 @@ This project is licensed under the [Attribution-NonCommercial 4.0 International 
 
    > **Port configuration (defaults should work out of the box):**
    >
-   > The Vite client dev server runs on **port 3000** (configured in `client/vite.config.ts`).
+   > The Vite client dev server runs on the port of `FRONT_URL` (default **3000**).
+   > The Vite admin dev server runs on `ADMIN_PORT` (default **3002**) and relays `/api` to the API at `API_URL` (`ADMIN_API_TARGET` overrides it), so the admin and its API share one origin, as in production.
    > The API runs inside Docker on port 3000 internally, and is mapped to the host via `NODE_PORT` (default **3001**).
    > `FRONT_URL` must match the client URL (`http://localhost:3000`) — it controls CORS for both Express and Socket.IO.
    > `API_URL` must match the host-mapped API port (`http://localhost:3001`).
-   > The Vite dev server listens on the port of `FRONT_URL`, and the Redis dashboard on `REDIS_INSIGHT_PORT`.
+   > The Redis dashboard listens on `REDIS_INSIGHT_PORT` (default **8001**).
    >
-   > To run a second checkout (a `git worktree`) at the same time, give it other ports: `npm run dev_ports -- 3200` sets the front on 3200, the API on 3201, the Redis dashboard on 3202 and the browser tests on 3203 and 3204, by replacing these lines of its `.env`. `npm run dev_ports` alone sets the defaults back. Each checkout has its own Docker Compose project (named after its folder), so its own containers, database and Redis.
+   > To run a second checkout (a `git worktree`) at the same time, give it other ports: `npm run dev_ports -- 3200` sets the front on 3200, the API on 3201, the Redis dashboard on 3202, the client browser tests on 3203 and 3204, the admin on 3205 and the admin browser tests on 3206 and 3207, by replacing these lines of its `.env`. `npm run dev_ports` alone sets the defaults back. Each checkout has its own Docker Compose project (named after its folder), so its own containers, database and Redis.
 
 4. Start the backend (API + MongoDB + Redis in Docker)
 
@@ -94,20 +95,23 @@ This project is licensed under the [Attribution-NonCommercial 4.0 International 
    npm run dev_api_start
    ```
 
-5. Start the frontend (Vite dev server, runs natively — not in Docker)
+5. Start the frontend and the admin (Vite dev servers, run natively — not in Docker)
 
    ```bash
    npm run dev_client_start
+   npm run dev_admin_start
    ```
 
 6. Open in your browser
 
-   | Service               | URL                            |
-   | --------------------- | ------------------------------ |
-   | Frontend              | http://localhost:3000          |
-   | API ping              | http://localhost:3001/api/ping |
-   | Admin panel (AdminJS) | http://localhost:3001/admin    |
-   | Redis dashboard       | http://localhost:8001          |
+   | Service         | URL                            |
+   | --------------- | ------------------------------ |
+   | Frontend        | http://localhost:3000          |
+   | API ping        | http://localhost:3001/api/ping |
+   | Admin           | http://localhost:3002/admin/   |
+   | Redis dashboard | http://localhost:8001          |
+
+   The admin logs in with `ADMIN_USER` and `ADMIN_PASSWORD` of `.env`. In production, it is served by the API at `/admin/` (https://ecadagiani.fr/admin/), built from `admin/` into the image.
 
 ### Other useful scripts
 
@@ -127,8 +131,8 @@ All scripts are run from the repository root with `npm run <script>`:
 ### Checks: lint, types and tests
 
 ```bash
-npm run install_all   # once, installs the api and client dependencies
-npm run check         # format, lint, dead code, duplication, types and tests of the api and the client
+npm run install_all   # once, installs the api, client and admin dependencies
+npm run check         # format, lint, dead code, duplication, types and tests of the api, the client and the admin
 ```
 
 Each package runs, in order:
@@ -136,22 +140,22 @@ Each package runs, in order:
 | Script | Tool | What fails |
 | --- | --- | --- |
 | `format:check` (`format` fixes) | Prettier, config in `.prettierrc.json` | unformatted code |
-| `lint` | ESLint 9 | import cycles, undeclared dependencies, unsorted imports and keys (perfectionist), file and folder names, nesting over 4, files over 400 lines, security patterns, Node.js (api) or browser (client, `browserslist`) features not supported; in the client, a component or hook that React Compiler does not optimize (`react-compiler/compiled`), and `useMemo`, `useCallback` or `memo`, since the compiler memoizes |
+| `lint` | ESLint 9 | import cycles, undeclared dependencies, unsorted imports and keys (perfectionist), file and folder names, nesting over 4, files over 400 lines (200 for the admin code, in `admin/` and in the admin routes and controller of the api), security patterns, Node.js (api) or browser (client and admin, `browserslist`) features not supported; in the client and the admin, a component or hook that React Compiler does not optimize (`react-compiler/compiled`), and `useMemo`, `useCallback` or `memo`, since the compiler memoizes |
 | `lint:css` (client) | Stylelint on the CSS of styled-components | invalid or outdated CSS |
 | `knip` | Knip | unused files and dependencies, dependencies imported but not declared (unused exports are only listed) |
-| `duplicates` | jscpd | duplicated code over 5% (api) or 3% (client) |
+| `duplicates` | jscpd | duplicated code over 5% (api) or 3% (client and admin) |
 | `typecheck`, `test` | TypeScript 7, Vitest | type errors, failing tests |
 
-- **Browser tests (client).** `npm run test:e2e` in `client/` plays the chat in Chromium with Playwright: the production build of the client against a scripted fake API (`client/e2e/fakeApi.ts`), on ports 3100 and 3101. Run `npx playwright install chromium` once before the first run. They are not part of `npm run check`; the `Client` job of the CI runs them after it.
-- **Naming.** Files and folders in camelCase; React components in PascalCase `.tsx` files, and in the client each component or controller is a PascalCase folder with `index.tsx` and `styles.ts`. In `api/src`, each module (middleware, controller, model, util, route) is a camelCase folder with `index.ts` and its unit tests in `index.test.ts`; `src/constants.ts` stays a file because the resources submodule imports it. `api/src` groups them by role (`startup/`, `chat/`, `routes/`, `admin/`, `controllers/`, `react-email/`, `models/`, `infra/`, `utils/`, `config/`), and a folder imports only the layers below it: the order and its zones are in `api/eslint.config.js` (`import-x/no-restricted-paths`). Integration tests of the api are in `api/test/`. In `client/src`, `controllers/` connect the views to the chat, `chat/` holds the chat logic without UI (socket, events, input focus, scroll), and `components/` are driven by their props only; `hooks/` are generic, and `store/`, `services/`, `constants/` and `utils/` import no React. Each folder imports only the folders below it, and these zones are in `client/eslint.config.js` (`import-x/no-restricted-paths`). In the client, unit tests sit next to the code (`*.test.ts`, `*.test.tsx` for components) and their helpers in `client/test/`.
-- **Key order that carries meaning.** `perfectionist/sort-objects` is off in the Mongoose models, the aggregation queries and the AdminJS resources, where the order of keys makes the index, the sort or the display order. Elsewhere, disable it around an object whose order matters.
+- **Browser tests (client and admin).** `npm run test:e2e` in `client/` plays the chat in Chromium with Playwright: the production build of the client against a scripted fake API (`client/e2e/fakeApi.ts`), on ports 3100 and 3101. Run `npx playwright install chromium` once before the first run. They are not part of `npm run check`; the `Client` job of the CI runs them after it. `npm run test:e2e` in `admin/` does the same for the admin, against a scripted fake API behind the proxy of `vite preview`, on ports 3102 and 3103; the `Admin` job runs them.
+- **Naming.** Files and folders in camelCase; React components in PascalCase `.tsx` files, and in the client each component or controller is a PascalCase folder with `index.tsx` and `styles.ts`. In `api/src`, each module (middleware, controller, model, util, route) is a camelCase folder with `index.ts` and its unit tests in `index.test.ts`, and a large module splits into camelCase files beside its `index.ts` (as `routes/adminRoute/`); `src/constants.ts` stays a file because the resources submodule imports it. `api/src` groups them by role (`startup/`, `chat/`, `routes/`, `controllers/`, `react-email/`, `models/`, `infra/`, `utils/`, `config/`), and a folder imports only the layers below it: the order and its zones are in `api/eslint.config.js` (`import-x/no-restricted-paths`). Integration tests of the api are in `api/test/`. In `client/src`, `controllers/` connect the views to the chat, `chat/` holds the chat logic without UI (socket, events, input focus, scroll), and `components/` are driven by their props only; `hooks/` are generic, and `store/`, `services/`, `constants/` and `utils/` import no React. Each folder imports only the folders below it, and these zones are in `client/eslint.config.js` (`import-x/no-restricted-paths`). In the client, unit tests sit next to the code (`*.test.ts`, `*.test.tsx` for components) and their helpers in `client/test/`.
+- **Key order that carries meaning.** `perfectionist/sort-objects` is off in the Mongoose models and the aggregation queries, where the order of keys makes the index or the sort. Elsewhere, disable it around an object whose order matters.
 
 - **Private submodules.** `api/resources` holds the real resume content, `docs/` the maintainer's private notes (known bugs, infrastructure). Neither is needed to run the checks; the image build needs only `api/resources`, and neither CI, the image nor the server ever fetches `docs/`, so always fetch a submodule by its path: `npm run pull_submodules` fetches `api/resources`, `npm run pull_docs` fetches `docs/` on its `main` branch, then runs `npm run sync_agent_rules`, which replaces the gitignored agent rules and skills folders of the root (`.claude/rules`, `.cursor/skills`…) with their copies from `docs/`. `pull_docs` also installs `.githooks/post-checkout` in the clone: each new `git worktree add` then fetches both submodules, runs `sync_agent_rules` and copies the root `.env` and `api/credentials` of the main checkout, so a worktree is ready to run Docker and the tests once `npm run dev_ports` has given it its own ports.
 - **Without the private submodule.** The tests run on `api/resources.fixtures`, a public stand-in with fictional content (see its `README.md`). No secret, Docker or network service is needed: MongoDB runs in memory, Dialogflow, the LLM, Redis and the email are faked.
-- **TypeScript.** All the code is TypeScript with the strictest settings (`tsconfig.base.json`), and ESLint refuses a `.js`, `.jsx`, `.mjs` or `.cjs` file (`check-file/filename-blocklist`). The two `eslint.config.js` are the exception, because ESLint needs an extra loader to read a TypeScript config. The API runs its `.ts` files directly with Node.js, which strips the types, so imports name the `.ts` file; the client is built by Vite. The payloads that the API and the client exchange are typed once, in `api/src/contract/`, and the client validates what it receives with the zod schemas of `client/src/services/serverSchemas.ts`. `npm run typecheck` runs TypeScript 7 (alias `typescript-7`, called by its path because the `tsc` command of `node_modules/.bin` is TypeScript 6), while ESLint loads TypeScript 6 through the `typescript` alias, until typescript-eslint supports TypeScript 7. Do not name the TypeScript 7 alias `@typescript/native`: typescript-eslint declares an optional peer dependency of that name, and npm then refuses `npm ci --omit=dev` (seen with npm 10).
+- **TypeScript.** All the code is TypeScript with the strictest settings (`tsconfig.base.json`), and ESLint refuses a `.js`, `.jsx`, `.mjs` or `.cjs` file (`check-file/filename-blocklist`). The three `eslint.config.js` are the exception, because ESLint needs an extra loader to read a TypeScript config. The API runs its `.ts` files directly with Node.js, which strips the types, so imports name the `.ts` file; the client and the admin are built by Vite. The payloads that the API exchanges with the client and the admin are typed once, in `api/src/contract/`, and the client validates what it receives with the zod schemas of `client/src/services/serverSchemas.ts`, the admin with those of `admin/src/services/schemas.ts`. `npm run typecheck` runs TypeScript 7 (alias `typescript-7`, called by its path because the `tsc` command of `node_modules/.bin` is TypeScript 6), while ESLint loads TypeScript 6 through the `typescript` alias, until typescript-eslint supports TypeScript 7. Do not name the TypeScript 7 alias `@typescript/native`: typescript-eslint declares an optional peer dependency of that name, and npm then refuses `npm ci --omit=dev` (seen with npm 10).
 - **Branches and deploy.** Pull requests are squash-merged into `main`, which deploys nothing. Once `main` is tested locally, it goes to `prod`: only a push to `prod` runs `.github/workflows/deploy_aws_ec2.yaml`, and the server checks out `prod`.
 - **CI.** `.github/workflows/ci.yaml` runs `npm run check` on every pull request, and the production deploy runs it before building. On pull requests, the `Docker` job also builds `Dockerfile.prod` for arm64, with `api/resources.fixtures` in place of the submodule. The image and the CI both run Node 24 and its npm 11.
-- **npm.** `api/.npmrc` and `client/.npmrc` disable the install scripts of dependencies (`ignore-scripts`) and resolve only versions published at least 14 days ago (`min-release-age`). `devEngines` in each `package.json` makes npm 10.9 to 11.16 fail, since npm 10 ignores `min-release-age` and `--min-release-age-exclude` needs npm 11.17; npm older than 10.9 ignores `devEngines` too, hence Node 24. The age is checked when versions are resolved (`npm install <package>`, `npm update`), not by `npm ci` or an install from an existing lockfile. A dependency that needs its install script gets an explicit command instead, like `npx playwright install chromium`. For an urgent fix published less than 14 days ago, pass `--min-release-age-exclude=<package>` to that install.
+- **npm.** `api/.npmrc`, `client/.npmrc` and `admin/.npmrc` disable the install scripts of dependencies (`ignore-scripts`) and resolve only versions published at least 14 days ago (`min-release-age`). `devEngines` in each `package.json` makes npm 10.9 to 11.16 fail, since npm 10 ignores `min-release-age` and `--min-release-age-exclude` needs npm 11.17; npm older than 10.9 ignores `devEngines` too, hence Node 24. The age is checked when versions are resolved (`npm install <package>`, `npm update`), not by `npm ci` or an install from an existing lockfile. A dependency that needs its install script gets an explicit command instead, like `npx playwright install chromium`. For an urgent fix published less than 14 days ago, pass `--min-release-age-exclude=<package>` to that install.
 
 ### Google Cloud Setup
 

@@ -115,9 +115,51 @@ class RateLimiterSendEmail {
   }
 }
 
+const ADMIN_LOGIN_WINDOW_SECONDS = 15 * 60;
+
+/** The failed admin logins of an IP, on the session login and on the basic auth routes alike. */
+class RateLimiterAdminLoginPerIp {
+  // 5 failures per 15 minutes per IP, then a 15-minute block, set by fail() rather than by the library,
+  // which blocks only on the consume after the last point
+  private rateLimiter = RateLimiterAdminLoginPerIp.create();
+
+  private static create(): RateLimiterMemory {
+    return new RateLimiterMemory({
+      duration: ADMIN_LOGIN_WINDOW_SECONDS,
+      keyPrefix: 'adminLoginPerIp',
+      points: 5,
+    });
+  }
+
+  /** The seconds left of the block of the IP, undefined when the IP is not blocked. */
+  async isBlocked(ip: string): Promise<number | undefined> {
+    const state = await this.rateLimiter.get(ip);
+    // only block() sets more consumed points than the limit
+    if (!state || state.consumedPoints <= this.rateLimiter.points) return undefined;
+    return Math.max(1, Math.ceil(state.msBeforeNext / 1000));
+  }
+
+  /** Counts wrong credentials presented by the IP, and blocks it at the last allowed failure. */
+  async fail(ip: string): Promise<void> {
+    const state = await this.rateLimiter.penalty(ip);
+    if (state.consumedPoints >= this.rateLimiter.points) await this.rateLimiter.block(ip, ADMIN_LOGIN_WINDOW_SECONDS);
+  }
+
+  /** Forgets the failures of the IP, after a successful login. */
+  async succeed(ip: string): Promise<void> {
+    await this.rateLimiter.delete(ip);
+  }
+
+  /** Forgets every IP: for the tests, which log in from 127.0.0.1 across test cases. */
+  reset(): void {
+    this.rateLimiter = RateLimiterAdminLoginPerIp.create();
+  }
+}
+
 void logInfo({}, 'Creating rate limiters');
 
 const rateLimiters = {
+  adminLoginPerIp: new RateLimiterAdminLoginPerIp(),
   oneReplyAtTimePerUser: new RateLimiterOneReplyAtTimePerUser(),
   replyPerUser: new RateLimiterReplyPerUser(),
   sendEmail: new RateLimiterSendEmail(),

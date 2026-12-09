@@ -30,7 +30,7 @@ export const DEFAULT_SETTINGS = [
   { description: 'Maximum length of origin query params', key: 'ORIGIN_QUERY_MAX_LENGTH', value: 256 },
   {
     description:
-      'Embedding model, as provider:model with provider openai or openrouter. Each model has its own Redis index: saving this setting in AdminJS fills it (LLM > Knowledge > Reindex does the same). LLM_SEMANTIC_CACHE_MAX_DISTANCE depends on the model.',
+      'Embedding model, as provider:model with provider openai or openrouter. Each model has its own Redis index: saving a new value of this setting in the admin fills it (the reindex action of the knowledges does the same). LLM_SEMANTIC_CACHE_MAX_DISTANCE depends on the model.',
     key: 'LLM_EMBEDDING_MODEL',
     value: 'openai:text-embedding-3-large',
   },
@@ -141,9 +141,9 @@ type Widen<Value> = Value extends number
       : Value;
 
 /**
- * The type of a setting, taken from its default value. Nothing checks the value an admin saves in AdminJS:
+ * The type of a setting, taken from its default value. Nothing checks the value saved in the admin:
  * the code that reads a setting trusts it to have kept its type.
  */
 export type SettingValue<Key extends SettingKey> = Key extends 'LLM_REASONING_EFFORT'
-  ? number | string // AdminJS stores an emptied value as 0
+  ? number | string // the admin stores an emptied value as 0
   : Widen<Extract<(typeof DEFAULT_SETTINGS)[number], { key: Key }>['value']>;

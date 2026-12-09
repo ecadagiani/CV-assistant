@@ -22,15 +22,6 @@ export function limitStringByDelimitor(
   return res.slice(0, limit + (onward ? maxOnwardSize : 0));
 }
 
-export function genRandomString(length = 10): string {
-  const chars = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  let result = '';
-  for (let i = 0; i < length; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
-}
-
 export function sliceAddEllipsis(str: string, maxLength: number): string {
   const slicedString = limitStringByDelimitor(str, maxLength);
   return slicedString.length < str.length ? `${slicedString}...` : slicedString;

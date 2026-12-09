@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json.schemastore.org/jscpd.json",
+  "absolute": false,
+  "gitignore": true,
+  "ignore": ["**/node_modules/**", "dist/**"],
+  "pattern": "src/**/*.{ts,tsx}",
+  "reporters": ["console"],
+  "threshold": 3
+}
