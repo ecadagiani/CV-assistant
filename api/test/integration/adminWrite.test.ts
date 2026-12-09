@@ -134,6 +134,17 @@ describe('knowledges', () => {
     expect((await Knowledge.findById(knowledge._id).lean())?.text).toBe('Old text');
   });
 
+  it('removes the vector of a new knowledge when its save fails after the embedding', async () => {
+    const keysBefore = storedKeys();
+    vi.spyOn(Knowledge.prototype, 'save').mockRejectedValueOnce(new Error('MongoDB down'));
+
+    const response = await admin.call('/knowledges', { body: { key: 'admin_unsaved', text: 'Lost' }, method: 'POST' });
+
+    expect(response.status).toBe(500);
+    expect(getEmbedding).toHaveBeenCalledOnce();
+    expect(storedKeys()).toStrictEqual(keysBefore);
+  });
+
   it('refuses a duplicate key before paying for its embedding', async () => {
     await Knowledge.create({ key: 'admin_taken', text: 'First' });
 
@@ -170,6 +181,16 @@ describe('bans and limiters', () => {
     expect(Object.keys(body.fields ?? {})).toStrictEqual([field]);
   });
 
+  it('refuses an IP_REGEX value that is not a regular expression, on creation and update', async () => {
+    const invalid = { error: 'Validation failed', fields: { value: 'Invalid regular expression' } };
+    const ban = { reason: 'r', type: 'IP_REGEX', value: '(' };
+    expect((await admin.json('/bans', { body: ban, method: 'POST' })).body).toStrictEqual(invalid);
+
+    const created = await admin.json<Saved>('/bans', { body: { ...ban, value: '^10\\.' }, method: 'POST' });
+    const update = await admin.json(`/bans/${created.body._id}`, { body: { value: '[' }, method: 'PATCH' });
+    expect(update).toStrictEqual({ body: invalid, status: 400 });
+  });
+
   it('updates the counts of a limiter, and refuses any other field', async () => {
     const limiter = await LlmLimiter.create({
       ipAddress: '::1',
@@ -195,6 +216,18 @@ describe('semantic caches', () => {
       String(storedKeys().find((key) => key.endsWith(cache._id.toString()))),
     );
     expect(stored).toMatchObject({ semanticCacheQuestion: 'new', semanticCacheVector: fakeEmbedding('new') });
+  });
+
+  it('embeds again only when the question changes, and keeps the old question when that embedding fails', async () => {
+    const cache = await SemanticCache.create({ question: 'old question', responses: [] });
+    const path = `/semantic-caches/${cache._id.toString()}`;
+
+    await admin.call(path, { body: { question: 'old question' }, method: 'PATCH' });
+    expect(getEmbedding).not.toHaveBeenCalled();
+
+    vi.mocked(getEmbedding).mockRejectedValueOnce(new Error('Embedding API down'));
+    expect((await admin.call(path, { body: { question: 'new' }, method: 'PATCH' })).status).toBe(500);
+    expect((await SemanticCache.findById(cache._id).lean())?.question).toBe('old question');
   });
 });
 

@@ -46,6 +46,17 @@ describe('DELETE /api/admin/:resource/:id', () => {
     expect(await Message.countDocuments({ _id: { $in: messages.map((m) => m._id) } })).toBe(0);
   });
 
+  it('removes a conversation and its messages', async () => {
+    const messages = await Message.create([{ responses: [] }, { responses: [] }]);
+    const conversation = await Conversation.create({ messages: messages.map((m) => m._id) });
+
+    const response = await admin.call(`/conversations/${conversation._id.toString()}`, { method: 'DELETE' });
+
+    expect(response.status).toBe(204);
+    expect(await Conversation.exists({ _id: conversation._id })).toBeNull();
+    expect(await Message.countDocuments({ _id: { $in: messages.map((m) => m._id) } })).toBe(0);
+  });
+
   it('removes the vector of a knowledge from Redis', async () => {
     const id = await createKnowledge('admin_removed');
     expect(hasVector(id)).toBe(true);
