@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
-import { isChatLoaderVisibleState } from '../../store/chat.ts';
+import { incognitoState, isChatLoaderVisibleState, isInputDisabledState } from '../../store/chat.ts';
 import { messagesState } from '../../store/messages.ts';
 import resetSocket from './resetSocket.ts';
 import { SocketContext } from './socketContext.ts';
@@ -73,6 +73,26 @@ describe('useSocket', () => {
     expect(fakeSocket.emitted).toStrictEqual([]);
     expect(result.current.messages).toStrictEqual([]);
     expect(result.current.socket.isConnected).toBe(false);
+  });
+
+  it.each([
+    [false, 3],
+    [true, 0],
+  ])('in incognito mode %s, emits %i of the messages of every send function', (isIncognito, emittedCount) => {
+    const store = createStore();
+    store.set(incognitoState, isIncognito);
+    store.set(isInputDisabledState, false);
+    const { result } = renderUseSocket(true, store);
+
+    act(() => {
+      result.current.socket.sendDefaultMessage({ payload: '', text: 'Hello' });
+      result.current.socket.sendContactMessage({ body: 'Hello', email: 'visitor@example.test', name: 'Visitor' });
+      result.current.socket.sendCancelContactMessage();
+    });
+
+    expect(fakeSocket.emittedPayloads('send_userMessage')).toHaveLength(emittedCount);
+    expect(result.current.messages).toHaveLength(emittedCount);
+    expect(store.get(isInputDisabledState)).toBe(!isIncognito);
   });
 
   it('resets the conversation of its store', () => {

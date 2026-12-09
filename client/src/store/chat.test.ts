@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { Provider, useAtom, useAtomValue } from 'jotai';
 import { useResetAtom } from 'jotai/utils';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   conversationIdState as conversationId,
@@ -78,6 +78,25 @@ describe('userIdState and conversationIdState', () => {
     expect(localStorage.getItem('userId')).toBe('null');
   });
 
+  it('save the ids of the query string when incognito is false', () => {
+    visit('?incognito=false&userId="shared-user"');
+
+    const { result } = renderUserId();
+
+    expect(result.current.incognito).toBe(false);
+    expect(localStorage.getItem('userId')).toBe('"shared-user"');
+  });
+
+  it('save nothing when the incognito flag has a value it does not know', () => {
+    localStorage.setItem('userId', JSON.stringify('saved-user'));
+    visit('?incognito=yes&userId="shared-user"');
+
+    const { result } = renderUserId();
+
+    expect(result.current.incognito).toBe(true);
+    expect(localStorage.getItem('userId')).toBe('"saved-user"');
+  });
+
   it('save nothing in incognito mode', () => {
     localStorage.setItem('userId', JSON.stringify('saved-user'));
     visit('?incognito=true&userId="shared-user"');
@@ -95,7 +114,7 @@ describe('userIdState and conversationIdState', () => {
 });
 
 describe('query string flags', () => {
-  it('read allConversations and incognito as JSON', () => {
+  it('read allConversations and incognito', () => {
     visit('?allConversations=true&incognito=false');
     const { result } = renderHook(() => [useAtomValue(showAllConversations), useAtomValue(incognito)], {
       wrapper: Provider,
@@ -103,10 +122,31 @@ describe('query string flags', () => {
     expect(result.current).toStrictEqual([true, false]);
   });
 
-  // characterization: readQueryStringFlag parses the raw value without a try (docs/bugs/known-bugs.md)
-  it('throw on a value that is not JSON, which breaks the whole app', () => {
-    visit('?incognito=yes');
-    vi.spyOn(console, 'error').mockImplementation(() => undefined); // React logs the uncaught error
-    expect(() => renderHook(() => useAtomValue(incognito), { wrapper: Provider })).toThrow(SyntaxError);
+  it.each([
+    ['', false],
+    ['?incognito=', false],
+    ['?incognito=%20', false],
+    ['?incognito=false', false],
+    ['?incognito=False', false],
+    ['?incognito=0', false],
+    ['?incognito=null', false],
+    ['?incognito=no', false],
+    ['?incognito=off', false],
+    ['?incognito=true', true],
+    ['?incognito=TRUE', true],
+    ['?incognito=1', true],
+    ['?incognito=yes', true],
+    ['?incognito=on', true],
+    ['?incognito=banana', true],
+  ])('read %j as %s, without throwing', (search, expected) => {
+    visit(search);
+    const { result } = renderHook(() => useAtomValue(incognito), { wrapper: Provider });
+    expect(result.current).toBe(expected);
+  });
+
+  it('read allConversations=on as true', () => {
+    visit('?allConversations=on');
+    const { result } = renderHook(() => useAtomValue(showAllConversations), { wrapper: Provider });
+    expect(result.current).toBe(true);
   });
 });

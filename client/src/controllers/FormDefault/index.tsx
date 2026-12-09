@@ -24,11 +24,12 @@ function FormDefault() {
   const { formShake } = useRegisterChatInputFocus();
 
   const hasNoValue = !inputValue.value.trim();
+  const cannotSend = hasNoValue || disabledForResponseWaiting || !isConnected || disabledForIncognito;
 
   const { payload = '', value } = inputValue;
 
   const submitMessage = () => {
-    if (hasNoValue || disabledForResponseWaiting || !isConnected) {
+    if (cannotSend) {
       return;
     }
     sendDefaultMessage({ payload, text: value.trim() });
@@ -57,12 +58,7 @@ function FormDefault() {
           onEnter={submitMessage}
           value={inputValue.value}
         />
-        <SubmitButton
-          aria-label={t('Send a message to the chatbot')}
-          disabled={hasNoValue || disabledForResponseWaiting || !isConnected || disabledForIncognito}
-          role="button"
-          type="submit"
-        >
+        <SubmitButton aria-label={t('Send a message to the chatbot')} disabled={cannotSend} role="button" type="submit">
           <SendIcon />
         </SubmitButton>
       </Form>

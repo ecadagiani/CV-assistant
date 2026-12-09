@@ -5,7 +5,7 @@ import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import i18n from '../../i18n/index.ts';
 import { buttonsState } from '../../store/buttons.ts';
-import { isInputDisabledState } from '../../store/chat.ts';
+import { incognitoState, isInputDisabledState } from '../../store/chat.ts';
 import ChatButtonsList from './index.tsx';
 
 const BUTTONS = [
@@ -51,5 +51,16 @@ describe('ChatButtonsList', () => {
   it('disables the buttons while the socket is disconnected', () => {
     renderButtons({ isConnected: false });
     expect(screen.getByRole('button', { name: 'Skills' })).toHaveProperty('disabled', true);
+  });
+
+  it('disables the buttons and sends nothing in incognito mode', () => {
+    renderButtons();
+    setStoreValue(incognitoState, true);
+
+    const button = screen.getByRole('button', { name: 'Skills' });
+    fireEvent.click(button);
+
+    expect(button).toHaveProperty('disabled', true);
+    expect(fakeSocket.emitted).toStrictEqual([]);
   });
 });

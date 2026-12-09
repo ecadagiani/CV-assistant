@@ -26,7 +26,7 @@ function useEventListener(
     element.addEventListener(eventName, eventListener, eventOptions);
 
     return () => {
-      element.removeEventListener(eventName, eventListener);
+      element.removeEventListener(eventName, eventListener, eventOptions);
     };
   }, [eventName, element, eventOptions]);
 }

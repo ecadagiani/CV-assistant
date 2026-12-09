@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Tooltip from 'src/components/Tooltip';
+import { useUniqId } from 'src/hooks/useUniqId';
 
 import { ErrorMessage, InputLabel, InputText } from './styles';
 
@@ -17,14 +18,15 @@ type ContactFieldProps = {
 /** The label of a field of the contact form, with its required mark and its error. */
 function ContactField({ children, errorMessage, isRequired = true, label }: ContactFieldProps) {
   const { t } = useTranslation();
+  const tooltipId = useUniqId('contact-form-tooltip-');
   return (
     <InputLabel>
       <InputText>
         {label}
         {isRequired && (
           <>
-            <span data-tooltip-id="contact-form-tooltip-email">*</span>
-            <Tooltip content={t('required')} id="contact-form-tooltip-email" place="top" />
+            <span data-tooltip-id={tooltipId}>*</span>
+            <Tooltip content={t('required')} id={tooltipId} place="top" />
           </>
         )}
       </InputText>

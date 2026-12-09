@@ -10,7 +10,7 @@ import { useSetInputType } from 'src/chat/input';
 import { useSocket } from 'src/chat/socket/useSocket';
 import Alert from 'src/components/Alert';
 import { CONTACT_BODY_MAX_LENGTH, CONTACT_INPUT_MAX_LENGTH, INPUT_TYPE } from 'src/constants';
-import { isInputDisabledState } from 'src/store/chat';
+import { incognitoState, isInputDisabledState } from 'src/store/chat';
 import { contactInputValueState, inputTypeState } from 'src/store/input';
 
 import ContactField from './ContactField';
@@ -24,6 +24,9 @@ function FormContactSimple() {
   const setInputType = useSetInputType();
   const { isConnected, sendCancelContactMessage, sendContactMessage } = useSocket();
   const isInputDisabled = useAtomValue(isInputDisabledState);
+  const isIncognito = useAtomValue(incognitoState);
+  // disables the buttons and guards the confirm handlers of their alerts; useSocket also drops every send in incognito
+  const areButtonsDisabled = isInputDisabled || !isConnected || isIncognito;
 
   // Alert show state
   const [showCancelAlert, setShowCancelAlert] = useState(false);
@@ -57,28 +60,26 @@ function FormContactSimple() {
       setErrors(findErrors(email, name, body));
       return;
     }
-    if (isInputDisabled) return;
-    if (!isConnected) return;
+    if (areButtonsDisabled) return;
     setShowSendAlert(true);
   };
 
   const onCancel = () => {
-    if (isInputDisabled) return;
-    if (!isConnected) return;
+    if (areButtonsDisabled) return;
     setShowCancelAlert(true);
   };
 
   const cancelFormContact = () => {
-    if (isInputDisabled) return;
-    if (!isConnected) return;
+    // the switch back to the default form happens here, out of reach of the guard of useSocket
+    if (areButtonsDisabled) return;
     setShowCancelAlert(false);
     setInputType(INPUT_TYPE.DEFAULT);
     sendCancelContactMessage();
   };
 
   const sendContactForm = () => {
-    if (isInputDisabled) return;
-    if (!isConnected) return;
+    // a second click on Yes during the closing animation of the alert, once the first send disabled the input
+    if (areButtonsDisabled) return;
     setShowSendAlert(false);
     sendContactMessage({ body, email, name });
   };
@@ -125,11 +126,11 @@ function FormContactSimple() {
         />
       </ContactField>
       <ButtonContainer>
-        <CancelButton disabled={isInputDisabled || !isConnected} onClick={onCancel} type="button">
+        <CancelButton disabled={areButtonsDisabled} onClick={onCancel} type="button">
           <CancelIcon />
           {t('Cancel')}
         </CancelButton>
-        <SubmitButton $formIsInvalid={hasError} disabled={isInputDisabled || !isConnected} type="submit">
+        <SubmitButton $formIsInvalid={hasError} disabled={areButtonsDisabled} type="submit">
           <SendIcon />
           {t('Send')}
         </SubmitButton>

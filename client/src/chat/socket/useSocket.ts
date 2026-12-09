@@ -8,7 +8,7 @@ import resetSocket from 'src/chat/socket/resetSocket';
 import { useSocketContext } from 'src/chat/socket/socketContext';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 import { emitSendUserMessage } from 'src/services/socket';
-import { isChatLoaderVisibleState, isInputDisabledState } from 'src/store/chat';
+import { incognitoState, isChatLoaderVisibleState, isInputDisabledState } from 'src/store/chat';
 import { addMessageState } from 'src/store/messages';
 
 /** Omit that keeps each member of a union apart. */
@@ -22,23 +22,28 @@ export function useSocket() {
   const setInputDisabled = useSetAtom(isInputDisabledState);
   const addMessage = useSetAtom(addMessageState);
 
+  /**
+   * Every message of the visitor goes through here: it is dropped while the socket is disconnected, and in
+   * incognito mode, where the conversation is read without being written to, whichever control asked.
+   */
   const templateSendMessage = (message: DistributiveOmit<UserMessage, 'language'>) => {
     const { content, type } = message;
-    if (isConnected) {
-      // send message
-      setInputDisabled(true);
-      setChatLoaderVisible(true);
-      emitSendUserMessage({ ...message, language: i18n.language });
+    // read from the store rather than with useAtomValue: the guard needs no subscription, so no re-render for it
+    if (!isConnected || store.get(incognitoState)) return;
 
-      // add user message to the list
-      addMessage({
-        content: { content, type },
-        date: new Date(),
-        id: uniqueId('user_message-'),
-        isOwn: true,
-        type: RESPONSE_TYPE.USER_MESSAGE,
-      });
-    }
+    // send message
+    setInputDisabled(true);
+    setChatLoaderVisible(true);
+    emitSendUserMessage({ ...message, language: i18n.language });
+
+    // add user message to the list
+    addMessage({
+      content: { content, type },
+      date: new Date(),
+      id: uniqueId('user_message-'),
+      isOwn: true,
+      type: RESPONSE_TYPE.USER_MESSAGE,
+    });
   };
 
   const sendDefaultMessage = ({ payload, text }: { payload?: string | undefined; text?: string | undefined }) => {

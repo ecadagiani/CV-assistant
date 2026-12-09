@@ -6,6 +6,7 @@ import type { StoredButton } from 'src/store/buttons';
 import { useResponseWaitingWithTimeout } from 'src/chat/input';
 import { useSocket } from 'src/chat/socket/useSocket';
 import { buttonsState } from 'src/store/buttons';
+import { incognitoState } from 'src/store/chat';
 
 import * as Styled from './styles';
 
@@ -13,11 +14,13 @@ function ChatButton({ id, payload, text }: StoredButton) {
   const { i18n } = useTranslation();
   const { isConnected, sendDefaultMessage } = useSocket();
   const disabledForResponseWaiting = useResponseWaitingWithTimeout();
+  const disabledForIncognito = useAtomValue(incognitoState);
+  const isDisabled = !isConnected || disabledForResponseWaiting || disabledForIncognito;
 
   const textToDisplay = typeof text === 'object' ? (i18n.language === 'fr' ? text.fr : text.en) : text;
 
   const handleClick = () => {
-    if (!isConnected || disabledForResponseWaiting) {
+    if (isDisabled) {
       return;
     }
     sendDefaultMessage({ payload, text: textToDisplay });
@@ -26,7 +29,7 @@ function ChatButton({ id, payload, text }: StoredButton) {
   return (
     <Styled.Button
       aria-label={textToDisplay}
-      disabled={!isConnected || disabledForResponseWaiting}
+      disabled={isDisabled}
       key={id}
       onClick={handleClick}
       role="button"

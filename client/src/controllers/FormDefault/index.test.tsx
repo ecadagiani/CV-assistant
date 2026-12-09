@@ -67,14 +67,13 @@ describe('FormDefault', () => {
     expect(fakeSocket.emitted).toStrictEqual([]);
   });
 
-  // characterization: incognito disables the button, not Enter (docs/bugs/known-bugs.md)
-  it('still sends on Enter in incognito mode, although the button is disabled', () => {
+  it('sends nothing in incognito mode, with the button or Enter', () => {
     renderForm();
     setStoreValue(incognitoState, true);
     fireEvent.change(input(), { target: { value: 'Hello' } });
 
     expect(sendButton()).toHaveProperty('disabled', true);
     fireEvent.keyDown(input(), { key: 'Enter' });
-    expect(fakeSocket.emittedPayloads('send_userMessage')).toHaveLength(1);
+    expect(fakeSocket.emitted).toStrictEqual([]);
   });
 });

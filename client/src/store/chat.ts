@@ -10,15 +10,19 @@ export const isChatLoaderVisibleState = atom(true); // true to wait for the firs
 
 export const isInputDisabledState = atom(true); // true to wait for the first message
 
+/** The values that turn a flag of the query string off, compared trimmed and lowercased. */
+const FLAG_OFF_VALUES = new Set(['', '0', 'false', 'no', 'null', 'off']);
+
 /**
  * Reads a flag of the query string, such as `?incognito=true`.
- * Gives the parsed JSON value, or false when the parameter is absent.
- * Throws a SyntaxError when the value is not JSON, such as `?incognito=yes`.
+ * Gives false when the parameter is absent or its value is empty, `false`, `0`, `null`, `no` or `off`
+ * (trimmed, in any case), and true for any other value (`true`, `1`, `yes`, `on`, a typo): a value it does not
+ * know turns the flag on, so that a mistyped incognito link keeps the page read-only.
  */
 function readQueryStringFlag(key: string): boolean {
   const queryStringValue = new URLSearchParams(window.location.search).get(key);
-  // Typed as the boolean the flag is meant to be: the value is whatever JSON the URL holds
-  return queryStringValue ? (JSON.parse(queryStringValue) as boolean) : false;
+  if (queryStringValue === null) return false;
+  return !FLAG_OFF_VALUES.has(queryStringValue.trim().toLowerCase());
 }
 
 export const showAllConversationsState = atomWithDefault(() => readQueryStringFlag('allConversations'));
@@ -32,7 +36,7 @@ export const incognitoState = atomWithDefault(() => readQueryStringFlag('incogni
  */
 function readInitialChatId(key: 'conversationId' | 'userId'): null | string {
   const urlParams = new URLSearchParams(window.location.search);
-  const incognitoMode = urlParams.get('incognito');
+  const incognitoMode = readQueryStringFlag('incognito');
   // if we have query string, use it
   if (urlParams.get('userId') || urlParams.get('conversationId')) {
     const queryValue = urlParams.get(key);
