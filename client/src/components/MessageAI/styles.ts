@@ -1,10 +1,7 @@
 import styled from 'styled-components';
 
-import { Bubble } from 'src/components/MessageBubble/styles';
 import { FONT_SIZE, FONT_WEIGHT, GUTTER, SHADOWS } from 'src/styles';
 import { colors } from 'src/styles/colors';
-
-export const BubbleAI = styled(Bubble)``;
 
 export const AIBadge = styled.span`
   display: flex;

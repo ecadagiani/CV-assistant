@@ -1,8 +1,3 @@
-export function regexIndexOf(string: string, regex: RegExp, startpos?: number): number {
-  const indexOf = string.substring(startpos ?? 0).search(regex);
-  return indexOf >= 0 ? indexOf + (startpos ?? 0) : indexOf;
-}
-
 /**
  * Finds the last index of a regex match in a string
  * @param string The string to search in

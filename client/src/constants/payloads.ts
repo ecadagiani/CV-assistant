@@ -18,5 +18,3 @@ export const PAYLOADS = {
   WHO_IS_EDEN: 'who_is_eden',
   WORKING_CONDITIONS: 'working_conditions',
 } as const;
-
-export default PAYLOADS;

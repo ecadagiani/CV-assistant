@@ -10,7 +10,7 @@ import { incognitoState } from 'src/store/chat';
 
 import * as Styled from './styles';
 
-function ChatButton({ id, payload, text }: StoredButton) {
+function ChatButton({ payload, text }: Omit<StoredButton, 'id'>) {
   const { i18n } = useTranslation();
   const { isConnected, sendDefaultMessage } = useSocket();
   const disabledForResponseWaiting = useResponseWaitingWithTimeout();
@@ -27,14 +27,7 @@ function ChatButton({ id, payload, text }: StoredButton) {
   };
 
   return (
-    <Styled.Button
-      aria-label={textToDisplay}
-      disabled={isDisabled}
-      key={id}
-      onClick={handleClick}
-      role="button"
-      type="button"
-    >
+    <Styled.Button aria-label={textToDisplay} disabled={isDisabled} onClick={handleClick} role="button" type="button">
       {textToDisplay}
     </Styled.Button>
   );
@@ -46,7 +39,7 @@ function ChatButtonsList() {
   return (
     <Styled.ButtonContainer>
       {buttons.map((button) => (
-        <ChatButton id={button.id} key={button.id} payload={button.payload} text={button.text} />
+        <ChatButton key={button.id} payload={button.payload} text={button.text} />
       ))}
     </Styled.ButtonContainer>
   );
