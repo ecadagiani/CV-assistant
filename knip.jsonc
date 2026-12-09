@@ -16,7 +16,7 @@
     },
     "client": {},
     // every file is read by the API, the client or the admin
-    "contract": { "entry": ["*.ts"] },
+    "contract": { "entry": ["src/*.ts"] },
     // loaded by path: the react-email CLI
     "email": { "entry": ["emails/*.tsx"] },
   },

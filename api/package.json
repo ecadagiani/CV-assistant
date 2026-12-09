@@ -12,7 +12,7 @@
   },
   "scripts": {
     "start": "node index.ts",
-    "dev": "node --watch-path=./index.ts --watch-path=./src --watch-path=./resources --watch-path=../contract --watch-path=../email/dist index.ts",
+    "dev": "node --watch-path=./index.ts --watch-path=./src --watch-path=./resources --watch-path=../contract/src --watch-path=../email/dist index.ts",
     "script:create-intent": "node ./scripts/createIntent.ts",
     "script:create-entity": "node ./scripts/createEntity.ts",
     "script:populate-db": "node ./scripts/populateDb.ts",
