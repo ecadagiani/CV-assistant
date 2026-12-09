@@ -179,10 +179,10 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
     };
     void execStream(); // execute the stream, without waiting for it to finish
   } catch (error) {
+    // nobody reads the stream after a timeout or a failure: close it once its pending chunk arrives,
+    // instead of letting the provider generate the whole answer (a no-op when the stream itself failed)
+    void streamGenerator.return(undefined).catch(() => undefined);
     if (error instanceof TimeoutError) {
-      // nobody reads the stream anymore: close it once its pending first chunk arrives,
-      // instead of letting the provider generate the whole answer
-      void streamGenerator.return(undefined).catch(() => undefined);
       void logInfo(
         { conversationId: conversation._id, userId: conversation.user._id },
         'LLM Response - Timeout error',

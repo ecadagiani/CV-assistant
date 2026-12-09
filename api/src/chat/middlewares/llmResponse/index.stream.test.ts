@@ -181,5 +181,27 @@ describe('llmResponse middleware, stream of the answer', () => {
       );
     });
     expect(message.save).not.toHaveBeenCalled();
+    expect(vi.mocked(incrementModelCount)).toHaveBeenCalledOnce();
+  });
+
+  it('closes the stream when the quota cannot be counted after the first chunk', async () => {
+    vi.mocked(incrementModelCount).mockRejectedValueOnce(new Error('write failed'));
+    const stream = { closed: false, readOn: false };
+    vi.mocked(streamLlmResponse).mockImplementation(async function* counted(): AsyncGenerator<LlmChunk> {
+      try {
+        await Promise.resolve();
+        yield { isDone: false, isStreamDone: false, response: 'Robin ' };
+        stream.readOn = true;
+        yield { isDone: true, isStreamDone: true, response: 'Robin works.' };
+      } finally {
+        stream.closed = true;
+      }
+    });
+
+    await expect(runMiddleware(llmResponseMiddleware, fallbackMessage())).rejects.toThrow('write failed');
+    await vi.waitFor(() => {
+      expect(stream.closed).toBe(true);
+    });
+    expect(stream.readOn).toBe(false);
   });
 });

@@ -154,6 +154,8 @@ describe('experience in a company', () => {
   it.each([
     ['a company unknown to the entity', company('hooli')],
     ['a key of every object', company('constructor')],
+    ['a message without parameters', undefined],
+    ['parameters without a company', technology('react')],
   ])('says there is no experience, without a company, for %s', async (_case, parameters) => {
     const message = withIntent('R_COMPANY_EXPERIENCE-hooli', INTENTS.Q_COMPANY_EXPERIENCE, parameters);
 
