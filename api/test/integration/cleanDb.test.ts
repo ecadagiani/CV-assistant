@@ -73,17 +73,98 @@ describe('cleanOlderThanDate', () => {
     expect(await LlmLimiter.countDocuments()).toBe(1);
   });
 
-  it('keeps an old conversation once its messages are deleted, and deletes the old user who still has it', async () => {
-    // Characterization of a bug: the comments say "delete old conversation without message" and
-    // "delete old user without conversation", but both conditions are inverted. An old conversation
-    // is deleted only while it still has a recent message, and an old user only while a
-    // conversation still points to it, which leaves that conversation without its user.
-    const visitor = await insertVisitor({ messageAges: [400], updatedDaysAgo: 400 });
+  it('deletes an old visitor whose messages are all old: messages, then conversation, then user', async () => {
+    const visitor = await insertVisitor({ messageAges: [400, 380], updatedDaysAgo: 400 });
 
     const result = await cleanOlderThanDate(daysAgo(365));
 
-    expect(result).toMatchObject({ deletedConversations: 0, deletedMessages: 1, deletedUsers: 1 });
-    expect(await Conversation.exists({ _id: visitor.conversationId })).not.toBeNull();
+    expect(result).toStrictEqual({
+      deletedConversations: 1,
+      deletedLlmLimiter: 0,
+      deletedMessages: 2,
+      deletedUsers: 1,
+    });
+    expect(await Conversation.exists({ _id: visitor.conversationId })).toBeNull();
     expect(await User.exists({ _id: visitor.userId })).toBeNull();
+  });
+
+  it('keeps an old conversation that still has a message, and its old user', async () => {
+    const visitor = await insertVisitor({ messageAges: [400, 10], updatedDaysAgo: 400 });
+
+    const result = await cleanOlderThanDate(daysAgo(365));
+
+    expect(result).toStrictEqual({
+      deletedConversations: 0,
+      deletedLlmLimiter: 0,
+      deletedMessages: 1,
+      deletedUsers: 0,
+    });
+    expect(await Conversation.exists({ _id: visitor.conversationId })).not.toBeNull();
+    expect(await User.exists({ _id: visitor.userId })).not.toBeNull();
+  });
+
+  it('keeps an old user whose empty conversation is recent', async () => {
+    const visitor = await insertVisitor({ messageAges: [], updatedDaysAgo: 400 });
+    await Conversation.collection.updateOne({ _id: visitor.conversationId }, { $set: { updatedAt: daysAgo(10) } });
+
+    const result = await cleanOlderThanDate(daysAgo(365));
+
+    expect(result).toMatchObject({ deletedConversations: 0, deletedUsers: 0 });
+    expect(await User.exists({ _id: visitor.userId })).not.toBeNull();
+  });
+
+  it('deletes an old empty conversation, and keeps its recent user', async () => {
+    const visitor = await insertVisitor({ messageAges: [], updatedDaysAgo: 400 });
+    await User.collection.updateOne({ _id: visitor.userId }, { $set: { updatedAt: daysAgo(10) } });
+
+    const result = await cleanOlderThanDate(daysAgo(365));
+
+    expect(result).toMatchObject({ deletedConversations: 1, deletedUsers: 0 });
+    expect(await Conversation.exists({ _id: visitor.conversationId })).toBeNull();
+    expect(await User.exists({ _id: visitor.userId })).not.toBeNull();
+  });
+
+  it('deletes an old user without conversation, and keeps a recent one', async () => {
+    const oldUser = new User();
+    const recentUser = new User();
+    await User.collection.insertMany([
+      { _id: oldUser._id, conversations: [], updatedAt: daysAgo(400) },
+      { _id: recentUser._id, conversations: [], updatedAt: daysAgo(10) },
+    ]);
+
+    const result = await cleanOlderThanDate(daysAgo(365));
+
+    expect(result).toMatchObject({ deletedConversations: 0, deletedUsers: 1 });
+    expect(await User.exists({ _id: oldUser._id })).toBeNull();
+    expect(await User.exists({ _id: recentUser._id })).not.toBeNull();
+  });
+
+  it('deletes the documents last updated exactly at the date, and keeps those one millisecond after', async () => {
+    const date = daysAgo(365);
+    const onDate = await insertVisitor({ messageAges: [0], updatedDaysAgo: 0 });
+    const justAfter = await insertVisitor({ messageAges: [0], updatedDaysAgo: 0 });
+    const afterDate = new Date(date.getTime() + 1);
+    for (const [visitor, updatedAt] of [
+      [onDate, date],
+      [justAfter, afterDate],
+    ] as const) {
+      await Message.collection.updateMany({ conversation: visitor.conversationId }, { $set: { updatedAt } });
+      await Conversation.collection.updateOne({ _id: visitor.conversationId }, { $set: { updatedAt } });
+      await User.collection.updateOne({ _id: visitor.userId }, { $set: { updatedAt } });
+    }
+    await LlmLimiter.collection.insertMany([{ updatedAt: date }, { updatedAt: afterDate }]);
+
+    const result = await cleanOlderThanDate(date);
+
+    expect(result).toStrictEqual({
+      deletedConversations: 1,
+      deletedLlmLimiter: 1,
+      deletedMessages: 1,
+      deletedUsers: 1,
+    });
+    expect(await User.exists({ _id: onDate.userId })).toBeNull();
+    expect(await User.exists({ _id: justAfter.userId })).not.toBeNull();
+    expect(await Conversation.exists({ _id: justAfter.conversationId })).not.toBeNull();
+    expect(await Message.countDocuments({ conversation: justAfter.conversationId })).toBe(1);
   });
 });

@@ -137,23 +137,13 @@ describe('languages', () => {
 });
 
 describe('company experience', () => {
-  it('answers with the error response for a company unknown to the company entity', async () => {
-    // characterization of a bug: companyExperience reads the title of the company without a check
+  it('says there is no experience for a company unknown to the company entity', async () => {
     const visitor = await connectVisitor();
     scriptIntent(INTENTS.Q_COMPANY_EXPERIENCE, { parameters: { company: { stringValue: 'hooli' } } });
 
     const answer = await ask(visitor, { text: 'Did Robin work at Hooli?' });
 
-    expect(answer.responses.map(contentOf)).toStrictEqual(['An error occurred.']);
-    // the error middleware sends the response, then saves the message
-    await expect
-      .poll(
-        async () =>
-          (await Message.findOne({ conversation: visitor.conversationId, responseId: RESPONSE_ID.R_ERROR }).lean())
-            ?.error,
-        { timeout: EVENT_TIMEOUT_MS },
-      )
-      .toMatchObject({ name: 'TypeError' });
+    expect(answer.responses.map(contentOf)).toStrictEqual(['No experience at this company.']);
   });
 });
 

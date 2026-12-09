@@ -1,15 +1,21 @@
 /** Dialogflow and the language detection, with the Google clients mocked. */
 import { describe, expect, it, vi } from 'vitest';
 
+import { logError } from '../../utils/logger/index.ts';
 import { TimeoutError } from '../../utils/promise/index.ts';
 import { detectLanguageGT, detectLanguageLocal, DFdetectIntent, getEntityValue } from './index.ts';
 
-const { detect, detectIntent } = vi.hoisted(() => ({ detect: vi.fn(), detectIntent: vi.fn() }));
+const { detect, detectIntent, initialize } = vi.hoisted(() => ({
+  detect: vi.fn(),
+  detectIntent: vi.fn(),
+  initialize: vi.fn(),
+}));
 
 vi.mock('@google-cloud/dialogflow', () => ({
   default: {
     SessionsClient: class {
       detectIntent = detectIntent;
+      initialize = initialize;
       projectAgentEnvironmentUserSessionPath = (...parts: string[]) => parts.join('/');
     },
   },
@@ -54,6 +60,20 @@ describe('DFdetectIntent', () => {
     detectIntent.mockResolvedValueOnce([{ queryResult: { intent: { displayName: 'welcome' } } }]);
 
     expect((await DFdetectIntent(conversation, 'en', 'hi')).parameters).toBeNull();
+  });
+
+  it('rejects and logs without calling detectIntent when the client cannot initialize', async () => {
+    const error = new Error('Unable to read the credential file');
+    initialize.mockRejectedValueOnce(error);
+
+    await expect(DFdetectIntent(conversation, 'en', 'hi')).rejects.toBe(error);
+    expect(detectIntent).not.toHaveBeenCalled();
+    expect(logError).toHaveBeenCalledWith(
+      { conversationId: 'conversation-id', userId: 'user-id' },
+      'DFdetectIntent error',
+      error,
+      { languageCode: 'en', text: 'hi' },
+    );
   });
 
   it('rejects after DIALOGFLOW_TIMEOUT', async () => {

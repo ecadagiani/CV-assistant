@@ -57,7 +57,10 @@ export type FakeClientSocket = {
   sendStream?: (messageId: string, content: string, isDone: boolean) => Promise<void>;
 };
 
-export function clientSocket(auth: Record<string, string | undefined> = { conversationId: 'c1', userId: 'u1' }) {
+/** The ids of the visitor of clientSocket: strings of ObjectIds, as the server checks. */
+export const FAKE_IDS = { conversationId: '0000000000000000000000c1', userId: '0000000000000000000000a1' };
+
+export function clientSocket(auth: Record<string, string | undefined> = FAKE_IDS) {
   const socket: FakeClientSocket = {
     disconnect: vi.fn(),
     emit: vi.fn(),

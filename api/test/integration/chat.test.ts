@@ -14,6 +14,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { streamLlmResponse } from '../../src/controllers/llmController/index.ts';
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
+import LlmLimiter from '../../src/models/llmLimiter/index.ts';
 import Message from '../../src/models/message/index.ts';
 import {
   ask,
@@ -149,6 +150,9 @@ describe('chat over the socket', () => {
       await waitForReplyLock(userId);
       const saved = await Message.findOne({ conversation: conversationId, responseId: RESPONSE_ID.R_LLM_TIMEOUT });
       expect(saved).not.toBeNull();
+      // a timeout consumes no LLM answer of the visitor
+      const limiter = await LlmLimiter.findOne({ user: userId }).lean();
+      expect(limiter).toMatchObject({ largeModelCount: 0, slimModelCount: 0 });
     } finally {
       settings.LLM_TIMEOUT = defaultTimeout;
     }

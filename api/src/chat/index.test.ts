@@ -1,7 +1,7 @@
 /**
  * The Socket.IO connection (src/chat/index.ts), with the server, the models and the middleware system
  * mocked: the guards before a visitor is connected, the two middleware chains and their events.
- * The chains run for real in test/integration/chat.test.ts.
+ * The send_init event is in index.sendInit.test.ts; the chains run for real in test/integration/chat.test.ts.
  */
 import type { Server as HttpServer } from 'node:http';
 import type { MockInstance } from 'vitest';
@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { FakeClientSocket, Handler } from '../../test/helpers/fakeSocketServer.ts';
 
-import { chains, clientSocket, FakeServer as Server } from '../../test/helpers/fakeSocketServer.ts';
+import { chains, clientSocket, FAKE_IDS, FakeServer as Server } from '../../test/helpers/fakeSocketServer.ts';
 import allRateLimiters from '../infra/rateLimiters/index.ts';
 import Conversation from '../models/conversation/index.ts';
 import User from '../models/user/index.ts';
@@ -45,7 +45,7 @@ vi.mock(import('./middlewareSystem/index.ts'), async () => ({
 
 const connectionLimiter = allRateLimiters.socketConnectionPerIp;
 
-const conversation = { _id: 'c1' };
+const conversation = { _id: FAKE_IDS.conversationId };
 
 /** Creates the server and connects the socket, as Socket.IO would. */
 async function connect(socket: FakeClientSocket): Promise<void> {
@@ -107,14 +107,17 @@ describe('connection guards', () => {
     expect(logError).toHaveBeenCalled();
   });
 
-  it.each([{ conversationId: 'c1' }, { userId: 'u1' }])('disconnects a socket without both ids: %o', async (auth) => {
-    const socket = clientSocket(auth);
+  it.each([{ conversationId: FAKE_IDS.conversationId }, { userId: FAKE_IDS.userId }])(
+    'disconnects a socket without both ids: %o',
+    async (auth) => {
+      const socket = clientSocket(auth);
 
-    await connect(socket);
+      await connect(socket);
 
-    expect(socket.disconnect).toHaveBeenCalledOnce();
-    expect(userExists).not.toHaveBeenCalled();
-  });
+      expect(socket.disconnect).toHaveBeenCalledOnce();
+      expect(userExists).not.toHaveBeenCalled();
+    },
+  );
 
   it('disconnects an unknown user', async () => {
     userExists.mockResolvedValueOnce(null);
@@ -185,37 +188,10 @@ describe('connected visitor', () => {
     await socket.sendStream?.('m1', 'partial', false);
 
     expect(socket.emit.mock.calls).toStrictEqual([
-      ['ready', { conversationId: 'c1', userId: 'u1' }],
+      ['ready', FAKE_IDS],
       ['send_responses', [{ content: 'hi' }]],
       ['send_stream', { content: 'partial', isDone: false, messageId: 'm1' }],
     ]);
-  });
-
-  it('on send_init, moves both chains to the conversation sent and runs the init chain', async () => {
-    const socket = clientSocket();
-    await connect(socket);
-    const otherConversation = { _id: 'c2' };
-    findConversation.mockResolvedValueOnce(otherConversation);
-
-    await socket.handlers['send_init']?.({ conversationId: 'c2' });
-
-    const [init, reply] = chains;
-    expect(findConversation).toHaveBeenLastCalledWith('c2');
-    expect(init?.setConversation).toHaveBeenCalledWith(otherConversation);
-    expect(reply?.setConversation).toHaveBeenCalledWith(otherConversation);
-    expect(init?.execute).toHaveBeenCalledWith({ conversationId: 'c2' });
-    expect(reply?.execute).not.toHaveBeenCalled();
-  });
-
-  it('on send_init of an unknown conversation, disconnects', async () => {
-    const socket = clientSocket();
-    await connect(socket);
-    findConversation.mockResolvedValueOnce(null);
-
-    await socket.handlers['send_init']?.({ conversationId: 'unknown' });
-
-    expect(socket.disconnect).toHaveBeenCalledOnce();
-    expect(chains[0]?.execute).not.toHaveBeenCalled();
   });
 
   it('on send_userMessage, runs the reply chain', async () => {

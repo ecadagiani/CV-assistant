@@ -135,6 +135,24 @@ describe('POST /api/start', () => {
     expect((await User.findById(first.userId).lean())?.conversations).toHaveLength(2);
   });
 
+  it.each([
+    ['operator objects', { $ne: null }, { $ne: null }],
+    ['malformed strings', 'abc', 'aaaaaaaaaaaa'],
+  ])('treats ids sent as %s as absent, without the data of another visitor', async (_case, userId, conversationId) => {
+    const other = await startOk({ language: 'en' });
+    await saveExchange(other.conversationId);
+
+    for (const ids of [{ userId }, { conversationId }, { conversationId, userId }]) {
+      await rateLimiters.startPerIp.rateLimiter.delete(IP);
+      const existingUsers = (await User.distinct('_id')).map(String);
+      const json = await startOk({ allConversations: true, language: 'en', ...ids });
+
+      // a new visitor, never one already saved
+      expect(existingUsers).not.toContain(json.userId);
+      expect(json.responses).toStrictEqual([]);
+    }
+  });
+
   it('refuses a call without language', async () => {
     expect(await start({})).toStrictEqual({ body: 'Missing language', status: 400 });
   });

@@ -152,14 +152,21 @@ describe('connections', () => {
     expect(outcomes.filter((outcome) => outcome === 'blocked')).toHaveLength(1);
   });
 
-  it.each<[string, { conversationId?: string; userId?: string }]>([
+  it.each<[string, { conversationId?: unknown; userId?: unknown }]>([
     ['an unknown user', { conversationId: '000000000000000000000000', userId: '000000000000000000000000' }],
     ['no userId', { userId: '' }],
     ['no conversationId', { conversationId: '' }],
+    ['an operator object as userId', { userId: { $ne: null } }],
+    ['an operator object as conversationId', { conversationId: { $ne: null } }],
+    ['a malformed conversationId', { conversationId: 'abc' }],
   ])('disconnects a socket with %s, without a ready or blocked event', async (_label, auth) => {
     const visitor = await createVisitor();
     await resetConnectionLimit(); // the previous test spent the connection limit
-    const socket = openSocket(auth.conversationId ?? visitor.conversationId, auth.userId ?? visitor.userId);
+    // the ids as a visitor may send them, whatever their type
+    const socket = openSocket(
+      (auth.conversationId ?? visitor.conversationId) as string,
+      (auth.userId ?? visitor.userId) as string,
+    );
     const events: string[] = [];
     socket.on('ready', () => events.push('ready'));
     socket.on('blocked', () => events.push('blocked'));
@@ -172,5 +179,26 @@ describe('connections', () => {
 
     expect(socket.connected).toBe(false);
     expect(events).toStrictEqual([]);
+  });
+  it.each([
+    ['an operator object', { conversationId: { $ne: null } }],
+    ['a malformed conversationId', { conversationId: 'abc' }],
+    ['no payload', null],
+  ])('disconnects on a send_init with %s, without answering, and keeps serving', async (_label, payload) => {
+    const other = await connectVisitor();
+    const visitor = await connectVisitor();
+    const received = eventsDuring(visitor.socket, SILENCE_MS);
+    const disconnected = new Promise<void>((resolve) => {
+      visitor.socket.once('disconnect', () => {
+        resolve();
+      });
+    });
+
+    visitor.socket.emit('send_init', payload);
+
+    await disconnected;
+    expect(await received).toStrictEqual([]);
+    expect(other.socket.connected).toBe(true);
+    expect((await ask(other, SUMMARY.content)).responses).not.toHaveLength(0);
   });
 });

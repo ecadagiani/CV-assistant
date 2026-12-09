@@ -36,6 +36,7 @@ function withIntent(responseId: string, displayName: string, parameters: unknown
 
 const technology = (value: string) => stringParameter('technology', value);
 const company = (value: string) => stringParameter('company', value);
+const NO_COMPANY_EXPERIENCE = 'No experience at this company.';
 
 describe('findTextResponses middleware', () => {
   it('translates the responses of a response id in the language of the message', async () => {
@@ -150,10 +151,22 @@ describe('experience in a company', () => {
     expect(contents(await responsesOf(message))).toStrictEqual(['No experience at Initech School.']);
   });
 
-  it('throws on a company unknown to the entity, which the chat answers with the error response', async () => {
-    // Characterization of a bug: COMPANY_ENTITY.values[company].title is read without a check
-    const message = withIntent('R_COMPANY_EXPERIENCE-hooli', INTENTS.Q_COMPANY_EXPERIENCE, company('hooli'));
+  it.each([
+    ['a company unknown to the entity', company('hooli')],
+    ['a key of every object', company('constructor')],
+    ['a message without parameters', undefined],
+    ['parameters without a company', technology('react')],
+  ])('says there is no experience, without a company, for %s', async (_case, parameters) => {
+    const message = withIntent('R_COMPANY_EXPERIENCE-hooli', INTENTS.Q_COMPANY_EXPERIENCE, parameters);
 
-    await expect(responsesOf(message)).rejects.toThrow(TypeError);
+    expect(contents(await responsesOf(message))).toStrictEqual([NO_COMPANY_EXPERIENCE]);
+  });
+
+  it('says there is no experience, without a company, for a company button unknown to the entity', async () => {
+    const message = payloadMessage(`${PAYLOADS.COMPANY_EXPERIENCE}hooli`, {
+      responseId: 'R_COMPANY_EXPERIENCE-hooli',
+    });
+
+    expect(contents(await responsesOf(message))).toStrictEqual([NO_COMPANY_EXPERIENCE]);
   });
 });

@@ -17,7 +17,16 @@ function getMessageTranslation(text: string, language: string | undefined, varia
   return i18next.t(`message:${text}`, { lng: language ?? DEFAULT_LANGUAGE, ...variables });
 }
 
-/** @throws {TypeError} When the company is not one of the company entity. */
+/** The answer when no known company can be read from the message. */
+function noCompanyResponse(language: string | undefined): ChatResponse[] {
+  return [
+    {
+      content: getMessageTranslation('no_company_experience_unknown', language),
+      type: RESPONSE_TYPE.TEXT_RESPONSE,
+    },
+  ];
+}
+
 function getCompanyExperienceResponse(message: AnsweredMessage): ChatResponse[] {
   let company: string | undefined;
   const payload = message.userMessage?.content?.payload;
@@ -25,17 +34,13 @@ function getCompanyExperienceResponse(message: AnsweredMessage): ChatResponse[] 
     company = getCompanyPayloadCompanyExperience(payload);
   } else if (message.parameters) {
     company = getEntityValue(message.parameters, companyEntity.name);
-  } else {
-    return [
-      {
-        content: getMessageTranslation('no_company_experience', message.language),
-        type: RESPONSE_TYPE.TEXT_RESPONSE,
-      },
-    ];
   }
 
-  const companyValue = company === undefined ? undefined : companyEntity.values[company];
-  if (!companyValue) throw new TypeError(`Unknown company: ${String(company)}`);
+  // a message without company, or with a company the entity does not know (an own key only: the payload
+  // comes from the visitor, and "constructor" is not a company)
+  const companyValue =
+    company !== undefined && Object.hasOwn(companyEntity.values, company) ? companyEntity.values[company] : undefined;
+  if (!companyValue) return noCompanyResponse(message.language);
   const companyTitle = companyValue.title;
 
   const { events } = getTimelineData(message.language);

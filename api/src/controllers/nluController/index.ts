@@ -60,6 +60,10 @@ export async function DFdetectIntent(
       conversation.user._id.toString(),
       conversation._id.toString(),
     );
+    // The client's own detectIntent starts initialize() without awaiting it, and rethrows its failure (missing
+    // credentials, for example) where no caller can catch it, which ends the process. Awaited first, the failure
+    // rejects here, and detectIntent is never called with a broken client.
+    await withTimeout(dialogflowSessionsClient.initialize(), DIALOGFLOW_TIMEOUT);
     const [response] = await withTimeout(
       dialogflowSessionsClient.detectIntent({
         queryInput: {
