@@ -1,6 +1,6 @@
 import type { CancelToken } from 'axios';
 
-import { uniqueId } from 'lodash';
+import uniqueId from 'lodash/uniqueId';
 
 import type { StartRequest, StartResponse } from '@cv-assistant/contract/payloads.ts';
 import type { AppStore } from 'src/store/chat';

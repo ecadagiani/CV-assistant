@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import type { ServerResponses, StartResponse } from '@cv-assistant/contract/payloads.ts';
 
 import { SERVER_MESSAGES } from '../../../test/helpers/serverPayloads.ts';
-import { getMetaBallColor } from '../../components/Scene3D/metaBallColor.ts';
 import { MAX_META_BALL } from '../../constants/index.ts';
 import { emitEventChatReceiveMessage, emitEventChatReset, emitEventChatStart } from '../../services/event.ts';
+import { getMetaBallColor } from '../../styles/metaBallColor.ts';
 import useMetaBalls from './useMetaBalls.ts';
 
 const BOT_MESSAGE = SERVER_MESSAGES.TEXT_RESPONSE;

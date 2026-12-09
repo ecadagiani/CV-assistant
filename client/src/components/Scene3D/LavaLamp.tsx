@@ -3,15 +3,15 @@ import type { Group } from 'three';
 
 import { MarchingCube, MarchingCubes } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
-import { defaults } from 'lodash';
-import { useEffect, useImperativeHandle, useRef } from 'react';
-import { Color, Vector3 } from 'three';
+import defaults from 'lodash/defaults';
+import { useImperativeHandle, useRef } from 'react';
+import { Color } from 'three';
+
+import type { MetaBallConfig, MovementOptions } from 'src/utils/metaBallMovement';
 
 import { isMobileUserAgent } from 'src/utils/device';
-
-import type { MovementOptions, SpawnMode } from './movement';
-
-import { calculateMetaBallMovement, getInitialMetaBallMovement } from './movement';
+import { calculateMetaBallMovement, getInitialMetaBallMovement } from 'src/utils/metaBallMovement';
+import { Vector3 } from 'src/utils/vector3';
 
 const defaultOptions: MovementOptions = {
   bounceForce: 0.01,
@@ -30,14 +30,6 @@ const defaultOptions: MovementOptions = {
   },
   noiseScale: 0.005,
   speed: 0.001,
-};
-
-export type MetaBallConfig = {
-  /** A CSS color. */
-  color: string;
-  spawnMode: SpawnMode;
-  strength: number;
-  subtract: number;
 };
 
 /** The 3D object of a meta ball, with the size its neighbours read to keep away from it. */
@@ -86,7 +78,7 @@ function MetaBall({
     const otherBalls = childsRef.current
       .filter((ball) => ball !== null)
       .filter((ball) => ball.uuid !== marchingCube.uuid)
-      .map((ball) => ({ position: ball.position, size: ball.strength }));
+      .map((ball) => ({ position: Vector3.from(ball.position), size: ball.strength }));
 
     // update the position and direction of the ball
     const { direction, position } = calculateMetaBallMovement(
@@ -94,7 +86,7 @@ function MetaBall({
         direction: directionRef.current,
         index,
         otherBalls,
-        position: marchingCube.position,
+        position: Vector3.from(marchingCube.position),
         size: strength,
         time,
       },
@@ -139,10 +131,8 @@ function LavaLamp({
 }: LavaLampProps) {
   const isMobile = isMobileUserAgent();
 
+  // read by every ball in the frame loop; a removed ball's ref callback sets its slot back to null, which they skip
   const metaBallsRef = useRef<(MetaBallHandle | null)[]>([]);
-  useEffect(() => {
-    metaBallsRef.current = metaBallsRef.current.slice(0, metaBalls.length);
-  }, [metaBalls]);
 
   return (
     <MarchingCubes

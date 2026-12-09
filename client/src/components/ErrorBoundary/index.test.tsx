@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
-import ErrorBoundary from './ErrorBoundary.tsx';
+import ErrorBoundary from './index.tsx';
 
 function Broken(): never {
   throw new Error('WebGL is not available');

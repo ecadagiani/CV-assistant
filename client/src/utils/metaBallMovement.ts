@@ -1,5 +1,6 @@
-import { random } from 'lodash';
-import { Vector3 } from 'three';
+import random from 'lodash/random';
+
+import { Vector3 } from './vector3';
 
 type AxisRange = {
   max: number;
@@ -37,6 +38,15 @@ export type MovementOptions = {
 };
 
 export type SpawnMode = 'center' | 'inside' | 'outside';
+
+/** A ball of the lava lamp. */
+export type MetaBallConfig = {
+  /** A CSS color. */
+  color: string;
+  spawnMode: SpawnMode;
+  strength: number;
+  subtract: number;
+};
 
 type BallEdges = {
   max: Vector3;

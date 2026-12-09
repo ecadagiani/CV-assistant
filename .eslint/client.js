@@ -2,10 +2,19 @@
 import { createNodeResolver } from 'eslint-plugin-import-x';
 import path from 'node:path';
 
-import { bannedReact } from './react.js';
+import { BANNED_MEMOIZATION, bannedReact } from './react.js';
 import { inFolder, ROOT } from './shared.js';
 
 const CLIENT = path.join(ROOT, 'client');
+
+const THREE_MESSAGE =
+  'three.js has a chunk of its own, with the 3D scene: only components/Scene3D imports it, and only import() loads Scene3D.';
+// the paths and patterns of no-restricted-imports that keep three.js out of the main chunk
+const BANNED_THREE = {
+  paths: [{ message: THREE_MESSAGE, name: 'src/components/Scene3D' }],
+  patterns: [{ group: ['three', 'three/*', '@react-three/*', 'src/components/Scene3D/*'], message: THREE_MESSAGE }],
+};
+const NO_UI = bannedReact('store, services, constants and utils hold no UI: no React.');
 
 export const client = [
   {
@@ -51,6 +60,11 @@ export const client = [
               from: './src',
               message: 'components are driven by their props: a controller connects them to the chat.',
               target: './src/components',
+            },
+            {
+              from: './test/helpers/store.tsx',
+              message: 'components and hooks know no store: their tests render them without one.',
+              target: ['./src/components', './src/hooks'],
             },
             {
               except: ['./constants', './hooks', './i18n', './styles', './utils'],
@@ -109,11 +123,25 @@ export const client = [
     files: ['client/src/components/Scene3D/**/*.tsx'],
     rules: { 'react/no-unknown-property': 'off' },
   },
+  // a redeclared no-restricted-imports replaces the previous one entirely: each block repeats the bans it keeps
+  {
+    files: ['client/src/**/*.{ts,tsx}'],
+    ignores: ['client/src/components/Scene3D/**', '**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: [BANNED_MEMOIZATION, ...BANNED_THREE.paths], patterns: BANNED_THREE.patterns },
+      ],
+    },
+  },
   // store, services, constants and utils hold no UI: banning the whole of react keeps useMemo, useCallback and memo out
   {
     files: ['client/src/{constants,services,store,utils}/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-imports': ['error', bannedReact('store, services, constants and utils hold no UI: no React.')],
+      'no-restricted-imports': [
+        'error',
+        { paths: [...NO_UI.paths, ...BANNED_THREE.paths], patterns: [...NO_UI.patterns, ...BANNED_THREE.patterns] },
+      ],
     },
   },
 ];

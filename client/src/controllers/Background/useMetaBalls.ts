@@ -1,10 +1,10 @@
 import { useState } from 'react';
 
-import type { MetaBallConfig } from 'src/components/Scene3D/LavaLamp';
+import type { MetaBallConfig } from 'src/utils/metaBallMovement';
 
 import { useEventChatReceiveMessage, useEventChatReset, useEventChatStart } from 'src/chat/events';
-import { getMetaBallColor } from 'src/components/Scene3D/metaBallColor';
 import { MAX_META_BALL, RESPONSE_TYPE } from 'src/constants';
+import { getMetaBallColor } from 'src/styles/metaBallColor';
 
 /**
  * The balls of the lava lamp: one per message of the bot at the start of the chat, one more per message received,

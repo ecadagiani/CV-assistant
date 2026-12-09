@@ -1,5 +1,5 @@
 import { useAtomValue } from 'jotai';
-import { last } from 'lodash';
+import last from 'lodash/last';
 import { createContext, useContext, useLayoutEffect, useRef } from 'react';
 
 import { messagesState } from 'src/store/messages';

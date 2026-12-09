@@ -2,11 +2,11 @@ import type { Dispatch, SetStateAction } from 'react';
 
 import { useEffect, useRef, useState } from 'react';
 import styled, { keyframes } from 'styled-components';
-import { Vector3 } from 'three';
 
-import type { MetaBallMovement, MovementOptions, SpawnMode } from './movement';
+import type { MetaBallMovement, MovementOptions, SpawnMode } from 'src/utils/metaBallMovement';
 
-import { calculateMetaBallMovement, getInitialMetaBallMovement } from './movement';
+import { calculateMetaBallMovement, getInitialMetaBallMovement } from 'src/utils/metaBallMovement';
+import { Vector3 } from 'src/utils/vector3';
 
 // largely inspired by https://github.com/404ryannotfound
 // https://codepen.io/404ryannotfound/pen/gOpXpMM

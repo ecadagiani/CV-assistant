@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import LavaLamp2D from './LavaLamp2D.tsx';
+import LavaLamp2D from './index.tsx';
 
 beforeEach(() => {
   vi.useFakeTimers();
