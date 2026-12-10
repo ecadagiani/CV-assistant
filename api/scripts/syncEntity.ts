@@ -9,7 +9,8 @@ import dialogflow from '@google-cloud/dialogflow';
 
 import type { DialogflowEntityData } from '../src/resourceShapes.ts';
 
-const projectId = 'resume-assistant-399211';
+import { DIALOGFLOW_PROJECT_ID } from './dialogflowProject.ts';
+
 const entityClient = new dialogflow.EntityTypesClient();
 const agentClient = new dialogflow.AgentsClient();
 
@@ -17,7 +18,7 @@ async function syncEntityType(fileName: string) {
   const { default: entity } = (await import(`#resources/NLU/entity.${fileName}.ts`)) as {
     default: DialogflowEntityData;
   };
-  const agentPath = entityClient.projectAgentPath(projectId);
+  const agentPath = entityClient.projectAgentPath(DIALOGFLOW_PROJECT_ID);
   const entitiesOf = (language: 'en' | 'fr') =>
     entity.entries.map(({ synonyms, value }) => ({ synonyms: synonyms[language], value }));
 
@@ -41,7 +42,7 @@ async function syncEntityType(fileName: string) {
   });
   console.info(`Entity ${entity.name}: ${String(entity.entries.length)} entries, in English and in French`);
 
-  await agentClient.trainAgent({ parent: `projects/${projectId}/locations/global` });
+  await agentClient.trainAgent({ parent: `projects/${DIALOGFLOW_PROJECT_ID}/locations/global` });
   console.info('Start agent training');
 }
 

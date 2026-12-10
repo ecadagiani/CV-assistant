@@ -3,11 +3,11 @@ import dialogflow from '@google-cloud/dialogflow';
 
 import intent from '#resources/NLU/question.hobbies.json' with { type: 'json' };
 
+import { DIALOGFLOW_PROJECT_ID } from './dialogflowProject.ts';
+
 // Instantiates the Intent Client
 const intentsClient = new dialogflow.IntentsClient();
 const agentClient = new dialogflow.AgentsClient();
-
-const projectId = 'resume-assistant-399211';
 
 function parseTrainingPhrase(phrase: string) {
   // phrase exemple "Change the language to ${french[language]}."
@@ -36,7 +36,7 @@ function parseTrainingPhrase(phrase: string) {
 
 async function createIntent() {
   // The path to identify the agent that owns the created intent.
-  const agentPath = intentsClient.projectAgentPath(projectId);
+  const agentPath = intentsClient.projectAgentPath(DIALOGFLOW_PROJECT_ID);
 
   const englishTrainingPhrases = intent.en.map((trainingPhrase) => ({
     parts: parseTrainingPhrase(trainingPhrase),
@@ -70,7 +70,7 @@ async function createIntent() {
   console.info(`Intent ${String(updatedIntent.name)} updated, with french training phrases`);
 
   await agentClient.trainAgent({
-    parent: `projects/${projectId}/locations/global`,
+    parent: `projects/${DIALOGFLOW_PROJECT_ID}/locations/global`,
   });
   console.info('Start agent training');
 }
