@@ -8,7 +8,7 @@ import type { EventSkill } from '@cv-assistant/contract/payloads.ts';
 import TextChat from 'src/components/TextChat';
 import Tooltip from 'src/components/Tooltip';
 import { FONT_SIZE } from 'src/styles';
-import { getDateDurationText, getSinceDateText } from 'src/utils/date';
+import { getEventPeriodText, isOngoing } from 'src/utils/date';
 import { escapeForId } from 'src/utils/string';
 
 import * as Styled from './styles';
@@ -42,17 +42,13 @@ function EventDescription({
       <Styled.Title as={titleAs}>{title}</Styled.Title>
       {start && (
         <Styled.Date>
-          {ongoing ? (
-            <Styled.DateDuration>{getSinceDateText(t, i18n.language, start)}</Styled.DateDuration>
-          ) : (
-            <>
-              <Styled.LocaleDate>
-                {start.toLocaleDateString()}
-                {end && ` - ${end.toLocaleDateString()}`}
-              </Styled.LocaleDate>
-              <Styled.DateDuration>{getDateDurationText(t, start, end)}</Styled.DateDuration>
-            </>
+          {!isOngoing({ end, ongoing }) && (
+            <Styled.LocaleDate>
+              {start.toLocaleDateString()}
+              {end && ` - ${end.toLocaleDateString()}`}
+            </Styled.LocaleDate>
           )}
+          <Styled.DateDuration>{getEventPeriodText(t, i18n.language, { end, ongoing, start })}</Styled.DateDuration>
         </Styled.Date>
       )}
       {/* SKILL ICONS WITH TOOLTIP UNDER TITLE */}

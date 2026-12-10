@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { getDateDurationText, getNbMonthsBetweenDates, getSinceDateText } from './date.ts';
+import {
+  getDateDurationText,
+  getEventPeriodText,
+  getNbMonthsBetweenDates,
+  getSinceDateText,
+  isOngoing,
+} from './date.ts';
 
 const month = (year: number, monthIndex: number) => new Date(year, monthIndex);
 
@@ -46,5 +52,39 @@ describe('getSinceDateText', () => {
       options: { date: 'janvier 2025' },
     });
     expect(getSinceDateText(t, 'en', month(2025, 1))).toMatchObject({ options: { date: 'February 2025' } });
+  });
+
+  it('reads "Since" for a start in the current month, and "From" for a later one', () => {
+    const t = vi.fn((key: string) => key);
+    const now = new Date(2025, 4, 20);
+
+    expect(getSinceDateText(t, 'en', month(2025, 4), now)).toBe('eventSince');
+    expect(getSinceDateText(t, 'en', month(2025, 5), now)).toBe('eventFrom');
+  });
+});
+
+describe('isOngoing', () => {
+  it('lets end win over ongoing', () => {
+    expect(isOngoing({ ongoing: true })).toBe(true);
+    expect(isOngoing({ end: month(2020, 0), ongoing: true })).toBe(false);
+    expect(isOngoing({})).toBe(false);
+  });
+});
+
+describe('getEventPeriodText', () => {
+  const t = vi.fn((key: string, options: unknown) => ({ key, options }));
+  const now = new Date(2025, 4, 20);
+
+  it('dates an ongoing event from its start', () => {
+    expect(getEventPeriodText(t, 'en', { ongoing: true, start: month(2024, 5) }, now)).toStrictEqual({
+      key: 'eventSince',
+      options: { date: 'June 2024' },
+    });
+  });
+
+  it('gives the duration of an event with an end, even flagged ongoing, and nothing for a point', () => {
+    const ended = { end: month(2021, 1), ongoing: true, start: month(2020, 0) };
+    expect(getEventPeriodText(t, 'en', ended, now)).toMatchObject({ key: 'eventDuration' });
+    expect(getEventPeriodText(t, 'en', { start: month(2020, 0) }, now)).toBeUndefined();
   });
 });

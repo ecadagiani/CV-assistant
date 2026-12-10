@@ -36,7 +36,7 @@ function Event({
       {lineEnd ? (
         <EventLine
           color={color}
-          end={lineEnd}
+          lineEnd={lineEnd}
           ongoing={ongoing}
           onOpenEventModal={onOpenEventModal}
           start={start}

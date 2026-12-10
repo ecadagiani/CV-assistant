@@ -24,4 +24,25 @@ describe('Timeline', () => {
     expect(container.querySelectorAll('line[stroke-width="var(--event_line_thickness)"]')).toHaveLength(0);
     expect(screen.queryByText(/since|month|year/i)).toBeNull();
   });
+
+  it('draws an ongoing event that starts this month or later as a point, dated in words', () => {
+    const now = new Date();
+    const monthText = (date: Date) => date.toLocaleString('en', { month: 'long', year: 'numeric' });
+    const nextYear = new Date(now.getFullYear() + 1, now.getMonth());
+    const event = (id: string, start: Date) => ({
+      id,
+      ongoing: true,
+      start: start.toISOString(),
+      text: 'Text',
+      timelinePosition: 0,
+      title: id,
+    });
+    const { container } = render(
+      <Timeline timelineData={{ events: [event('this_month', now), event('next_year', nextYear)] }} />,
+    );
+
+    expect(screen.getByText(`Since ${monthText(now)}`)).toBeDefined();
+    expect(screen.getByText(`From ${monthText(nextYear)}`)).toBeDefined();
+    expect(container.querySelectorAll('line[stroke-width="var(--event_line_thickness)"]')).toHaveLength(0);
+  });
 });

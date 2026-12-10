@@ -4,13 +4,16 @@ import orderBy from 'lodash/orderBy';
 import type { TimelineContent, TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 import type { TimeSkip } from 'src/utils/date';
 
-import { getNbMonthsBetweenDates } from 'src/utils/date';
+import { getNbMonthsBetweenDates, isOngoing } from 'src/utils/date';
 
 /** The timeline once its dates are parsed and rounded down to the month. */
 export type ParsedTimeline = TimelineContent<Date>;
 
 export type TimelineMonthEvent = {
-  /** The most recent month of the event's bar: its end, or the current month while it is ongoing. Absent: a point. */
+  /**
+   * The most recent month of the event's bar: its end, or the current month while it is ongoing.
+   * Absent: a point, which an ongoing event that starts this month or later also is.
+   */
   lineEnd: Date | undefined;
   timeSkips: TimeSkip[];
 } & TimelineEvent<Date>;
@@ -45,10 +48,12 @@ function getMonthOf(months: TimelineMonth[], date: Date): TimelineMonth {
 export function parseServerTimelineData(serverTimelineData: TimelineContent): ParsedTimeline {
   return {
     ...serverTimelineData,
-    events: serverTimelineData.events.map((event) => ({
+    events: serverTimelineData.events.map(({ ongoing, ...event }) => ({
       ...event,
       end: event.end ? createYearMonthDate(event.end) : undefined,
       start: createYearMonthDate(event.start),
+      // an event with both `end` and `ongoing` ended: it loses `ongoing`, and is drawn as a normal bar
+      ...(isOngoing({ end: event.end, ongoing }) && { ongoing }),
     })),
   };
 }
@@ -67,7 +72,11 @@ export function findTimeSkipsForEvent(
 /** `now` is the current month of the ongoing events; tests fix it. */
 export function getTimelineMonths(timelineData: ParsedTimeline, now = new Date()): TimelineMonth[] {
   const currentMonth = new Date(now.getFullYear(), now.getMonth());
-  const getLineEnd = (event: TimelineEvent<Date>) => (event.ongoing ? currentMonth : event.end);
+  const getLineEnd = (event: TimelineEvent<Date>) => {
+    if (!event.ongoing) return event.end;
+    // an ongoing event that starts this month or later has no bar yet: a point, like an event without an end
+    return event.start < currentMonth ? currentMonth : undefined;
+  };
 
   // get first and last date of all events
   const { firstDate, lastDate } = timelineData.events.reduce(

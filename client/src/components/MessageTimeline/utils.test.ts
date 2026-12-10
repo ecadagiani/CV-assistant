@@ -93,6 +93,44 @@ describe('getTimelineMonths with an ongoing event', () => {
   });
 });
 
+describe('getTimelineMonths with an ongoing event that has not started its bar', () => {
+  const ongoing = (start: string) => ({ ...DISPLAY, id: 'ongoing', ongoing: true, start });
+
+  it('draws an event that starts in the current month as a point', () => {
+    const timeline = parseServerTimelineData({ events: [ongoing('2020-05-01')] });
+
+    const months = getTimelineMonths(timeline, new Date(2020, 4, 20));
+
+    expect(months.map((m) => m.date)).toStrictEqual([month(2020, 4)]);
+    expect(months[0]?.events[0]?.lineEnd).toBeUndefined();
+    expect(months[0]?.isEndOfLine).toBe(false);
+  });
+
+  it('draws an event that starts after the current month as a point, without throwing', () => {
+    const timeline = parseServerTimelineData({
+      events: [{ ...DISPLAY, id: 'point', start: '2020-01-01' }, ongoing('2020-09-01')],
+    });
+
+    const months = getTimelineMonths(timeline, new Date(2020, 4, 20));
+
+    expect(months[0]).toMatchObject({ date: month(2020, 8), isEndOfLine: false });
+    expect(months[0]?.events[0]?.lineEnd).toBeUndefined();
+  });
+});
+
+describe('parseServerTimelineData of an event with both end and ongoing', () => {
+  it('keeps the end and drops ongoing: the event is a normal bar', () => {
+    const timeline = parseServerTimelineData({
+      events: [{ ...DISPLAY, end: '2020-03-01', id: 'ended', ongoing: true, start: '2020-01-01' }],
+    });
+
+    expect(timeline.events[0]).not.toHaveProperty('ongoing');
+    const months = getTimelineMonths(timeline, new Date(2024, 0));
+    expect(months.map((m) => m.date)).toStrictEqual([month(2020, 2), month(2020, 1), month(2020, 0)]);
+    expect(months[0]?.events[0]?.lineEnd).toStrictEqual(month(2020, 2));
+  });
+});
+
 describe('getTimelineMonths of an empty timeline', () => {
   it('has no month', () => {
     expect(getTimelineMonths({ events: [] })).toStrictEqual([]);

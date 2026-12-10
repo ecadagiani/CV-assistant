@@ -13,8 +13,9 @@ import type { TimelineMonthEvent } from './utils';
 import * as Styled from './styles';
 
 type EventLineProps = {
-  end: Date;
-  /** The bar goes up from the event's month to `end`, the current month, and fades out there. */
+  /** The most recent month of the bar, after `start`. */
+  lineEnd: Date;
+  /** The bar goes up from the event's month to `lineEnd`, the current month, and fades out there. */
   ongoing?: boolean | undefined;
   onOpenEventModal: () => void;
 } & Pick<TimelineMonthEvent, 'color' | 'start' | 'timeSkips' | 'title' | 'titleLine'>;
@@ -33,7 +34,7 @@ type Line = {
 
 function EventLine({
   color,
-  end,
+  lineEnd,
   ongoing = false,
   onOpenEventModal,
   start,
@@ -43,7 +44,7 @@ function EventLine({
 }: EventLineProps) {
   const id = useUniqId('tooltip-eventline-');
   const fadeId = `${id}-fade`;
-  const nbMonths = getNbMonthsBetweenDates(start, end, timeSkips);
+  const nbMonths = getNbMonthsBetweenDates(start, lineEnd, timeSkips);
   const stroke = applyColor(color);
 
   // create lines [{startIndex, endIndex, isSkip, timeSkip}, ...] startIndex and endIndex are month indexes transformed to percentage in the svg
@@ -55,7 +56,7 @@ function EventLine({
     // create the normal line, and the skipped next line
     // get the previous top date
     const previousLine = last(lines);
-    const previousTopDate = previousLine?.timeSkip?.start ?? end;
+    const previousTopDate = previousLine?.timeSkip?.start ?? lineEnd;
     const normalLineStartIndex = previousLine?.endIndex ?? 0;
     const normalLineEndIndex = normalLineStartIndex + getNbMonthsBetweenDates(timeSkip.end, previousTopDate);
     const skippedLineStartIndex = normalLineEndIndex;

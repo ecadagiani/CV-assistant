@@ -42,11 +42,37 @@ export function getDateDurationText<Text>(
   });
 }
 
-/** The text of an ongoing event in place of its duration, such as "Since January 2025". */
+/**
+ * The text of an ongoing event in place of its duration, such as "Since January 2025",
+ * or "From January 2027" when it starts after the month of `now`.
+ */
 export function getSinceDateText<Text>(
-  t: (key: 'eventSince', options: { date: string }) => Text,
+  t: (key: 'eventFrom' | 'eventSince', options: { date: string }) => Text,
   language: string,
   start: Date,
+  now = new Date(),
 ): Text {
-  return t('eventSince', { date: start.toLocaleString(language, { month: 'long', year: 'numeric' }) });
+  const date = start.toLocaleString(language, { month: 'long', year: 'numeric' });
+  const startsLater = start >= new Date(now.getFullYear(), now.getMonth() + 1);
+  return t(startsLater ? 'eventFrom' : 'eventSince', { date });
+}
+
+/**
+ * Whether an event goes on today. `end` wins over `ongoing`: an event with both ended,
+ * and is shown as a normal period.
+ */
+export function isOngoing(event: { end?: Date | string | undefined; ongoing?: boolean | undefined }): boolean {
+  return !!event.ongoing && !event.end;
+}
+
+/** The date text of an event: "Since <month>" while it goes on, else its duration, if it has an end. */
+export function getEventPeriodText<Text>(
+  t: Parameters<typeof getDateDurationText<Text>>[0] & Parameters<typeof getSinceDateText<Text>>[0],
+  language: string,
+  event: { end?: Date | undefined; ongoing?: boolean | undefined; start: Date },
+  now = new Date(),
+): Text | undefined {
+  return isOngoing(event)
+    ? getSinceDateText(t, language, event.start, now)
+    : getDateDurationText(t, event.start, event.end);
 }

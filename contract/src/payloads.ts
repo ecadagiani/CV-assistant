@@ -50,7 +50,10 @@ export type TimelineEvent<DateValue = string> = {
   icon?: string | undefined;
   iconAlt?: string | undefined;
   id: string;
-  /** The period goes on today: it has no `end`, and runs from `start` to the current month. */
+  /**
+   * The period goes on today, from `start` to the current month. Read only without `end`: `end` wins,
+   * and an event with both is a period that ended.
+   */
   ongoing?: boolean | undefined;
   projectLink?: string | undefined;
   skills?: EventSkill[] | undefined;
