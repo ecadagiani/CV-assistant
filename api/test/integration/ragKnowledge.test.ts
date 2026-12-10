@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getEmbedding } from '../../src/controllers/llmController/embedding/index.ts';
 import { getKnowledges, populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.ts';
+import { getAllSettings } from '../../src/controllers/settingController/index.ts';
 import { deleteVectorDocuments, querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis/index.ts';
 import Knowledge from '../../src/models/knowledge/index.ts';
 import { useTestDatabase } from '../helpers/database.ts';

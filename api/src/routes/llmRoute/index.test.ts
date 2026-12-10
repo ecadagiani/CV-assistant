@@ -215,31 +215,22 @@ describe('GET /llm/response', () => {
     await ask('question=hi&knowledgeMaxDistance=');
     await ask('question=hi&knowledgeMaxDistance=%20');
 
-    expect(vi.mocked(getKnowledges).mock.calls.map(([options]) => options.maxDistance)).toStrictEqual([
-      undefined,
-      undefined,
-    ]);
+    const distances = vi.mocked(getKnowledges).mock.calls.map(([options]) => options.maxDistance);
+    expect(distances).toStrictEqual([undefined, undefined]);
   });
 
-  it.each(['abc', '-1'])('answers 400 for the knowledgeMaxDistance %s', async (value) => {
-    const response = await ask(`question=hi&knowledgeMaxDistance=${value}`);
+  it.each([
+    ['knowledgeMaxDistance=abc', 'Invalid knowledgeMaxDistance, a number from 0 (no filter)'],
+    ['knowledgeMaxDistance=-1', 'Invalid knowledgeMaxDistance, a number from 0 (no filter)'],
+    ['knowledgeCount=0', 'Invalid knowledgeCount, a positive integer'],
+    ['knowledgeCount=abc', 'Invalid knowledgeCount, a positive integer'],
+    ['knowledgeCount=-2', 'Invalid knowledgeCount, a positive integer'],
+    ['knowledgeCount=1.5', 'Invalid knowledgeCount, a positive integer'],
+  ])('answers 400 for %s', async (parameter, error) => {
+    const response = await ask(`question=hi&${parameter}`);
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toStrictEqual({
-      error: 'Invalid knowledgeMaxDistance, a number from 0 (no filter)',
-      message: 'error',
-    });
-    expect(getKnowledges).not.toHaveBeenCalled();
-  });
-
-  it.each(['0', 'abc', '-2', '1.5'])('answers 400 for the knowledgeCount %s', async (value) => {
-    const response = await ask(`question=hi&knowledgeCount=${value}`);
-
-    expect(response.status).toBe(400);
-    expect(await response.json()).toStrictEqual({
-      error: 'Invalid knowledgeCount, a positive integer',
-      message: 'error',
-    });
+    expect(await response.json()).toStrictEqual({ error, message: 'error' });
     expect(getKnowledges).not.toHaveBeenCalled();
   });
 
