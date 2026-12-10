@@ -79,22 +79,64 @@ describe('POST /llm/populate_knowledges', () => {
 
     expect(await response.json()).toStrictEqual({ message: 'success', result: { created: 1 } });
     expect(populateKnowledgeBase).toHaveBeenCalledWith(knowledges, {
+      deleteMissing: false,
       forceEmbedding: false,
       updateIfTextChanged: false,
     });
   });
 
-  it('passes updateIfTextChanged and forceEmbedding', async () => {
+  it('passes updateIfTextChanged, forceEmbedding and deleteMissing', async () => {
     await post('/populate_knowledges', {
+      deleteMissing: true,
       forceEmbedding: true,
       knowledges: [{ key: 'a', text: 'A' }],
       updateIfTextChanged: true,
     });
 
     expect(populateKnowledgeBase).toHaveBeenCalledWith(expect.any(Array), {
+      deleteMissing: true,
       forceEmbedding: true,
       updateIfTextChanged: true,
     });
+  });
+
+  it('passes deleteMissing false as it is', async () => {
+    await post('/populate_knowledges', { deleteMissing: false, knowledges: [{ key: 'a', text: 'A' }] });
+
+    expect(populateKnowledgeBase).toHaveBeenCalledWith(
+      expect.any(Array),
+      expect.objectContaining({ deleteMissing: false }),
+    );
+  });
+
+  it.each([['true'], ['false'], [1], [null]])('answers 400 for the deleteMissing %o', async (deleteMissing) => {
+    const response = await post('/populate_knowledges', { deleteMissing, knowledges: [{ key: 'a', text: 'A' }] });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toStrictEqual({
+      error: 'Invalid deleteMissing, a boolean expected',
+      message: 'error',
+    });
+    expect(populateKnowledgeBase).not.toHaveBeenCalled();
+  });
+
+  it('answers with the counts of the update, deleted included', async () => {
+    const result = { created: 1, deleted: 2, deleteSkipped: false, errors: 0, totalTokens: 5, updated: 3 };
+    vi.mocked(populateKnowledgeBase).mockResolvedValueOnce(result);
+
+    const response = await post('/populate_knowledges', { deleteMissing: true, knowledges: [{ key: 'a', text: 'A' }] });
+
+    expect(await response.json()).toStrictEqual({ message: 'success', result });
+  });
+
+  it('answers deleteSkipped when an entry failed and the deletes were skipped', async () => {
+    const result = { created: 0, deleted: 0, deleteSkipped: true, errors: 1, totalTokens: 0, updated: 0 };
+    vi.mocked(populateKnowledgeBase).mockResolvedValueOnce(result);
+
+    const response = await post('/populate_knowledges', { deleteMissing: true, knowledges: [{ key: 'a', text: 'A' }] });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ message: 'success', result });
   });
 
   it('answers 500 and logs the error when the update fails', async () => {
