@@ -83,11 +83,11 @@ export const DEFAULT_SETTINGS = [
     description:
       'Maximum number of knowledge items to include in the prompt, the closest to the question within LLM_KNOWLEDGE_MAX_DISTANCE',
     key: 'LLM_KNOWLEDGE_COUNT',
-    value: 10,
+    value: 20,
   },
   {
     description:
-      'Maximum semantic distance of a knowledge item to the question to include it in the prompt, a squared L2 distance between embeddings like LLM_SEMANTIC_CACHE_MAX_DISTANCE: retune it after changing LLM_EMBEDDING_MODEL. A lower value is stricter: to choose one, read the distance of each item that GET /api/llm/response returns for typical questions. 0, or an empty, non-numeric or negative value, includes the LLM_KNOWLEDGE_COUNT closest items, however far',
+      'Maximum semantic distance of a knowledge item to the question to include it in the prompt, a squared L2 distance between embeddings like LLM_SEMANTIC_CACHE_MAX_DISTANCE: retune it after changing LLM_EMBEDDING_MODEL. A lower value is stricter: to choose one, read the distance of each item that GET /api/llm/response returns for typical questions (1.6 keeps every useful item with openai:text-embedding-3-large and drops most of them for small talk). 0, or an empty, non-numeric or negative value, includes the LLM_KNOWLEDGE_COUNT closest items, however far',
     key: 'LLM_KNOWLEDGE_MAX_DISTANCE',
     value: 0,
   },
