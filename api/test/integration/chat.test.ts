@@ -9,6 +9,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { PAYLOADS } from '#resources/constants/payloads.ts';
+import { QUESTION_ID } from '#resources/constants/questionId.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
@@ -108,6 +109,31 @@ describe('chat over the socket', () => {
         const saved = await Message.findOne({ conversation: conversationId, responseId: RESPONSE_ID.R_LLM }).lean();
         expect(saved?.responses[0]?.content).toStrictEqual({ isVerified: false, text: 'Robin works remotely.' });
         expect(saved?.tokens).toStrictEqual({ completion: 42, embedding: 7 });
+      },
+      { timeout: EVENT_TIMEOUT_MS },
+    );
+  });
+
+  it('answers an intent the code does not know with the LLM, like a message with no matched intent', async () => {
+    // the smalltalk intents are deleted from Dialogflow after the code that answered them
+    const visitor = await connectVisitor();
+    const question = 'Hello there, how are you doing?';
+    scriptIntent('smalltalk.greetings.hello');
+    scriptLlmStream(['Hello, ', 'I am fine.'], 5);
+
+    const [answer, stream] = await Promise.all([ask(visitor, { text: question }), collectStream(visitor.socket)]);
+
+    expect(answer.responses.map((r) => r.type)).toStrictEqual([RESPONSE_TYPE.LLM_RESPONSE]);
+    expect(stream.at(-1)?.content).toBe('Hello, I am fine.');
+    expect(vi.mocked(streamLlmResponse)).toHaveBeenCalledOnce();
+    await vi.waitFor(
+      async () => {
+        const saved = await Message.findOne({
+          conversation: visitor.conversationId,
+          'userMessage.content.text': question,
+        }).lean();
+        expect(saved).toMatchObject({ questionId: QUESTION_ID.Q_UNKNOWN, responseId: RESPONSE_ID.R_LLM });
+        expect(saved?.responses[0]?.content).toStrictEqual({ isVerified: false, text: 'Hello, I am fine.' });
       },
       { timeout: EVENT_TIMEOUT_MS },
     );

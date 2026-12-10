@@ -25,7 +25,7 @@ function getMessageTranslation(text: string | string[], language: string | undef
  * Get response data for a given response key
  * @param key - Response key from RESPONSE_DATA keys
  * @returns The function that builds the responses for a message: from its language, and for the
- *   handlers (technology, company, smalltalk) from what the visitor asked.
+ *   handlers (technology, company) from what the visitor asked.
  * @throws {Error} If response key is not found in RESPONSE_DATA
  */
 export function getResponse(key: string): (message: AnsweredMessage) => ChatResponse[] {
@@ -42,19 +42,6 @@ export function getResponse(key: string): (message: AnsweredMessage) => ChatResp
         return getCompanyExperienceResponse;
       case 'DID_WORK_TECHNOLOGY':
         return getDidWorkTechnologyResponse;
-      case 'SMALLTALK':
-        return (message) => {
-          // the name of a smalltalk intent starts with `smalltalk.`
-          const displayName = message.intent?.displayName;
-          if (typeof displayName !== 'string') throw new TypeError('A smalltalk response needs the name of its intent');
-          const smalltalk = displayName.slice(10);
-          return [
-            {
-              content: i18next.t(`smalltalk:${smalltalk}`, { lng: message.language ?? DEFAULT_LANGUAGE }),
-              type: RESPONSE_TYPE.TEXT_RESPONSE,
-            },
-          ];
-        };
     }
   }
 

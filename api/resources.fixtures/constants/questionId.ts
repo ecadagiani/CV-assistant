@@ -38,16 +38,12 @@ export const QUESTION_ID = {
   Q_TEST: 'Q_TEST',
   Q_SOCIAL_LINKS: 'Q_SOCIAL_LINKS',
   Q_COMPANY_EXPERIENCE: 'Q_COMPANY_EXPERIENCE-',
-  Q_SMALLTALK: 'Q_SMALLTALK-',
   Q_CAN_WORK_TECHNOLOGY: 'Q_CAN_WORK_TECHNOLOGY-',
   Q_DID_WORK_TECHNOLOGY: 'Q_DID_WORK_TECHNOLOGY-',
 } as const;
 
 export const makeQuestionIdCompanyExperience = (company: string | undefined): string =>
   QUESTION_ID.Q_COMPANY_EXPERIENCE + String(company);
-export const makeQuestionIdSmalltalk = (intentName: string): string =>
-  // slice to remove 'smalltalk.'
-  QUESTION_ID.Q_SMALLTALK + intentName.slice(INTENTS.SMALLTALKS_PREFIX.length);
 export const makeQuestionIdCanWorkTechnology = (technology: string | undefined): string =>
   QUESTION_ID.Q_CAN_WORK_TECHNOLOGY + String(technology);
 export const makeQuestionIdDidWorkTechnology = (technology: string | undefined): string =>

@@ -1,6 +1,6 @@
 /**
  * getResponse builds the responses of a response id from RESPONSE_DATA (the fixtures here).
- * The text responses and the handlers that read the message (technology, company, smalltalk)
+ * The text responses and the handlers that read the message (technology, company)
  * are covered through src/chat/middlewares/findTextResponses/index.test.ts.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -105,12 +105,6 @@ describe('getResponse', () => {
 
   it('throws on a response type it does not know', () => {
     expect(() => responsesOf('R_TEST_UNKNOWN_TYPE')).toThrow('Unknown response type: NOT_A_TYPE');
-  });
-
-  it('throws on a smalltalk response for a message without intent name', () => {
-    expect(() => getResponse(RESPONSE_ID.R_SMALLTALK)({ language: 'en' })).toThrow(
-      new TypeError('A smalltalk response needs the name of its intent'),
-    );
   });
 
   it('throws on a file without URL in the language of the message', () => {

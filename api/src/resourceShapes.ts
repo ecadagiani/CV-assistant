@@ -89,8 +89,7 @@ export type ResponseTemplate =
 
 /** What a response id answers: fixed responses, or a handler that builds them from the message. */
 export type ResponseDefinition =
-  | { handler: 'CAN_WORK_TECHNOLOGY' | 'COMPANY_EXPERIENCE' | 'DID_WORK_TECHNOLOGY' | 'SMALLTALK' }
-  | { responses: ResponseTemplate[] };
+  { handler: 'CAN_WORK_TECHNOLOGY' | 'COMPANY_EXPERIENCE' | 'DID_WORK_TECHNOLOGY' } | { responses: ResponseTemplate[] };
 
 /** A Dialogflow entity: the names of its parameters in the intents, and its values. */
 type EntityData<Value> = {
