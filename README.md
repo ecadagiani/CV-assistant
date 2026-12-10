@@ -132,11 +132,12 @@ All scripts are run from the repository root with `npm run <script>`:
 
 ### Sync the LLM knowledge base
 
-At startup, the API inserts only the new keys of `api/resources/LLM/knowledges.json`. To make a running API match the file exactly (new keys created, changed texts updated and embedded again, keys missing from the file deleted from MongoDB and from the Redis vector index), call the admin route with the admin credentials:
+At startup, the API inserts only the new keys of `api/resources/LLM/knowledges.json`. To make a running API match the file exactly (new keys created, changed texts updated and embedded again, keys missing from the file deleted from MongoDB and from the Redis vector index), call the admin route. Set `API_URL` to the address of the API and `ADMIN_USER` to the admin account; curl asks for its password, which stays out of the shell history. A wrong password counts in the 5 failed logins that block an IP for 15 minutes.
 
 ```bash
-API_URL='https://example.com' # the API's address
-curl -u "$ADMIN_USER:$ADMIN_PASSWORD" -H 'Content-Type: application/json' \
+API_URL='https://example.com'
+ADMIN_USER='admin'
+curl -u "$ADMIN_USER" -H 'Content-Type: application/json' \
   -d @<(jq '{knowledges: ., updateIfTextChanged: true, deleteMissing: true}' api/resources/LLM/knowledges.json) \
   "$API_URL/api/llm/populate_knowledges"
 ```

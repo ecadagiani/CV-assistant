@@ -167,7 +167,7 @@ export async function populateKnowledgeBase(
     result.deleteSkipped = true;
     void logError(
       { withStdOut: true },
-      `Knowledges not deleted: ${String(result.errors)} entries of the request failed, run it again`,
+      `Knowledges not deleted: failed entries in the request (${String(result.errors)}), run it again`,
     );
   } else if (deleteMissing) {
     result.deleted = await deleteKnowledgesNotIn(knowledges.map(({ key }) => key));
