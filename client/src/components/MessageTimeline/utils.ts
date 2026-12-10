@@ -9,12 +9,16 @@ import { getNbMonthsBetweenDates } from 'src/utils/date';
 /** The timeline once its dates are parsed and rounded down to the month. */
 export type ParsedTimeline = TimelineContent<Date>;
 
-export type TimelineMonthEvent = { timeSkips: TimeSkip[] } & TimelineEvent<Date>;
+export type TimelineMonthEvent = {
+  /** The most recent month of the event's bar: its end, or the current month while it is ongoing. Absent: a point. */
+  lineEnd: Date | undefined;
+  timeSkips: TimeSkip[];
+} & TimelineEvent<Date>;
 
 export type TimelineMonth = {
   date: Date;
   events: TimelineMonthEvent[];
-  /** The month is the last of an event's line. */
+  /** The month is an end of an event's line: its oldest month, or the current month of an ongoing event. */
   isEndOfLine: boolean;
   /** Display a dotted line. */
   isSkip: boolean;
@@ -60,11 +64,16 @@ export function findTimeSkipsForEvent(
   );
 }
 
-export function getTimelineMonths(timelineData: ParsedTimeline): TimelineMonth[] {
+/** `now` is the current month of the ongoing events; tests fix it. */
+export function getTimelineMonths(timelineData: ParsedTimeline, now = new Date()): TimelineMonth[] {
+  const currentMonth = new Date(now.getFullYear(), now.getMonth());
+  const getLineEnd = (event: TimelineEvent<Date>) => (event.ongoing ? currentMonth : event.end);
+
   // get first and last date of all events
   const { firstDate, lastDate } = timelineData.events.reduce(
     ({ firstDate, lastDate }, event) => {
-      const { end, start } = event;
+      const { start } = event;
+      const end = getLineEnd(event);
       return {
         firstDate: start < firstDate ? start : end && end < firstDate ? end : firstDate,
         lastDate: end && end > lastDate ? end : start > lastDate ? start : lastDate,
@@ -86,16 +95,20 @@ export function getTimelineMonths(timelineData: ParsedTimeline): TimelineMonth[]
 
   // Add events to months, and set withName to true
   timelineData.events.forEach((event) => {
-    const topMonth = getMonthOf(months, event.end ?? event.start);
-    topMonth.withName = true;
-    topMonth.events.push({
+    const lineEnd = getLineEnd(event);
+    // an ongoing event sits on its start month, and its bar goes up to the current month:
+    // on the current month, the cards of two ongoing events would overlap
+    const cardMonth = getMonthOf(months, event.ongoing ? event.start : (lineEnd ?? event.start));
+    cardMonth.withName = true;
+    cardMonth.events.push({
       ...event, // {start, end, timelinePosition, title, text, icon, color, skills, ...}
+      lineEnd,
       timeSkips: [], // [{start, end}, ...] - display dotted lines
     });
-    if (event.end) {
-      const bottomMonth = getMonthOf(months, event.start);
-      bottomMonth.withName = true;
-      bottomMonth.isEndOfLine = true;
+    if (lineEnd) {
+      const otherEndMonth = getMonthOf(months, event.ongoing ? lineEnd : event.start);
+      otherEndMonth.withName = true;
+      otherEndMonth.isEndOfLine = true;
     }
   });
 
@@ -139,7 +152,7 @@ export function getTimelineMonths(timelineData: ParsedTimeline): TimelineMonth[]
 
   months.forEach(({ events }) => {
     events.forEach((event) => {
-      event.timeSkips = findTimeSkipsForEvent(event, monthsToSkip);
+      event.timeSkips = findTimeSkipsForEvent({ end: event.lineEnd, start: event.start }, monthsToSkip);
     });
   });
 

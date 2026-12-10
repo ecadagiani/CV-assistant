@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import TextChat from 'src/components/TextChat';
 import Tooltip from 'src/components/Tooltip';
-import { getDateDurationText } from 'src/utils/date';
+import { getDateDurationText, getSinceDateText } from 'src/utils/date';
 import { escapeForId, sliceWithoutBreakWord } from 'src/utils/string';
 
 import type { TimelineMonthEvent } from './utils';
@@ -26,13 +26,14 @@ type EventCardProps = {
   onOpenEventModal: () => void;
 } & Pick<
   TimelineMonthEvent,
-  'end' | 'icon' | 'iconAlt' | 'skills' | 'start' | 'summarizedText' | 'text' | 'title' | 'withEventDetail'
+  'end' | 'icon' | 'iconAlt' | 'ongoing' | 'skills' | 'start' | 'summarizedText' | 'text' | 'title' | 'withEventDetail'
 >;
 
 function EventCard({
   end,
   icon,
   iconAlt,
+  ongoing = false,
   onOpenEventModal,
   skills = [],
   start,
@@ -41,8 +42,8 @@ function EventCard({
   title,
   withEventDetail = true,
 }: EventCardProps) {
-  const { t } = useTranslation();
-  const eventDuration = getDateDurationText(t, start, end);
+  const { i18n, t } = useTranslation();
+  const eventDuration = ongoing ? getSinceDateText(t, i18n.language, start) : getDateDurationText(t, start, end);
 
   return (
     <Card>

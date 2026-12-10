@@ -10,6 +10,7 @@
   "eventDuration_YearOneMonthPlural": "One year and {{months}} months",
   "eventDuration_YearPluralMonthOne": "{{years}} years and one month",
   "eventDuration_YearPluralMonthPlural": "{{years}} years and {{months}} months",
+  "eventSince": "Since {{date}}",
   "read_more_about_x_which_open_a_modal": "Read more about {{event}}, which open a modal",
   "read more": "read more",
   "Send": "Send",

@@ -45,11 +45,13 @@ export type TimelineEvent<DateValue = string> = {
   captures?: string[] | undefined;
   capturesOptions?: { width?: string | undefined } | undefined;
   color?: string | undefined;
-  /** Absent: the event is a point in time, not a period. */
+  /** Absent: the event is a point in time, not a period, unless it is `ongoing`. */
   end?: DateValue | undefined;
   icon?: string | undefined;
   iconAlt?: string | undefined;
   id: string;
+  /** The period goes on today: it has no `end`, and runs from `start` to the current month. */
+  ongoing?: boolean | undefined;
   projectLink?: string | undefined;
   skills?: EventSkill[] | undefined;
   start: DateValue;

@@ -41,3 +41,12 @@ export function getDateDurationText<Text>(
     years: Math.floor(eventDuration / 12),
   });
 }
+
+/** The text of an ongoing event in place of its duration, such as "Since January 2025". */
+export function getSinceDateText<Text>(
+  t: (key: 'eventSince', options: { date: string }) => Text,
+  language: string,
+  start: Date,
+): Text {
+  return t('eventSince', { date: start.toLocaleString(language, { month: 'long', year: 'numeric' }) });
+}

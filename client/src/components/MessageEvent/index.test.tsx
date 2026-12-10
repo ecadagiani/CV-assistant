@@ -14,6 +14,13 @@ describe('MessageEvent', () => {
     expect(screen.getByText('Built robots.')).toBeDefined();
   });
 
+  it('dates an ongoing event from its start, without an end', () => {
+    render(<MessageEvent event={{ ...EVENT, ongoing: true, start: '2025-01-01' }} />);
+
+    expect(screen.getByText('Since January 2025')).toBeDefined();
+    expect(screen.queryByText(/2025 -/)).toBeNull();
+  });
+
   it('details the skills of the event when asked to', () => {
     render(<MessageEvent event={{ ...EVENT, skills: [SKILL], withSkillsDetails: true }} />);
 

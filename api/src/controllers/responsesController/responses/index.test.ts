@@ -142,7 +142,7 @@ describe('getResponse', () => {
     const [, timeline] = responsesOf(RESPONSE_ID.R_TIMELINE) as [unknown, { content: { events: unknown[] } }];
 
     expect(timeline).toMatchObject({ noScroll: true, type: RESPONSE_TYPE.TIMELINE });
-    expect(timeline.content.events).toHaveLength(3);
+    expect(timeline.content.events).toHaveLength(4);
     expect(timeline.content.events[1]).toMatchObject({
       captures: [`${IMAGES}/placeholder.png`],
       icon: `${IMAGES}/icons/acme.png`,
@@ -156,6 +156,8 @@ describe('getResponse', () => {
       title: 'Acme Robotics',
       titleLine: undefined,
     });
+    expect(timeline.content.events[3]).toMatchObject({ ongoing: true, title: 'Globex mission' });
+    expect(timeline.content.events[3]).not.toHaveProperty('end');
   });
 
   it('keeps the timeline events of the categories of the response', () => {
@@ -165,7 +167,7 @@ describe('getResponse', () => {
       );
 
     expect(titles(RESPONSE_ID.R_EXPERIENCES)).toStrictEqual(['Acme Robotics']);
-    expect(titles(RESPONSE_ID.R_EXPERIENCE_FREELANCE)).toStrictEqual(['Hackathon award']);
+    expect(titles(RESPONSE_ID.R_EXPERIENCE_FREELANCE)).toStrictEqual(['Hackathon award', 'Globex mission']);
     expect(titles(RESPONSE_ID.R_DEGREE)).toStrictEqual(['Initech School']);
   });
 

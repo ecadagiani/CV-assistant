@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { getDateDurationText, getNbMonthsBetweenDates } from './date.ts';
+import { getDateDurationText, getNbMonthsBetweenDates, getSinceDateText } from './date.ts';
 
 const month = (year: number, monthIndex: number) => new Date(year, monthIndex);
 
@@ -34,5 +34,17 @@ describe('getDateDurationText', () => {
 
   it('returns nothing without both dates', () => {
     expect(getDateDurationText(vi.fn(), month(2020, 0), undefined)).toBeUndefined();
+  });
+});
+
+describe('getSinceDateText', () => {
+  it('names the month and year of the start in the language', () => {
+    const t = vi.fn((key: string, options: unknown) => ({ key, options }));
+
+    expect(getSinceDateText(t, 'fr', month(2025, 0))).toStrictEqual({
+      key: 'eventSince',
+      options: { date: 'janvier 2025' },
+    });
+    expect(getSinceDateText(t, 'en', month(2025, 1))).toMatchObject({ options: { date: 'February 2025' } });
   });
 });

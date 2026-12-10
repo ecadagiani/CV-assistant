@@ -16,6 +16,8 @@ function Event({
   end,
   icon,
   iconAlt,
+  lineEnd,
+  ongoing = false,
   onOpenEventModal,
   ref,
   skills = [],
@@ -29,12 +31,13 @@ function Event({
   withEventDetail = true,
 }: EventProps) {
   return (
-    <Styled.EventContainer $isLine={!!end} $timelinePosition={timelinePosition} ref={ref}>
+    <Styled.EventContainer $isLine={!!lineEnd} $timelinePosition={timelinePosition} ref={ref}>
       <Styled.CardLink />
-      {end ? (
+      {lineEnd ? (
         <EventLine
           color={color}
-          end={end}
+          end={lineEnd}
+          ongoing={ongoing}
           onOpenEventModal={onOpenEventModal}
           start={start}
           timeSkips={timeSkips}
@@ -48,6 +51,7 @@ function Event({
         end={end}
         icon={icon}
         iconAlt={iconAlt}
+        ongoing={ongoing}
         onOpenEventModal={onOpenEventModal}
         skills={skills}
         start={start}
