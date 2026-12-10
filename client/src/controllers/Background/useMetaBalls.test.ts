@@ -30,8 +30,8 @@ describe('useMetaBalls', () => {
     });
 
     expect(result.current).toStrictEqual([
-      { color: getMetaBallColor(0), spawnMode: 'center', strength: 0.4, subtract: 15 },
-      { color: getMetaBallColor(1), spawnMode: 'center', strength: 0.4, subtract: 15 },
+      { color: getMetaBallColor(0), color2d: getMetaBallColor(0), spawnMode: 'center' },
+      { color: getMetaBallColor(1), color2d: getMetaBallColor(0), spawnMode: 'center' },
     ]);
   });
 
@@ -45,8 +45,8 @@ describe('useMetaBalls', () => {
       emitEventChatReceiveMessage(receivedData([BOT_MESSAGE, BOT_MESSAGE]));
     });
     expect(result.current.slice(1)).toStrictEqual([
-      { color: getMetaBallColor(1), spawnMode: 'outside', strength: 0.4, subtract: 15 },
-      { color: getMetaBallColor(2), spawnMode: 'outside', strength: 0.4, subtract: 15 },
+      { color: getMetaBallColor(1), color2d: getMetaBallColor(0), spawnMode: 'outside' },
+      { color: getMetaBallColor(2), color2d: getMetaBallColor(0), spawnMode: 'outside' },
     ]);
 
     act(() => {

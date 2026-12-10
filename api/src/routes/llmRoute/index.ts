@@ -16,6 +16,7 @@ routerLLM.post('/populate_knowledges', adminAuth(), async (req, res) => {
   try {
     // The body as the admin sends it. Express 5 leaves it undefined for a request without a JSON body
     const body = (req.body ?? {}) as {
+      deleteMissing?: unknown;
       forceEmbedding?: boolean;
       knowledges?: unknown;
       updateIfTextChanged?: boolean;
@@ -41,11 +42,21 @@ routerLLM.post('/populate_knowledges', adminAuth(), async (req, res) => {
       }
     }
 
+    // deletes, so only a real boolean: a "false" string must not mean yes
+    if (body.deleteMissing !== undefined && typeof body.deleteMissing !== 'boolean') {
+      res.status(400).send({
+        error: 'Invalid deleteMissing, a boolean expected',
+        message: 'error',
+      });
+      return;
+    }
+
     /* eslint-disable @typescript-eslint/prefer-nullish-coalescing -- any falsy value means no */
     const updateIfTextChanged = body.updateIfTextChanged || false;
     const forceEmbedding = body.forceEmbedding || false;
     /* eslint-enable @typescript-eslint/prefer-nullish-coalescing */
-    const result = await populateKnowledgeBase(entries, { forceEmbedding, updateIfTextChanged });
+    const deleteMissing = body.deleteMissing ?? false;
+    const result = await populateKnowledgeBase(entries, { deleteMissing, forceEmbedding, updateIfTextChanged });
 
     res.send({
       message: 'success',

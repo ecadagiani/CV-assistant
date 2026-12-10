@@ -7,14 +7,12 @@ import { inFolder, ROOT } from './shared.js';
 
 const CLIENT = path.join(ROOT, 'client');
 
-const THREE_MESSAGE =
-  'three.js has a chunk of its own, with the 3D scene: only components/Scene3D imports it, and only import() loads Scene3D.';
-// The patterns of no-restricted-imports that keep three.js out of the main chunk. The regex matches the Scene3D folder
-// however the import spells it: `src/components/Scene3D`, `../Scene3D/LavaLamp`, `../../components/Scene3D`.
-// no-restricted-imports ignores import(), the only way Scene3D is loaded.
+// three.js comes through react-lava-lamp, which loads it with import(): one static import would put it in the main chunk
 const BANNED_THREE = [
-  { group: ['three', 'three/*', '@react-three/*'], message: THREE_MESSAGE },
-  { message: THREE_MESSAGE, regex: '(^|/)Scene3D(/|$)' },
+  {
+    group: ['three', 'three/*', '@react-three/*'],
+    message: 'three.js has a chunk of its own: only react-lava-lamp imports it, with import().',
+  },
 ];
 // the CommonJS lodash is one module: `import { debounce } from 'lodash'` puts all of it in the chunk
 const BANNED_LODASH = { message: 'import each lodash function from its own module: lodash/<name>.', name: 'lodash' };
@@ -122,27 +120,16 @@ export const client = [
       ],
     },
   },
-  // react-three-fiber: the JSX props of the three.js objects (args, attach, position…) are unknown to this rule
-  {
-    files: ['client/src/components/Scene3D/**/*.tsx'],
-    rules: { 'react/no-unknown-property': 'off' },
-  },
   // A redeclared no-restricted-imports replaces the previous one entirely: each block repeats the bans it keeps.
-  // Every file of src: React Compiler memoizes, and lodash comes one function at a time.
+  // Every file of src: React Compiler memoizes, lodash comes one function at a time, and three.js stays out.
   {
     files: ['client/src/**/*.{ts,tsx}'],
-    rules: { 'no-restricted-imports': ['error', { paths: [BANNED_MEMOIZATION, BANNED_LODASH] }] },
-  },
-  // outside Scene3D and the tests: no static import of three.js nor of Scene3D
-  {
-    files: ['client/src/**/*.{ts,tsx}'],
-    ignores: ['client/src/components/Scene3D/**', '**/*.test.{ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', { paths: [BANNED_MEMOIZATION, BANNED_LODASH], patterns: BANNED_THREE }],
     },
   },
   // store, services, constants and utils hold no UI: banning the whole of react keeps useMemo, useCallback and memo out
-  // their tests are not exempt, from react nor from three.js: one that needs three.js as a reference disables the rule
+  // their tests are not exempt
   {
     files: ['client/src/{constants,services,store,utils}/**/*.{ts,tsx}'],
     rules: {

@@ -20,7 +20,7 @@ This project is licensed under the [Attribution-NonCommercial 4.0 International 
 
 - Natural language processing for intuitive interactions
 - Multi-language support (English, French)
-- threeJS UI with mysterious meta-balls
+- threeJS UI with mysterious meta-balls, drawn by the `react-lava-lamp` package
 - Intriguing skill and experience visualization
 - NLU and LLM for cost management of responses
 - Semantic cache for LLM responses
@@ -129,6 +129,20 @@ All scripts are run from the repository root with `npm run <script>`:
 | `dev_populate_db` | Populate the database with seed data        |
 
 > **Note:** After changing `.env` variables, use `npm run dev_api_restart` (not just `docker compose restart`)
+
+### Sync the LLM knowledge base
+
+At startup, the API inserts only the new keys of `api/resources/LLM/knowledges.json`. To make a running API match the file exactly (new keys created, changed texts updated and embedded again, keys missing from the file deleted from MongoDB and from the Redis vector index), call the admin route. Set `API_URL` to the address of the API and `ADMIN_USER` to the admin account; curl asks for its password, which stays out of the shell history. A wrong password counts in the 5 failed logins that block an IP for 15 minutes.
+
+```bash
+API_URL='https://example.com'
+ADMIN_USER='admin'
+curl -u "$ADMIN_USER" -H 'Content-Type: application/json' \
+  -d @<(jq '{knowledges: ., updateIfTextChanged: true, deleteMissing: true}' api/resources/LLM/knowledges.json) \
+  "$API_URL/api/llm/populate_knowledges"
+```
+
+The answer counts the entries `created`, `updated`, `deleted` and in `errors`, and the embedding `totalTokens`. `deleteSkipped: true` means an entry failed, so nothing was deleted: run the command again. `deleteMissing` is optional and false by default, and the route refuses an empty `knowledges` list, so it cannot empty the base.
 
 ### Checks: lint, types and tests
 
