@@ -130,6 +130,18 @@ All scripts are run from the repository root with `npm run <script>`:
 
 > **Note:** After changing `.env` variables, use `npm run dev_api_restart` (not just `docker compose restart`)
 
+### Sync the LLM knowledge base
+
+At startup, the API inserts only the new keys of `api/resources/LLM/knowledges.json`. To make a running API match the file exactly (new keys created, changed texts updated and embedded again, keys missing from the file deleted from MongoDB and from the Redis vector index), call the admin route with the admin credentials:
+
+```bash
+curl -u "$ADMIN_USER:$ADMIN_PASSWORD" -H 'Content-Type: application/json' \
+  -d @<(jq '{knowledges: ., updateIfTextChanged: true, deleteMissing: true}' api/resources/LLM/knowledges.json) \
+  https://<host>/api/llm/populate_knowledges
+```
+
+The answer counts the entries `created`, `updated`, `deleted` and in `errors`, and the embedding `totalTokens`. `deleteMissing` is optional and false by default, and the route refuses an empty `knowledges` list, so it cannot empty the base.
+
 ### Checks: lint, types and tests
 
 ```bash

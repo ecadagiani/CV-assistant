@@ -37,7 +37,7 @@ describe('knowledge base', () => {
   it('creates a new knowledge and embeds it', async () => {
     const result = await populateKnowledgeBase([{ key: 'test_new', text: 'Robin owns a fictional cat.' }]);
 
-    expect(result).toStrictEqual({ created: 1, errors: 0, totalTokens: 5, updated: 0 });
+    expect(result).toStrictEqual({ created: 1, deleted: 0, errors: 0, totalTokens: 5, updated: 0 });
     const knowledge = await Knowledge.findOne({ key: 'test_new' });
     expect(await fakeRedisClient.json.get(`${KNOWLEDGES.keyPrefix}:${String(knowledge?._id)}`)).toMatchObject({
       knowledgeKey: 'test_new',
@@ -49,18 +49,41 @@ describe('knowledge base', () => {
     await populateKnowledgeBase([{ key: 'test_edit', text: 'Old text.' }]);
 
     const ignored = await populateKnowledgeBase([{ key: 'test_edit', text: 'New text.' }]);
-    expect(ignored).toStrictEqual({ created: 0, errors: 0, totalTokens: 0, updated: 0 });
+    expect(ignored).toStrictEqual({ created: 0, deleted: 0, errors: 0, totalTokens: 0, updated: 0 });
     expect((await Knowledge.findOne({ key: 'test_edit' }))?.text).toBe('Old text.');
 
     const updated = await populateKnowledgeBase([{ key: 'test_edit', text: 'New text.' }], {
       updateIfTextChanged: true,
     });
     const knowledge = await Knowledge.findOne({ key: 'test_edit' });
-    expect(updated).toStrictEqual({ created: 0, errors: 0, totalTokens: 2, updated: 1 });
+    expect(updated).toStrictEqual({ created: 0, deleted: 0, errors: 0, totalTokens: 2, updated: 1 });
     expect(knowledge?.text).toBe('New text.');
     expect(await fakeRedisClient.json.get(`${KNOWLEDGES.keyPrefix}:${String(knowledge?._id)}`)).toMatchObject({
       knowledgeText: 'New text.',
     });
+  });
+
+  it('deletes the knowledges missing from the list, in MongoDB and in the store, only with deleteMissing', async () => {
+    await populateKnowledgeBase([
+      { key: 'test_kept', text: 'Kept.' },
+      { key: 'test_removed', text: 'Removed.' },
+    ]);
+    const removed = await Knowledge.findOne({ key: 'test_removed' });
+    const removedVector = `${KNOWLEDGES.keyPrefix}:${String(removed?._id)}`;
+    const fixtures = await Knowledge.find({ key: { $not: /^test_/ } });
+    const list = [...fixtures.map(({ key, text }) => ({ key, text: text ?? '' })), { key: 'test_kept', text: 'Kept.' }];
+
+    expect((await populateKnowledgeBase(list)).deleted).toBe(0);
+    expect((await populateKnowledgeBase(list, { deleteMissing: false })).deleted).toBe(0);
+    expect(await Knowledge.exists({ key: 'test_removed' })).not.toBeNull();
+    expect(storedKeys()).toContain(removedVector);
+
+    const result = await populateKnowledgeBase(list, { deleteMissing: true });
+
+    expect(result).toStrictEqual({ created: 0, deleted: 1, errors: 0, totalTokens: 0, updated: 0 });
+    expect(await Knowledge.exists({ key: 'test_removed' })).toBeNull();
+    expect(storedKeys()).not.toContain(removedVector);
+    expect(await Knowledge.countDocuments()).toBe(6); // the five of the fixtures and test_kept
   });
 
   it('embeds again a knowledge missing from the store, or every knowledge with forceEmbedding', async () => {

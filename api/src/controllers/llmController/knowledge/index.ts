@@ -2,6 +2,7 @@ import type { Types } from 'mongoose';
 
 import getRedisClient, { querySimilarVectorByKNN } from '../../../infra/redis/index.ts';
 import KnowledgeModel from '../../../models/knowledge/index.ts';
+import { logInfo } from '../../../utils/logger/index.ts';
 import { mapAsync } from '../../../utils/promise/index.ts';
 import { getSetting } from '../../settingController/index.ts';
 import { getEmbedding, getVectorStore } from '../embedding/index.ts';
@@ -57,25 +58,49 @@ export async function reEmbedAllKnowledge(): Promise<number> {
 }
 
 /**
+ * Deletes every knowledge whose key is not in `keys`, like the admin does: findOneAndDelete, whose hook of the model
+ * deletes its Redis documents too.
+ *
+ * @returns How many knowledges were deleted.
+ */
+async function deleteKnowledgesNotIn(keys: readonly string[]): Promise<number> {
+  const missing = await KnowledgeModel.find({ key: { $nin: keys } }, { key: 1 });
+  for (const knowledge of missing) {
+    await KnowledgeModel.findOneAndDelete({ _id: knowledge._id });
+  }
+  if (missing.length > 0) {
+    void logInfo({ withStdOut: true }, `Knowledges deleted, keys=${missing.map(({ key }) => key).join(',')}`);
+  }
+  return missing.length;
+}
+
+/**
  * Populates the knowledge base with the provided knowledge entries.
  *
  * @param knowledges - The knowledge entries to add to the knowledge base, or to update in it.
+ * @param options.deleteMissing - If true, deletes afterwards every knowledge whose key is not in `knowledges`.
  * @param options.forceEmbedding - If true, forces the embedding of all provided knowledge entries.
  * @param options.updateIfTextChanged - If true, update the knowledge if the text has changed.
- * @returns How many entries were created, updated or failed, and the tokens used.
+ * @returns How many entries were created, updated, deleted or failed, and the tokens used.
  * @throws {Error} If a knowledge entry is invalid.
  */
 export async function populateKnowledgeBase(
   knowledges: readonly { key: string; text: string }[],
   {
+    deleteMissing = false,
     forceEmbedding = false,
     updateIfTextChanged = false,
-  }: { forceEmbedding?: boolean | undefined; updateIfTextChanged?: boolean | undefined } = {},
-): Promise<{ created: number; errors: number; totalTokens: number; updated: number }> {
+  }: {
+    deleteMissing?: boolean | undefined;
+    forceEmbedding?: boolean | undefined;
+    updateIfTextChanged?: boolean | undefined;
+  } = {},
+): Promise<{ created: number; deleted: number; errors: number; totalTokens: number; updated: number }> {
   const redisClient = await getRedisClient();
   const { knowledges: knowledgesStore } = await getVectorStore();
   const result = {
     created: 0,
+    deleted: 0,
     errors: 0,
     totalTokens: 0,
     updated: 0,
@@ -128,6 +153,9 @@ export async function populateKnowledgeBase(
     },
     { concurrency: 2 },
   );
+  if (deleteMissing) {
+    result.deleted = await deleteKnowledgesNotIn(knowledges.map(({ key }) => key));
+  }
   return result;
 }
 
