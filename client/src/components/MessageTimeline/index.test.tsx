@@ -1,10 +1,18 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TIMELINE_MESSAGE } from '../../../test/helpers/timelinePayloads.ts';
 import Timeline from './index.tsx';
 
 describe('Timeline', () => {
+  // the timeline reads the clock for its ongoing events: a fixed day keeps the tests away from a month change
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 10), toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('draws an ongoing event as a bar that fades out, dated from its start', () => {
     const { container } = render(<Timeline timelineData={TIMELINE_MESSAGE.content} />);
 
@@ -14,6 +22,15 @@ describe('Timeline', () => {
     const fade = container.querySelector('linearGradient');
     expect(fade).not.toBeNull();
     expect(container.querySelector(`line[stroke="url(#${fade?.id ?? ''})"]`)).not.toBeNull();
+  });
+
+  it('dates an ongoing event from its start in its modal too', () => {
+    const mission = TIMELINE_MESSAGE.content.events.filter((event) => event.id === 'globex_mission');
+    render(<Timeline timelineData={{ events: mission.map((event) => ({ ...event, withEventDetail: true })) }} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /read more/i }));
+
+    expect(screen.getAllByText('Since June 2024')).toHaveLength(2);
   });
 
   it('keeps an event without end that is not ongoing as a point, with no duration', () => {

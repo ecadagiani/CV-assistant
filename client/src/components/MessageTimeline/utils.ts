@@ -73,7 +73,7 @@ export function findTimeSkipsForEvent(
 export function getTimelineMonths(timelineData: ParsedTimeline, now = new Date()): TimelineMonth[] {
   const currentMonth = new Date(now.getFullYear(), now.getMonth());
   const getLineEnd = (event: TimelineEvent<Date>) => {
-    if (!event.ongoing) return event.end;
+    if (!isOngoing(event)) return event.end;
     // an ongoing event that starts this month or later has no bar yet: a point, like an event without an end
     return event.start < currentMonth ? currentMonth : undefined;
   };
@@ -107,7 +107,7 @@ export function getTimelineMonths(timelineData: ParsedTimeline, now = new Date()
     const lineEnd = getLineEnd(event);
     // an ongoing event sits on its start month, and its bar goes up to the current month:
     // on the current month, the cards of two ongoing events would overlap
-    const cardMonth = getMonthOf(months, event.ongoing ? event.start : (lineEnd ?? event.start));
+    const cardMonth = getMonthOf(months, isOngoing(event) ? event.start : (lineEnd ?? event.start));
     cardMonth.withName = true;
     cardMonth.events.push({
       ...event, // {start, end, timelinePosition, title, text, icon, color, skills, ...}
@@ -115,7 +115,7 @@ export function getTimelineMonths(timelineData: ParsedTimeline, now = new Date()
       timeSkips: [], // [{start, end}, ...] - display dotted lines
     });
     if (lineEnd) {
-      const otherEndMonth = getMonthOf(months, event.ongoing ? lineEnd : event.start);
+      const otherEndMonth = getMonthOf(months, isOngoing(event) ? lineEnd : event.start);
       otherEndMonth.withName = true;
       otherEndMonth.isEndOfLine = true;
     }
