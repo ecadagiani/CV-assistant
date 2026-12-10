@@ -119,6 +119,17 @@ describe('llmResponse middleware', () => {
     );
   });
 
+  it('asks the LLM with a prompt without knowledge when none is close enough to the question', async () => {
+    vi.mocked(getKnowledges).mockResolvedValueOnce({ knowledges: [], totalTokens: 0 });
+    const message = fallbackMessage();
+
+    await runToEnd(message);
+
+    expect(vi.mocked(createPrompt)).toHaveBeenCalledWith([], QUESTION);
+    expect(vi.mocked(streamLlmResponse)).toHaveBeenCalled();
+    expect(message).toMatchObject({ generated: true, responseId: RESPONSE_ID.R_LLM });
+  });
+
   it('adds the answer in a new language to a usable cache entry that lacks it', async () => {
     const cache = { _id: 'cache-id', responses: [{ language: 'en', response: 'English.' }], shouldUseCache: true };
     scriptCache(cache);

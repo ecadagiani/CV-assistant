@@ -25,6 +25,13 @@ describe('createPrompt', () => {
     expect(await createPrompt([], 'Why?', 'No placeholder')).toBe('No placeholder');
   });
 
+  it('leaves the context empty when no knowledge is close enough to the question', async () => {
+    const prompt = await createPrompt([], 'Hello');
+
+    expect(prompt).toMatch(/\nContext:\n\nQuestion: Hello$/);
+    expect(prompt).not.toContain('undefined');
+  });
+
   it('replaces only the first occurrence of a placeholder', async () => {
     expect(await createPrompt([], 'Why?', '{{userQuestion}} and {{userQuestion}}')).toBe('Why? and {{userQuestion}}');
   });

@@ -22,7 +22,9 @@ vi.mock('../../controllers/llmController/index.ts', () => ({
   createPrompt: vi.fn((knowledges: { knowledgeText: string }[], question: string) =>
     Promise.resolve(`prompt[${knowledges.map((k) => k.knowledgeText).join(',')}|${question}]`),
   ),
-  getKnowledges: vi.fn(() => Promise.resolve({ knowledges: [{ knowledgeText: 'fact' }], totalTokens: 2 })),
+  getKnowledges: vi.fn(() =>
+    Promise.resolve({ knowledges: [{ distance: 0.25, knowledgeText: 'fact' }], totalTokens: 2 }),
+  ),
   getLlmResponse: vi.fn(() => Promise.resolve({ response: 'answer', totalTokens: 10 })),
   populateKnowledgeBase: vi.fn(() => Promise.resolve({ created: 1 })),
 }));
@@ -162,35 +164,74 @@ describe('GET /llm/response', () => {
     expect(await response.json()).toStrictEqual({ error: 'Invalid text', message: 'error' });
   });
 
-  it('answers with the settings by default, and the tokens of the embedding and of the answer', async () => {
+  it('answers with the settings by default, the distance of each knowledge, and the tokens of the embedding and of the answer', async () => {
     const response = await ask('question=Who%20is%20Robin%3F');
 
     expect(await response.json()).toStrictEqual({
-      knowledges: [{ knowledgeText: 'fact' }],
+      knowledges: [{ distance: 0.25, knowledgeText: 'fact' }],
       message: 'success',
       model: 'openai:gpt-6-luna',
       prompt: 'prompt[fact|Who is Robin?]',
       response: 'answer',
       tokens: 12,
     });
-    expect(getKnowledges).toHaveBeenCalledWith({
+    // undefined: getKnowledges reads the settings itself
+    expect(vi.mocked(getKnowledges).mock.calls[0]?.[0]).toStrictEqual({
+      maxDistance: undefined,
       question: 'Who is Robin?',
-      resultCount: TEST_SETTINGS.LLM_KNOWLEDGE_COUNT,
+      resultCount: undefined,
     });
-    expect(createPrompt).toHaveBeenCalledWith([{ knowledgeText: 'fact' }], 'Who is Robin?', TEST_SETTINGS.LLM_PROMPT);
+    expect(createPrompt).toHaveBeenCalledWith(
+      [{ distance: 0.25, knowledgeText: 'fact' }],
+      'Who is Robin?',
+      TEST_SETTINGS.LLM_PROMPT,
+    );
     expect(getLlmResponse).toHaveBeenCalledWith('prompt[fact|Who is Robin?]', 'Who is Robin?', 'test', [], {
       model: 'openai:gpt-6-luna',
     });
   });
 
-  it('takes the knowledge count, the prompt and the model from the query', async () => {
-    await ask('question=hi&knowledgeCount=3&prompt=P&model=anthropic:other-model');
+  it('takes the knowledge count and maximum distance, the prompt and the model from the query', async () => {
+    await ask('question=hi&knowledgeCount=3&knowledgeMaxDistance=0.4&prompt=P&model=anthropic:other-model');
 
-    expect(getKnowledges).toHaveBeenCalledWith({ question: 'hi', resultCount: 3 });
+    expect(getKnowledges).toHaveBeenCalledWith({ maxDistance: 0.4, question: 'hi', resultCount: 3 });
     expect(createPrompt).toHaveBeenCalledWith(expect.any(Array), 'hi', 'P');
     expect(getLlmResponse).toHaveBeenCalledWith(expect.any(String), 'hi', 'test', [], {
       model: 'anthropic:other-model',
     });
+  });
+
+  it('passes undefined for empty parameters, and an explicit 0 maximum distance, which turns the filter off', async () => {
+    await ask('question=hi&knowledgeCount=&knowledgeMaxDistance=0');
+
+    expect(vi.mocked(getKnowledges).mock.calls[0]?.[0]).toStrictEqual({
+      maxDistance: 0,
+      question: 'hi',
+      resultCount: undefined,
+    });
+  });
+
+  it('passes undefined for an empty or blank maximum distance, so that the setting applies', async () => {
+    await ask('question=hi&knowledgeMaxDistance=');
+    await ask('question=hi&knowledgeMaxDistance=%20');
+
+    const distances = vi.mocked(getKnowledges).mock.calls.map(([options]) => options.maxDistance);
+    expect(distances).toStrictEqual([undefined, undefined]);
+  });
+
+  it.each([
+    ['knowledgeMaxDistance=abc', 'Invalid knowledgeMaxDistance, a number from 0 (no filter)'],
+    ['knowledgeMaxDistance=-1', 'Invalid knowledgeMaxDistance, a number from 0 (no filter)'],
+    ['knowledgeCount=0', 'Invalid knowledgeCount, a positive integer'],
+    ['knowledgeCount=abc', 'Invalid knowledgeCount, a positive integer'],
+    ['knowledgeCount=-2', 'Invalid knowledgeCount, a positive integer'],
+    ['knowledgeCount=1.5', 'Invalid knowledgeCount, a positive integer'],
+  ])('answers 400 for %s', async (parameter, error) => {
+    const response = await ask(`question=hi&${parameter}`);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toStrictEqual({ error, message: 'error' });
+    expect(getKnowledges).not.toHaveBeenCalled();
   });
 
   it('answers 500 when the settings cannot be read, before the try of the route', async () => {

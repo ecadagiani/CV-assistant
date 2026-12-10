@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getEmbedding } from '../../src/controllers/llmController/embedding/index.ts';
 import { getKnowledges, populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.ts';
+import { getAllSettings } from '../../src/controllers/settingController/index.ts';
 import { deleteVectorDocuments, querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis/index.ts';
 import Knowledge from '../../src/models/knowledge/index.ts';
 import { useTestDatabase } from '../helpers/database.ts';
@@ -175,15 +176,52 @@ describe('knowledge base', () => {
 
     expect(totalTokens).toBe(5);
     expect(knowledges).toHaveLength(6); // the five of the fixtures and test_cat, fewer than LLM_KNOWLEDGE_COUNT
-    expect(knowledges[0]).toMatchObject({ knowledgeText: 'Robin owns a fictional cat.', score: '0' });
+    expect(knowledges[0]).toMatchObject({ distance: 0, knowledgeText: 'Robin owns a fictional cat.' });
     expect(vi.mocked(querySimilarVectorByKNN)).toHaveBeenLastCalledWith(
       expect.any(Array),
-      expect.objectContaining({ resultCount: 10 }),
+      expect.objectContaining({ resultCount: 30 }),
     );
   });
 
   it('returns at most the given count of knowledges', async () => {
     expect((await getKnowledges({ question: 'Anything', resultCount: 2 })).knowledges).toHaveLength(2);
+  });
+
+  it('returns only the knowledges within LLM_KNOWLEDGE_MAX_DISTANCE, possibly none', async () => {
+    await populateKnowledgeBase([{ key: 'test_cat', text: 'Robin owns a fictional cat.' }]);
+    // getAllSettings() is the live cache that getSetting reads
+    const settings = (await getAllSettings()) as { LLM_KNOWLEDGE_MAX_DISTANCE?: unknown };
+    const previous = settings.LLM_KNOWLEDGE_MAX_DISTANCE;
+    settings.LLM_KNOWLEDGE_MAX_DISTANCE = 0.001;
+    try {
+      const { knowledges } = await getKnowledges({ question: 'Robin owns a fictional cat.' });
+      expect(knowledges).toStrictEqual([
+        { distance: 0, knowledgeId: expect.any(String) as unknown, knowledgeText: 'Robin owns a fictional cat.' },
+      ]);
+      expect((await getKnowledges({ question: 'zzz' })).knowledges).toStrictEqual([]);
+    } finally {
+      settings.LLM_KNOWLEDGE_MAX_DISTANCE = previous;
+    }
+  });
+
+  it('keeps the knowledges within an LLM_KNOWLEDGE_MAX_DISTANCE between the nearest ones, and drops the farther ones', async () => {
+    const question = 'Where does Robin live?';
+    const all = (await getKnowledges({ maxDistance: 0, question })).knowledges;
+    const [first, second, third] = all.map(({ distance }) => distance);
+    expect(second).toBeLessThan(third ?? 0); // the fixtures give distinct distances, so a threshold falls between
+    const threshold = ((second ?? 0) + (third ?? 0)) / 2;
+
+    const settings = (await getAllSettings()) as { LLM_KNOWLEDGE_MAX_DISTANCE?: unknown };
+    const previous = settings.LLM_KNOWLEDGE_MAX_DISTANCE;
+    settings.LLM_KNOWLEDGE_MAX_DISTANCE = threshold;
+    try {
+      const { knowledges } = await getKnowledges({ question });
+
+      expect(first).toBeLessThan(threshold);
+      expect(knowledges).toStrictEqual(all.slice(0, 2));
+    } finally {
+      settings.LLM_KNOWLEDGE_MAX_DISTANCE = previous;
+    }
   });
 
   it('needs a question or its embedding', async () => {

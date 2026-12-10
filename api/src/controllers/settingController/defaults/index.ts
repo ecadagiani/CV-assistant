@@ -30,7 +30,7 @@ export const DEFAULT_SETTINGS = [
   { description: 'Maximum length of origin query params', key: 'ORIGIN_QUERY_MAX_LENGTH', value: 256 },
   {
     description:
-      'Embedding model, as provider:model with provider openai or openrouter. Each model has its own Redis index: saving a new value of this setting in the admin fills it (the reindex action of the knowledges does the same). LLM_SEMANTIC_CACHE_MAX_DISTANCE depends on the model.',
+      'Embedding model, as provider:model with provider openai or openrouter. Each model has its own Redis index: saving a new value of this setting in the admin fills it (the reindex action of the knowledges does the same). LLM_SEMANTIC_CACHE_MAX_DISTANCE and LLM_KNOWLEDGE_MAX_DISTANCE depend on the model.',
     key: 'LLM_EMBEDDING_MODEL',
     value: 'openai:text-embedding-3-large',
   },
@@ -79,7 +79,18 @@ export const DEFAULT_SETTINGS = [
     key: 'LLM_SEMANTIC_CACHE_MAX_DISTANCE',
     value: 0.19,
   },
-  { description: 'Number of knowledge items to include in prompt', key: 'LLM_KNOWLEDGE_COUNT', value: 10 },
+  {
+    description:
+      'Maximum number of knowledge items to include in the prompt, the closest to the question within LLM_KNOWLEDGE_MAX_DISTANCE',
+    key: 'LLM_KNOWLEDGE_COUNT',
+    value: 30,
+  },
+  {
+    description:
+      'Maximum semantic distance of a knowledge item to the question to include it in the prompt, a squared L2 distance between embeddings like LLM_SEMANTIC_CACHE_MAX_DISTANCE: retune it after changing LLM_EMBEDDING_MODEL. A lower value is stricter: to choose one, read the distance of each item that GET /api/llm/response returns for typical questions (the default, 1.6, was measured with openai:text-embedding-3-large: it keeps every useful item and drops most of them for small talk). 0, or an empty, non-numeric or negative value, includes the LLM_KNOWLEDGE_COUNT closest items, however far',
+    key: 'LLM_KNOWLEDGE_MAX_DISTANCE',
+    value: 1.6,
+  },
   { description: 'User limit for large LLM model', key: 'LLM_LARGE_MODEL_USER_LIMIT', value: 5 },
   { description: 'User limit for slim LLM model', key: 'LLM_SLIM_MODEL_USER_LIMIT', value: 15 },
   {
