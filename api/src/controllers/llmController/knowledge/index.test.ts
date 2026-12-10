@@ -71,6 +71,24 @@ describe('getKnowledges', () => {
     });
   });
 
+  it('reads a setting saved as a string', async () => {
+    const { knowledges } = await withMaxDistanceSetting('0.3', () => getKnowledges({ questionEmbedding: [1, 0] }));
+
+    expect(knowledges.map(({ knowledgeId }) => knowledgeId)).toStrictEqual(['1', '2']);
+  });
+
+  it('prefers the maximum distance given to the setting, and an explicit 0 disables the filter', async () => {
+    const [given, zero] = await withMaxDistanceSetting(0.3, () =>
+      Promise.all([
+        getKnowledges({ maxDistance: 0.2, questionEmbedding: [1, 0] }),
+        getKnowledges({ maxDistance: 0, questionEmbedding: [1, 0] }),
+      ]),
+    );
+
+    expect(given.knowledges.map(({ knowledgeId }) => knowledgeId)).toStrictEqual(['1']);
+    expect(zero.knowledges).toHaveLength(3);
+  });
+
   it.each([0, '', null, 'not a number', -1])('keeps every entry when the setting is %j', async (value) => {
     const { knowledges } = await withMaxDistanceSetting(value, () => getKnowledges({ questionEmbedding: [1, 0] }));
 

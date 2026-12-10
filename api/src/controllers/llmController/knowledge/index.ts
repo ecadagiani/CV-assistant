@@ -138,27 +138,26 @@ export async function populateKnowledgeBase(
  * @param query.questionEmbedding - The embedding of the question, when the caller already has it.
  * @param query.resultCount - The most entries to return; the `LLM_KNOWLEDGE_COUNT` setting by default.
  * @param query.maxDistance - The farthest an entry can be from the question, a squared L2 distance; the
- *   `LLM_KNOWLEDGE_MAX_DISTANCE` setting by default. 0 keeps every entry, however far.
+ *   `LLM_KNOWLEDGE_MAX_DISTANCE` setting when undefined. 0 or a negative value keeps every entry, however far.
  * @returns The entries, the closest first, possibly none, and the tokens used to embed the question.
  * @throws {Error} If neither the question nor its embedding is given.
  */
 export async function getKnowledges({
-  maxDistance = null,
+  maxDistance,
   question = null,
   questionEmbedding = null,
-  resultCount = null,
+  resultCount,
 }: {
-  maxDistance?: null | number | undefined;
+  maxDistance?: number | undefined;
   question?: null | string | undefined;
   questionEmbedding?: null | number[] | undefined;
-  resultCount?: null | number | undefined;
+  resultCount?: number | undefined;
 }) {
-  /* eslint-disable @typescript-eslint/prefer-nullish-coalescing -- 0 asks for the default too */
-  resultCount ||= await getSetting('LLM_KNOWLEDGE_COUNT');
-  // the admin stores an emptied value as 0, and nothing checks its type: anything but a positive number disables it
+  resultCount ??= await getSetting('LLM_KNOWLEDGE_COUNT');
+  // the admin stores an emptied value as 0, and nothing checks its type: a number saved as a string counts,
+  // an empty or non-numeric value gives 0, and 0 or a negative value disables the filter below
   const maxDistanceSetting: unknown = await getSetting('LLM_KNOWLEDGE_MAX_DISTANCE');
-  maxDistance ||= Number(maxDistanceSetting) || 0;
-  /* eslint-enable @typescript-eslint/prefer-nullish-coalescing */
+  maxDistance ??= Number(maxDistanceSetting) || 0;
 
   const { knowledges, model } = await getVectorStore();
   let embedding = questionEmbedding;
@@ -172,7 +171,7 @@ export async function getKnowledges({
     totalTokens = embeddingResponse.totalTokens;
   }
 
-  // the k nearest, the closest first: the ones within the distance are their first ones, so k needs no margin
+  // KNN results are sorted by ascending distance, so filtering after the cut loses nothing
   const nearest = await querySimilarVectorByKNN(embedding, {
     indexKey: knowledges.indexKey,
     resultCount,

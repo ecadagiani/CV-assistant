@@ -128,6 +128,26 @@ describe('knowledge base', () => {
     }
   });
 
+  it('keeps the knowledges within an LLM_KNOWLEDGE_MAX_DISTANCE between the nearest ones, and drops the farther ones', async () => {
+    const question = 'Where does Robin live?';
+    const all = (await getKnowledges({ maxDistance: 0, question })).knowledges;
+    const [first, second, third] = all.map(({ distance }) => distance);
+    expect(second).toBeLessThan(third ?? 0); // the fixtures give distinct distances, so a threshold falls between
+    const threshold = ((second ?? 0) + (third ?? 0)) / 2;
+
+    const settings = (await getAllSettings()) as { LLM_KNOWLEDGE_MAX_DISTANCE?: unknown };
+    const previous = settings.LLM_KNOWLEDGE_MAX_DISTANCE;
+    settings.LLM_KNOWLEDGE_MAX_DISTANCE = threshold;
+    try {
+      const { knowledges } = await getKnowledges({ question });
+
+      expect(first).toBeLessThan(threshold);
+      expect(knowledges).toStrictEqual(all.slice(0, 2));
+    } finally {
+      settings.LLM_KNOWLEDGE_MAX_DISTANCE = previous;
+    }
+  });
+
   it('needs a question or its embedding', async () => {
     await expect(getKnowledges({})).rejects.toThrow('Question or questionEmbedding must be provided');
   });

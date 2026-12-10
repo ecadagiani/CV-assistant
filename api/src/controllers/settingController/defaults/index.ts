@@ -30,7 +30,7 @@ export const DEFAULT_SETTINGS = [
   { description: 'Maximum length of origin query params', key: 'ORIGIN_QUERY_MAX_LENGTH', value: 256 },
   {
     description:
-      'Embedding model, as provider:model with provider openai or openrouter. Each model has its own Redis index: saving a new value of this setting in the admin fills it (the reindex action of the knowledges does the same). LLM_SEMANTIC_CACHE_MAX_DISTANCE depends on the model.',
+      'Embedding model, as provider:model with provider openai or openrouter. Each model has its own Redis index: saving a new value of this setting in the admin fills it (the reindex action of the knowledges does the same). LLM_SEMANTIC_CACHE_MAX_DISTANCE and LLM_KNOWLEDGE_MAX_DISTANCE depend on the model.',
     key: 'LLM_EMBEDDING_MODEL',
     value: 'openai:text-embedding-3-large',
   },
@@ -87,7 +87,7 @@ export const DEFAULT_SETTINGS = [
   },
   {
     description:
-      'Maximum semantic distance of a knowledge item to the question to include it in the prompt, a squared L2 distance between embeddings like LLM_SEMANTIC_CACHE_MAX_DISTANCE: retune it after changing LLM_EMBEDDING_MODEL. 0 includes the LLM_KNOWLEDGE_COUNT closest items, however far',
+      'Maximum semantic distance of a knowledge item to the question to include it in the prompt, a squared L2 distance between embeddings like LLM_SEMANTIC_CACHE_MAX_DISTANCE: retune it after changing LLM_EMBEDDING_MODEL. A lower value is stricter: to choose one, read the distance of each item that GET /api/llm/response returns for typical questions. 0, or an empty, non-numeric or negative value, includes the LLM_KNOWLEDGE_COUNT closest items, however far',
     key: 'LLM_KNOWLEDGE_MAX_DISTANCE',
     value: 0,
   },

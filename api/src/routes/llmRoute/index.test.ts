@@ -133,10 +133,11 @@ describe('GET /llm/response', () => {
       response: 'answer',
       tokens: 12,
     });
-    expect(getKnowledges).toHaveBeenCalledWith({
-      maxDistance: TEST_SETTINGS.LLM_KNOWLEDGE_MAX_DISTANCE,
+    // undefined: getKnowledges reads the settings itself
+    expect(vi.mocked(getKnowledges).mock.calls[0]?.[0]).toStrictEqual({
+      maxDistance: undefined,
       question: 'Who is Robin?',
-      resultCount: TEST_SETTINGS.LLM_KNOWLEDGE_COUNT,
+      resultCount: undefined,
     });
     expect(createPrompt).toHaveBeenCalledWith(
       [{ distance: 0.25, knowledgeText: 'fact' }],
@@ -156,6 +157,38 @@ describe('GET /llm/response', () => {
     expect(getLlmResponse).toHaveBeenCalledWith(expect.any(String), 'hi', 'test', [], {
       model: 'anthropic:other-model',
     });
+  });
+
+  it('passes undefined for empty parameters, and an explicit 0 maximum distance, which turns the filter off', async () => {
+    await ask('question=hi&knowledgeCount=&knowledgeMaxDistance=0');
+
+    expect(vi.mocked(getKnowledges).mock.calls[0]?.[0]).toStrictEqual({
+      maxDistance: 0,
+      question: 'hi',
+      resultCount: undefined,
+    });
+  });
+
+  it.each(['abc', '-1'])('answers 400 for the knowledgeMaxDistance %s', async (value) => {
+    const response = await ask(`question=hi&knowledgeMaxDistance=${value}`);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toStrictEqual({
+      error: 'Invalid knowledgeMaxDistance, a number from 0 (no filter)',
+      message: 'error',
+    });
+    expect(getKnowledges).not.toHaveBeenCalled();
+  });
+
+  it.each(['0', 'abc', '-2', '1.5'])('answers 400 for the knowledgeCount %s', async (value) => {
+    const response = await ask(`question=hi&knowledgeCount=${value}`);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toStrictEqual({
+      error: 'Invalid knowledgeCount, a positive integer',
+      message: 'error',
+    });
+    expect(getKnowledges).not.toHaveBeenCalled();
   });
 
   it('answers 500 when the settings cannot be read, before the try of the route', async () => {
