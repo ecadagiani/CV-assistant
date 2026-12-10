@@ -13,6 +13,9 @@ import { startFakeApi } from './fakeApi.ts';
 const DATE = '2026-12-07T10:00:00.000Z';
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
 const chromiumPath = process.env['PLAYWRIGHT_CHROMIUM_PATH'];
+// The 3D chunk of react-lava-lamp: its name comes from the package's build, not from a promise of its API. The first
+// test asserts that the page requests it: the tripwire that keeps meaningful the assertions that a page without WebGL
+// or with reduced motion never does, which a renamed chunk would pass silently.
 const SCENE_3D_CHUNK = /\/assets\/Scene3D-.*\.js$/;
 /** The SVG filter that the 2D lamp draws its blobs through. */
 const LAMP_2D_FILTER = 'filter[id^="react-lava-lamp-goo"]';
@@ -117,4 +120,18 @@ test('never downloads the 3D scene when the browser has no WebGL', async ({ page
   await expect(page.locator(LAMP_2D_FILTER)).toHaveCount(1);
   await page.waitForLoadState('networkidle');
   expect(chunks).not.toContainEqual(expect.stringMatching(SCENE_3D_CHUNK));
+});
+
+test('draws no lamp and paints a flat grey when the visitor asks for reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const chunks = await trackLazyChunks(page);
+  await page.goto('/');
+
+  await expect(page.locator('#messages-container').getByText(WELCOME)).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await expect(page.locator(LAMP_2D_FILTER)).toHaveCount(0);
+  expect(chunks).not.toContainEqual(expect.stringMatching(SCENE_3D_CHUNK));
+  // the container of the background (src/controllers/Background/styles.ts), first child of the app
+  await expect(page.locator('#App > div:first-child')).toHaveCSS('background-color', 'rgb(243, 243, 243)');
 });
