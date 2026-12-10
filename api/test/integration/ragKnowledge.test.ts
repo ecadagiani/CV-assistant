@@ -179,7 +179,7 @@ describe('knowledge base', () => {
     expect(knowledges[0]).toMatchObject({ distance: 0, knowledgeText: 'Robin owns a fictional cat.' });
     expect(vi.mocked(querySimilarVectorByKNN)).toHaveBeenLastCalledWith(
       expect.any(Array),
-      expect.objectContaining({ resultCount: 20 }),
+      expect.objectContaining({ resultCount: 30 }),
     );
   });
 
