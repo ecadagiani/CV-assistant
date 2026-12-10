@@ -83,7 +83,7 @@ export const DEFAULT_SETTINGS = [
     description:
       'Maximum number of knowledge items to include in the prompt, the closest to the question within LLM_KNOWLEDGE_MAX_DISTANCE',
     key: 'LLM_KNOWLEDGE_COUNT',
-    value: 20,
+    value: 30,
   },
   {
     description:
