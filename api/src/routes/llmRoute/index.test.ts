@@ -169,6 +169,16 @@ describe('GET /llm/response', () => {
     });
   });
 
+  it('passes undefined for an empty or blank maximum distance, so that the setting applies', async () => {
+    await ask('question=hi&knowledgeMaxDistance=');
+    await ask('question=hi&knowledgeMaxDistance=%20');
+
+    expect(vi.mocked(getKnowledges).mock.calls.map(([options]) => options.maxDistance)).toStrictEqual([
+      undefined,
+      undefined,
+    ]);
+  });
+
   it.each(['abc', '-1'])('answers 400 for the knowledgeMaxDistance %s', async (value) => {
     const response = await ask(`question=hi&knowledgeMaxDistance=${value}`);
 

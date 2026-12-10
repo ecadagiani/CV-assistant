@@ -60,9 +60,9 @@ routerLLM.post('/populate_knowledges', adminAuth(), async (req, res) => {
   }
 });
 
-/** A query parameter as a number: undefined when it is missing or empty, NaN when it is not a number. */
+/** A query parameter as a number: undefined when it is missing, empty or blank, NaN when it is not a number. */
 function numberParameter(value: string | undefined): number | undefined {
-  return value === undefined || value === '' ? undefined : Number(value);
+  return value === undefined || value.trim() === '' ? undefined : Number(value);
 }
 
 routerLLM.get('/response', adminAuth(), async (req, res) => {
