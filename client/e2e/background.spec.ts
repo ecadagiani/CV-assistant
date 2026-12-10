@@ -17,7 +17,10 @@ const chromiumPath = process.env['PLAYWRIGHT_CHROMIUM_PATH'];
 // test asserts that the page requests it: the tripwire that keeps meaningful the assertions that a page without WebGL
 // or with reduced motion never does, which a renamed chunk would pass silently.
 const SCENE_3D_CHUNK = /\/assets\/Scene3D-.*\.js$/;
-/** The SVG filter that the 2D lamp draws its blobs through. */
+/**
+ * The SVG filter that the 2D lamp draws its blobs through. Its id also comes from the package's code: the no-WebGL
+ * test, which counts one, is the tripwire for the tests that count none.
+ */
 const LAMP_2D_FILTER = 'filter[id^="react-lava-lamp-goo"]';
 // The environment map of the scene, which the API serves from its private resources: a 1×1 Radiance HDR stands in
 // for it (on the 404 of the fake API, the lamp would light the balls with its lights alone).
