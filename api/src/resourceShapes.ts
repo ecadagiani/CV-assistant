@@ -128,7 +128,7 @@ export type QuestionTriggers = {
 /** The intents and the payloads that lead to a response id. */
 export type ResponseTriggers = Partial<QuestionTriggers>;
 
-/** A Dialogflow entity, as scripts/createEntity sends it. */
+/** A Dialogflow entity, as scripts/syncEntity sends it. */
 export type DialogflowEntityData = {
   entries: { synonyms: { en: string[]; fr: string[] }; value: string }[];
   name: string;
