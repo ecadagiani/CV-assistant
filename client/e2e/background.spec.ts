@@ -1,6 +1,6 @@
 /**
- * The 3D background, played in Chromium against the real client: three.js comes in a chunk of its own, after the
- * chat, and a browser without WebGL never downloads it.
+ * The 3D background of react-lava-lamp, played in Chromium against the real client: three.js comes in a chunk of its
+ * own, after the chat, and a browser without WebGL never downloads it.
  */
 import type { Page } from '@playwright/test';
 
@@ -14,8 +14,10 @@ const DATE = '2026-12-07T10:00:00.000Z';
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
 const chromiumPath = process.env['PLAYWRIGHT_CHROMIUM_PATH'];
 const SCENE_3D_CHUNK = /\/assets\/Scene3D-.*\.js$/;
+/** The SVG filter that the 2D lamp draws its blobs through. */
+const LAMP_2D_FILTER = 'filter[id^="react-lava-lamp-goo"]';
 // The environment map of the scene, which the API serves from its private resources: a 1×1 Radiance HDR stands in
-// for it, or the scene would throw on the 404 of the fake API and fall back to the 2D lamp.
+// for it (on the 404 of the fake API, the lamp would light the balls with its lights alone).
 const ENVIRONMENT_HDR = Buffer.concat([
   Buffer.from('#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 1 +X 1\n'),
   Buffer.from([128, 128, 128, 129]),
@@ -73,11 +75,10 @@ test('loads the 3D scene in a chunk of its own and renders it', async ({ page })
 
   await expect(page.locator('#messages-container').getByText(WELCOME)).toBeVisible();
   await expect.poll(() => chunks).toContainEqual(expect.stringMatching(SCENE_3D_CHUNK));
-  // The scene rendered under SwiftShader. While the scene loads its environment map, Suspense keeps the canvas
-  // hidden (display: none), and a failure replaces it with the 2D lamp: a visible canvas is a drawn scene.
+  // The scene rendered under SwiftShader: a failure would replace the canvas with the 2D lamp.
   await environment;
   await expect(page.locator('canvas')).toBeVisible();
-  await expect(page.locator('filter#goo')).toHaveCount(0);
+  await expect(page.locator(LAMP_2D_FILTER)).toHaveCount(0);
 });
 
 test('keeps what the visitor types while the 3D scene loads', async ({ page }) => {
@@ -113,8 +114,7 @@ test('never downloads the 3D scene when the browser has no WebGL', async ({ page
   await page.goto('/');
 
   await expect(page.locator('#messages-container').getByText(WELCOME)).toBeVisible();
-  // the 2D lamp, drawn through its SVG filter
-  await expect(page.locator('filter#goo')).toHaveCount(1);
+  await expect(page.locator(LAMP_2D_FILTER)).toHaveCount(1);
   await page.waitForLoadState('networkidle');
   expect(chunks).not.toContainEqual(expect.stringMatching(SCENE_3D_CHUNK));
 });
