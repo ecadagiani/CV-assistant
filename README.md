@@ -20,7 +20,7 @@ This project is licensed under the [Attribution-NonCommercial 4.0 International 
 
 - Natural language processing for intuitive interactions
 - Multi-language support (English, French)
-- threeJS UI with mysterious meta-balls
+- threeJS UI with mysterious meta-balls, drawn by the `react-lava-lamp` package
 - Intriguing skill and experience visualization
 - NLU and LLM for cost management of responses
 - Semantic cache for LLM responses
