@@ -9,7 +9,7 @@ export const SceneContainer = styled.div<{ $backgroundColor: string }>`
   z-index: -1;
   background-color: ${({ $backgroundColor }) => $backgroundColor};
 
-  /* the lamp draws nothing then */
+  /* react-lava-lamp draws nothing under reduced motion: a flat grey instead of the sky color */
   @media (prefers-reduced-motion: reduce) {
     background-color: #f3f3f3;
   }
