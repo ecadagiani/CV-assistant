@@ -121,11 +121,21 @@ describe('POST /llm/populate_knowledges', () => {
   });
 
   it('answers with the counts of the update, deleted included', async () => {
-    const result = { created: 1, deleted: 2, errors: 0, totalTokens: 5, updated: 3 };
+    const result = { created: 1, deleted: 2, deleteSkipped: false, errors: 0, totalTokens: 5, updated: 3 };
     vi.mocked(populateKnowledgeBase).mockResolvedValueOnce(result);
 
     const response = await post('/populate_knowledges', { deleteMissing: true, knowledges: [{ key: 'a', text: 'A' }] });
 
+    expect(await response.json()).toStrictEqual({ message: 'success', result });
+  });
+
+  it('answers deleteSkipped when an entry failed and the deletes were skipped', async () => {
+    const result = { created: 0, deleted: 0, deleteSkipped: true, errors: 1, totalTokens: 0, updated: 0 };
+    vi.mocked(populateKnowledgeBase).mockResolvedValueOnce(result);
+
+    const response = await post('/populate_knowledges', { deleteMissing: true, knowledges: [{ key: 'a', text: 'A' }] });
+
+    expect(response.status).toBe(200);
     expect(await response.json()).toStrictEqual({ message: 'success', result });
   });
 

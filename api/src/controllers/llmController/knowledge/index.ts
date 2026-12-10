@@ -2,7 +2,7 @@ import type { Types } from 'mongoose';
 
 import getRedisClient, { querySimilarVectorByKNN } from '../../../infra/redis/index.ts';
 import KnowledgeModel from '../../../models/knowledge/index.ts';
-import { logInfo } from '../../../utils/logger/index.ts';
+import { logError, logInfo } from '../../../utils/logger/index.ts';
 import { mapAsync } from '../../../utils/promise/index.ts';
 import { getSetting } from '../../settingController/index.ts';
 import { getEmbedding, getVectorStore } from '../embedding/index.ts';
@@ -78,10 +78,12 @@ async function deleteKnowledgesNotIn(keys: readonly string[]): Promise<number> {
  * Populates the knowledge base with the provided knowledge entries.
  *
  * @param knowledges - The knowledge entries to add to the knowledge base, or to update in it.
- * @param options.deleteMissing - If true, deletes afterwards every knowledge whose key is not in `knowledges`.
+ * @param options.deleteMissing - If true, deletes afterwards every knowledge whose key is not in `knowledges`, but
+ *   only when no entry failed: a renamed key whose new entry failed must keep its old one. `deleteSkipped` is then true.
  * @param options.forceEmbedding - If true, forces the embedding of all provided knowledge entries.
  * @param options.updateIfTextChanged - If true, update the knowledge if the text has changed.
- * @returns How many entries were created, updated, deleted or failed, and the tokens used.
+ * @returns How many entries were created, updated, deleted or failed, the tokens used, and whether the deletes asked
+ *   were skipped because an entry failed.
  * @throws {Error} If a knowledge entry is invalid.
  */
 export async function populateKnowledgeBase(
@@ -95,12 +97,20 @@ export async function populateKnowledgeBase(
     forceEmbedding?: boolean | undefined;
     updateIfTextChanged?: boolean | undefined;
   } = {},
-): Promise<{ created: number; deleted: number; errors: number; totalTokens: number; updated: number }> {
+): Promise<{
+  created: number;
+  deleted: number;
+  deleteSkipped: boolean;
+  errors: number;
+  totalTokens: number;
+  updated: number;
+}> {
   const redisClient = await getRedisClient();
   const { knowledges: knowledgesStore } = await getVectorStore();
   const result = {
     created: 0,
     deleted: 0,
+    deleteSkipped: false,
     errors: 0,
     totalTokens: 0,
     updated: 0,
@@ -153,7 +163,13 @@ export async function populateKnowledgeBase(
     },
     { concurrency: 2 },
   );
-  if (deleteMissing) {
+  if (deleteMissing && result.errors > 0) {
+    result.deleteSkipped = true;
+    void logError(
+      { withStdOut: true },
+      `Knowledges not deleted: ${String(result.errors)} entries of the request failed, run it again`,
+    );
+  } else if (deleteMissing) {
     result.deleted = await deleteKnowledgesNotIn(knowledges.map(({ key }) => key));
   }
   return result;
