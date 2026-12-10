@@ -61,19 +61,23 @@ routerLLM.post('/populate_knowledges', adminAuth(), async (req, res) => {
 });
 
 routerLLM.get('/response', adminAuth(), async (req, res) => {
-  const { LLM_KNOWLEDGE_COUNT, LLM_PROMPT, LLM_SLIM_MODEL } = await getSettings(
+  const { LLM_KNOWLEDGE_COUNT, LLM_KNOWLEDGE_MAX_DISTANCE, LLM_PROMPT, LLM_SLIM_MODEL } = await getSettings(
     'LLM_SLIM_MODEL',
     'LLM_KNOWLEDGE_COUNT',
+    'LLM_KNOWLEDGE_MAX_DISTANCE',
     'LLM_PROMPT',
   );
 
   try {
     // get query text
     // The query as the admin types it: one plain string per parameter
-    const query = req.query as Partial<Record<'knowledgeCount' | 'model' | 'prompt' | 'question', string>>;
+    const query = req.query as Partial<
+      Record<'knowledgeCount' | 'knowledgeMaxDistance' | 'model' | 'prompt' | 'question', string>
+    >;
     const { question } = query;
     /* eslint-disable @typescript-eslint/prefer-nullish-coalescing -- an empty parameter gives the setting */
     const knowledgeCount = Number(query.knowledgeCount || LLM_KNOWLEDGE_COUNT);
+    const knowledgeMaxDistance = Number(query.knowledgeMaxDistance || LLM_KNOWLEDGE_MAX_DISTANCE);
     const promptTemplate = query.prompt || LLM_PROMPT;
     const model = query.model || LLM_SLIM_MODEL;
     /* eslint-enable @typescript-eslint/prefer-nullish-coalescing */
@@ -87,6 +91,7 @@ routerLLM.get('/response', adminAuth(), async (req, res) => {
     }
 
     const { knowledges, totalTokens: embeddingTokens } = await getKnowledges({
+      maxDistance: knowledgeMaxDistance,
       question,
       resultCount: knowledgeCount,
     });

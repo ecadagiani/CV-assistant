@@ -22,7 +22,9 @@ vi.mock('../../controllers/llmController/index.ts', () => ({
   createPrompt: vi.fn((knowledges: { knowledgeText: string }[], question: string) =>
     Promise.resolve(`prompt[${knowledges.map((k) => k.knowledgeText).join(',')}|${question}]`),
   ),
-  getKnowledges: vi.fn(() => Promise.resolve({ knowledges: [{ knowledgeText: 'fact' }], totalTokens: 2 })),
+  getKnowledges: vi.fn(() =>
+    Promise.resolve({ knowledges: [{ distance: 0.25, knowledgeText: 'fact' }], totalTokens: 2 }),
+  ),
   getLlmResponse: vi.fn(() => Promise.resolve({ response: 'answer', totalTokens: 10 })),
   populateKnowledgeBase: vi.fn(() => Promise.resolve({ created: 1 })),
 }));
@@ -120,11 +122,11 @@ describe('GET /llm/response', () => {
     expect(await response.json()).toStrictEqual({ error: 'Invalid text', message: 'error' });
   });
 
-  it('answers with the settings by default, and the tokens of the embedding and of the answer', async () => {
+  it('answers with the settings by default, the distance of each knowledge, and the tokens of the embedding and of the answer', async () => {
     const response = await ask('question=Who%20is%20Robin%3F');
 
     expect(await response.json()).toStrictEqual({
-      knowledges: [{ knowledgeText: 'fact' }],
+      knowledges: [{ distance: 0.25, knowledgeText: 'fact' }],
       message: 'success',
       model: 'openai:gpt-6-luna',
       prompt: 'prompt[fact|Who is Robin?]',
@@ -132,19 +134,24 @@ describe('GET /llm/response', () => {
       tokens: 12,
     });
     expect(getKnowledges).toHaveBeenCalledWith({
+      maxDistance: TEST_SETTINGS.LLM_KNOWLEDGE_MAX_DISTANCE,
       question: 'Who is Robin?',
       resultCount: TEST_SETTINGS.LLM_KNOWLEDGE_COUNT,
     });
-    expect(createPrompt).toHaveBeenCalledWith([{ knowledgeText: 'fact' }], 'Who is Robin?', TEST_SETTINGS.LLM_PROMPT);
+    expect(createPrompt).toHaveBeenCalledWith(
+      [{ distance: 0.25, knowledgeText: 'fact' }],
+      'Who is Robin?',
+      TEST_SETTINGS.LLM_PROMPT,
+    );
     expect(getLlmResponse).toHaveBeenCalledWith('prompt[fact|Who is Robin?]', 'Who is Robin?', 'test', [], {
       model: 'openai:gpt-6-luna',
     });
   });
 
-  it('takes the knowledge count, the prompt and the model from the query', async () => {
-    await ask('question=hi&knowledgeCount=3&prompt=P&model=anthropic:other-model');
+  it('takes the knowledge count and maximum distance, the prompt and the model from the query', async () => {
+    await ask('question=hi&knowledgeCount=3&knowledgeMaxDistance=0.4&prompt=P&model=anthropic:other-model');
 
-    expect(getKnowledges).toHaveBeenCalledWith({ question: 'hi', resultCount: 3 });
+    expect(getKnowledges).toHaveBeenCalledWith({ maxDistance: 0.4, question: 'hi', resultCount: 3 });
     expect(createPrompt).toHaveBeenCalledWith(expect.any(Array), 'hi', 'P');
     expect(getLlmResponse).toHaveBeenCalledWith(expect.any(String), 'hi', 'test', [], {
       model: 'anthropic:other-model',

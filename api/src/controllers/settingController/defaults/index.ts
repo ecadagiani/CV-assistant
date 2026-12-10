@@ -79,7 +79,18 @@ export const DEFAULT_SETTINGS = [
     key: 'LLM_SEMANTIC_CACHE_MAX_DISTANCE',
     value: 0.19,
   },
-  { description: 'Number of knowledge items to include in prompt', key: 'LLM_KNOWLEDGE_COUNT', value: 10 },
+  {
+    description:
+      'Maximum number of knowledge items to include in the prompt, the closest to the question within LLM_KNOWLEDGE_MAX_DISTANCE',
+    key: 'LLM_KNOWLEDGE_COUNT',
+    value: 10,
+  },
+  {
+    description:
+      'Maximum semantic distance of a knowledge item to the question to include it in the prompt, a squared L2 distance between embeddings like LLM_SEMANTIC_CACHE_MAX_DISTANCE: retune it after changing LLM_EMBEDDING_MODEL. 0 includes the LLM_KNOWLEDGE_COUNT closest items, however far',
+    key: 'LLM_KNOWLEDGE_MAX_DISTANCE',
+    value: 0,
+  },
   { description: 'User limit for large LLM model', key: 'LLM_LARGE_MODEL_USER_LIMIT', value: 5 },
   { description: 'User limit for slim LLM model', key: 'LLM_SLIM_MODEL_USER_LIMIT', value: 15 },
   {
