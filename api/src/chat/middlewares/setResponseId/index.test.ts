@@ -75,7 +75,6 @@ describe('setResponseId middleware', () => {
   });
 
   it.each([
-    ['smalltalk.greetings', null, 'R_SMALLTALK-greetings'],
     [INTENTS.Q_CAN_WORK_TECHNOLOGY, stringParameter('technology', 'javascript'), 'R_CAN_WORK_TECHNOLOGY-MASTER'],
     [
       INTENTS.Q_CAN_WORK_TECHNOLOGY,
@@ -110,10 +109,13 @@ describe('setResponseId middleware', () => {
     expect(await responseIdOf(payloadMessage(payload))).toBe(expected);
   });
 
-  it('prefers the intent to the payload when a message has both', async () => {
-    const message = payloadMessage(PAYLOADS.SUMMARY, { intent: { displayName: 'smalltalk.greetings' } });
+  it('prefers an intent read with its entity to the payload when a message has both', async () => {
+    const message = payloadMessage(PAYLOADS.SUMMARY, {
+      intent: { displayName: INTENTS.Q_DID_WORK_TECHNOLOGY },
+      parameters: stringParameter('technology', 'python'),
+    });
 
-    expect(await responseIdOf(message)).toBe('R_SMALLTALK-greetings');
+    expect(await responseIdOf(message)).toBe('R_DID_WORK_TECHNOLOGY-python');
   });
 
   it('passes the message to the next middleware', async () => {

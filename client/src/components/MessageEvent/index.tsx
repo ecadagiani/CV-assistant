@@ -17,6 +17,7 @@ function MessageEvent({ event }: { event: TimelineEvent }) {
         <Bubble>
           <EventDescription
             end={end}
+            ongoing={event.ongoing}
             skills={event.skills}
             start={start}
             text={event.text}

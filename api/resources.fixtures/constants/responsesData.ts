@@ -158,7 +158,6 @@ export const RESPONSE_DATA: Record<string, ResponseDefinition> = {
   [RESPONSE_ID.R_CAN_WORK_TECHNOLOGY]: { handler: 'CAN_WORK_TECHNOLOGY' },
   [RESPONSE_ID.R_DID_WORK_TECHNOLOGY]: { handler: 'DID_WORK_TECHNOLOGY' },
   [RESPONSE_ID.R_COMPANY_EXPERIENCE]: { handler: 'COMPANY_EXPERIENCE' },
-  [RESPONSE_ID.R_SMALLTALK]: { handler: 'SMALLTALK' },
 };
 
 export default RESPONSE_DATA;

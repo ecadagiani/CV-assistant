@@ -212,14 +212,12 @@ api/resources/
 │   │   ├── common.json
 │   │   ├── message.json
 │   │   ├── skills.json
-│   │   ├── smalltalk.json
 │   │   └── timeline.json
 │   └── fr/
 │       ├── button.json
 │       ├── common.json
 │       ├── message.json
 │       ├── skills.json
-│       ├── smalltalk.json
 │       └── timeline.json
 ```
 
@@ -353,7 +351,6 @@ Define response templates:
  * - CAN_WORK_TECHNOLOGY: Checks if can work with specific tech
  * - DID_WORK_TECHNOLOGY: Shows past experience with tech
  * - COMPANY_EXPERIENCE: Shows experience at specific company
- * - SMALLTALK: Handles casual conversation responses
  *
  * Response Object Structure:
  * {

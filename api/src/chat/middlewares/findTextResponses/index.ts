@@ -26,9 +26,6 @@ function findTextResponses(message: ChatMessage): ChatResponse[] {
   if (responseId.startsWith(RESPONSE_ID.R_DID_WORK_TECHNOLOGY)) {
     return getResponse(RESPONSE_ID.R_DID_WORK_TECHNOLOGY)(message);
   }
-  if (responseId.startsWith(RESPONSE_ID.R_SMALLTALK)) {
-    return getResponse(RESPONSE_ID.R_SMALLTALK)(message);
-  }
 
   return getResponse(RESPONSE_ID.R_FALLBACK)(message);
 }

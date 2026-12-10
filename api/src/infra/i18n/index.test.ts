@@ -25,16 +25,8 @@ describe('initI18n', () => {
   });
 
   it('loads every namespace the responses read', () => {
-    expect(i18next.options.ns).toStrictEqual([
-      'common',
-      'message',
-      'variables',
-      'button',
-      'timeline',
-      'skills',
-      'smalltalk',
-    ]);
-    for (const namespace of ['button', 'skills', 'smalltalk', 'timeline']) {
+    expect(i18next.options.ns).toStrictEqual(['common', 'message', 'variables', 'button', 'timeline', 'skills']);
+    for (const namespace of ['button', 'skills', 'timeline']) {
       expect(i18next.hasLoadedNamespace(namespace, { lng: 'fr' })).toBe(true);
     }
   });
