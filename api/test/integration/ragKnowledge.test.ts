@@ -169,13 +169,14 @@ describe('knowledge base', () => {
     );
   });
 
-  it('returns the nearest knowledges, as many as LLM_KNOWLEDGE_COUNT by default', async () => {
+  it('returns the nearest knowledges within the default count and maximum distance', async () => {
     await populateKnowledgeBase([{ key: 'test_cat', text: 'Robin owns a fictional cat.' }]);
 
     const { knowledges, totalTokens } = await getKnowledges({ question: 'Robin owns a fictional cat.' });
 
     expect(totalTokens).toBe(5);
-    expect(knowledges).toHaveLength(6); // the five of the fixtures and test_cat, fewer than LLM_KNOWLEDGE_COUNT
+    // the five of the fixtures and test_cat: fewer than LLM_KNOWLEDGE_COUNT, all within LLM_KNOWLEDGE_MAX_DISTANCE
+    expect(knowledges).toHaveLength(6);
     expect(knowledges[0]).toMatchObject({ distance: 0, knowledgeText: 'Robin owns a fictional cat.' });
     expect(vi.mocked(querySimilarVectorByKNN)).toHaveBeenLastCalledWith(
       expect.any(Array),

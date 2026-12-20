@@ -34,7 +34,7 @@ async function withMaxDistanceSetting<Result>(value: unknown, callback: () => Pr
 }
 
 describe('getKnowledges', () => {
-  it('returns the LLM_KNOWLEDGE_COUNT nearest entries with their distance, however far, by default', async () => {
+  it('returns the LLM_KNOWLEDGE_COUNT nearest entries with their distance, all within the default maximum', async () => {
     expect(await getKnowledges({ question: 'Who?' })).toStrictEqual({
       knowledges: [
         { distance: 0.1, knowledgeId: '1', knowledgeText: 'Close.' },
