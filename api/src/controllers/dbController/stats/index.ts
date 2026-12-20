@@ -412,7 +412,7 @@ export async function getStats() {
   // nb of each questionId per day
   /*
     [
-      {date: '2021-01-01', Q_WHO_ARE_YOU: 10, Q_SUMMARY: 7},
+      {date: '2021-01-01', Q_SKILLS: 10, Q_SUMMARY: 7},
       {date: '2021-01-02', Q_WHO_ARE_EDEN: 20, Q_SUMMARY: 5},
       ...
     ]

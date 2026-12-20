@@ -1,11 +1,15 @@
-// Imports the Dialogflow library
+// Creates an intent of the Dialogflow agent from its file in resources/NLU, with its English then its French training
+// phrases, then trains the agent.
+//
+//   npm run script:create-intent --workspace api -- question.skills
+//
+// It needs credentials allowed to edit the agent (`gcloud auth application-default login`).
 import dialogflow from '@google-cloud/dialogflow';
-
-import intent from '#resources/NLU/question.hobbies.json' with { type: 'json' };
 
 import { DIALOGFLOW_PROJECT_ID } from './dialogflowProject.ts';
 
-// Instantiates the Intent Client
+type IntentFile = { en: string[]; fr: string[]; intentName: string };
+
 const intentsClient = new dialogflow.IntentsClient();
 const agentClient = new dialogflow.AgentsClient();
 
@@ -34,7 +38,10 @@ function parseTrainingPhrase(phrase: string) {
   });
 }
 
-async function createIntent() {
+async function createIntent(fileName: string) {
+  const { default: intent } = (await import(`#resources/NLU/${fileName}.json`, { with: { type: 'json' } })) as {
+    default: IntentFile;
+  };
   // The path to identify the agent that owns the created intent.
   const agentPath = intentsClient.projectAgentPath(DIALOGFLOW_PROJECT_ID);
 
@@ -75,7 +82,8 @@ async function createIntent() {
   console.info('Start agent training');
 }
 
-void createIntent();
-
-// const util = require('util');
-// console.log(util.inspect(exempleObject, { showHidden: false, depth: null, colors: true }));
+const [fileName] = process.argv.slice(2);
+if (!fileName || !/^[\w.-]+$/.test(fileName)) {
+  throw new Error('usage: npm run script:create-intent --workspace api -- <name of resources/NLU/<name>.json>');
+}
+void createIntent(fileName);
