@@ -8,7 +8,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { streamLlmResponse } from '../../src/controllers/llmController/index.ts';
-import { getAllSettings } from '../../src/controllers/settingController/index.ts';
 import Message from '../../src/models/message/index.ts';
 import {
   ask,
@@ -20,17 +19,14 @@ import {
   useChatServer,
 } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
+import { withSetting } from '../helpers/liveSettings.ts';
 
 useTestDatabase();
 useChatServer();
 
 /** Asks the question with LLM_KNOWLEDGE_MAX_DISTANCE set, and returns the prompt sent to the LLM. */
-async function promptFor(question: string): Promise<string> {
-  // getAllSettings() is the live cache that getSetting reads
-  const settings = (await getAllSettings()) as { LLM_KNOWLEDGE_MAX_DISTANCE?: unknown };
-  const previous = settings.LLM_KNOWLEDGE_MAX_DISTANCE;
-  settings.LLM_KNOWLEDGE_MAX_DISTANCE = 0.001;
-  try {
+function promptFor(question: string): Promise<string> {
+  return withSetting('LLM_KNOWLEDGE_MAX_DISTANCE', 0.001, async () => {
     const visitor = await connectVisitor();
     scriptFallbackIntent();
     scriptLlmStream(['Sorry, ', 'I do not know.'], 10);
@@ -45,9 +41,7 @@ async function promptFor(question: string): Promise<string> {
     );
     const [prompt] = vi.mocked(streamLlmResponse).mock.calls[0] ?? [];
     return String(prompt);
-  } finally {
-    settings.LLM_KNOWLEDGE_MAX_DISTANCE = previous;
-  }
+  });
 }
 
 describe('knowledges of the LLM prompt', () => {

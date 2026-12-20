@@ -6,11 +6,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getEmbedding } from '../../src/controllers/llmController/embedding/index.ts';
 import { getKnowledges, populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.ts';
-import { getAllSettings } from '../../src/controllers/settingController/index.ts';
 import { deleteVectorDocuments, querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis/index.ts';
 import Knowledge from '../../src/models/knowledge/index.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { fakeGetEmbedding, fakeRedisClient, storedKeys } from '../helpers/fakeVectorStore.ts';
+import { withSetting } from '../helpers/liveSettings.ts';
 
 useTestDatabase();
 
@@ -190,19 +190,13 @@ describe('knowledge base', () => {
 
   it('returns only the knowledges within LLM_KNOWLEDGE_MAX_DISTANCE, possibly none', async () => {
     await populateKnowledgeBase([{ key: 'test_cat', text: 'Robin owns a fictional cat.' }]);
-    // getAllSettings() is the live cache that getSetting reads
-    const settings = (await getAllSettings()) as { LLM_KNOWLEDGE_MAX_DISTANCE?: unknown };
-    const previous = settings.LLM_KNOWLEDGE_MAX_DISTANCE;
-    settings.LLM_KNOWLEDGE_MAX_DISTANCE = 0.001;
-    try {
+    await withSetting('LLM_KNOWLEDGE_MAX_DISTANCE', 0.001, async () => {
       const { knowledges } = await getKnowledges({ question: 'Robin owns a fictional cat.' });
       expect(knowledges).toStrictEqual([
         { distance: 0, knowledgeId: expect.any(String) as unknown, knowledgeText: 'Robin owns a fictional cat.' },
       ]);
       expect((await getKnowledges({ question: 'zzz' })).knowledges).toStrictEqual([]);
-    } finally {
-      settings.LLM_KNOWLEDGE_MAX_DISTANCE = previous;
-    }
+    });
   });
 
   it('keeps the knowledges within an LLM_KNOWLEDGE_MAX_DISTANCE between the nearest ones, and drops the farther ones', async () => {
@@ -212,17 +206,12 @@ describe('knowledge base', () => {
     expect(second).toBeLessThan(third ?? 0); // the fixtures give distinct distances, so a threshold falls between
     const threshold = ((second ?? 0) + (third ?? 0)) / 2;
 
-    const settings = (await getAllSettings()) as { LLM_KNOWLEDGE_MAX_DISTANCE?: unknown };
-    const previous = settings.LLM_KNOWLEDGE_MAX_DISTANCE;
-    settings.LLM_KNOWLEDGE_MAX_DISTANCE = threshold;
-    try {
-      const { knowledges } = await getKnowledges({ question });
+    const { knowledges } = await withSetting('LLM_KNOWLEDGE_MAX_DISTANCE', threshold, () =>
+      getKnowledges({ question }),
+    );
 
-      expect(first).toBeLessThan(threshold);
-      expect(knowledges).toStrictEqual(all.slice(0, 2));
-    } finally {
-      settings.LLM_KNOWLEDGE_MAX_DISTANCE = previous;
-    }
+    expect(first).toBeLessThan(threshold);
+    expect(knowledges).toStrictEqual(all.slice(0, 2));
   });
 
   it('needs a question or its embedding', async () => {
