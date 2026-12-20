@@ -9,6 +9,7 @@ import {
 import { getSettings } from '../../controllers/settingController/index.ts';
 import { logError } from '../../utils/logger/index.ts';
 import { adminAuth, errorMessage } from '../shared/index.ts';
+import { parseKnowledgeQuery } from './knowledgeQuery.ts';
 
 const routerLLM = express.Router();
 
@@ -72,19 +73,15 @@ routerLLM.post('/populate_knowledges', adminAuth(), async (req, res) => {
 });
 
 routerLLM.get('/response', adminAuth(), async (req, res) => {
-  const { LLM_KNOWLEDGE_COUNT, LLM_PROMPT, LLM_SLIM_MODEL } = await getSettings(
-    'LLM_SLIM_MODEL',
-    'LLM_KNOWLEDGE_COUNT',
-    'LLM_PROMPT',
-  );
+  const { LLM_PROMPT, LLM_SLIM_MODEL } = await getSettings('LLM_SLIM_MODEL', 'LLM_PROMPT');
 
   try {
     // get query text
     // The query as the admin types it: one plain string per parameter
-    const query = req.query as Partial<Record<'knowledgeCount' | 'model' | 'prompt' | 'question', string>>;
+    const query = req.query as Partial<Record<'model' | 'prompt' | 'question', string>>;
     const { question } = query;
+    const knowledgeQuery = parseKnowledgeQuery(req.query);
     /* eslint-disable @typescript-eslint/prefer-nullish-coalescing -- an empty parameter gives the setting */
-    const knowledgeCount = Number(query.knowledgeCount || LLM_KNOWLEDGE_COUNT);
     const promptTemplate = query.prompt || LLM_PROMPT;
     const model = query.model || LLM_SLIM_MODEL;
     /* eslint-enable @typescript-eslint/prefer-nullish-coalescing */
@@ -96,11 +93,15 @@ routerLLM.get('/response', adminAuth(), async (req, res) => {
       });
       return;
     }
+    if ('error' in knowledgeQuery) {
+      res.status(400).send({
+        error: knowledgeQuery.error,
+        message: 'error',
+      });
+      return;
+    }
 
-    const { knowledges, totalTokens: embeddingTokens } = await getKnowledges({
-      question,
-      resultCount: knowledgeCount,
-    });
+    const { knowledges, totalTokens: embeddingTokens } = await getKnowledges({ ...knowledgeQuery, question });
     const prompt = await createPrompt(knowledges, question, promptTemplate);
 
     const { response, totalTokens } = await getLlmResponse(prompt, question, 'test', [], { model });
