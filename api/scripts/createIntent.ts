@@ -40,26 +40,31 @@ function parseTrainingPhrase(phrase: string) {
 
 async function createIntent(fileName: string) {
   const { default: intent } = (await import(`#resources/NLU/${fileName}.json`, { with: { type: 'json' } })) as {
-    default: IntentFile;
+    default: Partial<IntentFile>;
   };
+  // checked before the first call: a file without French phrases would leave an intent created in English only
+  const { en, fr, intentName } = intent;
+  if (!intentName || !Array.isArray(en) || !Array.isArray(fr)) {
+    throw new TypeError(`resources/NLU/${fileName}.json needs an intentName, and en and fr arrays of phrases`);
+  }
   // The path to identify the agent that owns the created intent.
   const agentPath = intentsClient.projectAgentPath(DIALOGFLOW_PROJECT_ID);
 
-  const englishTrainingPhrases = intent.en.map((trainingPhrase) => ({
+  const englishTrainingPhrases = en.map((trainingPhrase) => ({
     parts: parseTrainingPhrase(trainingPhrase),
     type: 'EXAMPLE' as const,
   }));
 
-  const frenchTrainingPhrases = intent.fr.map((trainingPhrase) => ({
+  const frenchTrainingPhrases = fr.map((trainingPhrase) => ({
     parts: parseTrainingPhrase(trainingPhrase),
     type: 'EXAMPLE' as const,
   }));
 
-  console.info(`Start create intent: ${intent.intentName}`);
+  console.info(`Start create intent: ${intentName}`);
 
   const [createdIntent] = await intentsClient.createIntent({
     intent: {
-      displayName: intent.intentName,
+      displayName: intentName,
       trainingPhrases: englishTrainingPhrases,
     },
     languageCode: 'en',
