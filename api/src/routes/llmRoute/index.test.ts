@@ -220,13 +220,10 @@ describe('GET /llm/response', () => {
   });
 
   it.each([
-    ['knowledgeMaxDistance=abc', 'Invalid knowledgeMaxDistance, a number from 0 (no filter)'],
-    ['knowledgeMaxDistance=-1', 'Invalid knowledgeMaxDistance, a number from 0 (no filter)'],
+    ['knowledgeMaxDistance=-1', 'Invalid knowledgeMaxDistance, a number of 0 or more (0 turns the filter off)'],
     ['knowledgeCount=0', 'Invalid knowledgeCount, a positive integer'],
-    ['knowledgeCount=abc', 'Invalid knowledgeCount, a positive integer'],
-    ['knowledgeCount=-2', 'Invalid knowledgeCount, a positive integer'],
-    ['knowledgeCount=1.5', 'Invalid knowledgeCount, a positive integer'],
-  ])('answers 400 for %s', async (parameter, error) => {
+    ['knowledgeCount=1&knowledgeCount=2', 'Invalid knowledgeCount, a positive integer'],
+  ])('answers 400 for %s, which knowledgeQuery.ts refuses', async (parameter, error) => {
     const response = await ask(`question=hi&${parameter}`);
 
     expect(response.status).toBe(400);

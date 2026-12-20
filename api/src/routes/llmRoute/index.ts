@@ -9,6 +9,7 @@ import {
 import { getSettings } from '../../controllers/settingController/index.ts';
 import { logError } from '../../utils/logger/index.ts';
 import { adminAuth, errorMessage } from '../shared/index.ts';
+import { parseKnowledgeQuery } from './knowledgeQuery.ts';
 
 const routerLLM = express.Router();
 
@@ -71,24 +72,15 @@ routerLLM.post('/populate_knowledges', adminAuth(), async (req, res) => {
   }
 });
 
-/** A query parameter as a number: undefined when it is missing, empty or blank, NaN when it is not a number. */
-function numberParameter(value: string | undefined): number | undefined {
-  return value === undefined || value.trim() === '' ? undefined : Number(value);
-}
-
 routerLLM.get('/response', adminAuth(), async (req, res) => {
   const { LLM_PROMPT, LLM_SLIM_MODEL } = await getSettings('LLM_SLIM_MODEL', 'LLM_PROMPT');
 
   try {
     // get query text
     // The query as the admin types it: one plain string per parameter
-    const query = req.query as Partial<
-      Record<'knowledgeCount' | 'knowledgeMaxDistance' | 'model' | 'prompt' | 'question', string>
-    >;
+    const query = req.query as Partial<Record<'model' | 'prompt' | 'question', string>>;
     const { question } = query;
-    // undefined lets getKnowledges read the setting; an explicit 0 turns the distance filter off
-    const knowledgeCount = numberParameter(query.knowledgeCount);
-    const knowledgeMaxDistance = numberParameter(query.knowledgeMaxDistance);
+    const knowledgeQuery = parseKnowledgeQuery(req.query);
     /* eslint-disable @typescript-eslint/prefer-nullish-coalescing -- an empty parameter gives the setting */
     const promptTemplate = query.prompt || LLM_PROMPT;
     const model = query.model || LLM_SLIM_MODEL;
@@ -101,27 +93,15 @@ routerLLM.get('/response', adminAuth(), async (req, res) => {
       });
       return;
     }
-    if (knowledgeCount !== undefined && !(Number.isInteger(knowledgeCount) && knowledgeCount > 0)) {
+    if ('error' in knowledgeQuery) {
       res.status(400).send({
-        error: 'Invalid knowledgeCount, a positive integer',
-        message: 'error',
-      });
-      return;
-    }
-    // also refuses NaN
-    if (knowledgeMaxDistance !== undefined && !(knowledgeMaxDistance >= 0)) {
-      res.status(400).send({
-        error: 'Invalid knowledgeMaxDistance, a number from 0 (no filter)',
+        error: knowledgeQuery.error,
         message: 'error',
       });
       return;
     }
 
-    const { knowledges, totalTokens: embeddingTokens } = await getKnowledges({
-      maxDistance: knowledgeMaxDistance,
-      question,
-      resultCount: knowledgeCount,
-    });
+    const { knowledges, totalTokens: embeddingTokens } = await getKnowledges({ ...knowledgeQuery, question });
     const prompt = await createPrompt(knowledges, question, promptTemplate);
 
     const { response, totalTokens } = await getLlmResponse(prompt, question, 'test', [], { model });
