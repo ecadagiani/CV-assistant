@@ -72,9 +72,11 @@ function EventLine({
   });
 
   lines.push({ endIndex: nbMonths, isSkip: false, startIndex: last(lines)?.endIndex ?? 0 });
-  // the fade stays on the top part of the bar: where two parts meet, their round caps overlap,
-  // and a half-transparent overlap would show as a dark dot
-  const fadeEnd = Math.min(FADE_MONTHS, lines[0]?.endIndex ?? FADE_MONTHS, nbMonths * FADE_MAX_SHARE) / nbMonths;
+  // the fade stays on one part of the bar: where two parts meet, their round caps overlap, and a half-transparent
+  // overlap would show as a dark dot. It is the first part with a length: the top part has none when the skipped
+  // months come right under the current month
+  const fadePart = lines.find(({ endIndex, startIndex }) => endIndex > startIndex);
+  const fadeEnd = Math.min(FADE_MONTHS, fadePart?.endIndex ?? FADE_MONTHS, nbMonths * FADE_MAX_SHARE) / nbMonths;
 
   return (
     <>

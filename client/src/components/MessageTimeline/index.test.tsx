@@ -33,6 +33,24 @@ describe('Timeline', () => {
     expect(screen.getAllByText('Since June 2024')).toHaveLength(2);
   });
 
+  it('fades an ongoing bar whose months are skipped right under the current month', () => {
+    const mission = {
+      id: 'long_mission',
+      ongoing: true,
+      start: '2020-01-15T12:00:00.000Z',
+      text: 'Text',
+      timelinePosition: 0,
+      title: 'Long mission',
+    };
+    const { container } = render(
+      <Timeline timelineData={{ events: [mission], params: { skipKeepEndMonth: false } }} />,
+    );
+
+    // the bar is opaque from the second stop on: at offset 0, it would not fade at all
+    const [, opaque] = container.querySelectorAll('linearGradient stop');
+    expect(Number(opaque?.getAttribute('offset'))).toBeGreaterThan(0);
+  });
+
   it('keeps an event without end that is not ongoing as a point, with no duration', () => {
     const award = TIMELINE_MESSAGE.content.events.filter((event) => event.id === 'hackathon_award');
     const { container } = render(<Timeline timelineData={{ events: award }} />);
