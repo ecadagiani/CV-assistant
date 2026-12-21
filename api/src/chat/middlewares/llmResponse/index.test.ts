@@ -19,6 +19,7 @@ import {
   checkSemanticCache,
   createPrompt,
   getKnowledges,
+  getPreviousKnowledges,
   parsePreviousMessagesForLLM,
   streamLlmResponse,
 } from '../../../controllers/llmController/index.ts';
@@ -101,18 +102,26 @@ describe('llmResponse middleware', () => {
       semanticCacheCreated: false,
       tokens: { completion: 0, embedding: 4 },
     });
+    expect(String(message['knowledges'])).toBe('64b000000000000000000001');
+    expect(vi.mocked(getPreviousKnowledges)).not.toHaveBeenCalled();
     expect(vi.mocked(streamLlmResponse)).not.toHaveBeenCalled();
     expect(vi.mocked(incrementModelCount)).not.toHaveBeenCalled();
   });
 
-  it('builds the prompt from the nearest knowledges and sends the history to the LLM', async () => {
+  it('builds the prompt from the nearest knowledges, then those of the previous answers, and sends the history to the LLM', async () => {
     const message = fallbackMessage();
     const conversation = fakeConversation();
     await runToEnd(message, fakeSocket(), conversation);
 
     expect(vi.mocked(checkSemanticCache)).toHaveBeenCalledWith(QUESTION, 'message-id');
     expect(vi.mocked(getKnowledges)).toHaveBeenCalledWith({ questionEmbedding: [0.1, 0.2] });
-    expect(vi.mocked(createPrompt)).toHaveBeenCalledWith([{ knowledgeText: 'a knowledge' }], QUESTION);
+    expect(vi.mocked(createPrompt)).toHaveBeenCalledWith(
+      [expect.objectContaining({ knowledgeText: 'a knowledge' }), { knowledgeText: 'a previous knowledge' }],
+      QUESTION,
+    );
+    expect(vi.mocked(getPreviousKnowledges)).toHaveBeenCalledWith(conversation, message);
+    // only the entries of its own question
+    expect(String(message['knowledges'])).toBe('64b000000000000000000001');
     expect(vi.mocked(parsePreviousMessagesForLLM)).toHaveBeenCalledWith(conversation, message);
     expect(vi.mocked(streamLlmResponse)).toHaveBeenCalledWith(
       'the prompt',
@@ -123,15 +132,15 @@ describe('llmResponse middleware', () => {
     );
   });
 
-  it('asks the LLM with a prompt without knowledge when none is close enough to the question', async () => {
+  it('asks the LLM with the knowledges of the previous answers when none is close enough to the question', async () => {
     vi.mocked(getKnowledges).mockResolvedValueOnce({ knowledges: [], totalTokens: 0 });
     const message = fallbackMessage();
 
     await runToEnd(message);
 
-    expect(vi.mocked(createPrompt)).toHaveBeenCalledWith([], QUESTION);
+    expect(vi.mocked(createPrompt)).toHaveBeenCalledWith([{ knowledgeText: 'a previous knowledge' }], QUESTION);
     expect(vi.mocked(streamLlmResponse)).toHaveBeenCalled();
-    expect(message).toMatchObject({ generated: true, responseId: RESPONSE_ID.R_LLM });
+    expect(message).toMatchObject({ generated: true, knowledges: [], responseId: RESPONSE_ID.R_LLM });
   });
 
   it('adds the answer in a new language to a usable cache entry that lacks it', async () => {

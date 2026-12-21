@@ -225,7 +225,8 @@ export async function getKnowledges({
   // Redis returns the distance as a string, in the score field the KNN query names
   const withDistance = nearest.map((document) => ({
     distance: Number(document['score']),
-    knowledgeId: document['knowledgeId'],
+    // A returned field of the index: the id written by updateKnowledgeEmbedding
+    knowledgeId: document['knowledgeId'] as string,
     knowledgeText: document['knowledgeText'],
   }));
 
