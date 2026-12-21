@@ -74,5 +74,6 @@
   "no_event_for_technology": "Robin n'a jamais utilisé {{technology}}.",
   "events_with_technology_end": "Pose-moi d'autres questions sur {{technology}}.",
   "wait_thinking": "Je réfléchis...",
-  "llm_timeout": "Désolé, j'ai mis trop de temps à répondre."
+  "llm_timeout": "Désolé, j'ai mis trop de temps à répondre.",
+  "llm_quota": "La limite de questions libres est atteinte."
 }

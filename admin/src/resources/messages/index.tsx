@@ -17,7 +17,7 @@ const messages: ResourceDescriptor<'messages'> = {
     isContact: 'Is contact',
     isDifferentLanguage: 'Different language',
     isError: 'Is error',
-    isFallback: 'Is fallback',
+    isFallback: 'Is fallback (LLM quota spent)',
     isFreeText: 'Is free text',
     isInitiate: 'Initiate',
     isLongTimeNoSee: 'Long time no see',

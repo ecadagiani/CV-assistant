@@ -59,15 +59,19 @@ describe('llmResponse middleware', () => {
     expect(vi.mocked(getModelFromLimiter)).not.toHaveBeenCalled();
   });
 
-  it('keeps the fallback response when the user has no LLM quota left', async () => {
+  it('answers the quota text when the user has no LLM quota left, without the cache or the LLM', async () => {
     vi.mocked(getModelFromLimiter).mockResolvedValueOnce({ model: null, modelSize: null });
-    const message = fallbackMessage();
+    const message = fallbackMessage({ language: 'fr' });
 
     const { passed } = await runMiddleware(llmResponseMiddleware, message);
 
     expect(passed).toBe(message);
-    expect(message.responseId).toBe(RESPONSE_ID.R_FALLBACK);
+    expect(message).toMatchObject({
+      responseId: RESPONSE_ID.R_LLM_QUOTA,
+      responses: [{ content: 'R_LLM_QUOTA in fr', type: 'TEXT_RESPONSE' }],
+    });
     expect(vi.mocked(checkSemanticCache)).not.toHaveBeenCalled();
+    expect(vi.mocked(streamLlmResponse)).not.toHaveBeenCalled();
   });
 
   it('answers from a usable cache entry in the language of the question, without the LLM', async () => {

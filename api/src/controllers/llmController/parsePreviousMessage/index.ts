@@ -87,6 +87,7 @@ export async function parsePreviousMessagesForLLM(
         case RESPONSE_ID.R_TIMELINE:
           assistantMessage = '<timeline_all/>';
           break;
+        case RESPONSE_ID.R_LLM_QUOTA:
         case RESPONSE_ID.R_LLM_TIMEOUT:
           return null;
         case RESPONSE_ID.R_PORTFOLIO:

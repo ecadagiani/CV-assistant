@@ -109,6 +109,7 @@ export const RESPONSE_DATA: Record<string, ResponseDefinition> = {
   [RESPONSE_ID.R_TEST]: { responses: [text('test')] },
   [RESPONSE_ID.R_SOCIAL_LINKS]: { responses: [text('social_links')] },
   [RESPONSE_ID.R_WAITING]: { responses: [text('wait_thinking')] },
+  [RESPONSE_ID.R_LLM_QUOTA]: { responses: [text('llm_quota')] },
   [RESPONSE_ID.R_LLM_TIMEOUT]: { responses: [text('llm_timeout')] },
   [RESPONSE_ID.R_TIMELINE]: {
     responses: [text('present_timeline'), timeline()],

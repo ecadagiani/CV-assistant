@@ -152,9 +152,10 @@ describe('parsePreviousMessagesForLLM', () => {
     );
   });
 
-  it('leaves out the timeouts, the unknown message types and the unsupported response types', async () => {
+  it('leaves out the timeouts, the spent quotas, the unknown message types and the unsupported response types', async () => {
     const history = await parse([
       previous('Slow', RESPONSE_ID.R_LLM_TIMEOUT, [textAnswer('Too slow.')]),
+      previous('Too many', RESPONSE_ID.R_LLM_QUOTA, [textAnswer('Limit reached.')]),
       previous('Picture?', RESPONSE_ID.R_LOOKS_LIKE, [{ content: {}, type: RESPONSE_TYPE.IMAGE }]),
       { responseId: RESPONSE_ID.R_HOBBIES, responses: [textAnswer('?')], userMessage: { content: {}, type: 'OTHER' } },
       previous('Kept', RESPONSE_ID.R_HOBBIES, [textAnswer('Yes.')]),

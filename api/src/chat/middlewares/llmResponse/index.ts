@@ -39,6 +39,9 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
   const llmLimiter = await getLlmLimiterForConversation(conversation);
   const { model, modelSize } = await getModelFromLimiter(llmLimiter);
   if (!modelSize || !model) {
+    // the quota is spent: a text of its own says so, where the fallback text would say the question was not understood
+    message.responseId = RESPONSE_ID.R_LLM_QUOTA;
+    message.responses = getResponse(RESPONSE_ID.R_LLM_QUOTA)(message);
     await next(message);
     return;
   }

@@ -49,6 +49,7 @@ const MESSAGES = {
     semanticCacheCreated: true,
     userMessage: { content: { text: 'no payload key' }, type: 'DEFAULT' },
   },
+  quota: { createdAt: '2026-11-07T10:00:00Z', responseId: 'R_LLM_QUOTA', userMessage: free('one more') },
   timeout: { createdAt: '2026-11-06T10:00:00Z', responseId: 'R_LLM_TIMEOUT', userMessage: free('slow') },
 };
 type MessageName = keyof typeof MESSAGES;
@@ -91,7 +92,7 @@ describe('GET /api/admin/meta', () => {
       'users',
     ]);
     expect(body.filters.messages).toMatchObject({ createdAt: 'date', isError: 'boolean', isFreeText: 'boolean' });
-    expect(body.filters.messages['llm']).toStrictEqual({ enum: ['cached', 'generated', 'timeout'] });
+    expect(body.filters.messages['llm']).toStrictEqual({ enum: ['cached', 'generated', 'quota', 'timeout'] });
     expect(body.filters.bans['type']).toStrictEqual({ enum: ['COUNTRY', 'IP', 'IP_REGEX'] });
     expect(body.defaultSorts.conversations).toStrictEqual({ by: 'updatedAt', direction: 'desc' });
     expect(body.defaultSorts.settings).toStrictEqual({ by: 'key', direction: 'asc' });
@@ -102,14 +103,15 @@ describe('GET /api/admin/meta', () => {
 describe('GET /api/admin/messages', () => {
   it.each([
     ['isError=true', ['error']],
-    ['isError=false', ['fallback', 'contact', 'generated', 'cached', 'timeout']],
-    ['isFallback=true', ['fallback']],
+    ['isError=false', ['fallback', 'contact', 'generated', 'cached', 'timeout', 'quota']],
+    ['isFallback=true', ['fallback', 'quota']],
     ['isContact=true', ['contact']],
     // the payload of a typed message is saved as '', or absent from an old message
-    ['isFreeText=true', ['error', 'generated', 'cached', 'timeout']],
+    ['isFreeText=true', ['error', 'generated', 'cached', 'timeout', 'quota']],
     ['llm=generated', ['generated']],
     ['llm=cached', ['cached']],
     ['llm=timeout', ['timeout']],
+    ['llm=quota', ['quota']],
   ])('applies the computed filter %s', async (filter, expected) => {
     expect(await listMessages(`filters.${filter}`)).toStrictEqual(expected);
   });
@@ -131,8 +133,8 @@ describe('GET /api/admin/messages', () => {
     const path = `/messages?filters.conversation=${CONVERSATION.toString()}&sortBy=createdAt&direction=desc`;
     const { body } = await admin.json<AdminListResponse<Item>>(`${path}&page=2&perPage=2`);
 
-    expect(body.total).toBe(6);
-    expect(body.items.map((item) => ids.get(item._id))).toStrictEqual(['generated', 'contact']);
+    expect(body.total).toBe(7);
+    expect(body.items.map((item) => ids.get(item._id))).toStrictEqual(['cached', 'generated']);
   });
 
   it('returns only the list fields', async () => {
