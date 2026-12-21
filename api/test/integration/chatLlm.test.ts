@@ -5,6 +5,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 
+import { PAYLOADS } from '#resources/constants/payloads.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { Visitor } from '../helpers/chatClient.ts';
@@ -165,7 +166,7 @@ describe('LLM quota', () => {
     expect(limiter).toMatchObject({ largeModelCount: 5, slimModelCount: 1 });
   });
 
-  it('answers with the fallback text once both quotas are spent', async () => {
+  it('answers with the quota text, the contact and the menu buttons once both quotas are spent', async () => {
     const visitor = await connectVisitor();
     await LlmLimiter.create({
       ipAddress: '10.20.0.98',
@@ -180,9 +181,13 @@ describe('LLM quota', () => {
     const answer = await ask(visitor, { text: 'Can you still answer me?' });
 
     expect(vi.mocked(streamLlmResponse)).not.toHaveBeenCalled();
-    expect(answer.responses.map(contentOf)).toStrictEqual(['I did not understand.']);
+    expect(answer.responses.map(contentOf)).toStrictEqual(['The limit of open questions is reached.']);
+    expect(answer.buttons?.slice(0, 2).map((button) => button.payload)).toStrictEqual([
+      PAYLOADS.CONTACT_SIMPLE,
+      PAYLOADS.ALL_POSSIBILITIES,
+    ]);
     expect(await savedMessage(visitor, 'Can you still answer me?')).toMatchObject({
-      responseId: RESPONSE_ID.R_FALLBACK,
+      responseId: RESPONSE_ID.R_LLM_QUOTA,
     });
   });
 });

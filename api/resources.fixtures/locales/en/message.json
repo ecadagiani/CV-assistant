@@ -74,5 +74,6 @@
   "no_event_for_technology": "Robin never used {{technology}}.",
   "events_with_technology_end": "Ask me more about {{technology}}.",
   "wait_thinking": "Let me think...",
-  "llm_timeout": "Sorry, I took too long to answer."
+  "llm_timeout": "Sorry, I took too long to answer.",
+  "llm_quota": "The limit of open questions is reached."
 }

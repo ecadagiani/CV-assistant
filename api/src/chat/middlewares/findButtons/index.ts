@@ -134,7 +134,8 @@ const getButtons = async (
     .uniq()
     .value();
 
-  if (responseId === RESPONSE_ID.R_LLM) {
+  // the contact form and the menu first, also when the LLM quota is spent: they are what still answers
+  if (responseId === RESPONSE_ID.R_LLM || responseId === RESPONSE_ID.R_LLM_QUOTA) {
     return [
       BUTTONS.CONTACT_SIMPLE,
       BUTTONS.ALL_POSSIBILITIES,

@@ -13,6 +13,7 @@ function booleanFilter(query: MongoFilter): ComputedFilter {
 const LLM_QUERIES: Record<string, MongoFilter> = {
   cached: { generated: false, responseId: RESPONSE_ID.R_LLM, semanticCacheCreated: false },
   generated: { generated: true, responseId: RESPONSE_ID.R_LLM },
+  quota: { responseId: RESPONSE_ID.R_LLM_QUOTA },
   timeout: { responseId: RESPONSE_ID.R_LLM_TIMEOUT },
 };
 

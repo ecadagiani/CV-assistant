@@ -157,13 +157,16 @@ describe('findButtons middleware', () => {
     }
   });
 
-  it('starts the buttons of an LLM answer with contact and all possibilities', async () => {
-    for (let draw = 0; draw < REPEAT; draw += 1) {
-      const payloads = payloadsOf(await buttonsOf(textMessage('question', { responseId: RESPONSE_ID.R_LLM })));
+  it.each([RESPONSE_ID.R_LLM, RESPONSE_ID.R_LLM_QUOTA])(
+    'starts the buttons of the answer %s with contact and all possibilities',
+    async (responseId) => {
+      for (let draw = 0; draw < REPEAT; draw += 1) {
+        const payloads = payloadsOf(await buttonsOf(textMessage('question', { responseId })));
 
-      expect(payloads).toHaveLength(3);
-      expect(payloads.slice(0, 2)).toStrictEqual([PAYLOADS.CONTACT_SIMPLE, PAYLOADS.ALL_POSSIBILITIES]);
-      expect([PAYLOADS.CONTACT_SIMPLE, PAYLOADS.ALL_POSSIBILITIES]).not.toContain(payloads[2]);
-    }
-  });
+        expect(payloads).toHaveLength(3);
+        expect(payloads.slice(0, 2)).toStrictEqual([PAYLOADS.CONTACT_SIMPLE, PAYLOADS.ALL_POSSIBILITIES]);
+        expect([PAYLOADS.CONTACT_SIMPLE, PAYLOADS.ALL_POSSIBILITIES]).not.toContain(payloads[2]);
+      }
+    },
+  );
 });

@@ -214,7 +214,8 @@ export async function getStats() {
         },
         count: { $sum: 1 },
         isFallback: {
-          $sum: { $cond: [{ $eq: ['$responseId', RESPONSE_ID.R_FALLBACK] }, 1, 0] },
+          // a question the LLM did not answer: the quota was spent (R_FALLBACK before that answer had its own id)
+          $sum: { $cond: [{ $in: ['$responseId', [RESPONSE_ID.R_FALLBACK, RESPONSE_ID.R_LLM_QUOTA]] }, 1, 0] },
         },
         isLlmTimeout: {
           $sum: { $cond: [{ $eq: ['$responseId', RESPONSE_ID.R_LLM_TIMEOUT] }, 1, 0] },

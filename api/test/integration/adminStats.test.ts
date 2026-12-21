@@ -112,6 +112,24 @@ describe('GET /api/admin/stats', () => {
     expect(body.nbLiveConversationPerDayEvolutionLastMonth.every((day) => day.date >= dayOf(oneMonthAgo))).toBe(true);
   });
 
+  it('counts as fallbacks of a day the answers of a spent LLM quota and the old fallback answers', async () => {
+    const createdAt = new Date(Date.now() - 5 * DAY_MS);
+    await Message.collection.insertMany(
+      [RESPONSE_ID.R_LLM_QUOTA, RESPONSE_ID.R_FALLBACK, RESPONSE_ID.R_LLM_TIMEOUT, RESPONSE_ID.R_LLM].map(
+        (responseId) => ({ createdAt, responseId, updatedAt: createdAt }),
+      ),
+    );
+
+    const { body } = await admin.json<AdminStats>('/stats');
+
+    expect(body.nbFallbackNErrorPerDayEvolution.find((day) => day.date === dayOf(createdAt))).toStrictEqual({
+      date: dayOf(createdAt),
+      isError: 0,
+      isFallback: 2,
+      isLlmTimeout: 1,
+    });
+  });
+
   it('counts the distinct users who asked for contact each day', async () => {
     await Message.deleteMany({ responseId: RESPONSE_ID.R_CONTACT_SIMPLE }); // left by the tests above
     const today = new Date();
