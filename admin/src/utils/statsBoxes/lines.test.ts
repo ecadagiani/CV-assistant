@@ -25,7 +25,7 @@ describe('line charts', () => {
     expect(getFallbackChart(STATS_SAMPLE)).toStrictEqual({
       chart: {
         datasets: [
-          { data: [2, 0, 3], label: 'Fallbacks (without LLM)' },
+          { data: [2, 0, 3], label: 'Fallbacks (LLM quota spent)' },
           { data: [1, 0, 0], label: 'Timeouts (LLM)' },
           { data: [0, 1, 0], label: 'Errors' },
         ],

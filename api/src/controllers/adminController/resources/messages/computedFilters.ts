@@ -22,7 +22,8 @@ export const MESSAGE_COMPUTED_FILTERS: Record<string, ComputedFilter> = {
   // the visitor sent the contact form
   isContact: booleanFilter({ responseId: RESPONSE_ID.R_SEND_CONTACT_SIMPLE }),
   isError: booleanFilter({ responseId: RESPONSE_ID.R_ERROR }),
-  isFallback: booleanFilter({ responseId: RESPONSE_ID.R_FALLBACK }),
+  // a question the LLM did not answer because the quota was spent: R_FALLBACK until that answer had its own id
+  isFallback: booleanFilter({ responseId: { $in: [RESPONSE_ID.R_FALLBACK, RESPONSE_ID.R_LLM_QUOTA] } }),
   // typed by the visitor rather than sent by a button: the chat saves the payload of a typed message as ''
   isFreeText: booleanFilter({
     'userMessage.content.payload': { $in: [null, ''] },

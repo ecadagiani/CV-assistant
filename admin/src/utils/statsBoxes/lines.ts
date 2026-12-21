@@ -35,7 +35,7 @@ export function getFallbackChart({ nbFallbackNErrorPerDayEvolution: days }: Admi
     'Timeouts, fallbacks and errors over the last month',
     days,
     [
-      { data: days.map((day) => day.isFallback), label: 'Fallbacks (without LLM)' },
+      { data: days.map((day) => day.isFallback), label: 'Fallbacks (LLM quota spent)' },
       { data: days.map((day) => day.isLlmTimeout), label: 'Timeouts (LLM)' },
       { data: days.map((day) => day.isError), label: 'Errors' },
     ],

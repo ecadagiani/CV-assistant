@@ -104,7 +104,7 @@ describe('GET /api/admin/messages', () => {
   it.each([
     ['isError=true', ['error']],
     ['isError=false', ['fallback', 'contact', 'generated', 'cached', 'timeout', 'quota']],
-    ['isFallback=true', ['fallback']],
+    ['isFallback=true', ['fallback', 'quota']],
     ['isContact=true', ['contact']],
     // the payload of a typed message is saved as '', or absent from an old message
     ['isFreeText=true', ['error', 'generated', 'cached', 'timeout', 'quota']],
