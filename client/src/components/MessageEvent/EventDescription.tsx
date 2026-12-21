@@ -8,13 +8,15 @@ import type { EventSkill } from '@cv-assistant/contract/payloads.ts';
 import TextChat from 'src/components/TextChat';
 import Tooltip from 'src/components/Tooltip';
 import { FONT_SIZE } from 'src/styles';
-import { getDateDurationText } from 'src/utils/date';
+import { getEventPeriodText, isOngoing } from 'src/utils/date';
 import { escapeForId } from 'src/utils/string';
 
 import * as Styled from './styles';
 
 type EventDescriptionProps = {
   end?: Date | undefined;
+  /** The event goes on today: its date reads "Since January 2025". */
+  ongoing?: boolean | undefined;
   skills?: EventSkill[] | undefined;
   start?: Date | undefined;
   text: string;
@@ -26,6 +28,7 @@ type EventDescriptionProps = {
 
 function EventDescription({
   end,
+  ongoing = false,
   skills = [],
   start,
   text,
@@ -33,17 +36,19 @@ function EventDescription({
   titleAs = 'h2',
   withSkillsDetails = false,
 }: EventDescriptionProps) {
-  const { t } = useTranslation();
+  const { i18n, t } = useTranslation();
   return (
     <Styled.DescriptionBlock>
       <Styled.Title as={titleAs}>{title}</Styled.Title>
       {start && (
         <Styled.Date>
-          <Styled.LocaleDate>
-            {start.toLocaleDateString()}
-            {end && ` - ${end.toLocaleDateString()}`}
-          </Styled.LocaleDate>
-          <Styled.DateDuration>{getDateDurationText(t, start, end)}</Styled.DateDuration>
+          {!isOngoing({ end, ongoing }) && (
+            <Styled.LocaleDate>
+              {start.toLocaleDateString()}
+              {end && ` - ${end.toLocaleDateString()}`}
+            </Styled.LocaleDate>
+          )}
+          <Styled.DateDuration>{getEventPeriodText(t, i18n.language, { end, ongoing, start })}</Styled.DateDuration>
         </Styled.Date>
       )}
       {/* SKILL ICONS WITH TOOLTIP UNDER TITLE */}

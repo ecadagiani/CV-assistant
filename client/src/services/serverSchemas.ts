@@ -65,6 +65,7 @@ const timelineEventSchema = matches<TimelineEvent>()(
     icon: z.string().optional(),
     iconAlt: z.string().optional(),
     id: z.string(),
+    ongoing: z.boolean().optional(),
     projectLink: z.string().optional(),
     skills: z.array(eventSkillSchema).optional(),
     start: z.string(),

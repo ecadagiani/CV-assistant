@@ -1,59 +1,29 @@
-// Imports the Dialogflow library
+// Creates an intent of the Dialogflow agent from its file in resources/NLU, with its English then its French training
+// phrases, then trains the agent.
+//
+//   npm run script:create-intent --workspace api -- question.skills
+//
+// It needs credentials allowed to edit the agent (`gcloud auth application-default login`). For an intent that the
+// agent already has, use script:add-intent-phrases.
 import dialogflow from '@google-cloud/dialogflow';
 
-import intent from '#resources/NLU/question.hobbies.json' with { type: 'json' };
+import { DIALOGFLOW_PROJECT_ID } from './dialogflowProject.ts';
+import { loadIntentFile, readIntentFileName, toTrainingPhrase } from './intentFile.ts';
 
-// Instantiates the Intent Client
 const intentsClient = new dialogflow.IntentsClient();
 const agentClient = new dialogflow.AgentsClient();
 
-const projectId = 'resume-assistant-399211';
-
-function parseTrainingPhrase(phrase: string) {
-  // phrase exemple "Change the language to ${french[language]}."
-  return phrase.split(/(\$\{.*?\})/g).map((part) => {
-    if (!part.startsWith('${')) {
-      return {
-        text: part,
-      };
-    }
-    // "${text[entity](variable)}" (variable is optional)
-    // eslint-disable-next-line security/detect-unsafe-regex -- local script, run on our own intent files
-    const groups = /\$\{(?<sentence>.*)\[(?<entity>.*)\](\((?<alias>\w*)\))?\}/.exec(part)?.groups;
-    if (!groups?.['sentence'] || !groups['entity']) {
-      throw new Error(`Invalid training phrase: ${phrase}`);
-    }
-
-    return {
-      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty alias falls back to the entity
-      alias: groups['alias'] || groups['entity'],
-      entityType: `@${groups['entity']}`,
-      text: groups['sentence'],
-      userDefined: true,
-    };
-  });
-}
-
-async function createIntent() {
+async function createIntent(fileName: string) {
+  const { en, fr, intentName } = await loadIntentFile(fileName);
   // The path to identify the agent that owns the created intent.
-  const agentPath = intentsClient.projectAgentPath(projectId);
+  const agentPath = intentsClient.projectAgentPath(DIALOGFLOW_PROJECT_ID);
 
-  const englishTrainingPhrases = intent.en.map((trainingPhrase) => ({
-    parts: parseTrainingPhrase(trainingPhrase),
-    type: 'EXAMPLE' as const,
-  }));
-
-  const frenchTrainingPhrases = intent.fr.map((trainingPhrase) => ({
-    parts: parseTrainingPhrase(trainingPhrase),
-    type: 'EXAMPLE' as const,
-  }));
-
-  console.info(`Start create intent: ${intent.intentName}`);
+  console.info(`Start create intent: ${intentName}`);
 
   const [createdIntent] = await intentsClient.createIntent({
     intent: {
-      displayName: intent.intentName,
-      trainingPhrases: englishTrainingPhrases,
+      displayName: intentName,
+      trainingPhrases: en.map(toTrainingPhrase),
     },
     languageCode: 'en',
     parent: agentPath,
@@ -63,19 +33,16 @@ async function createIntent() {
   const [updatedIntent] = await intentsClient.updateIntent({
     intent: {
       ...createdIntent,
-      trainingPhrases: frenchTrainingPhrases,
+      trainingPhrases: fr.map(toTrainingPhrase),
     },
     languageCode: 'fr',
   });
   console.info(`Intent ${String(updatedIntent.name)} updated, with french training phrases`);
 
   await agentClient.trainAgent({
-    parent: `projects/${projectId}/locations/global`,
+    parent: `projects/${DIALOGFLOW_PROJECT_ID}/locations/global`,
   });
   console.info('Start agent training');
 }
 
-void createIntent();
-
-// const util = require('util');
-// console.log(util.inspect(exempleObject, { showHidden: false, depth: null, colors: true }));
+void createIntent(readIntentFileName(process.argv.slice(2), 'script:create-intent'));

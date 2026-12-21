@@ -77,12 +77,12 @@ export async function createRandomChat(date: Date) {
 
   const messages = [
     {
-      payload: PAYLOADS.HOBBIES,
-      questionId: QUESTION_ID.Q_HOBBIES,
-      responseId: RESPONSE_ID.R_HOBBIES,
-      responsesFunction: getResponse(RESPONSE_ID.R_HOBBIES),
-      userTextEn: 'What are your hobbies?',
-      userTextFr: 'Quels sont vos loisirs ?',
+      payload: PAYLOADS.DEGREE,
+      questionId: QUESTION_ID.Q_DEGREE,
+      responseId: RESPONSE_ID.R_DEGREE,
+      responsesFunction: getResponse(RESPONSE_ID.R_DEGREE),
+      userTextEn: 'What are your degrees?',
+      userTextFr: 'Quels sont vos diplômes ?',
     },
     {
       payload: PAYLOADS.SUMMARY,
@@ -101,12 +101,12 @@ export async function createRandomChat(date: Date) {
       userTextFr: 'Quelles sont toutes les possibilités ?',
     },
     {
-      payload: PAYLOADS.WORKING_CONDITIONS,
-      questionId: QUESTION_ID.Q_WORKING_CONDITIONS,
-      responseId: RESPONSE_ID.R_WORKING_CONDITIONS,
-      responsesFunction: getResponse(RESPONSE_ID.R_WORKING_CONDITIONS),
-      userTextEn: 'What are the working conditions?',
-      userTextFr: 'Quelles sont les conditions de travail ?',
+      payload: PAYLOADS.PRICING,
+      questionId: QUESTION_ID.Q_PRICE,
+      responseId: RESPONSE_ID.R_PRICE,
+      responsesFunction: getResponse(RESPONSE_ID.R_PRICE),
+      userTextEn: 'What are your rates?',
+      userTextFr: 'Quels sont vos tarifs ?',
     },
     {
       questionId: QUESTION_ID.Q_TIMELINE,
@@ -125,11 +125,11 @@ export async function createRandomChat(date: Date) {
     },
     {
       payload: PAYLOADS.WHO_IS_EDEN,
-      questionId: QUESTION_ID.Q_WHO_ARE_YOU,
-      responseId: RESPONSE_ID.R_WHO_ARE_YOU,
-      responsesFunction: getResponse(RESPONSE_ID.R_WHO_ARE_YOU),
-      userTextEn: 'Who are you?',
-      userTextFr: 'Qui êtes-vous ?',
+      questionId: QUESTION_ID.Q_WHO_IS_EDEN,
+      responseId: RESPONSE_ID.R_WHO_IS_EDEN,
+      responsesFunction: getResponse(RESPONSE_ID.R_WHO_IS_EDEN),
+      userTextEn: 'Who is Eden?',
+      userTextFr: 'Qui est Eden ?',
     },
     {
       questionId: QUESTION_ID.Q_WELCOME,

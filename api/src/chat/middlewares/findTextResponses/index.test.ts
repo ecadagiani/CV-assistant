@@ -73,12 +73,6 @@ describe('findTextResponses middleware', () => {
       'I did not understand.',
     ]);
   });
-
-  it('answers a smalltalk with its translation', async () => {
-    const message = withIntent('R_SMALLTALK-greetings.hello', 'smalltalk.greetings.hello', null);
-
-    expect(contents(await responsesOf(message))).toStrictEqual(['Hello there.']);
-  });
 });
 
 describe('can work with a technology', () => {

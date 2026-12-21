@@ -5,7 +5,6 @@ import {
   makeQuestionIdCanWorkTechnology,
   makeQuestionIdCompanyExperience,
   makeQuestionIdDidWorkTechnology,
-  makeQuestionIdSmalltalk,
   QUESTION_ID,
   QUESTION_ID_MAP,
 } from '#resources/constants/questionId.ts';
@@ -32,10 +31,6 @@ function setQuestionId(message: ChatMessage): string {
   }
 
   if (message.intent?.displayName) {
-    if (message.intent.displayName.startsWith(INTENTS.SMALLTALKS_PREFIX)) {
-      return makeQuestionIdSmalltalk(message.intent.displayName);
-    }
-
     if (message.intent.displayName === INTENTS.Q_CAN_WORK_TECHNOLOGY) {
       const technology = getEntityValue(message.parameters, TECHNOLOGY_ENTITY.name);
       return makeQuestionIdCanWorkTechnology(technology);

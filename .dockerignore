@@ -6,6 +6,7 @@ dist
 
 api/resources/documents
 api/resources/images
+api/resources/archives
 admin/dist
 admin/e2e/dist
 admin/test-results

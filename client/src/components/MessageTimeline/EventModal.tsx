@@ -18,6 +18,7 @@ function EventModal({
   end,
   isOpen,
   onClose,
+  ongoing,
   projectLink = '',
   skills = [],
   start,
@@ -42,6 +43,7 @@ function EventModal({
       <Modal.Card>
         <EventDescription
           end={end}
+          ongoing={ongoing}
           skills={skills}
           start={start}
           text={text}

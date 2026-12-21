@@ -77,6 +77,19 @@ export const TIMELINE_DATA: TimelineData = {
       iconAlt: 'hackathon_award_icon_alt',
       withEventDetail: false,
     },
+    {
+      id: 'globex_mission',
+      start: new Date(2024, 5),
+      ongoing: true,
+      categories: [EVENT_CATEGORY.FREELANCE],
+      color: 'colors.teal',
+      timelinePosition: 1,
+      title: 'globex_mission_title',
+      text: 'globex_mission_text',
+      icon: 'icons/acme.png',
+      iconAlt: 'globex_mission_icon_alt',
+      withEventDetail: false,
+    },
   ],
 };
 

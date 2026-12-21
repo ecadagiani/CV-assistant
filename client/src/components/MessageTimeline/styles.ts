@@ -113,9 +113,10 @@ export const EventContainer = styled.div<{
         `}
 `;
 
-export const EventLineContainer = styled.div<{ $nbMonths: number }>`
+/** An ongoing bar sits on the month where it starts, and goes up from there. */
+export const EventLineContainer = styled.div<{ $nbMonths: number; $ongoing: boolean }>`
   position: absolute;
-  top: 0;
+  top: ${(props) => (props.$ongoing ? `calc(var(--month_height) * -${props.$nbMonths})` : '0')};
   left: 0;
   width: var(--event_line_thickness);
   height: calc(var(--month_height) * ${(props) => props.$nbMonths});
@@ -129,9 +130,19 @@ export const EventLineContainer = styled.div<{ $nbMonths: number }>`
   }
 `;
 
-export const EventLineTitle = styled.span`
+/**
+ * On an ongoing bar, the title sits at its start, away from the fade. Its background, the bar's color,
+ * keeps it readable where it crosses the dashes of a skipped period.
+ */
+export const EventLineTitle = styled.span<{ $background?: string | undefined; $ongoing: boolean }>`
   position: absolute;
-  top: 0;
+  ${(props) => (props.$ongoing ? 'bottom: 0;' : 'top: 0;')}
+  ${(props) =>
+    props.$background &&
+    css`
+      background-color: ${props.$background};
+      border-radius: calc(var(--event_line_thickness) / 2);
+    `}
   z-index: ${zIndex.EVENT_LINE_TITLE};
   text-align: center;
   writing-mode: vertical-rl;

@@ -8,5 +8,8 @@
   "acme_robotics_icon_alt": "Icône d'entreprise",
   "hackathon_award_title": "Prix de hackathon",
   "hackathon_award_text": "Un prix fictif.",
-  "hackathon_award_icon_alt": "Icône de prix"
+  "hackathon_award_icon_alt": "Icône de prix",
+  "globex_mission_title": "Mission Globex",
+  "globex_mission_text": "Une mission fictive qui continue aujourd'hui.",
+  "globex_mission_icon_alt": "Icône de mission"
 }

@@ -34,7 +34,6 @@ export const INTENTS = {
   Q_DID_WORK_TECHNOLOGY: 'question.did_work_technology',
   Q_SOCIAL_LINKS: 'question.social_links',
   Q_COMPANY_EXPERIENCE: 'question.company_experience',
-  SMALLTALKS_PREFIX: 'smalltalk.',
 } as const;
 
 export const STATIC_INTENTS: StaticIntentData[] = [

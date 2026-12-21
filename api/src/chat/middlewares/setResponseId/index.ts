@@ -5,7 +5,6 @@ import {
   makeResponseIdCanWorkTechnology,
   makeResponseIdCompanyExperience,
   makeResponseIdDidWorkTechnology,
-  makeResponseIdSmalltalk,
   RESPONSE_ID,
   RESPONSE_ID_MAP,
 } from '#resources/constants/responseId.ts';
@@ -91,10 +90,6 @@ function setResponseId(message: ChatMessage): string {
   }
 
   if (intent?.displayName) {
-    if (intent.displayName.startsWith(INTENTS.SMALLTALKS_PREFIX)) {
-      return makeResponseIdSmalltalk(intent.displayName);
-    }
-
     if (intent.displayName === INTENTS.Q_CAN_WORK_TECHNOLOGY) {
       const technology = getEntityValue(parameters, TECHNOLOGY_ENTITY.name);
       const technoLevel = technology === undefined ? undefined : technologyEntity.values[technology]?.level;

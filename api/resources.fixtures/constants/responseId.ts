@@ -52,7 +52,6 @@ export const RESPONSE_ID = {
   R_COMPANY_EXPERIENCE: 'R_COMPANY_EXPERIENCE-',
   R_CAN_WORK_TECHNOLOGY: 'R_CAN_WORK_TECHNOLOGY-',
   R_DID_WORK_TECHNOLOGY: 'R_DID_WORK_TECHNOLOGY-',
-  R_SMALLTALK: 'R_SMALLTALK-',
 
   R_LLM_TIMEOUT: 'R_LLM_TIMEOUT',
   R_WAITING: 'R_WAITING',
@@ -64,8 +63,6 @@ export const makeResponseIdCanWorkTechnology = (technoLevel: string | undefined)
   RESPONSE_ID.R_CAN_WORK_TECHNOLOGY + String(technoLevel);
 export const makeResponseIdDidWorkTechnology = (technology: string | undefined): string =>
   RESPONSE_ID.R_DID_WORK_TECHNOLOGY + String(technology);
-export const makeResponseIdSmalltalk = (intentName: string): string =>
-  RESPONSE_ID.R_SMALLTALK + intentName.slice(INTENTS.SMALLTALKS_PREFIX.length); // slice to remove 'smalltalk'
 
 export const RESPONSE_ID_MAP: Record<string, ResponseTriggers> = {
   [RESPONSE_ID.R_TEST]: {
