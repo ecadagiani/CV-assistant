@@ -16,36 +16,21 @@ import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
 import LlmLimiter from '../../src/models/llmLimiter/index.ts';
 import Message from '../../src/models/message/index.ts';
 import SemanticCache from '../../src/models/semanticCache/index.ts';
+import { askLlm } from '../helpers/askLlm.ts';
 import {
   ask,
-  collectStream,
   connectVisitor,
   contentOf,
   EVENT_TIMEOUT_MS,
   eventsAfter,
   scriptFallbackIntent,
   scriptIntent,
-  scriptLlmStream,
   useChatServer,
 } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 
 useTestDatabase();
 useChatServer();
-
-/** Asks a question that Dialogflow does not know, and waits for the end of the LLM stream. */
-async function askLlm(visitor: Visitor, text: string, chunks: string[]): Promise<void> {
-  scriptFallbackIntent();
-  scriptLlmStream(chunks, 10);
-  await Promise.all([collectStream(visitor.socket), ask(visitor, { text })]);
-  await vi.waitFor(
-    async () => {
-      const saved = await Message.findOne({ conversation: visitor.conversationId, 'userMessage.content.text': text });
-      expect(saved?.semanticCache).toBeDefined();
-    },
-    { timeout: EVENT_TIMEOUT_MS },
-  );
-}
 
 function savedMessage(visitor: Visitor, text: string) {
   return Message.findOne({ conversation: visitor.conversationId, 'userMessage.content.text': text }).lean();

@@ -11,15 +11,8 @@ import { streamLlmResponse } from '../../src/controllers/llmController/index.ts'
 import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.ts';
 import Knowledge from '../../src/models/knowledge/index.ts';
 import Message from '../../src/models/message/index.ts';
-import {
-  ask,
-  collectStream,
-  connectVisitor,
-  EVENT_TIMEOUT_MS,
-  scriptFallbackIntent,
-  scriptLlmStream,
-  useChatServer,
-} from '../helpers/chatClient.ts';
+import { askLlm } from '../helpers/askLlm.ts';
+import { ask, connectVisitor, scriptFallbackIntent, useChatServer } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { withSetting } from '../helpers/liveSettings.ts';
 import { newCache } from '../helpers/semanticCache.ts';
@@ -33,18 +26,9 @@ const HOBBIES = 'Robin Example enjoys fictional hiking and board games.';
 const LOCATION = 'Robin Example lives in a fictional town and works remotely.';
 const FOLLOW_UP = 'zzz zzz';
 
-/** Asks a question that the LLM answers, and returns the prompt sent to it once the answer is saved. */
+/** Asks a question that the LLM answers, and returns the prompt sent to it. */
 async function promptFor(visitor: Visitor, question: string): Promise<string> {
-  scriptFallbackIntent();
-  scriptLlmStream(['An answer.'], 10);
-  await Promise.all([collectStream(visitor.socket), ask(visitor, { text: question })]);
-  await vi.waitFor(
-    async () => {
-      const [message] = await Message.find({ conversation: visitor.conversationId }).sort({ createdAt: 'desc' });
-      expect(message?.tokens?.completion).toBe(10);
-    },
-    { timeout: EVENT_TIMEOUT_MS },
-  );
+  await askLlm(visitor, question);
   const [prompt] = vi.mocked(streamLlmResponse).mock.lastCall ?? [];
   return String(prompt);
 }
@@ -106,9 +90,9 @@ describe('knowledges of the previous answers in the LLM prompt', () => {
   });
 
   it('takes the LLM_KNOWLEDGE_COUNT_PER_PREVIOUS_ANSWER closest knowledges of an answer', async () => {
-    // every knowledge is within this distance of the first question, the closest being the one it repeats
     const prompt = await withSetting('LLM_KNOWLEDGE_COUNT_PER_PREVIOUS_ANSWER', 1, async () => {
       const visitor = await connectVisitor();
+      // 0 disables the distance filter: the first question records every knowledge, the one it repeats first
       await withSetting('LLM_KNOWLEDGE_MAX_DISTANCE', 0, () => promptFor(visitor, SKILLS));
       return withSetting('LLM_KNOWLEDGE_MAX_DISTANCE', 0.001, () => promptFor(visitor, FOLLOW_UP));
     });
