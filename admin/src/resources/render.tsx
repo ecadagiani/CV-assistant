@@ -21,6 +21,12 @@ export function referenceLink(resource: AdminResourceName, id: string | undefine
   return <Link href={routeHref({ id, page: 'show', resource })}>{id}</Link>;
 }
 
+/** The links to several referenced documents, one per line. */
+export function referenceLinks(resource: AdminResourceName, ids: readonly string[] | undefined) {
+  if (!ids?.length) return EMPTY;
+  return ids.map((id) => <div key={id}>{referenceLink(resource, id)}</div>);
+}
+
 /** referenceLink in a table cell: the end of the id, on one line. */
 export function referenceCell(resource: AdminResourceName, id: string | undefined) {
   if (!id) return EMPTY;

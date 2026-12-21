@@ -6,7 +6,7 @@ import { formatDate, formatValue } from 'src/utils/format';
 import type { ResourceDescriptor } from '../types.ts';
 
 import ChatLink from '../chatLink.tsx';
-import { jsonValue, longText, referenceLink, timestampFields } from '../render.tsx';
+import { jsonValue, longText, referenceLink, referenceLinks, timestampFields } from '../render.tsx';
 
 type Sections = ResourceDescriptor<'messages'>['sections'];
 
@@ -65,6 +65,7 @@ export const MESSAGE_SECTIONS: Sections = [
       { label: 'Model size', render: (message) => formatValue(message.modelSize), span: 3 },
       { label: 'Completion tokens', render: (message) => formatValue(message.tokens?.completion), span: 3 },
       { label: 'Embedding tokens', render: (message) => formatValue(message.tokens?.embedding), span: 3 },
+      { label: 'Knowledges', render: (message) => referenceLinks('knowledges', message.knowledges), span: 12 },
     ],
     title: 'LLM',
   },

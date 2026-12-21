@@ -81,6 +81,8 @@ export type AdminMessage = {
   isNewConversation?: boolean | undefined;
   isNewUser?: boolean | undefined;
   isSupportedLanguage?: boolean | undefined;
+  /** The entries retrieved for its question, the closest first. */
+  knowledges?: string[] | undefined;
   language?: string | undefined;
   model?: null | string | undefined;
   modelSize?: null | string | undefined;

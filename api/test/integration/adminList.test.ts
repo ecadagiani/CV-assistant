@@ -204,6 +204,15 @@ describe('GET /api/admin/:resource/:id', () => {
     ]);
   });
 
+  it('gives the ids of the knowledges of a message', async () => {
+    const knowledge = new mongoose.Types.ObjectId();
+    const message = await Message.create({ knowledges: [knowledge], responseId: 'R_LLM' });
+
+    const { body } = await admin.json<Item>(`/messages/${message._id.toString()}`);
+
+    expect(body['knowledges']).toStrictEqual([knowledge.toString()]);
+  });
+
   it('answers 400 to an invalid id, and 404 to an absent document', async () => {
     expect((await admin.call('/messages/not-an-id')).status).toBe(400);
     expect((await admin.call(`/messages/${new mongoose.Types.ObjectId().toString()}`)).status).toBe(404);
