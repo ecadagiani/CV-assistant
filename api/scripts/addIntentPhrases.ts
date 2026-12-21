@@ -1,7 +1,7 @@
 // Adds to an intent of the Dialogflow agent the training phrases of its file in resources/NLU that the agent does not
 // have yet, in English and in French. It never removes a phrase: one added in the Dialogflow console stays.
-// It writes the phrases only: a phrase with an entity ("${text[entity]}") needs an intent that already has that
-// parameter, which no run has tested.
+// It leaves the parameters of the intent alone: a phrase with an entity ("${text[entity]}") is sent with its
+// annotation, and needs an intent that already has that parameter, which no run has tested.
 //
 //   npm run script:add-intent-phrases --workspace api -- question.contact_simple          lists the missing phrases
 //   npm run script:add-intent-phrases --workspace api -- question.contact_simple --yes    adds them, then trains
@@ -29,6 +29,7 @@ async function addIntentPhrases(fileName: string, confirmed: boolean) {
   const file = await loadIntentFile(fileName);
   const agentPath = intentsClient.projectAgentPath(DIALOGFLOW_PROJECT_ID);
   let added = 0;
+  let toAdd = 0;
 
   for (const language of LANGUAGES) {
     // the training phrases come back only with the full view, and only in the language asked for
@@ -50,9 +51,10 @@ async function addIntentPhrases(fileName: string, confirmed: boolean) {
       return true;
     });
     console.info(
-      `${file.intentName} (${language}): ${String(existing.length)} phrases in the agent, ${String(missing.length)} to add`,
+      `${file.intentName} (${language}): ${String(existing.length)} phrases in the intent, ${String(missing.length)} to add`,
     );
     for (const { parts } of missing) console.info(`  ${phraseText(parts)}`);
+    toAdd += missing.length;
 
     if (confirmed && missing.length > 0) {
       await intentsClient.updateIntent({
@@ -66,7 +68,7 @@ async function addIntentPhrases(fileName: string, confirmed: boolean) {
   }
 
   if (!confirmed) {
-    console.info('Nothing added: add --yes to add them.');
+    if (toAdd > 0) console.info('Nothing added: add --yes to add them.');
     return;
   }
   // trained even when nothing was added: a run that failed after its first update left phrases the agent never learned
@@ -76,4 +78,4 @@ async function addIntentPhrases(fileName: string, confirmed: boolean) {
 }
 
 const args = process.argv.slice(2);
-void addIntentPhrases(readIntentFileName(args, 'script:add-intent-phrases'), args.includes('--yes'));
+void addIntentPhrases(readIntentFileName(args, 'script:add-intent-phrases', ' [--yes]'), args.includes('--yes'));

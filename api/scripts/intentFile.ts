@@ -4,10 +4,10 @@
 type IntentFile = { en: string[]; fr: string[]; intentName: string };
 
 /** The name of the intent file in the arguments of a script; throws the usage line when it is missing or is a path. */
-export function readIntentFileName(args: string[], script: string): string {
+export function readIntentFileName(args: string[], script: string, options = ''): string {
   const fileName = args.find((arg) => !arg.startsWith('--'));
   if (!fileName || !/^[\w.-]+$/.test(fileName)) {
-    throw new Error(`usage: npm run ${script} --workspace api -- <name of resources/NLU/<name>.json>`);
+    throw new Error(`usage: npm run ${script} --workspace api -- <name of resources/NLU/<name>.json>${options}`);
   }
   return fileName;
 }
@@ -21,15 +21,15 @@ export async function loadIntentFile(fileName: string): Promise<IntentFile> {
     default: Partial<IntentFile>;
   };
   const { en, fr, intentName } = intent;
-  if (!intentName || !Array.isArray(en) || !Array.isArray(fr)) {
-    throw new TypeError(`resources/NLU/${fileName}.json needs an intentName, and en and fr arrays of phrases`);
+  if (!intentName || !Array.isArray(en) || !Array.isArray(fr) || en.length === 0 || fr.length === 0) {
+    throw new TypeError(`resources/NLU/${fileName}.json needs an intentName, and en and fr arrays with phrases`);
   }
   return { en, fr, intentName };
 }
 
 /** The parts of a training phrase: plain text, and "${text[entity](alias)}" for a word that is an entity value. */
 function parseTrainingPhrase(phrase: string) {
-  // phrase exemple "Change the language to ${french[language]}."
+  // phrase example "Change the language to ${french[language]}."
   return phrase.split(/(\$\{.*?\})/g).map((part) => {
     if (!part.startsWith('${')) {
       return {
