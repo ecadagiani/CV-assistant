@@ -53,7 +53,7 @@ export type Message = {
   isNewConversation?: boolean | undefined;
   isNewUser?: boolean | undefined;
   isSupportedLanguage?: boolean | undefined;
-  /** The knowledge entries retrieved for the question of an LLM answer, the closest first. */
+  /** Retrieved for the message's question, the closest first; set even when no answer followed (timeout, error). */
   knowledges: Types.ObjectId[];
   /** Given by the conversation, or by `userMessage.language` when it is 'fr' or 'en'. */
   language?: string | undefined;

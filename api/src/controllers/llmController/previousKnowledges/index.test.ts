@@ -1,4 +1,5 @@
 /** getPreviousKnowledges, with the knowledge entries of MongoDB mocked. */
+import _ from 'lodash';
 import { Types } from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,7 +15,7 @@ import { getPreviousKnowledges } from './index.ts';
 const IDS = Array.from({ length: 20 }, () => new Types.ObjectId());
 
 function ids(...indexes: number[]): Types.ObjectId[] {
-  return IDS.filter((_id, index) => indexes.includes(index));
+  return _.at(IDS, indexes);
 }
 
 function answer(knowledges: Types.ObjectId[], responseId: string = RESPONSE_ID.R_LLM) {
@@ -57,7 +58,7 @@ beforeEach(() => {
 
 describe('getPreviousKnowledges', () => {
   it('returns the entries of the most recent answer first, each answer from its closest entry', async () => {
-    const texts = await previousTexts([answer([...ids(1), ...ids(0)]), answer([...ids(3), ...ids(2)])]);
+    const texts = await previousTexts([answer(ids(1, 0)), answer(ids(3, 2))]);
 
     expect(texts).toStrictEqual(['K3', 'K2', 'K1', 'K0']);
   });
