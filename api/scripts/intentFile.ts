@@ -3,7 +3,7 @@
 /** An intent of resources/NLU: its name in the agent and its training phrases in each language. */
 type IntentFile = { en: string[]; fr: string[]; intentName: string };
 
-/** The usage line of a script that takes an intent file, thrown when the name is missing or is a path. */
+/** The name of the intent file in the arguments of a script; throws the usage line when it is missing or is a path. */
 export function readIntentFileName(args: string[], script: string): string {
   const fileName = args.find((arg) => !arg.startsWith('--'));
   if (!fileName || !/^[\w.-]+$/.test(fileName)) {

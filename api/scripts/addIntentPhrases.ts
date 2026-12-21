@@ -1,5 +1,7 @@
 // Adds to an intent of the Dialogflow agent the training phrases of its file in resources/NLU that the agent does not
 // have yet, in English and in French. It never removes a phrase: one added in the Dialogflow console stays.
+// It writes the phrases only: a phrase with an entity ("${text[entity]}") needs an intent that already has that
+// parameter, which no run has tested.
 //
 //   npm run script:add-intent-phrases --workspace api -- question.contact_simple          lists the missing phrases
 //   npm run script:add-intent-phrases --workspace api -- question.contact_simple --yes    adds them, then trains
@@ -40,7 +42,13 @@ async function addIntentPhrases(fileName: string, confirmed: boolean) {
 
     const existing = intent.trainingPhrases ?? [];
     const known = new Set(existing.map(({ parts }) => phraseText(parts)));
-    const missing = file[language].map(toTrainingPhrase).filter(({ parts }) => !known.has(phraseText(parts)));
+    const missing = file[language].map(toTrainingPhrase).filter(({ parts }) => {
+      const text = phraseText(parts);
+      if (known.has(text)) return false;
+      // a phrase written twice in the file is added once
+      known.add(text);
+      return true;
+    });
     console.info(
       `${file.intentName} (${language}): ${String(existing.length)} phrases in the agent, ${String(missing.length)} to add`,
     );
@@ -61,7 +69,7 @@ async function addIntentPhrases(fileName: string, confirmed: boolean) {
     console.info('Nothing added: add --yes to add them.');
     return;
   }
-  if (added === 0) return;
+  // trained even when nothing was added: a run that failed after its first update left phrases the agent never learned
   console.info(`${String(added)} phrases added`);
   await agentClient.trainAgent({ parent: `projects/${DIALOGFLOW_PROJECT_ID}/locations/global` });
   console.info('Start agent training');
