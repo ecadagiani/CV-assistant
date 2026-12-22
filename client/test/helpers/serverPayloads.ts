@@ -1,7 +1,7 @@
 /**
  * Messages as the API sends them, at least one per response type: a snapshot of what the API built from its
  * fictional resources (`api/resources.fixtures`), with the keys the client does not read (`entityCompany`,
- * `categories`, `entityTechnologies`).
+ * `categories`).
  */
 import { SKILLS_MESSAGE, TIMELINE_MESSAGE } from './timelinePayloads.ts';
 
@@ -12,7 +12,6 @@ export const SERVER_MESSAGES = {
       categories: ['company'],
       end: '2022-02-01T00:00:00.000Z',
       entityCompany: 'acme_robotics',
-      entityTechnologies: ['javascript', 'python'],
       icon: 'http://localhost:3000/images/icons/acme.png',
       iconAlt: "Icône d'entreprise",
       id: 'acme_robotics_job',
@@ -134,10 +133,10 @@ export const SERVER_MESSAGES = {
 export const ERROR_PAYLOAD = {
   buttons: [
     {
-      payload: 'who_is_eden',
+      payload: 'summary',
       text: {
-        en: 'Who is Robin?',
-        fr: 'Qui est Robin ?',
+        en: 'Summary',
+        fr: 'Résumé',
       },
     },
     {

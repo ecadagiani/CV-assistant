@@ -11,7 +11,7 @@ import ChatButtonsList from './index.tsx';
 
 const BUTTONS = [
   { id: 'button-1', payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } },
-  { id: 'button-2', payload: 'joke', text: 'A joke' },
+  { id: 'button-2', payload: 'degree', text: 'Degrees' },
 ];
 
 function renderButtons(options: { isConnected?: boolean } = {}) {
@@ -23,10 +23,10 @@ function renderButtons(options: { isConnected?: boolean } = {}) {
 describe('ChatButtonsList', () => {
   it('shows each button in the current language', async () => {
     renderButtons();
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toStrictEqual(['Skills', 'A joke']);
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toStrictEqual(['Skills', 'Degrees']);
 
     await act(() => i18n.changeLanguage('fr'));
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toStrictEqual(['Compétences', 'A joke']);
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toStrictEqual(['Compétences', 'Degrees']);
   });
 
   it('sends the payload of the clicked button, with its displayed text', () => {
@@ -59,9 +59,9 @@ describe('ChatButtonsList', () => {
     renderButtons();
 
     fireEvent.click(screen.getByRole('button', { name: 'Skills' }));
-    fireEvent.click(screen.getByRole('button', { name: 'A joke' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Degrees' }));
 
-    expect(screen.getByRole('button', { name: 'A joke' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Degrees' })).toHaveProperty('disabled', true);
     expect(fakeSocket.emittedPayloads('send_userMessage')).toHaveLength(1);
   });
 

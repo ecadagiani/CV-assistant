@@ -4,7 +4,6 @@ export const PAYLOADS = {
   CONTACT_SIMPLE: 'contact_simple',
   DEGREE: 'degree',
   EXPERIENCE: 'experience',
-  JOKE: 'joke',
   PDF_CV: 'pdf_cv',
   PRICING: 'pricing',
   PRIVACY_POLICY: 'privacy_policy',
@@ -13,5 +12,4 @@ export const PAYLOADS = {
   SOCIAL_LINKS: 'social_links',
   SUMMARY: 'summary',
   TERM_OF_USE: 'term_of_use',
-  WHO_IS_EDEN: 'who_is_eden',
 } as const;

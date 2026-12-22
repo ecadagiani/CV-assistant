@@ -71,14 +71,14 @@ describe('onSendResponseSocket', () => {
     await receive({
       buttons: [
         { payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } },
-        { payload: 'joke', text: 'A joke' },
+        { payload: 'degree', text: 'Degrees' },
       ],
       input,
       responses: [],
     });
 
     const buttons = getStoreValue(buttonsState) as { id: string; payload: string }[];
-    expect(buttons.map((button) => button.payload)).toStrictEqual(['skills', 'joke']);
+    expect(buttons.map((button) => button.payload)).toStrictEqual(['skills', 'degree']);
     expect(new Set(buttons.map((button) => button.id)).size).toBe(2);
     expect(getStoreValue(inputTypeState)).toStrictEqual(input);
     expect(getStoreValue(contactInputValueState)).toStrictEqual({ body: '', email: 'visitor@example.test', name: '' });

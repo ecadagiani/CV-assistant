@@ -10,7 +10,7 @@ const DATE = '2026-12-07T10:00:00.000Z';
 const hello = { content: 'Hello', date: DATE, id: 'm1', type: 'TEXT_RESPONSE' };
 
 /** The keys of the API resources that the contract leaves out, because the client reads none of them. */
-const UNREAD_KEYS = new Set(['categories', 'entityCompany', 'entityTechnologies']);
+const UNREAD_KEYS = new Set(['categories', 'entityCompany']);
 const withoutUnreadKeys = (value: unknown): unknown =>
   JSON.parse(JSON.stringify(value, (key, child: unknown) => (UNREAD_KEYS.has(key) ? undefined : child)));
 
