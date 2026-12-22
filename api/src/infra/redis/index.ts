@@ -138,17 +138,38 @@ export async function ensureVectorIndexes({
   return { created };
 }
 
+/** The two kinds of Redis documents, as vectorStoreKeys names them. */
+export type VectorCollection = keyof ReturnType<typeof vectorStoreKeys>;
+
 /**
  * Deletes the Redis documents of a knowledge or a semantic cache, for every embedding model.
  *
  * @param id - The MongoDB id of the knowledge or the semantic cache.
  */
-export async function deleteVectorDocuments(collection: 'knowledges' | 'semanticCache', id: string): Promise<void> {
+export async function deleteVectorDocuments(collection: VectorCollection, id: string): Promise<void> {
   const client = await getRedisClient();
   // each iteration yields the keys of one SCAN reply, possibly none
   for await (const keys of client.scanIterator({ MATCH: `emb:*:${collection}:${id}` })) {
     if (keys.length > 0) await client.del(keys);
   }
+}
+
+/**
+ * Lists the MongoDB ids that name the Redis documents of a collection, for every embedding model, each id once.
+ * A key that does not end with the collection and an id, as ObjectId writes it, is left out.
+ */
+export async function listVectorDocumentIds(collection: VectorCollection): Promise<string[]> {
+  const client = await getRedisClient();
+  // eslint-disable-next-line security/detect-non-literal-regexp -- one of the two names of VectorCollection
+  const keyEnd = new RegExp(`:${collection}:([\\da-f]{24})$`);
+  const ids = new Set<string>();
+  for await (const keys of client.scanIterator({ MATCH: `emb:*:${collection}:*` })) {
+    for (const key of keys) {
+      const id = keyEnd.exec(key)?.[1];
+      if (id) ids.add(id);
+    }
+  }
+  return [...ids];
 }
 
 /**

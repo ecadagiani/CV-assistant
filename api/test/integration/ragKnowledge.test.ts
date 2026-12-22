@@ -38,6 +38,7 @@ describe('knowledge base', () => {
     expect(result).toStrictEqual({
       created: 1,
       deleted: 0,
+      deletedOrphanVectors: 0,
       deleteSkipped: false,
       errors: 0,
       totalTokens: 5,
@@ -57,6 +58,7 @@ describe('knowledge base', () => {
     expect(ignored).toStrictEqual({
       created: 0,
       deleted: 0,
+      deletedOrphanVectors: 0,
       deleteSkipped: false,
       errors: 0,
       totalTokens: 0,
@@ -71,6 +73,7 @@ describe('knowledge base', () => {
     expect(updated).toStrictEqual({
       created: 0,
       deleted: 0,
+      deletedOrphanVectors: 0,
       deleteSkipped: false,
       errors: 0,
       totalTokens: 2,
@@ -102,6 +105,7 @@ describe('knowledge base', () => {
     expect(result).toStrictEqual({
       created: 0,
       deleted: 1,
+      deletedOrphanVectors: 0,
       deleteSkipped: false,
       errors: 0,
       totalTokens: 0,
@@ -130,6 +134,7 @@ describe('knowledge base', () => {
     expect(result).toStrictEqual({
       created: 1,
       deleted: 0,
+      deletedOrphanVectors: 0,
       deleteSkipped: true,
       errors: 1,
       totalTokens: 0,
