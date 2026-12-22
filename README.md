@@ -340,7 +340,7 @@ Define response templates:
  *   - translation: Translation key to use
  *   - multiLingual: If true, shows in multiple languages
  * - RESTART: Restarts the conversation flow
- * - FILE: Sends a downloadable file like PDF with metadata
+ * - FILE: Sends the CV of `responseCvData.ts`, in the language of the visitor
  * - TIMELINE: Shows timeline events filtered by category
  * - SKILLS: Display skills grid with images and tooltips
  *
@@ -357,9 +357,6 @@ Define response templates:
  *     content?: {                  // Content for the response
  *       translation?: string,      // For TEXT_RESPONSE: Translation key for text
  *       multiLingual?: boolean,    // For TEXT_RESPONSE: If true, shows in multiple languages
- *       fileType?: string,         // For FILE: File type
- *       urlByLanguage?: { [key: string]: string }, // For FILE: URL by language
- *       name?: string,      // For FILE: name
  *     }
  *     categories?: string[], // For TIMELINE: Filter events by category (SCHOOL|COMPANY|PROJECT|REWARD|FREELANCE)
  *
