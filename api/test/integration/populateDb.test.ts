@@ -1,0 +1,89 @@
+/**
+ * The seed of the dev database (scripts/populateDb/): it writes its documents without the chat, so nothing else tells
+ * when they no longer fit the models.
+ */
+import _ from 'lodash';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
+
+import { createRandomChat } from '../../scripts/populateDb/chat.ts';
+import { MODEL_SIZE } from '../../src/constants.ts';
+import { getEmbedding } from '../../src/controllers/llmController/embedding/index.ts';
+import { getChatProvider } from '../../src/controllers/llmController/providers/index.ts';
+import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
+import getRedisClient from '../../src/infra/redis/index.ts';
+import Conversation from '../../src/models/conversation/index.ts';
+import LlmLimiter from '../../src/models/llmLimiter/index.ts';
+import Message from '../../src/models/message/index.ts';
+import SemanticCache from '../../src/models/semanticCache/index.ts';
+import { useTestDatabase } from '../helpers/database.ts';
+
+const SEED_DATE = new Date('2026-06-10T10:00:00Z');
+const PREPARED_COUNT = 6;
+const LLM_COUNT = 20; // the default quota of a visitor: 5 answers of the large model, 15 of the slim one
+
+useTestDatabase();
+
+beforeEach(async () => {
+  await Promise.all([
+    Conversation.deleteMany({}),
+    LlmLimiter.deleteMany({}),
+    Message.deleteMany({}),
+    SemanticCache.deleteMany({}),
+  ]);
+  vi.spyOn(_, 'random').mockImplementation((_min?: unknown, max?: unknown) => Number(max)); // the longest chat
+  await createRandomChat(SEED_DATE);
+});
+
+describe('createRandomChat', () => {
+  it('stores a whole chat, each message with its answer and its buttons in both languages', async () => {
+    const messages = await Message.find().lean();
+    const [conversation] = await Conversation.find().lean();
+
+    expect(messages).toHaveLength(1 + PREPARED_COUNT + LLM_COUNT);
+    expect(conversation?.messages).toHaveLength(messages.length);
+
+    for (const { buttons, responses } of messages) {
+      expect(responses).not.toHaveLength(0);
+      expect(buttons).toHaveLength(3);
+
+      for (const { text } of buttons) {
+        expect(text?.en).toMatch(/\S/);
+        expect(text?.fr).toMatch(/\S/);
+      }
+    }
+  });
+
+  it('stores each LLM answer in a semantic cache, with the size of its model', async () => {
+    const messages = await Message.find({ responseId: RESPONSE_ID.R_LLM }).lean();
+    const caches = await SemanticCache.find().lean();
+
+    expect(_.countBy(messages, 'modelSize')).toStrictEqual({ [MODEL_SIZE.LARGE]: 5, [MODEL_SIZE.SLIM]: 15 });
+    expect(caches).toHaveLength(LLM_COUNT);
+
+    for (const { language, model, modelSize, semanticCache } of messages) {
+      expect(caches.find(({ _id }) => _id.equals(semanticCache))).toMatchObject({
+        model,
+        modelSize,
+        question: 'Random user question',
+        responses: [{ language, response: 'llm response' }],
+      });
+    }
+  });
+
+  it('counts the LLM answers in the month of the chat, not in the current one', async () => {
+    const [limiter] = await LlmLimiter.find().lean();
+
+    expect(limiter).toMatchObject({ largeModelCount: 5, slimModelCount: 15 });
+    expect(limiter?.createdAt.toISOString()).toMatch(/^2026-06-10/);
+    expect(limiter?.updatedAt.toISOString()).toMatch(/^2026-06-10/);
+  });
+
+  it('calls no outside service', () => {
+    expect(DFdetectIntent).not.toHaveBeenCalled();
+    expect(getChatProvider).not.toHaveBeenCalled();
+    expect(getEmbedding).not.toHaveBeenCalled();
+    expect(getRedisClient).not.toHaveBeenCalled();
+  });
+});
