@@ -10,10 +10,7 @@ import type { PreviousExchange } from '../chat/index.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { sliceAddEllipsis } from '../../../utils/string/index.ts';
-import { cv } from '../../responsesController/layouts/cv/index.ts';
-import { photo } from '../../responsesController/layouts/photo/index.ts';
-import { skills } from '../../responsesController/layouts/skills/index.ts';
-import { timeline } from '../../responsesController/layouts/timeline/index.ts';
+import { getTemplateLayout, isLayoutTemplate } from '../../responsesController/templateLayout/index.ts';
 import { getSettings } from '../../settingController/index.ts';
 import { getDisplayedLayouts } from '../tools/displayLayout/index.ts';
 
@@ -30,14 +27,10 @@ type TextContent = {
 function getPreparedMarker(responseId: string | undefined): string | undefined {
   const definition = responseId === undefined ? undefined : RESPONSE_DATA[responseId];
   if (!definition || !('responses' in definition)) return undefined;
-  for (const template of definition.responses) {
-    if ('handler' in template) continue;
-    if (template.type === RESPONSE_TYPE.TIMELINE) return timeline.marker({ categories: template.categories });
-    if (template.type === RESPONSE_TYPE.SKILLS) return skills.marker({});
-    if (template.type === RESPONSE_TYPE.IMAGE) return photo.marker({});
-    if (template.type === RESPONSE_TYPE.FILE) return cv.marker({});
-  }
-  return undefined;
+  const template = definition.responses.find(isLayoutTemplate);
+  if (!template) return undefined;
+  const { layout, parameters } = getTemplateLayout(template);
+  return layout.marker(parameters);
 }
 
 /**

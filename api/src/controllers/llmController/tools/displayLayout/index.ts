@@ -2,7 +2,7 @@
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { Message } from '../../../../models/message/index.ts';
-import type { Layout } from '../../../responsesController/layouts/types.ts';
+import type { DisplayedLayout, Layout } from '../../../responsesController/layouts/types.ts';
 import type { ChatResponse } from '../../../responsesController/types.ts';
 
 import { logError } from '../../../../utils/logger/index.ts';
@@ -30,8 +30,6 @@ export const DISPLAY_TOOLS = LAYOUTS.map((layout) =>
     },
   }),
 );
-
-type DisplayedLayout = { layout: Layout; parameters: Record<string, unknown> };
 
 /**
  * The layouts that the LLM displays under its answer, in order, read from the calls recorded on the message. None when

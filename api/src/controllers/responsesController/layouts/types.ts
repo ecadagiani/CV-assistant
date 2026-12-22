@@ -25,6 +25,9 @@ export type Layout<Schema extends z.ZodObject = z.ZodObject> = {
   parameters: Schema;
 };
 
+/** A layout with the parameters it is displayed with. */
+export type DisplayedLayout = { layout: Layout; parameters: Record<string, unknown> };
+
 /** Declares a layout, whose `build` and `marker` receive the parameters as its schema types them. */
 export function defineLayout<Schema extends z.ZodObject>(layout: Layout<Schema>): Layout<Schema> {
   return layout;

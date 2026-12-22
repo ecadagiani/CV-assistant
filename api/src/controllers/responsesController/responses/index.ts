@@ -12,10 +12,7 @@ import getCanWorkTechnologyResponse from '../canWorkTechnology/index.ts';
 import getCompanyExperienceResponse from '../companyExperience/index.ts';
 import getDidWorkTechnologyResponse from '../didWorkTechnology/index.ts';
 import getJokeResponse from '../joke/index.ts';
-import { cv } from '../layouts/cv/index.ts';
-import { photo } from '../layouts/photo/index.ts';
-import { skills } from '../layouts/skills/index.ts';
-import { timeline } from '../layouts/timeline/index.ts';
+import { getTemplateLayout, isLayoutTemplate } from '../templateLayout/index.ts';
 
 /** Translates a text of the `message` namespace; of several keys, one picked at random. */
 function getMessageTranslation(text: string | string[], language: string | undefined, variables = {}): string {
@@ -53,21 +50,16 @@ export function getResponse(key: string): (message: AnsweredMessage) => ChatResp
       if ('handler' in response) {
         return getJokeResponse(language);
       }
+      if (isLayoutTemplate(response)) {
+        const { layout, parameters } = getTemplateLayout(response);
+        return layout.build(parameters, language);
+      }
 
       switch (response.type) {
-        case RESPONSE_TYPE.FILE:
-          return cv.build({}, language);
-
-        case RESPONSE_TYPE.IMAGE:
-          return photo.build({}, language);
-
         case RESPONSE_TYPE.RESTART:
           return {
             type: RESPONSE_TYPE.RESTART,
           };
-
-        case RESPONSE_TYPE.SKILLS:
-          return skills.build({}, language);
 
         case RESPONSE_TYPE.TEXT_RESPONSE:
           if (response.content.multiLingual) {
@@ -110,9 +102,6 @@ export function getResponse(key: string): (message: AnsweredMessage) => ChatResp
             noScroll: response.noScroll,
             type: RESPONSE_TYPE.TEXT_WITH_IMAGE,
           };
-
-        case RESPONSE_TYPE.TIMELINE:
-          return timeline.build({ categories: response.categories }, language);
 
         default:
           // a type the resources may hold although the shape forbids it
