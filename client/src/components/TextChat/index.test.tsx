@@ -81,7 +81,9 @@ describe('TextChat', () => {
   });
 
   it('shows the characters that the server escapes in a directive, still as text', () => {
-    const { container } = render(<TextChat text="::iframe{srcdoc='&lt;img src=x&gt; R&amp;D'}" />);
+    // not an attribute in quotes: JSX would decode it
+    const text = "::iframe{srcdoc='&lt;img src=x&gt; R&amp;D'}";
+    const { container } = render(<TextChat text={text} />);
     expect(container.textContent).toBe("::iframe{srcdoc='<img src=x> R&D'}");
     expect(container.querySelector('iframe, img')).toBeNull();
   });
