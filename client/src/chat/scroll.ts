@@ -17,25 +17,16 @@ type ScrollPosition = {
   top: number;
 };
 
-/** A shorter move is not the visitor's: Chromium moves the position 1 px up when a smooth scroll starts again. */
-const MOVE_TOLERANCE = 3; // px
+/** At the end, the distance to it can still be 1 px: scrollTop has decimals, and the browser rounds the two heights. */
+const POSITION_TOLERANCE = 1; // px
+
+/** The events of a visitor who scrolls the list; a drag of its scrollbar starts with a pointerdown. */
+const SCROLL_INPUTS = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
 
 const getScrollPosition = ({ clientHeight, scrollHeight, scrollTop }: HTMLElement): ScrollPosition => ({
   end: scrollHeight - clientHeight,
   top: scrollTop,
 });
-
-/**
- * Measures the scroll from one position to another, negative when it goes up. When the content got shorter or longer in
- * between (an image that loads, buttons that leave, a rotation), the browser may have moved it by as much: that part does
- * not count.
- */
-function measureScroll(from: ScrollPosition, to: ScrollPosition): number {
-  const move = to.top - from.top;
-  const growth = to.end - from.end;
-  if (Math.sign(move) !== Math.sign(growth)) return move;
-  return Math.sign(move) * Math.max(0, Math.abs(move) - Math.abs(growth));
-}
 
 /**
  * Creates the scroll of the conversation: it follows the new messages, and keeps the last one above the bottom of the chat,
@@ -49,76 +40,101 @@ export const useCreateContextChatScroll = (bottomHeight: number) => {
   const messages = useAtomValue(messagesState);
   const shownMessages = useRef<ChatMessage[]>([]);
   const isFollowingEnd = useRef(true);
+  /** The last scroll is a smooth one of the chat, and the visitor did nothing to the list since. */
+  const isOwnSmoothScroll = useRef(false);
   const lastPosition = useRef<ScrollPosition>({ end: 0, top: 0 });
 
   const scrollChatToBottom: ScrollChatToBottom = ({ ignoreNoScroll = false } = {}) => {
     if (messageListRef.current) {
       if (ignoreNoScroll || !last(messages)?.noScroll) {
         isFollowingEnd.current = true;
+        isOwnSmoothScroll.current = true;
         messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
       }
     }
   };
 
-  // The distance to the end is not enough to tell that the visitor left it: the smooth scroll to a new message is far from
-  // the end too, and an image that loads moves the end away. The chat itself only scrolls down, so a scroll up is theirs.
+  /**
+   * Compares the position to the last one known: the visitor who moves up leaves the end, until they are back at it.
+   * The distance to the end is not enough to tell that they left it: the smooth scroll to a new message is far from it
+   * too, and an image that loads moves it away. The browser also moves the content up by itself: when it gets shorter,
+   * and when an image loads during a smooth scroll of the chat, or just after it.
+   */
+  const readVisitorScroll = useEffectEvent((messageList: HTMLElement) => {
+    const from = lastPosition.current;
+    const to = getScrollPosition(messageList);
+    const isAtEnd = to.end - to.top <= POSITION_TOLERANCE;
+    // the short moves of a slow scroll add up
+    if (!isAtEnd && to.end === from.end && Math.abs(to.top - from.top) <= POSITION_TOLERANCE) return;
+
+    lastPosition.current = to;
+    const isContentShorter = to.end < from.end;
+    if (isAtEnd) isFollowingEnd.current = true;
+    else if (to.top < from.top - POSITION_TOLERANCE && !isContentShorter && !isOwnSmoothScroll.current)
+      isFollowingEnd.current = false;
+  });
+
   useEffect(function watchVisitorScroll() {
     const messageList = messageListRef.current;
     if (!messageList) return undefined;
 
-    const onScroll = () => {
-      const from = lastPosition.current;
-      const to = getScrollPosition(messageList);
-      const scroll = measureScroll(from, to);
-      const distance = to.end - to.top;
-      const isAtEnd = distance <= MOVE_TOLERANCE;
-      // the short moves of a slow scroll add up
-      if (!isAtEnd && to.end === from.end && Math.abs(scroll) <= MOVE_TOLERANCE) return;
-
-      lastPosition.current = to;
-      if (isAtEnd || (scroll > MOVE_TOLERANCE && distance < messageList.clientHeight / 2)) {
-        isFollowingEnd.current = true;
-      } else if (scroll < -MOVE_TOLERANCE) {
-        isFollowingEnd.current = false;
-      }
+    const listeners = new AbortController();
+    const options = { passive: true, signal: listeners.signal };
+    const readScroll = () => {
+      readVisitorScroll(messageList);
     };
-    messageList.addEventListener('scroll', onScroll, { passive: true });
+    const onInput = ({ target }: Event) => {
+      // after a click in the list, its keys go to the body; those typed in the form never scroll it
+      const isForList = target instanceof Node && (messageList.contains(target) || target.contains(messageList));
+      if (isForList) isOwnSmoothScroll.current = false;
+    };
+    messageList.addEventListener('scroll', readScroll, options);
+    for (const input of SCROLL_INPUTS) document.addEventListener(input, onInput, options);
     return () => {
-      messageList.removeEventListener('scroll', onScroll);
+      listeners.abort();
     };
   }, []);
 
-  useLayoutEffect(() => {
-    const messageList = messageListRef.current;
-    const lastMessage = last(messages);
-    const isNewConversation = shownMessages.current.length === 0;
-    const isNewMessage = lastMessage?.id !== last(shownMessages.current)?.id;
-    shownMessages.current = messages;
-    if (isNewConversation || (isNewMessage && lastMessage?.isOwn)) isFollowingEnd.current = true;
+  useLayoutEffect(
+    function followMessages() {
+      const messageList = messageListRef.current;
+      const lastMessage = last(messages);
+      const isNewConversation = shownMessages.current.length === 0;
+      const isNewMessage = lastMessage?.id !== last(shownMessages.current)?.id;
+      shownMessages.current = messages;
 
-    if (messageList) {
-      // the content has a new end: the next scroll is compared to it
-      lastPosition.current = getScrollPosition(messageList);
-      if (lastMessage?.noScroll) {
-        // Check if the last message has noScroll flag
-        // Wait if scroll is in progress
-        waitForScrollEnd(messageList)
-          .then(() => {
-            // Perform any actions needed after scrolling has stopped
-            if (messageListRef.current) messageListRef.current.scrollTop += 30;
-          })
-          .catch((err: unknown) => {
-            console.error('waitForScrollEnd error:', err);
-          });
-      } else if (isFollowingEnd.current) {
-        // Scroll to the bottom of the chat: smoothly to a new message (the CSS of the list), at once to the next lines of
-        // a streamed one, because Chromium ignores the wheel and the touches of the visitor during a smooth scroll
-        messageList.scrollTo({ behavior: isNewMessage ? 'auto' : 'instant', top: messageList.scrollHeight });
+      if (messageList) {
+        // WebKit has not always sent the event of the last scroll of the visitor yet
+        readVisitorScroll(messageList);
+        if (isNewConversation || (isNewMessage && lastMessage?.isOwn)) isFollowingEnd.current = true;
+
+        if (lastMessage?.noScroll) {
+          // Check if the last message has noScroll flag
+          // Wait if scroll is in progress
+          waitForScrollEnd(messageList)
+            .then(() => {
+              // Perform any actions needed after scrolling has stopped
+              if (messageListRef.current) {
+                isOwnSmoothScroll.current = true;
+                messageListRef.current.scrollTop += 30;
+              }
+            })
+            .catch((err: unknown) => {
+              console.error('waitForScrollEnd error:', err);
+            });
+        } else if (isFollowingEnd.current) {
+          // Scroll to the bottom of the chat: smoothly to a new message (the CSS of the list), at once to the next lines
+          // of a streamed one, because Chromium ignores the wheel and the touches of the visitor during a smooth scroll
+          isOwnSmoothScroll.current = isNewMessage;
+          messageList.scrollTo({ behavior: isNewMessage ? 'auto' : 'instant', top: messageList.scrollHeight });
+        }
       }
-    }
-  }, [messages]);
+    },
+    [messages],
+  );
 
   const keepEndVisible = useEffectEvent(() => {
+    if (messageListRef.current) readVisitorScroll(messageListRef.current);
     if (isFollowingEnd.current) scrollChatToBottom();
   });
 
