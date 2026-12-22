@@ -1,21 +1,15 @@
-import i18next from 'i18next';
-
 import { COMPANY_ENTITY } from '#resources/constants/entity.ts';
 import { getCompanyPayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.ts';
 
 import type { CompanyEntityData } from '../../../resourceShapes.ts';
 import type { AnsweredMessage, ChatResponse } from '../types.ts';
 
-import { DEFAULT_LANGUAGE } from '../../../config/index.ts';
 import { RESPONSE_TYPE } from '../../../constants.ts';
 import { getEntityValue } from '../../nluController/index.ts';
 import { companyExperience } from '../layouts/companyExperience/index.ts';
+import { getMessageTranslation } from '../messageTranslation/index.ts';
 
 const companyEntity: CompanyEntityData = COMPANY_ENTITY;
-
-function getMessageTranslation(text: string, language: string | undefined, variables = {}): string {
-  return i18next.t(`message:${text}`, { lng: language ?? DEFAULT_LANGUAGE, ...variables });
-}
 
 /** The answer when no known company can be read from the message. */
 function noCompanyResponse(language: string | undefined): ChatResponse[] {

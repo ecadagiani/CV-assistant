@@ -77,7 +77,7 @@ export type ResponseTemplate =
 /** What a response id answers: fixed responses, or a handler that builds them from the message. */
 export type ResponseDefinition = { handler: 'COMPANY_EXPERIENCE' } | { responses: ResponseTemplate[] };
 
-/** A Dialogflow entity: the names of its parameters in the intents, and its values. */
+/** The company entity: the names of its parameters in the intents, and its values with their displayed title. */
 export type CompanyEntityData = {
   name: string[];
   values: Record<string, { title: string; value: string }>;

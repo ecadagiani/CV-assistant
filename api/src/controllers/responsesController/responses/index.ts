@@ -1,18 +1,11 @@
-import i18next from 'i18next';
-
 import RESPONSE_DATA from '#resources/constants/responsesData.ts';
 
 import type { AnsweredMessage, ChatResponse } from '../types.ts';
 
-import { DEFAULT_LANGUAGE } from '../../../config/index.ts';
 import { RESPONSE_TYPE } from '../../../constants.ts';
 import getCompanyExperienceResponse from '../companyExperience/index.ts';
+import { getMessageTranslation } from '../messageTranslation/index.ts';
 import { getTemplateLayout, isLayoutTemplate } from '../templateLayout/index.ts';
-
-/** Translates a text of the `message` namespace. */
-function getMessageTranslation(key: string, language: string | undefined): string {
-  return i18next.t(`message:${key}`, { lng: language ?? DEFAULT_LANGUAGE });
-}
 
 /**
  * Get response data for a given response key

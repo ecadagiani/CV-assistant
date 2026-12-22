@@ -88,7 +88,8 @@ export async function parsePreviousMessagesForLLM(
       }
 
       switch (previousMessage.responseId) {
-        case 'R_LOOKS_LIKE': // a removed answer: only stored conversations hold one
+        // a removed answer, still in stored conversations: without this case, its image drops the exchange
+        case 'R_LOOKS_LIKE':
           assistantMessage = photo.marker({});
           break;
         case RESPONSE_ID.R_LLM_QUOTA:
