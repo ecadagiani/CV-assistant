@@ -45,7 +45,7 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
   const question = message.userMessage.content?.text;
   if (question === undefined) throw new TypeError('The user message has no text');
 
-  // Prepare message: its first response is the text of the LLM, and a tool may add others after it
+  // Prepare message: its first response is the text of the LLM
   message.responseId = RESPONSE_ID.R_LLM;
   message.responses = [{ content: { isVerified: false, text: '' }, type: RESPONSE_TYPE.LLM_RESPONSE }];
 
@@ -58,6 +58,7 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
 
   // Record the knowledge of the question, even for an answer from the cache: the next answers read it
   const { knowledges } = await retrieveKnowledges(message, { questionEmbedding });
+  // set before the stream, because search_knowledge adds the tokens of its queries to them
   message.tokens = { embedding: embeddingTokens };
 
   const semanticCacheResponse = semanticCache?.responses.find((r) => r.language === questionLanguage);

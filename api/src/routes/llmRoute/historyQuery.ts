@@ -1,9 +1,8 @@
 import { z } from 'zod';
 
-const historySchema = z.array(z.strictObject({ assistant: z.string().min(1), user: z.string().min(1) }));
+import type { PreviousExchange } from '../../controllers/llmController/chat/index.ts';
 
-/** The previous exchanges of GET /llm/response, oldest first. */
-export type History = z.output<typeof historySchema>;
+const historySchema = z.array(z.strictObject({ assistant: z.string().min(1), user: z.string().min(1) }));
 
 /**
  * Reads the history parameter of GET /llm/response: the JSON of a list of exchanges, such as
@@ -11,7 +10,7 @@ export type History = z.output<typeof historySchema>;
  * @param value - The parameter, as Express parsed it. Missing or empty, there is no history.
  * @returns The exchanges, or the error of the 400 answer when the parameter is invalid.
  */
-export function parseHistory(value: unknown): { error: string } | { history: History } {
+export function parseHistory(value: unknown): { error: string } | { history: PreviousExchange[] } {
   if (value === undefined || value === '') return { history: [] };
   try {
     return { history: historySchema.parse(JSON.parse(z.string().parse(value))) };
