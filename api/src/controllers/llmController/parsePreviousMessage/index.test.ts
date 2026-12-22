@@ -10,8 +10,8 @@ import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { sliceAddEllipsis } from '../../../utils/string/index.ts';
 import { parsePreviousMessagesForLLM } from './index.ts';
 
-function previous(text: string, responseId: string, responses: unknown[] = []) {
-  return { responseId, responses, userMessage: { content: { text }, type: USER_MESSAGE_TYPE.DEFAULT } };
+function previous(text: string, responseId: string, responses: unknown[] = [], toolCalls: unknown[] = []) {
+  return { responseId, responses, toolCalls, userMessage: { content: { text }, type: USER_MESSAGE_TYPE.DEFAULT } };
 }
 
 function textAnswer(content: unknown) {
@@ -63,6 +63,23 @@ describe('parsePreviousMessagesForLLM', () => {
     );
 
     expect(history).toStrictEqual([{ assistant: 'Bonjour', user: 'Hi' }]);
+  });
+
+  it('gives the text of an LLM answer, then a marker for each layout, without its replies', async () => {
+    const responses = [
+      { content: { text: 'Two awards.' }, type: RESPONSE_TYPE.LLM_RESPONSE },
+      { content: { events: [], params: {} }, type: RESPONSE_TYPE.TIMELINE },
+      { content: [], type: RESPONSE_TYPE.SKILLS },
+    ];
+    const toolCalls = [
+      { input: { categories: ['reward'] }, name: 'show_timeline' },
+      { input: { replies: [{ button: 'PDF_CV' }] }, name: 'suggest_replies' },
+      { input: {}, name: 'show_skills' },
+    ];
+
+    expect(await parse([previous('Awards?', RESPONSE_ID.R_LLM, responses, toolCalls)])).toStrictEqual([
+      { assistant: 'Two awards.\n<timeline(reward)/>\n<skills_tree/>', user: 'Awards?' },
+    ]);
   });
 
   it('joins several answers with a new line, and renders an event as a tag', async () => {

@@ -8,6 +8,7 @@ import Message from '../../src/models/message/index.ts';
 import { askLlmTurns } from '../helpers/askLlm.ts';
 import { connectVisitor, useChatServer } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
+import { lastLlmRequest } from '../helpers/fakeChatProvider.ts';
 
 useTestDatabase();
 useChatServer();
@@ -72,6 +73,20 @@ describe('layouts of an LLM answer', () => {
     expect(history.buttons?.map(({ payload, text }) => [payload, text])).toStrictEqual(
       answer.buttons?.map(({ payload, text }) => [payload, text]),
     );
+  });
+
+  it('gives the LLM the marker of the layout in the history of the next question', async () => {
+    const visitor = await connectVisitor();
+    const calls = [{ input: { categories: ['freelance'] }, name: 'show_timeline' }];
+    await askLlmTurns(visitor, 'Which freelance missions did Robin do?', [{ calls, texts: ['These:'] }]);
+
+    await askLlmTurns(visitor, 'Why?', [{ texts: ['By choice.'] }]);
+
+    expect(lastLlmRequest().messages).toStrictEqual([
+      { content: 'Which freelance missions did Robin do?', role: 'user' },
+      { content: 'These:\n<timeline(freelance)/>', role: 'assistant' },
+      { content: 'Why?', role: 'user' },
+    ]);
   });
 
   it('opens the contact form at the end, without buttons', async () => {

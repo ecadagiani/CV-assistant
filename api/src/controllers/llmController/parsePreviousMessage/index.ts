@@ -9,7 +9,10 @@ import type { PreviousExchange } from '../chat/index.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { sliceAddEllipsis } from '../../../utils/string/index.ts';
+import { skills } from '../../responsesController/layouts/skills/index.ts';
+import { timeline } from '../../responsesController/layouts/timeline/index.ts';
 import { getSettings } from '../../settingController/index.ts';
+import { getDisplayedLayouts } from '../tools/displayLayout/index.ts';
 
 /**
  * The content of the stored responses read here. The schema stores contents untyped (Mixed), so the casts
@@ -85,7 +88,7 @@ export async function parsePreviousMessagesForLLM(
           break;
         case RESPONSE_ID.R_EXPERIENCES:
         case RESPONSE_ID.R_TIMELINE:
-          assistantMessage = '<timeline_all/>';
+          assistantMessage = timeline.marker({});
           break;
         case RESPONSE_ID.R_LLM_QUOTA:
         case RESPONSE_ID.R_LLM_TIMEOUT:
@@ -100,13 +103,21 @@ export async function parsePreviousMessagesForLLM(
           assistantMessage = '<timeline_rewards/>';
           break;
         case RESPONSE_ID.R_SKILLS:
-          assistantMessage = '<skills_tree/>';
+          assistantMessage = skills.marker({});
           break;
         case RESPONSE_ID.R_TERM_OF_USE:
           assistantMessage = '<term_of_use/>';
           break;
         default: {
-          const parsedResponses = previousMessage.responses.map((response) => {
+          // the layouts that the LLM displayed follow its text as responses: a marker stands for each one
+          const layoutMarkers = getDisplayedLayouts(previousMessage).map(({ layout, parameters }) =>
+            layout.marker(parameters),
+          );
+          const responses =
+            previousMessage.responseId === RESPONSE_ID.R_LLM
+              ? previousMessage.responses.slice(0, 1)
+              : previousMessage.responses;
+          const parsedResponses = responses.map((response) => {
             switch (response.type) {
               case RESPONSE_TYPE.EVENT: {
                 const { text, title } = response.content as TextContent;
@@ -136,7 +147,7 @@ export async function parsePreviousMessagesForLLM(
           if (parsedResponses.includes('unsuported')) {
             return null;
           }
-          assistantMessage = parsedResponses.join('\n');
+          assistantMessage = [...parsedResponses, ...layoutMarkers].join('\n');
           break;
         }
       }
