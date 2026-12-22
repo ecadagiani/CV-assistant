@@ -6,7 +6,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { UserDocument } from '../../src/models/user/index.ts';
 
-import { selectRandomButtons } from '../../src/chat/middlewares/findButtons/index.ts';
+import { selectRandomButtons, translateButtons } from '../../src/chat/middlewares/findButtons/index.ts';
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { getResponse } from '../../src/controllers/responsesController/responses/index.ts';
 import { getSettings } from '../../src/controllers/settingController/index.ts';
@@ -54,7 +54,7 @@ export async function createRandomChat(date: Date) {
   const conversation = await createRandomConversation(user, date);
 
   const initiateMessage = new Message({
-    buttons: selectRandomButtons(3, {}),
+    buttons: translateButtons(selectRandomButtons(3, {})),
     conversation: conversation._id,
     input: {
       type: INPUT_TYPE.DEFAULT,

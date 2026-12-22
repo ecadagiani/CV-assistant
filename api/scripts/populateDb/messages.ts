@@ -9,7 +9,7 @@ import type { getResponse } from '../../src/controllers/responsesController/resp
 import type { ConversationDocument } from '../../src/models/conversation/index.ts';
 import type { LlmLimiter } from '../../src/models/llmLimiter/index.ts';
 
-import { selectRandomButtons } from '../../src/chat/middlewares/findButtons/index.ts';
+import { selectRandomButtons, translateButtons } from '../../src/chat/middlewares/findButtons/index.ts';
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import {
   getLlmUserLimit,
@@ -41,7 +41,7 @@ export async function createMessage({
 }) {
   const computeTime = _.random(20, 100);
   const message = new Message({
-    buttons: selectRandomButtons(3, {}),
+    buttons: translateButtons(selectRandomButtons(3, {})),
     conversation: conversation._id,
     input: {
       type: INPUT_TYPE.DEFAULT,
@@ -91,13 +91,12 @@ export async function createLLMMessage({
   if (!llmLimiter) {
     const { largeModelLimit, slimModelLimit } = await getLlmUserLimit(date);
     llmLimiter = await LlmLimiterModel.create({
+      createdAt: date, // set here: Mongoose ignores a change of createdAt on a saved document
       ipAddress,
       largeModelLimit,
       slimModelLimit,
       user: conversation.user,
     } as Partial<LlmLimiter>);
-    llmLimiter.createdAt = date;
-    await llmLimiter.save();
   }
   llmLimiter.updatedAt = date;
 
@@ -106,8 +105,9 @@ export async function createLLMMessage({
 
   const semanticCache = new SemanticCache({
     model,
+    modelSize,
     question: userText,
-    response: responseText,
+    responses: [{ language: conversation.language, response: responseText }],
   });
   /* eslint-disable @typescript-eslint/no-unsafe-class-instance-assignment -- Mongoose names the Date class NativeDate */
   semanticCache.createdAt = date;
@@ -117,7 +117,7 @@ export async function createLLMMessage({
 
   const computeTime = _.random(800, 5000);
   const message = new Message({
-    buttons: selectRandomButtons(3, {}),
+    buttons: translateButtons(selectRandomButtons(3, {})),
     conversation: conversation._id,
     detectedLanguage: conversation.language,
     generated: true,
@@ -130,6 +130,7 @@ export async function createLLMMessage({
     },
     language: conversation.language,
     model,
+    modelSize,
     questionId: QUESTION_ID.Q_UNKNOWN,
     receivedAt: new Date(date.getTime()),
     repliedAt: new Date(date.getTime() + computeTime),
@@ -166,7 +167,8 @@ export async function createLLMMessage({
 
   await incrementModelCount(llmLimiter, modelSize);
   llmLimiter.updatedAt = date;
-  await llmLimiter.save();
+  // keeps this date: dated today, a year of seeded answers would spend the global LLM limits of the current month
+  await llmLimiter.save({ timestamps: false });
 
   return message;
 }

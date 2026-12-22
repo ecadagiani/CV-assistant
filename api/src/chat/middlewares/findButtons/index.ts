@@ -88,7 +88,7 @@ export function selectRandomButtons(
 }
 
 /** Gives each button its text in both languages: a button of the resources has a translation key. */
-function translateButtons(buttons: (ButtonData | StoredButton)[]): StoredButton[] {
+export function translateButtons(buttons: (ButtonData | StoredButton)[]): StoredButton[] {
   return buttons.map((button) => {
     const { text } = button;
     const translated = typeof text === 'object' ? text : undefined;
