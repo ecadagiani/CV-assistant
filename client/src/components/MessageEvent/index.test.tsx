@@ -18,7 +18,7 @@ describe('MessageEvent', () => {
     render(<MessageEvent event={{ ...EVENT, ongoing: true, start: '2025-01-15' }} />);
 
     expect(screen.getByText('Since January 2025')).toBeDefined();
-    expect(screen.queryByText(new Date('2025-01-15').toLocaleDateString())).toBeNull();
+    expect(screen.queryByText(new Date(2025, 0, 15).toLocaleDateString())).toBeNull();
   });
 
   it('details the skills of the event when asked to', () => {
