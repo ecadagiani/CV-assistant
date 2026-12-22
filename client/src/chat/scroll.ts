@@ -36,7 +36,8 @@ const getScrollPosition = ({ clientHeight, scrollHeight, scrollTop }: HTMLElemen
 /**
  * Creates the scroll of the conversation: it follows the new messages, and keeps the last one above the bottom of the chat,
  * unless that message has noScroll, like the timeline: the chat stays at its start.
- * A visitor who scrolls up to read stays there until they come back to the end, write, or start a new conversation.
+ * A visitor who scrolls up to read stays there until they come back to the end, write, or start a new conversation, or
+ * until another form opens, like the contact form: it scrolls to the end on purpose (FormTransition).
  * @param bottomHeight - The height of what covers the bottom of the conversation: the buttons and the form.
  * @returns the ref of the scrolled element, and the value of ScrollChatContext
  */
@@ -122,8 +123,8 @@ export const useCreateContextChatScroll = (bottomHeight: number) => {
           // Wait if scroll is in progress
           waitForScrollEnd(messageList)
             .then(() => {
-              // Perform any actions needed after scrolling has stopped
-              if (messageListRef.current) {
+              // Perform any actions needed after scrolling has stopped, unless the visitor scrolled up to read
+              if (messageListRef.current && isFollowingEnd.current) {
                 hasVisitorInput.current = false;
                 messageListRef.current.scrollTop += 30;
               }

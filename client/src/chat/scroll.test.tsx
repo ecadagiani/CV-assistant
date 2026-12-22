@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Chat, ScrollButton } from '../../test/helpers/scrolledChat.tsx';
 import { end, layout, LIST_ID, message, moveTo, show, stubLayout, wheelTo } from '../../test/helpers/scrolledList.ts';
 import { renderWithStore } from '../../test/helpers/store.tsx';
+import waitForScrollEnd from '../utils/waitForScrollEnd.ts';
 
 const QUESTION = message('question', 'What is the career of Alex?', true);
 const ANSWER = message('answer', 'Alex built');
@@ -166,6 +167,17 @@ describe('useCreateContextChatScroll', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show the replies' }));
     fireEvent.click(screen.getByRole('button', { name: 'Scroll' }));
     expect(layout.chatScrolls).toHaveLength(1);
+  });
+
+  it('leaves a visitor who scrolled up where they read when a message with noScroll comes', async () => {
+    streamAnswer();
+    wheelTo(end() - 60);
+
+    show([QUESTION, ANSWER, { ...message('timeline', 'The career'), noScroll: true }], 4000);
+    // the chat waits for the same end before it scrolls
+    await waitForScrollEnd(screen.getByTestId(LIST_ID));
+
+    expect(layout.chatScrolls).toStrictEqual([]);
   });
 
   describe('without a move of the visitor, still follows the end', () => {
