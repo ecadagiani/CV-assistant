@@ -53,6 +53,7 @@ function startSocket(
             date: new Date(date),
             id,
             isOwn: isUser ?? false,
+            isPast: true,
             noScroll: false,
           })),
         );

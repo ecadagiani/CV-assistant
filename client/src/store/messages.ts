@@ -1,6 +1,5 @@
 import { atom } from 'jotai';
 import { atomWithReset } from 'jotai/utils';
-import isEqual from 'lodash/isEqual';
 
 import type { ResponseBody } from '@cv-assistant/contract/payloads.ts';
 
@@ -11,11 +10,16 @@ export type ChatMessage = {
   date: Date;
   id: string;
   isOwn: boolean;
+  /** The message was there when the page opened: nothing announces it as a new one. */
+  isPast?: boolean | undefined;
   /** The chat does not scroll to the message. */
   noScroll?: boolean | undefined;
 } & ResponseBody;
 
 export const messagesState = atomWithReset<ChatMessage[]>([]);
+
+/** Compares two messages as JSON: they come from the server, through one schema that sets the order of their keys. */
+const isSameMessage = (one: ChatMessage, other: ChatMessage): boolean => JSON.stringify(one) === JSON.stringify(other);
 
 /**
  * Write-only: adds a message, or replaces the message with the same id. A message equal to the one shown changes
@@ -24,12 +28,10 @@ export const messagesState = atomWithReset<ChatMessage[]>([]);
  */
 export const addMessageState = atom(null, (_get, set, message: ChatMessage) => {
   set(messagesState, (oldMessages) => {
-    const existingIndex = oldMessages.findIndex((oldMessage) => oldMessage.id === message.id);
-    if (existingIndex !== -1) {
-      if (isEqual(oldMessages[existingIndex], message)) return oldMessages;
-      return [...oldMessages.slice(0, existingIndex), message, ...oldMessages.slice(existingIndex + 1)];
-    }
-    return [...oldMessages, message];
+    const shown = oldMessages.find(({ id }) => id === message.id);
+    if (!shown) return [...oldMessages, message];
+    if (isSameMessage(shown, message)) return oldMessages;
+    return oldMessages.map((oldMessage) => (oldMessage === shown ? message : oldMessage));
   });
 });
 
