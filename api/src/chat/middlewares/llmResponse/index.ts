@@ -101,7 +101,9 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
     void logInfo({ conversationId: conversation._id, userId: conversation.user._id }, 'LLM Response - Start stream', {
       question,
     });
-    await withTimeout(stream.next(), LLM_TIMEOUT);
+    const first = await withTimeout(stream.next(), LLM_TIMEOUT);
+    // an answer without text has only its last item, which ends the answer below
+    const items = !first.done && first.value.isDone ? [first.value] : stream;
 
     // count the answer in the quota only once the LLM has started to answer in time
     await incrementModelCount(llmLimiter, modelSize);
@@ -117,7 +119,7 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
 
     const execStream = async () => {
       try {
-        for await (const chunk of stream) {
+        for await (const chunk of items) {
           const { isDone, isStreamDone, response, totalTokens } = chunk;
           // send stream update to client, with message id to update the correct message
           const messageId = getMessageId(message, 0);
@@ -132,8 +134,8 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
               // if semantic cache exists but not used, it's because the question have shouldUseCache = false
               message.semanticCache = semanticCache._id;
               message.semanticCacheCreated = false;
-            } else {
-              // save response in cache
+            } else if (cleanedResponse) {
+              // save response in cache, unless it is empty: a cache entry would repeat it to other visitors
               let createdSemanticCache: SemanticCacheDocument;
               // eslint-disable-next-line max-depth -- chat logic, split when it moves to TypeScript
               if (semanticCache) {

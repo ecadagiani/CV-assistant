@@ -192,6 +192,22 @@ describe('history and errors', () => {
     ]);
   });
 
+  it('ends and saves an answer in which the LLM wrote nothing', async () => {
+    const visitor = await connectVisitor();
+    const question = 'Can Robin stay silent?';
+
+    // it waits for the end of the stream, and for the tokens saved with the answer
+    await askLlm(visitor, question, []);
+
+    expect(await savedMessage(visitor, question)).toMatchObject({
+      generated: true,
+      responseId: RESPONSE_ID.R_LLM,
+      responses: [{ content: { isVerified: false, text: '' }, type: RESPONSE_TYPE.LLM_RESPONSE }],
+    });
+    expect(await SemanticCache.findOne({ question })).toBeNull();
+    expect(await LlmLimiter.findOne({ user: visitor.userId }).lean()).toMatchObject({ largeModelCount: 1 });
+  });
+
   it('sends the error response after the LLM answer when the stream fails midway', async () => {
     const visitor = await connectVisitor();
     scriptFallbackIntent();
