@@ -176,11 +176,20 @@ export type ChatInput =
     }
   | { data: Record<string, never>; type: typeof INPUT_TYPE.DEFAULT };
 
-/** Payload of `send_responses`, and the conversation part of the answer of /api/start. */
+/**
+ * Payload of `send_responses`, and the conversation part of the answer of /api/start.
+ *
+ * Every answer is one `send_responses`, except the one that the LLM writes for this visitor, sent in three steps:
+ * 1. `send_responses` with `keepWaiting`, no buttons, and one LLM_RESPONSE whose text is empty;
+ * 2. `send_stream`, several times: the text of that response so far, `isDone` with the last one;
+ * 3. `send_responses` without `keepWaiting`: the complete message. Its first response has the id of step 1 and replaces
+ *    it, the layouts that the LLM displays follow, with the final buttons and input.
+ * When the LLM fails during step 2, step 3 is an error response, whose id is new: the text already shown stays.
+ */
 export type ServerResponses<DateValue = string> = {
   buttons?: ChatButton[] | undefined;
   input?: ChatInput | null | undefined;
-  /** The server is still working: the client keeps its loader and its input disabled. */
+  /** The server is still working, another `send_responses` follows: the client keeps its loader and its input disabled. */
   keepWaiting?: boolean | undefined;
   language?: string | undefined;
   responses: ServerMessage<DateValue>[];
@@ -202,9 +211,11 @@ export type StartResponse<DateValue = string> = {
   userId: string;
 } & ServerResponses<DateValue>;
 
-/** Payload of `send_stream`: the whole text of the streamed reply so far. */
+/** Payload of `send_stream`: the whole text of the streamed reply so far (see ServerResponses). */
 export type StreamChunk = {
   content: string;
+  /** The text is complete: the complete message follows, with its layouts, its buttons and its input. */
   isDone: boolean;
+  /** The id of the response in `send_responses`. */
   messageId: string;
 };

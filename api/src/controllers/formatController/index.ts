@@ -51,6 +51,21 @@ export const formatModelMessageToFront = (message: FormattedMessage): SentRespon
   language: message.language,
   responses: message.responses.map(formatResponseToFront(message)),
 });
+
+/**
+ * Formats the message of an answer whose text is about to stream: the client shows it without buttons and keeps
+ * waiting, until the complete message replaces it. Without delay, or the client could show it after its own text.
+ */
+export const formatStreamStartToFront = (message: FormattedMessage): SentResponses => ({
+  buttons: [],
+  keepWaiting: true,
+  language: message.language,
+  responses: message.responses.map((response, index) => ({
+    ...formatResponseToFront(message)(response, index),
+    noDelay: true,
+  })),
+});
+
 // format all messages from one conversation to front, with user messages and bot responses
 export const formatConversationToFront = (conversation: { messages: FormattedMessage[] }): SentResponses => {
   const messages = _.sortBy(conversation.messages, 'createdAt');

@@ -19,7 +19,6 @@ export type PreviousExchange = {
 export type LlmStreamItem = {
   content?: string;
   isDone: boolean;
-  isStreamDone: boolean;
   response: string;
   totalTokens?: number;
 };
@@ -87,7 +86,7 @@ export async function* streamLlmResponse(
     } else {
       firstTokenMs ??= Date.now() - startedAt;
       response += event.text;
-      yield { content: event.text, isDone: false, isStreamDone: false, response };
+      yield { content: event.text, isDone: false, response };
     }
   }
   void logInfo(logContext, 'LLM response', {
@@ -97,5 +96,5 @@ export async function* streamLlmResponse(
     provider,
     ...usage,
   });
-  yield { isDone: true, isStreamDone: true, response, totalTokens: usage?.totalTokens ?? 0 };
+  yield { isDone: true, response, totalTokens: usage?.totalTokens ?? 0 };
 }

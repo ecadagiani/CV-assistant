@@ -14,16 +14,15 @@ import type {
 /** Scripted by the functions below, or by a test with mockImplementation. */
 export const streamChat = vi.fn<ChatProvider['streamChat']>();
 
-/** What one request to the LLM streams: pieces of text, or the tools it calls. */
-type Turn = { calls: Omit<ToolCall, 'id'>[] } | { texts: string[] };
+/** What one request to the LLM streams: pieces of text, then the tools it calls. */
+export type Turn = { calls?: Omit<ToolCall, 'id'>[]; texts?: string[] };
 
-async function* streamTurn(turn: Turn, totalTokens: number): AsyncGenerator<ChatEvent> {
+async function* streamTurn({ calls = [], texts = [] }: Turn, totalTokens: number): AsyncGenerator<ChatEvent> {
   await Promise.resolve();
-  if ('texts' in turn) {
-    for (const text of turn.texts) yield { text, type: 'text' };
-  } else {
-    const calls = turn.calls.map((call, index) => ({ ...call, id: `call-${String(index)}` }));
-    yield { calls, turn: 'a turn with calls', type: 'toolCalls' };
+  for (const text of texts) yield { text, type: 'text' };
+  if (calls.length > 0) {
+    const callsWithId = calls.map((call, index) => ({ ...call, id: `call-${String(index)}` }));
+    yield { calls: callsWithId, turn: 'a turn with calls', type: 'toolCalls' };
   }
   yield { type: 'usage', usage: { inputTokens: 0, outputTokens: totalTokens, totalTokens } };
 }

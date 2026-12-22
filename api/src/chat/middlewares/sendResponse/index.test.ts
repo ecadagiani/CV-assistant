@@ -39,4 +39,13 @@ describe('sendResponse middleware', () => {
     expect(message.repliedAt).toBeInstanceOf(Date);
     expect(message.save).toHaveBeenCalled();
   });
+
+  it('keeps the reply time of an answer whose text was streamed before', async () => {
+    const repliedAt = new Date(2026, 0, 1);
+    const message = fakeMessage({ repliedAt, responses: [] });
+
+    await runMiddleware(sendResponseMiddleware, message);
+
+    expect(message.repliedAt).toBe(repliedAt);
+  });
 });

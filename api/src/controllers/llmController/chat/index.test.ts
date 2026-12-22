@@ -47,9 +47,9 @@ describe('streamLlmResponse', () => {
     expect(
       await collect(streamLlmResponse('System.', 'Question?', 'user-id', [], { context, model: 'openai:gpt-test' })),
     ).toStrictEqual([
-      { content: 'Robin ', isDone: false, isStreamDone: false, response: 'Robin ' },
-      { content: 'works.', isDone: false, isStreamDone: false, response: 'Robin works.' },
-      { isDone: true, isStreamDone: true, response: 'Robin works.', totalTokens: 18 },
+      { content: 'Robin ', isDone: false, response: 'Robin ' },
+      { content: 'works.', isDone: false, response: 'Robin works.' },
+      { isDone: true, response: 'Robin works.', totalTokens: 18 },
     ]);
     expect(getChatProvider).toHaveBeenCalledWith('openai');
   });
@@ -162,7 +162,7 @@ describe('streamLlmResponse', () => {
       streamLlmResponse('System.', 'Question?', 'user-id', [], { context, model: 'openai:gpt-test' }),
     );
 
-    expect(items.at(-1)).toStrictEqual({ isDone: true, isStreamDone: true, response: 'Done.', totalTokens: 37 });
+    expect(items.at(-1)).toStrictEqual({ isDone: true, response: 'Done.', totalTokens: 37 });
     expect(vi.mocked(logInfo).mock.lastCall?.[2]).toMatchObject({
       costUsd: 0.5,
       inputTokens: 30,
