@@ -21,7 +21,7 @@ export const DEVICE = {
   tablet: `(min-width: ${DEVICE_SIZE.tablet}px)`,
 };
 
-export const FONT_FAMILY = 'Roboto, sans-serif';
+export const FONT_FAMILY = 'var(--font)';
 
 export const FONT_WEIGHT = {
   bold: 700,

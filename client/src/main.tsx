@@ -12,6 +12,7 @@ import 'swiper/css/navigation';
 import 'swiper/css/pagination';
 
 import './styles/tokens.css';
+import './styles/fonts.css';
 import './styles/reset.css';
 
 displayWelcomeMessage();
