@@ -1,4 +1,5 @@
 /** The layouts that the LLM displays under its text, over a real socket: the provider is scripted to call their tools. */
+import _ from 'lodash';
 import { describe, expect, it } from 'vitest';
 
 import { INPUT_TYPE, RESPONSE_TYPE } from '../../src/constants.ts';
@@ -36,6 +37,10 @@ describe('layouts of an LLM answer', () => {
       keepWaiting: true,
       responses: [{ content: { text: '' }, id: textId, noDelay: true, type: RESPONSE_TYPE.LLM_RESPONSE }],
     });
+    // the client replaces the text without scrolling, because these are equal
+    const [streamed] = (events[0]?.[1] as typeof answer).responses;
+    expect(answer.responses[0]).toMatchObject(_.pick(streamed, ['date', 'type']));
+    expect(answer.responses[0]?.noScroll).toBe(streamed?.noScroll);
     expect(events[2]?.[1]).toStrictEqual({ content: 'Here is the mission.', isDone: true, messageId: textId });
     expect(answer).toMatchObject({
       buttons: [{ text: LOCALIZED_TEXT }, { text: LOCALIZED_TEXT }, { text: LOCALIZED_TEXT }],
