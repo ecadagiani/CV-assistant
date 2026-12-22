@@ -38,8 +38,9 @@ export function dateCell(value: null | string | undefined) {
   return <CellDate value={value} />;
 }
 
-/** A value of any type on a page: a non-empty object or array as indented JSON, anything else as text. */
+/** A value of any type on a page: an object as indented JSON, a dash for an empty array, anything else as text. */
 export function jsonValue(value: unknown) {
+  if (Array.isArray(value) && value.length === 0) return EMPTY;
   if (typeof value === 'object' && value !== null && Object.keys(value).length > 0) return <JsonBlock value={value} />;
   return formatValue(value);
 }
