@@ -60,7 +60,7 @@ describe('GET /llm/response', () => {
     });
   });
 
-  it('takes the prompt and the knowledge limits of the query, and gives all that the answer rests on', async () => {
+  it('takes the prompt and the maximum distance of the query, and gives all that the answer rests on', async () => {
     // the settings alone would retrieve every knowledge for the question
     await withSetting('LLM_KNOWLEDGE_MAX_DISTANCE', 0, () =>
       withSetting('LLM_KNOWLEDGE_SEARCH_COUNT', 1, async () => {
@@ -68,7 +68,6 @@ describe('GET /llm/response', () => {
         scriptLlmTurns([{ calls: toolCalls }, { texts: ['Robin hikes.'] }], 10);
 
         const answer = await askRoute({
-          knowledgeCount: '2',
           knowledgeMaxDistance: '0.001',
           prompt: 'Marker: {{knowledges}}',
           question: SKILLS,
@@ -86,5 +85,13 @@ describe('GET /llm/response', () => {
         });
       }),
     );
+  });
+
+  it('retrieves knowledgeCount knowledges when the distance filter is off', async () => {
+    scriptLlmTurns([{ texts: ['Yes.'] }], 10);
+
+    const answer = await askRoute({ knowledgeCount: '1', knowledgeMaxDistance: '0', question: SKILLS });
+
+    expect(answer['knowledges']).toStrictEqual([expect.objectContaining({ knowledgeText: SKILLS })]);
   });
 });
