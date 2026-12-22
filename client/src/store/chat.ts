@@ -4,6 +4,7 @@ import { atom } from 'jotai';
 import { atomWithDefault, RESET } from 'jotai/utils';
 
 import { RESPONSE_TYPE } from 'src/constants';
+import { safeLocalStorage } from 'src/utils/safeLocalStorage';
 
 import { lastMessageState } from './messages';
 
@@ -63,20 +64,20 @@ function readInitialChatId(key: 'conversationId' | 'userId'): null | string {
       try {
         // Typed as the string an id is meant to be: the value is whatever JSON the URL holds
         const value = JSON.parse(queryValue) as string;
-        if (!incognitoMode) localStorage.setItem(key, JSON.stringify(value)); // save to local storage
+        if (!incognitoMode) safeLocalStorage.setItem(key, JSON.stringify(value)); // save to local storage
         return value;
       } catch {
         /* empty */
       }
     } else if (!incognitoMode) {
       // if userId is not in query string remove from local storage
-      localStorage.removeItem(key);
+      safeLocalStorage.removeItem(key);
     }
     return null;
   }
 
   // if no query string, get local storage key value
-  const storedValue = localStorage.getItem(key);
+  const storedValue = safeLocalStorage.getItem(key);
   if (storedValue) {
     try {
       // Written by chatIdAtom below, as a JSON string or null
@@ -91,6 +92,7 @@ function readInitialChatId(key: 'conversationId' | 'userId'): null | string {
 /**
  * Creates the atom of a chat id, initialized by readInitialChatId and saved to local storage on every set,
  * except in incognito mode. RESET sets it back to null. Takes a value or RESET, not an updater function.
+ * Where the storage is not usable, the id lives in the atom alone, until the page is closed.
  */
 function chatIdAtom(key: 'conversationId' | 'userId') {
   const valueAtom = atomWithDefault(() => readInitialChatId(key));
@@ -99,7 +101,7 @@ function chatIdAtom(key: 'conversationId' | 'userId') {
     (get, set, newValue: null | string | typeof RESET) => {
       const value = newValue === RESET ? null : newValue;
       set(valueAtom, value);
-      if (!get(incognitoState)) localStorage.setItem(key, JSON.stringify(value));
+      if (!get(incognitoState)) safeLocalStorage.setItem(key, JSON.stringify(value));
     },
   );
 }
