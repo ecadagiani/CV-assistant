@@ -14,6 +14,27 @@ describe('MessageUser', () => {
     expect(screen.getByText('Hello there')).toBeDefined();
   });
 
+  it.each([
+    ['as typed', "Is <b>O'Neil</b> & co <img src=x onerror=alert(1)> here?"],
+    // the API used to escape the text before it stored it
+    [
+      'escaped, in a message of an old conversation',
+      'Is &lt;b&gt;O&#39;Neil&lt;/b&gt; &amp; co &lt;img src=x onerror=alert(1)&gt; here?',
+    ],
+  ])('shows the HTML that a visitor typed as text, stored %s', (_label, text) => {
+    const { container } = render(
+      <MessageUser data={{ content: { text }, type: USER_MESSAGE_TYPE.DEFAULT }} date={DATE} />,
+    );
+    expect(container.textContent).toBe("Is <b>O'Neil</b> & co <img src=x onerror=alert(1)> here?");
+    expect(container.querySelector('b, img')).toBeNull();
+  });
+
+  it('makes no link that runs a script', () => {
+    const text = '[here](javascript:alert(1)) or <javascript:alert(1)>';
+    render(<MessageUser data={{ content: { text }, type: USER_MESSAGE_TYPE.DEFAULT }} date={DATE} />);
+    expect(screen.getAllByText(/here|javascript/).map((link) => link.getAttribute('href'))).toStrictEqual(['', '']);
+  });
+
   it('shows an empty bubble for a message stored without its text', () => {
     const { container } = render(<MessageUser data={{ type: USER_MESSAGE_TYPE.DEFAULT }} date={DATE} />);
     expect(container.firstElementChild).not.toBeNull();

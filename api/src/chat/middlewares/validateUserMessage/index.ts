@@ -1,11 +1,12 @@
-import _ from 'lodash';
-
 import type { ChatMiddleware } from '../../types.ts';
 
 import { USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { getSetting, getSettings } from '../../../controllers/settingController/index.ts';
 
-/** The visitor message once cleaned: only the known fields, as trimmed, cut and escaped strings. */
+/**
+ * The visitor message once cleaned: only the known fields, as trimmed and cut strings. The text stays as typed: what
+ * writes it into HTML escapes it there.
+ */
 export type CleanedUserMessage = {
   content?: {
     body?: string | undefined;
@@ -34,7 +35,7 @@ type RawUserMessage = {
 /** @throws {TypeError} When the text is neither a string nor undefined. */
 const cleanString = (text: unknown = '', maxLength = 128): string => {
   if (typeof text !== 'string') throw new TypeError('A field of the user message is not a string');
-  return _.escape(text.trim().slice(0, maxLength));
+  return text.trim().slice(0, maxLength);
 };
 
 const cleanUserMessage = async (userMessage: RawUserMessage): Promise<CleanedUserMessage> => {
