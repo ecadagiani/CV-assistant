@@ -1,47 +1,13 @@
 /** The chat follows its end until the visitor scrolls up. */
 import { fireEvent, screen } from '@testing-library/react';
-import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Chat, ScrollButton } from '../../test/helpers/scrolledChat.tsx';
 import { end, layout, LIST_ID, message, moveTo, show, stubLayout, wheelTo } from '../../test/helpers/scrolledList.ts';
 import { renderWithStore } from '../../test/helpers/store.tsx';
-import { ScrollChatContext, useCreateContextChatScroll, useScrollChatToBottom } from './scroll.ts';
 
 const QUESTION = message('question', 'What is the career of Alex?', true);
 const ANSWER = message('answer', 'Alex built');
-
-function ScrollButton() {
-  const scrollChatToBottom = useScrollChatToBottom();
-  return (
-    <button
-      onClick={() => {
-        scrollChatToBottom();
-      }}
-      type="button"
-    >
-      Scroll
-    </button>
-  );
-}
-
-function Chat() {
-  const [bottomHeight, setBottomHeight] = useState(50);
-  const { messageListRef, scrollChatContextValue } = useCreateContextChatScroll(bottomHeight);
-  return (
-    <ScrollChatContext value={scrollChatContextValue}>
-      <div data-testid={LIST_ID} ref={messageListRef} />
-      <ScrollButton />
-      <button
-        onClick={() => {
-          setBottomHeight(100);
-        }}
-        type="button"
-      >
-        Show the replies
-      </button>
-    </ScrollChatContext>
-  );
-}
 
 /** A conversation at its end, whose answer streams. */
 function streamAnswer() {
@@ -147,6 +113,27 @@ describe('useCreateContextChatScroll', () => {
     },
   );
 
+  it('leaves a visitor whose Tab, out of the list, moves the focus up into it', () => {
+    streamAnswer();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Scroll' }), { key: 'Tab' });
+    moveTo(end() - 60);
+
+    show([QUESTION, message('answer', 'Alex built robots')], 2024);
+
+    expect(layout.chatScrolls).toStrictEqual([]);
+  });
+
+  it('leaves a visitor who scrolls up by an input that began before the last chunk', () => {
+    streamAnswer();
+    fireEvent.pointerDown(screen.getByTestId(LIST_ID));
+    show([QUESTION, message('answer', 'Alex built robots')], 2024);
+    moveTo(end(), end() - 60);
+
+    show([QUESTION, message('answer', 'Alex built robots for')], 2048);
+
+    expect(layout.chatScrolls).toStrictEqual([]);
+  });
+
   it('shows the replies under the end that it follows', () => {
     streamAnswer();
 
@@ -203,12 +190,15 @@ describe('useCreateContextChatScroll', () => {
 
     it('after an image that loads during its smooth scroll made the browser move up', () => {
       streamAnswer();
-      moveTo(end() - 500);
+      // the visitor did something to the list before the new message, not since
+      fireEvent.wheel(screen.getByTestId(LIST_ID));
+      show([QUESTION, ANSWER, message('long', 'A long text')], 2500);
+      moveTo(1600);
       // the visitor types their next question, which scrolls nothing
       fireEvent.keyDown(screen.getByRole('button', { name: 'Scroll' }));
-      moveTo(end() - 600);
+      moveTo(1500);
 
-      show([QUESTION, ANSWER, message('next', 'And maps')], 2100);
+      show([QUESTION, ANSWER, message('long', 'A long text'), message('next', 'And maps')], 2600);
 
       expect(layout.chatScrolls).toHaveLength(1);
     });
@@ -244,6 +234,8 @@ describe('useScrollChatToBottom', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Scroll' }));
     expect(layout.chatScrolls).toHaveLength(1);
 
+    // an image that loads during this scroll makes the browser move up
+    moveTo(500, 400);
     show([QUESTION, message('answer', 'Alex built robots')], 2024);
     expect(layout.chatScrolls).toHaveLength(1);
   });

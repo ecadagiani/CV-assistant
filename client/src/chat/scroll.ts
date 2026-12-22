@@ -89,10 +89,13 @@ export const useCreateContextChatScroll = (bottomHeight: number) => {
     const readScroll = () => {
       readVisitorScroll(messageList);
     };
-    const onInput = ({ target }: Event) => {
-      // after a click in the list, its keys go to the body; those typed in the form never scroll it
+    const onInput = (event: Event) => {
+      const { target } = event;
+      // after a click in the list, its keys go to the body; those typed in the form never scroll it, except Tab: it can
+      // move the focus into the list, and the browser scrolls to show the focused element
       const isForList = target instanceof Node && (messageList.contains(target) || target.contains(messageList));
-      if (isForList) hasVisitorInput.current = true;
+      const isTab = event instanceof KeyboardEvent && event.key === 'Tab';
+      if (isForList || isTab) hasVisitorInput.current = true;
     };
     messageList.addEventListener('scroll', readScroll, options);
     for (const input of SCROLL_INPUTS) document.addEventListener(input, onInput, options);
