@@ -11,7 +11,7 @@ import type { ChatInput, ServerMessage, StartResponse } from '@cv-assistant/cont
 
 import type { ChatSocket, FakeApi } from './fakeApi.ts';
 
-import { startFakeApi } from './fakeApi.ts';
+import { startFakeApi, streamAnswer } from './fakeApi.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const SKILLS_BUTTON = { payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } };
@@ -37,23 +37,23 @@ const welcome = (socket: ChatSocket) => {
   });
 };
 
-// streams the answer in three chunks, as llmResponse does
+// says that it thinks, then streams the answer, as llmResponse does
 const answerWithLlm = (socket: ChatSocket) => {
   socket.sendResponses({ keepWaiting: true, responses: [botText('waiting_1', 'Let me think...')] });
   setTimeout(() => {
-    socket.sendResponses({
+    const finishAnswer = streamAnswer(socket, {
       buttons: [SKILLS_BUTTON, CONTACT_BUTTON],
       input: DEFAULT_INPUT,
-      responses: [{ content: { isVerified: false, text: '' }, date: DATE, id: 'q2_response0', type: 'LLM_RESPONSE' }],
-    });
-    ['Alex', 'Alex goes hiking', 'Alex goes hiking in the Alps.'].forEach((text, index, chunks) => {
-      setTimeout(
-        () => {
-          socket.sendStream('q2_response0', text, index === chunks.length - 1);
+      responses: [
+        {
+          content: { isVerified: false, text: 'Alex goes hiking in the Alps.' },
+          date: DATE,
+          id: 'q2_response0',
+          type: 'LLM_RESPONSE',
         },
-        800 + index * 200,
-      );
+      ],
     });
+    finishAnswer();
   }, 300);
 };
 
