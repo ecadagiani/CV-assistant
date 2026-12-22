@@ -3,12 +3,30 @@ import type { createStore } from 'jotai';
 import { atom } from 'jotai';
 import { atomWithDefault, RESET } from 'jotai/utils';
 
+import { RESPONSE_TYPE } from 'src/constants';
+
+import { lastMessageState } from './messages';
+
 /** The Jotai store of the app, as the socket handlers receive it. */
 export type AppStore = ReturnType<typeof createStore>;
 
-export const isChatLoaderVisibleState = atom(true); // true to wait for the first message
+/**
+ * Whether the server still owes an answer: from a message of the visitor, or the opening of the chat, to the first
+ * `send_responses` without `keepWaiting`. The form and the buttons are disabled meanwhile, until a silence of
+ * DISABLED_INPUT_TIMEOUT: the interface reads isChatWaitingState.
+ */
+export const isAnswerPendingState = atom(true);
 
-export const isInputDisabledState = atom(true); // true to wait for the first message
+/** Whether the server owes an answer and has sent nothing for DISABLED_INPUT_TIMEOUT ms: see useWatchServerSilence. */
+export const isServerSilentState = atom(false);
+
+/** Whether the chat waits for an answer: what disables the form and the buttons. */
+export const isChatWaitingState = atom((get) => get(isAnswerPendingState) && !get(isServerSilentState));
+
+/** The loader shows the wait until the answer streams: its growing text then shows the progress. */
+export const isChatLoaderVisibleState = atom(
+  (get) => get(isChatWaitingState) && get(lastMessageState)?.type !== RESPONSE_TYPE.LLM_RESPONSE,
+);
 
 /** The values that turn a flag of the query string off, compared trimmed and lowercased. */
 const FLAG_OFF_VALUES = new Set(['', '0', 'false', 'no', 'null', 'off']);

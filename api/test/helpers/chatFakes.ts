@@ -37,6 +37,7 @@ export type FakeMessage = {
   input?: unknown;
   intent?: unknown;
   isDifferentLanguage?: unknown;
+  knowledges: unknown[];
   language: string;
   markModified: Mock;
   questionId?: unknown;
@@ -44,6 +45,7 @@ export type FakeMessage = {
   responseId?: unknown;
   responses?: unknown;
   save: Mock;
+  toolCalls: { input: unknown; name: string }[];
   userMessage: unknown;
 };
 
@@ -68,9 +70,11 @@ export function fakeMessage(fields: Record<string, unknown> = {}): FakeMessage {
   return {
     _id: 'message-id',
     createdAt: new Date(2026, 0, 1),
+    knowledges: [],
     language: 'en',
     markModified: vi.fn(),
     save: vi.fn(() => Promise.resolve()),
+    toolCalls: [],
     userMessage: { content: {}, type: USER_MESSAGE_TYPE.DEFAULT },
     ...fields,
   };

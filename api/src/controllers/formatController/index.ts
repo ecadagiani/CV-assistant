@@ -20,7 +20,7 @@ type SentMessage = ServerMessage<Date | string>;
 /** What the functions below read in a message. */
 type FormattedMessage = {
   _id: Types.ObjectId;
-} & Pick<Message, 'buttons' | 'createdAt' | 'input' | 'language' | 'responses' | 'userMessage'>;
+} & Pick<Message, 'buttons' | 'createdAt' | 'generated' | 'input' | 'language' | 'responses' | 'userMessage'>;
 
 export const getMessageId = (message: { _id: Types.ObjectId }, index: number): string =>
   `${String(message._id)}_response${String(index)}`;
@@ -45,12 +45,29 @@ export const formatResponseToFront =
     }) as SentMessage;
 
 // format one bot response to front, but add input and buttons
+// an answer that the LLM generated was streamed before: the message completes its text
 export const formatModelMessageToFront = (message: FormattedMessage): SentResponses => ({
   buttons: message.buttons as ChatButton[],
+  completesResponseId: message.generated ? getMessageId(message, 0) : undefined,
   input: message.input as ChatInput | null | undefined,
   language: message.language,
   responses: message.responses.map(formatResponseToFront(message)),
 });
+
+/**
+ * Formats the message of an answer whose text is about to stream: the client shows it without buttons and keeps
+ * waiting, until the complete message replaces it. Without delay, or the client could show it after its own text.
+ */
+export const formatStreamStartToFront = (message: FormattedMessage): SentResponses => ({
+  buttons: [],
+  keepWaiting: true,
+  language: message.language,
+  responses: message.responses.map((response, index) => ({
+    ...formatResponseToFront(message)(response, index),
+    noDelay: true,
+  })),
+});
+
 // format all messages from one conversation to front, with user messages and bot responses
 export const formatConversationToFront = (conversation: { messages: FormattedMessage[] }): SentResponses => {
   const messages = _.sortBy(conversation.messages, 'createdAt');
@@ -77,6 +94,8 @@ export const formatConversationToFront = (conversation: { messages: FormattedMes
 
 type ErrorResponseOptions = {
   buttons?: ChatButton[] | undefined;
+  /** The id of the streamed response that the error replaces. Without it, the error is a response of its own. */
+  completesResponseId?: string | undefined;
   input?: ChatInput | undefined;
   language?: string | undefined;
   /** The translation key of the text, `message:error` by default. */
@@ -85,6 +104,7 @@ type ErrorResponseOptions = {
 
 export const formatErrorResponseToFront = ({
   buttons,
+  completesResponseId,
   input,
   language,
   text,
@@ -112,20 +132,22 @@ export const formatErrorResponseToFront = ({
       },
     },
   ],
+  completesResponseId,
   input: input ?? { data: {}, type: INPUT_TYPE.DEFAULT },
   responses: [
     {
       // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty text gives the default too
       content: i18next.t(text || 'message:error', { lng: language ?? DEFAULT_LANGUAGE }),
       date: new Date().toISOString(),
-      id: `error_${randomUUID()}`,
+      id: completesResponseId ?? `error_${randomUUID()}`,
       type: RESPONSE_TYPE.TEXT_RESPONSE,
     },
   ],
 });
 
 /**
- * Formats the waiting message to be sent to the front-end.
+ * Formats the waiting message to be sent to the front-end. Without delay, or the client could show it after the text of
+ * the LLM, which may start right behind it.
  *
  * @param responses - The responses that tell the visitor to wait.
  * @returns The payload of `send_responses`, which keeps the client waiting.
@@ -136,5 +158,6 @@ export const formatWaitingMessageToFront = (responses: ChatResponse[]): SentResp
     ...r,
     date: new Date().toISOString(),
     id: `waiting_${randomUUID()}`,
+    noDelay: true,
   })),
 });

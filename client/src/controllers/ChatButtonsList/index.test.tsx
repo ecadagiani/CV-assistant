@@ -2,10 +2,11 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
-import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
+import { getStoreValue, renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import i18n from '../../i18n/index.ts';
 import { buttonsState } from '../../store/buttons.ts';
-import { incognitoState, isInputDisabledState } from '../../store/chat.ts';
+import { incognitoState, isAnswerPendingState } from '../../store/chat.ts';
+import { messagesState } from '../../store/messages.ts';
 import ChatButtonsList from './index.tsx';
 
 const BUTTONS = [
@@ -15,7 +16,7 @@ const BUTTONS = [
 
 function renderButtons(options: { isConnected?: boolean } = {}) {
   renderWithStore(<ChatButtonsList />, options);
-  setStoreValue(isInputDisabledState, false);
+  setStoreValue(isAnswerPendingState, false);
   setStoreValue(buttonsState, BUTTONS);
 }
 
@@ -35,6 +36,22 @@ describe('ChatButtonsList', () => {
 
     expect(fakeSocket.emittedPayloads('send_userMessage')).toStrictEqual([
       { content: { payload: 'skills', text: 'Skills' }, language: 'en', type: 'DEFAULT' },
+    ]);
+  });
+
+  it('sends the text alone of a reply without payload, and shows it as a message of the visitor', () => {
+    renderButtons();
+    const text = 'What did Alex do before?';
+    setStoreValue(buttonsState, [{ id: 'button-3', text: { en: text, fr: text } }]);
+
+    fireEvent.click(screen.getByRole('button', { name: text }));
+
+    // through JSON, as the socket sends it: a payload that is undefined does not leave the client
+    expect(JSON.parse(JSON.stringify(fakeSocket.emittedPayloads('send_userMessage')))).toStrictEqual([
+      { content: { text }, language: 'en', type: 'DEFAULT' },
+    ]);
+    expect(getStoreValue(messagesState)).toMatchObject([
+      { content: { content: { text }, type: 'DEFAULT' }, isOwn: true, type: 'USER_MESSAGE' },
     ]);
   });
 

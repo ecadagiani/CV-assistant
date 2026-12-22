@@ -87,6 +87,18 @@ describe('GET /llm/response', () => {
     );
   });
 
+  it('gives the layouts that the LLM displays and the replies it proposes, as its tool calls', async () => {
+    const show = { input: { events: ['globex_mission'] }, name: 'show_timeline' };
+    const suggest = { input: { replies: [{ button: 'PDF_CV' }, { text: 'Since when?' }] }, name: 'suggest_replies' };
+    // the second display is refused, as in the chat
+    scriptLlmTurns([{ calls: [show, show, suggest], texts: ['Here.'] }], 10);
+
+    const answer = await askRoute({ question: 'What does Robin do for Globex?' });
+
+    expect(answer).toMatchObject({ response: 'Here.', toolCalls: [show, suggest] });
+    expect(answer['toolCalls']).toHaveLength(2);
+  });
+
   it('retrieves knowledgeCount knowledges when the distance filter is off', async () => {
     scriptLlmTurns([{ texts: ['Yes.'] }], 10);
 

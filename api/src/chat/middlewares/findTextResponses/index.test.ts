@@ -59,7 +59,6 @@ describe('findTextResponses middleware', () => {
 
     expect(responses[1]).toStrictEqual({
       content: { fileType: 'pdf', name: 'resume.pdf', url: 'http://localhost:3000/documents/resume.pdf' },
-      noScroll: undefined,
       type: RESPONSE_TYPE.FILE,
     });
   });

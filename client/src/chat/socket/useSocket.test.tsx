@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
-import { incognitoState, isChatLoaderVisibleState, isInputDisabledState } from '../../store/chat.ts';
+import { incognitoState, isAnswerPendingState, isChatLoaderVisibleState } from '../../store/chat.ts';
 import { messagesState } from '../../store/messages.ts';
 import resetSocket from './resetSocket.ts';
 import { SocketContext } from './socketContext.ts';
@@ -81,7 +81,7 @@ describe('useSocket', () => {
   ])('in incognito mode %s, emits %i of the messages of every send function', (isIncognito, emittedCount) => {
     const store = createStore();
     store.set(incognitoState, isIncognito);
-    store.set(isInputDisabledState, false);
+    store.set(isAnswerPendingState, false);
     const { result } = renderUseSocket(true, store);
 
     act(() => {
@@ -92,7 +92,7 @@ describe('useSocket', () => {
 
     expect(fakeSocket.emittedPayloads('send_userMessage')).toHaveLength(emittedCount);
     expect(result.current.messages).toHaveLength(emittedCount);
-    expect(store.get(isInputDisabledState)).toBe(!isIncognito);
+    expect(store.get(isAnswerPendingState)).toBe(!isIncognito);
   });
 
   it('resets the conversation of its store', () => {

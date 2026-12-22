@@ -56,6 +56,13 @@ describe('addMessageState', () => {
     expect(store.get(messages)).toStrictEqual([bot('a'), bot('b')]);
   });
 
+  it('keeps the same list for a message equal to the one shown, so that nothing scrolls for it', () => {
+    const store = storeWith([bot('a'), llm('b', 'Hello')]);
+    const shown = store.get(messages);
+    store.set(addMessage, { ...llm('b', 'Hello'), date: new Date(DATE) });
+    expect(store.get(messages)).toBe(shown);
+  });
+
   it('replaces the message with the same id in place', () => {
     const store = storeWith([bot('a'), bot('b'), bot('c')]);
     store.set(addMessage, bot('b', 'edited'));

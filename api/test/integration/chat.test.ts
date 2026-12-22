@@ -22,6 +22,7 @@ import {
   connectVisitor,
   contentOf,
   EVENT_TIMEOUT_MS,
+  eventsAfter,
   nextEvent,
   scriptFallbackIntent,
   scriptIntent,
@@ -76,22 +77,19 @@ describe('chat over the socket', () => {
     scriptFallbackIntent();
     scriptLlmStream(['Robin ', 'works ', 'remotely.'], 42);
     await waitForReplyLock(visitor.userId);
-    const llmPromise = nextEvent(socket);
+    const llmPromise = eventsAfter(visitor, 2);
     const streamPromise = collectStream(socket);
     socket.emit('send_userMessage', {
       content: { text: 'Where does Robin work from these days?' },
       type: USER_MESSAGE_TYPE.DEFAULT,
     });
 
-    const [llmAnswer, stream] = await Promise.all([llmPromise, streamPromise]);
-    const llmResponse = llmAnswer.responses[0];
-    expect(llmAnswer.responses).toHaveLength(1);
+    const [[llmStart, llmAnswer], stream] = await Promise.all([llmPromise, streamPromise]);
+    const llmResponse = llmStart?.responses[0];
+    expect(llmStart).toMatchObject({ buttons: [], keepWaiting: true });
+    expect(llmStart?.responses).toHaveLength(1);
     expect(llmResponse?.type).toBe(RESPONSE_TYPE.LLM_RESPONSE);
     expect(contentOf(llmResponse)).toStrictEqual({ isVerified: false, text: '' });
-    expect(llmAnswer.buttons?.slice(0, 2).map((b) => b.payload)).toStrictEqual([
-      PAYLOADS.CONTACT_SIMPLE,
-      PAYLOADS.ALL_POSSIBILITIES,
-    ]);
 
     // Characterization: the llmResponse middleware probes the first chunk under a timeout, so
     // that chunk is never sent. Each chunk carries the whole text so far, so the client still
@@ -104,9 +102,20 @@ describe('chat over the socket', () => {
     ]);
     expect(stream.every((e) => e.messageId === llmResponse?.id)).toBe(true);
 
+    // the complete answer replaces the first one, with its buttons
+    expect(llmAnswer).not.toHaveProperty('keepWaiting');
+    expect(llmAnswer?.responses).toMatchObject([
+      { content: { isVerified: false, text: 'Robin works remotely.' }, id: llmResponse?.id },
+    ]);
+    expect(llmAnswer?.buttons).toHaveLength(3);
+    expect(llmAnswer?.buttons?.slice(0, 2).map((b) => b.payload)).toStrictEqual([
+      PAYLOADS.CONTACT_SIMPLE,
+      PAYLOADS.ALL_POSSIBILITIES,
+    ]);
+
     expect(lastLlmRequest().system).toContain('You are a professional AI assistant');
 
-    // the final answer is saved once the stream is done
+    // saved after it is sent
     await vi.waitFor(
       async () => {
         const saved = await Message.findOne({ conversation: conversationId, responseId: RESPONSE_ID.R_LLM }).lean();

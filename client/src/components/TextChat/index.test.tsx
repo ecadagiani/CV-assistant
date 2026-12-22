@@ -61,6 +61,53 @@ describe('TextChat', () => {
     expect(screen.getByText('the skills')).toBeDefined();
   });
 
+  it.each([
+    ['::iframe{srcdoc="<script>alert(1)</script>"}', 'iframe'],
+    [':script[alert(1)]', 'script'],
+    ['See :img{src=x onerror="alert(1)"} here', 'img'],
+    [':::div\n:iframe[inside]{src=x}\n:::', 'iframe, div div div'],
+    [':intent-link[the :iframe[skills]{src=x}]{input="Show skills"}', 'iframe'],
+  ])('renders the directive of %j as text, never as an element', (text, selector) => {
+    const { container } = render(
+      <IntentLinkContext value={vi.fn()}>
+        <TextChat text={text} />
+      </IntentLinkContext>,
+    );
+
+    expect(container.querySelector(selector)).toBeNull();
+    // what was written stays readable, apart from the syntax of the intent link
+    const written = text.startsWith(':intent-link') ? 'the :iframe[skills]{src=x}' : text;
+    expect(container.textContent).toBe(written);
+  });
+
+  it('shows the characters that the server escapes in a directive, still as text', () => {
+    // not an attribute in quotes: JSX would decode it
+    const text = "::iframe{srcdoc='&lt;img src=x&gt; R&amp;D'}";
+    const { container } = render(<TextChat text={text} />);
+    expect(container.textContent).toBe("::iframe{srcdoc='<img src=x> R&D'}");
+    expect(container.querySelector('iframe, img')).toBeNull();
+  });
+
+  it.each(['constructor=z', '__proto__=z', 'onclick="alert(1)" style="color:red"'])(
+    'keeps only the attributes of an intent link that it reads, not %s',
+    (attributes) => {
+      const onIntentLink = renderWithIntentLinkHandler(`:intent-link[skills]{input="Show skills" ${attributes}}`);
+
+      fireEvent.click(screen.getByRole('button', { name: 'skills' }));
+
+      expect(onIntentLink).toHaveBeenCalledExactlyOnceWith({
+        autoSend: true,
+        input: 'Show skills',
+        payload: undefined,
+      });
+    },
+  );
+
+  it('keeps the words that only look like a directive', () => {
+    render(<TextChat text="Two roles:lead and mentor, since 10:30." />);
+    expect(screen.getByText('Two roles:lead and mentor, since 10:30.')).toBeDefined();
+  });
+
   it('refuses to render an intent link outside IntentLinkContext', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); // React logs the error it rethrows
     expect(() => render(<TextChat text=':intent-link[the skills]{input="Show skills"}' />)).toThrow(

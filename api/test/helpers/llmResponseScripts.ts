@@ -36,11 +36,11 @@ export function fallbackMessage(fields: Record<string, unknown> = {}): FakeMessa
   return textMessage(QUESTION, { _id: 'message-id', responseId: RESPONSE_ID.R_FALLBACK, ...fields });
 }
 
-/** Runs the middleware and waits for the end of the stream, which goes on after next. */
+/** Runs the middleware and waits for the end of the stream, which goes on after it and then calls next. */
 export async function runToEnd(message: FakeMessage, socket = fakeSocket(), conversation = fakeConversation()) {
   const result = await runMiddleware(llmResponseMiddleware, message, { conversation, socket });
   await vi.waitFor(() => {
-    expect(message.save).toHaveBeenCalled();
+    expect(result.next).toHaveBeenCalled();
   });
   return result;
 }

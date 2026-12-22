@@ -83,6 +83,14 @@ describe('formatModelMessageToFront', () => {
     expect(formatted.language).toBe('fr');
     expect(formatted.responses[0]).toMatchObject({ id: 'm_response0', isUser: false, noDelay: true });
   });
+
+  it.each([
+    [true, 'm_response0'],
+    [false, undefined],
+    [undefined, undefined],
+  ])('names the response it completes when the LLM generated the answer (%s)', (generated, completesResponseId) => {
+    expect(formatModelMessageToFront(message('m', '2026-01-01', { generated }))).toMatchObject({ completesResponseId });
+  });
 });
 
 describe('formatErrorResponseToFront', () => {
@@ -117,16 +125,27 @@ describe('formatErrorResponseToFront', () => {
     ]);
   });
 
+  it('takes the place of the streamed response it completes', () => {
+    expect(formatErrorResponseToFront({ completesResponseId: 'a_response0' })).toMatchObject({
+      completesResponseId: 'a_response0',
+      responses: [{ id: 'a_response0', type: RESPONSE_TYPE.TEXT_RESPONSE }],
+    });
+  });
+
   it('works with no argument', () => {
     expect(formatErrorResponseToFront().responses).toHaveLength(1);
   });
 });
 
 describe('formatWaitingMessageToFront', () => {
-  it('asks the front to keep waiting and gives each response an id and a date', () => {
+  it('asks the front to keep waiting and gives each response an id, a date and no delay', () => {
     const formatted = formatWaitingMessageToFront([{ content: 'wait', type: RESPONSE_TYPE.TEXT_RESPONSE }]);
 
     expect(formatted.keepWaiting).toBe(true);
-    expect(formatted.responses[0]).toMatchObject({ content: 'wait', id: expect.stringMatching(/^waiting_/) as string });
+    expect(formatted.responses[0]).toMatchObject({
+      content: 'wait',
+      id: expect.stringMatching(/^waiting_/) as string,
+      noDelay: true,
+    });
   });
 });

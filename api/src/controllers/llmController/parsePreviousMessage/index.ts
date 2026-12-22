@@ -3,13 +3,16 @@ import type { Types } from 'mongoose';
 import _ from 'lodash';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
+import RESPONSE_DATA from '#resources/constants/responsesData.ts';
 
 import type { ConversationDocument } from '../../../models/conversation/index.ts';
 import type { PreviousExchange } from '../chat/index.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { sliceAddEllipsis } from '../../../utils/string/index.ts';
+import { getTemplateLayout, isLayoutTemplate } from '../../responsesController/templateLayout/index.ts';
 import { getSettings } from '../../settingController/index.ts';
+import { getDisplayedLayouts } from '../tools/displayLayout/index.ts';
 
 /**
  * The content of the stored responses read here. The schema stores contents untyped (Mixed), so the casts
@@ -19,6 +22,16 @@ type TextContent = {
   text?: string | undefined;
   title?: string | undefined;
 };
+
+/** The marker of the layout that a prepared answer shows, if it shows one: the same as when the LLM displays it. */
+function getPreparedMarker(responseId: string | undefined): string | undefined {
+  const definition = responseId === undefined ? undefined : RESPONSE_DATA[responseId];
+  if (!definition || !('responses' in definition)) return undefined;
+  const template = definition.responses.find(isLayoutTemplate);
+  if (!template) return undefined;
+  const { layout, parameters } = getTemplateLayout(template);
+  return layout.marker(parameters);
+}
 
 /**
  * Turns the previous messages of a conversation into the exchanges given to the LLM as context.
@@ -74,39 +87,30 @@ export async function parsePreviousMessagesForLLM(
       }
 
       switch (previousMessage.responseId) {
-        case RESPONSE_ID.R_ACHIEVEMENTS:
-          assistantMessage = '<timeline_achievements/>';
-          break;
-        case RESPONSE_ID.R_DEGREE:
-          assistantMessage = '<timeline_degree/>';
-          break;
-        case RESPONSE_ID.R_EXPERIENCE_FREELANCE:
-          assistantMessage = '<timeline_freelance/>';
-          break;
-        case RESPONSE_ID.R_EXPERIENCES:
-        case RESPONSE_ID.R_TIMELINE:
-          assistantMessage = '<timeline_all/>';
-          break;
         case RESPONSE_ID.R_LLM_QUOTA:
         case RESPONSE_ID.R_LLM_TIMEOUT:
           return null;
-        case RESPONSE_ID.R_PORTFOLIO:
-          assistantMessage = '<timeline_portfolio/>';
-          break;
         case RESPONSE_ID.R_PRIVACY_POLICY:
           assistantMessage = '<privacy_policy/>';
-          break;
-        case RESPONSE_ID.R_REWARDS:
-          assistantMessage = '<timeline_rewards/>';
-          break;
-        case RESPONSE_ID.R_SKILLS:
-          assistantMessage = '<skills_tree/>';
           break;
         case RESPONSE_ID.R_TERM_OF_USE:
           assistantMessage = '<term_of_use/>';
           break;
         default: {
-          const parsedResponses = previousMessage.responses.map((response) => {
+          const preparedMarker = getPreparedMarker(previousMessage.responseId);
+          if (preparedMarker) {
+            assistantMessage = preparedMarker;
+            break;
+          }
+          // the layouts that the LLM displayed follow its text as responses: a marker stands for each one
+          const layoutMarkers = getDisplayedLayouts(previousMessage).map(({ layout, parameters }) =>
+            layout.marker(parameters),
+          );
+          const responses =
+            previousMessage.responseId === RESPONSE_ID.R_LLM
+              ? previousMessage.responses.slice(0, 1)
+              : previousMessage.responses;
+          const parsedResponses = responses.map((response) => {
             switch (response.type) {
               case RESPONSE_TYPE.EVENT: {
                 const { text, title } = response.content as TextContent;
@@ -136,7 +140,7 @@ export async function parsePreviousMessagesForLLM(
           if (parsedResponses.includes('unsuported')) {
             return null;
           }
-          assistantMessage = parsedResponses.join('\n');
+          assistantMessage = [...parsedResponses, ...layoutMarkers].join('\n');
           break;
         }
       }

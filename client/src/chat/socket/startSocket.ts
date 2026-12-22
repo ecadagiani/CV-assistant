@@ -10,7 +10,7 @@ import api from 'src/services/api';
 import { emitEventChatStart } from 'src/services/event';
 import { parseStartResponse } from 'src/services/serverSchemas';
 import { buttonsState } from 'src/store/buttons';
-import { conversationIdState, isChatLoaderVisibleState, isInputDisabledState, userIdState } from 'src/store/chat';
+import { conversationIdState, isAnswerPendingState, userIdState } from 'src/store/chat';
 import { showInputState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
 
@@ -25,8 +25,7 @@ function startSocket(
   cancelToken?: CancelToken,
 ): Promise<StartResponse> {
   return new Promise((resolve, reject) => {
-    store.set(isInputDisabledState, true);
-    store.set(isChatLoaderVisibleState, true);
+    store.set(isAnswerPendingState, true);
     const searchParams = new URLSearchParams(window.location.search);
     const origin = searchParams.get(ORIGIN_QUERY_PARAM);
     api
@@ -69,15 +68,13 @@ function startSocket(
         if (data.input) {
           store.set(showInputState, data.input);
         }
-        store.set(isInputDisabledState, false);
-        store.set(isChatLoaderVisibleState, false);
+        store.set(isAnswerPendingState, false);
         resolve(data);
       })
       .catch((err: unknown) => {
         if (err instanceof Error && 'code' in err && err.code === 'ERR_CANCELED') return;
         console.error(err);
-        store.set(isInputDisabledState, false);
-        store.set(isChatLoaderVisibleState, false);
+        store.set(isAnswerPendingState, false);
         reject(err instanceof Error ? err : new Error(String(err)));
       });
   });

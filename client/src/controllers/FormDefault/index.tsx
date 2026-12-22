@@ -4,11 +4,10 @@ import { useAtom, useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 
 import SendIcon from 'src/assets/icons/send.svg?react';
-import { useResponseWaitingWithTimeout } from 'src/chat/input';
 import { useRegisterChatInputFocus } from 'src/chat/inputFocus';
 import { useSocket } from 'src/chat/socket/useSocket';
 import { DEFAULT_INPUT_MAX_LENGTH } from 'src/constants';
-import { incognitoState } from 'src/store/chat';
+import { incognitoState, isChatWaitingState } from 'src/store/chat';
 import { defaultInputValueState } from 'src/store/input';
 
 import Input from './Input';
@@ -19,12 +18,12 @@ function FormDefault() {
   const { t } = useTranslation();
   const { isConnected, sendDefaultMessage } = useSocket();
   const [inputValue, setInputValue] = useAtom(defaultInputValueState); // { value: '', payload: ''}
-  const disabledForResponseWaiting = useResponseWaitingWithTimeout();
+  const isChatWaiting = useAtomValue(isChatWaitingState);
   const disabledForIncognito = useAtomValue(incognitoState);
   const { formShake } = useRegisterChatInputFocus();
 
   const hasNoValue = !inputValue.value.trim();
-  const cannotSend = hasNoValue || disabledForResponseWaiting || !isConnected || disabledForIncognito;
+  const cannotSend = hasNoValue || isChatWaiting || !isConnected || disabledForIncognito;
 
   const { payload = '', value } = inputValue;
 

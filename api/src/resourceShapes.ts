@@ -1,5 +1,11 @@
 import type { RESPONSE_TYPE } from '@cv-assistant/contract/constants.ts';
-import type { EventSkill, SkillItem, TimelineContent, TimelineEvent } from '@cv-assistant/contract/payloads.ts';
+import type {
+  EventSkill,
+  ImageContent,
+  SkillItem,
+  TimelineContent,
+  TimelineEvent,
+} from '@cv-assistant/contract/payloads.ts';
 
 /**
  * The shapes of the data in the resources folder (`#resources/constants`), which holds the content of the CV.
@@ -16,6 +22,12 @@ export type JokeData = {
   src: string;
   width: number;
 };
+
+/** The photo of the owner: `alt` is a translation key of the message locale. */
+export type PhotoData = ImageContent;
+
+/** The CV as a file, one per language. */
+export type CvData = { fileType: string; name: string; urlByLanguage: Record<string, string> };
 
 /** One category of the skills grid, before its names are translated and its images resolved. */
 export type SkillCategoryData = {
@@ -48,13 +60,16 @@ type ResponseTemplateBase = {
 /** The translation keys of a text: one is picked at random. */
 type Translations = string[];
 
-/** One response of a response id, before it is translated for a visitor. */
+/**
+ * One response of a response id, before it is translated for a visitor. Those with a layout name it by its type: the
+ * layout holds its content (src/controllers/responsesController/layouts).
+ */
 export type ResponseTemplate =
-  | ({
+  | {
       /** Only the events of these categories; every event without it. */
       categories?: string[] | undefined;
       type: typeof RESPONSE_TYPE.TIMELINE;
-    } & ResponseTemplateBase)
+    }
   | ({
       content: {
         /** Sent in French and in English at once, for the messages shown before the language is known. */
@@ -66,26 +81,14 @@ export type ResponseTemplate =
       type: typeof RESPONSE_TYPE.TEXT_WITH_IMAGE;
     } & ResponseTemplateBase)
   | ({
-      content: {
-        alt: string;
-        height?: number | undefined;
-        id?: string | undefined;
-        src: string;
-        width?: number | undefined;
-      };
-      type: typeof RESPONSE_TYPE.IMAGE;
-    } & ResponseTemplateBase)
-  | ({
-      content: { fileType: string; name: string; urlByLanguage: Record<string, string> };
-      type: typeof RESPONSE_TYPE.FILE;
-    } & ResponseTemplateBase)
-  | ({
       content: { multiLingual?: boolean | undefined; translations: Translations };
       type: typeof RESPONSE_TYPE.TEXT_RESPONSE;
     } & ResponseTemplateBase)
   | { handler: 'JOKE_IMAGE' }
+  | { type: typeof RESPONSE_TYPE.FILE }
+  | { type: typeof RESPONSE_TYPE.IMAGE }
   | { type: typeof RESPONSE_TYPE.RESTART }
-  | ({ type: typeof RESPONSE_TYPE.SKILLS } & ResponseTemplateBase);
+  | { type: typeof RESPONSE_TYPE.SKILLS };
 
 /** What a response id answers: fixed responses, or a handler that builds them from the message. */
 export type ResponseDefinition =
@@ -101,7 +104,10 @@ export type CompanyEntityData = EntityData<{ title: string }>;
 
 export type TechnologyEntityData = EntityData<{ level: (typeof TECH_PROFICIENCY)[keyof typeof TECH_PROFICIENCY] }>;
 
-/** A button offered under a response: `text` is a translation key of the button locale. */
+/**
+ * A button offered under a response: `text` is a translation key of the button locale. The LLM chooses a button by its
+ * key in BUTTONS and never sees its text: name the key after what the button answers.
+ */
 export type ButtonData = {
   payload: string;
   text: string;

@@ -28,10 +28,15 @@ type LookupTool<Schema extends z.ZodType> = {
   run: (input: z.output<Schema>, context: ToolContext) => Promise<string>;
 } & ToolBase<Schema>;
 
-/** Adds something to the answer and returns nothing to the model: no other request once the answer has its text. */
+/**
+ * Adds something to the answer: the call itself, recorded on the message, which the chat reads once the text is
+ * complete. The model needs nothing back, so no other request follows once the answer has its text; without text, the
+ * model is asked again, because an action never replaces the answer.
+ */
 type ActionTool<Schema extends z.ZodType> = {
   kind: 'action';
-  run: (input: z.output<Schema>, context: ToolContext) => Promise<void> | void;
+  /** Checks the call against the answer so far: gives why it is refused, for the model, or undefined to accept it. */
+  run: (input: z.output<Schema>, context: ToolContext) => Promise<string | undefined> | string | undefined;
 } & ToolBase<Schema>;
 
 export type LlmTool<Schema extends z.ZodType = z.ZodType> = ActionTool<Schema> | LookupTool<Schema>;

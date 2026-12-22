@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 
 import { MODEL_SIZE } from '../../constants.ts';
 import { deleteVectorDocuments } from '../../infra/redis/index.ts';
+import { toolCallsSchema } from '../message/toolCallsSchema.ts';
 
 const { Schema } = mongoose;
 
@@ -23,6 +24,10 @@ const SemanticCache = new Schema(
       {
         language: { type: String },
         response: { type: String },
+        // a hit displays the same layouts and proposes the same replies
+        toolCalls: toolCallsSchema,
+        // the entries that the LLM searched for: a hit hands them over to the next answers
+        searchedKnowledges: [{ type: Schema.Types.ObjectId, ref: 'Knowledge' }],
       },
     ],
     model: { type: String },

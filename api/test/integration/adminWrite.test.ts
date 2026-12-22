@@ -2,8 +2,8 @@ import type { AdminWriteError } from '@cv-assistant/contract/admin.ts';
 
 /**
  * The creations and updates of the admin (src/routes/adminRoute/resourceRouter/write.ts): body schemas,
- * validation errors, the settings cache, and the embeddings written before a knowledge or a semantic
- * cache is saved.
+ * validation errors, the settings cache, and the embedding written before a knowledge is saved. The semantic caches
+ * are in adminWriteSemanticCaches.test.ts.
  */
 import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
@@ -14,11 +14,10 @@ import { clearSettingsCache, getAllSettings, getSetting } from '../../src/contro
 import Ban from '../../src/models/ban/index.ts';
 import Knowledge from '../../src/models/knowledge/index.ts';
 import LlmLimiter from '../../src/models/llmLimiter/index.ts';
-import SemanticCache from '../../src/models/semanticCache/index.ts';
 import Setting from '../../src/models/setting/index.ts';
 import { useAdminApi } from '../helpers/adminClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
-import { fakeEmbedding, fakeRedisClient, storedKeys } from '../helpers/fakeVectorStore.ts';
+import { storedKeys } from '../helpers/fakeVectorStore.ts';
 
 vi.mock(import('../../src/controllers/llmController/reindex/index.ts'), () => ({
   reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),
@@ -209,31 +208,6 @@ describe('bans and limiters', () => {
     expect((await admin.call(path, { body: { user: null }, method: 'PATCH' })).status).toBe(400);
     expect((await admin.call(path, { body: { largeModelCount: 4 }, method: 'PATCH' })).status).toBe(200);
     expect((await LlmLimiter.findById(limiter._id).lean())?.largeModelCount).toBe(4);
-  });
-});
-
-describe('semantic caches', () => {
-  it('embeds the question again when it changes', async () => {
-    const cache = await SemanticCache.create({ question: 'old question', responses: [] });
-
-    await admin.call(`/semantic-caches/${cache._id.toString()}`, { body: { question: 'new' }, method: 'PATCH' });
-
-    const stored = await fakeRedisClient.json.get(
-      String(storedKeys().find((key) => key.endsWith(cache._id.toString()))),
-    );
-    expect(stored).toMatchObject({ semanticCacheQuestion: 'new', semanticCacheVector: fakeEmbedding('new') });
-  });
-
-  it('embeds again only when the question changes, and keeps the old question when that embedding fails', async () => {
-    const cache = await SemanticCache.create({ question: 'old question', responses: [] });
-    const path = `/semantic-caches/${cache._id.toString()}`;
-
-    await admin.call(path, { body: { question: 'old question' }, method: 'PATCH' });
-    expect(getEmbedding).not.toHaveBeenCalled();
-
-    vi.mocked(getEmbedding).mockRejectedValueOnce(new Error('Embedding API down'));
-    expect((await admin.call(path, { body: { question: 'new' }, method: 'PATCH' })).status).toBe(500);
-    expect((await SemanticCache.findById(cache._id).lean())?.question).toBe('old question');
   });
 });
 

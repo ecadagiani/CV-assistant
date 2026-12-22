@@ -107,8 +107,8 @@ export type AdminMessage = {
   semanticCache?: string | undefined;
   semanticCacheCreated?: boolean | undefined;
   tokens?: { completion?: number | undefined; embedding?: number | undefined } | undefined;
-  /** The tools the LLM called for its answer, in order; the shape of `input` depends on the tool. */
-  toolCalls?: { input?: unknown; name?: string | undefined }[] | undefined;
+  /** The tools the LLM called for its answer, or for the cached answer that it repeats, in order. */
+  toolCalls?: AdminToolCall[] | undefined;
   userMessage?:
     | {
         content?:
@@ -126,6 +126,9 @@ export type AdminMessage = {
     | undefined;
 } & AdminBaseDocument;
 
+/** A tool that the LLM called: the shape of `input` depends on the tool. */
+export type AdminToolCall = { input?: unknown; name?: string | undefined };
+
 export type AdminSemanticCacheQuery = {
   _id?: string | undefined;
   distance?: number | undefined;
@@ -135,10 +138,15 @@ export type AdminSemanticCacheQuery = {
   wasUsed?: boolean | undefined;
 };
 
+/** The answer in one language, with what a hit gives again beside the text. */
 export type AdminSemanticCacheResponse = {
   _id?: string | undefined;
   language?: string | undefined;
   response?: string | undefined;
+  /** The ids of the knowledge entries that the LLM searched for. */
+  searchedKnowledges?: string[] | undefined;
+  /** The tools the LLM called, such as the layouts it displays and the replies it proposes. */
+  toolCalls?: AdminToolCall[] | undefined;
 };
 
 export type AdminSemanticCache = {

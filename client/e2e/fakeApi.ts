@@ -20,6 +20,28 @@ export type ChatSocket = {
   sendStream: (messageId: string, content: string, isDone: boolean) => void;
 };
 
+/**
+ * Streams the text of an answer that the LLM writes, word by word, as ServerResponses describes it.
+ * @returns the function that ends the answer, with the complete message: a test calls it once it has seen the text
+ */
+export function streamAnswer(socket: ChatSocket, answer: ServerResponses): () => void {
+  const [streamed] = answer.responses;
+  if (streamed?.type !== 'LLM_RESPONSE') throw new TypeError('The first response of a streamed answer is its text');
+  const { content, id } = streamed;
+  socket.sendResponses({
+    buttons: [],
+    keepWaiting: true,
+    responses: [{ ...streamed, content: { ...content, text: '' }, noDelay: true }],
+  });
+  const words = content.text.split(' ');
+  words.forEach((_word, index) => {
+    socket.sendStream(id, words.slice(0, index + 1).join(' '), index === words.length - 1);
+  });
+  return () => {
+    socket.sendResponses({ ...answer, completesResponseId: id });
+  };
+}
+
 type Handlers = {
   init: (socket: ChatSocket) => void;
   start: (body: Record<string, unknown>) => StartResponse;

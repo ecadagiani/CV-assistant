@@ -1,5 +1,6 @@
 import { atom } from 'jotai';
 import { atomWithReset } from 'jotai/utils';
+import isEqual from 'lodash/isEqual';
 
 import type { ResponseBody } from '@cv-assistant/contract/payloads.ts';
 
@@ -16,11 +17,16 @@ export type ChatMessage = {
 
 export const messagesState = atomWithReset<ChatMessage[]>([]);
 
-/** Write-only: adds a message, or replaces the message with the same id */
+/**
+ * Write-only: adds a message, or replaces the message with the same id. A message equal to the one shown changes
+ * nothing, so the chat does not scroll for it. A streamed text with a `&`, a `<` or a `>` is not equal to its final
+ * one, where the server escapes them: the chat then scrolls to it.
+ */
 export const addMessageState = atom(null, (_get, set, message: ChatMessage) => {
   set(messagesState, (oldMessages) => {
     const existingIndex = oldMessages.findIndex((oldMessage) => oldMessage.id === message.id);
     if (existingIndex !== -1) {
+      if (isEqual(oldMessages[existingIndex], message)) return oldMessages;
       return [...oldMessages.slice(0, existingIndex), message, ...oldMessages.slice(existingIndex + 1)];
     }
     return [...oldMessages, message];

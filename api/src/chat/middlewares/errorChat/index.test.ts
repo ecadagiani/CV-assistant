@@ -14,6 +14,7 @@ const handleError = typedHandleError as (
   args: unknown[],
   socket: unknown,
   conversation: unknown,
+  options?: { completesResponseId?: string },
 ) => Promise<void>;
 const errorChatMiddleware = typedErrorChatMiddleware as (
   socket: unknown,
@@ -53,6 +54,19 @@ describe('handleError', () => {
       responses: [{ content: 'An error occurred.', type: 'TEXT_RESPONSE' }],
     });
     expect(message.buttons.map((button) => button.payload)).toStrictEqual(ERROR_BUTTONS);
+  });
+
+  it('replaces the streamed response that it completes', async () => {
+    const socket = fakeSocket();
+
+    await handleError(new Error('boom'), [], socket, fakeConversation(), { completesResponseId: 'a_response0' });
+
+    expect(socket.sendResponses).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        completesResponseId: 'a_response0',
+        responses: [expect.objectContaining({ content: 'An error occurred.', id: 'a_response0' })],
+      }),
+    );
   });
 
   it('creates an error message in the conversation when no message exists yet', async () => {

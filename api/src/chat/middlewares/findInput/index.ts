@@ -5,6 +5,7 @@ import type { PopulatedConversation } from '../../../models/conversation/index.t
 import type { ChatMessage, ChatMiddleware } from '../../types.ts';
 
 import { ERROR_CODES, INPUTS, USER_MESSAGE_TYPE } from '../../../constants.ts';
+import { getDisplayedLayouts } from '../../../controllers/llmController/tools/displayLayout/index.ts';
 
 async function getInput(conversation: PopulatedConversation, message: ChatMessage): Promise<ChatMessage['input']> {
   const {
@@ -44,7 +45,8 @@ async function getInput(conversation: PopulatedConversation, message: ChatMessag
   if (intent?.displayName === INTENTS.Q_CONTACT_SIMPLE) {
     return INPUTS.CONTACT_SIMPLE({});
   }
-  return INPUTS.DEFAULT();
+  const [layoutInput] = getDisplayedLayouts(message).flatMap(({ layout }) => layout.input?.() ?? []);
+  return layoutInput ?? INPUTS.DEFAULT();
 }
 
 const findInputMiddleware: ChatMiddleware = (_socket, conversation) => (next) => async (message) => {

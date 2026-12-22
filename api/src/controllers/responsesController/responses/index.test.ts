@@ -72,7 +72,6 @@ describe('getResponse', () => {
         src: `${IMAGES}/placeholder.png`,
         width: 1,
       },
-      noScroll: undefined,
       type: RESPONSE_TYPE.IMAGE,
     });
   });
@@ -133,7 +132,6 @@ describe('getResponse', () => {
           },
         },
       ],
-      noScroll: undefined,
       type: RESPONSE_TYPE.SKILLS,
     });
   });

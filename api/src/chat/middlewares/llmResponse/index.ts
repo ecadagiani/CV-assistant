@@ -1,11 +1,7 @@
-import sanitizeHtml from 'sanitize-html';
-
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import type { SemanticCacheDocument } from '../../../models/semanticCache/index.ts';
 import type { ChatMiddleware } from '../../types.ts';
 
-import { RESPONSE_TYPE } from '../../../constants.ts';
 import { getMessageId } from '../../../controllers/formatController/index.ts';
 import { checkSemanticCache, retrieveKnowledges, startAnswer } from '../../../controllers/llmController/index.ts';
 import {
@@ -13,21 +9,25 @@ import {
   getModelFromLimiter,
   incrementModelCount,
 } from '../../../controllers/llmController/limiter/index.ts';
-import {
-  addResponseToSemanticCache,
-  createSemanticCache,
-} from '../../../controllers/llmController/semanticCache/index.ts';
 import { getResponse } from '../../../controllers/responsesController/responses/index.ts';
 import { getSetting } from '../../../controllers/settingController/index.ts';
 import { logError, logInfo } from '../../../utils/logger/index.ts';
 import { TimeoutError, withTimeout } from '../../../utils/promise/index.ts';
 import { handleError } from '../errorChat/index.ts';
+import { answerFromCache, cacheAnswer } from './cachedAnswer.ts';
+import { hasText, streamAnswer, toTextResponse } from './streamAnswer.ts';
 
+/**
+ * Answers with the LLM, or from the semantic cache, the questions that no prepared answer covers. The rest of the
+ * chain runs once the answer is complete, because the buttons and the input depend on the tools that the LLM called.
+ * The middleware itself resolves as soon as the text starts: the waiting message and the one-reply lock end there.
+ */
 const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) => async (message) => {
   if (message.responseId !== RESPONSE_ID.R_FALLBACK) {
     await next(message);
     return;
   }
+  const logContext = { conversationId: conversation._id, userId: conversation.user._id };
 
   // check limiter
   const llmLimiter = await getLlmLimiterForConversation(conversation);
@@ -47,7 +47,7 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
 
   // Prepare message: its first response is the text of the LLM
   message.responseId = RESPONSE_ID.R_LLM;
-  message.responses = [{ content: { isVerified: false, text: '' }, type: RESPONSE_TYPE.LLM_RESPONSE }];
+  message.responses = [toTextResponse('')];
 
   // Check semantic cache
   const {
@@ -58,30 +58,15 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
 
   // Record the knowledge of the question, even for an answer from the cache: the next answers read it
   const { knowledges } = await retrieveKnowledges(message, { questionEmbedding });
+  // a copy: search_knowledge adds its entries to the message during the stream
+  const retrievedKnowledges = [...message.knowledges];
   // set before the stream, because search_knowledge adds the tokens of its queries to them
   message.tokens = { embedding: embeddingTokens };
 
-  const semanticCacheResponse = semanticCache?.responses.find((r) => r.language === questionLanguage);
-  if (semanticCache?.shouldUseCache && semanticCacheResponse) {
-    // Response already exists in cache, and can be used. So, send it
-    void logInfo(
-      { conversationId: conversation._id, userId: conversation.user._id },
-      'LLM Response - Semantic cache catch question',
-      { question },
-    );
-
-    message.responses = [
-      {
-        content: { isVerified: semanticCache.isVerified, text: semanticCacheResponse.response },
-        type: RESPONSE_TYPE.LLM_RESPONSE,
-      },
-    ];
-    message.tokens = { completion: 0, embedding: embeddingTokens };
-    message.model = semanticCache.model;
-    message.modelSize = semanticCache.modelSize;
-    message.semanticCache = semanticCache._id;
-    message.semanticCacheCreated = false;
-    message.generated = false;
+  const cachedResponse = semanticCache?.responses.find((r) => r.language === questionLanguage);
+  if (semanticCache?.shouldUseCache && cachedResponse) {
+    void logInfo(logContext, 'LLM Response - Semantic cache catch question', { question });
+    answerFromCache(message, semanticCache, cachedResponse);
     await next(message);
     return;
   }
@@ -98,9 +83,7 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
 
   try {
     // start the stream with a timeout: it covers the wait for the first text, whatever the tools called before it
-    void logInfo({ conversationId: conversation._id, userId: conversation.user._id }, 'LLM Response - Start stream', {
-      question,
-    });
+    void logInfo(logContext, 'LLM Response - Start stream', { question });
     const first = await withTimeout(stream.next(), LLM_TIMEOUT);
     // next() took the first item: the ones after it repeat its text, but an answer without text has no other
     const items = !first.done && first.value.isDone ? [first.value] : stream;
@@ -111,95 +94,38 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
     message.model = model;
     message.modelSize = modelSize;
     message.generated = true;
+    void logInfo(logContext, 'LLM Response - Stream started');
 
-    void logInfo({ conversationId: conversation._id, userId: conversation.user._id }, 'LLM Response - Stream started');
-
-    // Pass to next middleware
-    await next(message);
-
-    const execStream = async () => {
+    const finishAnswer = async () => {
       try {
-        for await (const chunk of items) {
-          const { isDone, isStreamDone, response, totalTokens } = chunk;
-          // send stream update to client, with message id to update the correct message
-          const messageId = getMessageId(message, 0);
-          socket.sendStream(messageId, response, isStreamDone);
-
-          // if stream is done, update message with final response
-          if (isDone) {
-            // clean response, to avoid XSS
-            const cleanedResponse = sanitizeHtml(response);
-
-            if (semanticCache && !semanticCache.shouldUseCache) {
-              // if semantic cache exists but not used, it's because the question have shouldUseCache = false
-              message.semanticCache = semanticCache._id;
-              message.semanticCacheCreated = false;
-            } else if (cleanedResponse.trim()) {
-              // save response in cache, unless it is blank: a cache entry would repeat it to other visitors
-              let createdSemanticCache: SemanticCacheDocument;
-              // eslint-disable-next-line max-depth -- chat logic, split when it moves to TypeScript
-              if (semanticCache) {
-                // save response with new language in cache
-                createdSemanticCache = await addResponseToSemanticCache({
-                  language: questionLanguage,
-                  response: cleanedResponse,
-                  semanticCache,
-                });
-              } else {
-                // create cache
-                createdSemanticCache = await createSemanticCache({
-                  language: questionLanguage,
-                  messageId: message._id,
-                  model,
-                  modelSize,
-                  prompt,
-                  question,
-                  questionEmbedding,
-                  response: cleanedResponse,
-                });
-              }
-              message.semanticCache = createdSemanticCache._id;
-              message.semanticCacheCreated = true;
-            }
-
-            // update message with final response
-            // the response created above, before the stream
-            (message.responses[0]?.content as { text: string }).text = cleanedResponse;
-            message.markModified('responses');
-            message.tokens = { completion: totalTokens, embedding: message.tokens?.embedding };
-            await message.save();
-            break;
-          }
-        }
-      } catch (err) {
-        void logError(
-          { conversationId: conversation._id, userId: conversation.user._id },
-          'LLM Response - Error in execStream',
-          { error: err, question },
-        );
-        await handleError(err, [message], socket, conversation);
+        await streamAnswer(socket, message, items);
+        await cacheAnswer(message, semanticCache, {
+          language: questionLanguage,
+          prompt,
+          question,
+          questionEmbedding,
+          retrievedKnowledges,
+        });
+        await next(message);
+      } catch (error) {
+        void logError(logContext, 'LLM Response - Error during the stream', { error, question });
+        // an empty bubble would stay above the error, a text already shown is kept
+        await handleError(error, [message], socket, conversation, {
+          completesResponseId: hasText(message) ? undefined : getMessageId(message, 0),
+        });
       }
     };
-    void execStream(); // execute the stream, without waiting for it to finish
+    void finishAnswer(); // without waiting for it: see the top of the middleware
   } catch (error) {
     // nobody reads the stream after a timeout or a failure: close it once its pending chunk arrives, or before it
     // runs a tool or sends another request, instead of paying for the whole answer (a no-op when the stream itself failed)
     abortController.abort();
     void stream.return(undefined).catch(() => undefined);
-    if (error instanceof TimeoutError) {
-      void logInfo(
-        { conversationId: conversation._id, userId: conversation.user._id },
-        'LLM Response - Timeout error',
-        {
-          question,
-        },
-      );
-      message.responseId = RESPONSE_ID.R_LLM_TIMEOUT;
-      message.responses = getResponse(RESPONSE_ID.R_LLM_TIMEOUT)(message);
-      await next(message);
-    } else {
-      throw error;
-    }
+    if (!(error instanceof TimeoutError)) throw error;
+    void logInfo(logContext, 'LLM Response - Timeout error', { question });
+    message.responseId = RESPONSE_ID.R_LLM_TIMEOUT;
+    message.responses = getResponse(RESPONSE_ID.R_LLM_TIMEOUT)(message);
+    await next(message);
   }
 };
 

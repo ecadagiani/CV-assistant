@@ -58,7 +58,20 @@ export function seedDb(): FakeDb {
     knowledges: [],
     'llm-limiters': [],
     messages: allMessages,
-    'semantic-caches': [],
+    'semantic-caches': [
+      {
+        _id: fakeId(5, 0),
+        question: 'A sample cached question',
+        responses: [
+          {
+            language: 'en',
+            response: 'A sample cached answer',
+            searchedKnowledges: [fakeId(4, 0)],
+            toolCalls: [{ input: { categories: ['sample'] }, name: 'show_timeline' }],
+          },
+        ],
+      },
+    ],
     settings: [
       { _id: fakeId(8, 0), description: 'A sample limit', key: 'SAMPLE_LIMIT', value: 5 },
       { _id: fakeId(8, 1), description: 'Another sample limit', key: 'OTHER_LIMIT', value: 10 },

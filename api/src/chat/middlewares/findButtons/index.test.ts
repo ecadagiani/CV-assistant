@@ -170,3 +170,58 @@ describe('findButtons middleware', () => {
     },
   );
 });
+
+describe('findButtons middleware, with the replies of the LLM', () => {
+  const ALL_POSSIBILITIES = {
+    payload: PAYLOADS.ALL_POSSIBILITIES,
+    text: { en: 'What can I ask?', fr: 'Que puis-je demander ?' },
+  };
+  const CONTACT = { payload: PAYLOADS.CONTACT_SIMPLE, text: { en: 'Contact', fr: 'Contact' } };
+
+  /** The buttons of an answer of the LLM that proposes these replies. */
+  function buttonsWith(replies: unknown[], fields: Record<string, unknown> = {}): Promise<Button[]> {
+    const toolCalls = [{ input: { replies }, name: 'suggest_replies' }];
+    return buttonsOf(textMessage('question', { responseId: RESPONSE_ID.R_LLM, toolCalls, ...fields }));
+  }
+
+  it('shows contact, then the two replies: a question without payload, a button with its own', async () => {
+    expect(await buttonsWith([{ text: 'Où a-t-il étudié ?' }, { button: 'PDF_CV' }])).toStrictEqual([
+      CONTACT,
+      { text: { en: 'Où a-t-il étudié ?', fr: 'Où a-t-il étudié ?' } },
+      { payload: PAYLOADS.PDF_CV, text: { en: 'PDF resume', fr: 'CV PDF' } },
+    ]);
+  });
+
+  it.each([
+    ['an invented key', [{ button: 'FREE_MONEY' }, { button: 'PDF_CV' }], {}],
+    [
+      'a button of the current question',
+      [{ button: 'SKILLS' }, { button: 'PDF_CV' }],
+      { questionId: QUESTION_ID.Q_SKILLS },
+    ],
+    ['the text of the contact button', [{ text: 'CONTACT' }, { button: 'PDF_CV' }], {}],
+    ['the text of the other reply', [{ button: 'PDF_CV' }, { text: 'cv pdf' }], {}],
+  ])('puts the menu in place of %s', async (_case, replies, fields) => {
+    expect(await buttonsWith(replies, fields)).toStrictEqual([
+      CONTACT,
+      { payload: PAYLOADS.PDF_CV, text: { en: 'PDF resume', fr: 'CV PDF' } },
+      ALL_POSSIBILITIES,
+    ]);
+  });
+
+  it('always shows three different buttons, and only payloads of the resources', async () => {
+    for (let draw = 0; draw < REPEAT; draw += 1) {
+      const buttons = await buttonsWith([{ button: 'ALL_POSSIBILITIES' }, { button: 'ALL_POSSIBILITIES' }]);
+
+      expect(buttons).toHaveLength(3);
+      expect(buttons.slice(0, 2)).toStrictEqual([CONTACT, ALL_POSSIBILITIES]);
+      expect(ALL_KEYS).toContain(getButtonsIdFromPayload(buttons[2]?.payload));
+    }
+  });
+
+  it('shows no button under the contact form that the LLM opened', async () => {
+    const toolCalls = [{ input: {}, name: 'show_contact_form' }];
+
+    expect(await buttonsOf(textMessage('question', { responseId: RESPONSE_ID.R_LLM, toolCalls }))).toStrictEqual([]);
+  });
+});

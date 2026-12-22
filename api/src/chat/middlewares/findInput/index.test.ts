@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { INTENTS } from '#resources/constants/intents.ts';
 import { PAYLOADS } from '#resources/constants/payloads.ts';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { FakeMessage } from '../../../../test/helpers/chatFakes.ts';
 
@@ -54,6 +55,14 @@ describe('findInput middleware', () => {
     expect(await inputOf(textMessage('contact', { intent: { displayName: INTENTS.Q_CONTACT_SIMPLE } }))).toStrictEqual(
       empty,
     );
+  });
+
+  it('opens the contact form that the LLM displays, and the text input under its other layouts', async () => {
+    const answer = (name: string) =>
+      textMessage('question', { responseId: RESPONSE_ID.R_LLM, toolCalls: [{ input: {}, name }] });
+
+    expect(await inputOf(answer('show_contact_form'))).toMatchObject({ type: INPUT_TYPE.CONTACT_SIMPLE });
+    expect(await inputOf(answer('show_timeline'))).toStrictEqual(DEFAULT_INPUT);
   });
 
   it('keeps the whole form when too many emails are sent at the same time', async () => {

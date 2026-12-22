@@ -21,7 +21,6 @@ const multiLingualText = (translation: string): ResponseTemplate => ({
 
 const timeline = (categories?: string[]): ResponseTemplate => ({
   type: RESPONSE_TYPE.TIMELINE,
-  noScroll: true,
   ...(categories && { categories }),
 });
 
@@ -71,33 +70,10 @@ export const RESPONSE_DATA: Record<string, ResponseDefinition> = {
     responses: [text('present_meme'), { handler: 'JOKE_IMAGE' }],
   },
   [RESPONSE_ID.R_LOOKS_LIKE]: {
-    responses: [
-      text('present_eden_photo'),
-      {
-        type: RESPONSE_TYPE.IMAGE,
-        content: {
-          id: 'profile_picture',
-          src: 'placeholder.png',
-          alt: 'alt_picture_eden',
-          height: 1,
-          width: 1,
-        },
-      },
-      text('reengagement'),
-    ],
+    responses: [text('present_eden_photo'), { type: RESPONSE_TYPE.IMAGE }, text('reengagement')],
   },
   [RESPONSE_ID.R_PDF_VERSION]: {
-    responses: [
-      text('there_is_pdf_version'),
-      {
-        type: RESPONSE_TYPE.FILE,
-        content: {
-          fileType: 'pdf',
-          urlByLanguage: { en: 'resume.pdf', fr: 'resume.pdf' },
-          name: 'resume.pdf',
-        },
-      },
-    ],
+    responses: [text('there_is_pdf_version'), { type: RESPONSE_TYPE.FILE }],
   },
   [RESPONSE_ID.R_LIVING_REGION]: { responses: [text('living_region'), text('reengagement')] },
   [RESPONSE_ID.R_PRICE]: { responses: [text('pricing')] },

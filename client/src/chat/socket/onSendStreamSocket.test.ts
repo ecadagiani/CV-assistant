@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { RESPONSE_TYPE } from '../../constants/index.ts';
-import { isInputDisabledState } from '../../store/chat.ts';
+import { isAnswerPendingState } from '../../store/chat.ts';
 import { messagesState } from '../../store/messages.ts';
 import onSendStreamSocket from './onSendStreamSocket.ts';
 
@@ -35,17 +35,14 @@ describe('onSendStreamSocket', () => {
     expect(getStoreValue(messagesState)).toStrictEqual([llmMessage('a', ''), llmMessage('b', 'Eden works')]);
   });
 
-  it('disables the input until the stream is done', () => {
-    stream('b', 'Eden', false);
-    expect(getStoreValue(isInputDisabledState)).toBe(true);
-
+  it.each([true, false])('leaves the answer as pending as it was (%s), even once the text is complete', (isPending) => {
+    setStoreValue(isAnswerPendingState, isPending);
     stream('b', 'Eden works', true);
-    expect(getStoreValue(isInputDisabledState)).toBe(false);
+    expect(getStoreValue(isAnswerPendingState)).toBe(isPending);
   });
 
-  it('reports an invalid chunk and frees the input, without touching the messages', () => {
+  it('reports an invalid chunk, without touching the messages', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    setStoreValue(isInputDisabledState, true);
 
     act(() => {
       onSendStreamSocket(getStore(), { content: 'Eden', messageId: 'b' });
@@ -53,7 +50,6 @@ describe('onSendStreamSocket', () => {
 
     expect(consoleError).toHaveBeenCalledOnce();
     consoleError.mockRestore();
-    expect(getStoreValue(isInputDisabledState)).toBe(false);
     expect(getStoreValue(messagesState)).toStrictEqual([llmMessage('a', ''), llmMessage('b', '')]);
   });
 

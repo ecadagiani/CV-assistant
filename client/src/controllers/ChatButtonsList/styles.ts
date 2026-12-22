@@ -32,11 +32,13 @@ export const ButtonContainer = styled.div`
 export const Button = styled.button`
   ${buttonStyle}
   display: block;
+  flex-shrink: 0;
+  max-width: min(100%, 18rem);
   background-color: #fff;
   border-radius: 1.5rem;
   padding: calc(${GUTTER} * 0.6) calc(${GUTTER} * 1.2) calc(${GUTTER} * 0.6) calc(${GUTTER} * 1.2);
   box-shadow: ${SHADOWS.medium};
-  white-space: nowrap;
+  text-wrap: balance;
 
   &:hover:not(:disabled) {
     box-shadow: ${SHADOWS.large};
@@ -44,6 +46,10 @@ export const Button = styled.button`
 
   &:disabled {
     cursor: not-allowed;
+  }
+
+  @media ${DEVICE.tablet} {
+    max-width: 100%;
   }
 
   ${({ theme }) =>

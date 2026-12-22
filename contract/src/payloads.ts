@@ -8,8 +8,12 @@ import type { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE, UserMessageType } fr
 /** A text the server sends translated, or in both languages when the visitor can still switch (greeting, buttons). */
 export type LocalizedText = { en: string; fr: string } | string;
 
+/**
+ * A reply that the visitor can click. With a payload, the click sends it with the text, and the payload chooses the
+ * answer. Without one, the text is a question that the LLM wrote: the click sends the text alone, as if it were typed.
+ */
 export type ChatButton = {
-  payload: string;
+  payload?: string | undefined;
   text: LocalizedText;
 };
 
@@ -172,11 +176,27 @@ export type ChatInput =
     }
   | { data: Record<string, never>; type: typeof INPUT_TYPE.DEFAULT };
 
-/** Payload of `send_responses`, and the conversation part of the answer of /api/start. */
+/**
+ * Payload of `send_responses`, and the conversation part of the answer of /api/start.
+ *
+ * Every answer is one `send_responses`, except the one that the LLM writes for this visitor, sent in three steps:
+ * 1. `send_responses` with `keepWaiting`, no buttons, and one LLM_RESPONSE whose text is empty;
+ * 2. `send_stream`, several times: the text of that response so far, `isDone` with the last one;
+ * 3. `send_responses` without `keepWaiting`, with `completesResponseId`: the complete message. Its first response has the
+ *    id of step 1 and replaces it, the layouts that the LLM displays follow, with the final buttons and input.
+ * When the LLM fails after some text is shown, step 3 is an error response with a new id, and the text stays. When no
+ * text is shown, or the LLM ends without any, the error response takes the id of step 1 and replaces the empty one.
+ */
 export type ServerResponses<DateValue = string> = {
   buttons?: ChatButton[] | undefined;
+  /**
+   * Only in the complete message of a streamed answer (step 3): the id of the response whose text was streamed, which
+   * is the first of `responses`. When the client no longer shows that response, because the visitor reset the chat, or
+   * shows a message of the visitor after it, the message is late: the client updates what it shows, and ignores the rest.
+   */
+  completesResponseId?: string | undefined;
   input?: ChatInput | null | undefined;
-  /** The server is still working: the client keeps its loader and its input disabled. */
+  /** The server is still working, another `send_responses` follows: the client keeps its loader and its input disabled. */
   keepWaiting?: boolean | undefined;
   language?: string | undefined;
   responses: ServerMessage<DateValue>[];
@@ -198,9 +218,11 @@ export type StartResponse<DateValue = string> = {
   userId: string;
 } & ServerResponses<DateValue>;
 
-/** Payload of `send_stream`: the whole text of the streamed reply so far. */
+/** Payload of `send_stream`: the whole text of the streamed reply so far (see ServerResponses). */
 export type StreamChunk = {
   content: string;
+  /** The text is complete: the complete message follows, with its layouts, its buttons and its input. */
   isDone: boolean;
+  /** The id of the response in `send_responses`. */
   messageId: string;
 };

@@ -30,7 +30,7 @@ const localizedTextSchema = matches<LocalizedText>()(
   z.union([z.string(), z.object({ en: z.string(), fr: z.string() })]),
 );
 
-const buttonSchema = matches<ChatButton>()(z.object({ payload: z.string(), text: localizedTextSchema }));
+const buttonSchema = matches<ChatButton>()(z.object({ payload: z.string().optional(), text: localizedTextSchema }));
 
 const fileSchema = matches<FileContent>()(z.object({ fileType: z.string(), name: z.string(), url: z.string() }));
 
@@ -200,6 +200,7 @@ const validMessagesSchema = z.array(z.unknown()).transform((entries) =>
 
 const serverResponsesShape = {
   buttons: z.array(buttonSchema).optional().catch(reportAndUse('buttons', undefined)),
+  completesResponseId: z.string().optional().catch(reportAndUse('completesResponseId', undefined)),
   input: inputSchema.nullish().catch(reportAndUse('input', DEFAULT_INPUT)),
   keepWaiting: z.boolean().optional().catch(reportAndUse('keepWaiting', undefined)),
   language: z.string().optional().catch(reportAndUse('language', undefined)),

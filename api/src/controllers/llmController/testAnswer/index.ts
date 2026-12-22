@@ -26,7 +26,8 @@ type TestAnswerOptions = {
  * builds are never saved. The knowledge entries of the history are those that its questions retrieve now.
  *
  * @returns The answer with what it rests on: the prompt, the entries of the question, those of the previous answers,
- *   those the LLM searched for, and the tools it called. `tokens` adds up the embeddings and every request to the LLM.
+ *   those the LLM searched for, and the tools it called, which hold the layouts it displays and the
+ *   replies it proposes. `tokens` adds up the embeddings and every request to the LLM.
  */
 export async function answerTestQuestion(
   question: string,
@@ -51,7 +52,10 @@ export async function answerTestQuestion(
   }
   const conversation = { findPreviousMessagesNotEmpty: () => Promise.resolve(previousMessages) };
 
-  const message = new Message({ userMessage: { content: { text: question }, type: USER_MESSAGE_TYPE.DEFAULT } });
+  const message = new Message({
+    responseId: RESPONSE_ID.R_LLM,
+    userMessage: { content: { text: question }, type: USER_MESSAGE_TYPE.DEFAULT },
+  });
   const knowledges = await retrieve(message, question);
   message.tokens = { embedding: embeddingTokens };
   const { previousKnowledges, prompt, stream } = await startAnswer(conversation, message, {

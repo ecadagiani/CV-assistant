@@ -9,8 +9,8 @@ export type ToolReply = { needsAnswer: boolean; text: string };
 
 /**
  * Runs a call of the model, which is untrusted: the name must be one of the tools offered, and the input must pass the
- * schema of the tool. A call accepted is recorded on the message. A call refused or a tool that fails is logged, and
- * never throws.
+ * schema of the tool. A call accepted is recorded on the message. A call refused, by its schema or by the rules of its
+ * action, or a tool that fails is logged, and never throws.
  *
  * @returns The text to give back to the model, and whether the model needs it to answer: only for a lookup, even refused.
  */
@@ -34,10 +34,20 @@ export async function runToolCall(
   }
 
   void logInfo(logContext, 'LLM tool', { input: parsed.data, name });
-  context.message.toolCalls.push({ input: parsed.data, name });
+  const record = () => context.message.toolCalls.push({ input: parsed.data, name });
   try {
-    if (tool.kind === 'lookup') return { needsAnswer, text: await tool.run(parsed.data, context) };
-    await tool.run(parsed.data, context);
+    // the record is what the answer shows and what the LLM looked for: an action counts once accepted, a lookup even when
+    // it fails, so it is recorded before it runs
+    if (tool.kind === 'lookup') {
+      record();
+      return { needsAnswer, text: await tool.run(parsed.data, context) };
+    }
+    const refusal = await tool.run(parsed.data, context);
+    if (refusal !== undefined) {
+      void logInfo(logContext, 'LLM tool refused by its rules', { name, refusal });
+      return { needsAnswer, text: `Refused: ${refusal}` };
+    }
+    record();
     return { needsAnswer, text: 'Done.' };
   } catch (error) {
     void logError(logContext, 'LLM tool failed', { error, name });

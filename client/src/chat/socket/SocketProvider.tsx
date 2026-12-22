@@ -4,6 +4,7 @@ import axios from 'axios';
 import { useStore } from 'jotai';
 import { useEffect, useState } from 'react';
 
+import { useWatchServerSilence } from 'src/chat/answerSilence';
 import i18n from 'src/i18n';
 import { conversationIdState, incognitoState, showAllConversationsState, userIdState } from 'src/store/chat';
 
@@ -16,6 +17,7 @@ import startSocket from './startSocket';
 function SocketProvider({ children }: { children: ReactNode }) {
   const store = useStore();
   const [isConnected, setIsConnected] = useState(false);
+  useWatchServerSilence();
 
   /** ***************
    * Listen for socket events

@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { fakeSocket } from '../../test/helpers/fakeSocket.ts';
 import { INPUT_TYPE } from '../constants/index.ts';
-import { incognitoState, isInputDisabledState } from '../store/chat.ts';
+import { incognitoState, isAnswerPendingState } from '../store/chat.ts';
 import { defaultInputValueState, inputTypeState } from '../store/input.ts';
 import { ChatInputFocusContext } from './inputFocus.ts';
 import { SocketContext } from './socket/socketContext.ts';
@@ -15,7 +15,7 @@ import useIntentLink from './useIntentLink.ts';
 function renderIntentLink({ isIncognito = false } = {}) {
   const store = createStore();
   store.set(incognitoState, isIncognito);
-  store.set(isInputDisabledState, false);
+  store.set(isAnswerPendingState, false);
   store.set(inputTypeState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
   const focusChatInput = vi.fn();
   const wrapper = ({ children }: { children: ReactNode }) => (

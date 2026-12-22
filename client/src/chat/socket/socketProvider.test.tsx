@@ -1,9 +1,12 @@
 import { act, screen, waitFor } from '@testing-library/react';
+import { useAtomValue } from 'jotai';
 import { describe, expect, it, vi } from 'vitest';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
-import { renderWithStore } from '../../../test/helpers/store.tsx';
+import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
+import { DISABLED_INPUT_TIMEOUT } from '../../constants/index.ts';
 import apiClient from '../../services/api.ts';
+import { isAnswerPendingState, isChatWaitingState } from '../../store/chat.ts';
 import { useSocketContext } from './socketContext.ts';
 import SocketProvider from './SocketProvider.tsx';
 
@@ -17,6 +20,16 @@ function ConnectionState() {
   return <p>{isConnected ? 'connected' : 'disconnected'}</p>;
 }
 
+/** A reply button, as the controllers disable it. */
+function Reply() {
+  const isChatWaiting = useAtomValue(isChatWaitingState);
+  return (
+    <button disabled={isChatWaiting} type="button">
+      Skills
+    </button>
+  );
+}
+
 async function renderProvider() {
   vi.spyOn(api, 'postStart').mockResolvedValue({
     data: { buttons: [], conversationId: 'conversation-1', input: null, responses: [], userId: 'user-1' },
@@ -24,6 +37,7 @@ async function renderProvider() {
   const view = renderWithStore(
     <SocketProvider>
       <ConnectionState />
+      <Reply />
     </SocketProvider>,
   );
   await waitFor(() => {
@@ -55,6 +69,22 @@ describe('SocketProvider', () => {
     });
 
     expect(screen.getByText('disconnected')).toBeDefined();
+  });
+
+  it('frees the chat once the server has been silent for too long', async () => {
+    await renderProvider();
+    vi.useFakeTimers();
+    try {
+      setStoreValue(isAnswerPendingState, true);
+      expect(screen.getByRole('button')).toHaveProperty('disabled', true);
+
+      act(() => {
+        vi.advanceTimersByTime(DISABLED_INPUT_TIMEOUT);
+      });
+      expect(screen.getByRole('button')).toHaveProperty('disabled', false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('disconnects and removes its listeners on unmount', async () => {

@@ -170,4 +170,27 @@ describe('anthropicProvider.streamChat', () => {
       ],
     });
   });
+
+  it('keeps a withdrawal before the turn that followed it, once every tool is withheld', async () => {
+    const stream = vi.spyOn(getAnthropicClient().beta.messages, 'stream').mockReturnValue(messageStream([]));
+    const turn = [{ signature: 'signed', thinking: '', type: 'thinking' }];
+    const rounds = [
+      { results: TWO_RESULTS, turn },
+      { results: TWO_RESULTS, turn, withheldTools: ['lookup'] },
+    ];
+
+    await collectEvents(
+      anthropicProvider.streamChat({ ...REQUEST, rounds, tools: TWO_TOOLS, withheldTools: ['lookup', 'mark'] }),
+    );
+
+    const params = stream.mock.lastCall?.[0];
+    expect(params?.messages.slice(-5).map(({ role }) => role)).toStrictEqual([
+      'assistant',
+      'user',
+      'system',
+      'assistant',
+      'user',
+    ]);
+    expect(params).toMatchObject({ betas: ['inline-tools-2026-09-15'], tool_choice: { type: 'none' } });
+  });
 });

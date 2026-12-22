@@ -1,7 +1,6 @@
 /** A scripted LLM answer, in the shape streamLlmResponse yields (src/controllers/llmController/chat/index.ts). */
 export type LlmChunk = {
   isDone: boolean;
-  isStreamDone: boolean;
   response: string;
   totalTokens?: number;
 };
@@ -13,11 +12,11 @@ export type LlmChunk = {
 export function fakeLlmStream(chunks: string[], totalTokens: number): () => AsyncGenerator<LlmChunk> {
   return async function* fakeStream(): AsyncGenerator<LlmChunk> {
     let response = '';
-    for (const [index, chunk] of chunks.entries()) {
+    for (const chunk of chunks) {
       response += chunk;
       await Promise.resolve();
-      yield { isDone: false, isStreamDone: index === chunks.length - 1, response };
+      yield { isDone: false, response };
     }
-    yield { isDone: true, isStreamDone: true, response, totalTokens };
+    yield { isDone: true, response, totalTokens };
   };
 }
