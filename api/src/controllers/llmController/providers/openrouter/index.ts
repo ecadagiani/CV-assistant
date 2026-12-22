@@ -7,6 +7,7 @@ import type { ChatEvent, ChatProvider, ChatRequest, EmbeddingProvider, Embedding
 
 import { OPENROUTER_API_KEY } from '../../../../config/index.ts';
 import { parseToolInput } from '../toolInput/index.ts';
+import { addReasoningPieces } from './reasoning.ts';
 
 let client: OpenRouter | undefined;
 
@@ -29,31 +30,6 @@ function toToolParams({ tools = [], withheldTools = [] }: ChatRequest) {
       type: 'function' as const,
     })),
   };
-}
-
-type ReasoningDetails = NonNullable<ChatAssistantMessage['reasoningDetails']>;
-
-/**
- * Adds the reasoning of a chunk to that of the turn, which has to go back as the model wrote it: the pieces of one
- * block become one entry again. A signature ends its block. The index of a piece does not tell the blocks apart: it
- * is always 0.
- */
-function addReasoningPieces(details: ReasoningDetails, pieces: ReasoningDetails): void {
-  for (const piece of pieces) {
-    const last = details.at(-1);
-    if (piece.type === 'reasoning.text' && last?.type === 'reasoning.text' && !last.signature) {
-      details[details.length - 1] = {
-        ...last,
-        ...(piece.format && { format: piece.format }),
-        ...(piece.signature && { signature: piece.signature }),
-        text: (last.text ?? '') + (piece.text ?? ''),
-      };
-    } else if (piece.type === 'reasoning.summary' && last?.type === 'reasoning.summary') {
-      details[details.length - 1] = { ...last, summary: last.summary + piece.summary };
-    } else {
-      details.push(piece);
-    }
-  }
 }
 
 /** Completes the calls of a turn with the pieces of a chunk, each naming the index of its call. */
@@ -88,7 +64,7 @@ async function* streamChat(request: ChatRequest): AsyncGenerator<ChatEvent> {
     },
   });
   let content = '';
-  const reasoningDetails: ReasoningDetails = [];
+  const reasoningDetails: NonNullable<ChatAssistantMessage['reasoningDetails']> = [];
   const toolCalls: ChatToolCall[] = [];
   for await (const chunk of stream) {
     // a provider that fails after the stream started sends an error chunk instead of an HTTP error

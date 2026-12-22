@@ -96,48 +96,6 @@ describe('openRouterProvider.streamChat', () => {
     ]);
   });
 
-  it.each([
-    [
-      'two signed blocks',
-      [
-        { format: null, index: 0, text: 'Fi', type: 'reasoning.text' },
-        { index: 0, text: 'rst.', type: 'reasoning.text' },
-        { format: 'anthropic-claude-v1', index: 0, signature: 'one', type: 'reasoning.text' },
-        { index: 0, text: 'Second.', type: 'reasoning.text' },
-        { index: 0, signature: 'two', type: 'reasoning.text' },
-      ],
-      [
-        { format: 'anthropic-claude-v1', index: 0, signature: 'one', text: 'First.', type: 'reasoning.text' },
-        { index: 0, signature: 'two', text: 'Second.', type: 'reasoning.text' },
-      ],
-    ],
-    [
-      'a summary, then encrypted blocks',
-      [
-        { summary: 'In ', type: 'reasoning.summary' },
-        { summary: 'short.', type: 'reasoning.summary' },
-        { data: 'secret 1', type: 'reasoning.encrypted' },
-        { data: 'secret 2', type: 'reasoning.encrypted' },
-      ],
-      [
-        { summary: 'In short.', type: 'reasoning.summary' },
-        { data: 'secret 1', type: 'reasoning.encrypted' },
-        { data: 'secret 2', type: 'reasoning.encrypted' },
-      ],
-    ],
-  ])('puts the pieces of the reasoning together: %s', async (_case, pieces, expected) => {
-    const call = { function: { arguments: '{}', name: 'mark' }, id: 'a', index: 0 };
-    vi.spyOn(getOpenRouterClient().chat, 'send').mockResolvedValue(
-      stream(...pieces.map((piece) => ({ choices: [{ delta: { reasoningDetails: [piece] } }] })), {
-        choices: [{ delta: { toolCalls: [call] } }],
-      }) as never,
-    );
-
-    const [toolCalls] = await collectEvents(openRouterProvider.streamChat({ ...REQUEST, tools: TWO_TOOLS }));
-
-    expect(toolCalls).toMatchObject({ turn: { reasoningDetails: expected } });
-  });
-
   it('sends an earlier turn back unchanged, then one message per result', async () => {
     const send = vi.spyOn(getOpenRouterClient().chat, 'send').mockResolvedValue(stream() as never);
     const turn = { content: '', role: 'assistant', toolCalls: [] };

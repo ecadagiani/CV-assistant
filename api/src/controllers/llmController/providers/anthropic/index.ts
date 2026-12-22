@@ -28,8 +28,8 @@ function toAnthropicEffort(effort: ReasoningEffort): AnthropicEffort {
 /**
  * The tool parameters. Claude ties its thinking to the system prompt and the tools that came before it, so `tools`
  * never changes during an answer. A tool is withheld by `tool_choice` when all are, otherwise by a system message
- * (`withdrawal`), a beta of the models that take system messages in a conversation: Sonnet 5.5 and 5.6, Haiku 5.5, and
- * Opus from 4.8, among others.
+ * (`withdrawal`), a beta that only the models taking system messages in a conversation accept: Sonnet 5.5 and 5.6,
+ * Haiku 5.5, and Opus from 4.8, among others.
  * https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions
  * https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages
  */
