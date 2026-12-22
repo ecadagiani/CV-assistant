@@ -19,10 +19,6 @@ export const BUTTONS = {
     text: 'degree',
     payload: PAYLOADS.DEGREE,
   },
-  WHO_IS_EDEN: {
-    text: 'who_is_eden',
-    payload: PAYLOADS.WHO_IS_EDEN,
-  },
   REWARDS: {
     text: 'rewards',
     payload: PAYLOADS.REWARDS,
@@ -58,10 +54,6 @@ export const BUTTONS = {
   SOCIAL_LINKS: {
     text: 'social_links',
     payload: PAYLOADS.SOCIAL_LINKS,
-  },
-  JOKE: {
-    text: 'joke',
-    payload: PAYLOADS.JOKE,
   },
 } as const satisfies Record<string, ButtonData>;
 

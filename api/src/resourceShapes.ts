@@ -7,18 +7,15 @@ import type {
   TimelineEvent,
 } from '@cv-assistant/contract/payloads.ts';
 
-/**
+/*
  * The shapes of the data in the resources folder (`#resources/constants`), which holds the content of the CV.
  * The texts there are translation keys of the locales, and the images are paths under its images folder.
  */
-import type { TECH_PROFICIENCY } from './constants.ts';
 
 /** One image of a joke, by its id. */
 export type JokeData = {
   alt: string;
   height: number;
-  /** A text sent before the image. */
-  messageBefore?: string | undefined;
   src: string;
   width: number;
 };
@@ -42,8 +39,6 @@ export type TimelineEventData = {
   categories: string[];
   /** The company the event belongs to: a value of the company entity. */
   entityCompany?: string | undefined;
-  /** The technologies used during the event: values of the technology entity. */
-  entityTechnologies?: string[] | undefined;
   skills?: EventSkill[] | undefined;
 } & TimelineEvent<Date>;
 
@@ -56,9 +51,6 @@ type ResponseTemplateBase = {
   /** The chat does not scroll to this response. */
   noScroll?: boolean | undefined;
 };
-
-/** The translation keys of a text: one is picked at random. */
-type Translations = string[];
 
 /**
  * One response of a response id, before it is translated for a visitor. Those with a layout name it by its type: the
@@ -74,35 +66,22 @@ export type ResponseTemplate =
       content: {
         /** Sent in French and in English at once, for the messages shown before the language is known. */
         multiLingual?: boolean | undefined;
-        picture: string;
-        pictureAlt: string;
-        translations: Translations;
+        translation: string;
       };
-      type: typeof RESPONSE_TYPE.TEXT_WITH_IMAGE;
-    } & ResponseTemplateBase)
-  | ({
-      content: { multiLingual?: boolean | undefined; translations: Translations };
       type: typeof RESPONSE_TYPE.TEXT_RESPONSE;
     } & ResponseTemplateBase)
-  | { handler: 'JOKE_IMAGE' }
   | { type: typeof RESPONSE_TYPE.FILE }
-  | { type: typeof RESPONSE_TYPE.IMAGE }
   | { type: typeof RESPONSE_TYPE.RESTART }
   | { type: typeof RESPONSE_TYPE.SKILLS };
 
 /** What a response id answers: fixed responses, or a handler that builds them from the message. */
-export type ResponseDefinition =
-  { handler: 'CAN_WORK_TECHNOLOGY' | 'COMPANY_EXPERIENCE' | 'DID_WORK_TECHNOLOGY' } | { responses: ResponseTemplate[] };
+export type ResponseDefinition = { handler: 'COMPANY_EXPERIENCE' } | { responses: ResponseTemplate[] };
 
-/** A Dialogflow entity: the names of its parameters in the intents, and its values. */
-type EntityData<Value> = {
+/** The company entity: the names of its parameters in the intents, and its values with their displayed title. */
+export type CompanyEntityData = {
   name: string[];
-  values: Record<string, { value: string } & Value>;
+  values: Record<string, { title: string; value: string }>;
 };
-
-export type CompanyEntityData = EntityData<{ title: string }>;
-
-export type TechnologyEntityData = EntityData<{ level: (typeof TECH_PROFICIENCY)[keyof typeof TECH_PROFICIENCY] }>;
 
 /**
  * A button offered under a response: `text` is a translation key of the button locale. The LLM chooses a button by its

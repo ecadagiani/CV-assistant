@@ -111,10 +111,10 @@ export const formatErrorResponseToFront = ({
 }: ErrorResponseOptions = {}): SentResponses => ({
   buttons: buttons ?? [
     {
-      payload: PAYLOADS.WHO_IS_EDEN,
+      payload: PAYLOADS.SUMMARY,
       text: {
-        en: i18next.t('button:who_is_eden', { lng: 'en' }),
-        fr: i18next.t('button:who_is_eden', { lng: 'fr' }),
+        en: i18next.t('button:summary', { lng: 'en' }),
+        fr: i18next.t('button:summary', { lng: 'fr' }),
       },
     },
     {

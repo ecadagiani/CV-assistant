@@ -17,18 +17,6 @@ export const MODEL_SIZE = {
 } as const;
 export type ModelSize = (typeof MODEL_SIZE)[keyof typeof MODEL_SIZE];
 
-// Ordered from the strongest to the weakest proficiency
-/* eslint-disable perfectionist/sort-objects */
-export const TECH_PROFICIENCY = {
-  MASTER: 'MASTER', // I'm an expert
-  FAMILIAR_INTERESTED: 'FAMILIAR_INTERESTED', // I know and i'm interested
-  FAMILIAR_LOW_INTEREST: 'FAMILIAR_LOW_INTEREST', // I know, but i'm not interested, but i can help with small things
-  FAMILIAR_UNINTERESTED: 'FAMILIAR_UNINTERESTED', // I know, but i'm not interested
-  UNFAMILIAR_INTERESTED: 'UNFAMILIAR_INTERESTED', // I'm not familiar, but i'm interested, i can learn
-  UNFAMILIAR_COMPLEX_INTERESTED: 'UNFAMILIAR_COMPLEX_INTERESTED', // I'm not familiar and it seems complex, but i'm interested, i can learn, but i can't make a big project with it now
-  UNFAMILIAR_UNINTERESTED: 'UNFAMILIAR_UNINTERESTED', // I'm not familiar, and i'm not interested
-} as const; /* eslint-enable perfectionist/sort-objects */
-
 export const INPUTS = {
   CONTACT_SIMPLE: ({
     body,

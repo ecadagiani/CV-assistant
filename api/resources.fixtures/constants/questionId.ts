@@ -9,7 +9,6 @@ export const QUESTION_ID = {
   Q_RESTART: 'Q_RESTART',
   Q_WELCOME: 'Q_WELCOME',
   Q_WHO_ARE_YOU: 'Q_WHO_ARE_YOU',
-  Q_WHO_IS_EDEN: 'Q_WHO_IS_EDEN',
   Q_SKILLS: 'Q_SKILLS',
   Q_DEGREE: 'Q_DEGREE',
   Q_PORTFOLIO: 'Q_PORTFOLIO',
@@ -27,27 +26,18 @@ export const QUESTION_ID = {
   Q_SUMMARY: 'Q_SUMMARY',
   Q_HOBBIES: 'Q_HOBBIES',
   Q_QUALITIES_DEFECT: 'Q_QUALITIES_DEFECT',
-  Q_JOKE: 'Q_JOKE',
-  Q_LOOKS_LIKE: 'Q_LOOKS_LIKE',
   Q_PAPER_CV: 'Q_PAPER_CV',
   Q_LIVING_REGION: 'Q_LIVING_REGION',
   Q_PRICE: 'Q_PRICE',
   Q_WORKING_CONDITIONS: 'Q_WORKING_CONDITIONS',
-  Q_AVAILABILITY: 'Q_AVAILABILITY',
   Q_ALL_POSSIBILITIES: 'Q_ALL_POSSIBILITIES',
   Q_TEST: 'Q_TEST',
   Q_SOCIAL_LINKS: 'Q_SOCIAL_LINKS',
   Q_COMPANY_EXPERIENCE: 'Q_COMPANY_EXPERIENCE-',
-  Q_CAN_WORK_TECHNOLOGY: 'Q_CAN_WORK_TECHNOLOGY-',
-  Q_DID_WORK_TECHNOLOGY: 'Q_DID_WORK_TECHNOLOGY-',
 } as const;
 
 export const makeQuestionIdCompanyExperience = (company: string | undefined): string =>
   QUESTION_ID.Q_COMPANY_EXPERIENCE + String(company);
-export const makeQuestionIdCanWorkTechnology = (technology: string | undefined): string =>
-  QUESTION_ID.Q_CAN_WORK_TECHNOLOGY + String(technology);
-export const makeQuestionIdDidWorkTechnology = (technology: string | undefined): string =>
-  QUESTION_ID.Q_DID_WORK_TECHNOLOGY + String(technology);
 
 export const QUESTION_ID_MAP: Record<string, QuestionTriggers> = {
   [QUESTION_ID.Q_WELCOME]: {
@@ -61,10 +51,6 @@ export const QUESTION_ID_MAP: Record<string, QuestionTriggers> = {
   [QUESTION_ID.Q_WHO_ARE_YOU]: {
     intents: [INTENTS.Q_WHO_ARE_YOU],
     payloads: [],
-  },
-  [QUESTION_ID.Q_WHO_IS_EDEN]: {
-    intents: [INTENTS.Q_WHO_IS_EDEN],
-    payloads: [PAYLOADS.WHO_IS_EDEN],
   },
   [QUESTION_ID.Q_SKILLS]: {
     intents: [INTENTS.Q_SKILLS],
@@ -126,14 +112,6 @@ export const QUESTION_ID_MAP: Record<string, QuestionTriggers> = {
     intents: [INTENTS.Q_QUALITIES_DEFECT],
     payloads: [PAYLOADS.QUALITIES_DEFECT],
   },
-  [QUESTION_ID.Q_JOKE]: {
-    intents: [INTENTS.Q_JOKE],
-    payloads: [PAYLOADS.JOKE],
-  },
-  [QUESTION_ID.Q_LOOKS_LIKE]: {
-    intents: [INTENTS.Q_LOOKS_LIKE],
-    payloads: [],
-  },
   [QUESTION_ID.Q_PAPER_CV]: {
     intents: [INTENTS.Q_PAPER_CV],
     payloads: [PAYLOADS.PDF_CV],
@@ -149,10 +127,6 @@ export const QUESTION_ID_MAP: Record<string, QuestionTriggers> = {
   [QUESTION_ID.Q_WORKING_CONDITIONS]: {
     intents: [INTENTS.Q_WORKING_CONDITIONS],
     payloads: [PAYLOADS.WORKING_CONDITIONS],
-  },
-  [QUESTION_ID.Q_AVAILABILITY]: {
-    intents: [INTENTS.Q_AVAILABILITY],
-    payloads: [],
   },
   [QUESTION_ID.Q_ALL_POSSIBILITIES]: {
     intents: [],

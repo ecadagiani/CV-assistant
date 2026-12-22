@@ -8,15 +8,15 @@ import { EVENT_CATEGORY } from './responseTimelineData.ts';
 // and src/controllers/responsesController/responses/index.ts.
 // Every RESPONSE_ID of the real submodule has an entry here, with the same response types.
 
-const text = (translations: string | string[], extra: { noScroll?: boolean } = {}): ResponseTemplate => ({
+const text = (translation: string, extra: { noScroll?: boolean } = {}): ResponseTemplate => ({
   type: RESPONSE_TYPE.TEXT_RESPONSE,
-  content: { translations: Array.isArray(translations) ? translations : [translations] },
+  content: { translation },
   ...extra,
 });
 
 const multiLingualText = (translation: string): ResponseTemplate => ({
   type: RESPONSE_TYPE.TEXT_RESPONSE,
-  content: { translations: [translation], multiLingual: true },
+  content: { translation, multiLingual: true },
 });
 
 const timeline = (categories?: string[]): ResponseTemplate => ({
@@ -35,19 +35,6 @@ export const RESPONSE_DATA: Record<string, ResponseDefinition> = {
   [RESPONSE_ID.R_PRIVACY_POLICY]: { responses: [text('privacy_policy', { noScroll: true })] },
   [RESPONSE_ID.R_TERM_OF_USE]: { responses: [text('term_of_use', { noScroll: true })] },
   [RESPONSE_ID.R_WHO_ARE_YOU]: { responses: [text('who_are_you')] },
-  [RESPONSE_ID.R_WHO_IS_EDEN]: {
-    responses: [
-      {
-        type: RESPONSE_TYPE.TEXT_WITH_IMAGE,
-        content: {
-          translations: ['who_is_eden'],
-          picture: 'placeholder.png',
-          pictureAlt: 'alt_picture_eden',
-        },
-      },
-      text(['reengagement', 'reengagement2']),
-    ],
-  },
   [RESPONSE_ID.R_SKILLS]: {
     responses: [text('present_skills'), { type: RESPONSE_TYPE.SKILLS }, text('other_skills')],
   },
@@ -66,12 +53,6 @@ export const RESPONSE_DATA: Record<string, ResponseDefinition> = {
   [RESPONSE_ID.R_SUMMARY]: { responses: [text('summary')] },
   [RESPONSE_ID.R_HOBBIES]: { responses: [text('hobbies')] },
   [RESPONSE_ID.R_QUALITIES_DEFECT]: { responses: [text('qualities_defect')] },
-  [RESPONSE_ID.R_JOKE]: {
-    responses: [text('present_meme'), { handler: 'JOKE_IMAGE' }],
-  },
-  [RESPONSE_ID.R_LOOKS_LIKE]: {
-    responses: [text('present_eden_photo'), { type: RESPONSE_TYPE.IMAGE }, text('reengagement')],
-  },
   [RESPONSE_ID.R_PDF_VERSION]: {
     responses: [text('there_is_pdf_version'), { type: RESPONSE_TYPE.FILE }],
   },
@@ -80,7 +61,6 @@ export const RESPONSE_DATA: Record<string, ResponseDefinition> = {
   [RESPONSE_ID.R_WORKING_CONDITIONS]: {
     responses: [text('working_conditions'), text('working_conditions_reengagement')],
   },
-  [RESPONSE_ID.R_AVAILABILITY]: { responses: [text('availability')] },
   [RESPONSE_ID.R_ALL_POSSIBILITIES]: { responses: [text('all_possibilities')] },
   [RESPONSE_ID.R_TEST]: { responses: [text('test')] },
   [RESPONSE_ID.R_SOCIAL_LINKS]: { responses: [text('social_links')] },
@@ -132,8 +112,6 @@ export const RESPONSE_DATA: Record<string, ResponseDefinition> = {
       text('further_timeline_github', { noScroll: true }),
     ],
   },
-  [RESPONSE_ID.R_CAN_WORK_TECHNOLOGY]: { handler: 'CAN_WORK_TECHNOLOGY' },
-  [RESPONSE_ID.R_DID_WORK_TECHNOLOGY]: { handler: 'DID_WORK_TECHNOLOGY' },
   [RESPONSE_ID.R_COMPANY_EXPERIENCE]: { handler: 'COMPANY_EXPERIENCE' },
 };
 

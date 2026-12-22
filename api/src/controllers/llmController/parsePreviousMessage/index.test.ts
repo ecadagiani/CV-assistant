@@ -109,7 +109,7 @@ describe('parsePreviousMessagesForLLM', () => {
 
   it.each([
     [RESPONSE_TYPE.LLM_RESPONSE, RESPONSE_ID.R_LLM],
-    [RESPONSE_TYPE.TEXT_WITH_IMAGE, RESPONSE_ID.R_WHO_IS_EDEN],
+    [RESPONSE_TYPE.TEXT_WITH_IMAGE, 'R_WHO_IS_EDEN'], // a removed answer: only stored conversations hold one
   ])('cuts the text of a %s answer, shorter when summarized', async (type, responseId) => {
     const long = 'word '.repeat(300).trim(); // 1499 characters
     const answer = { content: { text: long }, type };
@@ -135,9 +135,9 @@ describe('parsePreviousMessagesForLLM', () => {
     [RESPONSE_ID.R_REWARDS, '<timeline(reward)/>'],
     [RESPONSE_ID.R_PORTFOLIO, '<timeline(project, company, reward)/>'],
     [RESPONSE_ID.R_EXPERIENCE_FREELANCE, '<timeline(freelance)/>'],
-    [RESPONSE_ID.R_LOOKS_LIKE, '<photo/>'],
     [RESPONSE_ID.R_PDF_VERSION, '<cv_pdf/>'],
     [RESPONSE_ID.R_TERM_OF_USE, '<term_of_use/>'],
+    ['R_LOOKS_LIKE', '<photo/>'], // a removed answer: only stored conversations hold one
   ])('replaces the rich answer %s by the tag %s', async (responseId, tag) => {
     expect(
       await parse([previous('Show me', responseId, [{ content: {}, type: RESPONSE_TYPE.TIMELINE }])]),
@@ -175,7 +175,7 @@ describe('parsePreviousMessagesForLLM', () => {
     const history = await parse([
       previous('Slow', RESPONSE_ID.R_LLM_TIMEOUT, [textAnswer('Too slow.')]),
       previous('Too many', RESPONSE_ID.R_LLM_QUOTA, [textAnswer('Limit reached.')]),
-      previous('A joke?', RESPONSE_ID.R_JOKE, [{ content: {}, type: RESPONSE_TYPE.IMAGE }]),
+      previous('A joke?', 'R_JOKE', [{ content: {}, type: RESPONSE_TYPE.IMAGE }]),
       { responseId: RESPONSE_ID.R_HOBBIES, responses: [textAnswer('?')], userMessage: { content: {}, type: 'OTHER' } },
       previous('Kept', RESPONSE_ID.R_HOBBIES, [textAnswer('Yes.')]),
       previous('Also kept', RESPONSE_ID.R_HOBBIES, [textAnswer('Yes.')]),

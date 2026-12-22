@@ -12,7 +12,7 @@ import { defineLayout } from '../types.ts';
 const timelineData: TimelineData = TIMELINE_DATA;
 
 /** Whether the event has a card, which the experience of its company shows. */
-export function hasCompanyCard(event: TimelineEventData): boolean {
+function hasCompanyCard(event: TimelineEventData): boolean {
   return !!event.entityCompany && event.withEventDetail === true;
 }
 

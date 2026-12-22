@@ -1,21 +1,12 @@
-import { COMPANY_ENTITY, TECHNOLOGY_ENTITY } from '#resources/constants/entity.ts';
+import { COMPANY_ENTITY } from '#resources/constants/entity.ts';
 import { INTENTS } from '#resources/constants/intents.ts';
 import { getCompanyPayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.ts';
-import {
-  makeResponseIdCanWorkTechnology,
-  makeResponseIdCompanyExperience,
-  makeResponseIdDidWorkTechnology,
-  RESPONSE_ID,
-  RESPONSE_ID_MAP,
-} from '#resources/constants/responseId.ts';
+import { makeResponseIdCompanyExperience, RESPONSE_ID, RESPONSE_ID_MAP } from '#resources/constants/responseId.ts';
 
-import type { TechnologyEntityData } from '../../../resourceShapes.ts';
 import type { ChatMessage, ChatMiddleware } from '../../types.ts';
 
 import { ERROR_CODES, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { getEntityValue } from '../../../controllers/nluController/index.ts';
-
-const technologyEntity: TechnologyEntityData = TECHNOLOGY_ENTITY;
 
 function findKey(value: string, searchKey: 'intents' | 'payloads' = 'intents'): string | undefined {
   // an entry of RESPONSE_ID_MAP can have no payloads or no intents
@@ -89,22 +80,9 @@ function setResponseId(message: ChatMessage): string {
     return RESPONSE_ID.R_CHANGE_LANGUAGE;
   }
 
-  if (intent?.displayName) {
-    if (intent.displayName === INTENTS.Q_CAN_WORK_TECHNOLOGY) {
-      const technology = getEntityValue(parameters, TECHNOLOGY_ENTITY.name);
-      const technoLevel = technology === undefined ? undefined : technologyEntity.values[technology]?.level;
-      return makeResponseIdCanWorkTechnology(technoLevel);
-    }
-
-    if (intent.displayName === INTENTS.Q_DID_WORK_TECHNOLOGY) {
-      const technology = getEntityValue(parameters, TECHNOLOGY_ENTITY.name);
-      return makeResponseIdDidWorkTechnology(technology);
-    }
-
-    if (intent.displayName === INTENTS.Q_COMPANY_EXPERIENCE) {
-      const company = getEntityValue(parameters, COMPANY_ENTITY.name);
-      return makeResponseIdCompanyExperience(company);
-    }
+  if (intent?.displayName === INTENTS.Q_COMPANY_EXPERIENCE) {
+    const company = getEntityValue(parameters, COMPANY_ENTITY.name);
+    return makeResponseIdCompanyExperience(company);
   }
 
   const payload = userMessage.content?.payload;

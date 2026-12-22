@@ -34,7 +34,6 @@ function withIntent(responseId: string, displayName: string, parameters: unknown
   return textMessage('text', { intent: { displayName }, language, parameters, responseId });
 }
 
-const technology = (value: string) => stringParameter('technology', value);
 const company = (value: string) => stringParameter('company', value);
 const NO_COMPANY_EXPERIENCE = 'No experience at this company.';
 
@@ -71,40 +70,6 @@ describe('findTextResponses middleware', () => {
     expect(contents(await responsesOf(textMessage('', { responseId: 'R_NOT_AN_ID' })))).toStrictEqual([
       'I did not understand.',
     ]);
-  });
-});
-
-describe('can work with a technology', () => {
-  it.each([
-    ['javascript', ['Robin masters JavaScript.', 'Want to see the skills?']],
-    ['python', ['Robin knows Python.', 'Want to see the skills?']],
-    ['php', ['Robin knows PHP but prefers other tools.', 'Want to see the skills?']],
-    ['cobol', ['Robin knows COBOL but does not want to use it.', 'Want to see what Robin prefers?']],
-    ['rust', ['Robin does not know Rust yet but can learn it.', 'Want to see the skills?']],
-    ['haskell', ['Robin can learn Haskell on a small project.', 'Want to see the skills?']],
-    ['fortran', ['Robin does not want to work with Fortran.', 'Want to see what Robin prefers?']],
-    ['brainfuck', ['I do not know brainfuck.']],
-  ])('answers for %s', async (value, expected) => {
-    const message = withIntent('R_CAN_WORK_TECHNOLOGY-x', INTENTS.Q_CAN_WORK_TECHNOLOGY, technology(value));
-
-    expect(contents(await responsesOf(message))).toStrictEqual(expected);
-  });
-});
-
-describe('did work with a technology', () => {
-  it('lists the timeline events that used the technology', async () => {
-    const message = withIntent('R_DID_WORK_TECHNOLOGY-python', INTENTS.Q_DID_WORK_TECHNOLOGY, technology('python'));
-
-    expect(contents(await responsesOf(message))).toStrictEqual([
-      'Robin used Python 2 times:\n\n- Initech School\n\n- Acme Robotics',
-      'Ask me more about Python.',
-    ]);
-  });
-
-  it('says so when no event used the technology', async () => {
-    const message = withIntent('R_DID_WORK_TECHNOLOGY-rust', INTENTS.Q_DID_WORK_TECHNOLOGY, technology('rust'));
-
-    expect(contents(await responsesOf(message))).toStrictEqual(['Robin never used Rust.']);
   });
 });
 
@@ -148,7 +113,7 @@ describe('experience in a company', () => {
     ['a company unknown to the entity', company('hooli')],
     ['a key of every object', company('constructor')],
     ['a message without parameters', undefined],
-    ['parameters without a company', technology('react')],
+    ['parameters without a company', stringParameter('language', 'French')],
   ])('says there is no experience, without a company, for %s', async (_case, parameters) => {
     const message = withIntent('R_COMPANY_EXPERIENCE-hooli', INTENTS.Q_COMPANY_EXPERIENCE, parameters);
 

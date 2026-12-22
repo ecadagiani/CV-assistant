@@ -92,7 +92,7 @@ describe('selectRandomButtons', () => {
 
   it('brings back the unrecommended buttons before the avoided ones when too few remain', () => {
     const avoidKeys = ALL_KEYS.slice(0, 7);
-    const unrecommendedKeys = ALL_KEYS.slice(7, 14); // 1 button left: 2 must come back
+    const unrecommendedKeys = ALL_KEYS.slice(7, -1); // 1 button left: 2 must come back
     for (let draw = 0; draw < REPEAT; draw += 1) {
       const keys = keysOf(selectButtons(3, { avoidKeys, unrecommendedKeys }));
 
@@ -119,7 +119,8 @@ describe('findButtons middleware', () => {
   });
 
   it('sends the buttons of the last answer again when a known visitor reloads the page', async () => {
-    const previous = [{ payload: PAYLOADS.JOKE, text: { en: 'Joke', fr: 'Blague' } }];
+    // the payload of a removed button: a stored conversation still holds it
+    const previous = [{ payload: 'joke', text: { en: 'Joke', fr: 'Blague' } }];
     const conversation = fakeConversation();
     conversation.findLastMessageNotEmpty.mockResolvedValueOnce({ buttons: previous });
 

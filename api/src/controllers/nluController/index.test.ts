@@ -34,11 +34,15 @@ const conversation = { _id: 'conversation-id', user: { _id: 'user-id' } };
 
 describe('getEntityValue', () => {
   it.each([
-    [{ technology: { stringValue: 'rust' } }, 'technology', 'rust'],
-    [{ technology: { listValue: { values: [{ stringValue: 'php' }, { stringValue: 'go' }] } } }, 'technology', 'php'],
-    [{ technology2: { stringValue: 'rust' } }, ['technology', 'technology2'], 'rust'],
-    [{ technology: { stringValue: '' } }, 'technology', undefined],
-    [null, 'technology', undefined],
+    [{ language: { stringValue: 'French' } }, 'language', 'French'],
+    [
+      { language: { listValue: { values: [{ stringValue: 'French' }, { stringValue: 'English' }] } } },
+      'language',
+      'French',
+    ],
+    [{ language2: { stringValue: 'French' } }, ['language', 'language2'], 'French'],
+    [{ language: { stringValue: '' } }, 'language', undefined],
+    [null, 'language', undefined],
   ])('reads %o for %o', (parameters, name, expected) => {
     expect(getEntityValue(parameters, name)).toBe(expected);
   });

@@ -75,7 +75,7 @@ describe('replies proposed by the LLM', () => {
       responses: [{ content: { text: '' }, type: RESPONSE_TYPE.LLM_RESPONSE }],
     });
     expect(answer).toMatchObject({
-      buttons: [{ payload: PAYLOADS.WHO_IS_EDEN }, { payload: PAYLOADS.EXPERIENCE }, { payload: PAYLOADS.SKILLS }],
+      buttons: [{ payload: PAYLOADS.SUMMARY }, { payload: PAYLOADS.EXPERIENCE }, { payload: PAYLOADS.SKILLS }],
       completesResponseId: textId,
       input: INPUTS.DEFAULT(),
       responses: [{ content: 'An error occurred.', id: textId, type: RESPONSE_TYPE.TEXT_RESPONSE }],

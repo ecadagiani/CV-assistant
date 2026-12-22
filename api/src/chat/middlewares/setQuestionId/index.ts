@@ -1,13 +1,7 @@
-import { COMPANY_ENTITY, TECHNOLOGY_ENTITY } from '#resources/constants/entity.ts';
+import { COMPANY_ENTITY } from '#resources/constants/entity.ts';
 import { INTENTS } from '#resources/constants/intents.ts';
 import { getCompanyPayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.ts';
-import {
-  makeQuestionIdCanWorkTechnology,
-  makeQuestionIdCompanyExperience,
-  makeQuestionIdDidWorkTechnology,
-  QUESTION_ID,
-  QUESTION_ID_MAP,
-} from '#resources/constants/questionId.ts';
+import { makeQuestionIdCompanyExperience, QUESTION_ID, QUESTION_ID_MAP } from '#resources/constants/questionId.ts';
 
 import type { ChatMessage, ChatMiddleware } from '../../types.ts';
 
@@ -30,21 +24,9 @@ function setQuestionId(message: ChatMessage): string {
     default:
   }
 
-  if (message.intent?.displayName) {
-    if (message.intent.displayName === INTENTS.Q_CAN_WORK_TECHNOLOGY) {
-      const technology = getEntityValue(message.parameters, TECHNOLOGY_ENTITY.name);
-      return makeQuestionIdCanWorkTechnology(technology);
-    }
-
-    if (message.intent.displayName === INTENTS.Q_DID_WORK_TECHNOLOGY) {
-      const technology = getEntityValue(message.parameters, TECHNOLOGY_ENTITY.name);
-      return makeQuestionIdDidWorkTechnology(technology);
-    }
-
-    if (message.intent.displayName === INTENTS.Q_COMPANY_EXPERIENCE) {
-      const company = getEntityValue(message.parameters, COMPANY_ENTITY.name);
-      return makeQuestionIdCompanyExperience(company);
-    }
+  if (message.intent?.displayName === INTENTS.Q_COMPANY_EXPERIENCE) {
+    const company = getEntityValue(message.parameters, COMPANY_ENTITY.name);
+    return makeQuestionIdCompanyExperience(company);
   }
 
   const payload = message.userMessage.content?.payload;

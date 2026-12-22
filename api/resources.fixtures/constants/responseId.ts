@@ -16,7 +16,6 @@ export const RESPONSE_ID = {
   R_CHANGE_LANGUAGE: 'R_CHANGE_LANGUAGE',
   R_NOT_SUPPORTED_LANGUAGE: 'R_NOT_SUPPORTED_LANGUAGE',
   R_WHO_ARE_YOU: 'R_WHO_ARE_YOU',
-  R_WHO_IS_EDEN: 'R_WHO_IS_EDEN',
   R_SKILLS: 'R_SKILLS',
   R_DEGREE: 'R_DEGREE',
   R_EXPERIENCES: 'R_EXPERIENCES',
@@ -30,13 +29,10 @@ export const RESPONSE_ID = {
   R_SUMMARY: 'R_SUMMARY',
   R_HOBBIES: 'R_HOBBIES',
   R_QUALITIES_DEFECT: 'R_QUALITIES_DEFECT',
-  R_JOKE: 'R_JOKE',
-  R_LOOKS_LIKE: 'R_LOOKS_LIKE',
   R_PDF_VERSION: 'R_PDF_VERSION',
   R_LIVING_REGION: 'R_LIVING_REGION',
   R_PRICE: 'R_PRICE',
   R_WORKING_CONDITIONS: 'R_WORKING_CONDITIONS',
-  R_AVAILABILITY: 'R_AVAILABILITY',
   R_ALL_POSSIBILITIES: 'R_ALL_POSSIBILITIES',
   R_TEST: 'R_TEST',
 
@@ -50,8 +46,6 @@ export const RESPONSE_ID = {
   R_SOCIAL_LINKS: 'R_SOCIAL_LINKS',
 
   R_COMPANY_EXPERIENCE: 'R_COMPANY_EXPERIENCE-',
-  R_CAN_WORK_TECHNOLOGY: 'R_CAN_WORK_TECHNOLOGY-',
-  R_DID_WORK_TECHNOLOGY: 'R_DID_WORK_TECHNOLOGY-',
 
   R_LLM_QUOTA: 'R_LLM_QUOTA',
   R_LLM_TIMEOUT: 'R_LLM_TIMEOUT',
@@ -60,10 +54,6 @@ export const RESPONSE_ID = {
 
 export const makeResponseIdCompanyExperience = (company: string | undefined): string =>
   RESPONSE_ID.R_COMPANY_EXPERIENCE + String(company);
-export const makeResponseIdCanWorkTechnology = (technoLevel: string | undefined): string =>
-  RESPONSE_ID.R_CAN_WORK_TECHNOLOGY + String(technoLevel);
-export const makeResponseIdDidWorkTechnology = (technology: string | undefined): string =>
-  RESPONSE_ID.R_DID_WORK_TECHNOLOGY + String(technology);
 
 export const RESPONSE_ID_MAP: Record<string, ResponseTriggers> = {
   [RESPONSE_ID.R_TEST]: {
@@ -104,10 +94,6 @@ export const RESPONSE_ID_MAP: Record<string, ResponseTriggers> = {
   [RESPONSE_ID.R_WHO_ARE_YOU]: {
     intents: [INTENTS.Q_WHO_ARE_YOU],
     payloads: [],
-  },
-  [RESPONSE_ID.R_WHO_IS_EDEN]: {
-    intents: [INTENTS.Q_WHO_IS_EDEN],
-    payloads: [PAYLOADS.WHO_IS_EDEN],
   },
   [RESPONSE_ID.R_SKILLS]: {
     intents: [INTENTS.Q_SKILLS],
@@ -153,14 +139,6 @@ export const RESPONSE_ID_MAP: Record<string, ResponseTriggers> = {
     intents: [INTENTS.Q_QUALITIES_DEFECT],
     payloads: [PAYLOADS.QUALITIES_DEFECT],
   },
-  [RESPONSE_ID.R_JOKE]: {
-    intents: [INTENTS.Q_JOKE],
-    payloads: [PAYLOADS.JOKE],
-  },
-  [RESPONSE_ID.R_LOOKS_LIKE]: {
-    intents: [INTENTS.Q_LOOKS_LIKE],
-    payloads: [],
-  },
   [RESPONSE_ID.R_PDF_VERSION]: {
     intents: [INTENTS.Q_PAPER_CV],
     payloads: [PAYLOADS.PDF_CV],
@@ -176,10 +154,6 @@ export const RESPONSE_ID_MAP: Record<string, ResponseTriggers> = {
   [RESPONSE_ID.R_WORKING_CONDITIONS]: {
     intents: [INTENTS.Q_WORKING_CONDITIONS],
     payloads: [PAYLOADS.WORKING_CONDITIONS],
-  },
-  [RESPONSE_ID.R_AVAILABILITY]: {
-    intents: [INTENTS.Q_AVAILABILITY],
-    payloads: [],
   },
   [RESPONSE_ID.R_ALL_POSSIBILITIES]: {
     intents: [INTENTS.Q_ALL_POSSIBILITIES],

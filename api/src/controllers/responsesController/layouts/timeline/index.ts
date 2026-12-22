@@ -17,7 +17,7 @@ const eventCategories = _.uniq(timelineData.events.flatMap(({ categories }) => c
 
 /**
  * The timeline of the resources, translated, with the URLs of its images.
- * An event keeps its other keys (its categories, its company, its technologies).
+ * An event keeps its other keys (its categories, its company).
  */
 export function getTimelineData(userLanguage: string | undefined): TimelineData {
   function t(text: string): string {

@@ -1,6 +1,4 @@
-import type { CompanyEntityData, TechnologyEntityData } from '../../src/resourceShapes.ts';
-
-import TECHNOLOGY_VALUES from './technologyValues.ts';
+import type { CompanyEntityData } from '../../src/resourceShapes.ts';
 
 // Fictional companies and school of the test character.
 export const COMPANY_ENTITY = {
@@ -11,8 +9,3 @@ export const COMPANY_ENTITY = {
     initech_school: { value: 'initech_school', title: 'Initech School' },
   },
 } satisfies CompanyEntityData;
-
-export const TECHNOLOGY_ENTITY = {
-  name: ['technology', 'technology2'],
-  values: TECHNOLOGY_VALUES,
-} satisfies TechnologyEntityData;
