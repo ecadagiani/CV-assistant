@@ -190,8 +190,8 @@ export type ServerResponses<DateValue = string> = {
   buttons?: ChatButton[] | undefined;
   /**
    * Only in the complete message of a streamed answer (step 3): the id of the response whose text was streamed, which
-   * is the first of `responses`. When the client no longer shows that response last, because the visitor reset the chat
-   * or wrote again, the message is late: the client updates what it shows, and ignores the rest.
+   * is the first of `responses`. When the client no longer shows that response, because the visitor reset the chat, or
+   * shows a message of the visitor after it, the message is late: the client updates what it shows, and ignores the rest.
    */
   completesResponseId?: string | undefined;
   input?: ChatInput | null | undefined;

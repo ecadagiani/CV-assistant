@@ -105,6 +105,28 @@ describe('an answer of the LLM', () => {
     expect(getStoreValue(buttonsState)).toMatchObject(REPLIES);
   });
 
+  it('ends as usual when the waiting message lands below its text', async () => {
+    // held for the pause between two messages: its timer does not run before the text starts
+    const [waiting] = WAITING_PAYLOAD.responses;
+    const done = onSendResponseSocket(getStore(), {
+      ...WAITING_PAYLOAD,
+      responses: [{ ...waiting, noDelay: false }],
+    });
+    await startStream();
+    await done;
+    expect(shownMessages()).toMatchObject([{ id: TEXT_ID }, { id: waiting?.id }]);
+
+    await receive(complete({}));
+
+    expect(progress()).toStrictEqual({ isLoaderVisible: false, isPending: false });
+    expect(shownMessages()).toMatchObject([
+      { content: { text: 'Alex worked here.' } },
+      { id: waiting?.id },
+      { type: RESPONSE_TYPE.TIMELINE },
+    ]);
+    expect(getStoreValue(buttonsState)).toMatchObject(REPLIES);
+  });
+
   it('opens the contact form with the complete message only', async () => {
     await startStream();
     stream('Write to Alex below.', true);

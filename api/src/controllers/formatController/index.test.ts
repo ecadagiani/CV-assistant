@@ -131,10 +131,14 @@ describe('formatErrorResponseToFront', () => {
 });
 
 describe('formatWaitingMessageToFront', () => {
-  it('asks the front to keep waiting and gives each response an id and a date', () => {
+  it('asks the front to keep waiting and gives each response an id, a date and no delay', () => {
     const formatted = formatWaitingMessageToFront([{ content: 'wait', type: RESPONSE_TYPE.TEXT_RESPONSE }]);
 
     expect(formatted.keepWaiting).toBe(true);
-    expect(formatted.responses[0]).toMatchObject({ content: 'wait', id: expect.stringMatching(/^waiting_/) as string });
+    expect(formatted.responses[0]).toMatchObject({
+      content: 'wait',
+      id: expect.stringMatching(/^waiting_/) as string,
+      noDelay: true,
+    });
   });
 });

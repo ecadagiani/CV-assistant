@@ -142,7 +142,8 @@ export const formatErrorResponseToFront = ({
 });
 
 /**
- * Formats the waiting message to be sent to the front-end.
+ * Formats the waiting message to be sent to the front-end. Without delay, or the client could show it after the text of
+ * the LLM, which may start right behind it.
  *
  * @param responses - The responses that tell the visitor to wait.
  * @returns The payload of `send_responses`, which keeps the client waiting.
@@ -153,5 +154,6 @@ export const formatWaitingMessageToFront = (responses: ChatResponse[]): SentResp
     ...r,
     date: new Date().toISOString(),
     id: `waiting_${randomUUID()}`,
+    noDelay: true,
   })),
 });

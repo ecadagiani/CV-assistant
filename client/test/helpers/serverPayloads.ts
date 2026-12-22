@@ -177,6 +177,7 @@ export const WAITING_PAYLOAD = {
       content: 'Je réfléchis...',
       date: '2026-12-07T23:03:50.976Z',
       id: 'waiting_23691604-5a3f-448a-994e-da7a448fb38e',
+      noDelay: true,
       type: 'TEXT_RESPONSE',
     },
   ],

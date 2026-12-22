@@ -4,6 +4,7 @@ import uniqueId from 'lodash/uniqueId';
 
 import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 import type { AppStore } from 'src/store/chat';
+import type { ChatMessage } from 'src/store/messages';
 
 import { RESPONSE_TYPE } from 'src/constants';
 import i18n from 'src/i18n';
@@ -23,9 +24,18 @@ function showResponse(store: AppStore, { date, id, isUser, noDelay, noScroll, ..
 }
 
 /**
+ * Tells whether the complete message of a streamed answer comes too late to be the answer that the visitor waits for:
+ * its text is gone since they reset the chat, or they wrote again after it.
+ */
+function isLate(messages: ChatMessage[], completesResponseId: string): boolean {
+  const textIndex = messages.findIndex(({ id }) => id === completesResponseId);
+  return textIndex === -1 || messages.slice(textIndex + 1).some(({ isOwn }) => isOwn);
+}
+
+/**
  * Handles the send_responses socket event: shows the buttons, the input and the messages of the server.
- * The complete message of a streamed answer replaces the streamed text, without delay. It is late when that text is no
- * longer the last message, because the visitor reset the chat or wrote again: it then only updates what is shown.
+ * The complete message of a streamed answer replaces the streamed text, without delay. A late one only updates what is
+ * shown (see isLate).
  * Two late events are not told apart from a new answer: the error of a stream that fails, whose id is new, and the
  * start of a stream that the visitor asked for before a reset.
  * A payload that is not usable at all is reported and frees the chat, so that the visitor can write again.
@@ -42,7 +52,7 @@ async function onSendResponseSocket(store: AppStore, payload: unknown): Promise<
   const lastMessage = last(messages);
   const shownIds = new Set(messages.map(({ id }) => id));
 
-  if (completesResponseId && completesResponseId !== lastMessage?.id) {
+  if (completesResponseId && isLate(messages, completesResponseId)) {
     for (const response of responses.filter(({ id }) => shownIds.has(id))) showResponse(store, response);
     return;
   }

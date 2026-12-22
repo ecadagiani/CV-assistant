@@ -37,9 +37,12 @@ const welcome = (socket: ChatSocket) => {
   });
 };
 
-// says that it thinks, which the chat shows within 500 ms, then streams the answer, as llmResponse does
+// says that it thinks, then streams the answer, as llmResponse does
 const answerWithLlm = (socket: ChatSocket) => {
-  socket.sendResponses({ keepWaiting: true, responses: [botText('waiting_1', 'Let me think...')] });
+  socket.sendResponses({
+    keepWaiting: true,
+    responses: [{ ...botText('waiting_1', 'Let me think...'), noDelay: true }],
+  });
   setTimeout(() => {
     const finishAnswer = streamAnswer(socket, {
       buttons: [SKILLS_BUTTON, CONTACT_BUTTON],
@@ -54,7 +57,7 @@ const answerWithLlm = (socket: ChatSocket) => {
       ],
     });
     finishAnswer();
-  }, 600);
+  }, 300);
 };
 
 let api: FakeApi;
