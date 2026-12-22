@@ -2,7 +2,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { ChatMiddleware } from '../../types.ts';
 
-import { RESPONSE_TYPE } from '../../../constants.ts';
+import { getMessageId } from '../../../controllers/formatController/index.ts';
 import { checkSemanticCache, retrieveKnowledges, startAnswer } from '../../../controllers/llmController/index.ts';
 import {
   getLlmLimiterForConversation,
@@ -15,7 +15,7 @@ import { logError, logInfo } from '../../../utils/logger/index.ts';
 import { TimeoutError, withTimeout } from '../../../utils/promise/index.ts';
 import { handleError } from '../errorChat/index.ts';
 import { answerFromCache, cacheAnswer } from './cachedAnswer.ts';
-import { getBlankResponseId, streamAnswer } from './streamAnswer.ts';
+import { hasText, streamAnswer, toTextResponse } from './streamAnswer.ts';
 
 /**
  * Answers with the LLM, or from the semantic cache, the questions that no prepared answer covers. The rest of the
@@ -47,7 +47,7 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
 
   // Prepare message: its first response is the text of the LLM
   message.responseId = RESPONSE_ID.R_LLM;
-  message.responses = [{ content: { isVerified: false, text: '' }, type: RESPONSE_TYPE.LLM_RESPONSE }];
+  message.responses = [toTextResponse('')];
 
   // Check semantic cache
   const {
@@ -111,7 +111,7 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
         void logError(logContext, 'LLM Response - Error during the stream', { error, question });
         // an empty bubble would stay above the error, a text already shown is kept
         await handleError(error, [message], socket, conversation, {
-          completesResponseId: getBlankResponseId(message),
+          completesResponseId: hasText(message) ? undefined : getMessageId(message, 0),
         });
       }
     };

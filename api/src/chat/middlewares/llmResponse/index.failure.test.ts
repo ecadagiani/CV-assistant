@@ -154,7 +154,7 @@ describe('llmResponse middleware, answer that fails', () => {
     ['only HTML that is removed', ['<script>alert(1)</script>']],
   ])(
     'replaces the empty text by the error response when the LLM writes %s, without a cache entry',
-    async (...[, chunks]) => {
+    async (_case, chunks) => {
       scriptStream(chunks, 12);
       const socket = fakeSocket();
       const conversation = fakeConversation();

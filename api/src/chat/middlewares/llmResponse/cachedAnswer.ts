@@ -12,6 +12,7 @@ import {
   createSemanticCache,
 } from '../../../controllers/llmController/semanticCache/index.ts';
 import { buildDisplayedLayouts } from '../../../controllers/llmController/tools/displayLayout/index.ts';
+import { getAnswerText } from './streamAnswer.ts';
 
 type CachedResponse = SemanticCacheDocument['responses'][number];
 
@@ -50,7 +51,8 @@ type Asked = {
 
 /**
  * Saves the answer of the message in the cache: in the entry found for the question when it lacks this language, or in
- * a new one. An entry that cannot be used stays as it is, and a blank answer is not saved.
+ * a new one. An entry that cannot be used stays as it is. The answer must have a text: `streamAnswer` throws on a
+ * blank one.
  */
 export async function cacheAnswer(
   message: ChatMessage,
@@ -62,14 +64,11 @@ export async function cacheAnswer(
     message.semanticCacheCreated = false;
     return;
   }
-  // the first response is the text of the LLM
-  const { text: response } = message.responses[0]?.content as { text: string };
-
   const { model, modelSize } = message;
   if (!model || !modelSize) throw new TypeError('The answer to cache names no model');
   const answer = {
     language,
-    response,
+    response: getAnswerText(message),
     searchedKnowledges: _.differenceBy(message.knowledges, retrievedKnowledges, String),
     toolCalls: message.toolCalls,
   };
