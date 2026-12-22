@@ -1,32 +1,17 @@
 import type { ServerResponses, StreamChunk } from '@cv-assistant/contract/payloads.ts';
 
 /** Asks the questions that the LLM answers, over the socket of test/helpers/chatClient.ts. */
-import { expect, vi } from 'vitest';
+import { vi } from 'vitest';
 
 import type { MessageDocument } from '../../src/models/message/index.ts';
 import type { Visitor } from './chatClient.ts';
 import type { Turn } from './fakeChatProvider.ts';
 
 import Message from '../../src/models/message/index.ts';
-import { ask, collectStream, EVENT_TIMEOUT_MS, scriptFallbackIntent, waitForReplyLock } from './chatClient.ts';
-import { scriptLlmStream, scriptLlmTurns } from './fakeChatProvider.ts';
+import { EVENT_TIMEOUT_MS, scriptFallbackIntent, waitForReplyLock } from './chatClient.ts';
+import { scriptLlmTurns } from './fakeChatProvider.ts';
 
 const COMPLETION_TOKENS = 10;
-
-/** Asks a question that Dialogflow does not know, and waits until the answer the LLM streams is saved. */
-export async function askLlm(visitor: Visitor, question: string, chunks: string[] = ['An answer.']): Promise<void> {
-  scriptFallbackIntent();
-  scriptLlmStream(chunks, COMPLETION_TOKENS);
-  await Promise.all([collectStream(visitor.socket), ask(visitor, { text: question })]);
-  await vi.waitFor(
-    async () => {
-      // the latest message, not the one with this text: a conversation can ask the same question twice
-      const saved = await Message.findOne({ conversation: visitor.conversationId }).sort({ createdAt: 'desc' });
-      expect(saved?.tokens?.completion).toBe(COMPLETION_TOKENS);
-    },
-    { timeout: EVENT_TIMEOUT_MS },
-  );
-}
 
 type ReplyEvent = ['send_responses', ServerResponses] | ['send_stream', StreamChunk];
 
@@ -61,9 +46,9 @@ export async function askLlmTurns(visitor: Visitor, question: string, turns: Tur
 
   const saved = await vi.waitFor(
     async () => {
-      const message: MessageDocument | null = await Message.findOne({
-        conversation: visitor.conversationId,
-        'userMessage.content.text': question,
+      // the latest message, not the one with this text: a conversation can ask the same question twice
+      const message: MessageDocument | null = await Message.findOne({ conversation: visitor.conversationId }).sort({
+        createdAt: 'desc',
       });
       if (!message?.responseId) throw new Error('The answer is not saved');
       return message;
@@ -71,4 +56,9 @@ export async function askLlmTurns(visitor: Visitor, question: string, turns: Tur
     { timeout: EVENT_TIMEOUT_MS },
   );
   return { answer, events, saved };
+}
+
+/** Asks a question that Dialogflow does not know, which the LLM answers with these pieces of text. */
+export function askLlm(visitor: Visitor, question: string, texts: string[] = ['An answer.']) {
+  return askLlmTurns(visitor, question, [{ texts }]);
 }

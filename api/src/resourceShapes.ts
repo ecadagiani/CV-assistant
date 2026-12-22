@@ -1,5 +1,11 @@
 import type { RESPONSE_TYPE } from '@cv-assistant/contract/constants.ts';
-import type { EventSkill, SkillItem, TimelineContent, TimelineEvent } from '@cv-assistant/contract/payloads.ts';
+import type {
+  EventSkill,
+  ImageContent,
+  SkillItem,
+  TimelineContent,
+  TimelineEvent,
+} from '@cv-assistant/contract/payloads.ts';
 
 /**
  * The shapes of the data in the resources folder (`#resources/constants`), which holds the content of the CV.
@@ -18,13 +24,7 @@ export type JokeData = {
 };
 
 /** The photo of the owner: `alt` is a translation key of the message locale. */
-export type PhotoData = {
-  alt: string;
-  height?: number | undefined;
-  id?: string | undefined;
-  src: string;
-  width?: number | undefined;
-};
+export type PhotoData = ImageContent;
 
 /** The CV as a file, one per language. */
 export type CvData = { fileType: string; name: string; urlByLanguage: Record<string, string> };
@@ -104,7 +104,10 @@ export type CompanyEntityData = EntityData<{ title: string }>;
 
 export type TechnologyEntityData = EntityData<{ level: (typeof TECH_PROFICIENCY)[keyof typeof TECH_PROFICIENCY] }>;
 
-/** A button offered under a response: `text` is a translation key of the button locale. */
+/**
+ * A button offered under a response: `text` is a translation key of the button locale. The LLM chooses a button by its
+ * key in BUTTONS and never sees its text: name the key after what the button answers.
+ */
 export type ButtonData = {
   payload: string;
   text: string;

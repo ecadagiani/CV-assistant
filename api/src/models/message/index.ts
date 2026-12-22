@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import type { ModelSize } from '../../constants.ts';
 
 import { MODEL_SIZE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants.ts';
+import { toolCallsSchema } from './toolCallsSchema.ts';
 
 const { Schema } = mongoose;
 
@@ -157,7 +158,7 @@ const Message = new Schema<Message>(
     },
     // only the entries of its own question: those of the previous answers, also in the prompt, stay on their messages
     knowledges: [{ type: Schema.Types.ObjectId, ref: 'Knowledge' }],
-    toolCalls: [{ _id: false, name: { type: String }, input: { type: Schema.Types.Mixed } }],
+    toolCalls: toolCallsSchema,
     semanticCache: { type: Schema.Types.ObjectId, ref: 'SemanticCache' },
     semanticCacheCreated: { type: Boolean },
     generated: { type: Boolean },
