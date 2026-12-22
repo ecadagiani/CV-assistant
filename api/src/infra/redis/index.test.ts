@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as RedisClientModule from './index.ts';
 
+import { logError } from '../../utils/logger/index.ts';
+
 type RedisModule = typeof RedisClientModule;
 
 const { createClient, fakeClient } = vi.hoisted(() => {
@@ -30,7 +32,7 @@ const STORE = `${MODEL}:${String(EMBEDDING_SIZE)}`;
 
 type ClientOptions = {
   RESP: number;
-  socket: { reconnectStrategy: (retries: number) => Error | number };
+  socket: { reconnectStrategy: (retries: number) => number };
   url: string;
 };
 
@@ -60,14 +62,30 @@ describe('getRedisClient', () => {
     expect(options.RESP).toBe(2);
   });
 
-  it('retries every 500 ms more, and gives up after 20 attempts', async () => {
+  it('retries every 500 ms more, up to 10 s, and never gives up', async () => {
+    await redis.default();
+    const [options] = createClient.mock.calls[0] as unknown as [ClientOptions];
+    const { reconnectStrategy } = options.socket;
+
+    expect(options.url).toMatch(/^redis:\/\//);
+    // 0 is the first attempt, right after the connection is lost
+    expect([0, 1, 2, 19, 20, 21, 10_000].map((retries) => reconnectStrategy(retries))).toStrictEqual([
+      0, 500, 1000, 9500, 10_000, 10_000, 10_000,
+    ]);
+  });
+
+  it('logs an outage that lasts once, when the delay reaches its maximum', async () => {
     await redis.default();
     const [options] = createClient.mock.calls[0] as unknown as [ClientOptions];
 
-    expect(options.url).toMatch(/^redis:\/\//);
-    expect(options.socket.reconnectStrategy(1)).toBe(500);
-    expect(options.socket.reconnectStrategy(20)).toBe(10_000);
-    expect(options.socket.reconnectStrategy(21)).toStrictEqual(new Error('Too many retries.'));
+    for (let retries = 0; retries < 20; retries += 1) options.socket.reconnectStrategy(retries);
+    expect(logError).not.toHaveBeenCalled();
+
+    for (let retries = 20; retries < 100; retries += 1) options.socket.reconnectStrategy(retries);
+    expect(logError).toHaveBeenCalledExactlyOnceWith(
+      { withStdOut: true },
+      expect.stringContaining('Redis still unreachable after 20 attempts'),
+    );
   });
 });
 
