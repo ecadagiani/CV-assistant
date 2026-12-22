@@ -58,11 +58,17 @@ function toToolParams({ tools = [], withheldTools = [] }: ChatRequest) {
 
 function toMessages({ messages, rounds = [] }: ChatRequest): Anthropic.Beta.BetaMessageParam[] {
   return [
-    // the API rejects an empty text block, the OpenAI API accepts it
+    // the API rejects a blank text block, the OpenAI API accepts it
     ...messages.filter(({ content }) => content.trim() !== ''),
     ...rounds.flatMap(({ results, turn }) => [
-      // the content of an earlier message of this adapter, thinking blocks included
-      { content: turn as Anthropic.Beta.BetaContentBlockParam[], role: 'assistant' as const },
+      {
+        // the content of an earlier message of this adapter, thinking blocks included, without the blank text that a
+        // model can write before its calls
+        content: (turn as Anthropic.Beta.BetaContentBlockParam[]).filter(
+          (block) => block.type !== 'text' || block.text.trim() !== '',
+        ),
+        role: 'assistant' as const,
+      },
       {
         content: results.map(({ callId, text }) => ({
           content: text,

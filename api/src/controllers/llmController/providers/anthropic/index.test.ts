@@ -128,6 +128,20 @@ describe('anthropicProvider.streamChat', () => {
     ]);
   });
 
+  it('leaves the blank text out of an earlier turn, and keeps its other blocks in order', async () => {
+    const stream = vi.spyOn(getAnthropicClient().beta.messages, 'stream').mockReturnValue(messageStream([]));
+    const thinking = { signature: 'signed', thinking: '', type: 'thinking' };
+    const redacted = { data: 'opaque', type: 'redacted_thinking' };
+    const written = { citations: null, text: 'Let me see.\n', type: 'text' };
+    const call = { id: 'a', input: { word: 'zebu' }, name: 'lookup', type: 'tool_use' };
+    const blank = { citations: null, text: '\n\n', type: 'text' };
+    const turn = [thinking, blank, redacted, written, blank, call];
+
+    await collectEvents(anthropicProvider.streamChat({ ...REQUEST, rounds: [{ results: TWO_RESULTS, turn }] }));
+
+    expect(stream.mock.lastCall?.[0].messages[2]?.content).toStrictEqual([thinking, redacted, written, call]);
+  });
+
   it('keeps every tool in the request, and withholds all of them or only some', async () => {
     const stream = vi.spyOn(getAnthropicClient().beta.messages, 'stream').mockReturnValue(messageStream([]));
     const paramsFor = async (withheldTools: string[]) => {

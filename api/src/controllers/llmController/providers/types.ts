@@ -32,8 +32,8 @@ export type ToolRound = {
   /** One result for each call of the turn: the providers refuse a call left without one. */
   results: { callId: string; text: string }[];
   /**
-   * The turn in the shape of its provider, sent back unchanged: Anthropic and OpenAI put in it the reasoning that led
-   * to the calls. Only the adapter that produced it reads it.
+   * The turn in the shape of its provider, sent back unchanged, except for the blank text that Anthropic refuses:
+   * Anthropic and OpenAI put in it the reasoning that led to the calls. Only the adapter that produced it reads it.
    */
   turn: unknown;
 };
