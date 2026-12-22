@@ -2,6 +2,7 @@ import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
 import { Bubble } from 'src/components/MessageBubble/styles';
 import MessageLine from 'src/components/MessageLine';
+import { parseEventDate } from 'src/utils/date';
 
 import EventDescription from './EventDescription';
 import EventSkillsBubble from './EventSkillsBubble';
@@ -9,8 +10,8 @@ import EventSlide from './EventSlide';
 import * as Styled from './styles';
 
 function MessageEvent({ event }: { event: TimelineEvent }) {
-  const start = new Date(event.start);
-  const end = event.end ? new Date(event.end) : undefined;
+  const start = parseEventDate(event.start);
+  const end = event.end ? parseEventDate(event.end) : undefined;
   return (
     <MessageLine>
       <Styled.BubbleEventContainer>
