@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { getStoreValue, renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
-import { incognitoState, isInputDisabledState } from '../../store/chat.ts';
+import { incognitoState, isAnswerPendingState } from '../../store/chat.ts';
 import { inputTypeState, showInputState } from '../../store/input.ts';
 import FormContactSimple from './index.tsx';
 
@@ -14,7 +14,7 @@ const bodyInput = () => screen.getByRole('textbox', { name: /body of your messag
 
 function renderForm(serverData: Record<string, string> = {}, options: { isConnected?: boolean } = {}) {
   renderWithStore(<FormContactSimple />, options);
-  setStoreValue(isInputDisabledState, false);
+  setStoreValue(isAnswerPendingState, false);
   setStoreValue(showInputState, { data: serverData, type: INPUT_TYPE.CONTACT_SIMPLE });
 }
 

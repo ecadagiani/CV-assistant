@@ -8,7 +8,7 @@ import resetSocket from 'src/chat/socket/resetSocket';
 import { useSocketContext } from 'src/chat/socket/socketContext';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 import { emitSendUserMessage } from 'src/services/socket';
-import { incognitoState, isChatLoaderVisibleState, isInputDisabledState } from 'src/store/chat';
+import { incognitoState, isAnswerPendingState } from 'src/store/chat';
 import { addMessageState } from 'src/store/messages';
 
 /** Omit that keeps each member of a union apart. */
@@ -18,8 +18,7 @@ export function useSocket() {
   const { isConnected } = useSocketContext();
   const store = useStore();
   const { i18n } = useTranslation();
-  const setChatLoaderVisible = useSetAtom(isChatLoaderVisibleState);
-  const setInputDisabled = useSetAtom(isInputDisabledState);
+  const setAnswerPending = useSetAtom(isAnswerPendingState);
   const addMessage = useSetAtom(addMessageState);
 
   /**
@@ -32,8 +31,7 @@ export function useSocket() {
     if (!isConnected || store.get(incognitoState)) return;
 
     // send message
-    setInputDisabled(true);
-    setChatLoaderVisible(true);
+    setAnswerPending(true);
     emitSendUserMessage({ ...message, language: i18n.language });
 
     // add user message to the list

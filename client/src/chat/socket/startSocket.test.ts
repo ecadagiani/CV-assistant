@@ -7,7 +7,7 @@ import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants/in
 import apiClient from '../../services/api.ts';
 import { EVENT_CHAT_START } from '../../services/event.ts';
 import { buttonsState } from '../../store/buttons.ts';
-import { conversationIdState, isChatLoaderVisibleState, isInputDisabledState, userIdState } from '../../store/chat.ts';
+import { conversationIdState, isAnswerPendingState, isChatLoaderVisibleState, userIdState } from '../../store/chat.ts';
 import { contactInputValueState, inputTypeState } from '../../store/input.ts';
 import { messagesState } from '../../store/messages.ts';
 import startSocket from './startSocket.ts';
@@ -86,7 +86,7 @@ describe('startSocket', () => {
     ]);
     expect(getStoreValue(buttonsState)).toMatchObject([{ payload: 'skills' }]);
     expect(getStoreValue(inputTypeState)).toStrictEqual(START_DATA.input);
-    expect(getStoreValue(isInputDisabledState)).toBe(false);
+    expect(getStoreValue(isAnswerPendingState)).toBe(false);
     expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
     expect((onStart.mock.calls[0]?.[0] as CustomEvent).detail).toStrictEqual(START_DATA);
   });
@@ -109,7 +109,7 @@ describe('startSocket', () => {
     await expect(startSocket(getStore(), PARAMS)).rejects.toBe(error);
 
     expect(consoleError).toHaveBeenCalledWith(error);
-    expect(getStoreValue(isInputDisabledState)).toBe(false);
+    expect(getStoreValue(isAnswerPendingState)).toBe(false);
     expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
   });
 
@@ -121,7 +121,7 @@ describe('startSocket', () => {
 
     consoleError.mockRestore();
     expect(getStoreValue(userIdState)).toBeNull();
-    expect(getStoreValue(isInputDisabledState)).toBe(false);
+    expect(getStoreValue(isAnswerPendingState)).toBe(false);
     expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
   });
 

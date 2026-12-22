@@ -9,7 +9,7 @@ import i18n from 'src/i18n';
 import { emitEventChatReceiveMessage } from 'src/services/event';
 import { parseServerResponses } from 'src/services/serverSchemas';
 import { buttonsState } from 'src/store/buttons';
-import { isChatLoaderVisibleState, isInputDisabledState } from 'src/store/chat';
+import { isAnswerPendingState } from 'src/store/chat';
 import { showInputState } from 'src/store/input';
 import { addMessageState, messagesState } from 'src/store/messages';
 import { delay } from 'src/utils/delay';
@@ -18,17 +18,21 @@ import resetSocket from './resetSocket';
 
 /**
  * Handles the send_responses socket event: shows the buttons, the input and the messages of the server.
+ * A response that the chat already shows, the streamed text of the LLM, is replaced in place, without delay.
  * A payload that is not usable at all is reported and frees the chat, so that the visitor can write again.
  * `payload` is the payload of the event, not validated yet.
  */
 async function onSendResponseSocket(store: AppStore, payload: unknown): Promise<void> {
   const serverResponse = parseServerResponses(payload);
   if (!serverResponse) {
-    store.set(isInputDisabledState, false);
-    store.set(isChatLoaderVisibleState, false);
+    store.set(isAnswerPendingState, false);
     return;
   }
-  emitEventChatReceiveMessage(serverResponse);
+  const { responses } = serverResponse;
+  const messages = store.get(messagesState);
+  const shownIds = new Set(messages.map(({ id }) => id));
+  const newResponses = responses.filter(({ id }) => !shownIds.has(id));
+  emitEventChatReceiveMessage({ ...serverResponse, responses: newResponses });
   if (serverResponse.language && i18n.language !== serverResponse.language) {
     void i18n.changeLanguage(serverResponse.language);
   }
@@ -45,21 +49,22 @@ async function onSendResponseSocket(store: AppStore, payload: unknown): Promise<
     );
   }
 
-  // wait before first message (if noDelay is false) and we have a last message
-  const lastMessage = last(store.get(messagesState));
-  if (!first(serverResponse.responses)?.noDelay && lastMessage) {
+  // wait before first message (if noDelay is false), when it is a new one and we have a last message
+  const firstResponse = first(responses);
+  const isFirstNew = firstResponse === first(newResponses);
+  const lastMessage = last(messages);
+  if (isFirstNew && !firstResponse?.noDelay && lastMessage) {
     const nbMsBetweenLastMessage = Date.now() - lastMessage.date.getTime();
     await delay(Math.max(0, 500 - nbMsBetweenLastMessage));
   }
 
   if (!serverResponse.keepWaiting) {
-    store.set(isInputDisabledState, false); // reply is received => enable the input
-    store.set(isChatLoaderVisibleState, false); // reply is received => hide the loader
+    store.set(isAnswerPendingState, false); // reply is received => enable the input and hide the loader
   }
 
   // loop through messages and add them to the chat with a delay
   try {
-    for (const [index, message] of serverResponse.responses.entries()) {
+    for (const [index, message] of responses.entries()) {
       // wait before each message (if noDelay is false) and we are not at the first message
       if (!message.noDelay && index > 0) {
         await delay(500);

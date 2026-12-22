@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { DEFAULT_INPUT_MAX_LENGTH } from '../../constants/index.ts';
-import { incognitoState, isInputDisabledState } from '../../store/chat.ts';
+import { incognitoState, isAnswerPendingState } from '../../store/chat.ts';
 import FormDefault from './index.tsx';
 
 const input = () => screen.getByRole('textbox', { name: 'Write a message to the chatbot' });
@@ -12,7 +12,7 @@ const sendButton = () => screen.getByRole('button', { name: 'Send a message to t
 
 function renderForm(options: { isConnected?: boolean } = {}) {
   renderWithStore(<FormDefault />, options);
-  setStoreValue(isInputDisabledState, false);
+  setStoreValue(isAnswerPendingState, false);
 }
 
 describe('FormDefault', () => {

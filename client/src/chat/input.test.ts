@@ -2,8 +2,9 @@ import { act, renderHook } from '@testing-library/react';
 import { Provider, useSetAtom } from 'jotai';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DISABLED_INPUT_TIMEOUT } from '../constants/index.ts';
-import { isInputDisabledState } from '../store/chat.ts';
+import { DISABLED_INPUT_TIMEOUT, RESPONSE_TYPE } from '../constants/index.ts';
+import { isAnswerPendingState } from '../store/chat.ts';
+import { addMessageState } from '../store/messages.ts';
 import { useResponseWaitingWithTimeout } from './input.ts';
 
 beforeEach(() => {
@@ -16,7 +17,11 @@ afterEach(() => {
 
 function renderWaiting() {
   return renderHook(
-    () => ({ setInputDisabled: useSetAtom(isInputDisabledState), waiting: useResponseWaitingWithTimeout() }),
+    () => ({
+      addMessage: useSetAtom(addMessageState),
+      setAnswerPending: useSetAtom(isAnswerPendingState),
+      waiting: useResponseWaitingWithTimeout(),
+    }),
     { wrapper: Provider },
   );
 }
@@ -35,12 +40,12 @@ function expectTimeout(result: ReturnType<typeof renderWaiting>['result']) {
 }
 
 describe('useResponseWaitingWithTimeout', () => {
-  it('follows the input state until the reply comes', () => {
+  it('waits until the reply comes', () => {
     const { result } = renderWaiting();
-    expect(result.current.waiting).toBe(true); // the input starts disabled, waiting for the welcome message
+    expect(result.current.waiting).toBe(true); // the chat opens waiting for the welcome message
 
     act(() => {
-      result.current.setInputDisabled(false);
+      result.current.setAnswerPending(false);
     });
     expect(result.current.waiting).toBe(false);
   });
@@ -51,15 +56,40 @@ describe('useResponseWaitingWithTimeout', () => {
     expectTimeout(result);
   });
 
+  it('waits again, with a new timeout, at each new text of a streamed answer', () => {
+    const { result } = renderWaiting();
+    const receiveText = (text: string) => {
+      act(() => {
+        result.current.addMessage({
+          content: { isVerified: false, text },
+          date: new Date(),
+          id: 'streamed',
+          isOwn: false,
+          type: RESPONSE_TYPE.LLM_RESPONSE,
+        });
+      });
+    };
+    act(() => {
+      vi.advanceTimersByTime(DISABLED_INPUT_TIMEOUT - 1);
+    });
+
+    receiveText('Alex');
+    expectTimeout(result);
+
+    receiveText('Alex goes hiking'); // the server was only slow
+    expect(result.current.waiting).toBe(true);
+    expectTimeout(result);
+  });
+
   it('waits again, with a new timeout, for the next reply', () => {
     const { result } = renderWaiting();
     expectTimeout(result);
 
     act(() => {
-      result.current.setInputDisabled(false); // the reply comes
+      result.current.setAnswerPending(false); // the reply comes
     });
     act(() => {
-      result.current.setInputDisabled(true); // the visitor sends another message
+      result.current.setAnswerPending(true); // the visitor sends another message
     });
     expect(result.current.waiting).toBe(true);
     expectTimeout(result);

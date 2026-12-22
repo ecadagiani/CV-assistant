@@ -6,7 +6,7 @@ import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants/index.ts';
 import i18n from '../../i18n/index.ts';
 import { EVENT_CHAT_RECEIVE_MESSAGE } from '../../services/event.ts';
 import { buttonsState } from '../../store/buttons.ts';
-import { isChatLoaderVisibleState, isInputDisabledState } from '../../store/chat.ts';
+import { isAnswerPendingState, isChatLoaderVisibleState } from '../../store/chat.ts';
 import { contactInputValueState, inputTypeState } from '../../store/input.ts';
 import { messagesState } from '../../store/messages.ts';
 import onSendResponseSocket from './onSendResponseSocket.ts';
@@ -55,14 +55,14 @@ describe('onSendResponseSocket', () => {
       { content: 'Hello', date: new Date(DATE), id: 'm1', isOwn: false, noScroll: false, type: 'TEXT_RESPONSE' },
       { content: 'Ask me', date: new Date(DATE), id: 'm2', isOwn: false, noScroll: true, type: 'TEXT_RESPONSE' },
     ]);
-    expect(getStoreValue(isInputDisabledState)).toBe(false);
+    expect(getStoreValue(isAnswerPendingState)).toBe(false);
     expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
   });
 
   it('keeps the input disabled and the loader visible for a waiting message', async () => {
     await receive({ keepWaiting: true, responses: [text('w1', 'Thinking...')] });
 
-    expect(getStoreValue(isInputDisabledState)).toBe(true);
+    expect(getStoreValue(isAnswerPendingState)).toBe(true);
     expect(getStoreValue(isChatLoaderVisibleState)).toBe(true);
   });
 
@@ -101,6 +101,29 @@ describe('onSendResponseSocket', () => {
     expect(getStoreValue(messagesState)).toMatchObject([{ content: 'Final', id: 'm1' }]);
   });
 
+  it('replaces a message at once, and spaces only the new messages after it', async () => {
+    vi.useFakeTimers({ now: new Date(DATE) });
+    try {
+      await receive({ responses: [text('m1', 'Draft')] });
+      const onReceive = vi.fn();
+      window.addEventListener(EVENT_CHAT_RECEIVE_MESSAGE, onReceive);
+      const done = onSendResponseSocket(getStore(), {
+        responses: [text('m1', 'Final', { noDelay: false }), text('m2', 'More', { noDelay: false })],
+      });
+      window.removeEventListener(EVENT_CHAT_RECEIVE_MESSAGE, onReceive);
+
+      expect(getStoreValue(messagesState)).toMatchObject([{ content: 'Final', id: 'm1' }]);
+      // the 3D scene adds a ball for each message: only the new one counts
+      expect((onReceive.mock.calls[0]?.[0] as CustomEvent).detail).toMatchObject({ responses: [{ id: 'm2' }] });
+
+      await act(() => vi.advanceTimersByTimeAsync(500));
+      expect(getStoreValue(messagesState)).toMatchObject([{ content: 'Final' }, { content: 'More' }]);
+      await done;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('switches the language the server answers in', async () => {
     await receive({ language: 'fr', responses: [] });
     expect(i18n.language).toBe('fr');
@@ -120,15 +143,14 @@ describe('onSendResponseSocket', () => {
 
   it('frees the chat and changes nothing else when the payload is not usable', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    setStoreValue(isInputDisabledState, true);
-    setStoreValue(isChatLoaderVisibleState, true);
+    setStoreValue(isAnswerPendingState, true);
 
     await act(() => onSendResponseSocket(getStore(), { responses: 'none' }));
 
     expect(consoleError).toHaveBeenCalledOnce();
     consoleError.mockRestore();
     expect(getStoreValue(messagesState)).toStrictEqual([]);
-    expect(getStoreValue(isInputDisabledState)).toBe(false);
+    expect(getStoreValue(isAnswerPendingState)).toBe(false);
     expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
   });
 
