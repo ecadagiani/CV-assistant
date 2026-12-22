@@ -21,8 +21,9 @@ function toDefinition({ description, input, name }: LlmTool): ToolDefinition {
 }
 
 /**
- * Streams an answer whose model can call the tools of registry.ts. The model is asked again only after a lookup
- * (see runToolCall), at most `maxRounds` times. The last request offers no lookup, so the model has to answer.
+ * Streams an answer whose model can call the tools of registry.ts. After a turn with calls, the model is asked again
+ * when one of them is a lookup, or when the answer has no text yet, whatever was called: at most `maxRounds` times. The
+ * last request offers no lookup. An answer can still end without text, if the model writes none in that request.
  *
  * @param request - The first request, without its tools.
  * @param options.maxRounds - How many times the model can be asked again. 0 leaves only the actions.
@@ -61,7 +62,8 @@ export async function* streamWithTools(
         // the text of the request before stopped at its calls, often without a line break
         if (startsParagraph) yield { text: '\n\n', type: 'text' };
         startsParagraph = false;
-        hasText = true;
+        // some models write a line break before their calls
+        hasText ||= event.text.trim() !== '';
       }
       yield event;
     }
@@ -76,7 +78,7 @@ export async function* streamWithTools(
       results.push({ callId: call.id, text: reply.text });
       needsAnswer ||= reply.needsAnswer;
     }
-    if (!canAskAgain || !needsAnswer) return;
+    if (!canAskAgain || (hasText && !needsAnswer)) return;
     rounds.push({ results, turn: toolCalls.turn });
   }
 }

@@ -28,7 +28,7 @@ type LookupTool<Schema extends z.ZodType> = {
   run: (input: z.output<Schema>, context: ToolContext) => Promise<string>;
 } & ToolBase<Schema>;
 
-/** Adds something to the answer: it returns nothing to the model, and so costs no other request. */
+/** Adds something to the answer and returns nothing to the model: no other request once the answer has its text. */
 type ActionTool<Schema extends z.ZodType> = {
   kind: 'action';
   run: (input: z.output<Schema>, context: ToolContext) => Promise<void> | void;

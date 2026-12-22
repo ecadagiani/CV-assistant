@@ -52,7 +52,7 @@ describe('runToolCall', () => {
   });
 
   it.each([
-    ['a name that no tool has', 'invented', { word: 'zebu' }, true, 'Error: there is no tool named invented.'],
+    ['a name that no tool has', 'invented', { word: 'zebu' }, false, 'Error: there is no tool named invented.'],
     ['a value that the schema refuses', 'lookup', { word: ' ' }, true, 'Error: invalid input.'],
     ['an unknown field', 'lookup', { extra: 1, word: 'zebu' }, true, 'Error: invalid input.'],
     ['arguments that were not JSON', 'lookup', undefined, true, 'Error: invalid input.'],

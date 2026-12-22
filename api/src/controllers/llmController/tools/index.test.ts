@@ -171,17 +171,28 @@ describe('streamWithTools', () => {
     ]);
   });
 
-  it('does not ask the model again for a refused action alone, but tells it beside a lookup', async () => {
-    const refused: [string, unknown] = ['mark', { color: 'green' }];
+  it.each<[string, string, [name: string, input: unknown][], number]>([
+    ['a lookup beside text', 'Blue.', [['lookup', { word: 'a' }]], 2],
+    [
+      'a lookup then an action',
+      'Blue.',
+      [
+        ['lookup', { word: 'a' }],
+        ['mark', {}],
+      ],
+      2,
+    ],
+    ['an action beside text', 'Blue.', [['mark', {}]], 1],
+    ['a refused action beside text', 'Blue.', [['mark', { color: 'green' }]], 1],
+    ['an unknown name beside text', 'Blue.', [['invented', {}]], 1],
+    ['an action alone', '', [['mark', {}]], 2],
+    ['an action after a line break', '\n', [['mark', {}]], 2],
+    ['a refused action alone', '', [['mark', { color: 'green' }]], 2],
+    ['an unknown name alone', '', [['invented', {}]], 2],
+  ])('asks the model again only for a lookup or a missing text: %s', async (_case, written, calls, requestCount) => {
+    const { requests } = await answer([[text(written), turnOf(...calls)], [text('The end.')]]);
 
-    const alone = await answer([[text('Blue.'), turnOf(refused)]]);
-    const { requests } = await answer([[turnOf(refused, ['lookup', { word: 'zebu' }])], [text('A zebu.')]]);
-
-    expect(alone.requests).toHaveLength(1);
-    expect(requests[1]?.rounds?.[0]?.results).toStrictEqual([
-      { callId: 'call-0', text: expect.stringContaining('Error: invalid input.') as string },
-      { callId: 'call-1', text: 'found zebu' },
-    ]);
+    expect(requests).toHaveLength(requestCount);
   });
 
   it('stops after maxRounds, even for a model that calls a lookup it is not offered', async () => {

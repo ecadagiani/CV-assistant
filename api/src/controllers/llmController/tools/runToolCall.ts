@@ -12,8 +12,7 @@ export type ToolReply = { needsAnswer: boolean; text: string };
  * schema of the tool. A call accepted is recorded on the message. A call refused or a tool that fails is logged, and
  * never throws.
  *
- * @returns The text to give back to the model, and whether the call is a reason to ask it again. A lookup is one, even
- *   refused; an action never is. A name that no tool has is one too: the model may have written nothing but that call.
+ * @returns The text to give back to the model, and whether the model needs it to answer: only for a lookup, even refused.
  */
 export async function runToolCall(
   { input, name }: ToolCall,
@@ -24,7 +23,7 @@ export async function runToolCall(
   const tool = offeredTools.find((offered) => offered.name === name);
   if (!tool) {
     void logError(logContext, 'LLM tool refused: unknown name', { name });
-    return { needsAnswer: true, text: `Error: there is no tool named ${name}.` };
+    return { needsAnswer: false, text: `Error: there is no tool named ${name}.` };
   }
   const needsAnswer = tool.kind === 'lookup';
   const parsed = tool.input.safeParse(input);
