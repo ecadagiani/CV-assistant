@@ -8,6 +8,7 @@ import remarkDirectiveRehype from 'remark-directive-rehype';
 import type { LocalizedText } from '@cv-assistant/contract/payloads.ts';
 
 import IntentLink from './IntentLink';
+import remarkOnlyIntentLinks from './remarkOnlyIntentLinks';
 import { TextContainer } from './styles';
 
 function TextChat({ text }: { text: LocalizedText }) {
@@ -21,7 +22,7 @@ function TextChat({ text }: { text: LocalizedText }) {
           // intent-link is our own markdown directive, not an HTML element that react-markdown knows
           { 'intent-link': IntentLink } as Components
         }
-        remarkPlugins={[remarkDirective, remarkDirectiveRehype]}
+        remarkPlugins={[remarkDirective, remarkOnlyIntentLinks, remarkDirectiveRehype]}
       >
         {textToDisplay}
       </ReactMarkdown>
