@@ -39,6 +39,7 @@ describe('layouts of an LLM answer', () => {
     expect(events[2]?.[1]).toStrictEqual({ content: 'Here is the mission.', isDone: true, messageId: textId });
     expect(answer).toMatchObject({
       buttons: [{ text: LOCALIZED_TEXT }, { text: LOCALIZED_TEXT }, { text: LOCALIZED_TEXT }],
+      completesResponseId: textId,
       input: { type: INPUT_TYPE.DEFAULT },
       responses: [
         { content: { text: 'Here is the mission.' }, id: textId, type: RESPONSE_TYPE.LLM_RESPONSE },

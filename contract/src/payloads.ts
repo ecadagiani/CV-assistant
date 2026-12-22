@@ -182,12 +182,18 @@ export type ChatInput =
  * Every answer is one `send_responses`, except the one that the LLM writes for this visitor, sent in three steps:
  * 1. `send_responses` with `keepWaiting`, no buttons, and one LLM_RESPONSE whose text is empty;
  * 2. `send_stream`, several times: the text of that response so far, `isDone` with the last one;
- * 3. `send_responses` without `keepWaiting`: the complete message. Its first response has the id of step 1 and replaces
- *    it, the layouts that the LLM displays follow, with the final buttons and input.
+ * 3. `send_responses` without `keepWaiting`, with `completesResponseId`: the complete message. Its first response has the
+ *    id of step 1 and replaces it, the layouts that the LLM displays follow, with the final buttons and input.
  * When the LLM fails during step 2, step 3 is an error response, whose id is new: the text already shown stays.
  */
 export type ServerResponses<DateValue = string> = {
   buttons?: ChatButton[] | undefined;
+  /**
+   * Only in the complete message of a streamed answer (step 3): the id of the response whose text was streamed, which
+   * is the first of `responses`. When the client no longer shows that response last, because the visitor reset the chat
+   * or wrote again, the message is late: the client updates what it shows, and ignores the rest.
+   */
+  completesResponseId?: string | undefined;
   input?: ChatInput | null | undefined;
   /** The server is still working, another `send_responses` follows: the client keeps its loader and its input disabled. */
   keepWaiting?: boolean | undefined;

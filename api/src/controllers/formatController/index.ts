@@ -20,7 +20,7 @@ type SentMessage = ServerMessage<Date | string>;
 /** What the functions below read in a message. */
 type FormattedMessage = {
   _id: Types.ObjectId;
-} & Pick<Message, 'buttons' | 'createdAt' | 'input' | 'language' | 'responses' | 'userMessage'>;
+} & Pick<Message, 'buttons' | 'createdAt' | 'generated' | 'input' | 'language' | 'responses' | 'userMessage'>;
 
 export const getMessageId = (message: { _id: Types.ObjectId }, index: number): string =>
   `${String(message._id)}_response${String(index)}`;
@@ -45,8 +45,10 @@ export const formatResponseToFront =
     }) as SentMessage;
 
 // format one bot response to front, but add input and buttons
+// an answer that the LLM generated was streamed before: the message completes its text
 export const formatModelMessageToFront = (message: FormattedMessage): SentResponses => ({
   buttons: message.buttons as ChatButton[],
+  completesResponseId: message.generated ? getMessageId(message, 0) : undefined,
   input: message.input as ChatInput | null | undefined,
   language: message.language,
   responses: message.responses.map(formatResponseToFront(message)),

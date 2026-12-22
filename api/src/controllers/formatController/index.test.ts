@@ -83,6 +83,14 @@ describe('formatModelMessageToFront', () => {
     expect(formatted.language).toBe('fr');
     expect(formatted.responses[0]).toMatchObject({ id: 'm_response0', isUser: false, noDelay: true });
   });
+
+  it.each([
+    [true, 'm_response0'],
+    [false, undefined],
+    [undefined, undefined],
+  ])('names the response it completes when the LLM generated the answer (%s)', (generated, completesResponseId) => {
+    expect(formatModelMessageToFront(message('m', '2026-01-01', { generated }))).toMatchObject({ completesResponseId });
+  });
 });
 
 describe('formatErrorResponseToFront', () => {

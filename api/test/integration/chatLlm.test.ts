@@ -97,6 +97,8 @@ describe('semantic cache', () => {
     expect(answer.responses).toMatchObject([
       { content: { isVerified: true, text: 'Robin loves them.' }, type: RESPONSE_TYPE.LLM_RESPONSE },
     ]);
+    // nothing streamed: the client reads it as an answer of its own
+    expect(answer).not.toHaveProperty('completesResponseId');
     expect(await savedMessage(visitor, question)).toMatchObject({
       generated: false,
       responseId: RESPONSE_ID.R_LLM,

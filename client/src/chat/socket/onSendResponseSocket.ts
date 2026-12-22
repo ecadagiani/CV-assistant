@@ -2,6 +2,7 @@ import first from 'lodash/first';
 import last from 'lodash/last';
 import uniqueId from 'lodash/uniqueId';
 
+import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 import type { AppStore } from 'src/store/chat';
 
 import { RESPONSE_TYPE } from 'src/constants';
@@ -16,9 +17,17 @@ import { delay } from 'src/utils/delay';
 
 import resetSocket from './resetSocket';
 
+/** Adds a response to the chat, or replaces the one it already shows. */
+function showResponse(store: AppStore, { date, id, isUser, noDelay, noScroll, ...body }: ServerMessage): void {
+  store.set(addMessageState, { ...body, date: new Date(date), id, isOwn: false, noScroll: noScroll ?? false });
+}
+
 /**
  * Handles the send_responses socket event: shows the buttons, the input and the messages of the server.
- * A response that the chat already shows, the streamed text of the LLM, is replaced in place, without delay.
+ * The complete message of a streamed answer replaces the streamed text, without delay. It is late when that text is no
+ * longer the last message, because the visitor reset the chat or wrote again: it then only updates what is shown.
+ * Two late events are not told apart from a new answer: the error of a stream that fails, whose id is new, and the
+ * start of a stream that the visitor asked for before a reset.
  * A payload that is not usable at all is reported and frees the chat, so that the visitor can write again.
  * `payload` is the payload of the event, not validated yet.
  */
@@ -28,21 +37,29 @@ async function onSendResponseSocket(store: AppStore, payload: unknown): Promise<
     store.set(isAnswerPendingState, false);
     return;
   }
-  const { responses } = serverResponse;
+  const { buttons, completesResponseId, input, keepWaiting, language, responses } = serverResponse;
   const messages = store.get(messagesState);
+  const lastMessage = last(messages);
   const shownIds = new Set(messages.map(({ id }) => id));
-  const newResponses = responses.filter(({ id }) => !shownIds.has(id));
-  emitEventChatReceiveMessage({ ...serverResponse, responses: newResponses });
-  if (serverResponse.language && i18n.language !== serverResponse.language) {
-    void i18n.changeLanguage(serverResponse.language);
+
+  if (completesResponseId && completesResponseId !== lastMessage?.id) {
+    for (const response of responses.filter(({ id }) => shownIds.has(id))) showResponse(store, response);
+    return;
   }
-  if (serverResponse.input) {
-    store.set(showInputState, serverResponse.input);
+
+  // the lava lamp adds a ball for each response it receives: only the new ones count
+  emitEventChatReceiveMessage({ ...serverResponse, responses: responses.filter(({ id }) => !shownIds.has(id)) });
+  // the start of a streamed answer already gave its language, and the visitor may have changed it since
+  if (language && !completesResponseId && i18n.language !== language) {
+    void i18n.changeLanguage(language);
   }
-  if (serverResponse.buttons) {
+  if (input) {
+    store.set(showInputState, input);
+  }
+  if (buttons) {
     store.set(
       buttonsState,
-      serverResponse.buttons.map((button) => ({
+      buttons.map((button) => ({
         ...button,
         id: uniqueId('button-'),
       })),
@@ -51,30 +68,27 @@ async function onSendResponseSocket(store: AppStore, payload: unknown): Promise<
 
   // wait before first message (if noDelay is false), when it is a new one and we have a last message
   const firstResponse = first(responses);
-  const isFirstNew = firstResponse === first(newResponses);
-  const lastMessage = last(messages);
-  if (isFirstNew && !firstResponse?.noDelay && lastMessage) {
+  if (firstResponse && !firstResponse.noDelay && !shownIds.has(firstResponse.id) && lastMessage) {
     const nbMsBetweenLastMessage = Date.now() - lastMessage.date.getTime();
     await delay(Math.max(0, 500 - nbMsBetweenLastMessage));
   }
 
-  if (!serverResponse.keepWaiting) {
+  if (!keepWaiting) {
     store.set(isAnswerPendingState, false); // reply is received => enable the input and hide the loader
   }
 
   // loop through messages and add them to the chat with a delay
   try {
-    for (const [index, message] of responses.entries()) {
+    for (const [index, response] of responses.entries()) {
       // wait before each message (if noDelay is false) and we are not at the first message
-      if (!message.noDelay && index > 0) {
+      if (!response.noDelay && index > 0) {
         await delay(500);
       }
 
-      if (message.type === RESPONSE_TYPE.RESTART) {
+      if (response.type === RESPONSE_TYPE.RESTART) {
         resetSocket(store);
       } else {
-        const { date, id, isUser, noDelay, noScroll, ...body } = message;
-        store.set(addMessageState, { ...body, date: new Date(date), id, isOwn: false, noScroll: noScroll ?? false });
+        showResponse(store, response);
       }
     }
   } catch (err: unknown) {
