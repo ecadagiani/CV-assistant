@@ -142,7 +142,7 @@ curl -u "$ADMIN_USER" -H 'Content-Type: application/json' \
   "$API_URL/api/llm/populate_knowledges"
 ```
 
-The answer counts the entries `created`, `updated`, `deleted` and in `errors`, and the embedding `totalTokens`. `deleteSkipped: true` means an entry failed, so nothing was deleted: run the command again. `deleteMissing` is optional and false by default, and the route refuses an empty `knowledges` list, so it cannot empty the base.
+The answer counts the entries `created`, `updated`, `deleted` and in `errors`, and the embedding `totalTokens`. `deleteSkipped: true` means an entry failed, so nothing was deleted: run the command again. A vector missing from Redis, or older than the text of MongoDB, is embedded again even when `updated` is 0. `deleteMissing` is optional and false by default, and the route refuses an empty `knowledges` list, so it cannot empty the base.
 
 ### Checks: lint, types and tests
 

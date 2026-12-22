@@ -1,6 +1,7 @@
 import _ from 'lodash';
 import { Types } from 'mongoose';
 
+import type { KnowledgeDocument } from '../../../models/knowledge/index.ts';
 import type { MessageDocument } from '../../../models/message/index.ts';
 
 import getRedisClient, { querySimilarVectorByKNN } from '../../../infra/redis/index.ts';
@@ -41,6 +42,13 @@ export async function updateKnowledgeEmbedding(
   return totalTokens;
 }
 
+/** Embeds the text that MongoDB holds for a knowledge, and returns the tokens used. */
+async function embedKnowledgeDocument({ _id, key, text }: KnowledgeDocument): Promise<number> {
+  // An entry without text cannot be embedded: the provider refused it before, with its own error.
+  if (typeof text !== 'string') throw new TypeError(`The knowledge ${key} has no text`);
+  return updateKnowledgeEmbedding(_id, key, text);
+}
+
 /**
  * Re-embeds all knowledge entries in the database and Redis.
  *
@@ -53,9 +61,7 @@ export async function reEmbedAllKnowledge(): Promise<number> {
   await mapAsync(
     knowledges,
     async (knowledge) => {
-      // An entry without text cannot be embedded: the provider refused it before, with its own error.
-      if (typeof knowledge.text !== 'string') throw new TypeError(`The knowledge ${knowledge.key} has no text`);
-      const tokens = await updateKnowledgeEmbedding(knowledge._id, knowledge.key, knowledge.text);
+      const tokens = await embedKnowledgeDocument(knowledge);
       totalTokens += tokens;
     },
     { concurrency: 4 },
@@ -81,7 +87,8 @@ async function deleteKnowledgesNotIn(keys: readonly string[]): Promise<number> {
 }
 
 /**
- * Populates the knowledge base with the provided knowledge entries.
+ * Populates the knowledge base with the provided knowledge entries. The vector of each entry then holds the text of
+ * MongoDB, whether or not it is the text provided.
  *
  * @param knowledges - The knowledge entries to add to the knowledge base, or to update in it.
  * @param options.deleteMissing - If true, deletes afterwards every knowledge whose key is not in `knowledges`, but
@@ -151,15 +158,13 @@ export async function populateKnowledgeBase(
         const redisKey = `${knowledgesStore.keyPrefix}:${knowledge._id.toString()}`;
         const redisData = await redisClient.json.get(redisKey);
 
-        if (!redisData || forceEmbedding) {
-          needsEmbedding = true;
-        }
-        if (updateIfTextChanged && knowledge.text !== text) {
+        // The texts differ when Redis came back older than MongoDB, or when the embedding of an earlier update failed
+        if (!redisData || forceEmbedding || _.get(redisData, 'knowledgeText') !== knowledge.text) {
           needsEmbedding = true;
         }
 
         if (needsEmbedding) {
-          const tokens = await updateKnowledgeEmbedding(knowledge._id, key, text);
+          const tokens = await embedKnowledgeDocument(knowledge);
           result.totalTokens += tokens;
         }
       } catch (error) {
