@@ -13,8 +13,8 @@ const FIND_EXISTING_IDS: Record<VectorCollection, (ids: string[]) => Promise<unk
   semanticCache: (ids) => SemanticCacheModel.distinct('_id', { _id: { $in: ids } }),
 };
 
-// Longer than any embedding call: the OpenAI SDK gives up after 3 attempts of 10 minutes
-const MIN_AGE_MS = 60 * 60 * 1000;
+// Longer than an embedding call: the OpenRouter SDK retries one for an hour, the OpenAI SDK for half an hour
+const MIN_AGE_MS = 2 * 60 * 60 * 1000;
 
 function isOldEnough(id: string): boolean {
   return Date.now() - new Types.ObjectId(id).getTimestamp().getTime() > MIN_AGE_MS;
@@ -24,12 +24,8 @@ function isOldEnough(id: string): boolean {
  * Deletes, for every embedding model, the Redis documents whose id is in no MongoDB document of the collection. Their
  * text would otherwise still reach the LLM.
  *
- * Two rules keep the entries created meanwhile:
- * - The ids of Redis are listed before those of MongoDB are read. The chat and the sync save an entry in MongoDB, then
- *   write its vector: a vector already listed has its document in MongoDB. In the other order, an entry saved between
- *   the two reads would look like an orphan.
- * - An id of less than an hour is kept. The admin does the reverse for a new knowledge: it writes the vector, then
- *   saves the document, so no order of the two reads covers it.
+ * An id of less than 2 hours is kept: the admin writes the vector of a new knowledge before it saves the document, so
+ * a knowledge being created looks like an orphan.
  *
  * @returns How many ids had their documents deleted.
  * @throws When MongoDB cannot be read: nothing is deleted then.

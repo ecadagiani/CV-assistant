@@ -152,6 +152,7 @@ export async function deleteVectorDocuments(collection: VectorCollection, id: st
  */
 export async function listVectorDocumentIds(collection: VectorCollection): Promise<string[]> {
   const client = await getRedisClient();
+  // eslint-disable-next-line security/detect-non-literal-regexp -- one of the two names of VectorCollection
   const keyEnd = new RegExp(`:${collection}:([\\da-f]{24})$`);
   const ids = new Set<string>();
   for await (const keys of client.scanIterator({ MATCH: `emb:*:${collection}:*` })) {

@@ -27,6 +27,7 @@ afterEach(async () => {
   await Promise.all(addedKeys.map((key) => fakeRedisClient.del(key)));
   addedKeys = [];
   await Knowledge.deleteMany({ key: /^test_/ });
+  await SemanticCache.deleteMany({});
 });
 
 /** An id created that many hours ago. */
@@ -53,14 +54,14 @@ async function addVector(collection: 'knowledges' | 'semanticCache', id: Types.O
 
 describe('deleteOrphanVectors', () => {
   it('deletes the vectors of an id gone from MongoDB, for every embedding model, and keeps the others', async () => {
-    const orphan = idFrom(2);
+    const orphan = idFrom(3);
     const orphanKeys = [
       await addVector('knowledges', orphan),
       await addVector('knowledges', orphan, 'openrouter:vendor/model:free'),
     ];
-    const kept = await Knowledge.create({ _id: idFrom(2), key: 'test_kept', text: 'Kept.' });
+    const kept = await Knowledge.create({ _id: idFrom(3), key: 'test_kept', text: 'Kept.' });
     const keptKey = await addVector('knowledges', kept._id);
-    const otherCollectionKey = await addVector('semanticCache', idFrom(2));
+    const otherCollectionKey = await addVector('semanticCache', idFrom(3));
     const before = storedKeys();
 
     expect(await deleteOrphanVectors('knowledges')).toBe(1);
@@ -69,26 +70,19 @@ describe('deleteOrphanVectors', () => {
     expect(storedKeys()).toStrictEqual(before.filter((key) => !orphanKeys.includes(key)));
   });
 
-  it('keeps a knowledge saved in MongoDB, then embedded, while it runs', async () => {
-    const orphanKey = await addVector('knowledges', idFrom(2));
-    let newKey = '';
-    // right after the read of MongoDB: a list of the Redis ids made later would hold it
-    const readIds = Knowledge.distinct.bind(Knowledge);
-    vi.spyOn(Knowledge, 'distinct').mockImplementationOnce((async (...query: Parameters<typeof readIds>) => {
-      const ids = await readIds(...query);
-      const created = await Knowledge.create({ _id: idFrom(2), key: 'test_new', text: 'New.' });
-      newKey = await addVector('knowledges', created._id);
-      return ids;
-    }) as unknown as typeof readIds);
+  it('keeps the vector of an old semantic cache that MongoDB holds', async () => {
+    const orphanKey = await addVector('semanticCache', idFrom(3));
+    const cache = await SemanticCache.create({ _id: idFrom(3), question: 'Kept?' });
+    const keptKey = await addVector('semanticCache', cache._id);
 
-    expect(await deleteOrphanVectors('knowledges')).toBe(1);
+    expect(await deleteOrphanVectors('semanticCache')).toBe(1);
 
     expect(storedKeys()).not.toContain(orphanKey);
-    expect(storedKeys()).toContain(newKey);
+    expect(storedKeys()).toContain(keptKey);
   });
 
   it('keeps the vector that the admin writes before it saves the new knowledge in MongoDB', async () => {
-    const key = await addVector('knowledges', new Types.ObjectId());
+    const key = await addVector('knowledges', idFrom(1)); // an embedding retried for an hour
 
     expect(await deleteOrphanVectors('knowledges')).toBe(0);
 
@@ -96,7 +90,7 @@ describe('deleteOrphanVectors', () => {
   });
 
   it('deletes nothing when MongoDB cannot be read', async () => {
-    const key = await addVector('semanticCache', idFrom(2));
+    const key = await addVector('semanticCache', idFrom(3));
     vi.spyOn(SemanticCache, 'distinct').mockRejectedValueOnce(new Error('Mongo down'));
 
     await expect(deleteOrphanVectors('semanticCache')).rejects.toThrow('Mongo down');
@@ -109,8 +103,8 @@ describe('deleteOrphanVectors', () => {
 describe('the callers of deleteOrphanVectors', () => {
   it('a reindex deletes the orphans of both collections, and succeeds again with none left', async () => {
     await newCache('Is Robin fictional?');
-    const knowledgeKey = await addVector('knowledges', idFrom(2));
-    const cacheKey = await addVector('semanticCache', idFrom(2));
+    const knowledgeKey = await addVector('knowledges', idFrom(3));
+    const cacheKey = await addVector('semanticCache', idFrom(3));
     await expect(getNearestSemanticCache('Gone?')).rejects.toThrow('Unknown semantic cache');
 
     // the fake embeddings have 26 dimensions
@@ -125,8 +119,8 @@ describe('the callers of deleteOrphanVectors', () => {
   });
 
   it('a sync deletes the orphan knowledges and counts them, only with deleteMissing', async () => {
-    const key = await addVector('knowledges', idFrom(2));
-    const cacheKey = await addVector('semanticCache', idFrom(2));
+    const key = await addVector('knowledges', idFrom(3));
+    const cacheKey = await addVector('semanticCache', idFrom(3));
     const fixtures = (await Knowledge.find()).map((knowledge) => ({ key: knowledge.key, text: knowledge.text ?? '' }));
 
     expect((await populateKnowledgeBase(fixtures)).deletedOrphanVectors).toBe(0);
