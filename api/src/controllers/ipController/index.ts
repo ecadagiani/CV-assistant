@@ -7,6 +7,7 @@ import type { BanDocument } from '../../models/ban/index.ts';
 import { IPDATA_API_KEY } from '../../config/index.ts';
 import BanModel from '../../models/ban/index.ts';
 import { logError, logInfo } from '../../utils/logger/index.ts';
+import { withTimeout } from '../../utils/promise/index.ts';
 
 /** Where an IP address is, as far as a broker knows. */
 export type IpData = {
@@ -39,14 +40,26 @@ type IpDataBroker = {
   urlConstructor: (ip: string) => string;
 };
 
+/** The longest wait for one broker, from the connection to the end of its answer. */
+const BROKER_TIMEOUT_MS = 2000;
+/** The longest wait for all the brokers together: the first page load of a visitor waits for them. */
+const SEARCH_TIMEOUT_MS = 4000;
+
 function fetchIpDataGeneric({ brockerName, dataExtractor, urlConstructor }: IpDataBroker) {
-  return async (ip: string): Promise<IpData | null> => {
+  return async (ip: string, timeoutMs: number): Promise<IpData | null> => {
+    const abortController = new AbortController();
     try {
-      const { data } = await axios.get<BrokerAnswer>(urlConstructor(ip));
+      // not the `timeout` of axios, which stops counting once the headers of the answer are received
+      const { data } = await withTimeout(
+        axios.get<BrokerAnswer>(urlConstructor(ip), { signal: abortController.signal }),
+        timeoutMs,
+      );
       if (data?.error) throw new Error(data.reason);
       return dataExtractor(data);
     } catch (err) {
-      // an Error of axios or the one thrown above; anything else logs undefined, as before the types
+      abortController.abort(); // closes the connection to a broker that timed out
+      // an Error of axios, of withTimeout or the one thrown above; anything else logs undefined, as before the types.
+      // Never log it whole: the one of axios holds the URL, with the API key of ipdata
       const { code, message, name } = err as Partial<{ code: unknown } & Error>;
       void logError({}, `Fetching IP data from ${brockerName} - ip=${ip}`, name, message, code);
     }
@@ -98,7 +111,7 @@ const ipDataBrokers: IpDataBroker[] = [
 /**
  * Retrieves IP data for a given IP address.
  * @param ip - The IP address to retrieve data for.
- * @returns The country, region and city of the IP, each null when no broker answered.
+ * @returns The country, region and city of the IP, each null when no broker answered in time.
  * @throws {Error} If the IP address is invalid.
  */
 export async function getIpData(ip: string | undefined): Promise<IpData> {
@@ -106,9 +119,12 @@ export async function getIpData(ip: string | undefined): Promise<IpData> {
 
   // Shuffle the IP data brokers to avoid always hitting the same one, and call them until one returns data
   let ipData: IpData | null = null;
+  const searchEnd = Date.now() + SEARCH_TIMEOUT_MS;
   for (const broker of _.shuffle(ipDataBrokers)) {
+    const timeLeft = searchEnd - Date.now();
+    if (timeLeft <= 0) break;
     void logInfo({}, `Fetching IP data from ${broker.brockerName}`);
-    ipData = await fetchIpDataGeneric(broker)(ip);
+    ipData = await fetchIpDataGeneric(broker)(ip, Math.min(BROKER_TIMEOUT_MS, timeLeft));
     if (ipData) break;
   }
 

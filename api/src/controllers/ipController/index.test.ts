@@ -3,13 +3,14 @@
  * answers, and the bans set in the back-office (Ban model mocked).
  */
 /* eslint-disable @typescript-eslint/naming-convention -- the broker answers are snake_case */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import BanModel from '../../models/ban/index.ts';
+import { logError } from '../../utils/logger/index.ts';
 import { clearBanCache, getIpData, isCountryBanned, isIpBanned } from './index.ts';
 
 const { get, shuffle } = vi.hoisted(() => ({
-  get: vi.fn<(url: string) => Promise<unknown>>(),
+  get: vi.fn<(url: string, config: { signal: AbortSignal }) => Promise<unknown>>(),
   // the brokers in their declared order: ipapi, ip.guide, ipinfo, ipdata
   shuffle: vi.fn((items: unknown[]) => [...items]),
 }));
@@ -40,7 +41,7 @@ describe('getIpData', () => {
     get.mockResolvedValueOnce({ data: { city: 'Lyon', country: 'FR', region: 'ARA' } });
 
     expect(await getIpData(IP)).toStrictEqual({ city: 'Lyon', country: 'FR', region: 'ARA' });
-    expect(get).toHaveBeenCalledExactlyOnceWith(`https://ipapi.co/${IP}/json/`);
+    expect(get.mock.calls.map(([url]) => url)).toStrictEqual([`https://ipapi.co/${IP}/json/`]);
   });
 
   it('tries the next broker after a network error or an error answer', async () => {
@@ -81,6 +82,74 @@ describe('getIpData', () => {
 
     expect(await getIpData(IP)).toStrictEqual({ city: null, country: null, region: null });
     expect(get).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe('getIpData with brokers that never answer', () => {
+  const UNKNOWN = { city: null, country: null, region: null };
+  const hang = () => new Promise(() => undefined);
+
+  /** Runs getIpData for `ms` milliseconds: its result, or 'pending'. */
+  async function getIpDataWithin(ms: number) {
+    let result: 'pending' | Awaited<ReturnType<typeof getIpData>> = 'pending';
+    void getIpData(IP).then((ipData) => (result = ipData));
+    await vi.advanceTimersByTimeAsync(ms);
+    return result;
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('gives up on a broker after 2 seconds, closes its connection and tries the next one', async () => {
+    get.mockImplementationOnce(hang).mockResolvedValueOnce({ data: { location: { city: 'Nantes', country: 'FR' } } });
+
+    expect(await getIpDataWithin(1999)).toBe('pending');
+    expect(get.mock.calls[0]?.[1].signal.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(get.mock.calls.map(([, { signal }]) => signal.aborted)).toStrictEqual([true, false]);
+  });
+
+  it('returns the location of the broker that answers after one that timed out', async () => {
+    get.mockImplementationOnce(hang).mockResolvedValueOnce({ data: { location: { city: 'Nantes', country: 'FR' } } });
+
+    expect(await getIpDataWithin(2000)).toStrictEqual({ city: 'Nantes', country: 'FR', region: null });
+  });
+
+  it('returns null fields after 4 seconds, without calling the brokers left', async () => {
+    get.mockImplementation(hang);
+
+    expect(await getIpDataWithin(4000)).toStrictEqual(UNKNOWN);
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives the last broker only the time left of the 4 seconds', async () => {
+    const failAfter = (ms: number) => () =>
+      new Promise((_resolve, reject) => {
+        setTimeout(reject, ms, new Error('down'));
+      });
+    get.mockImplementationOnce(failAfter(1500)).mockImplementationOnce(failAfter(1500)).mockImplementation(hang);
+
+    expect(await getIpDataWithin(4000)).toStrictEqual(UNKNOWN);
+    expect(get).toHaveBeenCalledTimes(3);
+  });
+
+  it('logs a timeout with the name of the broker, without its URL, which holds the API key of ipdata', async () => {
+    shuffle.mockImplementationOnce((items) => [...items].reverse()); // ipdata first
+    get.mockImplementationOnce(hang).mockResolvedValueOnce({ data: { country: 'FR' } });
+
+    await getIpDataWithin(2000);
+
+    expect(get.mock.calls[0]?.[0]).toContain('api-key=');
+    expect(vi.mocked(logError).mock.calls).toStrictEqual([
+      [{}, `Fetching IP data from ipdata - ip=${IP}`, 'TimeoutError', 'Timed out after 2000 ms', undefined],
+    ]);
   });
 });
 
