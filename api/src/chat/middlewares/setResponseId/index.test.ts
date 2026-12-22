@@ -75,18 +75,10 @@ describe('setResponseId middleware', () => {
   });
 
   it.each([
-    [INTENTS.Q_CAN_WORK_TECHNOLOGY, stringParameter('technology', 'javascript'), 'R_CAN_WORK_TECHNOLOGY-MASTER'],
-    [
-      INTENTS.Q_CAN_WORK_TECHNOLOGY,
-      stringParameter('technology2', 'rust'),
-      'R_CAN_WORK_TECHNOLOGY-UNFAMILIAR_INTERESTED',
-    ],
-    // characterization: a technology missing from the skills gives an id without a level
-    [INTENTS.Q_CAN_WORK_TECHNOLOGY, stringParameter('technology', 'brainfuck'), 'R_CAN_WORK_TECHNOLOGY-undefined'],
-    [INTENTS.Q_DID_WORK_TECHNOLOGY, stringParameter('technology', 'python'), 'R_DID_WORK_TECHNOLOGY-python'],
     [INTENTS.Q_COMPANY_EXPERIENCE, stringParameter('company', 'globex'), 'R_COMPANY_EXPERIENCE-globex'],
     [INTENTS.Q_HOBBIES, null, RESPONSE_ID.R_HOBBIES],
     [INTENTS.Q_PROJECTS, null, RESPONSE_ID.R_ACHIEVEMENTS],
+    ['question.joke', null, RESPONSE_ID.R_FALLBACK], // an intent deleted from the code, not from the agent yet
     ['an.unknown.intent', null, RESPONSE_ID.R_FALLBACK],
     ['Default Fallback Intent', null, RESPONSE_ID.R_FALLBACK],
   ])('answers the intent %s %o with %s', async (displayName, parameters, expected) => {
@@ -94,16 +86,15 @@ describe('setResponseId middleware', () => {
   });
 
   it('reads the entities of a list parameter', async () => {
-    const parameters = { technology: { listValue: { values: [{ stringValue: 'php' }] } } };
+    const parameters = { company: { listValue: { values: [{ stringValue: 'globex' }] } } };
 
-    expect(await responseIdOf(intent(INTENTS.Q_CAN_WORK_TECHNOLOGY, parameters))).toBe(
-      'R_CAN_WORK_TECHNOLOGY-FAMILIAR_LOW_INTEREST',
-    );
+    expect(await responseIdOf(intent(INTENTS.Q_COMPANY_EXPERIENCE, parameters))).toBe('R_COMPANY_EXPERIENCE-globex');
   });
 
   it.each([
     [PAYLOADS.SUMMARY, RESPONSE_ID.R_SUMMARY],
     [`${PAYLOADS.COMPANY_EXPERIENCE}acme_robotics`, 'R_COMPANY_EXPERIENCE-acme_robotics'],
+    ['who_is_eden', RESPONSE_ID.R_FALLBACK], // the payload of a removed button, still in a stored conversation
     ['not_a_payload', RESPONSE_ID.R_FALLBACK],
   ])('answers the button %s with %s', async (payload, expected) => {
     expect(await responseIdOf(payloadMessage(payload))).toBe(expected);
@@ -111,11 +102,11 @@ describe('setResponseId middleware', () => {
 
   it('prefers an intent read with its entity to the payload when a message has both', async () => {
     const message = payloadMessage(PAYLOADS.SUMMARY, {
-      intent: { displayName: INTENTS.Q_DID_WORK_TECHNOLOGY },
-      parameters: stringParameter('technology', 'python'),
+      intent: { displayName: INTENTS.Q_COMPANY_EXPERIENCE },
+      parameters: stringParameter('company', 'globex'),
     });
 
-    expect(await responseIdOf(message)).toBe('R_DID_WORK_TECHNOLOGY-python');
+    expect(await responseIdOf(message)).toBe('R_COMPANY_EXPERIENCE-globex');
   });
 
   it('passes the message to the next middleware', async () => {

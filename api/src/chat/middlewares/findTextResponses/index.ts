@@ -17,14 +17,8 @@ function findTextResponses(message: ChatMessage): ChatResponse[] {
     return [];
   }
 
-  if (responseId.startsWith(RESPONSE_ID.R_CAN_WORK_TECHNOLOGY)) {
-    return getResponse(RESPONSE_ID.R_CAN_WORK_TECHNOLOGY)(message);
-  }
   if (responseId.startsWith(RESPONSE_ID.R_COMPANY_EXPERIENCE)) {
     return getResponse(RESPONSE_ID.R_COMPANY_EXPERIENCE)(message);
-  }
-  if (responseId.startsWith(RESPONSE_ID.R_DID_WORK_TECHNOLOGY)) {
-    return getResponse(RESPONSE_ID.R_DID_WORK_TECHNOLOGY)(message);
   }
 
   return getResponse(RESPONSE_ID.R_FALLBACK)(message);

@@ -31,12 +31,11 @@ describe('setQuestionId middleware', () => {
   });
 
   it.each([
-    [INTENTS.Q_CAN_WORK_TECHNOLOGY, stringParameter('technology', 'rust'), 'Q_CAN_WORK_TECHNOLOGY-rust'],
-    [INTENTS.Q_DID_WORK_TECHNOLOGY, stringParameter('technology', 'cobol'), 'Q_DID_WORK_TECHNOLOGY-cobol'],
     [INTENTS.Q_COMPANY_EXPERIENCE, stringParameter('company', 'globex'), 'Q_COMPANY_EXPERIENCE-globex'],
     [INTENTS.Q_COMPANY_EXPERIENCE, null, 'Q_COMPANY_EXPERIENCE-undefined'], // characterization: no entity, no fallback id
     [INTENTS.Q_ACHIEVEMENTS, null, QUESTION_ID.Q_ACHIEVEMENTS],
     [INTENTS.TEST, null, QUESTION_ID.Q_TEST],
+    ['question.joke', null, QUESTION_ID.Q_UNKNOWN], // an intent deleted from the code, not from the agent yet
     ['an.unknown.intent', null, QUESTION_ID.Q_UNKNOWN],
     ['Default Fallback Intent', null, QUESTION_ID.Q_UNKNOWN],
   ])('names the intent %s %o %s', async (displayName, parameters, expected) => {
@@ -47,6 +46,7 @@ describe('setQuestionId middleware', () => {
     [PAYLOADS.PDF_CV, QUESTION_ID.Q_PAPER_CV],
     [PAYLOADS.ALL_POSSIBILITIES, QUESTION_ID.Q_ALL_POSSIBILITIES],
     [`${PAYLOADS.COMPANY_EXPERIENCE}initech_school`, 'Q_COMPANY_EXPERIENCE-initech_school'],
+    ['who_is_eden', QUESTION_ID.Q_UNKNOWN], // the payload of a removed button, still in a stored conversation
     ['not_a_payload', QUESTION_ID.Q_UNKNOWN],
   ])('names the button %s %s', async (payload, expected) => {
     expect(await questionIdOf(payloadMessage(payload))).toBe(expected);

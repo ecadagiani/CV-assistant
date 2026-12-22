@@ -25,7 +25,7 @@ beforeAll(async () => {
   await initI18n();
 });
 
-const ERROR_BUTTONS = ['who_is_eden', 'experience', 'skills'];
+const ERROR_BUTTONS = ['summary', 'experience', 'skills'];
 
 describe('handleError', () => {
   it('sends the error response in the language of the conversation, with three default buttons', async () => {

@@ -98,11 +98,11 @@ describe('formatErrorResponseToFront', () => {
     const formatted = formatErrorResponseToFront({ language: 'en' });
 
     expect(formatted.buttons.map(({ payload }) => payload)).toStrictEqual([
-      PAYLOADS.WHO_IS_EDEN,
+      PAYLOADS.SUMMARY,
       PAYLOADS.EXPERIENCE,
       PAYLOADS.SKILLS,
     ]);
-    expect(formatted.buttons[0]?.text).toStrictEqual({ en: 'Who is Robin?', fr: expect.any(String) as string });
+    expect(formatted.buttons[0]?.text).toStrictEqual({ en: 'Summary', fr: expect.any(String) as string });
     expect(formatted.input).toStrictEqual({ data: {}, type: INPUT_TYPE.DEFAULT });
     expect(formatted.responses[0]).toMatchObject({
       id: expect.stringMatching(/^error_/) as string,

@@ -7,11 +7,7 @@ import type { AnsweredMessage, ChatResponse } from '../types.ts';
 
 import { DEFAULT_LANGUAGE } from '../../../config/index.ts';
 import { RESPONSE_TYPE } from '../../../constants.ts';
-import { getImageUrl } from '../../../utils/files/index.ts';
-import getCanWorkTechnologyResponse from '../canWorkTechnology/index.ts';
 import getCompanyExperienceResponse from '../companyExperience/index.ts';
-import getDidWorkTechnologyResponse from '../didWorkTechnology/index.ts';
-import getJokeResponse from '../joke/index.ts';
 import { getTemplateLayout, isLayoutTemplate } from '../templateLayout/index.ts';
 
 /** Translates a text of the `message` namespace; of several keys, one picked at random. */
@@ -24,7 +20,7 @@ function getMessageTranslation(text: string | string[], language: string | undef
  * Get response data for a given response key
  * @param key - Response key from RESPONSE_DATA keys
  * @returns The function that builds the responses for a message: from its language, and for the
- *   handlers (technology, company) from what the visitor asked.
+ *   company handler from what the visitor asked.
  * @throws {Error} If response key is not found in RESPONSE_DATA
  */
 export function getResponse(key: string): (message: AnsweredMessage) => ChatResponse[] {
@@ -34,22 +30,12 @@ export function getResponse(key: string): (message: AnsweredMessage) => ChatResp
   }
 
   if ('handler' in definition) {
-    switch (definition.handler) {
-      case 'CAN_WORK_TECHNOLOGY':
-        return getCanWorkTechnologyResponse;
-      case 'COMPANY_EXPERIENCE':
-        return getCompanyExperienceResponse;
-      case 'DID_WORK_TECHNOLOGY':
-        return getDidWorkTechnologyResponse;
-    }
+    return getCompanyExperienceResponse;
   }
 
   const { responses } = definition;
   return ({ language }) =>
     responses.flatMap((response): ChatResponse | ChatResponse[] => {
-      if ('handler' in response) {
-        return getJokeResponse(language);
-      }
       if (isLayoutTemplate(response)) {
         const { layout, parameters } = getTemplateLayout(response);
         return layout.build(parameters, language);
@@ -76,31 +62,6 @@ export function getResponse(key: string): (message: AnsweredMessage) => ChatResp
             content: getMessageTranslation(response.content.translations, language),
             noScroll: response.noScroll,
             type: RESPONSE_TYPE.TEXT_RESPONSE,
-          };
-
-        case RESPONSE_TYPE.TEXT_WITH_IMAGE:
-          if (response.content.multiLingual) {
-            return {
-              content: {
-                picture: getImageUrl(response.content.picture),
-                pictureAlt: getMessageTranslation(response.content.pictureAlt, language),
-                text: {
-                  en: getMessageTranslation(response.content.translations, 'en'),
-                  fr: getMessageTranslation(response.content.translations, 'fr'),
-                },
-              },
-              noScroll: response.noScroll,
-              type: RESPONSE_TYPE.TEXT_WITH_IMAGE,
-            };
-          }
-          return {
-            content: {
-              picture: getImageUrl(response.content.picture),
-              pictureAlt: getMessageTranslation(response.content.pictureAlt, language),
-              text: getMessageTranslation(response.content.translations, language),
-            },
-            noScroll: response.noScroll,
-            type: RESPONSE_TYPE.TEXT_WITH_IMAGE,
           };
 
         default:

@@ -11,6 +11,7 @@ export const RESPONSE_TYPE = {
   RESTART: 'RESTART',
   SKILLS: 'SKILLS',
   TEXT_RESPONSE: 'TEXT_RESPONSE',
+  /** Only in the stored conversations: no answer has this type any more. */
   TEXT_WITH_IMAGE: 'TEXT_WITH_IMAGE',
   TIMELINE: 'TIMELINE',
   USER_MESSAGE: 'USER_MESSAGE',

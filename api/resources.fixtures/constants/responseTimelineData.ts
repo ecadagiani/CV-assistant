@@ -1,7 +1,6 @@
 import type { TimelineData } from '../../src/resourceShapes.ts';
 
 import { COMPANY_ENTITY } from './entity.ts';
-import TECHNOLOGY_VALUES from './technologyValues.ts';
 
 export const EVENT_CATEGORY = {
   SCHOOL: 'school',
@@ -23,7 +22,6 @@ export const TIMELINE_DATA: TimelineData = {
     {
       id: 'initech_degree',
       entityCompany: COMPANY_ENTITY.values.initech_school.value,
-      entityTechnologies: [TECHNOLOGY_VALUES.python.value],
       start: new Date(2015, 8),
       end: new Date(2018, 5),
       categories: [EVENT_CATEGORY.SCHOOL],
@@ -38,7 +36,6 @@ export const TIMELINE_DATA: TimelineData = {
     {
       id: 'acme_robotics_job',
       entityCompany: COMPANY_ENTITY.values.acme_robotics.value,
-      entityTechnologies: [TECHNOLOGY_VALUES.javascript.value, TECHNOLOGY_VALUES.python.value],
       start: new Date(2018, 8),
       end: new Date(2022, 1),
       categories: [EVENT_CATEGORY.COMPANY],

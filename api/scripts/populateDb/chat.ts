@@ -124,14 +124,6 @@ export async function createRandomChat(date: Date) {
       userTextFr: 'Quelles sont vos compétences ?',
     },
     {
-      payload: PAYLOADS.WHO_IS_EDEN,
-      questionId: QUESTION_ID.Q_WHO_IS_EDEN,
-      responseId: RESPONSE_ID.R_WHO_IS_EDEN,
-      responsesFunction: getResponse(RESPONSE_ID.R_WHO_IS_EDEN),
-      userTextEn: 'Who is Eden?',
-      userTextFr: 'Qui est Eden ?',
-    },
-    {
       questionId: QUESTION_ID.Q_WELCOME,
       responseId: RESPONSE_ID.R_HELLO,
       responsesFunction: getResponse(RESPONSE_ID.R_HELLO),

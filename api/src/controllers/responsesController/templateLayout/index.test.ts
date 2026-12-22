@@ -8,7 +8,6 @@ import { getTemplateLayout, isLayoutTemplate } from './index.ts';
 describe('getTemplateLayout', () => {
   it.each<[ResponseTemplate, string, object]>([
     [{ type: RESPONSE_TYPE.FILE }, 'cv', {}],
-    [{ type: RESPONSE_TYPE.IMAGE }, 'photo', {}],
     [{ type: RESPONSE_TYPE.SKILLS }, 'skills', {}],
     [{ categories: ['reward'], type: RESPONSE_TYPE.TIMELINE }, 'timeline', { categories: ['reward'] }],
   ])('gives the layout of %j', (template, name, parameters) => {
@@ -20,7 +19,6 @@ describe('getTemplateLayout', () => {
 
 describe('isLayoutTemplate', () => {
   it.each<[ResponseTemplate]>([
-    [{ handler: 'JOKE_IMAGE' }],
     [{ type: RESPONSE_TYPE.RESTART }],
     [{ content: { translations: ['summary'] }, type: RESPONSE_TYPE.TEXT_RESPONSE }],
   ])('refuses %j', (template) => {
