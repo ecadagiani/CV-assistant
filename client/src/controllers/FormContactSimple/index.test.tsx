@@ -84,6 +84,19 @@ describe('FormContactSimple', () => {
     ]);
   });
 
+  it.each(['SAM@example.test', 'sam.visitor@Example.test', 'SAM@EXAMPLE.TEST'])(
+    'sends the email %s as the visitor typed it',
+    async (email) => {
+      renderForm();
+      fill({ body: 'Hello', email, name: 'Sam' });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Yes' }));
+
+      expect(fakeSocket.emittedPayloads('send_userMessage')).toMatchObject([{ content: { email } }]);
+    },
+  );
+
   it('sends the message once when the visitor clicks Yes twice, during the closing animation of the alert', async () => {
     renderForm();
     fill({ body: 'Hello', email: 'sam@example.test', name: 'Sam' });
