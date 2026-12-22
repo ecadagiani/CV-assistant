@@ -132,6 +132,18 @@ describe('llmResponse middleware', () => {
     expect(message).toMatchObject({ semanticCache: 'cache-id', semanticCacheCreated: true });
   });
 
+  it('does not add a blank answer to a usable cache entry that lacks its language', async () => {
+    scriptCache({ _id: 'cache-id', responses: [{ language: 'en', response: 'English.' }], shouldUseCache: true });
+    scriptStream(['\n', ' ']);
+    const message = fallbackMessage({ detectedLanguage: 'fr' });
+
+    await runToEnd(message);
+
+    expect(vi.mocked(addResponseToSemanticCache)).not.toHaveBeenCalled();
+    expect(vi.mocked(createSemanticCache)).not.toHaveBeenCalled();
+    expect(message.semanticCacheCreated).toBeFalsy();
+  });
+
   it('links the message to an unusable cache entry without changing it', async () => {
     scriptCache({ _id: 'cache-id', responses: [{ language: 'en', response: 'English.' }], shouldUseCache: false });
     const message = fallbackMessage();

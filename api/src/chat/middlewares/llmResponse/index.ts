@@ -102,7 +102,7 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
       question,
     });
     const first = await withTimeout(stream.next(), LLM_TIMEOUT);
-    // an answer without text has only its last item, which ends the answer below
+    // next() took the first item: the ones after it repeat its text, but an answer without text has no other
     const items = !first.done && first.value.isDone ? [first.value] : stream;
 
     // count the answer in the quota only once the LLM has started to answer in time
@@ -134,8 +134,8 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
               // if semantic cache exists but not used, it's because the question have shouldUseCache = false
               message.semanticCache = semanticCache._id;
               message.semanticCacheCreated = false;
-            } else if (cleanedResponse) {
-              // save response in cache, unless it is empty: a cache entry would repeat it to other visitors
+            } else if (cleanedResponse.trim()) {
+              // save response in cache, unless it is blank: a cache entry would repeat it to other visitors
               let createdSemanticCache: SemanticCacheDocument;
               // eslint-disable-next-line max-depth -- chat logic, split when it moves to TypeScript
               if (semanticCache) {
