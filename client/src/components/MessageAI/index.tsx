@@ -2,9 +2,9 @@ import { useTranslation } from 'react-i18next';
 
 import CheckIcon from 'src/assets/icons/check.svg?react';
 import DateMessagePopover from 'src/components/DateMessagePopover';
+import Markdown from 'src/components/Markdown';
+import { IntentLinkContext } from 'src/components/Markdown/intentLinkContext';
 import { Bubble, BubbleContainer } from 'src/components/MessageBubble/styles';
-import TextChat from 'src/components/TextChat';
-import { IntentLinkContext } from 'src/components/TextChat/intentLinkContext';
 import useMessageDate from 'src/hooks/useMessageDate';
 import { useUniqId } from 'src/hooks/useUniqId';
 
@@ -23,7 +23,7 @@ function MessageAI({ date, isVerified, text }: { date: Date; isVerified: boolean
         <Bubble onClick={toggleDate}>
           {/* the intent links of an AI answer render as plain text */}
           <IntentLinkContext value={null}>
-            <TextChat text={text} />
+            <Markdown text={text} />
           </IntentLinkContext>
           <AIBadge data-tooltip-id={`message_ai_tooltip${id}`}>
             {t('AI')}

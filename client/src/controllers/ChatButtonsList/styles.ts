@@ -1,7 +1,7 @@
 import styled from 'styled-components';
 
-import { DEVICE, GUTTER, SHADOWS } from 'src/styles';
-import { buttonStyle } from 'src/styles/base/button';
+import Button from 'src/components/Button';
+import { DEVICE, GUTTER } from 'src/styles';
 
 export const ButtonContainer = styled.div`
   display: flex;
@@ -9,10 +9,7 @@ export const ButtonContainer = styled.div`
   flex-wrap: nowrap;
   justify-content: flex-start;
   align-items: stretch;
-
-  /* for shadow to escape from the container */
-  margin: -20px;
-  padding: 20px 20px calc(20px + ${GUTTER}) 20px;
+  padding-bottom: ${GUTTER};
   overflow-x: auto;
 
   &::-webkit-scrollbar {
@@ -29,24 +26,9 @@ export const ButtonContainer = styled.div`
   }
 `;
 
-export const Button = styled.button`
-  ${buttonStyle}
-  display: block;
+export const Reply = styled(Button)`
   flex-shrink: 0;
   max-width: min(100%, 18rem);
-  background-color: #fff;
-  border-radius: 1.5rem;
-  padding: calc(${GUTTER} * 0.6) calc(${GUTTER} * 1.2) calc(${GUTTER} * 0.6) calc(${GUTTER} * 1.2);
-  box-shadow: ${SHADOWS.medium};
-  text-wrap: balance;
-
-  &:hover:not(:disabled) {
-    box-shadow: ${SHADOWS.large};
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-  }
 
   @media ${DEVICE.tablet} {
     max-width: 100%;

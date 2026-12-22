@@ -1,8 +1,8 @@
 import type { LocalizedText } from '@cv-assistant/contract/payloads.ts';
 
 import DateMessagePopover from 'src/components/DateMessagePopover';
+import Markdown from 'src/components/Markdown';
 import { Bubble, BubbleContainer } from 'src/components/MessageBubble/styles';
-import TextChat from 'src/components/TextChat';
 import useMessageDate from 'src/hooks/useMessageDate';
 
 import { Image, ImageContainer, MessageLineWithProfilPics } from './styles';
@@ -25,7 +25,7 @@ function MessageWithImage({ date, isOwn = false, picture, pictureAlt, text }: Me
       </ImageContainer>
       <BubbleContainer $isOwn={isOwn}>
         <Bubble onClick={toggleDate}>
-          <TextChat text={text} />
+          <Markdown text={text} />
         </Bubble>
         {displayDate && <DateMessagePopover date={date} />}
       </BubbleContainer>

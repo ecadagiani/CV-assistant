@@ -1,17 +1,15 @@
 import { useState } from 'react';
 
-type Dimension = 'height' | 'width';
+type HeightRef = (node: Element | null) => (() => void) | undefined;
 
-type SizeRef = (node: Element | null) => (() => void) | undefined;
+/** Gives a ref callback for an element, and the height of that element, kept up to date until it unmounts. */
+export function useComponentHeight(): [HeightRef, number] {
+  const [height, setHeight] = useState(0);
 
-/** Gives a ref callback for an element, and the size of that element, kept up to date until it unmounts. */
-function useComponentDimension(dimension: Dimension): [SizeRef, number] {
-  const [size, setSize] = useState(0);
-
-  const ref: SizeRef = (node) => {
+  const ref: HeightRef = (node) => {
     if (!node) return undefined;
     const resizeObserver = new ResizeObserver(() => {
-      setSize(node.getBoundingClientRect()[dimension]);
+      setHeight(node.getBoundingClientRect().height);
     });
     resizeObserver.observe(node);
     return () => {
@@ -19,13 +17,5 @@ function useComponentDimension(dimension: Dimension): [SizeRef, number] {
     };
   };
 
-  return [ref, size];
-}
-
-export function useComponentHeight() {
-  return useComponentDimension('height');
-}
-
-export function useComponentWidth() {
-  return useComponentDimension('width');
+  return [ref, height];
 }

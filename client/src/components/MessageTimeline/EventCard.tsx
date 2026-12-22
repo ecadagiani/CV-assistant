@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import TextChat from 'src/components/TextChat';
+import Markdown from 'src/components/Markdown';
 import Tooltip from 'src/components/Tooltip';
 import { getEventPeriodText } from 'src/utils/date';
 import { escapeForId, sliceWithoutBreakWord } from 'src/utils/string';
@@ -73,7 +73,7 @@ function EventCard({
         </CardSkillsIconsContainer>
         <CardText>
           {/* eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty summary falls back to the text */}
-          <TextChat text={withEventDetail ? sliceWithoutBreakWord(summarizedText || text, 0, 100) : text} />
+          <Markdown text={withEventDetail ? sliceWithoutBreakWord(summarizedText || text, 0, 100) : text} />
           {withEventDetail && (
             <CardReadMoreButton
               aria-label={t('read_more_about_x_which_open_a_modal', { event: title })}

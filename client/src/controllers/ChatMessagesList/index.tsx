@@ -6,13 +6,13 @@ import type { ChatMessage } from 'src/store/messages';
 
 import useIntentLink from 'src/chat/useIntentLink';
 import ErrorBoundary from 'src/components/ErrorBoundary';
+import { IntentLinkContext } from 'src/components/Markdown/intentLinkContext';
 import MessageBubble from 'src/components/MessageBubble';
 import MessageWithImage from 'src/components/MessageBubbleWithImage';
 import MessageError from 'src/components/MessageError';
 import MessageImage from 'src/components/MessageImage';
 import Skills from 'src/components/MessageSkills';
 import Timeline from 'src/components/MessageTimeline';
-import { IntentLinkContext } from 'src/components/TextChat/intentLinkContext';
 import { RESPONSE_TYPE } from 'src/constants';
 import ChatLoader from 'src/controllers/ChatLoader';
 import { showAllConversationsState } from 'src/store/chat';
@@ -33,7 +33,7 @@ function renderMessage(message: ChatMessage, showConversationStart: boolean) {
     case RESPONSE_TYPE.FILE:
       return <MessageFile data={message.content} date={message.date} isOwn={message.isOwn} />;
     case RESPONSE_TYPE.IMAGE:
-      return <MessageImage data={message.content} date={message.date} isOwn={message.isOwn} />;
+      return <MessageImage data={message.content} isOwn={message.isOwn} />;
     case RESPONSE_TYPE.LLM_RESPONSE:
       return <MessageAI date={message.date} isVerified={message.content.isVerified} text={message.content.text} />;
     case RESPONSE_TYPE.RESTART:

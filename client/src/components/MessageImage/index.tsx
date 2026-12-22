@@ -1,38 +1,51 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { ImageContent } from '@cv-assistant/contract/payloads.ts';
 
-import DateMessagePopover from 'src/components/DateMessagePopover';
 import { BubbleContainer } from 'src/components/MessageBubble/styles';
-import { useComponentWidth } from 'src/hooks/useComponentSize';
-import useMessageDate from 'src/hooks/useMessageDate';
+import PictureViewer from 'src/components/PictureViewer';
 
 import { Image, ImageBubble, ImageSkeleton } from './styles';
 
-function MessageImage({ data, date, isOwn = false }: { data: ImageContent; date: Date; isOwn?: boolean | undefined }) {
-  const { displayDate, toggleDate } = useMessageDate();
-  const [isLoad, setIsLoad] = useState(false);
-  const [rowRef, rowWidth] = useComponentWidth();
+function MessageImage({ data, isOwn = false }: { data: ImageContent; isOwn?: boolean | undefined }) {
+  const { t } = useTranslation();
+  const [isLoaded, setIsLoaded] = useState(false);
+  const [isEnlarged, setIsEnlarged] = useState(false);
 
-  const width = data.width ?? 500;
-  const height = data.height ?? 300;
-  // If the image is larger than the row, the skeleton takes the row width and keeps the aspect ratio
-  const skeletonSize =
-    rowWidth && width > rowWidth ? { height: (rowWidth / width) * height, width: rowWidth } : { height, width };
+  // the room of the picture until it is there: as wide as it, or as the row when the row is narrower
+  const { alt, height = 300, src, width = 500 } = data;
+  const room = { aspectRatio: `${width} / ${height}`, width };
 
   return (
-    <BubbleContainer $isOwn={isOwn} ref={rowRef}>
-      <ImageBubble onClick={toggleDate} style={!isLoad ? skeletonSize : {}}>
-        {!isLoad && <ImageSkeleton />}
+    <BubbleContainer $isOwn={isOwn}>
+      <ImageBubble
+        aria-label={t('enlarge_x', { alt })}
+        onClick={() => {
+          setIsEnlarged(true);
+        }}
+        style={isLoaded ? undefined : room}
+        type="button"
+      >
+        {!isLoaded && <ImageSkeleton />}
         <Image
-          alt={data.alt}
+          alt={alt}
           onLoad={() => {
-            setIsLoad(true);
+            setIsLoaded(true);
           }}
-          src={data.src}
+          src={src}
         />
       </ImageBubble>
-      {displayDate && <DateMessagePopover date={date} />}
+      {isEnlarged && (
+        <PictureViewer
+          initialIndex={0}
+          onClose={() => {
+            setIsEnlarged(false);
+          }}
+          pictures={[{ alt, src }]}
+          title={alt}
+        />
+      )}
     </BubbleContainer>
   );
 }

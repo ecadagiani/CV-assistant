@@ -13,7 +13,7 @@ import IntentLink from './IntentLink';
 import remarkOnlyIntentLinks from './remarkOnlyIntentLinks';
 import { TextContainer } from './styles';
 
-function TextChat({ text }: { text: LocalizedText }) {
+function Markdown({ text }: { text: LocalizedText }) {
   const { i18n } = useTranslation();
 
   return (
@@ -31,4 +31,4 @@ function TextChat({ text }: { text: LocalizedText }) {
   );
 }
 
-export default TextChat;
+export default Markdown;

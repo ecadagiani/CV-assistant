@@ -16,7 +16,7 @@ import ChatMessagesList from './index.tsx';
 const textChat = vi.hoisted(() => ({ isFailing: false }));
 
 // a text that holds BROKEN throws while it renders
-vi.mock('../../components/TextChat/index.tsx', () => ({
+vi.mock('../../components/Markdown/index.tsx', () => ({
   default: ({ text }: { text: LocalizedText }) => {
     if (textChat.isFailing || typeof text !== 'string' || text.includes('BROKEN'))
       throw new Error('This text cannot render');

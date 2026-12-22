@@ -2,10 +2,13 @@ import styled from 'styled-components';
 
 import { bubbleOpaqueStyle } from 'src/styles/base/bubble';
 
-export const ImageBubble = styled.div`
+export const ImageBubble = styled.button`
   ${bubbleOpaqueStyle}
   position: relative;
+  max-width: 100%;
   padding: 0;
+  border: 0;
+  cursor: zoom-in;
   overflow: hidden;
 `;
 

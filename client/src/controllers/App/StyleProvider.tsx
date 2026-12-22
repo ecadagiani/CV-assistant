@@ -12,7 +12,6 @@ const GlobalStyle = createGlobalStyle`
     color-scheme: light;
     font-family: ${FONT_FAMILY};
     font-size: ${FONT_SIZE.medium};
-    font-weight: 300;
     color: ${colors.system.text};
   }
 `;

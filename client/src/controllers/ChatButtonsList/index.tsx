@@ -27,9 +27,9 @@ function ChatButton({ payload, text }: Omit<StoredButton, 'id'>) {
   };
 
   return (
-    <Styled.Button aria-label={textToDisplay} disabled={isDisabled} onClick={handleClick} role="button" type="button">
+    <Styled.Reply disabled={isDisabled} onClick={handleClick}>
       {textToDisplay}
-    </Styled.Button>
+    </Styled.Reply>
   );
 }
 

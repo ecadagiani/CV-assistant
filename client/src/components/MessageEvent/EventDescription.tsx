@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { EventSkill } from '@cv-assistant/contract/payloads.ts';
 
-import TextChat from 'src/components/TextChat';
+import Markdown from 'src/components/Markdown';
 import Tooltip from 'src/components/Tooltip';
 import { FONT_SIZE } from 'src/styles';
 import { getEventPeriodText, isOngoing } from 'src/utils/date';
@@ -73,7 +73,7 @@ function EventDescription({
       )}
 
       <Styled.Description>
-        <TextChat text={text} />
+        <Markdown text={text} />
       </Styled.Description>
     </Styled.DescriptionBlock>
   );

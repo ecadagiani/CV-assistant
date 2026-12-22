@@ -56,6 +56,7 @@ export const InputTextArea = styled.textarea`
   padding: ${GUTTER};
   max-height: 40vh;
   align-self: center;
+  outline: none; /* the caret shows the focus, which this field has most of the time */
 `;
 
 export const SettingsContainer = styled.div<{ $isMobile?: boolean | undefined }>`

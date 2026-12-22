@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { IntentLinkContext } from '../TextChat/intentLinkContext.ts';
+import { IntentLinkContext } from '../Markdown/intentLinkContext.ts';
 import MessageAI from './index.tsx';
 
 describe('MessageAI', () => {
