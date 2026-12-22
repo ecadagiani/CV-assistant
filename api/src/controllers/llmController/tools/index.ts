@@ -16,6 +16,10 @@ import type { LlmTool, ToolContext } from './types.ts';
 import { TOOLS } from './registry.ts';
 import { runToolCall } from './runToolCall.ts';
 
+/** Follows the results of a turn that leaves the answer without text: a model told only `Done.` can end there. */
+export const TEXT_MISSING =
+  'The visitor has received no text yet: write your answer to their question now, without calling a tool.';
+
 function toDefinition({ description, input, name }: LlmTool): ToolDefinition {
   return { description, inputSchema: _.omit(z.toJSONSchema(input, { io: 'input' }), '$schema'), name };
 }
@@ -27,7 +31,7 @@ function toDefinition({ description, input, name }: LlmTool): ToolDefinition {
  *
  * An answer must have a text: when these requests end without any, one closing request follows, beyond `maxRounds`,
  * that withholds every tool, so that the model can only write. It is never repeated: an answer ends without text only
- * if the model writes none there either.
+ * if the model writes none there either. A model asked again only for its text reads it in its results (TEXT_MISSING).
  *
  * @param request - The first request, without its tools.
  * @param options.maxRounds - How many times the model can be asked again. 0 leaves only the actions.
@@ -81,6 +85,8 @@ export async function* streamWithTools(
         results.push({ callId: call.id, text: reply.text });
         needsAnswer ||= reply.needsAnswer;
       }
+      const lastResult = results.at(-1);
+      if (lastResult && !hasText && !needsAnswer) lastResult.text += `\n${TEXT_MISSING}`;
       rounds.push({ results, turn: toolCalls.turn, ...(withheldTools.length > 0 && { withheldTools }) });
     }
     if (hasText && !(canAskAgain && needsAnswer)) return;

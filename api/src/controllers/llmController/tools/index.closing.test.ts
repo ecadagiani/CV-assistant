@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { answer, text, turnOf } from '../../../../test/helpers/scriptedAnswer.ts';
+import { TEXT_MISSING } from './index.ts';
 
 vi.mock('./registry.ts', async () => {
   const { lookup, mark } = await import('../../../../test/helpers/fakeTools.ts');
@@ -21,12 +22,35 @@ describe('streamWithTools, closing request', () => {
       ...requests[0],
       rounds: [
         { results: [{ callId: 'call-0', text: 'found zebu' }], turn: 'the turn' },
-        { results: [{ callId: 'call-0', text: 'Done.' }], turn: 'the turn', withheldTools: ['lookup'] },
+        {
+          results: [{ callId: 'call-0', text: `Done.\n${TEXT_MISSING}` }],
+          turn: 'the turn',
+          withheldTools: ['lookup'],
+        },
       ],
       withheldTools: ['lookup', 'mark'],
     });
     expect(events).toStrictEqual([text('A zebu.')]);
     expect(toolCalls.map(({ name }) => name)).toStrictEqual(['lookup', 'mark']);
+  });
+
+  it('says once, after the results of a turn without text, that the text is missing', async () => {
+    const { requests } = await answer([[turnOf(['mark', {}], ['mark', { color: 'green' }])], [text('Blue.')]]);
+
+    const results = requests[1]?.rounds?.[0]?.results.map((result) => result.text);
+    expect(results).toStrictEqual(['Done.', expect.stringMatching(/^Error: invalid input\./)]);
+    expect(results?.[1]?.endsWith(`\n${TEXT_MISSING}`)).toBe(true);
+  });
+
+  it('does not say it beside the result of a lookup, nor after a text', async () => {
+    const lookupAndAction = [turnOf(['lookup', { word: 'zebu' }], ['mark', {}])];
+
+    const silent = await answer([lookupAndAction, [text('A zebu.')]]);
+    const written = await answer([[text('Let me see.'), ...lookupAndAction], [text('A zebu.')]]);
+
+    for (const { requests } of [silent, written]) {
+      expect(requests[1]?.rounds?.[0]?.results.map((result) => result.text)).toStrictEqual(['found zebu', 'Done.']);
+    }
   });
 
   it.each([
