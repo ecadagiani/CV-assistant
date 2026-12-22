@@ -10,7 +10,8 @@ type ScrollChatToBottom = (options?: { ignoreNoScroll?: boolean | undefined }) =
 export const ScrollChatContext = createContext<null | ScrollChatToBottom>(null);
 
 /**
- * Creates the scroll of the conversation: it follows the new messages, and keeps the last one above the bottom of the chat.
+ * Creates the scroll of the conversation: it follows the new messages, and keeps the last one above the bottom of the chat,
+ * unless that message has noScroll, like the timeline: the chat stays at its start.
  * @param bottomHeight - The height of what covers the bottom of the conversation: the buttons and the form.
  * @returns the ref of the scrolled element, and the value of ScrollChatContext
  */
