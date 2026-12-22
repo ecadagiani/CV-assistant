@@ -21,10 +21,11 @@ export type ChatSocket = {
 };
 
 /**
- * Streams the text of an answer that the LLM writes, word by word, as ServerResponses describes it.
+ * Streams the text of an answer that the LLM writes, word by word, as ServerResponses describes it: all at once, or with
+ * wordDelay milliseconds between two words.
  * @returns the function that ends the answer, with the complete message: a test calls it once it has seen the text
  */
-export function streamAnswer(socket: ChatSocket, answer: ServerResponses): () => void {
+export function streamAnswer(socket: ChatSocket, answer: ServerResponses, wordDelay = 0): () => void {
   const [streamed] = answer.responses;
   if (streamed?.type !== 'LLM_RESPONSE') throw new TypeError('The first response of a streamed answer is its text');
   const { content, id } = streamed;
@@ -35,7 +36,11 @@ export function streamAnswer(socket: ChatSocket, answer: ServerResponses): () =>
   });
   const words = content.text.split(' ');
   words.forEach((_word, index) => {
-    socket.sendStream(id, words.slice(0, index + 1).join(' '), index === words.length - 1);
+    const sendWord = () => {
+      socket.sendStream(id, words.slice(0, index + 1).join(' '), index === words.length - 1);
+    };
+    if (wordDelay) setTimeout(sendWord, index * wordDelay);
+    else sendWord();
   });
   return () => {
     socket.sendResponses({ ...answer, completesResponseId: id });

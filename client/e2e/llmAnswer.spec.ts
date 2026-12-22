@@ -11,6 +11,7 @@ import type { ServerMessage, ServerResponses } from '@cv-assistant/contract/payl
 import type { FakeApi } from './fakeApi.ts';
 
 import { startFakeApi, streamAnswer } from './fakeApi.ts';
+import { distanceToEnd, scrollTop, wheelUp } from './scroll.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
@@ -155,20 +156,51 @@ test('keeps the end of the answer above the replies', async ({ page }) => {
 
 test('leaves the visitor where they read when the answer ends', async ({ page }) => {
   await askForLongAnswer(page);
-  const list = page.locator('#message-list');
-  // the smooth scroll that follows the text would go on after the jump to the top
-  await expect
-    .poll(() => list.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop))
-    .toBeLessThan(1);
-  await list.evaluate((element) => {
-    element.scrollTo({ behavior: 'instant', top: 0 });
-  });
+  await expect.poll(() => distanceToEnd(page)).toBeLessThanOrEqual(1);
+  expect(await wheelUp(page, 5000)).toBe(0);
   finishAnswer();
 
   await expect(page.getByRole('button', { name: FIRST_REPLY })).toBeVisible();
   // longer than the smooth scroll that would pull the visitor to the end
   await page.waitForTimeout(1000);
-  expect(await list.evaluate((element) => element.scrollTop)).toBe(0);
+  expect(await scrollTop(page)).toBe(0);
+});
+
+/** Asks a question whose answer, several screens long, streams for a few seconds, and waits until it scrolls. */
+async function askForSlowAnswer(page: Page) {
+  const lines = Array.from({ length: 80 }, (_line, index) => `Line ${String(index + 1)}.`).join('\n\n');
+  api.handlers.userMessage = (_message, socket) => {
+    streamAnswer(socket, { responses: [llmText('q1_response0', `${lines}\n\nR&D.`)] }, 40);
+    finishAnswer = () => {
+      // the API escapes the complete text, which differs from the streamed one
+      const responses = [llmText('q1_response0', `${lines}\n\nR&amp;D.`)];
+      socket.sendResponses({ ...CAREER, completesResponseId: 'q1_response0', responses });
+    };
+  };
+  await ask(page, QUESTION);
+  await expect.poll(() => scrollTop(page)).toBeGreaterThan(300);
+}
+
+test('leaves the visitor who scrolls up while the answer streams where they read', async ({ page }) => {
+  await askForSlowAnswer(page);
+  const top = await wheelUp(page, 100); // one notch
+
+  await expect(chat(page).getByText('R&D.')).toBeAttached();
+  finishAnswer();
+  await expect(page.getByRole('button', { name: FIRST_REPLY })).toBeVisible();
+  // longer than the smooth scroll that would pull the visitor to the end
+  await page.waitForTimeout(1000);
+  expect(await scrollTop(page)).toBe(top);
+});
+
+test('follows a long answer to its end for a visitor who touches nothing', async ({ page }) => {
+  await askForSlowAnswer(page);
+  await expect(chat(page).getByText('R&D.')).toBeInViewport();
+  finishAnswer();
+
+  await expect(page.getByRole('button', { name: FIRST_REPLY })).toBeVisible();
+  await expect.poll(() => distanceToEnd(page)).toBeLessThanOrEqual(1);
+  await expect(chat(page).getByText('R&D.')).toBeInViewport();
 });
 
 test('keeps an answer out of the conversation that starts after a reset', async ({ page }) => {
