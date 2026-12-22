@@ -140,6 +140,10 @@ async function askForLongAnswer(page: Page) {
   await expect(chat(page).getByText('The end.')).toBeInViewport();
 }
 
+const scrollTop = (page: Page) => page.locator('#message-list').evaluate((element) => element.scrollTop);
+const distanceToEnd = (page: Page) =>
+  page.locator('#message-list').evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop);
+
 test('keeps the end of the answer above the replies', async ({ page }) => {
   await askForLongAnswer(page);
   finishAnswer();
@@ -155,13 +159,10 @@ test('keeps the end of the answer above the replies', async ({ page }) => {
 
 test('leaves the visitor where they read when the answer ends', async ({ page }) => {
   await askForLongAnswer(page);
-  const list = page.locator('#message-list');
   // the smooth scroll that follows the text would go on after the jump to the top. It can stop 1 px above the end:
   // scrollTop has decimals, the two heights are rounded
-  await expect
-    .poll(() => list.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop))
-    .toBeLessThanOrEqual(1);
-  await list.evaluate((element) => {
+  await expect.poll(() => distanceToEnd(page)).toBeLessThanOrEqual(1);
+  await page.locator('#message-list').evaluate((element) => {
     element.scrollTo({ behavior: 'instant', top: 0 });
   });
   finishAnswer();
@@ -169,7 +170,52 @@ test('leaves the visitor where they read when the answer ends', async ({ page })
   await expect(page.getByRole('button', { name: FIRST_REPLY })).toBeVisible();
   // longer than the smooth scroll that would pull the visitor to the end
   await page.waitForTimeout(1000);
-  expect(await list.evaluate((element) => element.scrollTop)).toBe(0);
+  expect(await scrollTop(page)).toBe(0);
+});
+
+/** Asks a question whose answer, several screens long, streams for a few seconds, and waits until it scrolls. */
+async function askForSlowAnswer(page: Page) {
+  const lines = Array.from({ length: 80 }, (_line, index) => `Line ${String(index + 1)}.`).join('\n\n');
+  api.handlers.userMessage = (_message, socket) => {
+    streamAnswer(socket, { responses: [llmText('q1_response0', `${lines}\n\nR&D.`)] }, 40);
+    finishAnswer = () => {
+      // the API escapes the complete text, which differs from the streamed one
+      const responses = [llmText('q1_response0', `${lines}\n\nR&amp;D.`)];
+      socket.sendResponses({ ...CAREER, completesResponseId: 'q1_response0', responses });
+    };
+  };
+  await ask(page, QUESTION);
+  await expect.poll(() => scrollTop(page)).toBeGreaterThan(300);
+}
+
+test('leaves the visitor who scrolls up while the answer streams where they read', async ({ page }) => {
+  await askForSlowAnswer(page);
+  await page.locator('#message-list').hover();
+  // one notch of the wheel, much less than half a screen. A chunk that arrives just after it can cancel it: try again
+  await expect(async () => {
+    await page.mouse.wheel(0, -100);
+    await expect.poll(() => distanceToEnd(page), { timeout: 500 }).toBeGreaterThan(90);
+  }).toPass();
+  // the end goes away from them
+  await expect.poll(() => distanceToEnd(page)).toBeGreaterThan(400);
+  const top = await scrollTop(page);
+
+  await expect(chat(page).getByText('R&D.')).toBeAttached();
+  finishAnswer();
+  await expect(page.getByRole('button', { name: FIRST_REPLY })).toBeVisible();
+  // longer than the smooth scroll that would pull the visitor to the end
+  await page.waitForTimeout(1000);
+  expect(await scrollTop(page)).toBe(top);
+});
+
+test('follows a long answer to its end for a visitor who touches nothing', async ({ page }) => {
+  await askForSlowAnswer(page);
+  await expect(chat(page).getByText('R&D.')).toBeInViewport();
+  finishAnswer();
+
+  await expect(page.getByRole('button', { name: FIRST_REPLY })).toBeVisible();
+  await expect.poll(() => distanceToEnd(page)).toBeLessThanOrEqual(1);
+  await expect(chat(page).getByText('R&D.')).toBeInViewport();
 });
 
 test('keeps an answer out of the conversation that starts after a reset', async ({ page }) => {

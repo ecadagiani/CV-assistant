@@ -20,7 +20,7 @@ export const messagesState = atomWithReset<ChatMessage[]>([]);
 /**
  * Write-only: adds a message, or replaces the message with the same id. A message equal to the one shown changes
  * nothing, so the chat does not scroll for it. A streamed text with a `&`, a `<` or a `>` is not equal to its final
- * one, where the server escapes them: the chat then scrolls to it.
+ * one, where the server escapes them: the chat then scrolls to it, unless the visitor scrolled up.
  */
 export const addMessageState = atom(null, (_get, set, message: ChatMessage) => {
   set(messagesState, (oldMessages) => {
