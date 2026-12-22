@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { HistoryUserMessage } from '@cv-assistant/contract/payloads.ts';
 
@@ -9,6 +9,13 @@ import MessageUser from './index.tsx';
 const DATE = new Date(2026, 11, 7, 10, 30);
 
 describe('MessageUser', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 10), toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('shows the text the visitor sent', () => {
     render(<MessageUser data={{ content: { text: 'Hello there' }, type: USER_MESSAGE_TYPE.DEFAULT }} date={DATE} />);
     expect(screen.getByText('Hello there')).toBeDefined();
@@ -60,12 +67,18 @@ describe('MessageUser', () => {
     expect(container.textContent).toBe('');
 
     rerender(<MessageUser data={{ type: USER_MESSAGE_TYPE.INITIATE }} date={DATE} showConversationStart />);
-    expect(container.textContent).toBe(
-      DATE.toLocaleString('en', { day: 'numeric', hour: 'numeric', minute: 'numeric', month: 'numeric' }),
-    );
+    expect(container.textContent).toBe('12/7, 10:30 AM');
 
     rerender(<MessageUser data={{ type: USER_MESSAGE_TYPE.INITIATE }} date={DATE} showConversationStart={false} />);
     expect(container.textContent).toBe('');
+  });
+
+  it('gives the year of a conversation of another year', () => {
+    vi.useFakeTimers({ now: new Date(2027, 0, 5), toFake: ['Date'] });
+    const { container } = render(
+      <MessageUser data={{ type: USER_MESSAGE_TYPE.INITIATE }} date={DATE} showConversationStart />,
+    );
+    expect(container.textContent).toBe('12/7/2026, 10:30 AM');
   });
 
   it('shows nothing for an unknown message type', () => {

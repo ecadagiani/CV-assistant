@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
+import { getDateTimeText } from 'src/utils/date';
+
 import { DateContainer } from './styles';
 
 function DateMessagePopover({ date }: { date: Date }) {
@@ -11,13 +13,7 @@ function DateMessagePopover({ date }: { date: Date }) {
     <DateContainer>
       {isToday
         ? date.toLocaleTimeString(i18n.language, { hour: 'numeric', minute: 'numeric' })
-        : date.toLocaleString(i18n.language, {
-            day: 'numeric',
-            hour: 'numeric',
-            minute: 'numeric',
-            month: 'numeric',
-            year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
-          })}
+        : getDateTimeText(i18n.language, date, now)}
     </DateContainer>
   );
 }
