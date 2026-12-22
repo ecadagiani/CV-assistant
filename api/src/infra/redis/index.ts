@@ -6,6 +6,10 @@ import { logError, logInfo } from '../../utils/logger/index.ts';
 
 type RedisClient = ReturnType<typeof createClient>;
 
+// in ms: each attempt to reconnect waits one step more than the previous one, up to the maximum
+const RECONNECT_DELAY_STEP = 500;
+const MAX_RECONNECT_DELAY = 10_000;
+
 let redisClient: null | RedisClient = null;
 
 const getRedisClient = async (): Promise<RedisClient> => {
@@ -15,12 +19,16 @@ const getRedisClient = async (): Promise<RedisClient> => {
       // RESP2, the protocol of redis 4 and 5: the FT.SEARCH, FT._LIST and JSON.GET replies keep their shape
       RESP: 2,
       socket: {
+        // never an Error: it closes the client for good, and getRedisClient would keep returning that closed client
         reconnectStrategy(retries: number) {
-          if (retries > 20) {
-            void logError({ withStdOut: true }, 'Too many attempts to reconnect. Redis connection was terminated');
-            return new Error('Too many retries.');
+          // once per outage, when the delay reaches its maximum: the 'error' event below logs each attempt
+          if (retries === MAX_RECONNECT_DELAY / RECONNECT_DELAY_STEP) {
+            void logError(
+              { withStdOut: true },
+              `Redis still unreachable after ${String(retries)} attempts, retrying every ${String(MAX_RECONNECT_DELAY / 1000)} s until it is back`,
+            );
           }
-          return retries * 500;
+          return Math.min(retries * RECONNECT_DELAY_STEP, MAX_RECONNECT_DELAY);
         },
       },
       url: `redis://${REDIS_HOST ?? ''}:${REDIS_PORT ?? ''}`,
