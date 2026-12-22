@@ -4,9 +4,10 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { ConversationDocument } from '../../../models/conversation/index.ts';
 import type { MessageDocument } from '../../../models/message/index.ts';
+import type { KnowledgeEntry } from '../knowledge/index.ts';
 
-import KnowledgeModel from '../../../models/knowledge/index.ts';
 import { getSettings } from '../../settingController/index.ts';
+import { findKnowledges } from '../knowledge/index.ts';
 
 /**
  * Finds the knowledge entries behind the previous LLM answers of a conversation. With them in its prompt, the LLM can
@@ -19,7 +20,7 @@ import { getSettings } from '../../settingController/index.ts';
 export async function getPreviousKnowledges(
   conversation: Pick<ConversationDocument, 'findPreviousMessagesNotEmpty'>,
   message: Pick<MessageDocument, '_id' | 'knowledges'>,
-): Promise<{ knowledgeText: string | undefined }[]> {
+): Promise<KnowledgeEntry[]> {
   const { LLM_KNOWLEDGE_COUNT_PER_PREVIOUS_ANSWER, LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX } = await getSettings(
     'LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX',
     'LLM_KNOWLEDGE_COUNT_PER_PREVIOUS_ANSWER',
@@ -35,9 +36,5 @@ export async function getPreviousKnowledges(
     .uniq()
     .difference(message.knowledges.map(String))
     .value();
-  if (ids.length === 0) return [];
-
-  // MongoDB returns the entries in its own order
-  const entries = _.keyBy(await KnowledgeModel.find({ _id: { $in: ids } }), ({ _id }) => _id.toString());
-  return _.compact(ids.map((id) => entries[id])).map(({ text }) => ({ knowledgeText: text ?? undefined }));
+  return findKnowledges(ids);
 }

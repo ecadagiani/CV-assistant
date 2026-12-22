@@ -1,6 +1,6 @@
 /**
  * The LLM fallback middleware, with every dependency mocked: limiter, semantic cache, knowledge
- * base, prompt and stream. The quota, the semantic cache and the prompt; index.stream.test.ts holds the stream.
+ * base and answer. The quota, the semantic cache and the knowledge; index.stream.test.ts holds the stream.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,14 +15,7 @@ import {
   scriptStream,
 } from '../../../../test/helpers/llmResponseScripts.ts';
 import { MODEL_SIZE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
-import {
-  checkSemanticCache,
-  createPrompt,
-  getKnowledges,
-  getPreviousKnowledges,
-  parsePreviousMessagesForLLM,
-  streamLlmResponse,
-} from '../../../controllers/llmController/index.ts';
+import { checkSemanticCache, retrieveKnowledges, startAnswer } from '../../../controllers/llmController/index.ts';
 import { getModelFromLimiter, incrementModelCount } from '../../../controllers/llmController/limiter/index.ts';
 import {
   addResponseToSemanticCache,
@@ -72,7 +65,7 @@ describe('llmResponse middleware', () => {
       responses: [{ content: 'R_LLM_QUOTA in fr', type: 'TEXT_RESPONSE' }],
     });
     expect(vi.mocked(checkSemanticCache)).not.toHaveBeenCalled();
-    expect(vi.mocked(streamLlmResponse)).not.toHaveBeenCalled();
+    expect(vi.mocked(startAnswer)).not.toHaveBeenCalled();
   });
 
   it('answers from a usable cache entry in the language of the question, without the LLM', async () => {
@@ -102,45 +95,26 @@ describe('llmResponse middleware', () => {
       semanticCacheCreated: false,
       tokens: { completion: 0, embedding: 4 },
     });
-    expect(String(message['knowledges'])).toBe('64b000000000000000000001');
-    expect(vi.mocked(getPreviousKnowledges)).not.toHaveBeenCalled();
-    expect(vi.mocked(streamLlmResponse)).not.toHaveBeenCalled();
+    // recorded for the next answers
+    expect(vi.mocked(retrieveKnowledges)).toHaveBeenCalledWith(message, { questionEmbedding: [0.1, 0.2] });
+    expect(vi.mocked(startAnswer)).not.toHaveBeenCalled();
     expect(vi.mocked(incrementModelCount)).not.toHaveBeenCalled();
   });
 
-  it('builds the prompt from the nearest knowledges, then those of the previous answers, and sends the history to the LLM', async () => {
+  it('prepares the answer with the knowledges of the question and the model of the quota', async () => {
     const message = fallbackMessage();
     const conversation = fakeConversation();
     await runToEnd(message, fakeSocket(), conversation);
 
     expect(vi.mocked(checkSemanticCache)).toHaveBeenCalledWith(QUESTION, 'message-id');
-    expect(vi.mocked(getKnowledges)).toHaveBeenCalledWith({ questionEmbedding: [0.1, 0.2] });
-    expect(vi.mocked(createPrompt)).toHaveBeenCalledWith(
-      [expect.objectContaining({ knowledgeText: 'a knowledge' }), { knowledgeText: 'a previous knowledge' }],
-      QUESTION,
-    );
-    expect(vi.mocked(getPreviousKnowledges)).toHaveBeenCalledWith(conversation, message);
-    // only the entries of its own question
-    expect(String(message['knowledges'])).toBe('64b000000000000000000001');
-    expect(vi.mocked(parsePreviousMessagesForLLM)).toHaveBeenCalledWith(conversation, message);
-    expect(vi.mocked(streamLlmResponse)).toHaveBeenCalledWith(
-      'the prompt',
-      QUESTION,
-      'user-id',
-      [{ assistant: 'previous answer', user: 'previous question' }],
-      { model: 'large-model' },
-    );
-  });
-
-  it('asks the LLM with the knowledges of the previous answers when none is close enough to the question', async () => {
-    vi.mocked(getKnowledges).mockResolvedValueOnce({ knowledges: [], totalTokens: 0 });
-    const message = fallbackMessage();
-
-    await runToEnd(message);
-
-    expect(vi.mocked(createPrompt)).toHaveBeenCalledWith([{ knowledgeText: 'a previous knowledge' }], QUESTION);
-    expect(vi.mocked(streamLlmResponse)).toHaveBeenCalled();
-    expect(message).toMatchObject({ generated: true, knowledges: [], responseId: RESPONSE_ID.R_LLM });
+    expect(vi.mocked(retrieveKnowledges)).toHaveBeenCalledWith(message, { questionEmbedding: [0.1, 0.2] });
+    expect(vi.mocked(startAnswer)).toHaveBeenCalledWith(conversation, message, {
+      knowledges: [expect.objectContaining({ knowledgeText: 'a knowledge' })],
+      model: 'large-model',
+      question: QUESTION,
+      signal: expect.any(AbortSignal) as AbortSignal,
+      userId: 'user-id',
+    });
   });
 
   it('adds the answer in a new language to a usable cache entry that lacks it', async () => {

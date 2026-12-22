@@ -37,12 +37,11 @@ vi.mock('../../src/infra/redis/index.ts', async (importOriginal) => {
   };
 });
 
-// LLM: each test scripts the stream, see scriptLlmStream in test/helpers/chatClient.ts. Mocked
-// where the chat middleware imports it, so that the fake does not depend on the provider module.
-vi.mock(import('../../src/controllers/llmController/index.ts'), async (importOriginal) => ({
-  ...(await importOriginal()),
-  streamLlmResponse: vi.fn(),
-}));
+// LLM: each test scripts what the provider streams
+vi.mock(import('../../src/controllers/llmController/providers/index.ts'), async (importOriginal) => {
+  const { streamChat } = await import('../helpers/fakeChatProvider.ts');
+  return { ...(await importOriginal()), getChatProvider: vi.fn(() => ({ streamChat })) };
+});
 
 // Emails: nothing is sent, and the address check makes no DNS query
 vi.mock(import('../../src/controllers/emailController/index.ts'), () => ({

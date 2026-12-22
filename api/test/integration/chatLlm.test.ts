@@ -11,7 +11,6 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 import type { Visitor } from '../helpers/chatClient.ts';
 
 import { MODEL_SIZE, RESPONSE_TYPE } from '../../src/constants.ts';
-import { streamLlmResponse } from '../../src/controllers/llmController/index.ts';
 import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
 import LlmLimiter from '../../src/models/llmLimiter/index.ts';
 import Message from '../../src/models/message/index.ts';
@@ -28,6 +27,7 @@ import {
   useChatServer,
 } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
+import { lastLlmRequest, streamChat } from '../helpers/fakeChatProvider.ts';
 
 useTestDatabase();
 useChatServer();
@@ -40,7 +40,7 @@ function savedMessage(visitor: Visitor, text: string) {
 async function seedCacheEntry(question: string, { usable = false } = {}): Promise<void> {
   await askLlm(await connectVisitor(), question, ['Robin ', 'loves them.']);
   if (usable) await SemanticCache.updateOne({ question }, { isVerified: true, shouldUseCache: true });
-  vi.mocked(streamLlmResponse).mockClear();
+  streamChat.mockClear();
 }
 
 describe('semantic cache', () => {
@@ -73,7 +73,7 @@ describe('semantic cache', () => {
     await askLlm(visitor, question, ['Robin ', 'still loves them.']);
 
     const cache = await SemanticCache.findOne({ question }).lean();
-    expect(vi.mocked(streamLlmResponse)).toHaveBeenCalledOnce();
+    expect(streamChat).toHaveBeenCalledOnce();
     // not usable: the cached answer is kept, the new one is not stored
     expect(cache?.responses).toMatchObject([{ language: 'en', response: 'Robin loves them.' }]);
     expect(await savedMessage(visitor, question)).toMatchObject({
@@ -93,7 +93,7 @@ describe('semantic cache', () => {
 
     const answer = await ask(visitor, { text: question });
 
-    expect(vi.mocked(streamLlmResponse)).not.toHaveBeenCalled();
+    expect(streamChat).not.toHaveBeenCalled();
     expect(answer.responses).toMatchObject([
       { content: { isVerified: true, text: 'Robin loves them.' }, type: RESPONSE_TYPE.LLM_RESPONSE },
     ]);
@@ -165,7 +165,7 @@ describe('LLM quota', () => {
 
     const answer = await ask(visitor, { text: 'Can you still answer me?' });
 
-    expect(vi.mocked(streamLlmResponse)).not.toHaveBeenCalled();
+    expect(streamChat).not.toHaveBeenCalled();
     expect(answer.responses.map(contentOf)).toStrictEqual(['The limit of open questions is reached.']);
     expect(answer.buttons?.slice(0, 2).map((button) => button.payload)).toStrictEqual([
       PAYLOADS.CONTACT_SIMPLE,
@@ -185,18 +185,18 @@ describe('history and errors', () => {
 
     await askLlm(visitor, 'And on weekends?', ['Hiking too.']);
 
-    const [, question, , previousMessages] = vi.mocked(streamLlmResponse).mock.calls[0] ?? [];
-    expect(question).toBe('And on weekends?');
-    expect(previousMessages).toStrictEqual([
-      { assistant: 'Robin enjoys fictional hiking.', user: 'What are your hobbies?' },
+    expect(lastLlmRequest().messages).toStrictEqual([
+      { content: 'What are your hobbies?', role: 'user' },
+      { content: 'Robin enjoys fictional hiking.', role: 'assistant' },
+      { content: 'And on weekends?', role: 'user' },
     ]);
   });
 
   it('sends the error response after the LLM answer when the stream fails midway', async () => {
     const visitor = await connectVisitor();
     scriptFallbackIntent();
-    vi.mocked(streamLlmResponse).mockImplementation(async function* failingStream() {
-      yield { isDone: false, isStreamDone: false, response: 'Robin ' };
+    streamChat.mockImplementation(async function* failingStream() {
+      yield { text: 'Robin ', type: 'text' };
       await Promise.resolve();
       throw new Error('connection reset');
     });

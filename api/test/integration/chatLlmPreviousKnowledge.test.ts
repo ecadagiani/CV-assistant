@@ -3,17 +3,17 @@
  * socket. LLM_KNOWLEDGE_MAX_DISTANCE is set so that a question retrieves only the knowledge whose text it repeats, and
  * a question of z letters none (see test/helpers/fakeVectorStore.ts).
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { Visitor } from '../helpers/chatClient.ts';
 
-import { streamLlmResponse } from '../../src/controllers/llmController/index.ts';
 import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.ts';
 import Knowledge from '../../src/models/knowledge/index.ts';
 import Message from '../../src/models/message/index.ts';
 import { askLlm } from '../helpers/askLlm.ts';
 import { ask, connectVisitor, scriptFallbackIntent, useChatServer } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
+import { lastLlmRequest, streamChat } from '../helpers/fakeChatProvider.ts';
 import { withSetting } from '../helpers/liveSettings.ts';
 import { newCache } from '../helpers/semanticCache.ts';
 
@@ -29,8 +29,7 @@ const FOLLOW_UP = 'zzz zzz';
 /** Asks a question that the LLM answers, and returns the prompt sent to it. */
 async function promptFor(visitor: Visitor, question: string): Promise<string> {
   await askLlm(visitor, question);
-  const [prompt] = vi.mocked(streamLlmResponse).mock.lastCall ?? [];
-  return String(prompt);
+  return lastLlmRequest().system;
 }
 
 /** Asks the questions in one new conversation, and returns the prompt of the last one. */
@@ -110,7 +109,7 @@ describe('knowledges of the previous answers in the LLM prompt', () => {
       const visitor = await connectVisitor();
       scriptFallbackIntent();
       await ask(visitor, { text: LOCATION });
-      expect(vi.mocked(streamLlmResponse)).not.toHaveBeenCalled();
+      expect(streamChat).not.toHaveBeenCalled();
 
       expect(await promptFor(visitor, FOLLOW_UP)).toContain(LOCATION);
     });

@@ -13,7 +13,6 @@ import { QUESTION_ID } from '#resources/constants/questionId.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
-import { streamLlmResponse } from '../../src/controllers/llmController/index.ts';
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
 import LlmLimiter from '../../src/models/llmLimiter/index.ts';
 import Message from '../../src/models/message/index.ts';
@@ -26,11 +25,11 @@ import {
   nextEvent,
   scriptFallbackIntent,
   scriptIntent,
-  scriptLlmStream,
   useChatServer,
   waitForReplyLock,
 } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
+import { lastLlmRequest, scriptLlmStream, streamChat } from '../helpers/fakeChatProvider.ts';
 
 useTestDatabase();
 useChatServer();
@@ -96,12 +95,16 @@ describe('chat over the socket', () => {
 
     // Characterization: the llmResponse middleware probes the first chunk under a timeout, so
     // that chunk is never sent. Each chunk carries the whole text so far, so the client still
-    // ends with the full answer. If the probe changes, update this expectation.
-    expect(stream.map((e) => e.content)).toStrictEqual(['Robin works ', 'Robin works remotely.']);
+    // ends with the full answer. The last item, which carries the tokens, repeats it. If the probe changes, update
+    // this expectation.
+    expect(stream.map((e) => e.content)).toStrictEqual([
+      'Robin works ',
+      'Robin works remotely.',
+      'Robin works remotely.',
+    ]);
     expect(stream.every((e) => e.messageId === llmResponse?.id)).toBe(true);
 
-    const prompt = vi.mocked(streamLlmResponse).mock.calls[0]?.[0];
-    expect(prompt).toContain('You are a professional AI assistant');
+    expect(lastLlmRequest().system).toContain('You are a professional AI assistant');
 
     // the final answer is saved once the stream is done
     await vi.waitFor(
@@ -125,7 +128,7 @@ describe('chat over the socket', () => {
 
     expect(answer.responses.map((r) => r.type)).toStrictEqual([RESPONSE_TYPE.LLM_RESPONSE]);
     expect(stream.at(-1)?.content).toBe('Hello, I am fine.');
-    expect(vi.mocked(streamLlmResponse)).toHaveBeenCalledOnce();
+    expect(streamChat).toHaveBeenCalledOnce();
     await vi.waitFor(
       async () => {
         const saved = await Message.findOne({
@@ -153,9 +156,9 @@ describe('chat over the socket', () => {
   it('answers with the timeout response when the LLM sends nothing in time', async () => {
     const { conversationId, socket, userId } = await connectVisitor();
     scriptFallbackIntent();
-    vi.mocked(streamLlmResponse).mockImplementation(async function* silentStream() {
+    streamChat.mockImplementation(async function* silentStream() {
       await new Promise<never>(() => undefined);
-      yield { isDone: true, isStreamDone: true, response: '' };
+      yield { text: 'Too late.', type: 'text' };
     });
 
     // getAllSettings() returns the live settings cache that getSetting reads, so this override reaches
