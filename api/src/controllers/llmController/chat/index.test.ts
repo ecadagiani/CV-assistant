@@ -55,7 +55,7 @@ describe('streamLlmResponse', () => {
   });
 
   it('sends the system prompt, the history as user and assistant turns, then the question', async () => {
-    const requests = fakeProvider([]);
+    const requests = fakeProvider(['An answer.']);
     const userId = { toString: () => 'object-id' };
 
     await collect(
@@ -80,7 +80,7 @@ describe('streamLlmResponse', () => {
   });
 
   it('sends the LLM_REASONING_EFFORT setting when it is set', async () => {
-    const requests = fakeProvider([]);
+    const requests = fakeProvider(['An answer.']);
     const previous = TEST_SETTINGS.LLM_REASONING_EFFORT;
     TEST_SETTINGS.LLM_REASONING_EFFORT = 'low';
     try {

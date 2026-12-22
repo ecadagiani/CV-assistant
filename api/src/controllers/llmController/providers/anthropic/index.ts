@@ -2,7 +2,7 @@
 /* eslint-disable @typescript-eslint/naming-convention -- the Anthropic API fields are snake_case */
 import Anthropic from '@anthropic-ai/sdk';
 
-import type { ChatEvent, ChatProvider, ChatRequest, ReasoningEffort } from '../types.ts';
+import type { ChatEvent, ChatProvider, ChatRequest, ReasoningEffort, ToolDefinition } from '../types.ts';
 
 import { ANTHROPIC_API_KEY } from '../../../../config/index.ts';
 import { parseToolInput } from '../toolInput/index.ts';
@@ -25,42 +25,28 @@ function toAnthropicEffort(effort: ReasoningEffort): AnthropicEffort {
   return effort === 'none' || effort === 'minimal' ? 'low' : effort;
 }
 
-/**
- * The tool parameters. Claude ties its thinking to the system prompt and the tools that came before it, so `tools`
- * never changes during an answer. A tool is withheld by `tool_choice` when all are, otherwise by a system message
- * (`withdrawal`), a beta that only the models taking system messages in a conversation accept: Sonnet 5.5 and 5.6,
- * Haiku 5.5, and Opus from 4.8, among others.
- * https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions
- * https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages
- */
-function toToolParams({ tools = [], withheldTools = [] }: ChatRequest) {
-  if (tools.length === 0) return { params: {}, withdrawal: [] };
-  const params = {
-    tools: tools.map(({ description, inputSchema, name }) => ({
-      description,
-      input_schema: { ...inputSchema, type: 'object' as const },
-      name,
-    })),
-  };
-  if (withheldTools.length === 0) return { params, withdrawal: [] };
-  if (withheldTools.length === tools.length) {
-    return { params: { ...params, tool_choice: { type: 'none' as const } }, withdrawal: [] };
-  }
+/** The system message that takes back some of the tools, when the request withholds some but not all. */
+function toWithdrawal(tools: ToolDefinition[], withheldTools: string[]): Anthropic.Beta.BetaMessageParam[] {
+  if (withheldTools.length === 0 || withheldTools.length === tools.length) return [];
   const content = withheldTools.map((name) => ({
     tool: { name, type: 'tool_reference' as const },
     type: 'tool_removal' as const,
   }));
-  return {
-    params: { ...params, betas: ['inline-tools-2026-09-15'] },
-    withdrawal: [{ content, role: 'system' as const }],
-  };
+  return [{ content, role: 'system' }];
 }
 
-function toMessages({ messages, rounds = [] }: ChatRequest): Anthropic.Beta.BetaMessageParam[] {
+function toMessages({
+  messages,
+  rounds = [],
+  tools = [],
+  withheldTools = [],
+}: ChatRequest): Anthropic.Beta.BetaMessageParam[] {
   return [
     // the API rejects a blank text block, the OpenAI API accepts it
     ...messages.filter(({ content }) => content.trim() !== ''),
-    ...rounds.flatMap(({ results, turn }) => [
+    ...rounds.flatMap(({ results, turn, withheldTools: withheldThen = [] }) => [
+      // where the request that gave the turn had it
+      ...toWithdrawal(tools, withheldThen),
       {
         // the content of an earlier message of this adapter, thinking blocks included, without the blank text that a
         // model can write before its calls
@@ -78,20 +64,43 @@ function toMessages({ messages, rounds = [] }: ChatRequest): Anthropic.Beta.Beta
         role: 'user' as const,
       },
     ]),
+    ...toWithdrawal(tools, withheldTools),
   ];
+}
+
+/**
+ * The messages and the tools. Claude ties its thinking to all that came before it, so `tools` never changes during an
+ * answer, and a system message stays where it was sent. A tool is withheld by `tool_choice` when all are, otherwise by
+ * a system message (`toWithdrawal`), a beta that only the models taking system messages in a conversation accept:
+ * Sonnet 5.5 and 5.6, Haiku 5.5, and Opus from 4.8, among others.
+ * https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions
+ * https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages
+ */
+function toConversation(request: ChatRequest) {
+  const { tools = [], withheldTools = [] } = request;
+  const messages = toMessages(request);
+  if (tools.length === 0) return { messages };
+  return {
+    messages,
+    tools: tools.map(({ description, inputSchema, name }) => ({
+      description,
+      input_schema: { ...inputSchema, type: 'object' as const },
+      name,
+    })),
+    ...(messages.some(({ role }) => role === 'system') && { betas: ['inline-tools-2026-09-15'] }),
+    ...(withheldTools.length === tools.length && { tool_choice: { type: 'none' as const } }),
+  };
 }
 
 async function* streamChat(request: ChatRequest): AsyncGenerator<ChatEvent> {
   const { model, reasoningEffort, system, userId } = request;
-  const { params, withdrawal } = toToolParams(request);
   const stream = getAnthropicClient().beta.messages.stream({
     max_tokens: MAX_TOKENS,
-    messages: [...toMessages(request), ...withdrawal],
     metadata: { user_id: userId },
     model,
     ...(reasoningEffort && { output_config: { effort: toAnthropicEffort(reasoningEffort) } }),
     system,
-    ...params,
+    ...toConversation(request),
   });
   // the JSON of each call, by index of its block: the SDK repairs a truncated one instead of reporting it
   const inputs: Record<number, string> = {};

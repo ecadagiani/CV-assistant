@@ -108,7 +108,7 @@ export const DEFAULT_SETTINGS = [
   },
   {
     description:
-      'Maximum number of times the LLM is asked again, in one answer, with what its tools found (such as a search in the knowledge base) or because it has written no text yet. Each time costs a request and delays the answer (see LLM_TIMEOUT). 0 removes the retry for a missing text and the tools that find something for the LLM, not the tools that add something to the answer.',
+      'Maximum number of times the LLM is asked again, in one answer, with what its tools found (such as a search in the knowledge base) or because it has written no text yet. Each time costs a request and delays the answer (see LLM_TIMEOUT). 0 removes the tools that find something for the LLM, not those that add something to the answer. Beyond this number, an answer still without text gets one last request, without any tool.',
     key: 'LLM_TOOL_ROUNDS_MAX',
     value: 1,
   },

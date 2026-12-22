@@ -1,57 +1,14 @@
 /** streamWithTools, with a scripted provider and tools of the test in place of the registry. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ChatEvent, ChatRequest } from '../providers/types.ts';
-import type { LlmTool, ToolContext } from './types.ts';
+import type { ChatEvent } from '../providers/types.ts';
+import type { LlmTool } from './types.ts';
 
 import { fakeContext, lookup, mark, runLookup } from '../../../../test/helpers/fakeTools.ts';
-import { streamWithTools } from './index.ts';
+import { answer, REQUEST, text, turnOf, usage } from '../../../../test/helpers/scriptedAnswer.ts';
 import { TOOLS } from './registry.ts';
 
 vi.mock('./registry.ts', () => ({ TOOLS: [] }));
-
-const REQUEST: ChatRequest = {
-  messages: [{ content: 'Question?', role: 'user' }],
-  model: 'model',
-  system: 'System.',
-  userId: 'user-id',
-};
-const USAGE = { inputTokens: 1, outputTokens: 1, totalTokens: 2 };
-
-const text = (value: string): ChatEvent => ({ text: value, type: 'text' });
-const usage: ChatEvent = { type: 'usage', usage: USAGE };
-/** The turn of a model that calls these tools, whose ids are call-0, call-1... */
-function turnOf(...calls: [name: string, input: unknown][]): ChatEvent {
-  return {
-    calls: calls.map(([name, input], index) => ({ id: `call-${String(index)}`, input, name })),
-    turn: 'the turn',
-    type: 'toolCalls',
-  };
-}
-
-/** Runs an answer whose requests give these events, one list per request. */
-async function answer(
-  turns: ChatEvent[][],
-  {
-    context = fakeContext(),
-    maxRounds = 1,
-    signal,
-  }: { context?: ToolContext } & Partial<Parameters<typeof streamWithTools>[3]> = {},
-) {
-  const requests: ChatRequest[] = [];
-  const provider = {
-    async *streamChat(request: ChatRequest): AsyncGenerator<ChatEvent> {
-      const events = turns[requests.length];
-      requests.push(request);
-      if (!events) throw new Error('One request too many');
-      await Promise.resolve();
-      yield* events;
-    },
-  };
-  const events: ChatEvent[] = [];
-  for await (const event of streamWithTools(provider, REQUEST, context, { maxRounds, signal })) events.push(event);
-  return { events, requests, toolCalls: context.message.toolCalls };
-}
 
 function useTools(...tools: LlmTool[]) {
   (TOOLS as LlmTool[]).splice(0, Infinity, ...tools);
@@ -71,7 +28,7 @@ describe('streamWithTools', () => {
   });
 
   it('offers each tool with the JSON Schema of its input', async () => {
-    const { requests } = await answer([[usage]]);
+    const { requests } = await answer([[text('An answer.'), usage]]);
 
     expect(requests[0]).toStrictEqual({
       ...REQUEST,
@@ -170,16 +127,17 @@ describe('streamWithTools', () => {
   it('stops after maxRounds, even for a model that calls a lookup it is not offered', async () => {
     const call = [turnOf(['lookup', { word: 'zebu' }])];
 
-    const { requests } = await answer([call, call, call], { maxRounds: 2 });
+    const { requests } = await answer([call, call, call, call], { maxRounds: 2 });
 
-    expect(requests.map(({ withheldTools }) => withheldTools)).toStrictEqual([[], [], ['lookup']]);
+    // the last one is the closing request
+    expect(requests.map(({ withheldTools }) => withheldTools)).toStrictEqual([[], [], ['lookup'], ['lookup', 'mark']]);
     expect(requests[2]?.rounds).toHaveLength(2);
     expect(runLookup).toHaveBeenCalledTimes(2);
   });
 
   // an emptied setting is stored as 0, and nothing checks the type of the others
   it.each([0, -1, Number.NaN])('declares only the actions when maxRounds is %d', async (maxRounds) => {
-    const { requests } = await answer([[turnOf(['lookup', { word: 'zebu' }])]], { maxRounds });
+    const { requests } = await answer([[text('No.'), turnOf(['lookup', { word: 'zebu' }])]], { maxRounds });
 
     expect(requests).toHaveLength(1);
     expect(requests[0]?.tools?.map(({ name }) => name)).toStrictEqual(['mark']);

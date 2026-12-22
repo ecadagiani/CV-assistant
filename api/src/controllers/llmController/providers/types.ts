@@ -36,6 +36,8 @@ export type ToolRound = {
    * Anthropic and OpenAI put in it the reasoning that led to the calls. Only the adapter that produced it reads it.
    */
   turn: unknown;
+  /** The `withheldTools` of the request that gave this turn, when it had some. */
+  withheldTools?: string[];
 };
 
 export type ChatRequest = {

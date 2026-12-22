@@ -15,7 +15,7 @@ import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
 import LlmLimiter from '../../src/models/llmLimiter/index.ts';
 import Message from '../../src/models/message/index.ts';
 import SemanticCache from '../../src/models/semanticCache/index.ts';
-import { askLlm } from '../helpers/askLlm.ts';
+import { askLlm, askLlmTurns } from '../helpers/askLlm.ts';
 import {
   ask,
   connectVisitor,
@@ -196,8 +196,8 @@ describe('history and errors', () => {
     const visitor = await connectVisitor();
     const question = 'Can Robin stay silent?';
 
-    // it waits for the end of the stream, and for the tokens saved with the answer
-    await askLlm(visitor, question, []);
+    // the closing request writes nothing either
+    await askLlmTurns(visitor, question, [{}, {}]);
 
     expect(await savedMessage(visitor, question)).toMatchObject({
       generated: true,

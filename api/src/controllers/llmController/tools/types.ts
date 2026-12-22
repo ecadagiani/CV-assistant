@@ -30,7 +30,8 @@ type LookupTool<Schema extends z.ZodType> = {
 
 /**
  * Adds something to the answer: the call itself, recorded on the message, which the chat reads once the text is
- * complete. The model needs nothing back, so no other request follows once the answer has its text.
+ * complete. The model needs nothing back, so no other request follows once the answer has its text; without text, the
+ * model is asked again, because an action never replaces the answer.
  */
 type ActionTool<Schema extends z.ZodType> = {
   kind: 'action';
