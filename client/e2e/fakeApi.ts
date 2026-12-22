@@ -38,7 +38,7 @@ export function streamAnswer(socket: ChatSocket, answer: ServerResponses): () =>
     socket.sendStream(id, words.slice(0, index + 1).join(' '), index === words.length - 1);
   });
   return () => {
-    socket.sendResponses(answer);
+    socket.sendResponses({ ...answer, completesResponseId: id });
   };
 }
 

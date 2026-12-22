@@ -62,7 +62,10 @@ let finishAnswer: () => void;
 test.beforeEach(async () => {
   api = await startFakeApi({
     init: (socket) => {
-      socket.sendResponses({ responses: [{ content: WELCOME, date: DATE, id: 'init', type: 'TEXT_RESPONSE' }] });
+      socket.sendResponses({
+        buttons: [{ payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } }],
+        responses: [{ content: WELCOME, date: DATE, id: 'init', type: 'TEXT_RESPONSE' }],
+      });
     },
     start: () => ({ conversationId: 'conversation-1', responses: [], userId: 'user-1' }),
     userMessage: (_message, socket) => {
@@ -81,6 +84,7 @@ const chatInput = (page: Page) => page.getByRole('textbox', { name: 'Write a mes
 async function ask(page: Page, question: string) {
   await page.goto('/');
   await expect(chat(page).getByText(WELCOME)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Skills' })).toBeVisible();
   await chatInput(page).fill(question);
   await chatInput(page).press('Enter');
 }
@@ -92,7 +96,7 @@ test('streams the text, then shows the timeline and the replies that the LLM pro
   const streamed = await chat(page).getByText(ANSWER).elementHandle();
   await chatInput(page).fill('Another question');
   await expect(page.getByRole('button', { name: 'Send a message to the chatbot' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: FIRST_REPLY })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Skills' })).toHaveCount(0);
 
   finishAnswer();
   await expect(chat(page).getByRole('heading', { name: 'Acme Robotics' })).toBeVisible();
@@ -126,13 +130,18 @@ test('fits each long reply in the width of a phone', async ({ page }) => {
   }
 });
 
-test('keeps the end of the answer above the replies', async ({ page }) => {
+/** Asks a question whose answer, longer than the screen, has streamed to its end. */
+async function askForLongAnswer(page: Page) {
   api.handlers.userMessage = (_message, socket) => {
     const lines = Array.from({ length: 40 }, () => 'Line.').join('\n\n');
     finishAnswer = streamAnswer(socket, { ...CAREER, responses: [llmText('q1_response0', `${lines}\n\nThe end.`)] });
   };
   await ask(page, QUESTION);
   await expect(chat(page).getByText('The end.')).toBeInViewport();
+}
+
+test('keeps the end of the answer above the replies', async ({ page }) => {
+  await askForLongAnswer(page);
   finishAnswer();
 
   const reply = page.getByRole('button', { name: FIRST_REPLY });
@@ -142,6 +151,40 @@ test('keeps the end of the answer above the replies', async ({ page }) => {
     const replies = await reply.boundingBox();
     expect((end?.y ?? Infinity) + (end?.height ?? 0)).toBeLessThan(replies?.y ?? 0);
   }).toPass({ timeout: 3000 });
+});
+
+test('leaves the visitor where they read when the answer ends', async ({ page }) => {
+  await askForLongAnswer(page);
+  const list = page.locator('#message-list');
+  // the smooth scroll that follows the text would go on after the jump to the top
+  await expect
+    .poll(() => list.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop))
+    .toBeLessThan(1);
+  await list.evaluate((element) => {
+    element.scrollTo({ behavior: 'instant', top: 0 });
+  });
+  finishAnswer();
+
+  await expect(page.getByRole('button', { name: FIRST_REPLY })).toBeVisible();
+  // longer than the smooth scroll that would pull the visitor to the end
+  await page.waitForTimeout(1000);
+  expect(await list.evaluate((element) => element.scrollTop)).toBe(0);
+});
+
+test('keeps an answer out of the conversation that starts after a reset', async ({ page }) => {
+  await ask(page, QUESTION);
+  await expect(chat(page).getByText(ANSWER)).toBeVisible();
+
+  await page.getByRole('button', { name: 'settings' }).click();
+  await page.getByRole('button', { name: 'reset' }).click();
+  await expect(chat(page).getByText(ANSWER)).toHaveCount(0);
+  await expect(chat(page).getByText(WELCOME)).toBeVisible();
+  finishAnswer();
+  await api.roundTrip();
+
+  await expect(chat(page).getByText(ANSWER)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Skills' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: FIRST_REPLY })).toHaveCount(0);
 });
 
 test('opens the contact form once its text is complete', async ({ page }) => {

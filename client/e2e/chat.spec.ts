@@ -37,7 +37,7 @@ const welcome = (socket: ChatSocket) => {
   });
 };
 
-// says that it thinks, then streams the answer, as llmResponse does
+// says that it thinks, which the chat shows within 500 ms, then streams the answer, as llmResponse does
 const answerWithLlm = (socket: ChatSocket) => {
   socket.sendResponses({ keepWaiting: true, responses: [botText('waiting_1', 'Let me think...')] });
   setTimeout(() => {
@@ -54,7 +54,7 @@ const answerWithLlm = (socket: ChatSocket) => {
       ],
     });
     finishAnswer();
-  }, 300);
+  }, 600);
 };
 
 let api: FakeApi;
@@ -118,6 +118,7 @@ test('plays the reference conversation', async ({ page }) => {
   await expect(chat(page).getByText('What does Alex do on weekends?')).toBeVisible();
   await expect(chat(page).getByText('Let me think...')).toBeVisible();
   await expect(chat(page).getByText('Alex goes hiking in the Alps.')).toBeVisible();
+  await expect(chat(page)).toContainText(/on weekends\?.*Let me think.*Alex goes hiking/s);
   expect(api.userMessages.at(-1)).toStrictEqual({
     content: { payload: '', text: 'What does Alex do on weekends?' },
     language: 'en',
