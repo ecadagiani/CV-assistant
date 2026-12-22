@@ -1,5 +1,5 @@
 /**
- * GET /llm/response with a history (src/routes/llmRoute/index.ts), on the real controllers: it has to give the LLM the
+ * GET /llm/response (src/routes/llmRoute/index.ts), on the real controllers: it has to give the LLM the
  * request that the chat gives it after the same exchanges.
  */
 import { describe, expect, it } from 'vitest';
@@ -31,7 +31,7 @@ async function askRoute(parameters: Record<string, string>): Promise<Record<stri
   return (await response.json()) as Record<string, unknown>;
 }
 
-describe('GET /llm/response with a history', () => {
+describe('GET /llm/response', () => {
   it('sends the LLM what the chat sends it after the same exchanges', async () => {
     await withSetting('LLM_KNOWLEDGE_MAX_DISTANCE', 0.001, async () => {
       const visitor = await connectVisitor();
@@ -60,20 +60,31 @@ describe('GET /llm/response with a history', () => {
     });
   });
 
-  it('gives the tools called and the knowledges they found', async () => {
-    await withSetting('LLM_KNOWLEDGE_MAX_DISTANCE', 0.001, async () => {
-      const toolCalls = [{ input: { query: HOBBIES }, name: 'search_knowledge' }];
-      scriptLlmTurns([{ calls: toolCalls }, { texts: ['Robin hikes.'] }], 10);
+  it('takes the prompt and the knowledge limits of the query, and gives all that the answer rests on', async () => {
+    // the settings alone would retrieve every knowledge for the question
+    await withSetting('LLM_KNOWLEDGE_MAX_DISTANCE', 0, () =>
+      withSetting('LLM_KNOWLEDGE_SEARCH_COUNT', 1, async () => {
+        const toolCalls = [{ input: { query: HOBBIES }, name: 'search_knowledge' }];
+        scriptLlmTurns([{ calls: toolCalls }, { texts: ['Robin hikes.'] }], 10);
 
-      const answer = await askRoute({ question: FOLLOW_UP });
+        const answer = await askRoute({
+          knowledgeCount: '2',
+          knowledgeMaxDistance: '0.001',
+          prompt: 'Marker: {{knowledges}}',
+          question: SKILLS,
+        });
 
-      expect(answer).toMatchObject({
-        knowledges: [],
-        previousKnowledges: [],
-        response: 'Robin hikes.',
-        searchedKnowledges: [{ knowledgeText: HOBBIES }],
-        toolCalls,
-      });
-    });
+        expect(lastLlmRequest().system).toBe(`Marker: ${SKILLS}`);
+        expect(answer).toMatchObject({
+          knowledges: [{ knowledgeText: SKILLS }],
+          previousKnowledges: [],
+          response: 'Robin hikes.',
+          searchedKnowledges: [{ knowledgeText: HOBBIES }],
+          // the fake embedding counts the words, of the question then of the search; two requests of 10 tokens
+          tokens: 7 + 8 + 2 * 10,
+          toolCalls,
+        });
+      }),
+    );
   });
 });

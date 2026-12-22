@@ -62,10 +62,10 @@ export async function answerTestQuestion(
     userId: 'test',
   });
   let response = '';
-  let completionTokens = 0;
+  let llmTokens = 0;
   for await (const item of stream) {
     ({ response } = item);
-    completionTokens = item.totalTokens ?? 0;
+    llmTokens = item.totalTokens ?? 0;
   }
 
   const retrievedIds = knowledges.map(({ knowledgeId }) => knowledgeId);
@@ -78,7 +78,7 @@ export async function answerTestQuestion(
     prompt,
     response,
     searchedKnowledges,
-    tokens: (message.tokens.embedding ?? 0) + completionTokens,
+    tokens: (message.tokens.embedding ?? 0) + llmTokens,
     toolCalls: message.toolCalls.map(({ input, name }) => ({ input, name })),
   };
 }
