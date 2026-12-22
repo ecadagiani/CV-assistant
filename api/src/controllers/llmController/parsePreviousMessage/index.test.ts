@@ -137,6 +137,7 @@ describe('parsePreviousMessagesForLLM', () => {
     [RESPONSE_ID.R_EXPERIENCE_FREELANCE, '<timeline(freelance)/>'],
     [RESPONSE_ID.R_PDF_VERSION, '<cv_pdf/>'],
     [RESPONSE_ID.R_TERM_OF_USE, '<term_of_use/>'],
+    ['R_LOOKS_LIKE', '<photo/>'], // a removed answer: only stored conversations hold one
   ])('replaces the rich answer %s by the tag %s', async (responseId, tag) => {
     expect(
       await parse([previous('Show me', responseId, [{ content: {}, type: RESPONSE_TYPE.TIMELINE }])]),

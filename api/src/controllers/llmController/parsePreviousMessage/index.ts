@@ -10,6 +10,7 @@ import type { PreviousExchange } from '../chat/index.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { sliceAddEllipsis } from '../../../utils/string/index.ts';
+import { photo } from '../../responsesController/layouts/photo/index.ts';
 import { getTemplateLayout, isLayoutTemplate } from '../../responsesController/templateLayout/index.ts';
 import { getSettings } from '../../settingController/index.ts';
 import { getDisplayedLayouts } from '../tools/displayLayout/index.ts';
@@ -87,6 +88,9 @@ export async function parsePreviousMessagesForLLM(
       }
 
       switch (previousMessage.responseId) {
+        case 'R_LOOKS_LIKE': // a removed answer: only stored conversations hold one
+          assistantMessage = photo.marker({});
+          break;
         case RESPONSE_ID.R_LLM_QUOTA:
         case RESPONSE_ID.R_LLM_TIMEOUT:
           return null;
