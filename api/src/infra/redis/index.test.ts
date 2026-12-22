@@ -168,6 +168,22 @@ describe('deleteVectorDocuments', () => {
   });
 });
 
+describe('listVectorDocumentIds', () => {
+  it('lists each id once, without the keys that do not end with the collection and an id', async () => {
+    const id = '65a000000000000000000001';
+    fakeClient.scanIterator.mockImplementationOnce(async function* scan() {
+      await Promise.resolve();
+      yield [`emb:openai:a:knowledges:${id}`, `emb:openrouter:b/c:free:knowledges:${id}`, 'emb:openai:a:knowledges:42'];
+      yield [];
+      yield [`emb:openai:a:knowledges:x:${id}`, `emb:openai:a:knowledges:${id}:x`, 'emb:a:knowledges:', `emb:a:${id}`];
+      yield [`emb:openai:a:knowledges:${id.replace('a', 'A')}`, 'emb:openai:a:knowledges:65a000000000000000000002'];
+    });
+
+    expect(await redis.listVectorDocumentIds('knowledges')).toStrictEqual([id, '65a000000000000000000002']);
+    expect(fakeClient.scanIterator).toHaveBeenCalledWith({ MATCH: 'emb:*:knowledges:*' });
+  });
+});
+
 describe('querySimilarVectorByKNN', () => {
   const options = { indexKey: 'idx:knowledges', returnFields: ['knowledgeText'], vectorField: 'knowledgeVector' };
 

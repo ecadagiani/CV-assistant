@@ -23,7 +23,7 @@ vi.mock(import('../../src/controllers/llmController/embedding/index.ts'), async 
 });
 // the string form: the fake client holds only the commands the code calls
 vi.mock('../../src/infra/redis/index.ts', async (importOriginal) => {
-  const { fakeDeleteVectorDocuments, fakeQuerySimilarVectorByKNN, fakeRedisClient } =
+  const { fakeDeleteVectorDocuments, fakeListVectorDocumentIds, fakeQuerySimilarVectorByKNN, fakeRedisClient } =
     await import('../helpers/fakeVectorStore.ts');
   const original = await importOriginal<typeof RedisModule>();
   return {
@@ -33,6 +33,7 @@ vi.mock('../../src/infra/redis/index.ts', async (importOriginal) => {
     deleteVectorDocuments: vi.fn(fakeDeleteVectorDocuments),
     ensureVectorIndexes: vi.fn(() => Promise.resolve({ created: false })),
     initRedis: vi.fn(() => Promise.resolve({ created: false })),
+    listVectorDocumentIds: vi.fn(fakeListVectorDocumentIds),
     querySimilarVectorByKNN: vi.fn(fakeQuerySimilarVectorByKNN),
   };
 });

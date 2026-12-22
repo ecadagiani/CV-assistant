@@ -10,6 +10,7 @@ import { logError, logInfo } from '../../../utils/logger/index.ts';
 import { mapAsync } from '../../../utils/promise/index.ts';
 import { getSetting } from '../../settingController/index.ts';
 import { getEmbedding, getVectorStore } from '../embedding/index.ts';
+import { deleteOrphanVectors } from '../orphanVectors/index.ts';
 
 // https://redis.io/learn/howtos/solutions/vector/getting-started-vector
 
@@ -93,10 +94,11 @@ async function deleteKnowledgesNotIn(keys: readonly string[]): Promise<number> {
  * @param knowledges - The knowledge entries to add to the knowledge base, or to update in it.
  * @param options.deleteMissing - If true, deletes afterwards every knowledge whose key is not in `knowledges`, but
  *   only when no entry failed: a renamed key whose new entry failed must keep its old one. `deleteSkipped` is then true.
+ *   The vectors whose knowledge is gone from MongoDB are deleted too.
  * @param options.forceEmbedding - If true, forces the embedding of all provided knowledge entries.
  * @param options.updateIfTextChanged - If true, update the knowledge if the text has changed.
- * @returns How many entries were created, updated, deleted or failed, the tokens used, and whether the deletes asked
- *   were skipped because an entry failed.
+ * @returns How many entries were created, updated, deleted or failed, how many knowledges gone from MongoDB had their
+ *   vectors deleted, the tokens used, and whether the deletes asked were skipped because an entry failed.
  * @throws {Error} If a knowledge entry is invalid.
  */
 export async function populateKnowledgeBase(
@@ -113,6 +115,7 @@ export async function populateKnowledgeBase(
 ): Promise<{
   created: number;
   deleted: number;
+  deletedOrphanVectors: number;
   deleteSkipped: boolean;
   errors: number;
   totalTokens: number;
@@ -123,6 +126,7 @@ export async function populateKnowledgeBase(
   const result = {
     created: 0,
     deleted: 0,
+    deletedOrphanVectors: 0,
     deleteSkipped: false,
     errors: 0,
     totalTokens: 0,
@@ -182,6 +186,7 @@ export async function populateKnowledgeBase(
     );
   } else if (deleteMissing) {
     result.deleted = await deleteKnowledgesNotIn(knowledges.map(({ key }) => key));
+    result.deletedOrphanVectors = await deleteOrphanVectors('knowledges');
   }
   return result;
 }
