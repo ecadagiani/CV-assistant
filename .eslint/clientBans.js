@@ -2,11 +2,6 @@
 import { BEFORE_TOKENS } from './beforeTokens.ts';
 import { BANNED_MEMOIZATION, BANNED_REACT_MEMOIZATION, bannedReact } from './react.js';
 
-// three.js comes through react-lava-lamp, which loads it with import(): one static import would put it in the main chunk
-const BANNED_THREE = {
-  group: ['three', 'three/*', '@react-three/*'],
-  message: 'three.js has a chunk of its own: only react-lava-lamp imports it, with import().',
-};
 // the head comes after the text, in a chunk of its own: one static import would put it in the main one
 const BANNED_HEAD_CANVAS = {
   caseSensitive: true,
@@ -22,14 +17,14 @@ const RAW_COLOR = String.raw`/#(?:[\da-f]{3,4}){1,2}\b|\b(?:color|hsla?|hwb|lab|
 
 // A redeclared rule replaces the previous one entirely: each block repeats the bans it keeps.
 export const clientBans = [
-  // Every file of src: React Compiler memoizes, lodash comes one function at a time, and three.js and the head stay out
-  // of the main chunk
+  // Every file of src: React Compiler memoizes, lodash comes one function at a time, and the head stays out of the main
+  // chunk
   {
     files: ['client/src/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: [BANNED_MEMOIZATION, BANNED_LODASH], patterns: [BANNED_THREE, BANNED_HEAD_CANVAS] },
+        { paths: [BANNED_MEMOIZATION, BANNED_LODASH], patterns: [BANNED_HEAD_CANVAS] },
       ],
     },
   },
@@ -40,7 +35,7 @@ export const clientBans = [
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: [...NO_UI.paths, BANNED_LODASH], patterns: [...NO_UI.patterns, BANNED_THREE, BANNED_HEAD_CANVAS] },
+        { paths: [...NO_UI.paths, BANNED_LODASH], patterns: [...NO_UI.patterns, BANNED_HEAD_CANVAS] },
       ],
     },
   },

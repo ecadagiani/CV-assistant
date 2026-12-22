@@ -7,7 +7,6 @@ import type { AppStore } from 'src/store/chat';
 
 import { ORIGIN_QUERY_PARAM } from 'src/constants';
 import api from 'src/services/api';
-import { emitEventChatStart } from 'src/services/event';
 import { parseStartResponse } from 'src/services/serverSchemas';
 import { buttonsState } from 'src/store/buttons';
 import { conversationIdState, isAnswerPendingState, userIdState } from 'src/store/chat';
@@ -42,7 +41,6 @@ function startSocket(
       .then((response) => {
         const data = parseStartResponse(response.data);
         if (!data) throw new Error('Invalid answer of /api/start');
-        emitEventChatStart(data);
         store.set(userIdState, data.userId);
         store.set(conversationIdState, data.conversationId);
 

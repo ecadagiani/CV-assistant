@@ -5,20 +5,6 @@ import { reportedLines } from './reportedLines.ts';
 const restrictedImports = (file: string, code: string) => reportedLines('no-restricted-imports', file, code);
 
 describe('the client chunks', () => {
-  it.each([
-    ['client/src/utils/other.ts', "import { Vector3 } from 'three';"],
-    ['client/src/controllers/Other/index.tsx', "import { Canvas } from '@react-three/fiber';"],
-    ['client/src/components/Other/index.tsx', "import { MarchingCubes } from '@react-three/drei';"],
-    ['client/src/components/Other/other.test.tsx', "import { Color } from 'three';"],
-  ])('bans in %s the static import `%s`', async (file, code) => {
-    await expect(restrictedImports(file, code)).resolves.toStrictEqual([code]);
-  });
-
-  it('lets a controller import react-lava-lamp, which loads three.js with import()', async () => {
-    const code = "import { LavaLamp } from 'react-lava-lamp';";
-    await expect(restrictedImports('client/src/controllers/Other/index.tsx', code)).resolves.toStrictEqual([]);
-  });
-
   it('lets the head be loaded with import() only', async () => {
     const code = [
       "import HeadCanvas from 'src/components/HeadCanvas';",

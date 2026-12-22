@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getStore, getStoreValue, resetStore } from '../../../test/helpers/store.tsx';
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
 import apiClient from '../../services/api.ts';
-import { EVENT_CHAT_START } from '../../services/event.ts';
 import { buttonsState } from '../../store/buttons.ts';
 import { conversationIdState, isAnswerPendingState, isChatLoaderVisibleState, userIdState } from '../../store/chat.ts';
 import { contactInputValueState, inputTypeState } from '../../store/input.ts';
@@ -57,12 +56,9 @@ describe('startSocket', () => {
 
   it('fills the store with the ids, the history, the buttons and the input, then resolves the data', async () => {
     vi.spyOn(api, 'postStart').mockResolvedValue({ data: START_DATA });
-    const onStart = vi.fn();
-    window.addEventListener(EVENT_CHAT_START, onStart);
 
     const data = await act(() => startSocket(getStore(), PARAMS));
 
-    window.removeEventListener(EVENT_CHAT_START, onStart);
     expect(data).toStrictEqual(START_DATA);
     expect(getStoreValue(userIdState)).toBe('user-1');
     expect(getStoreValue(conversationIdState)).toBe('conversation-1');
@@ -90,7 +86,6 @@ describe('startSocket', () => {
     expect(getStoreValue(inputTypeState)).toStrictEqual(START_DATA.input);
     expect(getStoreValue(isAnswerPendingState)).toBe(false);
     expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
-    expect((onStart.mock.calls[0]?.[0] as CustomEvent).detail).toStrictEqual(START_DATA);
   });
 
   it('opens the contact form with the fields the server knows', async () => {

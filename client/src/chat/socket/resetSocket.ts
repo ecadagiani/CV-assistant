@@ -3,7 +3,6 @@ import { RESET } from 'jotai/utils';
 import type { AppStore } from 'src/store/chat';
 
 import i18n from 'src/i18n';
-import { emitEventChatReset } from 'src/services/event';
 import { emitInitializeConversation } from 'src/services/socket';
 import { buttonsState } from 'src/store/buttons';
 import { conversationIdState, incognitoState, showAllConversationsState, userIdState } from 'src/store/chat';
@@ -16,7 +15,6 @@ import startSocket from './startSocket';
  * Empties the conversation, then starts a new one for the same user.
  */
 function resetSocket(store: AppStore): void {
-  emitEventChatReset();
   store.set(conversationIdState, RESET);
   store.set(messagesState, RESET);
   store.set(buttonsState, RESET);

@@ -13,7 +13,6 @@ const FOLDERS = [
   'components/Modal',
   'components/Tooltip',
   'controllers/App',
-  'controllers/Background',
   'controllers/Chat',
   'controllers/ChatDisconnectWarning',
   'controllers/ChatForm',

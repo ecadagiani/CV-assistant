@@ -4,8 +4,8 @@ import { expect, it, vi } from 'vitest';
 import { reportCaughtError } from '../../services/reportCaughtError.ts';
 import App from './index.tsx';
 
-// the background is the first controller of the page: its error stands for any error outside the messages
-vi.mock('../Background/index.tsx', () => ({
+// the error of the page itself stands for any error outside the messages
+vi.mock('../Chat/index.tsx', () => ({
   default: () => {
     throw new Error('The page cannot render');
   },

@@ -5,8 +5,6 @@ import io from 'socket.io-client';
 import type { ClientToServerEvents, ServerToClientEvents, Unvalidated } from '@cv-assistant/contract/events.ts';
 import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
 
-import { emitEventChatSendMessage } from './event';
-
 export const socket: Socket<Unvalidated<ServerToClientEvents>, ClientToServerEvents> = io(
   import.meta.env.VITE_API_URL,
   { autoConnect: false },
@@ -32,6 +30,5 @@ export const emitInitializeConversation = (
 };
 
 export const emitSendUserMessage = (message: UserMessage): void => {
-  emitEventChatSendMessage(message);
   socket.emit('send_userMessage', message);
 };

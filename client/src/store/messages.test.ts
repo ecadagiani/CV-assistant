@@ -8,7 +8,6 @@ import type { ChatMessage } from './messages.ts';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
 import {
   addMessageState as addMessage,
-  botMessageLengthState,
   isChatJustOpenedState,
   lastMessageState,
   messagesState as messages,
@@ -82,10 +81,6 @@ describe('derived message atoms', () => {
   it('reads the last message', () => {
     expect(readWith(lastMessageState, [bot('a'), bot('b')])).toStrictEqual(bot('b'));
     expect(readWith(lastMessageState, [])).toBeUndefined();
-  });
-
-  it('counts the bot messages only', () => {
-    expect(readWith(botMessageLengthState, [bot('a'), user('u'), bot('b')])).toBe(2);
   });
 });
 

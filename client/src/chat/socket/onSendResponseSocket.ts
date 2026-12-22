@@ -8,7 +8,6 @@ import type { ChatMessage } from 'src/store/messages';
 
 import { RESPONSE_TYPE } from 'src/constants';
 import i18n from 'src/i18n';
-import { emitEventChatReceiveMessage } from 'src/services/event';
 import { parseServerResponses } from 'src/services/serverSchemas';
 import { buttonsState } from 'src/store/buttons';
 import { isAnswerPendingState } from 'src/store/chat';
@@ -57,8 +56,6 @@ async function onSendResponseSocket(store: AppStore, payload: unknown): Promise<
     return;
   }
 
-  // the lava lamp adds a ball for each response it receives: only the new ones count
-  emitEventChatReceiveMessage({ ...serverResponse, responses: responses.filter(({ id }) => !shownIds.has(id)) });
   // the start of a streamed answer already gave its language, and the visitor may have changed it since
   if (language && !completesResponseId && i18n.language !== language) {
     void i18n.changeLanguage(language);

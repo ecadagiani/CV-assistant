@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants/index.ts';
 import i18n from '../../i18n/index.ts';
-import { EVENT_CHAT_RECEIVE_MESSAGE } from '../../services/event.ts';
 import { buttonsState } from '../../store/buttons.ts';
 import { isAnswerPendingState, isChatLoaderVisibleState } from '../../store/chat.ts';
 import { contactInputValueState, inputTypeState } from '../../store/input.ts';
@@ -105,16 +104,11 @@ describe('onSendResponseSocket', () => {
     vi.useFakeTimers({ now: new Date(DATE) });
     try {
       await receive({ responses: [text('m1', 'Draft')] });
-      const onReceive = vi.fn();
-      window.addEventListener(EVENT_CHAT_RECEIVE_MESSAGE, onReceive);
       const done = onSendResponseSocket(getStore(), {
         responses: [text('m1', 'Final', { noDelay: false }), text('m2', 'More', { noDelay: false })],
       });
-      window.removeEventListener(EVENT_CHAT_RECEIVE_MESSAGE, onReceive);
 
       expect(getStoreValue(messagesState)).toMatchObject([{ content: 'Final', id: 'm1' }]);
-      // the 3D scene adds a ball for each message: only the new one counts
-      expect((onReceive.mock.calls[0]?.[0] as CustomEvent).detail).toMatchObject({ responses: [{ id: 'm2' }] });
 
       await act(() => vi.advanceTimersByTimeAsync(500));
       expect(getStoreValue(messagesState)).toMatchObject([{ content: 'Final' }, { content: 'More' }]);
@@ -127,18 +121,6 @@ describe('onSendResponseSocket', () => {
   it('switches the language the server answers in', async () => {
     await receive({ language: 'fr', responses: [] });
     expect(i18n.language).toBe('fr');
-  });
-
-  it('dispatches the response to the window, for the 3D scene', async () => {
-    const listener = vi.fn();
-    window.addEventListener(EVENT_CHAT_RECEIVE_MESSAGE, listener);
-    const response = { responses: [text('m1', 'Hello')] };
-
-    await receive(response);
-
-    window.removeEventListener(EVENT_CHAT_RECEIVE_MESSAGE, listener);
-    expect(listener).toHaveBeenCalledOnce();
-    expect((listener.mock.calls[0]?.[0] as CustomEvent).detail).toStrictEqual(response);
   });
 
   it('frees the chat and changes nothing else when the payload is not usable', async () => {

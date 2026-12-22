@@ -45,11 +45,6 @@ export const lastMessageState = atom((get) => {
   return messages[messages.length - 1];
 });
 
-export const botMessageLengthState = atom((get) => {
-  const messages = get(messagesState);
-  return messages.filter((message) => message.type !== RESPONSE_TYPE.USER_MESSAGE).length;
-});
-
 export const isChatJustOpenedState = atom((get) => {
   const messages = get(messagesState);
   const lastMessage = messages[messages.length - 1];

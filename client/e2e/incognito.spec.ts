@@ -41,11 +41,7 @@ test.afterEach(async () => {
   await api.close();
 });
 
-/**
- * Opens the page, then types the question and presses Enter once the textarea holds it. While the 3D background
- * loads, its Canvas suspends the page: React holds the commit of the typed value and puts the textarea back to
- * empty, so an Enter pressed at once would find nothing to send.
- */
+/** Opens the page, then types the question and presses Enter once the textarea holds it. */
 async function askOnEnter(page: Page, search: string) {
   await page.goto(`/${search}`);
   await expect(page.getByText('Hello, I am the assistant of Alex Martin.')).toBeVisible();

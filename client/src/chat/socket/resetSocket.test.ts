@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants/index.ts';
-import { EVENT_CHAT_RESET } from '../../services/event.ts';
 import { buttonsState } from '../../store/buttons.ts';
 import { conversationIdState, incognitoState, showAllConversationsState, userIdState } from '../../store/chat.ts';
 import { inputTypeState } from '../../store/input.ts';
@@ -29,15 +28,11 @@ beforeEach(() => {
 describe('resetSocket', () => {
   it('empties the conversation and keeps the user', () => {
     startSocket.mockReturnValue(new Promise(() => undefined));
-    const onReset = vi.fn();
-    window.addEventListener(EVENT_CHAT_RESET, onReset);
 
     act(() => {
       resetSocket(getStore());
     });
 
-    window.removeEventListener(EVENT_CHAT_RESET, onReset);
-    expect(onReset).toHaveBeenCalledOnce();
     expect(getStoreValue(conversationIdState)).toBeNull();
     expect(getStoreValue(messagesState)).toStrictEqual([]);
     expect(getStoreValue(buttonsState)).toStrictEqual([]);
