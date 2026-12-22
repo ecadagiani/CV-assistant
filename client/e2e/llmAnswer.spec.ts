@@ -156,10 +156,11 @@ test('keeps the end of the answer above the replies', async ({ page }) => {
 test('leaves the visitor where they read when the answer ends', async ({ page }) => {
   await askForLongAnswer(page);
   const list = page.locator('#message-list');
-  // the smooth scroll that follows the text would go on after the jump to the top
+  // the smooth scroll that follows the text would go on after the jump to the top. It can stop 1 px above the end:
+  // scrollTop has decimals, the two heights are rounded
   await expect
     .poll(() => list.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop))
-    .toBeLessThan(1);
+    .toBeLessThanOrEqual(1);
   await list.evaluate((element) => {
     element.scrollTo({ behavior: 'instant', top: 0 });
   });
