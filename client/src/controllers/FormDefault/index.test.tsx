@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { DEFAULT_INPUT_MAX_LENGTH } from '../../constants/index.ts';
-import { incognitoState, isAnswerPendingState } from '../../store/chat.ts';
+import { incognitoState, isAnswerPendingState, isServerSilentState } from '../../store/chat.ts';
 import FormDefault from './index.tsx';
 
 const input = () => screen.getByRole('textbox', { name: 'Write a message to the chatbot' });
@@ -37,6 +37,16 @@ describe('FormDefault', () => {
 
     fireEvent.click(sendButton());
     expect(fakeSocket.emittedPayloads('send_userMessage')).toHaveLength(1);
+  });
+
+  it('sends nothing while an answer is awaited, until the server is silent for too long', () => {
+    renderForm();
+    setStoreValue(isAnswerPendingState, true);
+    fireEvent.change(input(), { target: { value: 'Hello' } });
+    expect(sendButton()).toHaveProperty('disabled', true);
+
+    setStoreValue(isServerSilentState, true);
+    expect(sendButton()).toHaveProperty('disabled', false);
   });
 
   it('sends nothing for a blank text', () => {

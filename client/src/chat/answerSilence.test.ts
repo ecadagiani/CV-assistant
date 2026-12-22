@@ -3,7 +3,7 @@ import { Provider, useAtomValue, useSetAtom } from 'jotai';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DISABLED_INPUT_TIMEOUT, RESPONSE_TYPE } from '../constants/index.ts';
-import { isAnswerPendingState, isAwaitingAnswerState, isChatLoaderVisibleState } from '../store/chat.ts';
+import { isAnswerPendingState, isChatLoaderVisibleState, isChatWaitingState } from '../store/chat.ts';
 import { addMessageState } from '../store/messages.ts';
 import { useWatchServerSilence } from './answerSilence.ts';
 
@@ -23,7 +23,7 @@ function renderWaiting() {
         addMessage: useSetAtom(addMessageState),
         loader: useAtomValue(isChatLoaderVisibleState),
         setAnswerPending: useSetAtom(isAnswerPendingState),
-        waiting: useAtomValue(isAwaitingAnswerState),
+        waiting: useAtomValue(isChatWaitingState),
       };
     },
     { wrapper: Provider },
