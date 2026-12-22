@@ -16,7 +16,18 @@ const BANNED_THREE = [
 ];
 // the CommonJS lodash is one module: `import { debounce } from 'lodash'` puts all of it in the chunk
 const BANNED_LODASH = { message: 'import each lodash function from its own module: lodash/<name>.', name: 'lodash' };
-const NO_UI = bannedReact('store, services, constants and utils hold no UI: no React.');
+// the head comes after the text, in a chunk of its own: one static import would put it in the main one
+const BANNED_HEAD_CANVAS = {
+  caseSensitive: true,
+  message: 'the head has a chunk of its own: load it with lazy(() => import()).',
+  regex: '(^|/)HeadCanvas(/|$)',
+};
+const BANNED_HEAD = {
+  caseSensitive: true,
+  message: 'only src/components/HeadCanvas imports the engine of the head: the others may import src/head/types.',
+  regex: String.raw`(^|/)head(/(?!types(\.ts)?$)|$)`,
+};
+const NO_UI = bannedReact('head, store, services, constants and utils hold no UI: no React.');
 
 export const client = [
   {
@@ -58,7 +69,7 @@ export const client = [
               target: './src/chat',
             },
             {
-              except: ['./assets', './components', './constants', './hooks', './i18n', './styles', './utils'],
+              except: ['./assets', './components', './constants', './head', './hooks', './i18n', './styles', './utils'],
               from: './src',
               message: 'components are driven by their props: a controller connects them to the chat.',
               target: './src/components',
@@ -87,10 +98,16 @@ export const client = [
               target: './src/services',
             },
             {
-              except: ['./constants', './styles', './utils'],
+              except: ['./constants', './head/types.ts', './styles', './utils'],
               from: './src',
-              message: 'styles import only constants and utils.',
+              message: 'styles import only constants, utils and the types of the head.',
               target: './src/styles',
+            },
+            {
+              except: ['./head'],
+              from: './src',
+              message: 'the head is an engine that knows nothing of the chat: it imports only itself.',
+              target: './src/head',
             },
             {
               except: ['./constants', './i18n', './utils'],
@@ -126,17 +143,45 @@ export const client = [
     rules: { '@typescript-eslint/naming-convention': 'off' },
   },
   // A redeclared no-restricted-imports replaces the previous one entirely: each block repeats the bans it keeps.
-  // Every file of src: React Compiler memoizes, lodash comes one function at a time, and three.js stays out.
+  // Every file of src: React Compiler memoizes, lodash comes one function at a time, and three.js and the head stay out
+  // of the main chunk.
   {
     files: ['client/src/**/*.{ts,tsx}'],
     rules: {
-      'no-restricted-imports': ['error', { paths: [BANNED_MEMOIZATION, BANNED_LODASH], patterns: BANNED_THREE }],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [BANNED_MEMOIZATION, BANNED_LODASH],
+          patterns: [...BANNED_THREE, BANNED_HEAD, BANNED_HEAD_CANVAS],
+        },
+      ],
+    },
+  },
+  {
+    files: ['client/src/components/HeadCanvas/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { paths: [BANNED_MEMOIZATION, BANNED_LODASH], patterns: [...BANNED_THREE, BANNED_HEAD_CANVAS] },
+      ],
     },
   },
   // store, services, constants and utils hold no UI: banning the whole of react keeps useMemo, useCallback and memo out
   // their tests are not exempt
   {
     files: ['client/src/{constants,services,store,utils}/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [...NO_UI.paths, BANNED_LODASH],
+          patterns: [...NO_UI.patterns, ...BANNED_THREE, BANNED_HEAD, BANNED_HEAD_CANVAS],
+        },
+      ],
+    },
+  },
+  {
+    files: ['client/src/head/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

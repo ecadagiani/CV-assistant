@@ -1,5 +1,5 @@
 /**
- * The answer that the LLM writes, played in Chromium against the real client: its text streams, then its layouts, the
+ * The answer that the LLM writes, played against the real client: its text streams, then its layouts, the
  * replies it proposes and the form it opens come together.
  */
 import type { Page } from '@playwright/test';

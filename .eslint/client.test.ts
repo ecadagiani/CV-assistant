@@ -35,6 +35,37 @@ describe('the client chunks', () => {
     await expect(restrictedImports('client/src/controllers/Other/index.tsx', code)).resolves.toStrictEqual([]);
   });
 
+  it('lets the head be loaded with import() only', async () => {
+    const code = [
+      "import HeadCanvas from 'src/components/HeadCanvas';",
+      "const Lazy = lazy(() => import('src/components/HeadCanvas'));",
+    ].join('\n');
+    await expect(restrictedImports('client/src/controllers/Head/index.tsx', code)).resolves.toStrictEqual([
+      "import HeadCanvas from 'src/components/HeadCanvas';",
+    ]);
+  });
+
+  it.each(['client/src/controllers/Head/index.tsx', 'client/src/styles/other.ts', 'client/src/store/other.ts'])(
+    'lets %s import the types of the head, not its engine',
+    async (file) => {
+      const engine = ["import { createHead } from 'src/head';", "import { createLoop } from '../head/loop.ts';"];
+      const types = ["import { HeadInput } from 'src/head/types';", "import { Slot } from '../head/types.ts';"];
+      await expect(restrictedImports(file, [...engine, ...types].join('\n'))).resolves.toStrictEqual(engine);
+    },
+  );
+
+  it.each(['client/src/components/HeadCanvas/index.tsx', 'client/src/head/face/index.ts'])(
+    'lets %s import the engine of the head',
+    async (file) => {
+      await expect(restrictedImports(file, "import { createHead } from 'src/head';")).resolves.toStrictEqual([]);
+    },
+  );
+
+  it('keeps a component named Head out of the ban on src/head', async () => {
+    const code = "import Head from 'src/controllers/Head';";
+    await expect(restrictedImports('client/src/controllers/Chat/index.tsx', code)).resolves.toStrictEqual([]);
+  });
+
   it.each([
     'client/src/controllers/Other/index.tsx',
     'client/src/store/other.ts',
@@ -52,10 +83,13 @@ describe('the client chunks', () => {
     },
   );
 
-  it('bans the whole of React in a folder that holds no UI', async () => {
-    const code = "import { useState } from 'react';";
-    await expect(restrictedImports('client/src/store/other.ts', code)).resolves.toStrictEqual([code]);
-  });
+  it.each(['client/src/store/other.ts', 'client/src/head/other.ts'])(
+    'bans the whole of React in %s, whose folder holds no UI',
+    async (file) => {
+      const code = "import { useState } from 'react';";
+      await expect(restrictedImports(file, code)).resolves.toStrictEqual([code]);
+    },
+  );
 
   it.each(['api/src/other.ts', 'admin/src/other.ts'])('lets %s import the whole lodash', async (file) => {
     await expect(restrictedImports(file, "import _ from 'lodash';")).resolves.toStrictEqual([]);

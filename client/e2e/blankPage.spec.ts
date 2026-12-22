@@ -1,5 +1,5 @@
 /**
- * What once left an empty page, played in Chromium against the real client: a browser that blocks the storage of the
+ * What once left an empty page, played against the real client: a browser that blocks the storage of the
  * site, and a message that React cannot update.
  */
 import type { Page } from '@playwright/test';
@@ -90,9 +90,12 @@ async function translate(page: Page) {
 }
 
 test('keeps the chat when React cannot update a translated message', async ({ page }) => {
-  const errors: string[] = [];
+  // each browser words this error its own way, in its message and in the console: its name is the same
+  const errorNames: Promise<string>[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'error' && message.text().includes('removeChild')) errors.push(message.text());
+    const [error] = message.args();
+    if (message.type() !== 'error' || !error) return;
+    errorNames.push(error.evaluate((value) => (value instanceof DOMException ? value.name : 'another error')));
   });
   const asked = new Promise<ChatSocket>((resolve) => {
     api.handlers.userMessage = (_message, socket) => {
@@ -114,7 +117,8 @@ test('keeps the chat when React cannot update a translated message', async ({ pa
     socket.sendStream('q1_response0', '**Alex**', false);
     await expect(chat(page).getByText('This message cannot be displayed.')).toBeVisible();
   }
-  expect(errors).toHaveLength(1);
+  const domErrors = (await Promise.all(errorNames)).filter((name) => name === 'NotFoundError');
+  expect(domErrors).toHaveLength(1);
   await expect(chat(page).getByText(WELCOME)).toBeVisible();
 
   socket.sendResponses({ completesResponseId: 'q1_response0', responses: [llmText(ANSWER)] });

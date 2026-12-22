@@ -59,18 +59,34 @@ async function openWithKeyboard(page: Page, alt: string) {
   return button;
 }
 
+/**
+ * Waits until the viewer has left the page. It is hidden some milliseconds earlier, before the page learns that it is
+ * closed: a key pressed in between, faster than any visitor, would open nothing.
+ */
+const expectClosed = (page: Page) => expect(page.locator('dialog')).toHaveCount(0);
+
 test('gives the focus to the button that closes it, then back to the picture', async ({ page }) => {
   const button = await openWithKeyboard(page, ORDINARY.alt);
   await expect(page.getByRole('button', { name: 'Close' })).toBeFocused();
 
   await page.keyboard.press('Enter');
-  await expect(viewer(page, ORDINARY.alt)).toHaveCount(0);
+  await expectClosed(page);
   await expect(button).toBeFocused();
 
   await openWithKeyboard(page, ORDINARY.alt);
   await page.keyboard.press('Escape');
-  await expect(viewer(page, ORDINARY.alt)).toHaveCount(0);
+  await expectClosed(page);
   await expect(button).toBeFocused();
+});
+
+test('keeps the page behind it out of reach', async ({ page }) => {
+  const input = page.getByRole('textbox', { name: 'Write a message to the chatbot' });
+  await input.focus();
+  await expect(input).toBeFocused();
+
+  await openWithKeyboard(page, ORDINARY.alt);
+  await input.focus();
+  await expect(input).not.toBeFocused();
 });
 
 test('shows an ordinary picture whole, and lets a very high one keep its width and scroll', async ({ page }) => {
@@ -81,6 +97,7 @@ test('shows an ordinary picture whole, and lets a very high one keep its width a
   await expect.poll(async () => (await ordinary.boundingBox())?.height).toBeGreaterThan(300);
   await expect(ordinary).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Escape');
+  await expectClosed(page);
 
   await openWithKeyboard(page, HIGH.alt);
   const high = viewer(page, HIGH.alt).getByRole('img');

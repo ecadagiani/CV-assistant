@@ -1,5 +1,5 @@
 /**
- * The incognito flag of the query string, played in Chromium against the real client:
+ * The incognito flag of the query string, played against the real client:
  * incognito mode sends nothing, and a value of the flag it does not know turns it on.
  */
 import type { Page } from '@playwright/test';

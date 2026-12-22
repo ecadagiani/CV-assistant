@@ -165,6 +165,8 @@ export async function startFakeApi(handlers: Handlers): Promise<FakeApi> {
       void io.close(() => {
         resolve();
       });
+      // Firefox opens connections ahead of its requests: the server would wait 30 seconds for one that stays silent
+      server.closeAllConnections();
     });
   return fakeApi;
 }

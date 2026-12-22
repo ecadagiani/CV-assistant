@@ -1,4 +1,4 @@
-/** What the browser does by itself, the focus, Escape and a press outside, is in e2e/pictureViewer.spec.ts. */
+/** What the browser does by itself, the focus, Escape and the page out of reach, is in e2e/pictureViewer.spec.ts. */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';

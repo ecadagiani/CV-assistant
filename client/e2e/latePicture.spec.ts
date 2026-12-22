@@ -1,5 +1,5 @@
 /**
- * A picture that loads after the last message, played in Chromium against the real client: the browser gives no size to
+ * A picture that loads after the last message, played against the real client: the browser gives no size to
  * the captures of a company before it has them, so the conversation gets longer once the chat has scrolled.
  */
 import type { Page } from '@playwright/test';
@@ -58,7 +58,8 @@ test.beforeEach(async ({ page }) => {
     start: () => ({ conversationId: 'conversation-1', responses: HISTORY, userId: 'user-1' }),
     userMessage: () => undefined,
   });
-  await page.goto('/');
+  // not until the load event: Firefox holds it for the pictures that the conversation asked for before it
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#messages-container').getByText(WELCOME)).toBeVisible();
   await expect.poll(() => distanceToEnd(page)).toBeLessThanOrEqual(1);
 });

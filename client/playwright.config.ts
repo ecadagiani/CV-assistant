@@ -6,23 +6,40 @@ const isCi = Boolean(process.env['CI']);
 // a Chromium installed elsewhere than Playwright's cache, e.g. in a sandbox without download access
 const chromiumPath = process.env['PLAYWRIGHT_CHROMIUM_PATH'];
 
-// Browser tests: the production build of the client in Chromium, against the scripted API of e2e/fakeApi.ts.
+const baseURL = `http://localhost:${String(CLIENT_PORT)}`;
+
+// Browser tests: the production build of the client in the three browser engines, against the scripted API of
+// e2e/fakeApi.ts.
 // Not the dev server: its StrictMode double mount sends two start requests per page load.
 export default defineConfig({
   forbidOnly: isCi,
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        ...(chromiumPath ? { launchOptions: { executablePath: chromiumPath } } : {}),
+      },
+    },
+    { name: 'firefox', use: devices['Desktop Firefox'] },
+    { name: 'webkit', use: devices['Desktop Safari'] },
+  ],
   reporter: isCi ? 'github' : 'list',
   retries: isCi ? 1 : 0,
   testDir: 'e2e',
   use: {
-    ...devices['Desktop Chrome'],
-    baseURL: `http://localhost:${String(CLIENT_PORT)}`,
-    ...(chromiumPath ? { launchOptions: { executablePath: chromiumPath } } : {}),
+    baseURL,
+    // the setting of a visitor who froze the face: a browser without a GPU draws it with the processor, and slowly
+    storageState: {
+      cookies: [],
+      origins: [{ localStorage: [{ name: 'isFaceFrozen', value: 'true' }], origin: baseURL }],
+    },
   },
   webServer: {
     command: `vite build --outDir e2e/dist --emptyOutDir && vite preview --outDir e2e/dist --port ${String(CLIENT_PORT)} --strictPort`,
     env: { VITE_API_URL: `http://localhost:${String(FAKE_API_PORT)}` },
     timeout: 120_000,
-    url: `http://localhost:${String(CLIENT_PORT)}`,
+    url: baseURL,
   },
   // one fake API on a fixed port: one test at a time
   workers: 1,

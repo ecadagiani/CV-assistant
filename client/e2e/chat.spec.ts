@@ -1,5 +1,5 @@
 /**
- * The reference conversation, played in Chromium against the real client:
+ * The reference conversation, played against the real client:
  * welcome, a button, a free question answered by the LLM in streaming, the contact form,
  * and the conversation found again after a reload.
  */

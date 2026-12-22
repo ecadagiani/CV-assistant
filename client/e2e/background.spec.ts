@@ -1,5 +1,5 @@
 /**
- * The 3D background of react-lava-lamp, played in Chromium against the real client: three.js comes in a chunk of its
+ * The 3D background of react-lava-lamp, played against the real client: three.js comes in a chunk of its
  * own, after the chat, and a browser without WebGL never downloads it.
  */
 import type { Page } from '@playwright/test';
@@ -31,11 +31,18 @@ const ENVIRONMENT_HDR = Buffer.concat([
 
 // headless Chromium has WebGL only through SwiftShader, its software renderer
 test.use({
-  launchOptions: {
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-    ...(chromiumPath ? { executablePath: chromiumPath } : {}),
+  launchOptions: async ({ browserName }, provide) => {
+    await provide(
+      browserName === 'chromium'
+        ? {
+            args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+            ...(chromiumPath ? { executablePath: chromiumPath } : {}),
+          }
+        : {},
+    );
   },
 });
+const NO_SOFTWARE_WEBGL = 'only Chromium draws WebGL on a machine without a GPU';
 
 let api: FakeApi;
 
@@ -71,7 +78,8 @@ async function trackLazyChunks(page: Page) {
   return chunks;
 }
 
-test('loads the 3D scene in a chunk of its own and renders it', async ({ page }) => {
+test('loads the 3D scene in a chunk of its own and renders it', async ({ browserName, page }) => {
+  test.skip(browserName !== 'chromium', NO_SOFTWARE_WEBGL);
   await page.route('**/images/environment3d.hdr', (route) =>
     route.fulfill({ body: ENVIRONMENT_HDR, headers: { 'Access-Control-Allow-Origin': '*' } }),
   );
@@ -87,7 +95,8 @@ test('loads the 3D scene in a chunk of its own and renders it', async ({ page })
   await expect(page.locator(LAMP_2D_FILTER)).toHaveCount(0);
 });
 
-test('keeps what the visitor types while the 3D scene loads', async ({ page }) => {
+test('keeps what the visitor types while the 3D scene loads', async ({ browserName, page }) => {
+  test.skip(browserName !== 'chromium', NO_SOFTWARE_WEBGL);
   // the environment map answers only once the test lets it: until then the scene is suspended
   const { promise: typed, resolve: release } = Promise.withResolvers<undefined>();
   await page.route('**/images/environment3d.hdr', async (route) => {

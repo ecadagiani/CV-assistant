@@ -73,8 +73,8 @@ jobs:
       - name: Build
         run: npm run build --workspace client
 
-      - name: Install Chromium for the browser tests
-        run: npx playwright install --with-deps chromium
+      - name: Install the three browsers of the browser tests
+        run: npx playwright install --with-deps chromium firefox webkit
 
       - name: Browser tests
         run: npm run test:e2e --workspace client
