@@ -7,6 +7,8 @@ import { vi } from 'vitest';
 
 import { MODEL_SIZE } from '../../src/constants.ts';
 
+const KNOWLEDGE = { distance: 0.1, knowledgeId: '64b000000000000000000001', knowledgeText: 'a knowledge' };
+
 type ImportOriginal = <Module>() => Promise<Module>;
 
 export const errorChatMock = () => ({ handleError: vi.fn(() => Promise.resolve()) });
@@ -25,7 +27,8 @@ export const llmControllerMock = async (importOriginal: ImportOriginal) => ({
     Promise.resolve({ questionEmbedding: [0.1, 0.2], semanticCache: null, totalTokens: 4 }),
   ),
   createPrompt: vi.fn(() => Promise.resolve('the prompt')),
-  getKnowledges: vi.fn(() => Promise.resolve({ knowledges: [{ knowledgeText: 'a knowledge' }], totalTokens: 0 })),
+  getKnowledges: vi.fn(() => Promise.resolve({ knowledges: [KNOWLEDGE], totalTokens: 0 })),
+  getPreviousKnowledges: vi.fn(() => Promise.resolve([{ knowledgeText: 'a previous knowledge' }])),
   parsePreviousMessagesForLLM: vi.fn(() =>
     Promise.resolve([{ assistant: 'previous answer', user: 'previous question' }]),
   ),

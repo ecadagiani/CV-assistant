@@ -53,6 +53,11 @@ export type Message = {
   isNewConversation?: boolean | undefined;
   isNewUser?: boolean | undefined;
   isSupportedLanguage?: boolean | undefined;
+  /**
+   * The knowledge entries retrieved for a question that reached the LLM step, the closest first; kept even when no
+   * answer followed (timeout, error).
+   */
+  knowledges: Types.ObjectId[];
   /** Given by the conversation, or by `userMessage.language` when it is 'fr' or 'en'. */
   language?: string | undefined;
   /** The model that generated the response, or that the semantic cache search used. */
@@ -145,6 +150,8 @@ const Message = new Schema<Message>(
       embedding: { type: Number },
       completion: { type: Number },
     },
+    // only the entries of its own question: those of the previous answers, also in the prompt, stay on their messages
+    knowledges: [{ type: Schema.Types.ObjectId, ref: 'Knowledge' }],
     semanticCache: { type: Schema.Types.ObjectId, ref: 'SemanticCache' },
     semanticCacheCreated: { type: Boolean },
     generated: { type: Boolean },

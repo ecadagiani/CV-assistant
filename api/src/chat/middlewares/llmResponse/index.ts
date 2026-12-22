@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import sanitizeHtml from 'sanitize-html';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
@@ -11,6 +12,7 @@ import {
   checkSemanticCache,
   createPrompt,
   getKnowledges,
+  getPreviousKnowledges,
   parsePreviousMessagesForLLM,
   streamLlmResponse,
 } from '../../../controllers/llmController/index.ts';
@@ -61,6 +63,11 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
     semanticCache,
     totalTokens: embeddingTokens,
   } = await checkSemanticCache(question, message._id);
+
+  // Record the knowledge of the question, even for an answer from the cache: the next answers read it
+  const { knowledges } = await getKnowledges({ questionEmbedding });
+  message.knowledges = knowledges.map(({ knowledgeId }) => new Types.ObjectId(knowledgeId));
+
   const semanticCacheResponse = semanticCache?.responses.find((r) => r.language === questionLanguage);
   if (semanticCache?.shouldUseCache && semanticCacheResponse) {
     // Response already exists in cache, and can be used. So, send it
@@ -87,8 +94,8 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
   }
 
   // Create prompt
-  const { knowledges } = await getKnowledges({ questionEmbedding });
-  const prompt = await createPrompt(knowledges, question);
+  const previousKnowledges = await getPreviousKnowledges(conversation, message);
+  const prompt = await createPrompt([...knowledges, ...previousKnowledges], question);
   const previousMessages = await parsePreviousMessagesForLLM(conversation, message);
 
   // Create stream

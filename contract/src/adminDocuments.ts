@@ -81,6 +81,8 @@ export type AdminMessage = {
   isNewConversation?: boolean | undefined;
   isNewUser?: boolean | undefined;
   isSupportedLanguage?: boolean | undefined;
+  /** The knowledge entries retrieved for a question that reached the LLM step, the closest first. */
+  knowledges?: string[] | undefined;
   language?: string | undefined;
   model?: null | string | undefined;
   modelSize?: null | string | undefined;

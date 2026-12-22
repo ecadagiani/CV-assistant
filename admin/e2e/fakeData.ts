@@ -25,6 +25,7 @@ function messages(): FakeDb['messages'] {
     _id: fakeId(3, index),
     conversation: fakeId(2, index % 3),
     createdAt: dayOf(index),
+    knowledges: index < FALLBACK_COUNT ? [] : [fakeId(4, 0), fakeId(4, 1)],
     questionId: 'Q_UNKNOWN',
     responseId: index < FALLBACK_COUNT ? 'R_FALLBACK' : 'R_LLM',
     updatedAt: dayOf(index),
