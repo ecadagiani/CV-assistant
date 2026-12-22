@@ -39,6 +39,5 @@ export const limiterMock = async (importOriginal: ImportOriginal) => ({
 
 export const semanticCacheMock = async (importOriginal: ImportOriginal) => ({
   ...(await importOriginal<object>()),
-  addResponseToSemanticCache: vi.fn(({ semanticCache }: { semanticCache: unknown }) => Promise.resolve(semanticCache)),
   createSemanticCache: vi.fn(() => Promise.resolve({ _id: 'new-cache' })),
 });

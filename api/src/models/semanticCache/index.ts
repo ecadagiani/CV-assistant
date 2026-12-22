@@ -20,6 +20,8 @@ const SemanticCache = new Schema(
         message: { type: Schema.Types.ObjectId, ref: 'Message' },
       },
     ],
+    // one per language: the chat saves only the first one, the admin adds the others, because isVerified and
+    // shouldUseCache cover them all
     responses: [
       {
         language: { type: String },

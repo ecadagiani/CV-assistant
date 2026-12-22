@@ -24,19 +24,26 @@ export type CachedAnswer = {
 
 type SemanticCacheCheck = {
   questionEmbedding: number[];
-  /** The closest cache within `LLM_SEMANTIC_CACHE_MAX_DISTANCE`, usable or not (`shouldUseCache`). */
+  /** The closest cache within `LLM_SEMANTIC_CACHE_MAX_DISTANCE`, usable or not (`findUsableResponse`). */
   semanticCache: null | SemanticCacheDocument;
   totalTokens: number;
 };
+
+/** The answer that a cache may give in this language: none while the cache is not approved in the admin. */
+export function findUsableResponse(cache: SemanticCacheDocument, language: string | undefined) {
+  return cache.shouldUseCache ? cache.responses.find((response) => response.language === language) : undefined;
+}
 
 /**
  * Looks for a cached answer to a question close enough to this one, and records the question on the cache found.
  *
  * @param question - The question of the visitor.
+ * @param language - The language of the question: a cache without an answer in it is recorded as not used.
  * @param messageId - The message that asks it, recorded with the question.
  */
 export async function checkSemanticCache(
   question: string,
+  language: string | undefined,
   messageId: null | Types.ObjectId = null,
 ): Promise<SemanticCacheCheck> {
   const LLM_SEMANTIC_CACHE_MAX_DISTANCE = await getSetting('LLM_SEMANTIC_CACHE_MAX_DISTANCE');
@@ -78,7 +85,7 @@ export async function checkSemanticCache(
     semanticCache.queries.push({
       distance: Number(nearest['score']),
       question,
-      wasUsed: semanticCache.shouldUseCache,
+      wasUsed: findUsableResponse(semanticCache, language) !== undefined,
       ...(messageId && { message: messageId }),
     });
     await semanticCache.save();
@@ -136,28 +143,6 @@ export async function createSemanticCache({
     semanticCacheQuestion: question,
     semanticCacheVector: questionEmbedding,
   });
-
-  return semanticCache;
-}
-
-/** Saves the answer of a cache in one more language, or replaces the answer it has in that language. */
-export async function addResponseToSemanticCache({
-  semanticCache,
-  ...answer
-}: { semanticCache: SemanticCacheDocument } & CachedAnswer): Promise<SemanticCacheDocument> {
-  // Check if the semanticCache already has a response for this language
-  const existingResponse = semanticCache.responses.find((r) => r.language === answer.language);
-
-  if (existingResponse) {
-    // If a response for this language exists, update it
-    Object.assign(existingResponse, answer);
-  } else {
-    // If no response for this language exists, add a new one
-    semanticCache.responses.push(answer);
-  }
-
-  // Save the updated semanticCache
-  await semanticCache.save();
 
   return semanticCache;
 }
