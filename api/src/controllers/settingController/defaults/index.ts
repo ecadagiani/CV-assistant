@@ -53,7 +53,8 @@ export const DEFAULT_SETTINGS = [
     value: '',
   },
   {
-    description: 'Timeout for LLM requests in milliseconds. Max time to receive first stream response.',
+    description:
+      'Timeout for the LLM in milliseconds: the longest wait for the first text of its answer, tool calls included (see LLM_TOOL_ROUNDS_MAX).',
     key: 'LLM_TIMEOUT',
     value: 10000,
   },
@@ -104,6 +105,12 @@ export const DEFAULT_SETTINGS = [
       'Maximum number of knowledge items that each of the LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX previous answers adds to the prompt, the closest to its own question. An item already in the prompt is not repeated. 0 adds none.',
     key: 'LLM_KNOWLEDGE_COUNT_PER_PREVIOUS_ANSWER',
     value: 10,
+  },
+  {
+    description:
+      'Maximum number of times the LLM is asked again, in one answer, with what its tools found (such as a search in the knowledge base). Each time costs a request and delays the answer (see LLM_TIMEOUT). 0 removes the tools that find something for the LLM, not those that add something to the answer.',
+    key: 'LLM_TOOL_ROUNDS_MAX',
+    value: 1,
   },
   { description: 'User limit for large LLM model', key: 'LLM_LARGE_MODEL_USER_LIMIT', value: 5 },
   { description: 'User limit for slim LLM model', key: 'LLM_SLIM_MODEL_USER_LIMIT', value: 15 },
