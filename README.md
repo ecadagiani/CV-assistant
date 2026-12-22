@@ -339,17 +339,12 @@ Define response templates:
  * - TEXT_RESPONSE: Simple text message with content:
  *   - translations: Translation keys to use
  *   - multiLingual: If true, shows in multiple languages
- * - IMAGE: Display an image message with src, alt text, dimensions, and id
  * - RESTART: Restarts the conversation flow
- * - TEXT_WITH_IMAGE: Combines text message with an accompanying image
  * - FILE: Sends a downloadable file like PDF with metadata
  * - TIMELINE: Shows timeline events filtered by category
  * - SKILLS: Display skills grid with images and tooltips
  *
  * Handler :
- * - JOKE_IMAGE: Shows a random programming meme/joke image
- * - CAN_WORK_TECHNOLOGY: Checks if can work with specific tech
- * - DID_WORK_TECHNOLOGY: Shows past experience with tech
  * - COMPANY_EXPERIENCE: Shows experience at specific company
  *
  * Response Object Structure:
@@ -358,18 +353,10 @@ Define response templates:
  *   // OR
  *   responses: [{
  *     type: RESPONSE_TYPE,         // Response type
- *     handler: string              // If the response need a specific controller
  *     noScroll?: boolean,          // If true, prevents auto-scroll
  *     content?: {                  // Content for the response
- *       translations?: string[],   // For TEXT_RESPONSE, TEXT_WITH_IMAGE: Translation keys for text, if multiple is select a random one
- *       multiLingual?: boolean,    // For TEXT_RESPONSE, TEXT_WITH_IMAGE: If true, shows in multiple languages
- *       picture?: string,          // For TEXT_WITH_IMAGE: Image file name
- *       pictureAlt?: string,       // For TEXT_WITH_IMAGE: Image file alt text
- *       src?: string,              // For IMAGE: Image file name
- *       alt?: string,              // For IMAGE: Image alt text
- *       height?: number,           // For IMAGE: Image height
- *       width?: number,            // For IMAGE: Image width
- *       id?: string,               // For IMAGE: Image id
+ *       translations?: string[],   // For TEXT_RESPONSE: Translation keys for text, if multiple is select a random one
+ *       multiLingual?: boolean,    // For TEXT_RESPONSE: If true, shows in multiple languages
  *       fileType?: string,         // For FILE: File type
  *       urlByLanguage?: { [key: string]: string }, // For FILE: URL by language
  *       name?: string,      // For FILE: name
@@ -406,11 +393,6 @@ export const COMPANY_ENTITY = {
     company1: { value: 'company1', title: 'Company One' },
     company2: { value: 'company2', title: 'Company Two' },
   },
-};
-
-export const TECHNOLOGY_ENTITY = {
-  name: ['technology', 'technology2'],
-  values: TECHNOLOGY_VALUES,
 };
 ```
 
@@ -459,7 +441,6 @@ Create JSON files in both `en` and `fr` folders, with i18next format.
    - Verify skills display and swiper
    - Test timeline view with modal and swiper
    - Check experience view and swiper
-   - Test "Who is Eden" response
    - Verify CV display in French and English
-   - Test joke response
+   - Ask for a joke and for a photo: the LLM displays them
    - Verify state persistence after page reload
