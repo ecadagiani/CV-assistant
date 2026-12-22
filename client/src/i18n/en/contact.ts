@@ -1,0 +1,23 @@
+/** The contact form. */
+export default {
+  'Are you sure you want to cancel the message?': 'Are you sure you want to cancel the message to Eden ?',
+  'Are you sure you want to send the message?': 'Are you sure you want to send the message to Eden ?',
+  Cancel: 'Cancel',
+  'Cancel the message?': 'Cancel the message ?',
+  'Contact Email': 'Contact Email',
+  'Contact Name': 'Contact Name',
+  Email: 'Email',
+  'Email is not valid': 'Email is not valid',
+  'Email is required': 'Email is required',
+  Message: 'Message',
+  'Message is required': 'Message is required',
+  Name: 'Name',
+  'Name is required': 'Name is required',
+  No: 'No',
+  required: 'required',
+  Send: 'Send',
+  'Send the message?': 'Send the message ?',
+  'Write a the body of your message send to Eden': 'Write a the body of your message send to Eden',
+  'Write your message here...': 'Write your message here...',
+  Yes: 'Yes',
+};

@@ -7,13 +7,14 @@ import remarkDirectiveRehype from 'remark-directive-rehype';
 
 import type { LocalizedText } from '@cv-assistant/contract/payloads.ts';
 
+import { localize } from 'src/utils/localize';
+
 import IntentLink from './IntentLink';
 import remarkOnlyIntentLinks from './remarkOnlyIntentLinks';
 import { TextContainer } from './styles';
 
 function TextChat({ text }: { text: LocalizedText }) {
   const { i18n } = useTranslation();
-  const textToDisplay = typeof text === 'object' ? (i18n.language === 'fr' ? text.fr : text.en) : text;
 
   return (
     <TextContainer>
@@ -24,7 +25,7 @@ function TextChat({ text }: { text: LocalizedText }) {
         }
         remarkPlugins={[remarkDirective, remarkOnlyIntentLinks, remarkDirectiveRehype]}
       >
-        {textToDisplay}
+        {localize(text, i18n.language)}
       </ReactMarkdown>
     </TextContainer>
   );

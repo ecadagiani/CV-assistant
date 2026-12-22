@@ -120,6 +120,11 @@ export const client = [
       ],
     },
   },
+  // The texts: a key is a sentence, or a name that i18next completes with its context (eventDuration_YearOne)
+  {
+    files: ['client/src/i18n/{en,fr}/*.ts'],
+    rules: { '@typescript-eslint/naming-convention': 'off' },
+  },
   // A redeclared no-restricted-imports replaces the previous one entirely: each block repeats the bans it keeps.
   // Every file of src: React Compiler memoizes, lodash comes one function at a time, and three.js stays out.
   {

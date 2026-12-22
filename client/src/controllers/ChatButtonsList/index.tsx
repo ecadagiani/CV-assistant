@@ -6,6 +6,7 @@ import type { StoredButton } from 'src/store/buttons';
 import { useSocket } from 'src/chat/socket/useSocket';
 import { buttonsState } from 'src/store/buttons';
 import { incognitoState, isChatWaitingState } from 'src/store/chat';
+import { localize } from 'src/utils/localize';
 
 import * as Styled from './styles';
 
@@ -16,7 +17,7 @@ function ChatButton({ payload, text }: Omit<StoredButton, 'id'>) {
   const disabledForIncognito = useAtomValue(incognitoState);
   const isDisabled = !isConnected || isChatWaiting || disabledForIncognito;
 
-  const textToDisplay = typeof text === 'object' ? (i18n.language === 'fr' ? text.fr : text.en) : text;
+  const textToDisplay = localize(text, i18n.language);
 
   const handleClick = () => {
     if (isDisabled) {

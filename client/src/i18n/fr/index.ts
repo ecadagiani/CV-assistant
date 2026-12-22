@@ -1,7 +1,18 @@
-import common from './common.json';
-import userMessage from './userMessage.json';
+import { frenchSpacing } from 'src/utils/frenchSpacing';
+
+import answers from './answers';
+import common from './common';
+import contact from './contact';
+import input from './input';
+import timeline from './timeline';
+import userMessage from './userMessage';
+
+/** The same texts, with the spaces of the French typography: the files above are written with ordinary ones. */
+function typeset<Texts extends Record<string, string>>(texts: Texts): Texts {
+  return Object.fromEntries(Object.entries(texts).map(([key, text]) => [key, frenchSpacing(text)])) as Texts;
+}
 
 export default {
-  common,
-  userMessage,
+  common: typeset({ ...answers, ...common, ...contact, ...input, ...timeline }),
+  userMessage: typeset(userMessage),
 };

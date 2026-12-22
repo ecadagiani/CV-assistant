@@ -1,7 +1,11 @@
-import common from './common.json';
-import userMessage from './userMessage.json';
+import answers from './answers';
+import common from './common';
+import contact from './contact';
+import input from './input';
+import timeline from './timeline';
+import userMessage from './userMessage';
 
 export default {
-  common,
+  common: { ...answers, ...common, ...contact, ...input, ...timeline },
   userMessage,
 };
