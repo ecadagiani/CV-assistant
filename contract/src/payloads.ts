@@ -184,7 +184,8 @@ export type ChatInput =
  * 2. `send_stream`, several times: the text of that response so far, `isDone` with the last one;
  * 3. `send_responses` without `keepWaiting`, with `completesResponseId`: the complete message. Its first response has the
  *    id of step 1 and replaces it, the layouts that the LLM displays follow, with the final buttons and input.
- * When the LLM fails during step 2, step 3 is an error response, whose id is new: the text already shown stays.
+ * When the LLM fails during step 2, step 3 is an error response, whose id is new: the text already shown stays. When no
+ * text is shown yet, or the LLM ends without any, the error response replaces the empty one, as the complete message does.
  */
 export type ServerResponses<DateValue = string> = {
   buttons?: ChatButton[] | undefined;

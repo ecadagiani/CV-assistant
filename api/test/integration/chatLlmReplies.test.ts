@@ -2,11 +2,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { PAYLOADS } from '#resources/constants/payloads.ts';
+import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
+import { INPUTS, RESPONSE_TYPE } from '../../src/constants.ts';
+import { TEXT_MISSING } from '../../src/controllers/llmController/tools/index.ts';
 import { askLlmTurns } from '../helpers/askLlm.ts';
 import { ask, connectVisitor, scriptIntent, useChatServer } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
-import { streamChat } from '../helpers/fakeChatProvider.ts';
+import { lastLlmRequest, streamChat } from '../helpers/fakeChatProvider.ts';
 
 useTestDatabase();
 useChatServer();
@@ -49,8 +52,44 @@ describe('replies proposed by the LLM', () => {
     ]);
 
     expect(streamChat).toHaveBeenCalledTimes(3);
+    expect(lastLlmRequest().rounds?.at(-1)?.results).toStrictEqual([
+      { callId: 'call-0', text: `Done.\n${TEXT_MISSING}` },
+    ]);
     expect(answer).toMatchObject({ buttons, responses: [{ content: { text: 'He does not.' } }] });
     expect(saved.toObject()).toMatchObject({ buttons, responses: [{ content: { text: 'He does not.' } }] });
+  });
+
+  it('replaces the empty text by the error answer when the LLM searched, proposed its replies, and never wrote', async () => {
+    const visitor = await connectVisitor();
+    const { answer, events, saved } = await askLlmTurns(visitor, 'Does Robin skate?', [
+      { calls: [{ input: { query: 'skating' }, name: 'search_knowledge' }] },
+      { calls: [{ input: { replies: [{ text: STUDIES }] }, name: 'suggest_replies' }] },
+      {},
+    ]);
+
+    expect(streamChat).toHaveBeenCalledTimes(3);
+    const textId = `${String(saved._id)}_response0`;
+    const start = events.find(([name, payload]) => name === 'send_responses' && payload.responses[0]?.id === textId);
+    expect(start?.[1]).toMatchObject({
+      keepWaiting: true,
+      responses: [{ content: { text: '' }, type: RESPONSE_TYPE.LLM_RESPONSE }],
+    });
+    expect(answer).toMatchObject({
+      buttons: [{ payload: PAYLOADS.WHO_IS_EDEN }, { payload: PAYLOADS.EXPERIENCE }, { payload: PAYLOADS.SKILLS }],
+      completesResponseId: textId,
+      input: INPUTS.DEFAULT(),
+      responses: [{ content: 'An error occurred.', id: textId, type: RESPONSE_TYPE.TEXT_RESPONSE }],
+    });
+    expect(answer).not.toHaveProperty('keepWaiting');
+    expect(saved).toMatchObject({ responseId: RESPONSE_ID.R_ERROR, responses: [{ content: 'An error occurred.' }] });
+
+    // the next answer reads the error, not an empty turn
+    await askLlmTurns(visitor, 'And now?', [{ texts: ['Yes.'] }]);
+    expect(lastLlmRequest().messages.map(({ content }) => content)).toStrictEqual([
+      'Does Robin skate?',
+      'An error occurred.',
+      'And now?',
+    ]);
   });
 
   it('never sends a payload that the LLM invents, and still sends three buttons', async () => {

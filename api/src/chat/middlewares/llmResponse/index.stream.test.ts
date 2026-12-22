@@ -144,24 +144,4 @@ describe('llmResponse middleware, stream of the answer', () => {
       tokens: { completion: 42, embedding: 4 },
     });
   });
-
-  it('ends an answer without text like any other, without a cache entry', async () => {
-    scriptStream([], 12);
-    const socket = fakeSocket();
-    const message = fallbackMessage();
-
-    const { next } = await runToEnd(message, socket);
-
-    expect(next).toHaveBeenCalledWith(message);
-    expect(vi.mocked(incrementModelCount)).toHaveBeenCalledOnce();
-    expect(socket.sendStream.mock.calls).toStrictEqual([['message-id_response0', '', true]]);
-    expect(message).toMatchObject({
-      generated: true,
-      responseId: RESPONSE_ID.R_LLM,
-      responses: [{ content: { isVerified: false, text: '' }, type: RESPONSE_TYPE.LLM_RESPONSE }],
-      tokens: { completion: 12, embedding: 4 },
-    });
-    // an entry would repeat the empty answer to other visitors
-    expect(vi.mocked(createSemanticCache)).not.toHaveBeenCalled();
-  });
 });

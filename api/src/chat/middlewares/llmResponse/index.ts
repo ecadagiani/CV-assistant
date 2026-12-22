@@ -15,7 +15,7 @@ import { logError, logInfo } from '../../../utils/logger/index.ts';
 import { TimeoutError, withTimeout } from '../../../utils/promise/index.ts';
 import { handleError } from '../errorChat/index.ts';
 import { answerFromCache, cacheAnswer } from './cachedAnswer.ts';
-import { streamAnswer } from './streamAnswer.ts';
+import { getBlankResponseId, streamAnswer } from './streamAnswer.ts';
 
 /**
  * Answers with the LLM, or from the semantic cache, the questions that no prepared answer covers. The rest of the
@@ -109,7 +109,10 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
         await next(message);
       } catch (error) {
         void logError(logContext, 'LLM Response - Error during the stream', { error, question });
-        await handleError(error, [message], socket, conversation);
+        // an empty bubble would stay above the error, a text already shown is kept
+        await handleError(error, [message], socket, conversation, {
+          completesResponseId: getBlankResponseId(message),
+        });
       }
     };
     void finishAnswer(); // without waiting for it: see the top of the middleware

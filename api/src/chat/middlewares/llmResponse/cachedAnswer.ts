@@ -64,8 +64,6 @@ export async function cacheAnswer(
   }
   // the first response is the text of the LLM
   const { text: response } = message.responses[0]?.content as { text: string };
-  // an entry would repeat the blank answer to other visitors
-  if (!response.trim()) return;
 
   const { model, modelSize } = message;
   if (!model || !modelSize) throw new TypeError('The answer to cache names no model');

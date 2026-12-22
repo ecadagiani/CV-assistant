@@ -36,7 +36,7 @@ function isLate(messages: ChatMessage[], completesResponseId: string): boolean {
  * Handles the send_responses socket event: shows the buttons, the input and the messages of the server.
  * The complete message of a streamed answer replaces the streamed text, without delay. A late one only updates what is
  * shown (see isLate).
- * Two late events are not told apart from a new answer: the error of a stream that fails, whose id is new, and the
+ * Two late events are not told apart from a new answer: the error of a stream that fails after some text, whose id is new, and the
  * start of a stream that the visitor asked for before a reset.
  * A payload that is not usable at all is reported and frees the chat, so that the visitor can write again.
  * `payload` is the payload of the event, not validated yet.

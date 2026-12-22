@@ -125,6 +125,13 @@ describe('formatErrorResponseToFront', () => {
     ]);
   });
 
+  it('takes the place of the streamed response it completes', () => {
+    expect(formatErrorResponseToFront({ completesResponseId: 'a_response0' })).toMatchObject({
+      completesResponseId: 'a_response0',
+      responses: [{ id: 'a_response0', type: RESPONSE_TYPE.TEXT_RESPONSE }],
+    });
+  });
+
   it('works with no argument', () => {
     expect(formatErrorResponseToFront().responses).toHaveLength(1);
   });

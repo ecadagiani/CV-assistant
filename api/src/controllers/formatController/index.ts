@@ -94,6 +94,8 @@ export const formatConversationToFront = (conversation: { messages: FormattedMes
 
 type ErrorResponseOptions = {
   buttons?: ChatButton[] | undefined;
+  /** The id of the streamed response that the error replaces. Without it, the error is a response of its own. */
+  completesResponseId?: string | undefined;
   input?: ChatInput | undefined;
   language?: string | undefined;
   /** The translation key of the text, `message:error` by default. */
@@ -102,6 +104,7 @@ type ErrorResponseOptions = {
 
 export const formatErrorResponseToFront = ({
   buttons,
+  completesResponseId,
   input,
   language,
   text,
@@ -129,13 +132,14 @@ export const formatErrorResponseToFront = ({
       },
     },
   ],
+  completesResponseId,
   input: input ?? { data: {}, type: INPUT_TYPE.DEFAULT },
   responses: [
     {
       // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty text gives the default too
       content: i18next.t(text || 'message:error', { lng: language ?? DEFAULT_LANGUAGE }),
       date: new Date().toISOString(),
-      id: `error_${randomUUID()}`,
+      id: completesResponseId ?? `error_${randomUUID()}`,
       type: RESPONSE_TYPE.TEXT_RESPONSE,
     },
   ],

@@ -27,12 +27,15 @@ function logContext(conversation: PopulatedConversation): {
  * Answers the visitor with the error response and saves the error: in the message that was being answered
  * when there is one, otherwise in a new message of the conversation. Does nothing for a thrown value that is
  * not an Error.
+ *
+ * @param options.completesResponseId - The streamed response, still blank, that the error response replaces.
  */
 export const handleError = async (
   error: unknown,
   args: undefined | unknown[],
   socket: ChatSocket,
   conversation: PopulatedConversation,
+  { completesResponseId }: { completesResponseId?: string | undefined } = {},
 ): Promise<void> => {
   if (error instanceof Error) {
     try {
@@ -40,6 +43,7 @@ export const handleError = async (
         args,
       });
       const errorResponse = formatErrorResponseToFront({
+        completesResponseId,
         language: conversation.language,
       });
       socket.sendResponses(errorResponse);

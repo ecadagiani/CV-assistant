@@ -13,6 +13,7 @@ import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
 import { fallbackMessage, scriptAnswer, scriptStream } from '../../../../test/helpers/llmResponseScripts.ts';
 import { startAnswer } from '../../../controllers/llmController/index.ts';
 import { incrementModelCount } from '../../../controllers/llmController/limiter/index.ts';
+import { createSemanticCache } from '../../../controllers/llmController/semanticCache/index.ts';
 import { handleError } from '../errorChat/index.ts';
 import llmResponseMiddleware from './index.ts';
 
@@ -124,11 +125,58 @@ describe('llmResponse middleware, answer that fails', () => {
         [message],
         socket,
         conversation,
+        // the first chunk is never sent: the visitor sees no text yet
+        { completesResponseId: 'message-id_response0' },
       );
     });
     expect(next).not.toHaveBeenCalled();
     expect(vi.mocked(incrementModelCount)).toHaveBeenCalledOnce();
   });
+
+  it('keeps the text already shown when the stream fails after it', async () => {
+    scriptAnswer(async function* failing(): AsyncGenerator<LlmChunk> {
+      yield { isDone: false, response: 'Robin ' };
+      await Promise.resolve();
+      yield { isDone: false, response: 'Robin works ' };
+      throw new Error('connection reset');
+    });
+
+    await runMiddleware(llmResponseMiddleware, fallbackMessage());
+
+    await vi.waitFor(() => {
+      expect(vi.mocked(handleError).mock.lastCall?.[4]).toStrictEqual({ completesResponseId: undefined });
+    });
+  });
+
+  it.each([
+    ['nothing', []],
+    ['a line break', ['\n']],
+    ['only HTML that is removed', ['<script>alert(1)</script>']],
+  ])(
+    'replaces the empty text by the error response when the LLM writes %s, without a cache entry',
+    async (...[, chunks]) => {
+      scriptStream(chunks, 12);
+      const socket = fakeSocket();
+      const conversation = fakeConversation();
+      const message = fallbackMessage();
+
+      const { next } = await runMiddleware(llmResponseMiddleware, message, { conversation, socket });
+
+      await vi.waitFor(() => {
+        expect(vi.mocked(handleError)).toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({ message: 'The LLM answered without text' }),
+          [message],
+          socket,
+          conversation,
+          { completesResponseId: 'message-id_response0' },
+        );
+      });
+      expect(next).not.toHaveBeenCalled();
+      expect(vi.mocked(incrementModelCount)).toHaveBeenCalledOnce();
+      expect(message['tokens']).toStrictEqual({ completion: 12, embedding: 4 });
+      expect(vi.mocked(createSemanticCache)).not.toHaveBeenCalled();
+    },
+  );
 
   it('closes the stream when the quota cannot be counted after the first chunk', async () => {
     vi.mocked(incrementModelCount).mockRejectedValueOnce(new Error('write failed'));

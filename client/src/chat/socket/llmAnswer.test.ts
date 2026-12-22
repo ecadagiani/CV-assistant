@@ -151,6 +151,18 @@ describe('an answer of the LLM', () => {
     );
   });
 
+  it('is replaced by the error when it ends without text', async () => {
+    await startStream();
+    stream('', true);
+
+    const error = { ...ERROR_PAYLOAD.responses[0], id: TEXT_ID };
+    await receive({ ...ERROR_PAYLOAD, completesResponseId: TEXT_ID, responses: [error] });
+
+    expect(progress()).toStrictEqual({ isLoaderVisible: false, isPending: false });
+    expect(shownMessages()).toHaveLength(1);
+    expect(shownMessages()).toMatchObject([{ content: error.content, id: TEXT_ID, type: RESPONSE_TYPE.TEXT_RESPONSE }]);
+  });
+
   it('comes in one event from the cache', async () => {
     await receive({ buttons: REPLIES, input: DEFAULT_INPUT, responses: [llmText('Alex worked here.'), TIMELINE] });
 

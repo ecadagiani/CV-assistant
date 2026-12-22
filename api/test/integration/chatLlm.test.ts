@@ -194,27 +194,28 @@ describe('history and errors', () => {
     ]);
   });
 
-  it('ends and saves an answer in which the LLM wrote nothing', async () => {
+  it('answers with the error response when the LLM wrote nothing, and saves it', async () => {
     const visitor = await connectVisitor();
     const question = 'Can Robin stay silent?';
 
     // the closing request writes nothing either
-    await askLlmTurns(visitor, question, [{}, {}]);
+    const { answer, saved } = await askLlmTurns(visitor, question, [{}, {}]);
 
-    expect(await savedMessage(visitor, question)).toMatchObject({
-      generated: true,
-      responseId: RESPONSE_ID.R_LLM,
-      responses: [{ content: { isVerified: false, text: '' }, type: RESPONSE_TYPE.LLM_RESPONSE }],
+    expect(answer.responses.map(contentOf)).toStrictEqual(['An error occurred.']);
+    expect(saved.toObject()).toMatchObject({
+      error: { message: 'The LLM answered without text' },
+      responseId: RESPONSE_ID.R_ERROR,
     });
     expect(await SemanticCache.findOne({ question })).toBeNull();
     expect(await LlmLimiter.findOne({ user: visitor.userId }).lean()).toMatchObject({ largeModelCount: 1 });
   });
 
-  it('sends the error response after the LLM answer when the stream fails midway', async () => {
+  it('sends the error response below the text already shown when the stream fails midway', async () => {
     const visitor = await connectVisitor();
     scriptFallbackIntent();
     streamChat.mockImplementation(async function* failingStream() {
       yield { text: 'Robin ', type: 'text' };
+      yield { text: 'was ', type: 'text' };
       await Promise.resolve();
       throw new Error('connection reset');
     });
@@ -225,6 +226,7 @@ describe('history and errors', () => {
     const [llmAnswer, errorAnswer] = await answers;
     expect(llmAnswer?.responses[0]?.type).toBe(RESPONSE_TYPE.LLM_RESPONSE);
     expect(contentOf(errorAnswer?.responses[0])).toBe('An error occurred.');
+    expect(errorAnswer?.responses[0]?.id).not.toBe(llmAnswer?.responses[0]?.id);
     await expect
       .poll(async () => (await savedMessage(visitor, 'Tell me a long story about Robin'))?.responseId, {
         timeout: EVENT_TIMEOUT_MS,

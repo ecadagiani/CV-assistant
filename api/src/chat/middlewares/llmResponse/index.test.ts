@@ -24,6 +24,7 @@ import {
   addResponseToSemanticCache,
   createSemanticCache,
 } from '../../../controllers/llmController/semanticCache/index.ts';
+import { handleError } from '../errorChat/index.ts';
 import llmResponseMiddleware from './index.ts';
 
 const mocks = vi.hoisted(() => import('../../../../test/helpers/llmResponseMocks.ts'));
@@ -158,8 +159,11 @@ describe('llmResponse middleware', () => {
     scriptStream(['\n', ' ']);
     const message = fallbackMessage({ detectedLanguage: 'fr' });
 
-    await runToEnd(message);
+    await runMiddleware(llmResponseMiddleware, message);
 
+    await vi.waitFor(() => {
+      expect(vi.mocked(handleError)).toHaveBeenCalledOnce();
+    });
     expect(vi.mocked(addResponseToSemanticCache)).not.toHaveBeenCalled();
     expect(vi.mocked(createSemanticCache)).not.toHaveBeenCalled();
     expect(message).not.toHaveProperty('semanticCache');
