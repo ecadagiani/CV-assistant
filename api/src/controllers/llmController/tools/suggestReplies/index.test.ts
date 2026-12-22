@@ -1,5 +1,6 @@
 /** suggest_replies, called as the model calls it: what stays of its replies. */
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
@@ -18,6 +19,13 @@ async function suggest(...inputs: unknown[]) {
 }
 
 describe('suggest_replies', () => {
+  it('tells the LLM that the contact button is always there, and offers no button that opens it', () => {
+    expect(suggestReplies.description).toContain('never propose a reply about contacting Eden');
+    const schema = JSON.stringify(z.toJSONSchema(suggestReplies.input, { io: 'input' }));
+    expect(schema).toContain('"SOCIAL_LINKS"');
+    expect(schema).not.toMatch(/contact/i);
+  });
+
   it('keeps a button by its key and a question by its text', async () => {
     const replies = [{ button: 'SKILLS' }, { text: 'Where did he study?' }];
 

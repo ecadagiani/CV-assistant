@@ -12,7 +12,7 @@ import { defineTool } from '../types.ts';
 /** Over the length asked of the model, which counts characters badly. */
 const TEXT_MAX_LENGTH = 60;
 
-/** The contact button is on every answer: the LLM never proposes it. */
+/** The contact button is on every answer, and is the only one about contact: the LLM never proposes it. */
 const buttonKeys = _.without(Object.keys(BUTTONS), 'CONTACT_SIMPLE');
 
 /** The text without its tags, on one line. */
@@ -53,7 +53,7 @@ const inputSchema = z.strictObject({
 /** Proposes the replies that the visitor can click under the answer, next to the contact button. */
 export const suggestReplies = defineTool({
   description:
-    'Proposes 2 replies, shown as buttons under your answer: a click sends them in the name of the visitor. Call it once, after your text.',
+    'Proposes 2 replies, shown as buttons under your answer: a click sends them in the name of the visitor. Call it once, after your text. A Contact button is always shown before them: never propose a reply about contacting Eden.',
   input: inputSchema,
   kind: 'action',
   name: 'suggest_replies',
