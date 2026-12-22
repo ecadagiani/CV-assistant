@@ -75,16 +75,20 @@ describe('layouts of an LLM answer', () => {
     );
   });
 
-  it('gives the LLM the marker of the layout in the history of the next question', async () => {
+  it.each([
+    [{ categories: ['freelance'] }, 'show_timeline', '<timeline(freelance)/>'],
+    // the database does not store an empty input
+    [{}, 'show_timeline', '<timeline_all/>'],
+    [{}, 'show_skills', '<skills_tree/>'],
+  ])('gives the LLM, at the next question, the marker of the layout displayed with %j', async (input, name, marker) => {
     const visitor = await connectVisitor();
-    const calls = [{ input: { categories: ['freelance'] }, name: 'show_timeline' }];
-    await askLlmTurns(visitor, 'Which freelance missions did Robin do?', [{ calls, texts: ['These:'] }]);
+    await askLlmTurns(visitor, 'What did Robin do?', [{ calls: [{ input, name }], texts: ['This:'] }]);
 
     await askLlmTurns(visitor, 'Why?', [{ texts: ['By choice.'] }]);
 
     expect(lastLlmRequest().messages).toStrictEqual([
-      { content: 'Which freelance missions did Robin do?', role: 'user' },
-      { content: 'These:\n<timeline(freelance)/>', role: 'assistant' },
+      { content: 'What did Robin do?', role: 'user' },
+      { content: `This:\n${marker}`, role: 'assistant' },
       { content: 'Why?', role: 'user' },
     ]);
   });

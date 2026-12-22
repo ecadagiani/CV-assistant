@@ -4,7 +4,12 @@ import type { z } from 'zod';
 
 import type { ChatResponse } from '../types.ts';
 
-/** `build` and `marker` are methods, not properties: only so does the registry accept layouts of other parameters. */
+/**
+ * `build` and `marker` are methods, not properties: only so does the registry accept layouts of other parameters.
+ *
+ * The messages and the semantic cache store the name of a layout and the values of its parameters: renaming one needs a
+ * migration, or the answers that display it lose it.
+ */
 export type Layout<Schema extends z.ZodObject = z.ZodObject> = {
   /** The responses that show the layout, without any text around them. */
   build(parameters: z.output<Schema>, language: string | undefined): ChatResponse[];

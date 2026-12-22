@@ -1,14 +1,17 @@
 /** The display tools, called as the model calls them, on the layouts of the fixtures. */
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { fakeContext } from '../../../../../test/helpers/fakeTools.ts';
 import { RESPONSE_TYPE } from '../../../../constants.ts';
 import initI18n from '../../../../infra/i18n/index.ts';
+import { logError } from '../../../../utils/logger/index.ts';
 import { LAYOUTS } from '../../../responsesController/layouts/registry.ts';
 import { runToolCall } from '../runToolCall.ts';
 import { buildDisplayedLayouts, DISPLAY_TOOLS, getDisplayedLayouts } from './index.ts';
+
+vi.mock('../../../../utils/logger/index.ts');
 
 beforeAll(async () => {
   await initI18n();
@@ -81,6 +84,17 @@ describe('getDisplayedLayouts', () => {
     const displayed = getDisplayedLayouts({ responseId: RESPONSE_ID.R_LLM, toolCalls });
 
     expect(displayed.map(({ layout }) => layout.name)).toStrictEqual(['timeline']);
+    // the two layouts removed, not the search
+    expect(vi.mocked(logError).mock.calls.map(([, , details]) => details)).toStrictEqual(toolCalls.slice(1, 3));
+  });
+
+  it('displays a layout whose empty input was not stored', () => {
+    const displayed = getDisplayedLayouts({
+      responseId: RESPONSE_ID.R_LLM,
+      toolCalls: [{ input: undefined, name: 'show_skills' }],
+    });
+
+    expect(displayed.map(({ layout }) => layout.name)).toStrictEqual(['skills']);
   });
 
   it('displays nothing under the answer that replaced the one of the LLM', () => {

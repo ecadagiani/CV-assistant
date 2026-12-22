@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 
-import { RESPONSE_TYPE } from '../../src/constants.ts';
+import { INPUT_TYPE, RESPONSE_TYPE } from '../../src/constants.ts';
 import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.ts';
 import Knowledge from '../../src/models/knowledge/index.ts';
 import SemanticCache from '../../src/models/semanticCache/index.ts';
@@ -62,6 +62,19 @@ describe('cached answer of the LLM', () => {
       const hobbies = await Knowledge.findOne({ key: 'hobbies' });
       expect(second.saved.knowledges.map(String)).toStrictEqual([String(hobbies?._id)]);
     });
+  });
+
+  it('opens the contact form again, whose empty input the database does not store', async () => {
+    const question = 'May I write to Robin?';
+    const calls = [{ input: {}, name: 'show_contact_form' }];
+    await askLlmTurns(await connectVisitor(), question, [{ calls, texts: ['Yes, here.'] }]);
+    await makeUsable(question);
+    streamChat.mockClear();
+
+    const { answer } = await askLlmTurns(await connectVisitor(), question);
+
+    expect(streamChat).not.toHaveBeenCalled();
+    expect(answer).toMatchObject({ buttons: [], input: { type: INPUT_TYPE.CONTACT_SIMPLE } });
   });
 
   it('answers from an entry saved before the layouts existed', async () => {

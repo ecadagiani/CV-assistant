@@ -5,13 +5,15 @@ import type { Message } from '../../../../models/message/index.ts';
 import type { Layout } from '../../../responsesController/layouts/types.ts';
 import type { ChatResponse } from '../../../responsesController/types.ts';
 
+import { logError } from '../../../../utils/logger/index.ts';
 import { LAYOUTS } from '../../../responsesController/layouts/registry.ts';
 import { defineTool } from '../types.ts';
 
 /** How many layouts one answer can display. */
 export const LAYOUTS_MAX = 2;
 
-const toToolName = ({ name }: Layout) => `show_${name}`;
+const TOOL_PREFIX = 'show_';
+const toToolName = ({ name }: Layout) => `${TOOL_PREFIX}${name}`;
 
 /** One tool per layout of the registry, whose input is the parameters of the layout. */
 export const DISPLAY_TOOLS = LAYOUTS.map((layout) =>
@@ -33,18 +35,24 @@ type DisplayedLayout = { layout: Layout; parameters: Record<string, unknown> };
 
 /**
  * The layouts that the LLM displays under its answer, in order, read from the calls recorded on the message. None when
- * another answer took its place (timeout, error). A layout or a value that the resources no longer hold is left out.
+ * another answer took its place (timeout, error). A layout or a value that the code or the resources no longer hold is
+ * left out, and logged.
  */
 export function getDisplayedLayouts({
   responseId,
   toolCalls,
 }: Pick<Message, 'responseId' | 'toolCalls'>): DisplayedLayout[] {
   if (responseId !== RESPONSE_ID.R_LLM) return [];
-  return toolCalls.flatMap(({ input, name }) => {
-    const layout = LAYOUTS.find((candidate) => toToolName(candidate) === name);
-    const parsed = layout?.parameters.safeParse(input);
-    return layout && parsed?.success ? [{ layout, parameters: parsed.data }] : [];
-  });
+  return toolCalls
+    .filter(({ name }) => name?.startsWith(TOOL_PREFIX))
+    .flatMap(({ input, name }) => {
+      const layout = LAYOUTS.find((candidate) => toToolName(candidate) === name);
+      // Mongoose does not store an empty object: the input of a layout without parameters comes back undefined
+      const parsed = layout?.parameters.safeParse(input ?? {});
+      if (layout && parsed?.success) return [{ layout, parameters: parsed.data }];
+      void logError({}, 'LLM layout left out: the stored call no longer matches a layout', { input, name });
+      return [];
+    });
 }
 
 /** The responses that show these layouts, in the language of the message. */
