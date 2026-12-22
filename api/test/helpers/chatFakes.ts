@@ -44,6 +44,7 @@ export type FakeMessage = {
   responseId?: unknown;
   responses?: unknown;
   save: Mock;
+  toolCalls: { input: unknown; name: string }[];
   userMessage: unknown;
 };
 
@@ -71,6 +72,7 @@ export function fakeMessage(fields: Record<string, unknown> = {}): FakeMessage {
     language: 'en',
     markModified: vi.fn(),
     save: vi.fn(() => Promise.resolve()),
+    toolCalls: [],
     userMessage: { content: {}, type: USER_MESSAGE_TYPE.DEFAULT },
     ...fields,
   };

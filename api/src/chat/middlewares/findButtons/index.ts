@@ -7,12 +7,18 @@ import { PAYLOADS } from '#resources/constants/payloads.ts';
 import { QUESTION_ID, QUESTION_ID_MAP } from '#resources/constants/questionId.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
+import type { SuggestedReply } from '../../../controllers/llmController/tools/suggestReplies/index.ts';
 import type { PopulatedConversation } from '../../../models/conversation/index.ts';
 import type { StoredButton } from '../../../models/message/index.ts';
 import type { ButtonData } from '../../../resourceShapes.ts';
 import type { ChatMessage, ChatMiddleware } from '../../types.ts';
 
 import { USER_MESSAGE_TYPE } from '../../../constants.ts';
+import { getDisplayedLayouts } from '../../../controllers/llmController/tools/displayLayout/index.ts';
+import { getSuggestedReplies } from '../../../controllers/llmController/tools/suggestReplies/index.ts';
+
+/** The buttons of an answer, unless it needs none. */
+const BUTTONS_COUNT = 3;
 
 const buttonsByKey: Record<string, ButtonData> = BUTTONS;
 
@@ -81,6 +87,37 @@ export function selectRandomButtons(
   return randomButtons;
 }
 
+/** Gives each button its text in both languages: a button of the resources has a translation key. */
+function translateButtons(buttons: (ButtonData | StoredButton)[]): StoredButton[] {
+  return buttons.map((button) => {
+    const { text } = button;
+    const translated = typeof text === 'object' ? text : undefined;
+    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- only read for a key: a stored button has both texts
+    const key = `button:${String(text)}`;
+    /* eslint-disable @typescript-eslint/prefer-nullish-coalescing -- an empty text is translated again */
+    return {
+      ...button,
+      text: {
+        en: translated?.en || i18next.t(key, { lng: 'en' }),
+        fr: translated?.fr || i18next.t(key, { lng: 'fr' }),
+      },
+    };
+    /* eslint-enable @typescript-eslint/prefer-nullish-coalescing */
+  });
+}
+
+/** The button of a reply of the LLM. Only the resources give a payload: a question that the LLM wrote has none. */
+function toButton(reply: SuggestedReply): (ButtonData | StoredButton)[] {
+  if ('text' in reply) return [{ text: { en: reply.text, fr: reply.text } }];
+  const button = buttonsByKey[reply.button];
+  return button ? [button] : [];
+}
+
+/** Whether two translated buttons read the same in one of the languages. */
+function haveSameText({ text }: StoredButton, { text: other }: StoredButton): boolean {
+  return (['en', 'fr'] as const).some((language) => _.toLower(text?.[language]) === _.toLower(other?.[language]));
+}
+
 const getButtons = async (
   conversation: PopulatedConversation,
   message: ChatMessage,
@@ -107,6 +144,8 @@ const getButtons = async (
   if (userMessage.content?.payload === PAYLOADS.CONTACT_SIMPLE) return [];
   if (intent?.displayName === INTENTS.Q_CONTACT_SIMPLE) return [];
   if (questionId === QUESTION_ID.Q_RESTART) return [];
+  // under a form, as after the contact button
+  if (getDisplayedLayouts(message).some(({ layout }) => layout.input)) return [];
 
   if (error?.name) {
     if (userMessage.type === USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND) {
@@ -134,10 +173,15 @@ const getButtons = async (
     .uniq()
     .value();
 
-  // the contact form and the menu first, also when the LLM quota is spent: they are what still answers
+  // contact always, then the replies of the LLM; without them the menu, also when the quota is spent: it still answers
   if (responseId === RESPONSE_ID.R_LLM || responseId === RESPONSE_ID.R_LLM_QUOTA) {
-    return [
+    const suggestedButtons = getSuggestedReplies(message)
+      .filter((reply) => 'text' in reply || !forbiddenKeys.includes(reply.button))
+      .flatMap(toButton);
+    // the last two fill the places that the LLM leaves
+    const candidates = [
       BUTTONS.CONTACT_SIMPLE,
+      ...suggestedButtons,
       BUTTONS.ALL_POSSIBILITIES,
       ...selectRandomButtons(1, {
         avoidKeys,
@@ -145,29 +189,11 @@ const getButtons = async (
         unrecommendedKeys,
       }),
     ];
+    return _.uniqWith(translateButtons(candidates), haveSameText).slice(0, BUTTONS_COUNT);
   }
 
-  return selectRandomButtons(3, { avoidKeys, forbiddenKeys, unrecommendedKeys });
+  return selectRandomButtons(BUTTONS_COUNT, { avoidKeys, forbiddenKeys, unrecommendedKeys });
 };
-
-/** Gives each button its text in both languages: a button of the resources has a translation key. */
-function translateButtons(buttons: (ButtonData | StoredButton)[]): StoredButton[] {
-  return buttons.map((button) => {
-    const { text } = button;
-    const translated = typeof text === 'object' ? text : undefined;
-    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- only read for a key: a stored button has both texts
-    const key = `button:${String(text)}`;
-    /* eslint-disable @typescript-eslint/prefer-nullish-coalescing -- an empty text is translated again */
-    return {
-      ...button,
-      text: {
-        en: translated?.en || i18next.t(key, { lng: 'en' }),
-        fr: translated?.fr || i18next.t(key, { lng: 'fr' }),
-      },
-    };
-    /* eslint-enable @typescript-eslint/prefer-nullish-coalescing */
-  });
-}
 
 const findButtonsMiddleware: ChatMiddleware = (_socket, conversation) => (next) => async (message) => {
   const buttons = await getButtons(conversation, message);

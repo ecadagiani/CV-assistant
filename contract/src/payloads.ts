@@ -8,8 +8,12 @@ import type { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE, UserMessageType } fr
 /** A text the server sends translated, or in both languages when the visitor can still switch (greeting, buttons). */
 export type LocalizedText = { en: string; fr: string } | string;
 
+/**
+ * A reply that the visitor can click. With a payload, the click sends it with the text, and the payload chooses the
+ * answer. Without one, the text is a question that the LLM wrote: the click sends the text alone, as if it were typed.
+ */
 export type ChatButton = {
-  payload: string;
+  payload?: string | undefined;
   text: LocalizedText;
 };
 

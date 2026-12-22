@@ -30,7 +30,7 @@ const localizedTextSchema = matches<LocalizedText>()(
   z.union([z.string(), z.object({ en: z.string(), fr: z.string() })]),
 );
 
-const buttonSchema = matches<ChatButton>()(z.object({ payload: z.string(), text: localizedTextSchema }));
+const buttonSchema = matches<ChatButton>()(z.object({ payload: z.string().optional(), text: localizedTextSchema }));
 
 const fileSchema = matches<FileContent>()(z.object({ fileType: z.string(), name: z.string(), url: z.string() }));
 
