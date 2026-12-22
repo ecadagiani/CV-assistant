@@ -163,7 +163,8 @@ const Message = new Schema<Message>(
     semanticCacheCreated: { type: Boolean },
     generated: { type: Boolean },
     // if generated=true && semanticCacheCreated=true, this is a new question, with a new response saved in semanticCache
-    // if generated=true && semanticCache && semanticCacheCreated=false, this is NOT a question, but semanticCache have shouldUseCache===false
+    // if generated=true && semanticCache && semanticCacheCreated=false, this is NOT a question, but semanticCache have shouldUseCache===false,
+    // or no response in the language of the question
     // if generated=false && semanticCache && semanticCacheCreated=false, this is NOT a question, with a usable cache
     // generated=false && semanticCacheCreated=true, CANNOT be possible
     // !semanticCache && semanticCacheCreated=true, CANNOT be possible

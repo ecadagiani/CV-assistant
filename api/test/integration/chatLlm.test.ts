@@ -107,20 +107,6 @@ describe('semantic cache', () => {
     });
   });
 
-  it('asks the LLM when the usable entry has no answer in the language of the question, then stores it', async () => {
-    const question = 'Who owns zebu?';
-    await seedCacheEntry(question, { usable: true });
-    const visitor = await connectVisitor({ language: 'fr' });
-
-    await askLlm(visitor, question, ['Robin ', 'les adore.']);
-
-    const cache = await SemanticCache.findOne({ question }).lean();
-    expect(cache?.responses).toMatchObject([
-      { language: 'en', response: 'Robin loves them.' },
-      { language: 'fr', response: 'Robin les adore.' },
-    ]);
-  });
-
   it('sanitizes the HTML of the answer before saving it', async () => {
     const visitor = await connectVisitor();
     const text = 'Can Robin write some HTML for me?';

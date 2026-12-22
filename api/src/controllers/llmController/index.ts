@@ -3,6 +3,7 @@ export { populateKnowledgeBase, retrieveKnowledges } from './knowledge/index.ts'
 export {
   checkSemanticCache,
   createSemanticCache,
+  findUsableResponse,
   getNearestSemanticCache,
   updateSemanticCacheEmbedding,
 } from './semanticCache/index.ts';
