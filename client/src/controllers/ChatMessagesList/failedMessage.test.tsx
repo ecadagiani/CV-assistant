@@ -12,10 +12,14 @@ import i18n from '../../i18n/index.ts';
 import { addMessageState, messagesState } from '../../store/messages.ts';
 import ChatMessagesList from './index.tsx';
 
+/** Makes every text throw while it renders, whatever it holds. */
+const textChat = vi.hoisted(() => ({ isFailing: false }));
+
 // a text that holds BROKEN throws while it renders
 vi.mock('../../components/TextChat/index.tsx', () => ({
   default: ({ text }: { text: LocalizedText }) => {
-    if (typeof text !== 'string' || text.includes('BROKEN')) throw new Error('This text cannot render');
+    if (textChat.isFailing || typeof text !== 'string' || text.includes('BROKEN'))
+      throw new Error('This text cannot render');
     return text;
   },
 }));
@@ -47,6 +51,7 @@ function receiveChunk(content: string): void {
 
 let consoleError: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
+  textChat.isFailing = false;
   consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
@@ -84,6 +89,22 @@ describe('ChatMessagesList, when a message fails to render', () => {
     expect(consoleError).toHaveBeenCalledTimes(1);
 
     setStoreValue(addMessageState, llmMessage('Alex is here'));
+    expect(container.textContent).toContain('Alex is here');
+    expect(container.textContent).not.toContain(FALLBACK);
+  });
+
+  it('shows a message whose last text failed once, thanks to the chunk that repeats this text', () => {
+    const { container } = renderWithStore(<ChatMessagesList />);
+    setStoreValue(messagesState, [llmMessage('Alex')]);
+    textChat.isFailing = true;
+    receiveChunk('Alex is here');
+    expect(container.textContent).toContain(FALLBACK);
+    textChat.isFailing = false;
+
+    receiveChunk('Alex is here');
+    // equal to the message shown: it changes nothing, so it would not bring the message back by itself
+    setStoreValue(addMessageState, llmMessage('Alex is here'));
+
     expect(container.textContent).toContain('Alex is here');
     expect(container.textContent).not.toContain(FALLBACK);
   });

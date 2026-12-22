@@ -76,7 +76,9 @@ function ChatMessagesList({ formHeight = 0, ref }: { formHeight?: number | undef
       <MessagesContainer id="messages-container">
         <ButtonsLanguage />
         <IntentLinkContext value={onIntentLink}>
-          {/* one boundary per message: the others stay when it fails. A chunk, or the complete message, is a new object */}
+          {/* One boundary per message: the others stay when it fails. Each chunk makes a new message object, so the
+              message is tried again. The last chunk repeats the text, and it counts: the complete message changes
+              nothing when it equals the one shown (addMessageState). */}
           {messages.map((message) => (
             <ErrorBoundary fallback={<MessageError isOwn={message.isOwn} />} key={message.id} resetKey={message}>
               {renderMessage(message, showAllConversations)}
