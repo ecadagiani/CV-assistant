@@ -83,13 +83,9 @@ describe('replies proposed by the LLM', () => {
     expect(answer).not.toHaveProperty('keepWaiting');
     expect(saved).toMatchObject({ responseId: RESPONSE_ID.R_ERROR, responses: [{ content: 'An error occurred.' }] });
 
-    // the next answer reads the error, not an empty turn
+    // the next answer reads neither the error nor an empty turn
     await askLlmTurns(visitor, 'And now?', [{ texts: ['Yes.'] }]);
-    expect(lastLlmRequest().messages.map(({ content }) => content)).toStrictEqual([
-      'Does Robin skate?',
-      'An error occurred.',
-      'And now?',
-    ]);
+    expect(lastLlmRequest().messages.map(({ content }) => content)).toStrictEqual(['And now?']);
   });
 
   it('never sends a payload that the LLM invents, and still sends three buttons', async () => {

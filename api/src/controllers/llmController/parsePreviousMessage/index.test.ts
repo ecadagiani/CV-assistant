@@ -108,6 +108,28 @@ describe('parsePreviousMessagesForLLM', () => {
   });
 
   it.each([
+    [5, 1, []],
+    [5, 2, []],
+    [5, 3, []],
+    [5, 4, [0]],
+    [5, 6, [0, 1]],
+    [2, 2, [0, 1]],
+    [1, 1, [0]], // fewer than LLM_PREVIOUS_MESSAGES_SUMMARIZED, 2
+  ])('with a window of %i, shortens out of %i previous exchanges the kept ones %j', async (max, count, shortened) => {
+    const long = 'word '.repeat(200).trim(); // 999 characters
+    const { LLM_PREVIOUS_MESSAGES_MAX } = TEST_SETTINGS;
+    TEST_SETTINGS.LLM_PREVIOUS_MESSAGES_MAX = max;
+    try {
+      const messages = Array.from({ length: count }, () => previous('Q', RESPONSE_ID.R_HOBBIES, [textAnswer(long)]));
+      const history = await parse(messages);
+
+      expect(history.flatMap(({ assistant }, index) => (assistant === long ? [] : [index]))).toStrictEqual(shortened);
+    } finally {
+      TEST_SETTINGS.LLM_PREVIOUS_MESSAGES_MAX = LLM_PREVIOUS_MESSAGES_MAX;
+    }
+  });
+
+  it.each([
     [RESPONSE_TYPE.LLM_RESPONSE, RESPONSE_ID.R_LLM],
     [RESPONSE_TYPE.TEXT_WITH_IMAGE, 'R_WHO_IS_EDEN'], // a removed answer: only stored conversations hold one
   ])('cuts the text of a %s answer, shorter when summarized', async (type, responseId) => {
@@ -171,17 +193,28 @@ describe('parsePreviousMessagesForLLM', () => {
     );
   });
 
-  it('leaves out the timeouts, the spent quotas, the unknown message types and the unsupported response types', async () => {
+  it.each([
+    [RESPONSE_ID.R_ERROR, 0],
+    [RESPONSE_ID.R_FALLBACK, 0],
+    [RESPONSE_ID.R_LLM_QUOTA, 0],
+    [RESPONSE_ID.R_LLM_TIMEOUT, 0],
+    // these say what became of the message
+    [RESPONSE_ID.R_NOT_SUPPORTED_LANGUAGE, 1],
+    [RESPONSE_ID.R_CONTACT_SIMPLE_EMAIL_FORMAT_INVALID, 1],
+  ])('of an exchange answered by %s, keeps %i', async (responseId, kept) => {
+    expect(await parse([previous('Why?', responseId, [textAnswer('Sorry.')])])).toHaveLength(kept);
+  });
+
+  it('fills the window with older exchanges in place of those left out', async () => {
     const history = await parse([
+      ...filler(6),
       previous('Slow', RESPONSE_ID.R_LLM_TIMEOUT, [textAnswer('Too slow.')]),
-      previous('Too many', RESPONSE_ID.R_LLM_QUOTA, [textAnswer('Limit reached.')]),
       previous('A joke?', 'R_JOKE', [{ content: {}, type: RESPONSE_TYPE.IMAGE }]),
       { responseId: RESPONSE_ID.R_HOBBIES, responses: [textAnswer('?')], userMessage: { content: {}, type: 'OTHER' } },
-      previous('Kept', RESPONSE_ID.R_HOBBIES, [textAnswer('Yes.')]),
-      previous('Also kept', RESPONSE_ID.R_HOBBIES, [textAnswer('Yes.')]),
+      previous('Last', RESPONSE_ID.R_HOBBIES, [textAnswer('Yes.')]),
     ]);
 
-    expect(history.map((exchange) => exchange.user)).toStrictEqual(['Kept', 'Also kept']);
+    expect(history.map((exchange) => exchange.user)).toStrictEqual(['Q2', 'Q3', 'Q4', 'Q5', 'Last']);
   });
 
   it('leaves out a message stored without user message', async () => {
