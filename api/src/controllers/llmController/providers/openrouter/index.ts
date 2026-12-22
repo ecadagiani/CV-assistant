@@ -17,20 +17,43 @@ export function getOpenRouterClient(): OpenRouter {
 }
 
 /**
- * The tool parameters. OpenRouter checks the calls of the earlier rounds against `tools`, so the list stays whole when
- * no tool may be called. It has no parameter to withhold only some of them: these leave the list.
+ * The tool parameters: `tools` never changes during an answer, because the earlier rounds call them. OpenRouter has no
+ * parameter to withhold only some tools, so withholding one withholds all: the last request offers no action either.
  */
 function toToolParams({ tools = [], withheldTools = [] }: ChatRequest) {
   if (tools.length === 0) return {};
-  const allowed = tools.filter(({ name }) => !withheldTools.includes(name));
-  const isNoneAllowed = allowed.length === 0;
   return {
-    ...(isNoneAllowed && { toolChoice: 'none' as const }),
-    tools: (isNoneAllowed ? tools : allowed).map(({ description, inputSchema, name }) => ({
+    ...(withheldTools.length > 0 && { toolChoice: 'none' as const }),
+    tools: tools.map(({ description, inputSchema, name }) => ({
       function: { description, name, parameters: inputSchema },
       type: 'function' as const,
     })),
   };
+}
+
+type ReasoningDetails = NonNullable<ChatAssistantMessage['reasoningDetails']>;
+
+/**
+ * Adds the reasoning of a chunk to that of the turn, which has to go back as the model wrote it: the pieces of one
+ * block become one entry again. A signature ends its block. The index of a piece does not tell the blocks apart: it
+ * is always 0.
+ */
+function addReasoningPieces(details: ReasoningDetails, pieces: ReasoningDetails): void {
+  for (const piece of pieces) {
+    const last = details.at(-1);
+    if (piece.type === 'reasoning.text' && last?.type === 'reasoning.text' && !last.signature) {
+      details[details.length - 1] = {
+        ...last,
+        ...(piece.format && { format: piece.format }),
+        ...(piece.signature && { signature: piece.signature }),
+        text: (last.text ?? '') + (piece.text ?? ''),
+      };
+    } else if (piece.type === 'reasoning.summary' && last?.type === 'reasoning.summary') {
+      details[details.length - 1] = { ...last, summary: last.summary + piece.summary };
+    } else {
+      details.push(piece);
+    }
+  }
 }
 
 /** Completes the calls of a turn with the pieces of a chunk, each naming the index of its call. */
@@ -65,7 +88,7 @@ async function* streamChat(request: ChatRequest): AsyncGenerator<ChatEvent> {
     },
   });
   let content = '';
-  const reasoningDetails: NonNullable<ChatAssistantMessage['reasoningDetails']> = [];
+  const reasoningDetails: ReasoningDetails = [];
   const toolCalls: ChatToolCall[] = [];
   for await (const chunk of stream) {
     // a provider that fails after the stream started sends an error chunk instead of an HTTP error
@@ -75,7 +98,7 @@ async function* streamChat(request: ChatRequest): AsyncGenerator<ChatEvent> {
       content += delta.content;
       yield { text: delta.content, type: 'text' };
     }
-    reasoningDetails.push(...(delta?.reasoningDetails ?? []));
+    addReasoningPieces(reasoningDetails, delta?.reasoningDetails ?? []);
     addToolCallPieces(toolCalls, delta?.toolCalls ?? []);
     if (chunk.usage) {
       const { completionTokens, completionTokensDetails, cost, promptTokens, totalTokens } = chunk.usage;

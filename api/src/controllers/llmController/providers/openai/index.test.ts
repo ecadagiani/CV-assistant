@@ -45,27 +45,31 @@ function scriptEvents(...events: object[]) {
 }
 
 describe('openAiProvider.streamChat', () => {
-  it('streams the text of the response, then its usage, and lets OpenAI store nothing', async () => {
-    const create = scriptEvents(
-      { type: 'response.created' },
-      { delta: 'Hi', type: 'response.output_text.delta' },
-      { item: { type: 'message' }, type: 'response.output_item.done' },
-      COMPLETED,
-    );
+  // incomplete: the answer reached a limit
+  it.each(['response.completed', 'response.incomplete'])(
+    'streams the text of the response, then its usage, and lets OpenAI store nothing, on %s',
+    async (type) => {
+      const create = scriptEvents(
+        { type: 'response.created' },
+        { delta: 'Hi', type: 'response.output_text.delta' },
+        { item: { type: 'message' }, type: 'response.output_item.done' },
+        { ...COMPLETED, type },
+      );
 
-    expect(await collectEvents(openAiProvider.streamChat(REQUEST))).toStrictEqual([
-      { text: 'Hi', type: 'text' },
-      USAGE,
-    ]);
-    expect(create).toHaveBeenCalledWith({
-      input: REQUEST.messages,
-      instructions: 'System.',
-      model: 'gpt-test',
-      safety_identifier: 'user-id',
-      store: false,
-      stream: true,
-    });
-  });
+      expect(await collectEvents(openAiProvider.streamChat(REQUEST))).toStrictEqual([
+        { text: 'Hi', type: 'text' },
+        USAGE,
+      ]);
+      expect(create).toHaveBeenCalledWith({
+        input: REQUEST.messages,
+        instructions: 'System.',
+        model: 'gpt-test',
+        safety_identifier: 'user-id',
+        store: false,
+        stream: true,
+      });
+    },
+  );
 
   it('sends the reasoning effort when there is one', async () => {
     const create = scriptEvents(COMPLETED);

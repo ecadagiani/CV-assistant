@@ -58,18 +58,14 @@ describe('openRouterProvider.streamChat', () => {
   });
 
   it('puts the pieces of the calls together, and sends them with the turn and its reasoning', async () => {
-    const reasoningDetails = [
-      { text: 'h', type: 'reasoning.text' },
-      { signature: 'signed', type: 'reasoning.text' },
-    ];
     const piece = (index: number, args: string, start?: { id: string; name: string }) => ({
       function: { arguments: args, name: start?.name },
       id: start?.id,
       index,
     });
     const deltas = [
-      { reasoningDetails: reasoningDetails.slice(0, 1) },
-      { reasoningDetails: reasoningDetails.slice(1) },
+      { reasoningDetails: [{ text: 'h', type: 'reasoning.text' }] },
+      { reasoningDetails: [{ signature: 'signed', type: 'reasoning.text' }] },
       { content: 'Wait.' },
       { toolCalls: [piece(0, '', { id: 'a', name: 'lookup' })] },
       { toolCalls: [piece(0, '{"word":'), piece(1, '{"word":"ze', { id: 'b', name: 'mark' })] },
@@ -88,7 +84,7 @@ describe('openRouterProvider.streamChat', () => {
         ],
         turn: {
           content: 'Wait.',
-          reasoningDetails,
+          reasoningDetails: [{ signature: 'signed', text: 'h', type: 'reasoning.text' }],
           role: 'assistant',
           toolCalls: [
             { function: { arguments: '{"word":"zebu"}', name: 'lookup' }, id: 'a', type: 'function' },
@@ -98,6 +94,48 @@ describe('openRouterProvider.streamChat', () => {
         type: 'toolCalls',
       },
     ]);
+  });
+
+  it.each([
+    [
+      'two signed blocks',
+      [
+        { format: null, index: 0, text: 'Fi', type: 'reasoning.text' },
+        { index: 0, text: 'rst.', type: 'reasoning.text' },
+        { format: 'anthropic-claude-v1', index: 0, signature: 'one', type: 'reasoning.text' },
+        { index: 0, text: 'Second.', type: 'reasoning.text' },
+        { index: 0, signature: 'two', type: 'reasoning.text' },
+      ],
+      [
+        { format: 'anthropic-claude-v1', index: 0, signature: 'one', text: 'First.', type: 'reasoning.text' },
+        { index: 0, signature: 'two', text: 'Second.', type: 'reasoning.text' },
+      ],
+    ],
+    [
+      'a summary, then encrypted blocks',
+      [
+        { summary: 'In ', type: 'reasoning.summary' },
+        { summary: 'short.', type: 'reasoning.summary' },
+        { data: 'secret 1', type: 'reasoning.encrypted' },
+        { data: 'secret 2', type: 'reasoning.encrypted' },
+      ],
+      [
+        { summary: 'In short.', type: 'reasoning.summary' },
+        { data: 'secret 1', type: 'reasoning.encrypted' },
+        { data: 'secret 2', type: 'reasoning.encrypted' },
+      ],
+    ],
+  ])('puts the pieces of the reasoning together: %s', async (_case, pieces, expected) => {
+    const call = { function: { arguments: '{}', name: 'mark' }, id: 'a', index: 0 };
+    vi.spyOn(getOpenRouterClient().chat, 'send').mockResolvedValue(
+      stream(...pieces.map((piece) => ({ choices: [{ delta: { reasoningDetails: [piece] } }] })), {
+        choices: [{ delta: { toolCalls: [call] } }],
+      }) as never,
+    );
+
+    const [toolCalls] = await collectEvents(openRouterProvider.streamChat({ ...REQUEST, tools: TWO_TOOLS }));
+
+    expect(toolCalls).toMatchObject({ turn: { reasoningDetails: expected } });
   });
 
   it('sends an earlier turn back unchanged, then one message per result', async () => {
@@ -114,17 +152,19 @@ describe('openRouterProvider.streamChat', () => {
   });
 
   it.each([
-    [[], ['lookup', 'mark'], undefined],
-    [['lookup', 'mark'], ['lookup', 'mark'], 'none'],
-    [['lookup'], ['mark'], undefined],
-  ])('withholds %j', async (withheldTools, sent, toolChoice) => {
+    [[], undefined],
+    [['lookup', 'mark'], 'none'],
+    [['lookup'], 'none'],
+  ])('keeps every tool in the request when it withholds %j', async (withheldTools, toolChoice) => {
+    const turn = { content: '', role: 'assistant', toolCalls: [] };
+    const rounds = [{ results: TWO_RESULTS, turn }];
     const send = vi.spyOn(getOpenRouterClient().chat, 'send').mockResolvedValue(stream() as never);
 
-    await collectEvents(openRouterProvider.streamChat({ ...REQUEST, tools: TWO_TOOLS, withheldTools }));
+    await collectEvents(openRouterProvider.streamChat({ ...REQUEST, rounds, tools: TWO_TOOLS, withheldTools }));
 
     const request = send.mock.lastCall?.[0].chatRequest;
     expect(request?.tools).toStrictEqual(
-      TWO_TOOLS.filter(({ name }) => sent.includes(name)).map(({ description, inputSchema, name }) => ({
+      TWO_TOOLS.map(({ description, inputSchema, name }) => ({
         function: { description, name, parameters: inputSchema },
         type: 'function',
       })),
