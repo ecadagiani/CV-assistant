@@ -13,12 +13,10 @@ import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 
 import createSocket from '../../src/chat/index.ts';
 import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
-import { streamLlmResponse } from '../../src/controllers/llmController/index.ts';
 import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
 import rateLimiters from '../../src/infra/rateLimiters/index.ts';
 import Conversation from '../../src/models/conversation/index.ts';
 import User from '../../src/models/user/index.ts';
-import { fakeLlmStream } from './llmStream.ts';
 
 export type Visitor = {
   conversationId: string;
@@ -223,10 +221,6 @@ export function scriptIntent(
 
 export function scriptFallbackIntent(): void {
   scriptIntent('Default Fallback Intent', { isFallback: true });
-}
-
-export function scriptLlmStream(chunks: string[], totalTokens: number): void {
-  vi.mocked(streamLlmResponse).mockImplementation(fakeLlmStream(chunks, totalTokens));
 }
 
 export function contentOf(response: ServerMessage | undefined): unknown {

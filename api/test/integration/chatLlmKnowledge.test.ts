@@ -3,12 +3,12 @@
  * vector store is the deterministic fake of test/helpers/fakeVectorStore.ts: a question with the text of a knowledge
  * is at distance 0 from it, and a question of z letters only is far from every knowledge of the fixtures.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { streamLlmResponse } from '../../src/controllers/llmController/index.ts';
 import { askLlm } from '../helpers/askLlm.ts';
 import { connectVisitor, useChatServer } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
+import { lastLlmRequest } from '../helpers/fakeChatProvider.ts';
 import { withSetting } from '../helpers/liveSettings.ts';
 
 useTestDatabase();
@@ -19,8 +19,7 @@ function promptFor(question: string): Promise<string> {
   return withSetting('LLM_KNOWLEDGE_MAX_DISTANCE', 0.001, async () => {
     const visitor = await connectVisitor();
     await askLlm(visitor, question);
-    const [prompt] = vi.mocked(streamLlmResponse).mock.calls[0] ?? [];
-    return String(prompt);
+    return lastLlmRequest().system;
   });
 }
 

@@ -66,6 +66,7 @@ export const MESSAGE_SECTIONS: Sections = [
       { label: 'Completion tokens', render: (message) => formatValue(message.tokens?.completion), span: 3 },
       { label: 'Embedding tokens', render: (message) => formatValue(message.tokens?.embedding), span: 3 },
       { label: 'Knowledges', render: (message) => referenceLinks('knowledges', message.knowledges), span: 12 },
+      { label: 'Tool calls', render: (message) => jsonValue(message.toolCalls), span: 12 },
     ],
     title: 'LLM',
   },

@@ -1,8 +1,9 @@
 /** The OpenRouter adapter, with the OpenRouter client mocked. */
 import { describe, expect, it, vi } from 'vitest';
 
-import type { ChatEvent, ChatRequest } from '../types.ts';
+import type { ChatRequest } from '../types.ts';
 
+import { collectEvents, TWO_RESULTS, TWO_TOOLS } from '../../../../../test/helpers/providerTools.ts';
 import { getOpenRouterClient, openRouterProvider } from './index.ts';
 
 const REQUEST: ChatRequest = {
@@ -17,12 +18,6 @@ async function* stream(...chunks: Record<string, unknown>[]) {
     await Promise.resolve();
     yield chunk;
   }
-}
-
-async function collect(events: AsyncGenerator<ChatEvent>): Promise<ChatEvent[]> {
-  const result: ChatEvent[] = [];
-  for await (const event of events) result.push(event);
-  return result;
 }
 
 describe('openRouterProvider.streamChat', () => {
@@ -44,7 +39,7 @@ describe('openRouterProvider.streamChat', () => {
       ) as never,
     );
 
-    expect(await collect(openRouterProvider.streamChat({ ...REQUEST, reasoningEffort: 'low' }))).toStrictEqual([
+    expect(await collectEvents(openRouterProvider.streamChat({ ...REQUEST, reasoningEffort: 'low' }))).toStrictEqual([
       { text: 'Hello', type: 'text' },
       {
         type: 'usage',
@@ -62,12 +57,85 @@ describe('openRouterProvider.streamChat', () => {
     });
   });
 
+  it('puts the pieces of the calls together, and sends them with the turn and its reasoning', async () => {
+    const piece = (index: number, args: string, start?: { id: string; name: string }) => ({
+      function: { arguments: args, name: start?.name },
+      id: start?.id,
+      index,
+    });
+    const deltas = [
+      { reasoningDetails: [{ text: 'h', type: 'reasoning.text' }] },
+      { reasoningDetails: [{ signature: 'signed', type: 'reasoning.text' }] },
+      { content: 'Wait.' },
+      { toolCalls: [piece(0, '', { id: 'a', name: 'lookup' })] },
+      { toolCalls: [piece(0, '{"word":'), piece(1, '{"word":"ze', { id: 'b', name: 'mark' })] },
+      { toolCalls: [piece(0, '"zebu"}')] },
+    ];
+    vi.spyOn(getOpenRouterClient().chat, 'send').mockResolvedValue(
+      stream(...deltas.map((delta) => ({ choices: [{ delta }] }))) as never,
+    );
+
+    expect(await collectEvents(openRouterProvider.streamChat({ ...REQUEST, tools: TWO_TOOLS }))).toStrictEqual([
+      { text: 'Wait.', type: 'text' },
+      {
+        calls: [
+          { id: 'a', input: { word: 'zebu' }, name: 'lookup' },
+          { id: 'b', input: undefined, name: 'mark' },
+        ],
+        turn: {
+          content: 'Wait.',
+          reasoningDetails: [{ signature: 'signed', text: 'h', type: 'reasoning.text' }],
+          role: 'assistant',
+          toolCalls: [
+            { function: { arguments: '{"word":"zebu"}', name: 'lookup' }, id: 'a', type: 'function' },
+            { function: { arguments: '{"word":"ze', name: 'mark' }, id: 'b', type: 'function' },
+          ],
+        },
+        type: 'toolCalls',
+      },
+    ]);
+  });
+
+  it('sends an earlier turn back unchanged, then one message per result', async () => {
+    const send = vi.spyOn(getOpenRouterClient().chat, 'send').mockResolvedValue(stream() as never);
+    const turn = { content: '', role: 'assistant', toolCalls: [] };
+
+    await collectEvents(openRouterProvider.streamChat({ ...REQUEST, rounds: [{ results: TWO_RESULTS, turn }] }));
+
+    expect(send.mock.lastCall?.[0].chatRequest.messages.slice(2)).toStrictEqual([
+      turn,
+      { content: 'found zebu', role: 'tool', toolCallId: 'a' },
+      { content: 'Done.', role: 'tool', toolCallId: 'b' },
+    ]);
+  });
+
+  it.each([
+    [[], undefined],
+    [['lookup', 'mark'], 'none'],
+    [['lookup'], 'none'],
+  ])('keeps every tool in the request when it withholds %j', async (withheldTools, toolChoice) => {
+    const turn = { content: '', role: 'assistant', toolCalls: [] };
+    const rounds = [{ results: TWO_RESULTS, turn }];
+    const send = vi.spyOn(getOpenRouterClient().chat, 'send').mockResolvedValue(stream() as never);
+
+    await collectEvents(openRouterProvider.streamChat({ ...REQUEST, rounds, tools: TWO_TOOLS, withheldTools }));
+
+    const request = send.mock.lastCall?.[0].chatRequest;
+    expect(request?.tools).toStrictEqual(
+      TWO_TOOLS.map(({ description, inputSchema, name }) => ({
+        function: { description, name, parameters: inputSchema },
+        type: 'function',
+      })),
+    );
+    expect(request?.toolChoice).toBe(toolChoice);
+  });
+
   it('throws on an error chunk, sent when the provider fails during the stream', async () => {
     vi.spyOn(getOpenRouterClient().chat, 'send').mockResolvedValue(
       stream({ choices: [], error: { code: 502, message: 'Provider down' } }) as never,
     );
 
-    await expect(collect(openRouterProvider.streamChat(REQUEST))).rejects.toThrow(
+    await expect(collectEvents(openRouterProvider.streamChat(REQUEST))).rejects.toThrow(
       'OpenRouter stream error 502: Provider down',
     );
   });

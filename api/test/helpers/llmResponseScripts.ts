@@ -4,16 +4,24 @@ import { expect, vi } from 'vitest';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { FakeMessage } from './chatFakes.ts';
+import type { LlmChunk } from './llmStream.ts';
 
 import llmResponseMiddleware from '../../src/chat/middlewares/llmResponse/index.ts';
-import { checkSemanticCache, streamLlmResponse } from '../../src/controllers/llmController/index.ts';
+import { checkSemanticCache, startAnswer } from '../../src/controllers/llmController/index.ts';
 import { fakeConversation, fakeSocket, runMiddleware, textMessage } from './chatFakes.ts';
 import { fakeLlmStream } from './llmStream.ts';
 
 export const QUESTION = 'Where does Robin work?';
 
+/** The answer that startAnswer prepares, whose stream is this one. */
+export function scriptAnswer(stream: () => AsyncGenerator<LlmChunk>): void {
+  vi.mocked(startAnswer).mockImplementation(() =>
+    Promise.resolve({ previousKnowledges: [], prompt: 'the prompt', stream: stream() }),
+  );
+}
+
 export function scriptStream(chunks: string[], totalTokens = 30): void {
-  vi.mocked(streamLlmResponse).mockImplementation(fakeLlmStream(chunks, totalTokens));
+  scriptAnswer(fakeLlmStream(chunks, totalTokens));
 }
 
 export function scriptCache(semanticCache: Record<string, unknown>): void {

@@ -213,6 +213,15 @@ describe('GET /api/admin/:resource/:id', () => {
     expect(body['knowledges']).toStrictEqual([knowledge.toString()]);
   });
 
+  it('gives the tools called for a message', async () => {
+    const toolCalls = [{ input: { query: 'Robin' }, name: 'search_knowledge' }];
+    const message = await Message.create({ responseId: 'R_LLM', toolCalls });
+
+    const { body } = await admin.json<Item>(`/messages/${message._id.toString()}`);
+
+    expect(body['toolCalls']).toStrictEqual(toolCalls);
+  });
+
   it('answers 400 to an invalid id, and 404 to an absent document', async () => {
     expect((await admin.call('/messages/not-an-id')).status).toBe(400);
     expect((await admin.call(`/messages/${new mongoose.Types.ObjectId().toString()}`)).status).toBe(404);

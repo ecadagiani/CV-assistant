@@ -54,8 +54,8 @@ export type Message = {
   isNewUser?: boolean | undefined;
   isSupportedLanguage?: boolean | undefined;
   /**
-   * The knowledge entries retrieved for a question that reached the LLM step, the closest first; kept even when no
-   * answer followed (timeout, error).
+   * The knowledge entries of a question that reached the LLM step: those the LLM searched for (search_knowledge), then
+   * those retrieved for the question, the closest first. Kept even when no answer followed (timeout, error).
    */
   knowledges: Types.ObjectId[];
   /** Given by the conversation, or by `userMessage.language` when it is 'fr' or 'en'. */
@@ -76,6 +76,8 @@ export type Message = {
   semanticCache?: Types.ObjectId | undefined;
   semanticCacheCreated?: boolean | undefined;
   tokens?: { completion?: number | undefined; embedding?: number | undefined } | undefined;
+  /** The tools the LLM called for its answer, in order. Their input passed the schema of the tool. */
+  toolCalls: { input?: unknown; name?: string | undefined }[];
   updatedAt: Date;
   userMessage?:
     | {
@@ -152,6 +154,7 @@ const Message = new Schema<Message>(
     },
     // only the entries of its own question: those of the previous answers, also in the prompt, stay on their messages
     knowledges: [{ type: Schema.Types.ObjectId, ref: 'Knowledge' }],
+    toolCalls: [{ _id: false, name: { type: String }, input: { type: Schema.Types.Mixed } }],
     semanticCache: { type: Schema.Types.ObjectId, ref: 'SemanticCache' },
     semanticCacheCreated: { type: Boolean },
     generated: { type: Boolean },

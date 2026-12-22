@@ -1,14 +1,10 @@
 import express from 'express';
 
-import {
-  createPrompt,
-  getKnowledges,
-  getLlmResponse,
-  populateKnowledgeBase,
-} from '../../controllers/llmController/index.ts';
+import { answerTestQuestion, populateKnowledgeBase } from '../../controllers/llmController/index.ts';
 import { getSettings } from '../../controllers/settingController/index.ts';
 import { logError } from '../../utils/logger/index.ts';
 import { adminAuth, errorMessage } from '../shared/index.ts';
+import { parseHistory } from './historyQuery.ts';
 import { parseKnowledgeQuery } from './knowledgeQuery.ts';
 
 const routerLLM = express.Router();
@@ -72,6 +68,16 @@ routerLLM.post('/populate_knowledges', adminAuth(), async (req, res) => {
   }
 });
 
+/**
+ * Answers a question as the chat would, tools included, to test a prompt or a model: nothing is saved, and neither
+ * Dialogflow, the semantic cache nor the quota is involved. Query parameters, all optional but the first:
+ * - `question`;
+ * - `history`: the previous exchanges, oldest first, as the JSON of a list of `{ "user", "assistant" }` texts. The
+ *   prompt then holds the knowledge of the previous answers too. Node.js refuses a request whose URL and headers go
+ *   over 16 KB;
+ * - `prompt` and `model`: in place of the LLM_PROMPT and LLM_SLIM_MODEL settings;
+ * - `knowledgeCount` and `knowledgeMaxDistance`: see parseKnowledgeQuery.
+ */
 routerLLM.get('/response', adminAuth(), async (req, res) => {
   const { LLM_PROMPT, LLM_SLIM_MODEL } = await getSettings('LLM_SLIM_MODEL', 'LLM_PROMPT');
 
@@ -81,6 +87,7 @@ routerLLM.get('/response', adminAuth(), async (req, res) => {
     const query = req.query as Partial<Record<'model' | 'prompt' | 'question', string>>;
     const { question } = query;
     const knowledgeQuery = parseKnowledgeQuery(req.query);
+    const historyQuery = parseHistory(req.query['history']);
     /* eslint-disable @typescript-eslint/prefer-nullish-coalescing -- an empty parameter gives the setting */
     const promptTemplate = query.prompt || LLM_PROMPT;
     const model = query.model || LLM_SLIM_MODEL;
@@ -101,18 +108,17 @@ routerLLM.get('/response', adminAuth(), async (req, res) => {
       return;
     }
 
-    const { knowledges, totalTokens: embeddingTokens } = await getKnowledges({ ...knowledgeQuery, question });
-    const prompt = await createPrompt(knowledges, question, promptTemplate);
+    if ('error' in historyQuery) {
+      res.status(400).send({
+        error: historyQuery.error,
+        message: 'error',
+      });
+      return;
+    }
 
-    const { response, totalTokens } = await getLlmResponse(prompt, question, 'test', [], { model });
-    res.send({
-      knowledges,
-      message: 'success',
-      model,
-      prompt,
-      response,
-      tokens: embeddingTokens + totalTokens,
-    });
+    const { history } = historyQuery;
+    const answer = await answerTestQuestion(question, { history, knowledgeQuery, model, promptTemplate });
+    res.send({ ...answer, message: 'success', model });
   } catch (e) {
     void logError({ withStdOut: true }, 'llm_response error:', e);
     res.status(500).send({

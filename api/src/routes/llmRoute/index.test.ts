@@ -8,24 +8,24 @@ import type { HttpResponse } from '../../../test/helpers/httpServer.ts';
 
 import { TEST_SETTINGS } from '../../../test/helpers/fakeSettings.ts';
 import { ADMIN_AUTHORIZATION, useRouter } from '../../../test/helpers/httpServer.ts';
-import {
-  createPrompt,
-  getKnowledges,
-  getLlmResponse,
-  populateKnowledgeBase,
-} from '../../controllers/llmController/index.ts';
+import { answerTestQuestion, populateKnowledgeBase } from '../../controllers/llmController/index.ts';
 import * as settingController from '../../controllers/settingController/index.ts';
 import { logError } from '../../utils/logger/index.ts';
 import routerLLM from './index.ts';
 
+const { ANSWER } = vi.hoisted(() => ({
+  ANSWER: {
+    knowledges: [{ distance: 0.25, knowledgeId: 'fact-id', knowledgeText: 'fact' }],
+    previousKnowledges: [],
+    prompt: 'the prompt',
+    response: 'answer',
+    searchedKnowledges: [],
+    tokens: 12,
+    toolCalls: [{ input: { query: 'Robin' }, name: 'search_knowledge' }],
+  },
+}));
 vi.mock('../../controllers/llmController/index.ts', () => ({
-  createPrompt: vi.fn((knowledges: { knowledgeText: string }[], question: string) =>
-    Promise.resolve(`prompt[${knowledges.map((k) => k.knowledgeText).join(',')}|${question}]`),
-  ),
-  getKnowledges: vi.fn(() =>
-    Promise.resolve({ knowledges: [{ distance: 0.25, knowledgeText: 'fact' }], totalTokens: 2 }),
-  ),
-  getLlmResponse: vi.fn(() => Promise.resolve({ response: 'answer', totalTokens: 10 })),
+  answerTestQuestion: vi.fn(() => Promise.resolve(ANSWER)),
   populateKnowledgeBase: vi.fn(() => Promise.resolve({ created: 1 })),
 }));
 
@@ -164,71 +164,51 @@ describe('GET /llm/response', () => {
     expect(await response.json()).toStrictEqual({ error: 'Invalid text', message: 'error' });
   });
 
-  it('answers with the settings by default, the distance of each knowledge, and the tokens of the embedding and of the answer', async () => {
+  it('answers with what the answer rests on, from the settings and without history by default', async () => {
     const response = await ask('question=Who%20is%20Robin%3F');
 
-    expect(await response.json()).toStrictEqual({
-      knowledges: [{ distance: 0.25, knowledgeText: 'fact' }],
-      message: 'success',
+    expect(await response.json()).toStrictEqual({ ...ANSWER, message: 'success', model: 'openai:gpt-6-luna' });
+    expect(answerTestQuestion).toHaveBeenCalledWith('Who is Robin?', {
+      history: [],
+      // undefined: getKnowledges reads the settings itself
+      knowledgeQuery: { maxDistance: undefined, resultCount: undefined },
       model: 'openai:gpt-6-luna',
-      prompt: 'prompt[fact|Who is Robin?]',
-      response: 'answer',
-      tokens: 12,
-    });
-    // undefined: getKnowledges reads the settings itself
-    expect(vi.mocked(getKnowledges).mock.calls[0]?.[0]).toStrictEqual({
-      maxDistance: undefined,
-      question: 'Who is Robin?',
-      resultCount: undefined,
-    });
-    expect(createPrompt).toHaveBeenCalledWith(
-      [{ distance: 0.25, knowledgeText: 'fact' }],
-      'Who is Robin?',
-      TEST_SETTINGS.LLM_PROMPT,
-    );
-    expect(getLlmResponse).toHaveBeenCalledWith('prompt[fact|Who is Robin?]', 'Who is Robin?', 'test', [], {
-      model: 'openai:gpt-6-luna',
+      promptTemplate: TEST_SETTINGS.LLM_PROMPT,
     });
   });
 
-  it('takes the knowledge count and maximum distance, the prompt and the model from the query', async () => {
-    await ask('question=hi&knowledgeCount=3&knowledgeMaxDistance=0.4&prompt=P&model=anthropic:other-model');
-
-    expect(getKnowledges).toHaveBeenCalledWith({ maxDistance: 0.4, question: 'hi', resultCount: 3 });
-    expect(createPrompt).toHaveBeenCalledWith(expect.any(Array), 'hi', 'P');
-    expect(getLlmResponse).toHaveBeenCalledWith(expect.any(String), 'hi', 'test', [], {
+  it('takes the history, the knowledge options, the prompt and the model from the query', async () => {
+    const history = [{ assistant: 'Hiking.', user: 'His hobbies?' }];
+    const query = new URLSearchParams({
+      history: JSON.stringify(history),
+      knowledgeCount: '3',
+      knowledgeMaxDistance: '0.4',
       model: 'anthropic:other-model',
+      prompt: 'P',
+      question: 'Why?',
     });
-  });
 
-  it('passes undefined for empty parameters, and an explicit 0 maximum distance, which turns the filter off', async () => {
-    await ask('question=hi&knowledgeCount=&knowledgeMaxDistance=0');
+    await ask(query.toString());
 
-    expect(vi.mocked(getKnowledges).mock.calls[0]?.[0]).toStrictEqual({
-      maxDistance: 0,
-      question: 'hi',
-      resultCount: undefined,
+    expect(answerTestQuestion).toHaveBeenCalledWith('Why?', {
+      history,
+      knowledgeQuery: { maxDistance: 0.4, resultCount: 3 },
+      model: 'anthropic:other-model',
+      promptTemplate: 'P',
     });
-  });
-
-  it('passes undefined for an empty or blank maximum distance, so that the setting applies', async () => {
-    await ask('question=hi&knowledgeMaxDistance=');
-    await ask('question=hi&knowledgeMaxDistance=%20');
-
-    const distances = vi.mocked(getKnowledges).mock.calls.map(([options]) => options.maxDistance);
-    expect(distances).toStrictEqual([undefined, undefined]);
   });
 
   it.each([
     ['knowledgeMaxDistance=-1', 'Invalid knowledgeMaxDistance, a number of 0 or more (0 turns the filter off)'],
     ['knowledgeCount=0', 'Invalid knowledgeCount, a positive integer'],
     ['knowledgeCount=1&knowledgeCount=2', 'Invalid knowledgeCount, a positive integer'],
-  ])('answers 400 for %s, which knowledgeQuery.ts refuses', async (parameter, error) => {
+    ['history=nothing', 'Invalid history, the JSON of a list of { "user", "assistant" } texts'],
+  ])('answers 400 for %s, which the parsers of the query refuse', async (parameter, error) => {
     const response = await ask(`question=hi&${parameter}`);
 
     expect(response.status).toBe(400);
     expect(await response.json()).toStrictEqual({ error, message: 'error' });
-    expect(getKnowledges).not.toHaveBeenCalled();
+    expect(answerTestQuestion).not.toHaveBeenCalled();
   });
 
   it('answers 500 when the settings cannot be read, before the try of the route', async () => {
@@ -240,7 +220,7 @@ describe('GET /llm/response', () => {
   });
 
   it('answers 500 when the LLM fails', async () => {
-    vi.mocked(getLlmResponse).mockRejectedValueOnce(new Error('timeout'));
+    vi.mocked(answerTestQuestion).mockRejectedValueOnce(new Error('timeout'));
 
     const response = await ask('question=hi');
 

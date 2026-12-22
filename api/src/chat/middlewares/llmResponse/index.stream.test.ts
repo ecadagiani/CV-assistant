@@ -1,6 +1,6 @@
 /**
  * The LLM fallback middleware, with every dependency mocked: the stream of the answer, its timeout and its errors.
- * These tests pin what the middleware expects from streamLlmResponse.
+ * These tests pin what the middleware expects from startAnswer.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,9 +10,15 @@ import type { LlmChunk } from '../../../../test/helpers/llmStream.ts';
 
 import { fakeConversation, fakeSocket, runMiddleware } from '../../../../test/helpers/chatFakes.ts';
 import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
-import { fallbackMessage, QUESTION, runToEnd, scriptStream } from '../../../../test/helpers/llmResponseScripts.ts';
+import {
+  fallbackMessage,
+  QUESTION,
+  runToEnd,
+  scriptAnswer,
+  scriptStream,
+} from '../../../../test/helpers/llmResponseScripts.ts';
 import { MODEL_SIZE, RESPONSE_TYPE } from '../../../constants.ts';
-import { streamLlmResponse } from '../../../controllers/llmController/index.ts';
+import { startAnswer } from '../../../controllers/llmController/index.ts';
 import { incrementModelCount } from '../../../controllers/llmController/limiter/index.ts';
 import { createSemanticCache } from '../../../controllers/llmController/semanticCache/index.ts';
 import { handleError } from '../errorChat/index.ts';
@@ -92,10 +98,31 @@ describe('llmResponse middleware, stream of the answer', () => {
     expect(message.markModified).toHaveBeenCalledWith('responses');
   });
 
+  it('ends an answer without text like any other, without a cache entry', async () => {
+    scriptStream([], 12);
+    const socket = fakeSocket();
+    const message = fallbackMessage();
+
+    const { next } = await runToEnd(message, socket);
+
+    expect(next).toHaveBeenCalledWith(message);
+    expect(vi.mocked(incrementModelCount)).toHaveBeenCalledOnce();
+    expect(socket.sendStream.mock.calls).toStrictEqual([['message-id_response0', '', true]]);
+    expect(message.save).toHaveBeenCalledOnce();
+    expect(message).toMatchObject({
+      generated: true,
+      responseId: RESPONSE_ID.R_LLM,
+      responses: [{ content: { isVerified: false, text: '' }, type: RESPONSE_TYPE.LLM_RESPONSE }],
+      tokens: { completion: 12, embedding: 4 },
+    });
+    // an entry would repeat the empty answer to other visitors
+    expect(vi.mocked(createSemanticCache)).not.toHaveBeenCalled();
+  });
+
   it('answers with the timeout response when the first chunk takes longer than LLM_TIMEOUT, quota kept', async () => {
     const defaultTimeout = TEST_SETTINGS.LLM_TIMEOUT;
     TEST_SETTINGS.LLM_TIMEOUT = 20;
-    vi.mocked(streamLlmResponse).mockImplementation(async function* silent(): AsyncGenerator<LlmChunk> {
+    scriptAnswer(async function* silent(): AsyncGenerator<LlmChunk> {
       await new Promise<never>(() => undefined);
       yield { isDone: true, isStreamDone: true, response: '' };
     });
@@ -109,6 +136,8 @@ describe('llmResponse middleware, stream of the answer', () => {
         responses: [{ content: 'R_LLM_TIMEOUT in fr', type: 'TEXT_RESPONSE' }],
       });
       expect(vi.mocked(incrementModelCount)).not.toHaveBeenCalled();
+      // no tool runs and no other request leaves after the timeout answer
+      expect(vi.mocked(startAnswer).mock.lastCall?.[2].signal?.aborted).toBe(true);
     } finally {
       TEST_SETTINGS.LLM_TIMEOUT = defaultTimeout;
     }
@@ -122,7 +151,7 @@ describe('llmResponse middleware, stream of the answer', () => {
       releaseFirstChunk = resolve;
     });
     const stream = { closed: false, readOn: false };
-    vi.mocked(streamLlmResponse).mockImplementation(async function* late(): AsyncGenerator<LlmChunk> {
+    scriptAnswer(async function* late(): AsyncGenerator<LlmChunk> {
       try {
         await firstChunk;
         yield { isDone: false, isStreamDone: false, response: 'Robin ' };
@@ -150,7 +179,7 @@ describe('llmResponse middleware, stream of the answer', () => {
 
   it('lets an error of the first chunk reach the error middleware', async () => {
     // eslint-disable-next-line require-yield -- the stream fails before its first chunk
-    vi.mocked(streamLlmResponse).mockImplementation(async function* failing(): AsyncGenerator<LlmChunk> {
+    scriptAnswer(async function* failing(): AsyncGenerator<LlmChunk> {
       await Promise.resolve();
       throw new Error('401 Unauthorized');
     });
@@ -160,7 +189,7 @@ describe('llmResponse middleware, stream of the answer', () => {
   });
 
   it('hands an error in the middle of the stream to handleError, after next', async () => {
-    vi.mocked(streamLlmResponse).mockImplementation(async function* failing(): AsyncGenerator<LlmChunk> {
+    scriptAnswer(async function* failing(): AsyncGenerator<LlmChunk> {
       yield { isDone: false, isStreamDone: false, response: 'Robin ' };
       await Promise.resolve();
       throw new Error('connection reset');
@@ -187,7 +216,7 @@ describe('llmResponse middleware, stream of the answer', () => {
   it('closes the stream when the quota cannot be counted after the first chunk', async () => {
     vi.mocked(incrementModelCount).mockRejectedValueOnce(new Error('write failed'));
     const stream = { closed: false, readOn: false };
-    vi.mocked(streamLlmResponse).mockImplementation(async function* counted(): AsyncGenerator<LlmChunk> {
+    scriptAnswer(async function* counted(): AsyncGenerator<LlmChunk> {
       try {
         await Promise.resolve();
         yield { isDone: false, isStreamDone: false, response: 'Robin ' };

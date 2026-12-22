@@ -2,8 +2,9 @@
 /* eslint-disable @typescript-eslint/naming-convention -- the OpenAI API fields are snake_case */
 import { describe, expect, it, vi } from 'vitest';
 
-import type { ChatEvent, ChatRequest } from '../types.ts';
+import type { ChatRequest } from '../types.ts';
 
+import { collectEvents, TWO_RESULTS, TWO_TOOLS } from '../../../../../test/helpers/providerTools.ts';
 import { getOpenAiClient, openAiProvider } from './index.ts';
 
 const REQUEST: ChatRequest = {
@@ -17,51 +18,131 @@ const REQUEST: ChatRequest = {
   userId: 'user-id',
 };
 
-async function* chunks(...contents: string[]) {
-  for (const content of contents) {
-    await Promise.resolve();
-    yield { choices: [{ delta: { content } }] };
-  }
-  yield {
-    choices: [],
+const COMPLETED = {
+  response: {
     usage: {
-      completion_tokens: 12,
-      completion_tokens_details: { reasoning_tokens: 8 },
-      prompt_tokens: 30,
+      input_tokens: 30,
+      output_tokens: 12,
+      output_tokens_details: { reasoning_tokens: 8 },
       total_tokens: 42,
     },
-  };
-}
+  },
+  type: 'response.completed',
+};
+const USAGE = { type: 'usage', usage: { inputTokens: 30, outputTokens: 12, reasoningTokens: 8, totalTokens: 42 } };
 
-async function collect(events: AsyncGenerator<ChatEvent>): Promise<ChatEvent[]> {
-  const result: ChatEvent[] = [];
-  for await (const event of events) result.push(event);
-  return result;
+/** Makes the Responses API stream these events. */
+function scriptEvents(...events: object[]) {
+  return vi.spyOn(getOpenAiClient().responses, 'create').mockImplementation((() =>
+    Promise.resolve(
+      (async function* stream() {
+        for (const event of events) {
+          await Promise.resolve();
+          yield event;
+        }
+      })(),
+    )) as never);
 }
 
 describe('openAiProvider.streamChat', () => {
-  it('streams the chat completion with the system prompt first, and asks the usage', async () => {
-    const create = vi.spyOn(getOpenAiClient().chat.completions, 'create').mockResolvedValue(chunks('Hi', '') as never);
+  // incomplete: the answer reached a limit
+  it.each(['response.completed', 'response.incomplete'])(
+    'streams the text of the response, then its usage, and lets OpenAI store nothing, on %s',
+    async (type) => {
+      const create = scriptEvents(
+        { type: 'response.created' },
+        { delta: 'Hi', type: 'response.output_text.delta' },
+        { item: { type: 'message' }, type: 'response.output_item.done' },
+        { ...COMPLETED, type },
+      );
 
-    expect(await collect(openAiProvider.streamChat(REQUEST))).toStrictEqual([
-      { text: 'Hi', type: 'text' },
-      { type: 'usage', usage: { inputTokens: 30, outputTokens: 12, reasoningTokens: 8, totalTokens: 42 } },
-    ]);
-    expect(create).toHaveBeenCalledWith({
-      messages: [{ content: 'System.', role: 'system' }, ...REQUEST.messages],
-      model: 'gpt-test',
-      safety_identifier: 'user-id',
-      stream: true,
-      stream_options: { include_usage: true },
-    });
-  });
+      expect(await collectEvents(openAiProvider.streamChat(REQUEST))).toStrictEqual([
+        { text: 'Hi', type: 'text' },
+        USAGE,
+      ]);
+      expect(create).toHaveBeenCalledWith({
+        input: REQUEST.messages,
+        instructions: 'System.',
+        model: 'gpt-test',
+        safety_identifier: 'user-id',
+        store: false,
+        stream: true,
+      });
+    },
+  );
 
   it('sends the reasoning effort when there is one', async () => {
-    const create = vi.spyOn(getOpenAiClient().chat.completions, 'create').mockResolvedValue(chunks() as never);
+    const create = scriptEvents(COMPLETED);
 
-    await collect(openAiProvider.streamChat({ ...REQUEST, reasoningEffort: 'minimal' }));
+    await collectEvents(openAiProvider.streamChat({ ...REQUEST, reasoningEffort: 'minimal' }));
 
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ reasoning_effort: 'minimal' }));
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ reasoning: { effort: 'minimal' } }));
+  });
+
+  it('sends the calls of the turn, with all its items, reasoning included', async () => {
+    const items = [
+      { encrypted_content: 'secret', type: 'reasoning' },
+      { arguments: '{"word":"zebu"}', call_id: 'a', name: 'lookup', type: 'function_call' },
+      { arguments: '{"word":"ze', call_id: 'b', name: 'mark', type: 'function_call' },
+    ];
+    scriptEvents(...items.map((item) => ({ item, type: 'response.output_item.done' })), COMPLETED);
+
+    expect(await collectEvents(openAiProvider.streamChat({ ...REQUEST, tools: TWO_TOOLS }))).toStrictEqual([
+      USAGE,
+      {
+        calls: [
+          { id: 'a', input: { word: 'zebu' }, name: 'lookup' },
+          { id: 'b', input: undefined, name: 'mark' },
+        ],
+        turn: items,
+        type: 'toolCalls',
+      },
+    ]);
+  });
+
+  it('sends the items of an earlier turn back unchanged, then its results', async () => {
+    const create = scriptEvents(COMPLETED);
+    const turn = [{ encrypted_content: 'secret', type: 'reasoning' }];
+
+    await collectEvents(openAiProvider.streamChat({ ...REQUEST, rounds: [{ results: TWO_RESULTS, turn }] }));
+
+    expect(create.mock.lastCall?.[0].input).toStrictEqual([
+      ...REQUEST.messages,
+      ...turn,
+      { call_id: 'a', output: 'found zebu', type: 'function_call_output' },
+      { call_id: 'b', output: 'Done.', type: 'function_call_output' },
+    ]);
+  });
+
+  it.each([
+    [[], undefined],
+    [['lookup', 'mark'], 'none'],
+    [['lookup'], { mode: 'auto', tools: [{ name: 'mark', type: 'function' }], type: 'allowed_tools' }],
+  ])('keeps every tool in the request when it withholds %j', async (withheldTools, toolChoice) => {
+    const create = scriptEvents(COMPLETED);
+
+    await collectEvents(openAiProvider.streamChat({ ...REQUEST, tools: TWO_TOOLS, withheldTools }));
+
+    const params = create.mock.lastCall?.[0];
+    expect(params?.tools).toStrictEqual(
+      TWO_TOOLS.map(({ description, inputSchema, name }) => ({
+        description,
+        name,
+        parameters: inputSchema,
+        strict: false,
+        type: 'function',
+      })),
+    );
+    expect(params?.tool_choice).toStrictEqual(toolChoice);
+  });
+
+  it.each([
+    { message: 'Server down', type: 'error' },
+    { response: { error: { message: 'Server down' } }, type: 'response.failed' },
+  ])('throws on the event $type, sent when the request fails during the stream', async (event) => {
+    scriptEvents(event);
+
+    await expect(collectEvents(openAiProvider.streamChat(REQUEST))).rejects.toThrow('OpenAI stream error: Server down');
   });
 });
 

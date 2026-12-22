@@ -1,4 +1,7 @@
-import type { Types } from 'mongoose';
+import _ from 'lodash';
+import { Types } from 'mongoose';
+
+import type { MessageDocument } from '../../../models/message/index.ts';
 
 import getRedisClient, { querySimilarVectorByKNN } from '../../../infra/redis/index.ts';
 import KnowledgeModel from '../../../models/knowledge/index.ts';
@@ -8,6 +11,9 @@ import { getSetting } from '../../settingController/index.ts';
 import { getEmbedding, getVectorStore } from '../embedding/index.ts';
 
 // https://redis.io/learn/howtos/solutions/vector/getting-started-vector
+
+/** An entry of the knowledge base, as the prompt takes it. */
+export type KnowledgeEntry = { knowledgeId: string; knowledgeText: null | string | undefined };
 
 /**
  * Updates the embedding of a knowledge entry in Redis, for the current embedding model.
@@ -225,13 +231,36 @@ export async function getKnowledges({
   // Redis returns the distance as a string, in the score field the KNN query names
   const withDistance = nearest.map((document) => ({
     distance: Number(document['score']),
-    // A returned field of the index: the id written by updateKnowledgeEmbedding
+    // The returned fields of the index, as updateKnowledgeEmbedding wrote them
     knowledgeId: document['knowledgeId'] as string,
-    knowledgeText: document['knowledgeText'],
+    knowledgeText: document['knowledgeText'] as string | undefined,
   }));
 
   return {
     knowledges: maxDistance > 0 ? withDistance.filter(({ distance }) => distance <= maxDistance) : withDistance,
     totalTokens,
   };
+}
+
+/** Finds entries by id in MongoDB, in the order given, without those deleted since. */
+export async function findKnowledges(ids: string[]): Promise<KnowledgeEntry[]> {
+  if (ids.length === 0) return [];
+  // MongoDB returns the entries in its own order
+  const entries = _.keyBy(await KnowledgeModel.find({ _id: { $in: ids } }), ({ _id }) => _id.toString());
+  return ids.flatMap((id) => (entries[id] ? [{ knowledgeId: id, knowledgeText: entries[id].text }] : []));
+}
+
+/**
+ * Finds the knowledge entries closest to the question of a message, and records them on it: the prompt of the next
+ * answers reads them there (see getPreviousKnowledges).
+ *
+ * @see getKnowledges for the query.
+ */
+export async function retrieveKnowledges(
+  message: Pick<MessageDocument, 'knowledges'>,
+  query: Parameters<typeof getKnowledges>[0],
+): ReturnType<typeof getKnowledges> {
+  const retrieved = await getKnowledges(query);
+  message.knowledges = retrieved.knowledges.map(({ knowledgeId }) => new Types.ObjectId(knowledgeId));
+  return retrieved;
 }

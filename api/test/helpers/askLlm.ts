@@ -4,7 +4,8 @@ import { expect, vi } from 'vitest';
 import type { Visitor } from './chatClient.ts';
 
 import Message from '../../src/models/message/index.ts';
-import { ask, collectStream, EVENT_TIMEOUT_MS, scriptFallbackIntent, scriptLlmStream } from './chatClient.ts';
+import { ask, collectStream, EVENT_TIMEOUT_MS, scriptFallbackIntent } from './chatClient.ts';
+import { scriptLlmStream } from './fakeChatProvider.ts';
 
 const COMPLETION_TOKENS = 10;
 
