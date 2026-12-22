@@ -68,7 +68,7 @@ export async function* streamLlmResponse(
   for await (const event of events) {
     if (event.type === 'usage') {
       ({ usage } = event);
-    } else {
+    } else if (event.type === 'text') {
       firstTokenMs ??= Date.now() - startedAt;
       response += event.text;
       yield { content: event.text, isDone: false, isStreamDone: false, response };

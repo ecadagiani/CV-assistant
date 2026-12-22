@@ -5,6 +5,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { ChatEvent, ChatProvider, ChatRequest, ReasoningEffort } from '../types.ts';
 
 import { ANTHROPIC_API_KEY } from '../../../../config/index.ts';
+import { parseToolInput } from '../toolInput/index.ts';
 
 // the answers are short, but thinking tokens count in max_tokens too
 const MAX_TOKENS = 16_000;
@@ -24,28 +25,80 @@ function toAnthropicEffort(effort: ReasoningEffort): AnthropicEffort {
   return effort === 'none' || effort === 'minimal' ? 'low' : effort;
 }
 
-async function* streamChat({
-  messages,
-  model,
-  reasoningEffort,
-  system,
-  userId,
-}: ChatRequest): AsyncGenerator<ChatEvent> {
-  const stream = getAnthropicClient().messages.stream({
-    max_tokens: MAX_TOKENS,
+/**
+ * The tool parameters. Claude ties its thinking to the system prompt and the tools that came before it, so `tools`
+ * never changes during an answer. A tool is withheld by `tool_choice` when all are, otherwise by a system message
+ * (`withdrawal`), a beta that the models before Opus 4.8 refuse.
+ * https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/change-tools-or-instructions
+ */
+function toToolParams({ tools = [], withheldTools = [] }: ChatRequest) {
+  if (tools.length === 0) return { params: {}, withdrawal: [] };
+  const params = {
+    tools: tools.map(({ description, inputSchema, name }) => ({
+      description,
+      input_schema: { ...inputSchema, type: 'object' as const },
+      name,
+    })),
+  };
+  if (withheldTools.length === 0) return { params, withdrawal: [] };
+  if (withheldTools.length === tools.length) {
+    return { params: { ...params, tool_choice: { type: 'none' as const } }, withdrawal: [] };
+  }
+  const content = withheldTools.map((name) => ({
+    tool: { name, type: 'tool_reference' as const },
+    type: 'tool_removal' as const,
+  }));
+  return {
+    params: { ...params, betas: ['inline-tools-2026-09-15'] },
+    withdrawal: [{ content, role: 'system' as const }],
+  };
+}
+
+function toMessages({ messages, rounds = [] }: ChatRequest): Anthropic.Beta.BetaMessageParam[] {
+  return [
     // the API rejects an empty text block, the OpenAI API accepts it
-    messages: messages.filter(({ content }) => content.trim() !== ''),
+    ...messages.filter(({ content }) => content.trim() !== ''),
+    ...rounds.flatMap(({ results, turn }) => [
+      // the content of an earlier message of this adapter, thinking blocks included
+      { content: turn as Anthropic.Beta.BetaContentBlockParam[], role: 'assistant' as const },
+      {
+        content: results.map(({ callId, text }) => ({
+          content: text,
+          tool_use_id: callId,
+          type: 'tool_result' as const,
+        })),
+        role: 'user' as const,
+      },
+    ]),
+  ];
+}
+
+async function* streamChat(request: ChatRequest): AsyncGenerator<ChatEvent> {
+  const { model, reasoningEffort, system, userId } = request;
+  const { params, withdrawal } = toToolParams(request);
+  const stream = getAnthropicClient().beta.messages.stream({
+    max_tokens: MAX_TOKENS,
+    messages: [...toMessages(request), ...withdrawal],
     metadata: { user_id: userId },
     model,
     ...(reasoningEffort && { output_config: { effort: toAnthropicEffort(reasoningEffort) } }),
     system,
+    ...params,
   });
+  // the JSON of each call, by index of its block: the SDK repairs a truncated one instead of reporting it
+  const inputs: Record<number, string> = {};
   for await (const event of stream) {
-    if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-      yield { text: event.delta.text, type: 'text' };
+    if (event.type !== 'content_block_delta') continue;
+    if (event.delta.type === 'text_delta') yield { text: event.delta.text, type: 'text' };
+    if (event.delta.type === 'input_json_delta') {
+      inputs[event.index] = (inputs[event.index] ?? '') + event.delta.partial_json;
     }
   }
-  const { usage } = await stream.finalMessage();
+  const { content, usage } = await stream.finalMessage();
+  const calls = content.flatMap((block, index) =>
+    block.type === 'tool_use' ? [{ id: block.id, input: parseToolInput(inputs[index] ?? ''), name: block.name }] : [],
+  );
+  if (calls.length > 0) yield { calls, turn: content, type: 'toolCalls' };
   // input_tokens leaves out the cached part of the prompt
   const inputTokens =
     usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
