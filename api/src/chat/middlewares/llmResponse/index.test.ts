@@ -141,7 +141,7 @@ describe('llmResponse middleware', () => {
 
     expect(vi.mocked(addResponseToSemanticCache)).not.toHaveBeenCalled();
     expect(vi.mocked(createSemanticCache)).not.toHaveBeenCalled();
-    expect(message.semanticCacheCreated).toBeFalsy();
+    expect(message).not.toHaveProperty('semanticCache');
   });
 
   it('links the message to an unusable cache entry without changing it', async () => {
