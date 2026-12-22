@@ -44,6 +44,7 @@ export const TIMELINE_MESSAGE = {
         icon: 'http://localhost:3000/images/icons/school.png',
         iconAlt: "Icône d'école",
         id: 'initech_degree',
+        kind: 'study' as const,
         skills: [
           {
             icon: 'http://localhost:3000/images/icons/python.png',
@@ -65,6 +66,7 @@ export const TIMELINE_MESSAGE = {
         icon: 'http://localhost:3000/images/icons/acme.png',
         iconAlt: "Icône d'entreprise",
         id: 'acme_robotics_job',
+        kind: 'work' as const,
         skills: [
           {
             icon: 'http://localhost:3000/images/icons/javascript.png',
@@ -92,6 +94,7 @@ export const TIMELINE_MESSAGE = {
         icon: 'http://localhost:3000/images/icons/award.png',
         iconAlt: 'Icône de prix',
         id: 'hackathon_award',
+        kind: 'work' as const,
         start: '2023-04-01T00:00:00.000Z',
         text: 'Un prix fictif.',
         timelinePosition: 0,
@@ -104,6 +107,7 @@ export const TIMELINE_MESSAGE = {
         icon: 'http://localhost:3000/images/icons/acme.png',
         iconAlt: 'Icône de mission',
         id: 'globex_mission',
+        kind: 'work' as const,
         ongoing: true,
         start: '2024-06-01T00:00:00.000Z',
         text: "Une mission fictive qui continue aujourd'hui.",

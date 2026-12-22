@@ -9,9 +9,9 @@ beforeAll(async () => {
 });
 
 describe('companyExperience', () => {
-  it('shows the cards of the company, translated', () => {
+  it('shows the cards of the company, with their kind', () => {
     expect(companyExperience.build({ company: 'acme_robotics' }, 'fr')).toMatchObject([
-      { content: { id: 'acme_robotics_job' }, noScroll: true, type: RESPONSE_TYPE.EVENT },
+      { content: { id: 'acme_robotics_job', kind: 'work' }, noScroll: true, type: RESPONSE_TYPE.EVENT },
     ]);
   });
 

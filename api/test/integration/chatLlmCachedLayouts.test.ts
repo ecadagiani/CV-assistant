@@ -58,7 +58,7 @@ describe('cached answer of the LLM', () => {
         ],
         responses: [
           { content: { isVerified: true, text: 'Robin won one.' }, type: RESPONSE_TYPE.LLM_RESPONSE },
-          { content: { events: [{ id: 'hackathon_award' }] }, type: RESPONSE_TYPE.TIMELINE },
+          { content: { events: [{ id: 'hackathon_award', kind: 'work' }] }, type: RESPONSE_TYPE.TIMELINE },
         ],
       });
       expect(second.saved.toObject().toolCalls).toStrictEqual(first.saved.toObject().toolCalls);

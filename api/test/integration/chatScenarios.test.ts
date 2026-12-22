@@ -9,7 +9,7 @@ import { resolveMx } from 'node:dns/promises';
 import { describe, expect, it, vi } from 'vitest';
 
 import { INTENTS } from '#resources/constants/intents.ts';
-import { PAYLOADS } from '#resources/constants/payloads.ts';
+import { makePayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { Visitor } from '../helpers/chatClient.ts';
@@ -136,7 +136,21 @@ describe('languages', () => {
   });
 });
 
-describe('company experience', () => {
+describe('career', () => {
+  it('tells the studies from the work in a timeline and in the card of a company', async () => {
+    const visitor = await connectVisitor();
+
+    const degrees = await ask(visitor, { payload: PAYLOADS.DEGREE, text: 'Degrees' });
+    const acme = await ask(visitor, { payload: makePayloadCompanyExperience('acme_robotics'), text: 'Acme Robotics' });
+
+    expect(degrees.responses.map(contentOf)).toContainEqual(
+      expect.objectContaining({ events: [expect.objectContaining({ id: 'initech_degree', kind: 'study' })] }),
+    );
+    expect(acme.responses.map(contentOf)).toContainEqual(
+      expect.objectContaining({ id: 'acme_robotics_job', kind: 'work' }),
+    );
+  });
+
   it('says there is no experience for a company unknown to the company entity', async () => {
     const visitor = await connectVisitor();
     scriptIntent(INTENTS.Q_COMPANY_EXPERIENCE, { parameters: { company: { stringValue: 'hooli' } } });

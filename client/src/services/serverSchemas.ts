@@ -65,6 +65,7 @@ const timelineEventSchema = matches<TimelineEvent>()(
     icon: z.string().optional(),
     iconAlt: z.string().optional(),
     id: z.string(),
+    kind: z.enum(['study', 'work']).optional(),
     ongoing: z.boolean().optional(),
     projectLink: z.string().optional(),
     skills: z.array(eventSkillSchema).optional(),
@@ -210,7 +211,12 @@ const serverResponsesShape = {
 const serverResponsesSchema = matches<ServerResponses>()(z.object(serverResponsesShape));
 
 const startResponseSchema = matches<StartResponse>()(
-  z.object({ ...serverResponsesShape, conversationId: z.string(), userId: z.string() }),
+  z.object({
+    ...serverResponsesShape,
+    conversationId: z.string(),
+    headline: localizedTextSchema.optional().catch(reportAndUse('headline', undefined)),
+    userId: z.string(),
+  }),
 );
 
 const streamChunkSchema = matches<StreamChunk>()(

@@ -109,6 +109,24 @@ describe('parseStartResponse', () => {
     expect(consoleError).not.toHaveBeenCalled();
   });
 
+  it.each([{ en: 'Fictional developer\nAvailable', fr: 'Développeur fictif\nDisponible' }, 'Fictional developer'])(
+    'accepts the headline %j',
+    (headline) => {
+      const answer = { conversationId: 'conversation-1', headline, responses: [], userId: 'user-1' };
+
+      expect(parseStartResponse(answer)).toStrictEqual(answer);
+      expect(consoleError).not.toHaveBeenCalled();
+    },
+  );
+
+  it('ignores a headline without one of the languages, and keeps the conversation', () => {
+    const answer = { conversationId: 'conversation-1', responses: [hello], userId: 'user-1' };
+    const parsed = parseStartResponse({ ...answer, headline: { en: 'Fictional developer' } });
+
+    expect(parsed).toStrictEqual({ ...answer, headline: undefined });
+    expect(consoleError).toHaveBeenCalledOnce();
+  });
+
   it.each([
     { conversationId: 'conversation-1', responses: [] },
     { responses: [], userId: 'user-1' },

@@ -49,7 +49,7 @@ describe('layouts of an LLM answer', () => {
       responses: [
         { content: { text: 'Here is the mission.' }, id: textId, type: RESPONSE_TYPE.LLM_RESPONSE },
         {
-          content: { events: [{ id: 'globex_mission' }] },
+          content: { events: [{ id: 'globex_mission', kind: 'work' }] },
           id: `${String(saved._id)}_response1`,
           noScroll: true,
           type: RESPONSE_TYPE.TIMELINE,
@@ -75,7 +75,7 @@ describe('layouts of an LLM answer', () => {
     expect(history.responses.slice(1).map(({ id, type }) => [id, type])).toStrictEqual(
       answer.responses.map(({ id, type }) => [id, type]),
     );
-    expect(history.responses[2]).toMatchObject({ content: { id: 'acme_robotics_job' } });
+    expect(history.responses[2]).toMatchObject({ content: { id: 'acme_robotics_job', kind: 'work' } });
     expect(history.buttons?.map(({ payload, text }) => [payload, text])).toStrictEqual(
       answer.buttons?.map(({ payload, text }) => [payload, text]),
     );

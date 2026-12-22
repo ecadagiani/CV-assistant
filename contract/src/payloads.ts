@@ -5,7 +5,10 @@
  */
 import type { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE, UserMessageType } from './constants.ts';
 
-/** A text the server sends translated, or in both languages when the visitor can still switch (greeting, buttons). */
+/**
+ * A text the server sends translated, or in both languages when the visitor can still switch (greeting, headline,
+ * buttons).
+ */
 export type LocalizedText = { en: string; fr: string } | string;
 
 /**
@@ -41,6 +44,8 @@ export type EventSkill = {
   usageRatio?: number | undefined;
 };
 
+export type EventKind = 'study' | 'work';
+
 /**
  * One entry of the career timeline. DateValue is `string` on the wire; the API, which builds events
  * from Date objects, uses `Date | string`.
@@ -54,6 +59,8 @@ export type TimelineEvent<DateValue = string> = {
   icon?: string | undefined;
   iconAlt?: string | undefined;
   id: string;
+  /** Studies, or work of any sort. Absent, as in the events stored before the API sent it: work. */
+  kind?: EventKind | undefined;
   /**
    * The period goes on today, from `start` to the current month. Read only without `end`: `end` wins,
    * and an event with both is a period that ended.
@@ -215,6 +222,8 @@ export type StartRequest = {
 /** Answer of POST /api/start. */
 export type StartResponse<DateValue = string> = {
   conversationId: string;
+  /** The lines under the name of the owner of the CV, one per `\n`. Absent when the resources have no such text. */
+  headline?: LocalizedText | undefined;
   userId: string;
 } & ServerResponses<DateValue>;
 

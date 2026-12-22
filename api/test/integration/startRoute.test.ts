@@ -15,12 +15,14 @@ import Message from '../../src/models/message/index.ts';
 import User from '../../src/models/user/index.ts';
 import startRoute from '../../src/routes/startRoute/index.ts';
 import { useTestDatabase } from '../helpers/database.ts';
+import { withHeadline } from '../helpers/headline.ts';
 
 useTestDatabase();
 
 type StartResponse = {
   buttons: unknown[];
   conversationId: string;
+  headline?: unknown;
   input: unknown;
   responses: { content: unknown; isUser: boolean }[];
   userId: string;
@@ -133,6 +135,32 @@ describe('POST /api/start', () => {
     expect(json.conversationId).not.toBe(first.conversationId);
     expect(exchangesOf(json)).toStrictEqual(SAVED_EXCHANGE);
     expect((await User.findById(first.userId).lean())?.conversations).toHaveLength(2);
+  });
+
+  it('sends the headline to a new visitor, a returning one, and one who asks for all the conversations', async () => {
+    const first = await startOk({ language: 'en' });
+    const ids = { conversationId: first.conversationId, userId: first.userId };
+    const resumed = await startOk({ ...ids, language: 'fr' });
+    const withHistory = await startOk({ ...ids, allConversations: true, language: 'en' });
+
+    const headline = {
+      en: 'Fictional developer\nAvailable for fictional missions',
+      fr: 'Développeur fictif\nDisponible pour des missions fictives',
+    };
+    expect([first, resumed, withHistory].map((json) => json.headline)).toStrictEqual([headline, headline, headline]);
+  });
+
+  it.each([
+    ['no key', {}],
+    ['empty texts', { en: '', fr: '' }],
+  ])('sends no headline when the resources have %s for it', async (_case, headline) => {
+    await withHeadline(headline, async () => {
+      const first = await startOk({ language: 'en' });
+      const withHistory = await startOk({ allConversations: true, language: 'en', userId: first.userId });
+
+      expect(first).not.toHaveProperty('headline');
+      expect(withHistory).not.toHaveProperty('headline');
+    });
   });
 
   it.each([

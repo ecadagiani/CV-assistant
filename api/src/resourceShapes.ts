@@ -33,14 +33,14 @@ export type SkillCategoryData = {
   skills: Record<string, { item: SkillItem; variant?: SkillItem | undefined }>;
 };
 
-/** One event of the career timeline, with what the chat uses to find it. */
+/** One event of the career timeline, with what the chat uses to find it. The API reads its kind in its categories. */
 export type TimelineEventData = {
   /** The categories a timeline response filters on. */
   categories: string[];
   /** The company the event belongs to: a value of the company entity. */
   entityCompany?: string | undefined;
   skills?: EventSkill[] | undefined;
-} & TimelineEvent<Date>;
+} & Omit<TimelineEvent<Date>, 'kind'>;
 
 export type TimelineData = {
   events: TimelineEventData[];

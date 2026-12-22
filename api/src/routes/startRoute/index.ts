@@ -14,6 +14,7 @@ import Conversation from '../../models/conversation/index.ts';
 import User from '../../models/user/index.ts';
 import { logError, logInfo } from '../../utils/logger/index.ts';
 import { validObjectId } from '../../utils/objectId/index.ts';
+import { getHeadline } from './headline.ts';
 
 const USER_CONVERSATIONS = {
   path: 'conversations',
@@ -151,6 +152,7 @@ async function start(req: Request, res: Response): Promise<Response> {
       return res.json({
         buttons,
         conversationId: conversation._id,
+        headline: getHeadline(),
         input,
         responses,
         userId: user._id,
@@ -162,6 +164,7 @@ async function start(req: Request, res: Response): Promise<Response> {
     return res.json({
       buttons,
       conversationId: conversation._id,
+      headline: getHeadline(),
       input,
       responses,
       userId: user._id,
