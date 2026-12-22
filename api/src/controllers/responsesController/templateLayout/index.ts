@@ -1,3 +1,5 @@
+import type { z } from 'zod';
+
 import type { ResponseTemplate } from '../../../resourceShapes.ts';
 import type { DisplayedLayout } from '../layouts/types.ts';
 
@@ -26,6 +28,9 @@ export function getTemplateLayout(template: LayoutTemplate): DisplayedLayout {
     case RESPONSE_TYPE.SKILLS:
       return { layout: skills, parameters: {} };
     case RESPONSE_TYPE.TIMELINE:
-      return { layout: timeline, parameters: { categories: template.categories } };
+      return {
+        layout: timeline,
+        parameters: { categories: template.categories } satisfies z.output<typeof timeline.parameters>,
+      };
   }
 }
