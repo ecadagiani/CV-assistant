@@ -85,13 +85,21 @@ export async function parsePreviousMessagesForLLM(
         return null;
     }
 
+    // the question got no answer: the error text, read as an answer of the assistant, would mislead the LLM. After a
+    // contact message, it tells what became of the message
+    if (
+      previousMessage.responseId === RESPONSE_ID.R_ERROR &&
+      userMessageType !== USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND
+    ) {
+      return null;
+    }
+
     switch (previousMessage.responseId) {
       // a removed answer, still in stored conversations: without this case, its image drops the exchange
       case 'R_LOOKS_LIKE':
         assistantMessage = photo.marker({});
         break;
-      // the question got no answer: these texts, read as answers of the assistant, would mislead the LLM
-      case RESPONSE_ID.R_ERROR:
+      // no answer either
       case RESPONSE_ID.R_FALLBACK: // before R_LLM_QUOTA existed, the answer once the quota was spent
       case RESPONSE_ID.R_LLM_QUOTA:
       case RESPONSE_ID.R_LLM_TIMEOUT:
