@@ -18,13 +18,15 @@ export function ScrollButton() {
   );
 }
 
-/** The list, and what makes it scroll: the button above, and the replies that cover its bottom. */
+/** The list with a picture, and what makes it scroll: the button above, and the replies that cover its bottom. */
 export function Chat() {
   const [bottomHeight, setBottomHeight] = useState(50);
   const { messageListRef, scrollChatContextValue } = useCreateContextChatScroll(bottomHeight);
   return (
     <ScrollChatContext value={scrollChatContextValue}>
-      <div data-testid={LIST_ID} ref={messageListRef} />
+      <div data-testid={LIST_ID} ref={messageListRef}>
+        <img alt="A capture" src="capture.png" />
+      </div>
       <ScrollButton />
       <button
         onClick={() => {

@@ -81,6 +81,11 @@ export const useCreateContextChatScroll = (bottomHeight: number) => {
       isFollowingEnd.current = false;
   });
 
+  const keepEndVisible = useEffectEvent(() => {
+    if (messageListRef.current) readVisitorScroll(messageListRef.current);
+    if (isFollowingEnd.current) scrollChatToBottom();
+  });
+
   useEffect(function watchVisitorScroll() {
     const messageList = messageListRef.current;
     if (!messageList) return undefined;
@@ -102,6 +107,21 @@ export const useCreateContextChatScroll = (bottomHeight: number) => {
     for (const input of SCROLL_INPUTS) document.addEventListener(input, onInput, options);
     return () => {
       listeners.abort();
+    };
+  }, []);
+
+  // a picture without a declared size, such as the captures of a company, pushes the end away when it loads
+  useEffect(function followPictures() {
+    const messageList = messageListRef.current;
+    if (!messageList) return undefined;
+
+    const onLoad = () => {
+      keepEndVisible();
+    };
+    // a load event does not bubble: only the capture phase shows it to the list
+    messageList.addEventListener('load', onLoad, { capture: true });
+    return () => {
+      messageList.removeEventListener('load', onLoad, { capture: true });
     };
   }, []);
 
@@ -142,11 +162,6 @@ export const useCreateContextChatScroll = (bottomHeight: number) => {
     },
     [messages],
   );
-
-  const keepEndVisible = useEffectEvent(() => {
-    if (messageListRef.current) readVisitorScroll(messageListRef.current);
-    if (isFollowingEnd.current) scrollChatToBottom();
-  });
 
   // the buttons of a streamed answer come after its text, and would cover its last lines
   useLayoutEffect(

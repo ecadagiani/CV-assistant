@@ -46,6 +46,8 @@ describe('useCreateContextChatScroll', () => {
     expect(layout.chatScrolls).toStrictEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Show the replies' }));
     expect(layout.chatScrolls).toStrictEqual([]);
+    fireEvent.load(screen.getByRole('img'));
+    expect(layout.chatScrolls).toStrictEqual([]);
   });
 
   it('adds up the short moves of a slow scroll up', () => {
@@ -141,6 +143,15 @@ describe('useCreateContextChatScroll', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show the replies' }));
 
     expect(layout.chatScrolls).toStrictEqual([{ behavior: 'auto', top: 2000 }]);
+  });
+
+  it('scrolls to the end that a picture pushed away when it loaded', () => {
+    streamAnswer();
+    layout.contentHeight = 2500;
+
+    fireEvent.load(screen.getByRole('img'));
+
+    expect(layout.chatScrolls).toStrictEqual([{ behavior: 'auto', top: 2500 }]);
   });
 
   it('scrolls to the message that the visitor sends, and to a new conversation', () => {
