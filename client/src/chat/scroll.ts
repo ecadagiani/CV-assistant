@@ -1,6 +1,6 @@
 import { useAtomValue } from 'jotai';
 import last from 'lodash/last';
-import { createContext, useContext, useLayoutEffect, useRef } from 'react';
+import { createContext, useContext, useEffectEvent, useLayoutEffect, useRef } from 'react';
 
 import { messagesState } from 'src/store/messages';
 import waitForScrollEnd from 'src/utils/waitForScrollEnd';
@@ -9,7 +9,12 @@ type ScrollChatToBottom = (options?: { ignoreNoScroll?: boolean | undefined }) =
 
 export const ScrollChatContext = createContext<null | ScrollChatToBottom>(null);
 
-export const useCreateContextChatScroll = () => {
+/**
+ * Creates the scroll of the conversation: it follows the new messages, and keeps the last one above the bottom of the chat.
+ * @param bottomHeight - The height of what covers the bottom of the conversation: the buttons and the form.
+ * @returns the ref of the scrolled element, and the value of ScrollChatContext
+ */
+export const useCreateContextChatScroll = (bottomHeight: number) => {
   const messageListRef = useRef<HTMLDivElement>(null);
   const messages = useAtomValue(messagesState);
 
@@ -41,6 +46,21 @@ export const useCreateContextChatScroll = () => {
       }
     }
   }, [messages]);
+
+  const keepEndVisible = useEffectEvent(() => {
+    if (!messageListRef.current) return;
+    const { clientHeight, scrollHeight, scrollTop } = messageListRef.current;
+    // more than half a screen above the end, the visitor reads an earlier message: leave it in place
+    if (scrollHeight - clientHeight - scrollTop < clientHeight / 2) scrollChatToBottom();
+  });
+
+  // the buttons of a streamed answer come after its text, and would cover its last lines
+  useLayoutEffect(
+    function followBottomHeight() {
+      keepEndVisible();
+    },
+    [bottomHeight],
+  );
 
   return {
     messageListRef,

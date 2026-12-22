@@ -11,7 +11,7 @@ import { BottomContainer, ChatContainer } from './styles';
 
 function Chat() {
   const [bottomContainerRef, bottomHeight] = useComponentHeight();
-  const { messageListRef, scrollChatContextValue } = useCreateContextChatScroll();
+  const { messageListRef, scrollChatContextValue } = useCreateContextChatScroll(bottomHeight);
   const chatInputFocusContextValue = useCreateContextChatInputFocus();
   return (
     <SocketProvider>
