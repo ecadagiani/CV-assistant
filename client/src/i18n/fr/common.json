@@ -43,5 +43,8 @@
   "AI": "IA",
   "This message was produced by an artificial intelligence": "Ce message a été généré par une intelligence artificielle. Eden ne peut garantir sa véracité ou sa pertinence. Veuillez utiliser cette information avec précaution.",
   "This message was produced by an artificial intelligence and verified": "Ce message a été généré par une intelligence artificielle. Mais Eden a vérifié sa véracité.",
-  "Contact Eden": "Contacter Eden"
+  "Contact Eden": "Contacter Eden",
+  "This message cannot be displayed": "Ce message ne peut pas être affiché.",
+  "The page encountered an error": "La page a rencontré une erreur.",
+  "Reload the page": "Recharger la page"
 }

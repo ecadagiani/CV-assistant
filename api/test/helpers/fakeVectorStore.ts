@@ -89,6 +89,15 @@ export function fakeDeleteVectorDocuments(collection: string, id: string): Promi
   return Promise.resolve();
 }
 
+/** Same contract as listVectorDocumentIds of src/infra/redis/index.ts: each id once, whatever the embedding model. */
+export function fakeListVectorDocumentIds(collection: string): Promise<string[]> {
+  const ids = storedKeys().flatMap((key) => {
+    const [id = '', keyCollection] = key.split(':').toReversed();
+    return key.startsWith('emb:') && keyCollection === collection && /^[\da-f]{24}$/.test(id) ? [id] : [];
+  });
+  return Promise.resolve([...new Set(ids)]);
+}
+
 export function storedKeys(): string[] {
   return [...documents.keys()];
 }

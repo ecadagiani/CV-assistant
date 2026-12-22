@@ -7,10 +7,7 @@ import type { SemanticCacheDocument } from '../../../models/semanticCache/index.
 import type { ChatMessage } from '../../types.ts';
 
 import { RESPONSE_TYPE } from '../../../constants.ts';
-import {
-  addResponseToSemanticCache,
-  createSemanticCache,
-} from '../../../controllers/llmController/semanticCache/index.ts';
+import { createSemanticCache } from '../../../controllers/llmController/semanticCache/index.ts';
 import { buildDisplayedLayouts } from '../../../controllers/llmController/tools/displayLayout/index.ts';
 import { getAnswerText } from './streamAnswer.ts';
 
@@ -50,39 +47,34 @@ type Asked = {
 };
 
 /**
- * Saves the answer of the message in the cache: in the entry found for the question when it lacks this language, or in
- * a new one. An entry that cannot be used stays as it is. The answer must have a text: `streamAnswer` throws on a
- * blank one.
+ * Saves the answer of the message in a new cache entry. The entry found for the question stays as it is, even when it
+ * lacks this language: its approval in the admin covers all its answers, so an answer added here would pass for
+ * reviewed. The answer must have a text: `streamAnswer` throws on a blank one.
  */
 export async function cacheAnswer(
   message: ChatMessage,
   cache: null | SemanticCacheDocument,
   { language, prompt, question, questionEmbedding, retrievedKnowledges }: Asked,
 ): Promise<void> {
-  if (cache && !cache.shouldUseCache) {
+  if (cache) {
     message.semanticCache = cache._id;
     message.semanticCacheCreated = false;
     return;
   }
   const { model, modelSize } = message;
   if (!model || !modelSize) throw new TypeError('The answer to cache names no model');
-  const answer = {
+  const savedCache = await createSemanticCache({
     language,
+    messageId: message._id,
+    model,
+    modelSize,
+    prompt,
+    question,
+    questionEmbedding,
     response: getAnswerText(message),
     searchedKnowledges: _.differenceBy(message.knowledges, retrievedKnowledges, String),
     toolCalls: message.toolCalls,
-  };
-  const savedCache = cache
-    ? await addResponseToSemanticCache({ ...answer, semanticCache: cache })
-    : await createSemanticCache({
-        ...answer,
-        messageId: message._id,
-        model,
-        modelSize,
-        prompt,
-        question,
-        questionEmbedding,
-      });
+  });
   message.semanticCache = savedCache._id;
   message.semanticCacheCreated = true;
 }

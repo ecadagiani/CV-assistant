@@ -34,8 +34,8 @@ describe('checkUserMessage middleware', () => {
     expect(message.error).toBeUndefined();
   });
 
-  it('accepts an address whose apostrophe validateUserMessage has escaped', async () => {
-    const message = contactMessage('o&#39;brien@example.com');
+  it('accepts an address with an apostrophe', async () => {
+    const message = contactMessage("o'brien@example.com");
 
     await runMiddleware(checkUserMessageMiddleware, message);
 

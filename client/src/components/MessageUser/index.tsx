@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { HistoryUserMessage } from '@cv-assistant/contract/payloads.ts';
 
 import { USER_MESSAGE_TYPE } from 'src/constants';
+import { getDateTimeText } from 'src/utils/date';
 
 import MessageBubble from '../MessageBubble';
 import { Splitter, SplitterText } from './styles';
@@ -11,14 +12,7 @@ function ConversationSplitter({ date }: { date: Date }) {
   const { i18n } = useTranslation();
   return (
     <Splitter>
-      <SplitterText>
-        {date.toLocaleString(i18n.language, {
-          day: 'numeric',
-          hour: 'numeric',
-          minute: 'numeric',
-          month: 'numeric',
-        })}
-      </SplitterText>
+      <SplitterText>{getDateTimeText(i18n.language, date)}</SplitterText>
     </Splitter>
   );
 }

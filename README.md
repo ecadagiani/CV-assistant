@@ -132,7 +132,7 @@ All scripts are run from the repository root with `npm run <script>`:
 
 ### Sync the LLM knowledge base
 
-At startup, the API inserts only the new keys of `api/resources/LLM/knowledges.json`. To make a running API match the file exactly (new keys created, changed texts updated and embedded again, keys missing from the file deleted from MongoDB and from the Redis vector index), call the admin route. Set `API_URL` to the address of the API and `ADMIN_USER` to the admin account; curl asks for its password, which stays out of the shell history. A wrong password counts in the 5 failed logins that block an IP for 15 minutes.
+At startup, the API inserts only the new keys of `api/resources/LLM/knowledges.json`. To make a running API match the file exactly (new keys created, changed texts updated and embedded again, keys missing from the file deleted from MongoDB and from the Redis vector index, and vectors whose knowledge is no longer in MongoDB deleted from Redis), call the admin route. Set `API_URL` to the address of the API and `ADMIN_USER` to the admin account; curl asks for its password, which stays out of the shell history. A wrong password counts in the 5 failed logins that block an IP for 15 minutes.
 
 ```bash
 API_URL='https://example.com'
@@ -142,7 +142,7 @@ curl -u "$ADMIN_USER" -H 'Content-Type: application/json' \
   "$API_URL/api/llm/populate_knowledges"
 ```
 
-The answer counts the entries `created`, `updated`, `deleted` and in `errors`, and the embedding `totalTokens`. `deleteSkipped: true` means an entry failed, so nothing was deleted: run the command again. `deleteMissing` is optional and false by default, and the route refuses an empty `knowledges` list, so it cannot empty the base.
+The answer counts the entries `created`, `updated`, `deleted` and in `errors`, the `deletedOrphanVectors` (knowledges gone from MongoDB whose vectors were still in Redis; one created less than 2 hours ago is kept until the next sync), and the embedding `totalTokens`. `deleteSkipped: true` means an entry failed, so nothing was deleted: run the command again. A vector missing from Redis, or older than the text of MongoDB, is embedded again even when `updated` is 0. `deleteMissing` is optional and false by default, and the route refuses an empty `knowledges` list, so it cannot empty the base.
 
 ### Checks: lint, types and tests
 

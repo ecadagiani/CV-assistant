@@ -20,10 +20,7 @@ import {
 import { MODEL_SIZE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { checkSemanticCache, retrieveKnowledges, startAnswer } from '../../../controllers/llmController/index.ts';
 import { getModelFromLimiter, incrementModelCount } from '../../../controllers/llmController/limiter/index.ts';
-import {
-  addResponseToSemanticCache,
-  createSemanticCache,
-} from '../../../controllers/llmController/semanticCache/index.ts';
+import { createSemanticCache } from '../../../controllers/llmController/semanticCache/index.ts';
 import { handleError } from '../errorChat/index.ts';
 import llmResponseMiddleware from './index.ts';
 
@@ -119,7 +116,7 @@ describe('llmResponse middleware', () => {
     const conversation = fakeConversation();
     await runToEnd(message, fakeSocket(), conversation);
 
-    expect(vi.mocked(checkSemanticCache)).toHaveBeenCalledWith(QUESTION, 'message-id');
+    expect(vi.mocked(checkSemanticCache)).toHaveBeenCalledWith(QUESTION, 'en', 'message-id');
     expect(vi.mocked(retrieveKnowledges)).toHaveBeenCalledWith(message, { questionEmbedding: [0.1, 0.2] });
     expect(vi.mocked(startAnswer)).toHaveBeenCalledWith(conversation, message, {
       knowledges: [expect.objectContaining({ knowledgeText: 'a knowledge' })],
@@ -130,9 +127,7 @@ describe('llmResponse middleware', () => {
     });
   });
 
-  it('adds the answer in a new language to a usable cache entry that lacks it', async () => {
-    const cache = { _id: 'cache-id', responses: [{ language: 'en', response: 'English.' }], shouldUseCache: true };
-    scriptCache(cache);
+  it('saves with a new cache entry the tool calls of the LLM and the knowledge that it searched for', async () => {
     const message = fallbackMessage({ detectedLanguage: 'fr', knowledges: ['retrieved'] });
     // what search_knowledge does while the stream is read
     scriptAnswer(async function* searching(): AsyncGenerator<LlmChunk> {
@@ -144,40 +139,50 @@ describe('llmResponse middleware', () => {
 
     await runToEnd(message);
 
-    expect(vi.mocked(addResponseToSemanticCache)).toHaveBeenCalledWith({
-      language: 'fr',
-      response: 'Robin works remotely.',
-      searchedKnowledges: ['searched'],
-      semanticCache: cache,
-      toolCalls: [{ input: { query: 'work' }, name: 'search_knowledge' }],
-    });
-    expect(message).toMatchObject({ semanticCache: 'cache-id', semanticCacheCreated: true });
+    expect(vi.mocked(createSemanticCache)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        language: 'fr',
+        response: 'Robin works remotely.',
+        searchedKnowledges: ['searched'],
+        toolCalls: [{ input: { query: 'work' }, name: 'search_knowledge' }],
+      }),
+    );
+    expect(message).toMatchObject({ semanticCache: 'new-cache', semanticCacheCreated: true });
   });
 
-  it('does not add a blank answer to a usable cache entry that lacks its language', async () => {
-    scriptCache({ _id: 'cache-id', responses: [{ language: 'en', response: 'English.' }], shouldUseCache: true });
+  it('does not save a blank answer in the cache', async () => {
     scriptStream(['\n', ' ']);
-    const message = fallbackMessage({ detectedLanguage: 'fr' });
+    const message = fallbackMessage();
 
     await runMiddleware(llmResponseMiddleware, message);
 
     await vi.waitFor(() => {
       expect(vi.mocked(handleError)).toHaveBeenCalledOnce();
     });
-    expect(vi.mocked(addResponseToSemanticCache)).not.toHaveBeenCalled();
     expect(vi.mocked(createSemanticCache)).not.toHaveBeenCalled();
     expect(message).not.toHaveProperty('semanticCache');
   });
 
-  it('links the message to an unusable cache entry without changing it', async () => {
-    scriptCache({ _id: 'cache-id', responses: [{ language: 'en', response: 'English.' }], shouldUseCache: false });
+  it.each([
+    ['not usable', { language: 'en', shouldUseCache: false }],
+    ['approved without an answer in the language of the question', { language: 'fr', shouldUseCache: true }],
+  ])('answers with the LLM on a cache entry %s, which stays as it is', async (_case, { language, shouldUseCache }) => {
+    const responses = [{ language, response: 'Cached.' }];
+    const save = vi.fn();
+    scriptCache({ _id: 'cache-id', isVerified: true, responses, save, shouldUseCache });
     const message = fallbackMessage();
 
     await runToEnd(message);
 
+    expect(save).not.toHaveBeenCalled();
+    expect(responses).toStrictEqual([{ language, response: 'Cached.' }]);
     expect(vi.mocked(createSemanticCache)).not.toHaveBeenCalled();
-    expect(vi.mocked(addResponseToSemanticCache)).not.toHaveBeenCalled();
-    expect(message).toMatchObject({ generated: true, semanticCache: 'cache-id', semanticCacheCreated: false });
+    expect(message).toMatchObject({
+      generated: true,
+      responses: [{ content: { isVerified: false, text: 'Robin works remotely.' }, type: RESPONSE_TYPE.LLM_RESPONSE }],
+      semanticCache: 'cache-id',
+      semanticCacheCreated: false,
+    });
   });
 
   it('refuses a fallback message without text before any call to the embedding provider', async () => {

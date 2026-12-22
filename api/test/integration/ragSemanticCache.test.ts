@@ -8,7 +8,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { MODEL_SIZE } from '../../src/constants.ts';
 import {
-  addResponseToSemanticCache,
   checkSemanticCache,
   createSemanticCache,
   getNearestSemanticCache,
@@ -59,7 +58,7 @@ describe('semantic cache', () => {
   });
 
   it('finds no entry when the store is far from the question', async () => {
-    const result = await checkSemanticCache('A question nobody asked before');
+    const result = await checkSemanticCache('A question nobody asked before', 'en');
 
     expect(result.semanticCache).toBeNull();
     expect(result.questionEmbedding).toStrictEqual(fakeEmbedding('A question nobody asked before'));
@@ -73,30 +72,32 @@ describe('semantic cache', () => {
     const cache = await newCache(`Distance ${String(score)}?`);
     scriptKnnResult(score, cache._id);
 
-    const { semanticCache } = await checkSemanticCache('A close question');
+    const { semanticCache } = await checkSemanticCache('A close question', 'en');
 
     expect(semanticCache?._id.toString()).toBe(matches ? String(cache._id) : undefined);
   });
 
   it.each([
-    [false, 'Where is Robin based?'],
-    [true, 'Where does Robin come from?'],
+    { cachedQuestion: 'Where is Robin based?', language: 'en', shouldUseCache: false, wasUsed: false },
+    { cachedQuestion: 'Where does Robin come from?', language: 'en', shouldUseCache: true, wasUsed: true },
+    // approved, but its only answer is in English
+    { cachedQuestion: 'Where is the home of Robin?', language: 'fr', shouldUseCache: true, wasUsed: false },
   ])(
-    'records a new close question in the queries of the entry, with the message, used: %s',
-    async (shouldUseCache, cachedQuestion) => {
+    'records a new close question in the queries of the entry, with the message: $language, usable $shouldUseCache, used $wasUsed',
+    async ({ cachedQuestion, language, shouldUseCache, wasUsed }) => {
       const cache = await newCache(cachedQuestion);
       await SemanticCache.updateOne({ _id: cache._id }, { shouldUseCache });
       const messageId = new mongoose.Types.ObjectId();
       scriptKnnResult(0.1, cache._id);
 
-      await checkSemanticCache('Where does Robin live?', messageId);
+      await checkSemanticCache('Where does Robin live?', language, messageId);
 
       const saved = await SemanticCache.findById(cache._id).lean();
       expect(saved?.queries[1]).toMatchObject({
         distance: 0.1,
         message: messageId,
         question: 'Where does Robin live?',
-        wasUsed: shouldUseCache,
+        wasUsed,
       });
     },
   );
@@ -105,7 +106,7 @@ describe('semantic cache', () => {
     const cache = await newCache('An orphan question?');
     await SemanticCache.deleteOne({ _id: cache._id }); // deleteOne skips the findOneAndDelete hook
 
-    const { semanticCache } = await checkSemanticCache('An orphan question?');
+    const { semanticCache } = await checkSemanticCache('An orphan question?', 'en');
 
     expect(semanticCache).toBeNull();
     expect(storedKeys()).not.toContain(`${SEMANTIC_CACHE.keyPrefix}:${String(cache._id)}`);
@@ -117,19 +118,6 @@ describe('semantic cache', () => {
     await SemanticCache.findOneAndDelete({ _id: cache._id });
 
     expect(storedKeys()).not.toContain(`${SEMANTIC_CACHE.keyPrefix}:${String(cache._id)}`);
-  });
-
-  it('adds an answer in a new language, and replaces the answer of a known language', async () => {
-    const cache = await newCache('A multilingual question?', 'First answer.');
-
-    await addResponseToSemanticCache({ language: 'fr', response: 'Réponse.', semanticCache: cache });
-    await addResponseToSemanticCache({ language: 'en', response: 'Second answer.', semanticCache: cache });
-
-    const saved = await SemanticCache.findById(cache._id).lean();
-    expect(saved?.responses).toMatchObject([
-      { language: 'en', response: 'Second answer.' },
-      { language: 'fr', response: 'Réponse.' },
-    ]);
   });
 
   it('lists the nearest entries, closest first', async () => {

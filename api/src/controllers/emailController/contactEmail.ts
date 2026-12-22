@@ -14,22 +14,15 @@ type ContactEmail = {
   userId: string;
 };
 
-/**
- * Escapes a value for HTML exactly once: the fields of the contact form arrive already escaped by
- * validateUserMessage, any other value arrives raw.
- */
-function escapeOnce(value: string | undefined): string {
-  return _.escape(_.unescape(value ?? ''));
-}
-
 /** The HTML of the email that tells the owner of the CV about a message of the contact form. */
 export function renderContactEmail(contact: ContactEmail): string {
+  // the fields arrive as the visitor typed them: this is where they become HTML
   const values: Record<string, string> = {
     // an email client ignores the line breaks of the text
-    body: escapeOnce(contact.body).replaceAll('\n', '<br />'),
-    conversationsLink: escapeOnce(`${FRONT_URL}?userId="${contact.userId}"&allConversations=true&incognito=true`),
-    email: escapeOnce(contact.email),
-    name: escapeOnce(contact.name),
+    body: _.escape(contact.body).replaceAll('\n', '<br />'),
+    conversationsLink: _.escape(`${FRONT_URL}?userId="${contact.userId}"&allConversations=true&incognito=true`),
+    email: _.escape(contact.email),
+    name: _.escape(contact.name),
   };
   // one pass: a value that holds a placeholder is not filled again
   return TEMPLATE.replaceAll(/\{\{(?<key>\w+)\}\}/gu, (placeholder, key: string) => values[key] ?? placeholder);

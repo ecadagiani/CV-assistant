@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { Provider, useAtom, useAtomValue } from 'jotai';
 import { useResetAtom } from 'jotai/utils';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   conversationIdState as conversationId,
@@ -24,6 +24,11 @@ function renderUserId() {
     { wrapper: Provider },
   );
 }
+
+// before the setup of the tests clears the storage
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('userIdState and conversationIdState', () => {
   it('start from the ids saved by a previous visit', () => {
@@ -110,6 +115,22 @@ describe('userIdState and conversationIdState', () => {
       result.current.state[1]('new-user');
     });
     expect(localStorage.getItem('userId')).toBe('"saved-user"');
+  });
+
+  it('live in memory when the browser blocks the storage, from the query string then from each new value', () => {
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('Access is denied for this document.', 'SecurityError');
+    });
+    expect(renderUserId().result.current.state[0]).toBeNull();
+
+    visit('?userId="shared-user"');
+    const { result } = renderUserId();
+    expect(result.current.state[0]).toBe('shared-user');
+
+    act(() => {
+      result.current.state[1]('new-user');
+    });
+    expect(result.current.state[0]).toBe('new-user');
   });
 });
 

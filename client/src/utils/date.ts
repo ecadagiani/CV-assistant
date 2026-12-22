@@ -1,8 +1,29 @@
+/** The day and the time of `date`, with its year when that is not the year of `now`. */
+export function getDateTimeText(language: string, date: Date, now = new Date()): string {
+  return date.toLocaleString(language, {
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    month: 'numeric',
+    year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
+  });
+}
+
 /** A period that does not count in a duration. */
 export type TimeSkip = {
   end: Date;
   start: Date;
 };
+
+/**
+ * The date of an event, at the visitor's midnight of the day it has in UTC. The API sends a month as its first day at
+ * midnight UTC, which is still the month before on a clock west of UTC. The result reads and compares in local time,
+ * like today's date.
+ */
+export function parseEventDate(date: string): Date {
+  const utcDate = new Date(date);
+  return new Date(utcDate.getUTCFullYear(), utcDate.getUTCMonth(), utcDate.getUTCDate());
+}
 
 export function getNbMonthsBetweenDates(startDate: Date, endDate: Date, timeSkips: TimeSkip[] = []): number {
   const nbMonth = endDate.getMonth() - startDate.getMonth() + 12 * (endDate.getFullYear() - startDate.getFullYear());

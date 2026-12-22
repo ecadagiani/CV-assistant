@@ -1,21 +1,19 @@
 import { useTranslation } from 'react-i18next';
 
+import { getDateTimeText } from 'src/utils/date';
+
 import { DateContainer } from './styles';
 
 function DateMessagePopover({ date }: { date: Date }) {
   const { i18n } = useTranslation();
-  const isPreviousDay = new Date().getDate() - date.getDate() === 1;
+  const now = new Date();
+  const isToday = date.toDateString() === now.toDateString();
 
   return (
     <DateContainer>
-      {isPreviousDay
-        ? date.toLocaleString(i18n.language, {
-            day: 'numeric',
-            hour: 'numeric',
-            minute: 'numeric',
-            month: 'numeric',
-          })
-        : date.toLocaleTimeString(i18n.language, { hour: 'numeric', minute: 'numeric' })}
+      {isToday
+        ? date.toLocaleTimeString(i18n.language, { hour: 'numeric', minute: 'numeric' })
+        : getDateTimeText(i18n.language, date, now)}
     </DateContainer>
   );
 }

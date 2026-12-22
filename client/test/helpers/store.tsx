@@ -11,6 +11,7 @@ import { createStore, Provider } from 'jotai';
 
 import { ChatInputFocusContext } from '../../src/chat/inputFocus.ts';
 import { SocketContext } from '../../src/chat/socket/socketContext.ts';
+import { reportCaughtError } from '../../src/services/reportCaughtError.ts';
 
 type RenderOptions = {
   /** Whether the socket counts as connected, for the components that send messages. */
@@ -45,6 +46,7 @@ export function renderWithStore(children: ReactNode = null, { isConnected = true
         <ChatInputFocusContext value={chatInputFocus}>{children}</ChatInputFocusContext>
       </SocketContext>
     </Provider>,
+    { onCaughtError: reportCaughtError }, // as main.tsx
   );
 }
 

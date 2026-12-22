@@ -64,7 +64,8 @@ export const DEFAULT_SETTINGS = [
     value: 5,
   },
   {
-    description: 'In the message include in the prompt, the x oldest messages will be summarized',
+    description:
+      'How many of the LLM_PREVIOUS_MESSAGES_MAX previous messages are summarized, the oldest ones. The others, the most recent, never are: in a conversation with fewer messages, fewer are summarized.',
     key: 'LLM_PREVIOUS_MESSAGES_SUMMARIZED',
     value: 2,
   },

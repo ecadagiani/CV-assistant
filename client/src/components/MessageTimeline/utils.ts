@@ -4,7 +4,7 @@ import orderBy from 'lodash/orderBy';
 import type { TimelineContent, TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 import type { TimeSkip } from 'src/utils/date';
 
-import { getNbMonthsBetweenDates, isOngoing } from 'src/utils/date';
+import { getNbMonthsBetweenDates, isOngoing, parseEventDate } from 'src/utils/date';
 
 /** The timeline once its dates are parsed and rounded down to the month. */
 export type ParsedTimeline = TimelineContent<Date>;
@@ -30,7 +30,7 @@ export type TimelineMonth = {
 };
 
 function createYearMonthDate(date: string) {
-  const d = new Date(date);
+  const d = parseEventDate(date);
   return new Date(d.getFullYear(), d.getMonth());
 }
 

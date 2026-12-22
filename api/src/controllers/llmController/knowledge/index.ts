@@ -1,6 +1,7 @@
 import _ from 'lodash';
 import { Types } from 'mongoose';
 
+import type { KnowledgeDocument } from '../../../models/knowledge/index.ts';
 import type { MessageDocument } from '../../../models/message/index.ts';
 
 import getRedisClient, { querySimilarVectorByKNN } from '../../../infra/redis/index.ts';
@@ -9,6 +10,7 @@ import { logError, logInfo } from '../../../utils/logger/index.ts';
 import { mapAsync } from '../../../utils/promise/index.ts';
 import { getSetting } from '../../settingController/index.ts';
 import { getEmbedding, getVectorStore } from '../embedding/index.ts';
+import { deleteOrphanVectors } from '../orphanVectors/index.ts';
 
 // https://redis.io/learn/howtos/solutions/vector/getting-started-vector
 
@@ -41,6 +43,13 @@ export async function updateKnowledgeEmbedding(
   return totalTokens;
 }
 
+/** Embeds the text that MongoDB holds for a knowledge, and returns the tokens used. */
+async function embedKnowledgeDocument({ _id, key, text }: KnowledgeDocument): Promise<number> {
+  // An entry without text cannot be embedded: the provider refused it before, with its own error.
+  if (typeof text !== 'string') throw new TypeError(`The knowledge ${key} has no text`);
+  return updateKnowledgeEmbedding(_id, key, text);
+}
+
 /**
  * Re-embeds all knowledge entries in the database and Redis.
  *
@@ -53,9 +62,7 @@ export async function reEmbedAllKnowledge(): Promise<number> {
   await mapAsync(
     knowledges,
     async (knowledge) => {
-      // An entry without text cannot be embedded: the provider refused it before, with its own error.
-      if (typeof knowledge.text !== 'string') throw new TypeError(`The knowledge ${knowledge.key} has no text`);
-      const tokens = await updateKnowledgeEmbedding(knowledge._id, knowledge.key, knowledge.text);
+      const tokens = await embedKnowledgeDocument(knowledge);
       totalTokens += tokens;
     },
     { concurrency: 4 },
@@ -81,15 +88,17 @@ async function deleteKnowledgesNotIn(keys: readonly string[]): Promise<number> {
 }
 
 /**
- * Populates the knowledge base with the provided knowledge entries.
+ * Populates the knowledge base with the provided knowledge entries. The vector of each entry then holds the text of
+ * MongoDB, whether or not it is the text provided.
  *
  * @param knowledges - The knowledge entries to add to the knowledge base, or to update in it.
  * @param options.deleteMissing - If true, deletes afterwards every knowledge whose key is not in `knowledges`, but
  *   only when no entry failed: a renamed key whose new entry failed must keep its old one. `deleteSkipped` is then true.
+ *   The vectors whose knowledge is gone from MongoDB are deleted too.
  * @param options.forceEmbedding - If true, forces the embedding of all provided knowledge entries.
  * @param options.updateIfTextChanged - If true, update the knowledge if the text has changed.
- * @returns How many entries were created, updated, deleted or failed, the tokens used, and whether the deletes asked
- *   were skipped because an entry failed.
+ * @returns How many entries were created, updated, deleted or failed, how many knowledges gone from MongoDB had their
+ *   vectors deleted, the tokens used, and whether the deletes asked were skipped because an entry failed.
  * @throws {Error} If a knowledge entry is invalid.
  */
 export async function populateKnowledgeBase(
@@ -106,6 +115,7 @@ export async function populateKnowledgeBase(
 ): Promise<{
   created: number;
   deleted: number;
+  deletedOrphanVectors: number;
   deleteSkipped: boolean;
   errors: number;
   totalTokens: number;
@@ -116,6 +126,7 @@ export async function populateKnowledgeBase(
   const result = {
     created: 0,
     deleted: 0,
+    deletedOrphanVectors: 0,
     deleteSkipped: false,
     errors: 0,
     totalTokens: 0,
@@ -131,35 +142,26 @@ export async function populateKnowledgeBase(
 
       try {
         let knowledge = await KnowledgeModel.findOne({ key });
-        let needsEmbedding = false;
 
         if (!knowledge) {
           // Create new knowledge
           knowledge = new KnowledgeModel({ key, text });
           await knowledge.save();
           result.created++;
-          needsEmbedding = true;
         } else if (updateIfTextChanged && knowledge.text !== text) {
           // check if text has changed
           knowledge.text = text;
           await knowledge.save();
           result.updated++;
-          needsEmbedding = true;
         }
 
         // Check Redis
         const redisKey = `${knowledgesStore.keyPrefix}:${knowledge._id.toString()}`;
         const redisData = await redisClient.json.get(redisKey);
 
-        if (!redisData || forceEmbedding) {
-          needsEmbedding = true;
-        }
-        if (updateIfTextChanged && knowledge.text !== text) {
-          needsEmbedding = true;
-        }
-
-        if (needsEmbedding) {
-          const tokens = await updateKnowledgeEmbedding(knowledge._id, key, text);
+        // Redis can also hold an older text: it came back older than MongoDB, or the embedding of an update failed
+        if (forceEmbedding || _.get(redisData, 'knowledgeText') !== knowledge.text) {
+          const tokens = await embedKnowledgeDocument(knowledge);
           result.totalTokens += tokens;
         }
       } catch (error) {
@@ -177,6 +179,7 @@ export async function populateKnowledgeBase(
     );
   } else if (deleteMissing) {
     result.deleted = await deleteKnowledgesNotIn(knowledges.map(({ key }) => key));
+    result.deletedOrphanVectors = await deleteOrphanVectors('knowledges');
   }
   return result;
 }

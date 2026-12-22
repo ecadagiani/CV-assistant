@@ -1,4 +1,7 @@
-/** An answer of the semantic cache over a real socket: it has the layouts, the replies and the knowledge of the first. */
+/**
+ * An answer of the semantic cache over a real socket: it has the layouts, the replies and the knowledge of the first,
+ * and only the languages approved in the admin.
+ */
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { PAYLOADS } from '#resources/constants/payloads.ts';
@@ -7,7 +10,7 @@ import { INPUT_TYPE, RESPONSE_TYPE } from '../../src/constants.ts';
 import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.ts';
 import Knowledge from '../../src/models/knowledge/index.ts';
 import SemanticCache from '../../src/models/semanticCache/index.ts';
-import { askLlmTurns } from '../helpers/askLlm.ts';
+import { askLlm, askLlmTurns } from '../helpers/askLlm.ts';
 import { connectVisitor, useChatServer } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { streamChat } from '../helpers/fakeChatProvider.ts';
@@ -75,6 +78,32 @@ describe('cached answer of the LLM', () => {
 
     expect(streamChat).not.toHaveBeenCalled();
     expect(answer).toMatchObject({ buttons: [], input: { type: INPUT_TYPE.CONTACT_SIMPLE } });
+  });
+
+  it('asks the LLM each time an approved entry has no answer in the language of the question', async () => {
+    const question = 'Who owns zebu?';
+    await askLlm(await connectVisitor({ language: 'fr' }), question, ['Robin en a un.']);
+    await makeUsable(question);
+    const approved = await SemanticCache.findOne({ question }).lean();
+    streamChat.mockClear();
+
+    for (const text of ['Robin does.', 'Still Robin.']) {
+      const { answer, saved } = await askLlm(await connectVisitor({ language: 'en' }), question, [text]);
+
+      // the entry is verified, not this answer
+      const responses = [{ content: { isVerified: false, text }, type: RESPONSE_TYPE.LLM_RESPONSE }];
+      expect(answer.responses).toMatchObject(responses);
+      expect(saved.toObject()).toMatchObject({
+        generated: true,
+        responses,
+        semanticCache: approved?._id,
+        semanticCacheCreated: false,
+      });
+    }
+
+    expect(streamChat).toHaveBeenCalledTimes(2);
+    expect(approved?.responses).toMatchObject([{ language: 'fr', response: 'Robin en a un.' }]);
+    expect(await SemanticCache.findOne({ question }).lean()).toStrictEqual(approved);
   });
 
   it('answers from an entry saved before the layouts existed', async () => {

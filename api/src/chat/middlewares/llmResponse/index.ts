@@ -3,7 +3,12 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 import type { ChatMiddleware } from '../../types.ts';
 
 import { getMessageId } from '../../../controllers/formatController/index.ts';
-import { checkSemanticCache, retrieveKnowledges, startAnswer } from '../../../controllers/llmController/index.ts';
+import {
+  checkSemanticCache,
+  findUsableResponse,
+  retrieveKnowledges,
+  startAnswer,
+} from '../../../controllers/llmController/index.ts';
 import {
   getLlmLimiterForConversation,
   getModelFromLimiter,
@@ -54,7 +59,7 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
     questionEmbedding,
     semanticCache,
     totalTokens: embeddingTokens,
-  } = await checkSemanticCache(question, message._id);
+  } = await checkSemanticCache(question, questionLanguage, message._id);
 
   // Record the knowledge of the question, even for an answer from the cache: the next answers read it
   const { knowledges } = await retrieveKnowledges(message, { questionEmbedding });
@@ -63,8 +68,8 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
   // set before the stream, because search_knowledge adds the tokens of its queries to them
   message.tokens = { embedding: embeddingTokens };
 
-  const cachedResponse = semanticCache?.responses.find((r) => r.language === questionLanguage);
-  if (semanticCache?.shouldUseCache && cachedResponse) {
+  const cachedResponse = semanticCache && findUsableResponse(semanticCache, questionLanguage);
+  if (cachedResponse) {
     void logInfo(logContext, 'LLM Response - Semantic cache catch question', { question });
     answerFromCache(message, semanticCache, cachedResponse);
     await next(message);

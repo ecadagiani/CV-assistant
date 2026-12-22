@@ -1,4 +1,3 @@
-import _ from 'lodash';
 import { Resolver } from 'node:dns/promises';
 import { serializeError } from 'serialize-error';
 import { z } from 'zod';
@@ -32,8 +31,7 @@ const checkUserMessage = async (userMessage: ChatMessage['userMessage']): Promis
   switch (type) {
     case USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND: {
       if (!content) throw new TypeError('The contact message has no content');
-      // validateUserMessage has escaped the address: an apostrophe reads `&#39;`, which is not an address
-      const email = _.unescape(content.email ?? '');
+      const { email = '' } = content;
       if (!emailFormat.safeParse(email).success) {
         throw new InvalidEmailFormatError();
       }
