@@ -5,6 +5,12 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
+import type { ChatMessage } from '../../src/store/messages.ts';
+
+import { RESPONSE_TYPE } from '../../src/constants/index.ts';
+import { messagesState } from '../../src/store/messages.ts';
+import { setStoreValue } from './store.tsx';
+
 /** The data-testid of the list. */
 export const LIST_ID = 'list';
 const SCREEN_HEIGHT = 600;
@@ -31,6 +37,21 @@ export function stubLayout(): void {
   Element.prototype.scrollTo = ((options: ScrollToOptions) => {
     layout.chatScrolls.push({ behavior: options.behavior, top: options.top ?? 0 });
   }) as Element['scrollTo'];
+}
+
+export const message = (id: string, content: string, isOwn = false): ChatMessage => ({
+  content,
+  date: new Date(2026, 11, 7),
+  id,
+  isOwn,
+  type: RESPONSE_TYPE.TEXT_RESPONSE,
+});
+
+/** Shows these messages, in a content of this height. */
+export function show(messages: ChatMessage[], height: number): void {
+  layout.contentHeight = height;
+  layout.chatScrolls = [];
+  setStoreValue(messagesState, messages);
 }
 
 /** Moves the list to each position in turn, with the scroll event of each, as a smooth scroll of the chat does. */

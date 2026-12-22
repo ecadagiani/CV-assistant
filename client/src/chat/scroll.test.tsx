@@ -3,21 +3,10 @@ import { fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ChatMessage } from '../store/messages.ts';
-
-import { end, layout, LIST_ID, moveTo, stubLayout, wheelTo } from '../../test/helpers/scrolledList.ts';
-import { renderWithStore, setStoreValue } from '../../test/helpers/store.tsx';
-import { RESPONSE_TYPE } from '../constants/index.ts';
-import { messagesState } from '../store/messages.ts';
+import { end, layout, LIST_ID, message, moveTo, show, stubLayout, wheelTo } from '../../test/helpers/scrolledList.ts';
+import { renderWithStore } from '../../test/helpers/store.tsx';
 import { ScrollChatContext, useCreateContextChatScroll, useScrollChatToBottom } from './scroll.ts';
 
-const message = (id: string, content: string, isOwn = false): ChatMessage => ({
-  content,
-  date: new Date(2026, 11, 7),
-  id,
-  isOwn,
-  type: RESPONSE_TYPE.TEXT_RESPONSE,
-});
 const QUESTION = message('question', 'What is the career of Alex?', true);
 const ANSWER = message('answer', 'Alex built');
 
@@ -52,13 +41,6 @@ function Chat() {
       </button>
     </ScrollChatContext>
   );
-}
-
-/** Shows these messages, in a content of this height. */
-function show(messages: ChatMessage[], height: number) {
-  layout.contentHeight = height;
-  layout.chatScrolls = [];
-  setStoreValue(messagesState, messages);
 }
 
 /** A conversation at its end, whose answer streams. */
@@ -108,13 +90,21 @@ describe('useCreateContextChatScroll', () => {
     expect(layout.chatScrolls).toStrictEqual([]);
   });
 
+  it('leaves a visitor whose slow scroll up is 2 px away from the end', () => {
+    streamAnswer();
+    wheelTo(end() - 2);
+
+    show([QUESTION, message('answer', 'Alex built robots')], 2000);
+
+    expect(layout.chatScrolls).toStrictEqual([]);
+  });
+
   it('leaves a visitor whose last scroll has not sent its event yet when the next chunk comes', () => {
     streamAnswer();
-    show([QUESTION, message('answer', 'Alex built robots')], 2024);
-    moveTo(end());
+    fireEvent.wheel(screen.getByTestId(LIST_ID));
     layout.scrollTop = end() - 60;
 
-    show([QUESTION, message('answer', 'Alex built robots for')], 2048);
+    show([QUESTION, message('answer', 'Alex built robots')], 2024);
 
     expect(layout.chatScrolls).toStrictEqual([]);
   });
@@ -137,7 +127,8 @@ describe('useCreateContextChatScroll', () => {
     show([QUESTION, message('answer', 'Alex built robots')], 2024);
     expect(layout.chatScrolls).toStrictEqual([]);
 
-    moveTo(end());
+    // as far from the end as a zoomed-out Chromium can stop
+    moveTo(end() - 1.33);
     show([QUESTION, message('answer', 'Alex built robots for')], 2048);
     expect(layout.chatScrolls).toHaveLength(1);
   });
@@ -222,13 +213,23 @@ describe('useCreateContextChatScroll', () => {
       expect(layout.chatScrolls).toHaveLength(1);
     });
 
-    it('after a content that got shorter moved up while the next chunk made it longer', () => {
+    it('after an image that loads made the browser move up, while the next chunk made the content longer', () => {
       streamAnswer();
       show([QUESTION, message('answer', 'Alex built robots')], 2024);
       moveTo(end());
+      layout.scrollTop = end() - 11;
+
+      show([QUESTION, message('answer', 'Alex built robots for')], 2037);
+
+      expect(layout.chatScrolls).toHaveLength(1);
+    });
+
+    it('after the content got shorter in spite of the next chunk, for a visitor who came back to the end', () => {
+      streamAnswer();
+      wheelTo(end() - 60, end());
       layout.scrollTop = 1100;
 
-      show([QUESTION, message('answer', 'Alex built robots for')], 1724);
+      show([QUESTION, message('answer', 'Alex built robots')], 1724);
 
       expect(layout.chatScrolls).toHaveLength(1);
     });

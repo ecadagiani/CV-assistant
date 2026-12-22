@@ -17,8 +17,13 @@ type ScrollPosition = {
   top: number;
 };
 
-/** At the end, the distance to it can still be 1 px: scrollTop has decimals, and the browser rounds the two heights. */
+/** The browser rounds the position and the heights: 1 px is neither a move nor a distance to the end. */
 const POSITION_TOLERANCE = 1; // px
+/**
+ * The distance to the end of a visitor who comes back to it: a zoomed-out Chromium can stop them 1.33 px above it.
+ * Only for a move down: a slow scroll up can move by 2 px at a time, and each chunk of a stream would undo it.
+ */
+const BACK_AT_END_TOLERANCE = 2; // px
 
 /** The events of a visitor who scrolls the list; a drag of its scrollbar starts with a pointerdown. */
 const SCROLL_INPUTS = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
@@ -40,15 +45,15 @@ export const useCreateContextChatScroll = (bottomHeight: number) => {
   const messages = useAtomValue(messagesState);
   const shownMessages = useRef<ChatMessage[]>([]);
   const isFollowingEnd = useRef(true);
-  /** The last scroll is a smooth one of the chat, and the visitor did nothing to the list since. */
-  const isOwnSmoothScroll = useRef(false);
+  /** The visitor did something to the list since the last smooth scroll of the chat: a move up can be theirs. */
+  const hasVisitorInput = useRef(false);
   const lastPosition = useRef<ScrollPosition>({ end: 0, top: 0 });
 
   const scrollChatToBottom: ScrollChatToBottom = ({ ignoreNoScroll = false } = {}) => {
     if (messageListRef.current) {
       if (ignoreNoScroll || !last(messages)?.noScroll) {
         isFollowingEnd.current = true;
-        isOwnSmoothScroll.current = true;
+        hasVisitorInput.current = false;
         messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
       }
     }
@@ -57,20 +62,21 @@ export const useCreateContextChatScroll = (bottomHeight: number) => {
   /**
    * Compares the position to the last one known: the visitor who moves up leaves the end, until they are back at it.
    * The distance to the end is not enough to tell that they left it: the smooth scroll to a new message is far from it
-   * too, and an image that loads moves it away. The browser also moves the content up by itself: when it gets shorter,
-   * and when an image loads during a smooth scroll of the chat, or just after it.
+   * too, and an image that loads moves it away. The browser also moves the content up by itself, when an image loads or
+   * when the content gets shorter: only a visitor who did something to the list can leave the end, and not by a move up
+   * that comes with a shorter content.
    */
   const readVisitorScroll = useEffectEvent((messageList: HTMLElement) => {
     const from = lastPosition.current;
     const to = getScrollPosition(messageList);
-    const isAtEnd = to.end - to.top <= POSITION_TOLERANCE;
+    const isAtEnd = to.end - to.top <= (to.top > from.top ? BACK_AT_END_TOLERANCE : POSITION_TOLERANCE);
     // the short moves of a slow scroll add up
     if (!isAtEnd && to.end === from.end && Math.abs(to.top - from.top) <= POSITION_TOLERANCE) return;
 
     lastPosition.current = to;
     const isContentShorter = to.end < from.end;
     if (isAtEnd) isFollowingEnd.current = true;
-    else if (to.top < from.top - POSITION_TOLERANCE && !isContentShorter && !isOwnSmoothScroll.current)
+    else if (to.top < from.top - POSITION_TOLERANCE && !isContentShorter && hasVisitorInput.current)
       isFollowingEnd.current = false;
   });
 
@@ -86,7 +92,7 @@ export const useCreateContextChatScroll = (bottomHeight: number) => {
     const onInput = ({ target }: Event) => {
       // after a click in the list, its keys go to the body; those typed in the form never scroll it
       const isForList = target instanceof Node && (messageList.contains(target) || target.contains(messageList));
-      if (isForList) isOwnSmoothScroll.current = false;
+      if (isForList) hasVisitorInput.current = true;
     };
     messageList.addEventListener('scroll', readScroll, options);
     for (const input of SCROLL_INPUTS) document.addEventListener(input, onInput, options);
@@ -115,7 +121,7 @@ export const useCreateContextChatScroll = (bottomHeight: number) => {
             .then(() => {
               // Perform any actions needed after scrolling has stopped
               if (messageListRef.current) {
-                isOwnSmoothScroll.current = true;
+                hasVisitorInput.current = false;
                 messageListRef.current.scrollTop += 30;
               }
             })
@@ -125,7 +131,7 @@ export const useCreateContextChatScroll = (bottomHeight: number) => {
         } else if (isFollowingEnd.current) {
           // Scroll to the bottom of the chat: smoothly to a new message (the CSS of the list), at once to the next lines
           // of a streamed one, because Chromium ignores the wheel and the touches of the visitor during a smooth scroll
-          isOwnSmoothScroll.current = isNewMessage;
+          if (isNewMessage) hasVisitorInput.current = false;
           messageList.scrollTo({ behavior: isNewMessage ? 'auto' : 'instant', top: messageList.scrollHeight });
         }
       }
