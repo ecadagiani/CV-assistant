@@ -1,6 +1,6 @@
 /**
  * What once left an empty page, played in Chromium against the real client: a browser that blocks the storage of the
- * site.
+ * site, and a message that React cannot update.
  */
 import type { Page } from '@playwright/test';
 
@@ -8,7 +8,7 @@ import { expect, test } from '@playwright/test';
 
 import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
-import type { FakeApi } from './fakeApi.ts';
+import type { ChatSocket, FakeApi } from './fakeApi.ts';
 
 import { startFakeApi, streamAnswer } from './fakeApi.ts';
 
@@ -75,4 +75,49 @@ test('holds a conversation in a browser that blocks the storage of the site', as
   await expect(chat(page).getByText(ANSWER)).toHaveCount(0);
   await expect(chat(page).getByText(WELCOME)).toBeVisible();
   expect(api.startRequests).toMatchObject([{ userId: null }, { conversationId: null, userId: 'user-1' }]);
+});
+
+/** Replaces the text that follows the name in the answer, as the translation of a browser does. */
+async function translate(page: Page) {
+  await chat(page)
+    .getByText('Alex', { exact: true })
+    .evaluate((name) => {
+      const translated = document.createElement('span');
+      translated.textContent = ' randonne';
+      name.nextSibling?.replaceWith(translated);
+    });
+  await expect(chat(page).getByText('randonne')).toBeVisible();
+}
+
+test('keeps the chat when React cannot update a translated message', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' && message.text().includes('removeChild')) errors.push(message.text());
+  });
+  const asked = new Promise<ChatSocket>((resolve) => {
+    api.handlers.userMessage = (_message, socket) => {
+      resolve(socket);
+    };
+  });
+  await page.goto('/');
+  await ask(page, 'What does Alex do on weekends?');
+  const socket = await asked;
+  socket.sendResponses({ buttons: [], keepWaiting: true, responses: [llmText('**Alex**')] });
+  await expect(chat(page).getByText('Alex', { exact: true })).toBeVisible();
+
+  // twice: the text comes back after the first failure, and only the first one is reported
+  for (const activity of ['climbs', 'swims']) {
+    socket.sendStream('q1_response0', `**Alex** ${activity}`, false);
+    await expect(chat(page).getByText(`Alex ${activity}`)).toBeVisible();
+    await translate(page);
+    // React removes the text that the translation replaced
+    socket.sendStream('q1_response0', '**Alex**', false);
+    await expect(chat(page).getByText('This message cannot be displayed.')).toBeVisible();
+  }
+  expect(errors).toHaveLength(1);
+  await expect(chat(page).getByText(WELCOME)).toBeVisible();
+
+  socket.sendResponses({ completesResponseId: 'q1_response0', responses: [llmText(ANSWER)] });
+  await expect(chat(page).getByText(ANSWER)).toBeVisible();
+  await expect(chat(page).getByText('This message cannot be displayed.')).toHaveCount(0);
 });

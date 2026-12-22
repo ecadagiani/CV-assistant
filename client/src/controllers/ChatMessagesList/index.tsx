@@ -5,8 +5,10 @@ import { useAtomValue } from 'jotai';
 import type { ChatMessage } from 'src/store/messages';
 
 import useIntentLink from 'src/chat/useIntentLink';
+import ErrorBoundary from 'src/components/ErrorBoundary';
 import MessageBubble from 'src/components/MessageBubble';
 import MessageWithImage from 'src/components/MessageBubbleWithImage';
+import MessageError from 'src/components/MessageError';
 import MessageImage from 'src/components/MessageImage';
 import Skills from 'src/components/MessageSkills';
 import Timeline from 'src/components/MessageTimeline';
@@ -27,46 +29,37 @@ import { MessagesContainer, ScrollContainer } from './styles';
 function renderMessage(message: ChatMessage, showConversationStart: boolean) {
   switch (message.type) {
     case RESPONSE_TYPE.EVENT:
-      return <MessageEvent event={message.content} key={message.id} />;
+      return <MessageEvent event={message.content} />;
     case RESPONSE_TYPE.FILE:
-      return <MessageFile data={message.content} date={message.date} isOwn={message.isOwn} key={message.id} />;
+      return <MessageFile data={message.content} date={message.date} isOwn={message.isOwn} />;
     case RESPONSE_TYPE.IMAGE:
-      return <MessageImage data={message.content} date={message.date} isOwn={message.isOwn} key={message.id} />;
+      return <MessageImage data={message.content} date={message.date} isOwn={message.isOwn} />;
     case RESPONSE_TYPE.LLM_RESPONSE:
-      return (
-        <MessageAI
-          date={message.date}
-          isVerified={message.content.isVerified}
-          key={message.id}
-          text={message.content.text}
-        />
-      );
+      return <MessageAI date={message.date} isVerified={message.content.isVerified} text={message.content.text} />;
     case RESPONSE_TYPE.RESTART:
       return undefined;
     case RESPONSE_TYPE.SKILLS:
-      return <Skills key={message.id} skillsData={message.content} />;
+      return <Skills skillsData={message.content} />;
     case RESPONSE_TYPE.TEXT_RESPONSE:
-      return <MessageBubble date={message.date} isOwn={message.isOwn} key={message.id} text={message.content} />;
+      return <MessageBubble date={message.date} isOwn={message.isOwn} text={message.content} />;
     case RESPONSE_TYPE.TEXT_WITH_IMAGE:
       return (
         <MessageWithImage
           date={message.date}
           isOwn={message.isOwn}
-          key={message.id}
           picture={message.content.picture}
           pictureAlt={message.content.pictureAlt}
           text={message.content.text}
         />
       );
     case RESPONSE_TYPE.TIMELINE:
-      return <Timeline key={message.id} timelineData={message.content} />;
+      return <Timeline timelineData={message.content} />;
     case RESPONSE_TYPE.USER_MESSAGE:
       return (
         <MessageUser
           data={message.content}
           date={message.date}
           isOwn={message.isOwn}
-          key={message.id}
           showConversationStart={showConversationStart}
         />
       );
@@ -83,7 +76,12 @@ function ChatMessagesList({ formHeight = 0, ref }: { formHeight?: number | undef
       <MessagesContainer id="messages-container">
         <ButtonsLanguage />
         <IntentLinkContext value={onIntentLink}>
-          {messages.map((message) => renderMessage(message, showAllConversations))}
+          {/* one boundary per message: the others stay when it fails. A chunk, or the complete message, is a new object */}
+          {messages.map((message) => (
+            <ErrorBoundary fallback={<MessageError isOwn={message.isOwn} />} key={message.id} resetKey={message}>
+              {renderMessage(message, showAllConversations)}
+            </ErrorBoundary>
+          ))}
         </IntentLinkContext>
         <ChatLoader />
         <FormSpacer height={formHeight} />
