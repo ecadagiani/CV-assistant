@@ -117,17 +117,17 @@ describe('sendContactSimpleMail', () => {
     limitEmails('free');
     const user = { _id: new Types.ObjectId() };
 
-    await sendContactSimpleMail(user, 'visitor@example.test', 'Visitor', 'Hello');
+    await sendContactSimpleMail(user, 'visitor@example.test', "Sam O'Neil", 'Hello');
 
     expect(sendMail).toHaveBeenCalledExactlyOnceWith({
       from: EMAIL_ADDRESS,
       html: renderContactEmail({
         body: 'Hello',
         email: 'visitor@example.test',
-        name: 'Visitor',
+        name: "Sam O'Neil",
         userId: user._id.toString(),
       }),
-      subject: 'Webchat CV - Un nouveau message de Visitor',
+      subject: "Webchat CV - Un nouveau message de Sam O'Neil",
       to: EMAIL_ADDRESS,
     });
   });

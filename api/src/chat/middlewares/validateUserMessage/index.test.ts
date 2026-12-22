@@ -26,7 +26,7 @@ describe('validateUserMessage middleware', () => {
     await expect(cleaned(userMessage)).rejects.toThrow(TypeError);
   });
 
-  it('trims a free text, escapes its HTML and keeps only the known fields', async () => {
+  it('trims a free text, keeps it as typed and keeps only the known fields', async () => {
     const userMessage = {
       content: { payload: ' summary ', text: "  <b>What's up?</b>  ", unknown: 'x' },
       extra: true,
@@ -34,9 +34,8 @@ describe('validateUserMessage middleware', () => {
       type: USER_MESSAGE_TYPE.DEFAULT,
     };
 
-    // Characterization: the escaped text (&lt;, &#39;) is what Dialogflow, the LLM and the database receive
     expect(await cleaned(userMessage)).toStrictEqual({
-      content: { payload: 'summary', text: '&lt;b&gt;What&#39;s up?&lt;/b&gt;' },
+      content: { payload: 'summary', text: "<b>What's up?</b>" },
       language: 'fr',
       type: USER_MESSAGE_TYPE.DEFAULT,
     });
@@ -54,14 +53,21 @@ describe('validateUserMessage middleware', () => {
     expect(result.language).toBe('eng');
   });
 
+  it('cuts a text at its length as typed, whatever its characters', async () => {
+    const max = TEST_SETTINGS.USER_TEXT_INTENT_MAX_LENGTH;
+    const result = await cleaned({ content: { text: `'&"<>${"'".repeat(max)}` }, type: USER_MESSAGE_TYPE.DEFAULT });
+
+    expect(result).toMatchObject({ content: { text: `'&"<>${"'".repeat(max - 5)}` } });
+  });
+
   it('cleans the three fields of the contact form with their own limits', async () => {
     const result = await cleaned({
-      content: { body: ` ${'b'.repeat(9000)}`, email: ' visitor@example.com ', name: '<Robin>' },
+      content: { body: ` ${'b'.repeat(9000)}`, email: ' visitor@example.com ', name: "Robin <O'Neil>" },
       type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND,
     });
 
     expect(result).toStrictEqual({
-      content: { body: 'b'.repeat(8192), email: 'visitor@example.com', name: '&lt;Robin&gt;' },
+      content: { body: 'b'.repeat(8192), email: 'visitor@example.com', name: "Robin <O'Neil>" },
       language: '',
       type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND,
     });

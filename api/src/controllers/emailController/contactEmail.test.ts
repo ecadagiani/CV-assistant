@@ -22,18 +22,18 @@ describe('renderContactEmail', () => {
     expect(renderContactEmail(contact)).not.toMatch(/\{\{\w+\}\}/u);
   });
 
-  it('keeps one level of escaping for a field that validateUserMessage has already escaped', () => {
+  it('escapes each field once, and shows an entity that the visitor typed as they typed it', () => {
     const html = renderContactEmail({
       ...contact,
-      body: 'a &lt;b&gt;lead&lt;/b&gt; &amp; l&#39;équipe',
-      name: 'O&#39;Neil &lt;script&gt;',
+      body: "a <b>lead</b> & l'équipe, or &amp; in HTML",
+      name: "O'Neil",
     });
 
-    expect(html).toContain('a &lt;b&gt;lead&lt;/b&gt; &amp; l&#39;équipe');
-    expect(html).toContain('<strong>O&#39;Neil &lt;script&gt;</strong>');
+    expect(html).toContain('a &lt;b&gt;lead&lt;/b&gt; &amp; l&#39;équipe, or &amp;amp; in HTML');
+    expect(html).toContain('<strong>O&#39;Neil</strong>');
   });
 
-  it('escapes a raw value, so no field can add markup to the email', () => {
+  it('lets no field add markup to the email', () => {
     const html = renderContactEmail({
       body: '<img src=x onerror=alert(1)>',
       email: '"><script>alert(1)</script>',
