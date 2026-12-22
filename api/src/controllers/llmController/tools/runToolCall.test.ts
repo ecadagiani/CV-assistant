@@ -30,6 +30,15 @@ describe('runToolCall', () => {
     expect(toolCalls).toStrictEqual([{ input: { color: 'blue' }, name: 'mark' }]);
   });
 
+  it('gives the model the reason of an action that refuses its call, without recording it', async () => {
+    runMark.mockReturnValueOnce('one mark is enough.');
+
+    const { reply, toolCalls } = await call('mark', { color: 'blue' });
+
+    expect(reply).toStrictEqual({ needsAnswer: false, text: 'Refused: one mark is enough.' });
+    expect(toolCalls).toStrictEqual([]);
+  });
+
   it.each([
     ['a name that no tool has', 'invented', { word: 'zebu' }, false, 'Error: there is no tool named invented.'],
     ['a value that the schema refuses', 'lookup', { word: ' ' }, true, 'Error: invalid input.'],

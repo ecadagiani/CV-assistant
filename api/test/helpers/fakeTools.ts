@@ -30,8 +30,8 @@ export const mark = defineTool({
   run: runMark,
 });
 
-export function fakeContext(): ToolContext {
+export function fakeContext(fields: { responseId?: string } = {}): ToolContext {
   // only the fields that the layer reads or writes
-  const message = { conversation: 'conversation-id', toolCalls: [] };
+  const message = { conversation: 'conversation-id', toolCalls: [], ...fields };
   return { message, previousKnowledgeIds: [], userId: 'user-id' } as unknown as ToolContext;
 }
