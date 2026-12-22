@@ -1,22 +1,21 @@
 import type { ReactNode } from 'react';
 
 import axios from 'axios';
-import { useStore } from 'jotai';
-import { useEffect, useState } from 'react';
+import { useAtomValue, useStore } from 'jotai';
+import { useEffect } from 'react';
 
 import { useWatchServerSilence } from 'src/chat/answerSilence';
-import i18n from 'src/i18n';
-import { conversationIdState, incognitoState, showAllConversationsState, userIdState } from 'src/store/chat';
+import { socketStatusState } from 'src/store/connection';
 
-import { connect, emitInitializeConversation, socket } from '../../services/socket';
+import { socket } from '../../services/socket';
 import onSendResponseSocket from './onSendResponseSocket';
 import onSendStreamSocket from './onSendStreamSocket';
+import openConversation from './openConversation';
 import { SocketContext } from './socketContext';
-import startSocket from './startSocket';
 
 function SocketProvider({ children }: { children: ReactNode }) {
   const store = useStore();
-  const [isConnected, setIsConnected] = useState(false);
+  const isConnected = useAtomValue(socketStatusState) === 'up';
   useWatchServerSilence();
 
   /** ***************
@@ -24,10 +23,10 @@ function SocketProvider({ children }: { children: ReactNode }) {
    **************** */
   useEffect(() => {
     const onConnect = () => {
-      setIsConnected(true);
+      store.set(socketStatusState, 'up');
     };
-    const onDisconnect = () => {
-      setIsConnected(false);
+    const onDown = () => {
+      store.set(socketStatusState, 'down');
     };
     const onSendResponses = (serverResponse: unknown) => onSendResponseSocket(store, serverResponse);
     const onSendStream = (payload: unknown) => {
@@ -35,14 +34,16 @@ function SocketProvider({ children }: { children: ReactNode }) {
     };
 
     socket.on('connect', onConnect);
-    socket.on('disconnect', onDisconnect);
+    socket.on('connect_error', onDown);
+    socket.on('disconnect', onDown);
     socket.on('send_responses', onSendResponses);
     socket.on('send_stream', onSendStream);
 
     // remove these listeners only, each with its handler
     return () => {
       socket.off('connect', onConnect);
-      socket.off('disconnect', onDisconnect);
+      socket.off('connect_error', onDown);
+      socket.off('disconnect', onDown);
       socket.off('send_responses', onSendResponses);
       socket.off('send_stream', onSendStream);
     };
@@ -53,29 +54,7 @@ function SocketProvider({ children }: { children: ReactNode }) {
    **************** */
   useEffect(() => {
     const source = axios.CancelToken.source();
-    const incognitoMode = store.get(incognitoState);
-    startSocket(
-      store,
-      {
-        // call /api/start to get userId and conversationId, and old messages
-        allConversations: store.get(showAllConversationsState),
-        conversationId: store.get(conversationIdState),
-        language: i18n.language,
-        userId: store.get(userIdState),
-      },
-      source.token,
-    )
-      .then((data) => {
-        // create a socket connection
-        connect(data.userId, data.conversationId);
-        // initialize the conversation
-        socket.once('ready', () => {
-          emitInitializeConversation(data.userId, data.conversationId, i18n.language, incognitoMode);
-        });
-      })
-      .catch((err: unknown) => {
-        console.error('initialize socket on mount', err);
-      });
+    void openConversation(store, source.token);
 
     // disconnect the socket on unmount and cancel the request
     return () => {

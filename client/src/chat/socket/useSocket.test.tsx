@@ -10,9 +10,11 @@ import { incognitoState, isAnswerPendingState, isChatLoaderVisibleState } from '
 import { messagesState } from '../../store/messages.ts';
 import resetSocket from './resetSocket.ts';
 import { SocketContext } from './socketContext.ts';
+import startSocket from './startSocket.ts';
 import { useSocket } from './useSocket.ts';
 
 vi.mock('./resetSocket.ts', () => ({ default: vi.fn() }));
+vi.mock('./startSocket.ts', () => ({ default: vi.fn() }));
 
 function renderUseSocket(isConnected: boolean, store = createStore()) {
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -102,6 +104,27 @@ describe('useSocket', () => {
     result.current.socket.reset();
 
     expect(resetSocket).toHaveBeenCalledWith(store);
+  });
+
+  it.each([
+    ['connects the socket, when the page has none', false],
+    ['keeps the socket of the previous conversation, when a restart failed', true],
+  ])('starts again after a failure, and %s', async (_case, isConnected) => {
+    if (isConnected) fakeSocket.connect();
+    vi.mocked(startSocket).mockResolvedValue({ conversationId: 'conversation-2', responses: [], userId: 'user-1' });
+    const { result } = renderUseSocket(isConnected);
+
+    result.current.socket.retryStart();
+    await vi.waitFor(() => {
+      expect(fakeSocket.connected).toBe(true);
+    });
+    await fakeSocket.receive('ready');
+
+    await vi.waitFor(() => {
+      expect(fakeSocket.emittedPayloads('send_init')).toStrictEqual([
+        { conversationId: 'conversation-2', incognitoMode: false, language: 'en', userId: 'user-1' },
+      ]);
+    });
   });
 
   it('refuses to run outside SocketProvider', () => {

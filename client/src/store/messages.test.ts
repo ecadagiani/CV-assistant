@@ -5,10 +5,9 @@ import { describe, expect, it } from 'vitest';
 
 import type { ChatMessage } from './messages.ts';
 
-import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
+import { RESPONSE_TYPE } from '../constants/index.ts';
 import {
   addMessageState as addMessage,
-  isChatJustOpenedState,
   lastMessageState,
   messagesState as messages,
   messageStateWithContent,
@@ -39,13 +38,6 @@ const llm = (id: string, text: string): ChatMessage => ({
   id,
   isOwn: false,
   type: RESPONSE_TYPE.LLM_RESPONSE,
-});
-const user = (id: string, type: 'DEFAULT' | 'INITIATE' = USER_MESSAGE_TYPE.DEFAULT): ChatMessage => ({
-  content: type === USER_MESSAGE_TYPE.DEFAULT ? { content: { text: 'hi' }, type } : { type },
-  date: DATE,
-  id,
-  isOwn: true,
-  type: RESPONSE_TYPE.USER_MESSAGE,
 });
 
 describe('addMessageState', () => {
@@ -81,20 +73,5 @@ describe('derived message atoms', () => {
   it('reads the last message', () => {
     expect(readWith(lastMessageState, [bot('a'), bot('b')])).toStrictEqual(bot('b'));
     expect(readWith(lastMessageState, [])).toBeUndefined();
-  });
-});
-
-describe('isChatJustOpenedState', () => {
-  it('is true while the visitor has sent nothing', () => {
-    expect(readWith(isChatJustOpenedState, [])).toBe(true);
-    expect(readWith(isChatJustOpenedState, [bot('a')])).toBe(true);
-  });
-
-  it('is true when the last message opens a new conversation', () => {
-    expect(readWith(isChatJustOpenedState, [user('u'), bot('a'), user('init', USER_MESSAGE_TYPE.INITIATE)])).toBe(true);
-  });
-
-  it('is false once the visitor has sent a message', () => {
-    expect(readWith(isChatJustOpenedState, [bot('a'), user('u'), bot('b')])).toBe(false);
   });
 });

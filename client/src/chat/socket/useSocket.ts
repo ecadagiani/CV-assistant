@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
 
+import openConversation from 'src/chat/socket/openConversation';
 import resetSocket from 'src/chat/socket/resetSocket';
 import { useSocketContext } from 'src/chat/socket/socketContext';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
@@ -69,9 +70,15 @@ export function useSocket() {
     resetSocket(store);
   };
 
+  /** Opens the conversation again, after a start that failed. */
+  const retryStart = () => {
+    void openConversation(store);
+  };
+
   return {
     isConnected,
     reset,
+    retryStart,
     sendCancelContactMessage,
     sendContactMessage,
     sendDefaultMessage,

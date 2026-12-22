@@ -7,6 +7,8 @@ import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants/in
 import apiClient from '../../services/api.ts';
 import { buttonsState } from '../../store/buttons.ts';
 import { conversationIdState, isAnswerPendingState, isChatLoaderVisibleState, userIdState } from '../../store/chat.ts';
+import { connectionState } from '../../store/connection.ts';
+import { headlineState } from '../../store/headline.ts';
 import { contactInputValueState, inputTypeState } from '../../store/input.ts';
 import { messagesState } from '../../store/messages.ts';
 import startSocket from './startSocket.ts';
@@ -88,6 +90,17 @@ describe('startSocket', () => {
     expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
   });
 
+  it('keeps the lines under the name, and forgets them when the server has none', async () => {
+    const headline = { en: 'Fictional developer', fr: 'Développeur fictif' };
+    vi.spyOn(api, 'postStart').mockResolvedValueOnce({ data: { ...START_DATA, headline } });
+    await act(() => startSocket(getStore(), PARAMS));
+    expect(getStoreValue(headlineState)).toStrictEqual(headline);
+
+    vi.spyOn(api, 'postStart').mockResolvedValue({ data: START_DATA });
+    await act(() => startSocket(getStore(), PARAMS));
+    expect(getStoreValue(headlineState)).toBeNull();
+  });
+
   it('opens the contact form with the fields the server knows', async () => {
     const input = { data: { name: 'Sam' }, type: INPUT_TYPE.CONTACT_SIMPLE };
     vi.spyOn(api, 'postStart').mockResolvedValue({ data: { ...START_DATA, input } });
@@ -106,6 +119,7 @@ describe('startSocket', () => {
     await expect(startSocket(getStore(), PARAMS)).rejects.toBe(error);
 
     expect(consoleError).toHaveBeenCalledWith(error);
+    expect(getStoreValue(connectionState)).toBe('failed');
     expect(getStoreValue(isAnswerPendingState)).toBe(false);
     expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
   });
@@ -134,6 +148,7 @@ describe('startSocket', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
     expect(settled).toBe(false);
+    expect(getStoreValue(connectionState)).toBe('opening');
     expect(consoleError).not.toHaveBeenCalled();
   });
 });
