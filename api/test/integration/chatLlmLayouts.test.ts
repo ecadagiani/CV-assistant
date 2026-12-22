@@ -127,6 +127,23 @@ describe('layouts of an LLM answer', () => {
     expect(saved.toolCalls.map(({ name }) => name)).toStrictEqual(['show_skills', 'show_timeline']);
   });
 
+  it('replaces the empty text by the error alone when the LLM displays a layout and never writes', async () => {
+    const visitor = await connectVisitor();
+
+    const { answer, saved } = await askLlmTurns(visitor, 'Will Robin show it in silence?', [
+      { calls: [{ input: {}, name: 'show_timeline' }] },
+      {},
+      {},
+    ]);
+
+    const error = { content: 'An error occurred.', type: RESPONSE_TYPE.TEXT_RESPONSE };
+    expect(answer.responses).toHaveLength(1);
+    expect(answer.responses).toMatchObject([{ ...error, id: `${String(saved._id)}_response0` }]);
+    expect(saved.toolCalls.map(({ name }) => name)).toStrictEqual(['show_timeline']);
+    expect(saved.toObject().responses).toHaveLength(1);
+    expect(saved.toObject().responses).toMatchObject([error]);
+  });
+
   it('displays nothing when the stream fails after the call', async () => {
     const visitor = await connectVisitor();
     const search = { input: { query: 'anything' }, name: 'search_knowledge' };
