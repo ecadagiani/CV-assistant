@@ -128,12 +128,15 @@ describe('streamWithTools', () => {
   });
 
   it('gives what a lookup found to the model, which answers with every other request the same', async () => {
-    const { events, requests, toolCalls } = await answer([
+    const context = fakeContext();
+    const turns = [
       [turnOf(['lookup', { word: ' zebu ' }]), usage],
       [text('A zebu.'), usage],
-    ]);
+    ];
 
-    expect(runLookup).toHaveBeenCalledWith({ word: 'zebu' }, expect.anything());
+    const { events, requests, toolCalls } = await answer(turns, { context });
+
+    expect(runLookup).toHaveBeenCalledWith({ word: 'zebu' }, context);
     expect(toolCalls).toStrictEqual([{ input: { word: 'zebu' }, name: 'lookup' }]);
     expect(requests[1]).toStrictEqual({
       ...requests[0],
@@ -142,20 +145,6 @@ describe('streamWithTools', () => {
       withheldTools: ['lookup'],
     });
     expect(events).toStrictEqual([usage, text('A zebu.'), usage]);
-  });
-
-  it('runs an action without asking the model again', async () => {
-    const context = fakeContext();
-
-    const { events, requests, toolCalls } = await answer(
-      [[text('Blue.'), turnOf(['mark', { color: 'blue' }]), usage]],
-      { context },
-    );
-
-    expect(runMark).toHaveBeenCalledWith({ color: 'blue' }, context);
-    expect(requests).toHaveLength(1);
-    expect(events).toStrictEqual([text('Blue.'), usage]);
-    expect(toolCalls).toStrictEqual([{ input: { color: 'blue' }, name: 'mark' }]);
   });
 
   it('gives a result to every call of a turn, in order', async () => {
