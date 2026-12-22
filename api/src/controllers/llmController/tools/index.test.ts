@@ -52,7 +52,7 @@ function turnOf(...calls: [name: string, input: unknown][]): ChatEvent {
 
 function fakeContext(): ToolContext {
   // only the field that the layer writes
-  return { message: { toolCalls: [] }, previousKnowledgeIds: [] } as unknown as ToolContext;
+  return { message: { toolCalls: [] }, previousKnowledgeIds: [], userId: 'user-id' } as unknown as ToolContext;
 }
 
 /** Runs an answer whose requests give these events, one list per request. */
@@ -171,11 +171,17 @@ describe('streamWithTools', () => {
     ]);
   });
 
-  it('tells the model that a call was refused', async () => {
-    const { requests, toolCalls } = await answer([[turnOf(['lookup', { word: '' }])], [text('Sorry.')]]);
+  it('does not ask the model again for a refused action alone, but tells it beside a lookup', async () => {
+    const refused: [string, unknown] = ['mark', { color: 'green' }];
 
-    expect(requests[1]?.rounds?.[0]?.results[0]?.text).toContain('Error: invalid input.');
-    expect(toolCalls).toStrictEqual([]);
+    const alone = await answer([[text('Blue.'), turnOf(refused)]]);
+    const { requests } = await answer([[turnOf(refused, ['lookup', { word: 'zebu' }])], [text('A zebu.')]]);
+
+    expect(alone.requests).toHaveLength(1);
+    expect(requests[1]?.rounds?.[0]?.results).toStrictEqual([
+      { callId: 'call-0', text: expect.stringContaining('Error: invalid input.') as string },
+      { callId: 'call-1', text: 'found zebu' },
+    ]);
   });
 
   it('stops after maxRounds, even for a model that calls a lookup it is not offered', async () => {

@@ -38,7 +38,8 @@ export async function startAnswer(
   const previousKnowledges = await getPreviousKnowledges(conversation, message);
   const prompt = await createPrompt([...knowledges, ...previousKnowledges], question, promptTemplate);
   const previousMessages = await parsePreviousMessagesForLLM(conversation, message);
-  const context = { message, previousKnowledgeIds: previousKnowledges.map(({ knowledgeId }) => knowledgeId) };
+  const previousKnowledgeIds = previousKnowledges.map(({ knowledgeId }) => knowledgeId);
+  const context = { message, previousKnowledgeIds, userId };
   const stream = streamLlmResponse(prompt, question, userId, previousMessages, { context, model, signal });
   return { previousKnowledges, prompt, stream };
 }

@@ -31,7 +31,11 @@ function scriptFound(...ids: string[]) {
 }
 
 function contextOf(tokens?: { embedding: number }): ToolContext {
-  return { message: new Message({ knowledges: [IN_QUESTION], tokens }), previousKnowledgeIds: [IN_PREVIOUS] };
+  return {
+    message: new Message({ knowledges: [IN_QUESTION], tokens }),
+    previousKnowledgeIds: [IN_PREVIOUS],
+    userId: 'user-id',
+  };
 }
 
 describe('search_knowledge', () => {

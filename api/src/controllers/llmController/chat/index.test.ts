@@ -16,7 +16,7 @@ vi.mock(import('../providers/index.ts'), async (importOriginal) => ({
 }));
 
 // only the field that the tools write
-const context = { message: { toolCalls: [] }, previousKnowledgeIds: [] } as unknown as ToolContext;
+const context = { message: { toolCalls: [] }, previousKnowledgeIds: [], userId: 'user-id' } as unknown as ToolContext;
 
 /** Fakes the provider: it records the request and streams the texts, then the usage. */
 function fakeProvider(texts: string[], totalTokens = 30): ChatRequest[] {
@@ -115,6 +115,20 @@ describe('streamLlmResponse', () => {
         },
       ],
     ]);
+  });
+
+  it('runs no tool and sends no other request once its signal is aborted', async () => {
+    const controller = new AbortController();
+    const streamChat = vi.fn(async function* abortThenCall(): AsyncGenerator<ChatEvent> {
+      await Promise.resolve();
+      controller.abort();
+      yield { calls: [{ id: 'a', input: {}, name: 'invented' }], turn: [], type: 'toolCalls' };
+    });
+    vi.mocked(getChatProvider).mockReturnValue({ streamChat });
+    const options = { context, model: 'openai:gpt-test', signal: controller.signal };
+
+    await expect(collect(streamLlmResponse('System.', 'Question?', 'user-id', [], options))).rejects.toThrow('aborted');
+    expect(streamChat).toHaveBeenCalledOnce();
   });
 
   it('rejects on the first next() when the model id is invalid', async () => {

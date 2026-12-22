@@ -36,7 +36,7 @@ describe('startAnswer', () => {
     expect(getPreviousKnowledges).toHaveBeenCalledWith(conversation, message);
     expect(parsePreviousMessagesForLLM).toHaveBeenCalledWith(conversation, message);
     expect(streamLlmResponse).toHaveBeenCalledWith(prompt, 'Why?', 'user-id', HISTORY, {
-      context: { message, previousKnowledgeIds: ['previous-id'] },
+      context: { message, previousKnowledgeIds: ['previous-id'], userId: 'user-id' },
       model: 'openai:model',
       signal,
     });

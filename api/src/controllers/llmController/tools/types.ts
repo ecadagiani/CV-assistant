@@ -9,6 +9,8 @@ export type ToolContext = {
   message: MessageDocument;
   /** The ids of the knowledge entries that the previous answers brought to the prompt. */
   previousKnowledgeIds: string[];
+  /** The visitor, for the logs. */
+  userId: { toString: () => string };
 };
 
 type ToolBase<Schema extends z.ZodType> = {

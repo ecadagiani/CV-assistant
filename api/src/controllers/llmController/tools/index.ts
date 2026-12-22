@@ -8,6 +8,7 @@ import type {
   TextEvent,
   ToolCallsEvent,
   ToolDefinition,
+  ToolRound,
   UsageEvent,
 } from '../providers/types.ts';
 import type { LlmTool, ToolContext } from './types.ts';
@@ -20,8 +21,8 @@ function toDefinition({ description, input, name }: LlmTool): ToolDefinition {
 }
 
 /**
- * Streams an answer whose model can call the tools of registry.ts. The model is asked again only when a call has a text
- * to give it (see LlmTool), at most `maxRounds` times. The last request offers no lookup, so the model has to answer.
+ * Streams an answer whose model can call the tools of registry.ts. The model is asked again only after a lookup
+ * (see runToolCall), at most `maxRounds` times. The last request offers no lookup, so the model has to answer.
  *
  * @param request - The first request, without its tools.
  * @param options.maxRounds - How many times the model can be asked again. 0 leaves only the actions.
@@ -36,7 +37,7 @@ export async function* streamWithTools(
 ): AsyncGenerator<TextEvent | UsageEvent> {
   const actions = TOOLS.filter(({ kind }) => kind === 'action');
   const tools = maxRounds > 0 ? TOOLS : actions;
-  const rounds: NonNullable<ChatRequest['rounds']> = [];
+  const rounds: ToolRound[] = [];
   let hasText = false;
 
   for (let roundsLeft = maxRounds; ; roundsLeft -= 1) {
@@ -67,13 +68,15 @@ export async function* streamWithTools(
     if (!toolCalls) return;
     signal?.throwIfAborted();
 
-    const replies: (string | undefined)[] = [];
+    const results: ToolRound['results'] = [];
+    let needsAnswer = false;
     // one after the other: the order of the calls is the order of what they add to the answer
-    for (const call of toolCalls.calls) replies.push(await runToolCall(call, offeredTools, context));
-    if (!canAskAgain || replies.every((reply) => reply === undefined)) return;
-    rounds.push({
-      results: toolCalls.calls.map(({ id }, index) => ({ callId: id, text: replies[index] ?? 'Done.' })),
-      turn: toolCalls.turn,
-    });
+    for (const call of toolCalls.calls) {
+      const reply = await runToolCall(call, offeredTools, context);
+      results.push({ callId: call.id, text: reply.text });
+      needsAnswer ||= reply.needsAnswer;
+    }
+    if (!canAskAgain || !needsAnswer) return;
+    rounds.push({ results, turn: toolCalls.turn });
   }
 }
