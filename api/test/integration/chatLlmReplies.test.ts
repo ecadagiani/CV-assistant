@@ -6,6 +6,7 @@ import { PAYLOADS } from '#resources/constants/payloads.ts';
 import { askLlmTurns } from '../helpers/askLlm.ts';
 import { ask, connectVisitor, scriptIntent, useChatServer } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
+import { streamChat } from '../helpers/fakeChatProvider.ts';
 
 useTestDatabase();
 useChatServer();
@@ -35,6 +36,21 @@ describe('replies proposed by the LLM', () => {
       undefined,
       PAYLOADS.PDF_CV,
     ]);
+  });
+
+  it('has the LLM write the text when it searched, then only proposed its replies', async () => {
+    const buttons = [{ payload: PAYLOADS.CONTACT_SIMPLE }, { text: { en: STUDIES } }, { payload: PAYLOADS.PDF_CV }];
+    const replies = [{ text: STUDIES }, { button: 'PDF_CV' }];
+
+    const { answer, saved } = await askLlmTurns(await connectVisitor(), 'Does Robin juggle?', [
+      { calls: [{ input: { query: 'juggling' }, name: 'search_knowledge' }] },
+      { calls: [{ input: { replies }, name: 'suggest_replies' }] },
+      { texts: ['He ', 'does not.'] },
+    ]);
+
+    expect(streamChat).toHaveBeenCalledTimes(3);
+    expect(answer).toMatchObject({ buttons, responses: [{ content: { text: 'He does not.' } }] });
+    expect(saved.toObject()).toMatchObject({ buttons, responses: [{ content: { text: 'He does not.' } }] });
   });
 
   it('never sends a payload that the LLM invents, and still sends three buttons', async () => {
