@@ -8,7 +8,8 @@ import type { AnsweredMessage, ChatResponse } from '../types.ts';
 import { DEFAULT_LANGUAGE } from '../../../config/index.ts';
 import { RESPONSE_TYPE } from '../../../constants.ts';
 import { getEntityValue } from '../../nluController/index.ts';
-import { getTimelineData } from '../timeline/index.ts';
+import { hasCompanyCard } from '../layouts/companyExperience/index.ts';
+import { getTimelineData } from '../layouts/timeline/index.ts';
 
 const technologyEntity: TechnologyEntityData = TECHNOLOGY_ENTITY;
 
@@ -33,7 +34,7 @@ function getDidWorkTechnologyResponse(message: AnsweredMessage): ChatResponse[] 
           technology: getSkillsTranslation(technology, message.language),
         })}\n\n${eventForTechnology
           .map((event) =>
-            !!event.entityCompany && event.withEventDetail === true // same condition than in companyExperience
+            hasCompanyCard(event)
               ? getMessageTranslation('events_with_technology_item_link', message.language, {
                   company: event.title,
                   entityCompany: event.entityCompany,

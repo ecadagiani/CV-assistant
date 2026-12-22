@@ -7,13 +7,15 @@ import type { AnsweredMessage, ChatResponse } from '../types.ts';
 
 import { DEFAULT_LANGUAGE } from '../../../config/index.ts';
 import { RESPONSE_TYPE } from '../../../constants.ts';
-import { getDocumentUrl, getImageUrl } from '../../../utils/files/index.ts';
+import { getImageUrl } from '../../../utils/files/index.ts';
 import getCanWorkTechnologyResponse from '../canWorkTechnology/index.ts';
 import getCompanyExperienceResponse from '../companyExperience/index.ts';
 import getDidWorkTechnologyResponse from '../didWorkTechnology/index.ts';
-import getJokeImageMessage from '../joke/index.ts';
-import getSkillsData from '../skills/index.ts';
-import getTimelineMessage from '../timeline/index.ts';
+import getJokeResponse from '../joke/index.ts';
+import { cv } from '../layouts/cv/index.ts';
+import { photo } from '../layouts/photo/index.ts';
+import { skills } from '../layouts/skills/index.ts';
+import { timeline } from '../layouts/timeline/index.ts';
 
 /** Translates a text of the `message` namespace; of several keys, one picked at random. */
 function getMessageTranslation(text: string | string[], language: string | undefined, variables = {}): string {
@@ -49,37 +51,15 @@ export function getResponse(key: string): (message: AnsweredMessage) => ChatResp
   return ({ language }) =>
     responses.flatMap((response): ChatResponse | ChatResponse[] => {
       if ('handler' in response) {
-        return getJokeImageMessage(language);
+        return getJokeResponse(language);
       }
 
       switch (response.type) {
-        case RESPONSE_TYPE.FILE: {
-          const url = response.content.urlByLanguage[String(language)];
-          if (url === undefined)
-            throw new TypeError(`The file ${response.content.name} has no URL in ${String(language)}`);
-          return {
-            content: {
-              fileType: response.content.fileType,
-              name: response.content.name,
-              url: getDocumentUrl(url),
-            },
-            noScroll: response.noScroll,
-            type: RESPONSE_TYPE.FILE,
-          };
-        }
+        case RESPONSE_TYPE.FILE:
+          return cv.build({}, language);
 
         case RESPONSE_TYPE.IMAGE:
-          return {
-            content: {
-              alt: getMessageTranslation(response.content.alt, language),
-              height: response.content.height,
-              id: response.content.id,
-              src: getImageUrl(response.content.src),
-              width: response.content.width,
-            },
-            noScroll: response.noScroll,
-            type: RESPONSE_TYPE.IMAGE,
-          };
+          return photo.build({}, language);
 
         case RESPONSE_TYPE.RESTART:
           return {
@@ -87,11 +67,7 @@ export function getResponse(key: string): (message: AnsweredMessage) => ChatResp
           };
 
         case RESPONSE_TYPE.SKILLS:
-          return {
-            content: getSkillsData(language),
-            noScroll: response.noScroll,
-            type: RESPONSE_TYPE.SKILLS,
-          };
+          return skills.build({}, language);
 
         case RESPONSE_TYPE.TEXT_RESPONSE:
           if (response.content.multiLingual) {
@@ -136,11 +112,7 @@ export function getResponse(key: string): (message: AnsweredMessage) => ChatResp
           };
 
         case RESPONSE_TYPE.TIMELINE:
-          return {
-            content: getTimelineMessage(language, response.categories),
-            noScroll: response.noScroll,
-            type: RESPONSE_TYPE.TIMELINE,
-          };
+          return timeline.build({ categories: response.categories }, language);
 
         default:
           // a type the resources may hold although the shape forbids it

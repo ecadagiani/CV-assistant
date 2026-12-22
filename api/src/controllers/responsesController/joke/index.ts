@@ -8,48 +8,24 @@ import type { ChatResponse } from '../types.ts';
 
 import { DEFAULT_LANGUAGE } from '../../../config/index.ts';
 import { RESPONSE_TYPE } from '../../../constants.ts';
-import { getImageUrl } from '../../../utils/files/index.ts';
+import { joke } from '../layouts/joke/index.ts';
 
 const jokesData: Record<string, JokeData> = JOKES_DATA;
 
-function getMessageTranslation(text: string, language: string | undefined): string {
-  return i18next.t(`message:${text}`, { lng: language ?? DEFAULT_LANGUAGE });
-}
-
-/** @throws {TypeError} When the resources hold no joke. */
-function getJokeImageMessage(language: string | undefined): ChatResponse[] {
-  // select a random joke
-
+/**
+ * A joke picked at random, after its text if it has one.
+ *
+ * @throws {TypeError} When the resources hold no joke.
+ */
+function getJokeResponse(language: string | undefined): ChatResponse[] {
   const jokeIds = Object.keys(jokesData);
-  const jokeId = jokeIds[_.random(0, jokeIds.length - 1)];
-  const randomJoke = jokeId === undefined ? undefined : jokesData[jokeId];
-  if (jokeId === undefined || !randomJoke) throw new TypeError('The resources hold no joke');
+  const id = String(jokeIds[_.random(0, jokeIds.length - 1)]);
+  const image = joke.build({ joke: id }, language);
 
-  // add a message before the joke, if any
-  let messageBefore: ChatResponse[] = [];
-  if (randomJoke.messageBefore) {
-    messageBefore = [
-      {
-        content: getMessageTranslation(randomJoke.messageBefore, language),
-        type: RESPONSE_TYPE.TEXT_RESPONSE,
-      },
-    ];
-  }
-
-  return [
-    ...messageBefore,
-    {
-      content: {
-        alt: randomJoke.alt,
-        height: randomJoke.height,
-        id: jokeId,
-        src: getImageUrl(randomJoke.src),
-        width: randomJoke.width,
-      },
-      noScroll: true,
-      type: RESPONSE_TYPE.IMAGE,
-    },
-  ];
+  const messageBefore = jokesData[id]?.messageBefore;
+  if (!messageBefore) return image;
+  const content = i18next.t(`message:${messageBefore}`, { lng: language ?? DEFAULT_LANGUAGE });
+  return [{ content, type: RESPONSE_TYPE.TEXT_RESPONSE }, ...image];
 }
 
-export default getJokeImageMessage;
+export default getJokeResponse;

@@ -17,6 +17,18 @@ export type JokeData = {
   width: number;
 };
 
+/** The photo of the owner: `alt` is a translation key of the message locale. */
+export type PhotoData = {
+  alt: string;
+  height?: number | undefined;
+  id?: string | undefined;
+  src: string;
+  width?: number | undefined;
+};
+
+/** The CV as a file, one per language. */
+export type CvData = { fileType: string; name: string; urlByLanguage: Record<string, string> };
+
 /** One category of the skills grid, before its names are translated and its images resolved. */
 export type SkillCategoryData = {
   key: string;
@@ -48,13 +60,16 @@ type ResponseTemplateBase = {
 /** The translation keys of a text: one is picked at random. */
 type Translations = string[];
 
-/** One response of a response id, before it is translated for a visitor. */
+/**
+ * One response of a response id, before it is translated for a visitor. Those with a layout name it by its type: the
+ * layout holds its content (src/controllers/responsesController/layouts).
+ */
 export type ResponseTemplate =
-  | ({
+  | {
       /** Only the events of these categories; every event without it. */
       categories?: string[] | undefined;
       type: typeof RESPONSE_TYPE.TIMELINE;
-    } & ResponseTemplateBase)
+    }
   | ({
       content: {
         /** Sent in French and in English at once, for the messages shown before the language is known. */
@@ -66,26 +81,14 @@ export type ResponseTemplate =
       type: typeof RESPONSE_TYPE.TEXT_WITH_IMAGE;
     } & ResponseTemplateBase)
   | ({
-      content: {
-        alt: string;
-        height?: number | undefined;
-        id?: string | undefined;
-        src: string;
-        width?: number | undefined;
-      };
-      type: typeof RESPONSE_TYPE.IMAGE;
-    } & ResponseTemplateBase)
-  | ({
-      content: { fileType: string; name: string; urlByLanguage: Record<string, string> };
-      type: typeof RESPONSE_TYPE.FILE;
-    } & ResponseTemplateBase)
-  | ({
       content: { multiLingual?: boolean | undefined; translations: Translations };
       type: typeof RESPONSE_TYPE.TEXT_RESPONSE;
     } & ResponseTemplateBase)
   | { handler: 'JOKE_IMAGE' }
+  | { type: typeof RESPONSE_TYPE.FILE }
+  | { type: typeof RESPONSE_TYPE.IMAGE }
   | { type: typeof RESPONSE_TYPE.RESTART }
-  | ({ type: typeof RESPONSE_TYPE.SKILLS } & ResponseTemplateBase);
+  | { type: typeof RESPONSE_TYPE.SKILLS };
 
 /** What a response id answers: fixed responses, or a handler that builds them from the message. */
 export type ResponseDefinition =

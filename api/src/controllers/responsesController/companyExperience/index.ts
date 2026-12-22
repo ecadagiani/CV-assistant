@@ -9,7 +9,7 @@ import type { AnsweredMessage, ChatResponse } from '../types.ts';
 import { DEFAULT_LANGUAGE } from '../../../config/index.ts';
 import { RESPONSE_TYPE } from '../../../constants.ts';
 import { getEntityValue } from '../../nluController/index.ts';
-import { getTimelineData } from '../timeline/index.ts';
+import { companyExperience } from '../layouts/companyExperience/index.ts';
 
 const companyEntity: CompanyEntityData = COMPANY_ENTITY;
 
@@ -38,32 +38,27 @@ function getCompanyExperienceResponse(message: AnsweredMessage): ChatResponse[] 
 
   // a message without company, or with a company the entity does not know (an own key only: the payload
   // comes from the visitor, and "constructor" is not a company)
-  const companyValue =
-    company !== undefined && Object.hasOwn(companyEntity.values, company) ? companyEntity.values[company] : undefined;
-  if (!companyValue) return noCompanyResponse(message.language);
-  const companyTitle = companyValue.title;
+  if (company === undefined || !Object.hasOwn(companyEntity.values, company)) {
+    return noCompanyResponse(message.language);
+  }
+  const companyTitle = companyEntity.values[company]?.title;
 
-  const { events } = getTimelineData(message.language);
-  const companyEvents = events.filter((event) => event.entityCompany === company && event.withEventDetail === true);
-  if (companyEvents.length > 0) {
+  const cards = companyExperience.build({ company }, message.language);
+  if (cards.length > 0) {
     return [
       {
         content:
-          companyEvents.length > 1
+          cards.length > 1
             ? getMessageTranslation('present_multi_company_experience', message.language, {
                 company: companyTitle,
               })
             : getMessageTranslation('present_one_company_experience', message.language, {
                 company: companyTitle,
-                nbEvents: companyEvents.length,
+                nbEvents: cards.length,
               }),
         type: RESPONSE_TYPE.TEXT_RESPONSE,
       },
-      ...companyEvents.map((event) => ({
-        content: event,
-        noScroll: true,
-        type: RESPONSE_TYPE.EVENT,
-      })),
+      ...cards,
     ];
   }
   return [
