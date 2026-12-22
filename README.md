@@ -337,7 +337,7 @@ Define response templates:
  *
  * Response Types:
  * - TEXT_RESPONSE: Simple text message with content:
- *   - translations: Translation keys to use
+ *   - translation: Translation key to use
  *   - multiLingual: If true, shows in multiple languages
  * - RESTART: Restarts the conversation flow
  * - FILE: Sends a downloadable file like PDF with metadata
@@ -355,7 +355,7 @@ Define response templates:
  *     type: RESPONSE_TYPE,         // Response type
  *     noScroll?: boolean,          // If true, prevents auto-scroll
  *     content?: {                  // Content for the response
- *       translations?: string[],   // For TEXT_RESPONSE: Translation keys for text, if multiple is select a random one
+ *       translation?: string,      // For TEXT_RESPONSE: Translation key for text
  *       multiLingual?: boolean,    // For TEXT_RESPONSE: If true, shows in multiple languages
  *       fileType?: string,         // For FILE: File type
  *       urlByLanguage?: { [key: string]: string }, // For FILE: URL by language
@@ -373,7 +373,7 @@ export const RESPONSES_DATA = {
       {
         type: 'TEXT_RESPONSE',
         content: {
-          translations: ['summary_response'],
+          translation: 'summary_response',
         },
       },
     ],

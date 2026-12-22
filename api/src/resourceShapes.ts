@@ -52,9 +52,6 @@ type ResponseTemplateBase = {
   noScroll?: boolean | undefined;
 };
 
-/** The translation keys of a text: one is picked at random. */
-type Translations = string[];
-
 /**
  * One response of a response id, before it is translated for a visitor. Those with a layout name it by its type: the
  * layout holds its content (src/controllers/responsesController/layouts).
@@ -69,7 +66,7 @@ export type ResponseTemplate =
       content: {
         /** Sent in French and in English at once, for the messages shown before the language is known. */
         multiLingual?: boolean | undefined;
-        translations: Translations;
+        translation: string;
       };
       type: typeof RESPONSE_TYPE.TEXT_RESPONSE;
     } & ResponseTemplateBase)

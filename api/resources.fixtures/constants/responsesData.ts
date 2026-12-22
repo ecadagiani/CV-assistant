@@ -8,15 +8,15 @@ import { EVENT_CATEGORY } from './responseTimelineData.ts';
 // and src/controllers/responsesController/responses/index.ts.
 // Every RESPONSE_ID of the real submodule has an entry here, with the same response types.
 
-const text = (translations: string | string[], extra: { noScroll?: boolean } = {}): ResponseTemplate => ({
+const text = (translation: string, extra: { noScroll?: boolean } = {}): ResponseTemplate => ({
   type: RESPONSE_TYPE.TEXT_RESPONSE,
-  content: { translations: Array.isArray(translations) ? translations : [translations] },
+  content: { translation },
   ...extra,
 });
 
 const multiLingualText = (translation: string): ResponseTemplate => ({
   type: RESPONSE_TYPE.TEXT_RESPONSE,
-  content: { translations: [translation], multiLingual: true },
+  content: { translation, multiLingual: true },
 });
 
 const timeline = (categories?: string[]): ResponseTemplate => ({

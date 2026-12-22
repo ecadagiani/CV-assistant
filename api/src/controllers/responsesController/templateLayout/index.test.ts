@@ -20,7 +20,7 @@ describe('getTemplateLayout', () => {
 describe('isLayoutTemplate', () => {
   it.each<[ResponseTemplate]>([
     [{ type: RESPONSE_TYPE.RESTART }],
-    [{ content: { translations: ['summary'] }, type: RESPONSE_TYPE.TEXT_RESPONSE }],
+    [{ content: { translation: 'summary' }, type: RESPONSE_TYPE.TEXT_RESPONSE }],
   ])('refuses %j', (template) => {
     expect(isLayoutTemplate(template)).toBe(false);
   });

@@ -13,26 +13,16 @@ import { getResponse } from './index.ts';
 
 const IMAGES = 'http://localhost:3000/images';
 
-// lodash.random picks a translation: always the last one here
-const { random } = vi.hoisted(() => ({ random: vi.fn((_lower: number, upper: number) => upper) }));
-
-// two shapes no response of the fixtures has: a text picked among several, an unknown type
+// a shape no response of the fixtures has: an unknown type
 vi.mock('#resources/constants/responsesData.ts', async (importOriginal) => {
   const original = await importOriginal<{ default: Record<string, unknown> }>();
   return {
     ...original,
     default: {
       ...original.default,
-      R_TEST_SEVERAL_TRANSLATIONS: {
-        responses: [{ content: { translations: ['hobbies', 'summary'] }, type: 'TEXT_RESPONSE' }],
-      },
       R_TEST_UNKNOWN_TYPE: { responses: [{ type: 'NOT_A_TYPE' }] },
     },
   };
-});
-vi.mock('lodash', async (importOriginal) => {
-  const lodash = await importOriginal<{ default: object }>();
-  return { default: { ...lodash.default, random } };
 });
 
 beforeAll(async () => {
@@ -46,13 +36,6 @@ function responsesOf(responseId: string, language = 'en'): unknown[] {
 describe('getResponse', () => {
   it('throws on a response id missing from RESPONSE_DATA', () => {
     expect(() => getResponse('R_NOT_AN_ID')).toThrow('Unknown response key: R_NOT_AN_ID');
-  });
-
-  it('picks one of the translations with lodash.random', () => {
-    expect(responsesOf('R_TEST_SEVERAL_TRANSLATIONS')).toMatchObject([
-      { content: 'Robin Example builds fictional software.' },
-    ]);
-    expect(random).toHaveBeenCalledWith(0, 1);
   });
 
   it('throws on a response type it does not know', () => {

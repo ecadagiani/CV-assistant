@@ -1,5 +1,4 @@
 import i18next from 'i18next';
-import _ from 'lodash';
 
 import RESPONSE_DATA from '#resources/constants/responsesData.ts';
 
@@ -10,10 +9,9 @@ import { RESPONSE_TYPE } from '../../../constants.ts';
 import getCompanyExperienceResponse from '../companyExperience/index.ts';
 import { getTemplateLayout, isLayoutTemplate } from '../templateLayout/index.ts';
 
-/** Translates a text of the `message` namespace; of several keys, one picked at random. */
-function getMessageTranslation(text: string | string[], language: string | undefined, variables = {}): string {
-  const selectedText = Array.isArray(text) ? text[_.random(0, text.length - 1)] : text;
-  return i18next.t(`message:${String(selectedText)}`, { lng: language ?? DEFAULT_LANGUAGE, ...variables });
+/** Translates a text of the `message` namespace. */
+function getMessageTranslation(key: string, language: string | undefined): string {
+  return i18next.t(`message:${key}`, { lng: language ?? DEFAULT_LANGUAGE });
 }
 
 /**
@@ -51,15 +49,15 @@ export function getResponse(key: string): (message: AnsweredMessage) => ChatResp
           if (response.content.multiLingual) {
             return {
               content: {
-                en: getMessageTranslation(response.content.translations, 'en'),
-                fr: getMessageTranslation(response.content.translations, 'fr'),
+                en: getMessageTranslation(response.content.translation, 'en'),
+                fr: getMessageTranslation(response.content.translation, 'fr'),
               },
               noScroll: response.noScroll,
               type: RESPONSE_TYPE.TEXT_RESPONSE,
             };
           }
           return {
-            content: getMessageTranslation(response.content.translations, language),
+            content: getMessageTranslation(response.content.translation, language),
             noScroll: response.noScroll,
             type: RESPONSE_TYPE.TEXT_RESPONSE,
           };
