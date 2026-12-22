@@ -11,6 +11,7 @@ import type { ServerMessage, ServerResponses } from '@cv-assistant/contract/payl
 import type { FakeApi } from './fakeApi.ts';
 
 import { startFakeApi, streamAnswer } from './fakeApi.ts';
+import { distanceToEnd, scrollTop, wheelUp } from './scroll.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
@@ -140,10 +141,6 @@ async function askForLongAnswer(page: Page) {
   await expect(chat(page).getByText('The end.')).toBeInViewport();
 }
 
-const scrollTop = (page: Page) => page.locator('#message-list').evaluate((element) => element.scrollTop);
-const distanceToEnd = (page: Page) =>
-  page.locator('#message-list').evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop);
-
 test('keeps the end of the answer above the replies', async ({ page }) => {
   await askForLongAnswer(page);
   finishAnswer();
@@ -159,12 +156,8 @@ test('keeps the end of the answer above the replies', async ({ page }) => {
 
 test('leaves the visitor where they read when the answer ends', async ({ page }) => {
   await askForLongAnswer(page);
-  // the smooth scroll that follows the text would go on after the jump to the top. It can stop 1 px above the end:
-  // scrollTop has decimals, the two heights are rounded
   await expect.poll(() => distanceToEnd(page)).toBeLessThanOrEqual(1);
-  await page.locator('#message-list').evaluate((element) => {
-    element.scrollTo({ behavior: 'instant', top: 0 });
-  });
+  expect(await wheelUp(page, 5000)).toBe(0);
   finishAnswer();
 
   await expect(page.getByRole('button', { name: FIRST_REPLY })).toBeVisible();
@@ -190,15 +183,7 @@ async function askForSlowAnswer(page: Page) {
 
 test('leaves the visitor who scrolls up while the answer streams where they read', async ({ page }) => {
   await askForSlowAnswer(page);
-  await page.locator('#message-list').hover();
-  // one notch of the wheel, much less than half a screen. A chunk that arrives just after it can cancel it: try again
-  await expect(async () => {
-    await page.mouse.wheel(0, -100);
-    await expect.poll(() => distanceToEnd(page), { timeout: 500 }).toBeGreaterThan(90);
-  }).toPass();
-  // the end goes away from them
-  await expect.poll(() => distanceToEnd(page)).toBeGreaterThan(400);
-  const top = await scrollTop(page);
+  const top = await wheelUp(page, 100); // one notch
 
   await expect(chat(page).getByText('R&D.')).toBeAttached();
   finishAnswer();
