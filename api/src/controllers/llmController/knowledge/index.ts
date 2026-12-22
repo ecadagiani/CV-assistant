@@ -142,32 +142,25 @@ export async function populateKnowledgeBase(
 
       try {
         let knowledge = await KnowledgeModel.findOne({ key });
-        let needsEmbedding = false;
 
         if (!knowledge) {
           // Create new knowledge
           knowledge = new KnowledgeModel({ key, text });
           await knowledge.save();
           result.created++;
-          needsEmbedding = true;
         } else if (updateIfTextChanged && knowledge.text !== text) {
           // check if text has changed
           knowledge.text = text;
           await knowledge.save();
           result.updated++;
-          needsEmbedding = true;
         }
 
         // Check Redis
         const redisKey = `${knowledgesStore.keyPrefix}:${knowledge._id.toString()}`;
         const redisData = await redisClient.json.get(redisKey);
 
-        // The texts differ when Redis came back older than MongoDB, or when the embedding of an earlier update failed
-        if (!redisData || forceEmbedding || _.get(redisData, 'knowledgeText') !== knowledge.text) {
-          needsEmbedding = true;
-        }
-
-        if (needsEmbedding) {
+        // Redis can also hold an older text: it came back older than MongoDB, or the embedding of an update failed
+        if (forceEmbedding || _.get(redisData, 'knowledgeText') !== knowledge.text) {
           const tokens = await embedKnowledgeDocument(knowledge);
           result.totalTokens += tokens;
         }
