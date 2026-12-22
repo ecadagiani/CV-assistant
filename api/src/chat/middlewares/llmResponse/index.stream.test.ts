@@ -125,6 +125,8 @@ describe('llmResponse middleware, stream of the answer', () => {
       question: QUESTION,
       questionEmbedding: [0.1, 0.2],
       response: '<i>Remote</i>',
+      searchedKnowledges: [],
+      toolCalls: [],
     });
     expect(message).toMatchObject({
       generated: true,

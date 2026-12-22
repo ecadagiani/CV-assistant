@@ -76,7 +76,10 @@ export type Message = {
   semanticCache?: Types.ObjectId | undefined;
   semanticCacheCreated?: boolean | undefined;
   tokens?: { completion?: number | undefined; embedding?: number | undefined } | undefined;
-  /** The tools the LLM called for its answer, in order. Their input passed the schema of the tool. */
+  /**
+   * The tools the LLM called for its answer, in order: what its layouts and its replies are read from. Their input
+   * passed the schema of the tool. An answer from the semantic cache has those of the answer cached.
+   */
   toolCalls: { input?: unknown; name?: string | undefined }[];
   updatedAt: Date;
   userMessage?:

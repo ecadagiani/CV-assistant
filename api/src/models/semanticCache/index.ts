@@ -23,6 +23,10 @@ const SemanticCache = new Schema(
       {
         language: { type: String },
         response: { type: String },
+        // what the LLM did beside its text: a hit displays the same layouts and proposes the same replies
+        toolCalls: [{ _id: false, name: { type: String }, input: { type: Schema.Types.Mixed } }],
+        // the entries that the LLM searched for: a hit hands them over to the next answers
+        searchedKnowledges: [{ type: Schema.Types.ObjectId, ref: 'Knowledge' }],
       },
     ],
     model: { type: String },

@@ -6,11 +6,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
+import type { LlmChunk } from '../../../../test/helpers/llmStream.ts';
+
 import { fakeConversation, fakeSocket, runMiddleware, textMessage } from '../../../../test/helpers/chatFakes.ts';
 import {
   fallbackMessage,
   QUESTION,
   runToEnd,
+  scriptAnswer,
   scriptCache,
   scriptStream,
 } from '../../../../test/helpers/llmResponseScripts.ts';
@@ -75,22 +78,31 @@ describe('llmResponse middleware', () => {
       model: 'cached-model',
       modelSize: MODEL_SIZE.SLIM,
       responses: [
-        { language: 'en', response: 'Cached in English.' },
-        { language: 'fr', response: 'En cache en français.' },
+        { language: 'en', response: 'Cached in English.', searchedKnowledges: [], toolCalls: [] },
+        {
+          language: 'fr',
+          response: 'En cache en français.',
+          searchedKnowledges: ['searched', 'both'],
+          toolCalls: [{ input: { categories: ['reward'] }, name: 'show_timeline' }],
+        },
       ],
       shouldUseCache: true,
     });
-    const message = fallbackMessage({ detectedLanguage: 'fr', language: 'en' });
+    const message = fallbackMessage({ detectedLanguage: 'fr', knowledges: ['both', 'retrieved'], language: 'en' });
 
     const { passed } = await runMiddleware(llmResponseMiddleware, message);
 
     expect(passed).toBe(message);
     expect(message).toMatchObject({
       generated: false,
+      knowledges: ['searched', 'both', 'retrieved'],
       model: 'cached-model',
       modelSize: MODEL_SIZE.SLIM,
       responseId: RESPONSE_ID.R_LLM,
-      responses: [{ content: { isVerified: true, text: 'En cache en français.' }, type: RESPONSE_TYPE.LLM_RESPONSE }],
+      responses: [
+        { content: { isVerified: true, text: 'En cache en français.' }, type: RESPONSE_TYPE.LLM_RESPONSE },
+        { content: { events: [{ id: 'hackathon_award' }] }, type: RESPONSE_TYPE.TIMELINE },
+      ],
       semanticCache: 'cache-id',
       semanticCacheCreated: false,
       tokens: { completion: 0, embedding: 4 },
@@ -120,14 +132,23 @@ describe('llmResponse middleware', () => {
   it('adds the answer in a new language to a usable cache entry that lacks it', async () => {
     const cache = { _id: 'cache-id', responses: [{ language: 'en', response: 'English.' }], shouldUseCache: true };
     scriptCache(cache);
-    const message = fallbackMessage({ detectedLanguage: 'fr' });
+    const message = fallbackMessage({ detectedLanguage: 'fr', knowledges: ['retrieved'] });
+    // what search_knowledge does while the stream is read
+    scriptAnswer(async function* searching(): AsyncGenerator<LlmChunk> {
+      message.toolCalls.push({ input: { query: 'work' }, name: 'search_knowledge' });
+      message.knowledges = ['searched', 'retrieved'];
+      await Promise.resolve();
+      yield { isDone: true, response: 'Robin works remotely.', totalTokens: 1 };
+    });
 
     await runToEnd(message);
 
     expect(vi.mocked(addResponseToSemanticCache)).toHaveBeenCalledWith({
       language: 'fr',
       response: 'Robin works remotely.',
+      searchedKnowledges: ['searched'],
       semanticCache: cache,
+      toolCalls: [{ input: { query: 'work' }, name: 'search_knowledge' }],
     });
     expect(message).toMatchObject({ semanticCache: 'cache-id', semanticCacheCreated: true });
   });

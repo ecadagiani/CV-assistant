@@ -3,6 +3,7 @@ import type { Types } from 'mongoose';
 import _ from 'lodash';
 
 import type { ModelSize } from '../../../constants.ts';
+import type { Message } from '../../../models/message/index.ts';
 import type { SemanticCacheDocument } from '../../../models/semanticCache/index.ts';
 
 import getRedisClient, { querySimilarVectorByKNN } from '../../../infra/redis/index.ts';
@@ -10,6 +11,16 @@ import SemanticCacheModel from '../../../models/semanticCache/index.ts';
 import { mapAsync } from '../../../utils/promise/index.ts';
 import { getSetting } from '../../settingController/index.ts';
 import { getEmbedding, getVectorStore } from '../embedding/index.ts';
+
+/** An answer of the LLM in one language, with what a hit needs to give it again whole. */
+export type CachedAnswer = {
+  language: string | undefined;
+  /** The text. */
+  response: string;
+  /** The knowledge entries that the LLM searched for. */
+  searchedKnowledges?: Types.ObjectId[] | undefined;
+  toolCalls?: Message['toolCalls'] | undefined;
+};
 
 type SemanticCacheCheck = {
   questionEmbedding: number[];
@@ -86,24 +97,21 @@ export async function checkSemanticCache(
 
 /** Saves a new answer of the LLM in the cache, in MongoDB and in Redis with the embedding of its question. */
 export async function createSemanticCache({
-  language,
   messageId = null,
   model,
   modelSize,
   prompt,
   question,
   questionEmbedding,
-  response,
+  ...answer
 }: {
-  language: string | undefined;
   messageId?: null | Types.ObjectId | undefined;
   model: string;
   modelSize: ModelSize;
   prompt: string;
   question: string;
   questionEmbedding: number[];
-  response: string;
-}): Promise<SemanticCacheDocument> {
+} & CachedAnswer): Promise<SemanticCacheDocument> {
   const redisClient = await getRedisClient();
   // If cache doesn't exist, create a new one
   const semanticCache = await SemanticCacheModel.create({
@@ -119,12 +127,7 @@ export async function createSemanticCache({
       },
     ],
     question,
-    responses: [
-      {
-        language,
-        response,
-      },
-    ],
+    responses: [answer],
   });
 
   const { semanticCache: store } = await getVectorStore();
@@ -139,23 +142,18 @@ export async function createSemanticCache({
 
 /** Saves the answer of a cache in one more language, or replaces the answer it has in that language. */
 export async function addResponseToSemanticCache({
-  language,
-  response,
   semanticCache,
-}: {
-  language: string | undefined;
-  response: string;
-  semanticCache: SemanticCacheDocument;
-}): Promise<SemanticCacheDocument> {
+  ...answer
+}: { semanticCache: SemanticCacheDocument } & CachedAnswer): Promise<SemanticCacheDocument> {
   // Check if the semanticCache already has a response for this language
-  const existingResponse = semanticCache.responses.find((r) => r.language === language);
+  const existingResponse = semanticCache.responses.find((r) => r.language === answer.language);
 
   if (existingResponse) {
     // If a response for this language exists, update it
-    existingResponse.response = response;
+    Object.assign(existingResponse, answer);
   } else {
     // If no response for this language exists, add a new one
-    semanticCache.responses.push({ language, response });
+    semanticCache.responses.push(answer);
   }
 
   // Save the updated semanticCache

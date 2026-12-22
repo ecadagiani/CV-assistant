@@ -58,6 +58,7 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
 
   // Record the knowledge of the question, even for an answer from the cache: the next answers read it
   const { knowledges } = await retrieveKnowledges(message, { questionEmbedding });
+  const retrievedKnowledges = message.knowledges;
   // set before the stream, because search_knowledge adds the tokens of its queries to them
   message.tokens = { embedding: embeddingTokens };
 
@@ -97,7 +98,13 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
     const finishAnswer = async () => {
       try {
         await streamAnswer(socket, message, items);
-        await cacheAnswer(message, semanticCache, { language: questionLanguage, prompt, question, questionEmbedding });
+        await cacheAnswer(message, semanticCache, {
+          language: questionLanguage,
+          prompt,
+          question,
+          questionEmbedding,
+          retrievedKnowledges,
+        });
         await next(message);
       } catch (error) {
         void logError(logContext, 'LLM Response - Error during the stream', { error, question });

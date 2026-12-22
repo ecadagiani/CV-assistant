@@ -1,4 +1,8 @@
 /** The semantic cache of the LLM answers: reads an answer from it, and saves a new one. */
+import type { Types } from 'mongoose';
+
+import _ from 'lodash';
+
 import type { SemanticCacheDocument } from '../../../models/semanticCache/index.ts';
 import type { ChatMessage } from '../../types.ts';
 
@@ -7,16 +11,26 @@ import {
   addResponseToSemanticCache,
   createSemanticCache,
 } from '../../../controllers/llmController/semanticCache/index.ts';
+import { buildDisplayedLayouts } from '../../../controllers/llmController/tools/displayLayout/index.ts';
 
 type CachedResponse = SemanticCacheDocument['responses'][number];
 
-/** Gives the message the answer of a cache, as the LLM gave it to the visitor who asked first. */
+/**
+ * Gives the message the answer of a cache, as the LLM gave it to the visitor who asked first. The layouts are built
+ * again from the calls of the LLM, with the data of today, and findButtons reads its replies there too.
+ */
 export function answerFromCache(
   message: ChatMessage,
   cache: SemanticCacheDocument,
-  { response }: CachedResponse,
+  { response, searchedKnowledges, toolCalls }: CachedResponse,
 ): void {
-  message.responses = [{ content: { isVerified: cache.isVerified, text: response }, type: RESPONSE_TYPE.LLM_RESPONSE }];
+  message.toolCalls = toolCalls.map(({ input, name }) => ({ input: input as unknown, name: name ?? undefined }));
+  // the entries searched first, as search_knowledge puts them
+  message.knowledges = _.uniqBy([...searchedKnowledges, ...message.knowledges], String);
+  message.responses = [
+    { content: { isVerified: cache.isVerified, text: response }, type: RESPONSE_TYPE.LLM_RESPONSE },
+    ...buildDisplayedLayouts(message),
+  ];
   message.tokens = { completion: 0, embedding: message.tokens?.embedding };
   message.model = cache.model;
   message.modelSize = cache.modelSize;
@@ -30,6 +44,8 @@ type Asked = {
   prompt: string;
   question: string;
   questionEmbedding: number[];
+  /** The entries retrieved for the question, before the LLM searched for others. */
+  retrievedKnowledges: Types.ObjectId[];
 };
 
 /**
@@ -39,7 +55,7 @@ type Asked = {
 export async function cacheAnswer(
   message: ChatMessage,
   cache: null | SemanticCacheDocument,
-  { language, prompt, question, questionEmbedding }: Asked,
+  { language, prompt, question, questionEmbedding, retrievedKnowledges }: Asked,
 ): Promise<void> {
   if (cache && !cache.shouldUseCache) {
     message.semanticCache = cache._id;
@@ -53,17 +69,22 @@ export async function cacheAnswer(
 
   const { model, modelSize } = message;
   if (!model || !modelSize) throw new TypeError('The answer to cache names no model');
+  const answer = {
+    language,
+    response,
+    searchedKnowledges: _.differenceBy(message.knowledges, retrievedKnowledges, String),
+    toolCalls: message.toolCalls,
+  };
   const savedCache = cache
-    ? await addResponseToSemanticCache({ language, response, semanticCache: cache })
+    ? await addResponseToSemanticCache({ ...answer, semanticCache: cache })
     : await createSemanticCache({
-        language,
+        ...answer,
         messageId: message._id,
         model,
         modelSize,
         prompt,
         question,
         questionEmbedding,
-        response,
       });
   message.semanticCache = savedCache._id;
   message.semanticCacheCreated = true;

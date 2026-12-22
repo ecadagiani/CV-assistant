@@ -24,7 +24,13 @@ const query = matches<AdminSemanticCacheQuery>()(
 );
 
 const response = matches<AdminSemanticCacheResponse>()(
-  z.strictObject({ _id: objectId.optional(), language: z.string().optional(), response: z.string().optional() }),
+  z.strictObject({
+    _id: objectId.optional(),
+    language: z.string().optional(),
+    response: z.string().optional(),
+    searchedKnowledges: z.array(objectId).optional(),
+    toolCalls: z.array(z.strictObject({ input: z.unknown().optional(), name: z.string().optional() })).optional(),
+  }),
 );
 
 /** Embeds the question again when it changed: the cache is found by the vector of its question. */
