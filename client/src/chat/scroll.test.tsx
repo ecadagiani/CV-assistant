@@ -2,21 +2,11 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { Chat, ScrollButton } from '../../test/helpers/scrolledChat.tsx';
+import { ScrollButton } from '../../test/helpers/scrolledChat.tsx';
 import { end, layout, LIST_ID, message, moveTo, show, stubLayout, wheelTo } from '../../test/helpers/scrolledList.ts';
 import { renderWithStore } from '../../test/helpers/store.tsx';
+import { ANSWER, QUESTION, streamAnswer } from '../../test/helpers/streamedAnswer.tsx';
 import waitForScrollEnd from '../utils/waitForScrollEnd.ts';
-
-const QUESTION = message('question', 'What is the career of Alex?', true);
-const ANSWER = message('answer', 'Alex built');
-
-/** A conversation at its end, whose answer streams. */
-function streamAnswer() {
-  renderWithStore(<Chat />);
-  show([QUESTION, ANSWER], 2000);
-  moveTo(end());
-  layout.chatScrolls = [];
-}
 
 beforeEach(stubLayout);
 
@@ -45,8 +35,6 @@ describe('useCreateContextChatScroll', () => {
     show([QUESTION, ANSWER, message('next', 'And maps')], 2100);
     expect(layout.chatScrolls).toStrictEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Show the replies' }));
-    expect(layout.chatScrolls).toStrictEqual([]);
-    fireEvent.load(screen.getByRole('img'));
     expect(layout.chatScrolls).toStrictEqual([]);
   });
 
@@ -143,15 +131,6 @@ describe('useCreateContextChatScroll', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show the replies' }));
 
     expect(layout.chatScrolls).toStrictEqual([{ behavior: 'auto', top: 2000 }]);
-  });
-
-  it('scrolls to the end that a picture pushed away when it loaded', () => {
-    streamAnswer();
-    layout.contentHeight = 2500;
-
-    fireEvent.load(screen.getByRole('img'));
-
-    expect(layout.chatScrolls).toStrictEqual([{ behavior: 'auto', top: 2500 }]);
   });
 
   it('scrolls to the message that the visitor sends, and to a new conversation', () => {

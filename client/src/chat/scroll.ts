@@ -110,13 +110,16 @@ export const useCreateContextChatScroll = (bottomHeight: number) => {
     };
   }, []);
 
-  // a picture without a declared size, such as the captures of a company, pushes the end away when it loads
+  // a picture without a declared size, such as the captures of a company, pushes the end away when it loads. Not the
+  // one of MessageImage, which takes its place before it loads: its declared size must be the real one
   useEffect(function followPictures() {
     const messageList = messageListRef.current;
     if (!messageList) return undefined;
 
     const onLoad = () => {
-      keepEndVisible();
+      const { end, top } = getScrollPosition(messageList);
+      // an icon with a fixed size moves nothing: a scroll for it would cancel the one that the visitor starts
+      if (end - top > POSITION_TOLERANCE) keepEndVisible();
     };
     // a load event does not bubble: only the capture phase shows it to the list
     messageList.addEventListener('load', onLoad, { capture: true });
