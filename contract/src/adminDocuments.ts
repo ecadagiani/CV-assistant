@@ -81,7 +81,10 @@ export type AdminMessage = {
   isNewConversation?: boolean | undefined;
   isNewUser?: boolean | undefined;
   isSupportedLanguage?: boolean | undefined;
-  /** The knowledge entries retrieved for a question that reached the LLM step, the closest first. */
+  /**
+   * The knowledge entries of a question that reached the LLM step: those the LLM searched for, then those retrieved for
+   * the question, the closest first.
+   */
   knowledges?: string[] | undefined;
   language?: string | undefined;
   model?: null | string | undefined;
@@ -104,6 +107,8 @@ export type AdminMessage = {
   semanticCache?: string | undefined;
   semanticCacheCreated?: boolean | undefined;
   tokens?: { completion?: number | undefined; embedding?: number | undefined } | undefined;
+  /** The tools the LLM called for its answer, in order; the shape of `input` depends on the tool. */
+  toolCalls?: { input?: unknown; name?: string | undefined }[] | undefined;
   userMessage?:
     | {
         content?:

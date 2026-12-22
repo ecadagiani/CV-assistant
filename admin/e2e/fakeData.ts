@@ -28,6 +28,7 @@ function messages(): FakeDb['messages'] {
     knowledges: index < FALLBACK_COUNT ? [] : [fakeId(4, 0), fakeId(4, 1)],
     questionId: 'Q_UNKNOWN',
     responseId: index < FALLBACK_COUNT ? 'R_FALLBACK' : 'R_LLM',
+    toolCalls: index < FALLBACK_COUNT ? [] : [{ input: { query: 'A sample search' }, name: 'search_knowledge' }],
     updatedAt: dayOf(index),
     userMessage: { content: { text: `Sample question number ${String(index)}` }, type: 'DEFAULT' },
   }));
