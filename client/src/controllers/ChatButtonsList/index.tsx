@@ -3,19 +3,18 @@ import { useTranslation } from 'react-i18next';
 
 import type { StoredButton } from 'src/store/buttons';
 
-import { useResponseWaitingWithTimeout } from 'src/chat/input';
 import { useSocket } from 'src/chat/socket/useSocket';
 import { buttonsState } from 'src/store/buttons';
-import { incognitoState } from 'src/store/chat';
+import { incognitoState, isAwaitingAnswerState } from 'src/store/chat';
 
 import * as Styled from './styles';
 
 function ChatButton({ payload, text }: Omit<StoredButton, 'id'>) {
   const { i18n } = useTranslation();
   const { isConnected, sendDefaultMessage } = useSocket();
-  const disabledForResponseWaiting = useResponseWaitingWithTimeout();
+  const isAwaitingAnswer = useAtomValue(isAwaitingAnswerState);
   const disabledForIncognito = useAtomValue(incognitoState);
-  const isDisabled = !isConnected || disabledForResponseWaiting || disabledForIncognito;
+  const isDisabled = !isConnected || isAwaitingAnswer || disabledForIncognito;
 
   const textToDisplay = typeof text === 'object' ? (i18n.language === 'fr' ? text.fr : text.en) : text;
 

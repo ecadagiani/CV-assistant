@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
-import { Provider, useSetAtom } from 'jotai';
+import { Provider, useAtomValue, useSetAtom } from 'jotai';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DISABLED_INPUT_TIMEOUT, RESPONSE_TYPE } from '../constants/index.ts';
-import { isAnswerPendingState } from '../store/chat.ts';
+import { isAnswerPendingState, isAwaitingAnswerState, isChatLoaderVisibleState } from '../store/chat.ts';
 import { addMessageState } from '../store/messages.ts';
-import { useResponseWaitingWithTimeout } from './input.ts';
+import { useWatchServerSilence } from './answerSilence.ts';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -17,16 +17,20 @@ afterEach(() => {
 
 function renderWaiting() {
   return renderHook(
-    () => ({
-      addMessage: useSetAtom(addMessageState),
-      setAnswerPending: useSetAtom(isAnswerPendingState),
-      waiting: useResponseWaitingWithTimeout(),
-    }),
+    () => {
+      useWatchServerSilence();
+      return {
+        addMessage: useSetAtom(addMessageState),
+        loader: useAtomValue(isChatLoaderVisibleState),
+        setAnswerPending: useSetAtom(isAnswerPendingState),
+        waiting: useAtomValue(isAwaitingAnswerState),
+      };
+    },
     { wrapper: Provider },
   );
 }
 
-/** Checks that the hook still waits 1 ms before the timeout, and stops waiting at the timeout. */
+/** Checks that the chat still waits 1 ms before the timeout, and stops waiting at the timeout. */
 function expectTimeout(result: ReturnType<typeof renderWaiting>['result']) {
   act(() => {
     vi.advanceTimersByTime(DISABLED_INPUT_TIMEOUT - 1);
@@ -39,7 +43,7 @@ function expectTimeout(result: ReturnType<typeof renderWaiting>['result']) {
   expect(result.current.waiting).toBe(false);
 }
 
-describe('useResponseWaitingWithTimeout', () => {
+describe('useWatchServerSilence', () => {
   it('waits until the reply comes', () => {
     const { result } = renderWaiting();
     expect(result.current.waiting).toBe(true); // the chat opens waiting for the welcome message
@@ -52,8 +56,9 @@ describe('useResponseWaitingWithTimeout', () => {
 
   it(`stops waiting after ${String(DISABLED_INPUT_TIMEOUT)} ms without a reply`, () => {
     const { result } = renderWaiting();
-    expect(result.current.waiting).toBe(true);
+    expect(result.current).toMatchObject({ loader: true, waiting: true });
     expectTimeout(result);
+    expect(result.current.loader).toBe(false);
   });
 
   it('waits again, with a new timeout, at each new text of a streamed answer', () => {

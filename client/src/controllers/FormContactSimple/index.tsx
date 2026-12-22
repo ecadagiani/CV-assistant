@@ -10,7 +10,7 @@ import { useSetInputType } from 'src/chat/input';
 import { useSocket } from 'src/chat/socket/useSocket';
 import Alert from 'src/components/Alert';
 import { CONTACT_BODY_MAX_LENGTH, CONTACT_INPUT_MAX_LENGTH, INPUT_TYPE } from 'src/constants';
-import { incognitoState, isAnswerPendingState } from 'src/store/chat';
+import { incognitoState, isAwaitingAnswerState } from 'src/store/chat';
 import { contactInputValueState, inputTypeState } from 'src/store/input';
 
 import ContactField from './ContactField';
@@ -23,10 +23,10 @@ function FormContactSimple() {
   const [inputValue, setInputValue] = useAtom(contactInputValueState); // { body: '', email: '', name: ''}
   const setInputType = useSetInputType();
   const { isConnected, sendCancelContactMessage, sendContactMessage } = useSocket();
-  const isAnswerPending = useAtomValue(isAnswerPendingState);
+  const isAwaitingAnswer = useAtomValue(isAwaitingAnswerState);
   const isIncognito = useAtomValue(incognitoState);
   // disables the buttons and guards the confirm handlers of their alerts; useSocket also drops every send in incognito
-  const areButtonsDisabled = isAnswerPending || !isConnected || isIncognito;
+  const areButtonsDisabled = isAwaitingAnswer || !isConnected || isIncognito;
 
   // Alert show state
   const [showCancelAlert, setShowCancelAlert] = useState(false);

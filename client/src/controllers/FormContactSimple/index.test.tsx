@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { getStoreValue, renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
-import { incognitoState, isAnswerPendingState } from '../../store/chat.ts';
+import { incognitoState, isAnswerPendingState, isServerSilentState } from '../../store/chat.ts';
 import { inputTypeState, showInputState } from '../../store/input.ts';
 import FormContactSimple from './index.tsx';
 
@@ -107,6 +107,15 @@ describe('FormContactSimple', () => {
       { content: {}, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL },
     ]);
     expect(getStoreValue(inputTypeState)).toStrictEqual({ data: {}, type: INPUT_TYPE.DEFAULT });
+  });
+
+  it('disables its buttons while an answer is awaited, and enables them again when it never comes', () => {
+    renderForm();
+    setStoreValue(isAnswerPendingState, true);
+    expect(screen.getByRole('button', { name: 'Send' })).toHaveProperty('disabled', true);
+
+    setStoreValue(isServerSilentState, true);
+    expect(screen.getByRole('button', { name: 'Send' })).toHaveProperty('disabled', false);
   });
 
   it('disables its buttons while the socket is disconnected', () => {
