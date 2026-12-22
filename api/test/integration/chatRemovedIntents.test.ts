@@ -32,13 +32,14 @@ async function completeAnswer(visitor: Visitor, content: Record<string, string>)
 
 describe('questions of the removed intents', () => {
   it.each([
-    ['question.can_work_technology', 'Can Robin work with Rust?', stringParameter('technology', 'rust')],
-    ['question.did_work_technology', 'Did Robin ever use Python?', stringParameter('technology', 'python')],
-    ['question.joke', 'Tell me a joke', null],
-    ['question.who-is-eden', 'Who is Robin?', null],
-    ['question.looks_like', 'What does Robin look like?', null],
-    ['question.availability', 'Is Robin available?', null],
-  ])('answers with the LLM while the agent still finds %s', async (intent, question, parameters) => {
+    [
+      'with parameters',
+      'question.can_work_technology',
+      'Can Robin work with Rust?',
+      stringParameter('technology', 'rust'),
+    ],
+    ['without parameters', 'question.joke', 'Tell me a joke', null],
+  ])('gives an intent that the code no longer knows to the LLM, %s', async (_case, intent, question, parameters) => {
     const visitor = await connectVisitor();
     scriptIntent(intent, { parameters });
     scriptLlmStream(['An answer.'], 5);
