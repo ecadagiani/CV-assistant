@@ -112,6 +112,12 @@ export const DEFAULT_SETTINGS = [
     key: 'LLM_TOOL_ROUNDS_MAX',
     value: 1,
   },
+  {
+    description:
+      'Maximum number of knowledge items that a search of the LLM in the knowledge base returns, the closest to its query within LLM_KNOWLEDGE_MAX_DISTANCE. Those already in the prompt are left out of them.',
+    key: 'LLM_KNOWLEDGE_SEARCH_COUNT',
+    value: 10,
+  },
   { description: 'User limit for large LLM model', key: 'LLM_LARGE_MODEL_USER_LIMIT', value: 5 },
   { description: 'User limit for slim LLM model', key: 'LLM_SLIM_MODEL_USER_LIMIT', value: 15 },
   {

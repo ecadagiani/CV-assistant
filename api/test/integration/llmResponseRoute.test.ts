@@ -18,6 +18,7 @@ useChatServer();
 const request = useRouter(routerLLM, '/llm');
 
 const SKILLS = 'Robin Example masters JavaScript and knows Python.';
+const HOBBIES = 'Robin Example enjoys fictional hiking and board games.';
 const FOLLOW_UP = 'zzz zzz';
 
 /** The prompt holds the time to the second. */
@@ -56,6 +57,23 @@ describe('GET /llm/response with a history', () => {
         toolCalls: [],
       });
       expect(await Message.countDocuments()).toBe(savedCount);
+    });
+  });
+
+  it('gives the tools called and the knowledges they found', async () => {
+    await withSetting('LLM_KNOWLEDGE_MAX_DISTANCE', 0.001, async () => {
+      const toolCalls = [{ input: { query: HOBBIES }, name: 'search_knowledge' }];
+      scriptLlmTurns([{ calls: toolCalls }, { texts: ['Robin hikes.'] }], 10);
+
+      const answer = await askRoute({ question: FOLLOW_UP });
+
+      expect(answer).toMatchObject({
+        knowledges: [],
+        previousKnowledges: [],
+        response: 'Robin hikes.',
+        searchedKnowledges: [{ knowledgeText: HOBBIES }],
+        toolCalls,
+      });
     });
   });
 });
