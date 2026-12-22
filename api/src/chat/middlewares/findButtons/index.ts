@@ -173,17 +173,17 @@ const getButtons = async (
     .uniq()
     .value();
 
-  // contact always, then the replies of the LLM; without them the menu, also when the quota is spent: it still answers
+  // Contact first, then the replies of the LLM. The menu and a random button fill the places left, all of them when the
+  // quota is spent: contact and menu work without the LLM.
   if (responseId === RESPONSE_ID.R_LLM || responseId === RESPONSE_ID.R_LLM_QUOTA) {
     const suggestedButtons = getSuggestedReplies(message)
       .filter((reply) => 'text' in reply || !forbiddenKeys.includes(reply.button))
       .flatMap(toButton);
-    // the last two fill the places that the LLM leaves
     const candidates = [
       BUTTONS.CONTACT_SIMPLE,
       ...suggestedButtons,
       BUTTONS.ALL_POSSIBILITIES,
-      ...selectRandomButtons(1, {
+      ...selectRandomButtons(BUTTONS_COUNT - 2, {
         avoidKeys,
         forbiddenKeys: [...forbiddenKeys, 'CONTACT_SIMPLE', 'ALL_POSSIBILITIES'],
         unrecommendedKeys,

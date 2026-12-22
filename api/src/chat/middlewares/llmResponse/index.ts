@@ -58,7 +58,8 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
 
   // Record the knowledge of the question, even for an answer from the cache: the next answers read it
   const { knowledges } = await retrieveKnowledges(message, { questionEmbedding });
-  const retrievedKnowledges = message.knowledges;
+  // a copy: search_knowledge adds its entries to the message during the stream
+  const retrievedKnowledges = [...message.knowledges];
   // set before the stream, because search_knowledge adds the tokens of its queries to them
   message.tokens = { embedding: embeddingTokens };
 

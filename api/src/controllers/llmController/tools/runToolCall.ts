@@ -36,6 +36,8 @@ export async function runToolCall(
   void logInfo(logContext, 'LLM tool', { input: parsed.data, name });
   const record = () => context.message.toolCalls.push({ input: parsed.data, name });
   try {
+    // the record is what the answer shows and what the LLM looked for: an action counts once accepted, a lookup even when
+    // it fails, so it is recorded before it runs
     if (tool.kind === 'lookup') {
       record();
       return { needsAnswer, text: await tool.run(parsed.data, context) };

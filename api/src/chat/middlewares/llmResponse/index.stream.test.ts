@@ -83,13 +83,18 @@ describe('llmResponse middleware, stream of the answer', () => {
       yield { isDone: true, response: 'Robin works.' };
     });
 
-    const { next } = await runMiddleware(llmResponseMiddleware, fallbackMessage());
+    const message = fallbackMessage();
+
+    const { next } = await runMiddleware(llmResponseMiddleware, message);
 
     expect(next).not.toHaveBeenCalled();
+    const { repliedAt } = message;
+    expect(repliedAt).toBeInstanceOf(Date);
     releaseEnd();
     await vi.waitFor(() => {
       expect(next).toHaveBeenCalledOnce();
     });
+    expect(message.repliedAt).toBe(repliedAt);
   });
 
   it('puts the layouts that the LLM displays after its text', async () => {
