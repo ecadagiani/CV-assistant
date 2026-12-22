@@ -12,8 +12,10 @@ import type { ResourceDescriptor } from './types.ts';
 import {
   cellText,
   COMMON_FILTER_LABELS,
+  jsonValue,
   longText,
   referenceCell,
+  referenceLinks,
   TIMESTAMP_COLUMNS,
   timestampFields,
 } from './render.tsx';
@@ -29,6 +31,11 @@ const withKeys = <Row extends { _id?: string | undefined }>(rows: readonly Row[]
 const RESPONSE_COLUMNS: Column<AdminSemanticCacheResponse>[] = [
   { header: 'Language', render: (response) => formatValue(response.language) },
   { header: 'Response', render: (response) => longText(response.response) },
+  { header: 'Tool calls', render: (response) => jsonValue(response.toolCalls) },
+  {
+    header: 'Searched knowledges',
+    render: (response) => referenceLinks('knowledges', response.searchedKnowledges),
+  },
 ];
 
 const QUERY_COLUMNS: Column<AdminSemanticCacheQuery>[] = [
