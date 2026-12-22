@@ -23,9 +23,8 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
     return { hasFailed: true };
   }
 
-  override componentDidUpdate(prevProps: ErrorBoundaryProps, prevState: ErrorBoundaryState): void {
-    // when the new value itself made the children fail, prevState has not failed: a second try would fail the same way
-    if (this.state.hasFailed && prevState.hasFailed && prevProps.resetKey !== this.props.resetKey) {
+  override componentDidUpdate(prevProps: ErrorBoundaryProps): void {
+    if (this.state.hasFailed && prevProps.resetKey !== this.props.resetKey) {
       this.setState({ hasFailed: false });
     }
   }
