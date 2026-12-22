@@ -1,35 +1,14 @@
 /** streamWithTools, with a scripted provider and tools of the test in place of the registry. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { z } from 'zod';
 
 import type { ChatEvent, ChatRequest } from '../providers/types.ts';
 import type { LlmTool, ToolContext } from './types.ts';
 
+import { fakeContext, lookup, mark, runLookup } from '../../../../test/helpers/fakeTools.ts';
 import { streamWithTools } from './index.ts';
 import { TOOLS } from './registry.ts';
-import { defineTool } from './types.ts';
-
-const { runLookup, runMark } = vi.hoisted(() => ({
-  runLookup: vi.fn(({ word }: { word: string }) => Promise.resolve(`found ${word}`)),
-  runMark: vi.fn(),
-}));
 
 vi.mock('./registry.ts', () => ({ TOOLS: [] }));
-
-const lookup = defineTool({
-  description: 'Looks a word up.',
-  input: z.strictObject({ word: z.string().trim().min(1) }),
-  kind: 'lookup',
-  name: 'lookup',
-  run: runLookup,
-});
-const mark = defineTool({
-  description: 'Marks the answer.',
-  input: z.strictObject({ color: z.enum(['blue', 'red']).optional() }),
-  kind: 'action',
-  name: 'mark',
-  run: runMark,
-});
 
 const REQUEST: ChatRequest = {
   messages: [{ content: 'Question?', role: 'user' }],
@@ -48,11 +27,6 @@ function turnOf(...calls: [name: string, input: unknown][]): ChatEvent {
     turn: 'the turn',
     type: 'toolCalls',
   };
-}
-
-function fakeContext(): ToolContext {
-  // only the field that the layer writes
-  return { message: { toolCalls: [] }, previousKnowledgeIds: [], userId: 'user-id' } as unknown as ToolContext;
 }
 
 /** Runs an answer whose requests give these events, one list per request. */
@@ -117,7 +91,7 @@ describe('streamWithTools', () => {
           description: 'Marks the answer.',
           inputSchema: {
             additionalProperties: false,
-            properties: { color: { enum: ['blue', 'red'], type: 'string' } },
+            properties: { color: { type: 'string' } },
             type: 'object',
           },
           name: 'mark',
@@ -182,6 +156,15 @@ describe('streamWithTools', () => {
     const { requests } = await answer([[text(written), turnOf(...calls)], [text('The end.')]]);
 
     expect(requests).toHaveLength(requestCount);
+  });
+
+  it('counts the text of an earlier request, so that an action alone then ends the answer', async () => {
+    const { requests } = await answer(
+      [[text('Let me see.'), turnOf(['lookup', { word: 'zebu' }])], [turnOf(['mark', {}])]],
+      { maxRounds: 2 },
+    );
+
+    expect(requests).toHaveLength(2);
   });
 
   it('stops after maxRounds, even for a model that calls a lookup it is not offered', async () => {
