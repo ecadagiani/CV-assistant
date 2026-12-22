@@ -3,12 +3,15 @@ import type { Types } from 'mongoose';
 import _ from 'lodash';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
+import RESPONSE_DATA from '#resources/constants/responsesData.ts';
 
 import type { ConversationDocument } from '../../../models/conversation/index.ts';
 import type { PreviousExchange } from '../chat/index.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { sliceAddEllipsis } from '../../../utils/string/index.ts';
+import { cv } from '../../responsesController/layouts/cv/index.ts';
+import { photo } from '../../responsesController/layouts/photo/index.ts';
 import { skills } from '../../responsesController/layouts/skills/index.ts';
 import { timeline } from '../../responsesController/layouts/timeline/index.ts';
 import { getSettings } from '../../settingController/index.ts';
@@ -22,6 +25,20 @@ type TextContent = {
   text?: string | undefined;
   title?: string | undefined;
 };
+
+/** The marker of the layout that a prepared answer shows, if it shows one: the same as when the LLM displays it. */
+function getPreparedMarker(responseId: string | undefined): string | undefined {
+  const definition = responseId === undefined ? undefined : RESPONSE_DATA[responseId];
+  if (!definition || !('responses' in definition)) return undefined;
+  for (const template of definition.responses) {
+    if ('handler' in template) continue;
+    if (template.type === RESPONSE_TYPE.TIMELINE) return timeline.marker({ categories: template.categories });
+    if (template.type === RESPONSE_TYPE.SKILLS) return skills.marker({});
+    if (template.type === RESPONSE_TYPE.IMAGE) return photo.marker({});
+    if (template.type === RESPONSE_TYPE.FILE) return cv.marker({});
+  }
+  return undefined;
+}
 
 /**
  * Turns the previous messages of a conversation into the exchanges given to the LLM as context.
@@ -77,38 +94,21 @@ export async function parsePreviousMessagesForLLM(
       }
 
       switch (previousMessage.responseId) {
-        case RESPONSE_ID.R_ACHIEVEMENTS:
-          assistantMessage = '<timeline_achievements/>';
-          break;
-        case RESPONSE_ID.R_DEGREE:
-          assistantMessage = '<timeline_degree/>';
-          break;
-        case RESPONSE_ID.R_EXPERIENCE_FREELANCE:
-          assistantMessage = '<timeline_freelance/>';
-          break;
-        case RESPONSE_ID.R_EXPERIENCES:
-        case RESPONSE_ID.R_TIMELINE:
-          assistantMessage = timeline.marker({});
-          break;
         case RESPONSE_ID.R_LLM_QUOTA:
         case RESPONSE_ID.R_LLM_TIMEOUT:
           return null;
-        case RESPONSE_ID.R_PORTFOLIO:
-          assistantMessage = '<timeline_portfolio/>';
-          break;
         case RESPONSE_ID.R_PRIVACY_POLICY:
           assistantMessage = '<privacy_policy/>';
-          break;
-        case RESPONSE_ID.R_REWARDS:
-          assistantMessage = '<timeline_rewards/>';
-          break;
-        case RESPONSE_ID.R_SKILLS:
-          assistantMessage = skills.marker({});
           break;
         case RESPONSE_ID.R_TERM_OF_USE:
           assistantMessage = '<term_of_use/>';
           break;
         default: {
+          const preparedMarker = getPreparedMarker(previousMessage.responseId);
+          if (preparedMarker) {
+            assistantMessage = preparedMarker;
+            break;
+          }
           // the layouts that the LLM displayed follow its text as responses: a marker stands for each one
           const layoutMarkers = getDisplayedLayouts(previousMessage).map(({ layout, parameters }) =>
             layout.marker(parameters),

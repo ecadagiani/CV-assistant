@@ -128,13 +128,15 @@ describe('parsePreviousMessagesForLLM', () => {
   it.each([
     [RESPONSE_ID.R_SKILLS, '<skills_tree/>'],
     [RESPONSE_ID.R_TIMELINE, '<timeline_all/>'],
-    [RESPONSE_ID.R_EXPERIENCES, '<timeline_all/>'],
-    [RESPONSE_ID.R_DEGREE, '<timeline_degree/>'],
+    [RESPONSE_ID.R_EXPERIENCES, '<timeline(company)/>'],
+    [RESPONSE_ID.R_DEGREE, '<timeline(school)/>'],
     [RESPONSE_ID.R_PRIVACY_POLICY, '<privacy_policy/>'],
-    [RESPONSE_ID.R_ACHIEVEMENTS, '<timeline_achievements/>'],
-    [RESPONSE_ID.R_REWARDS, '<timeline_rewards/>'],
-    [RESPONSE_ID.R_PORTFOLIO, '<timeline_portfolio/>'],
-    [RESPONSE_ID.R_EXPERIENCE_FREELANCE, '<timeline_freelance/>'],
+    [RESPONSE_ID.R_ACHIEVEMENTS, '<timeline(company, project)/>'],
+    [RESPONSE_ID.R_REWARDS, '<timeline(reward)/>'],
+    [RESPONSE_ID.R_PORTFOLIO, '<timeline(project, company, reward)/>'],
+    [RESPONSE_ID.R_EXPERIENCE_FREELANCE, '<timeline(freelance)/>'],
+    [RESPONSE_ID.R_LOOKS_LIKE, '<photo/>'],
+    [RESPONSE_ID.R_PDF_VERSION, '<cv_pdf/>'],
     [RESPONSE_ID.R_TERM_OF_USE, '<term_of_use/>'],
   ])('replaces the rich answer %s by the tag %s', async (responseId, tag) => {
     expect(
@@ -173,7 +175,7 @@ describe('parsePreviousMessagesForLLM', () => {
     const history = await parse([
       previous('Slow', RESPONSE_ID.R_LLM_TIMEOUT, [textAnswer('Too slow.')]),
       previous('Too many', RESPONSE_ID.R_LLM_QUOTA, [textAnswer('Limit reached.')]),
-      previous('Picture?', RESPONSE_ID.R_LOOKS_LIKE, [{ content: {}, type: RESPONSE_TYPE.IMAGE }]),
+      previous('A joke?', RESPONSE_ID.R_JOKE, [{ content: {}, type: RESPONSE_TYPE.IMAGE }]),
       { responseId: RESPONSE_ID.R_HOBBIES, responses: [textAnswer('?')], userMessage: { content: {}, type: 'OTHER' } },
       previous('Kept', RESPONSE_ID.R_HOBBIES, [textAnswer('Yes.')]),
       previous('Also kept', RESPONSE_ID.R_HOBBIES, [textAnswer('Yes.')]),
