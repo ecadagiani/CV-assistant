@@ -66,7 +66,8 @@ export const shared = [
   // (jiti) to read a TypeScript config, and its plugins ship incomplete types.
   {
     files: ['**/*.{js,jsx,mjs,cjs}'],
-    ignores: ['eslint.config.js', '.eslint/*.js'],
+    // client/public is served as it is, without a build: its script is written in the JavaScript that browsers read
+    ignores: ['eslint.config.js', '.eslint/*.js', 'client/public/theme.js'],
     rules: { 'check-file/filename-blocklist': ['error', { '**/*.{js,jsx,mjs,cjs}': '*.ts' }] },
   },
   {

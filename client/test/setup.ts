@@ -6,6 +6,7 @@ import { afterEach, beforeEach, vi } from 'vitest';
 
 import i18n from '../src/i18n/index.ts';
 import { fakeSocket } from './helpers/fakeSocket.ts';
+import { fakeMatchMedia, matchQueries } from './helpers/matchMedia.ts';
 
 // src/services/socket.ts creates its socket on import: every test gets the fake one
 vi.mock('socket.io-client', async () => ({ default: (await import('./helpers/fakeSocket.ts')).fakeIo }));
@@ -23,6 +24,7 @@ class NoopResizeObserver {
   }
 }
 vi.stubGlobal('ResizeObserver', NoopResizeObserver);
+vi.stubGlobal('matchMedia', fakeMatchMedia);
 
 beforeEach(async () => {
   await i18n.changeLanguage('en');
@@ -31,6 +33,7 @@ beforeEach(async () => {
 afterEach(() => {
   cleanup();
   fakeSocket.reset();
+  matchQueries();
   localStorage.clear();
   window.history.replaceState(null, '', '/');
 });

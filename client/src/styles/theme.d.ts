@@ -6,6 +6,5 @@ declare module 'styled-components' {
   export interface DefaultTheme {
     baseFontSize: number;
     isBigFont: boolean;
-    isUsingKeyboard: boolean;
   }
 }

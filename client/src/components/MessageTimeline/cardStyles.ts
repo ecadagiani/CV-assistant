@@ -70,8 +70,6 @@ export const CardText = styled.div`
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
-  line-clamp: var(--event_card_text_lines);
-  -webkit-line-clamp: var(--event_card_text_lines);
   -webkit-box-orient: vertical;
 `;
 

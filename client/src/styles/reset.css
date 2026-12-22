@@ -1,7 +1,4 @@
-/*
-  Josh's Custom CSS Reset
-  https://www.joshwcomeau.com/css/custom-css-reset/
-*/
+/* What a browser styles on its own, brought to a common ground: a component starts from there. */
 *,
 *::before,
 *::after {
@@ -12,9 +9,21 @@
   margin: 0;
 }
 
+html {
+  background: var(--room);
+
+  /* a phone in landscape does not enlarge the text by itself */
+  text-size-adjust: 100%;
+}
+
 body {
-  line-height: 1.5;
+  color: var(--ink);
+  font: 400 var(--t-body) / var(--t-body-line) var(--font);
+
+  /* no slanted or thickened letter that the font does not have */
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 img,
@@ -33,6 +42,12 @@ select {
   font: inherit;
 }
 
+button {
+  /* no wait for a double tap, no gray flash under the finger */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 p,
 h1,
 h2,
@@ -43,7 +58,12 @@ h6 {
   overflow-wrap: break-word;
 }
 
-#root,
-#__next {
+/* The keyboard shows where it is; a mouse does not need it. */
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+#root {
   isolation: isolate;
 }

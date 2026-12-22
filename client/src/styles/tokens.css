@@ -1,0 +1,157 @@
+/*
+  The colors, sizes, durations and layers of the page: a component writes no raw value of these kinds.
+  A color holds its light and its dark value. light-dark() reads the color-scheme of the element that uses the color:
+  the system chooses it, unless the visitor did (data-theme, set by public/theme.js before the first paint).
+*/
+:root {
+  color-scheme: light dark;
+
+  /* ---------------------------------------------------------------- colors */
+
+  /* the page, behind the text */
+  --room: light-dark(#e4e5e7, #1f2022);
+
+  /* the input, a card, a dialog */
+  --panel: light-dark(#f4f5f6, #28292c);
+
+  /* text, full cells, the border of what is active */
+  --ink-1: light-dark(#111, #e8e6e1);
+
+  /* questions, notes, the border of a control */
+  --ink-2: light-dark(#4d4d48, #a6a39c);
+
+  /* the ink of the current block: a block that steps back sets it to --ink-2 */
+  --ink: var(--ink-1);
+
+  /* decorative lines: too pale to be the only edge of a control */
+  --rule: light-dark(#1113, #e8e6e12e);
+
+  /* what happens now: caret, wait, focus, current month, error */
+  --signal: light-dark(#c4140a, #ff5549);
+
+  /* the active row of the menu, the ground of code, a picture that loads */
+  --active: color-mix(in srgb, var(--ink-1) 9%, var(--panel));
+
+  /* behind a dialog */
+  --scrim: color-mix(in srgb, var(--room) 82%, transparent);
+
+  /* the wall of the scene, where the text stands over it: the renderer draws the same color */
+  --wall: light-dark(#e4e5e7, #44464c);
+
+  /* ---------------------------------------------------------------- type: each size with its line height */
+  --font: 'Iosevka Charon Mono', 'Narrow Consolas', 'Narrow Menlo', ui-monospace, monospace;
+  --t-small: 0.8125rem;
+  --t-small-line: 1.25rem;
+  --t-ui: 0.9375rem;
+  --t-ui-line: 1.25rem;
+  --t-body: 1.0625rem;
+  --t-body-line: 1.55;
+  --t-title: 1.3125rem;
+  --t-title-line: 1.75rem;
+  --t-name: 2.5rem;
+  --t-name-line: 2.75rem;
+
+  /* a character drawn as an icon: beside a text, alone in a key, and the menu sign, smaller than the others in its cell */
+  --t-glyph: 1.375rem;
+  --t-glyph-key: 1.5rem;
+  --t-glyph-menu: 2rem;
+
+  /* ---------------------------------------------------------------- spacing and sizes */
+
+  /* the sides of a block as wide as the page */
+  --gutter: 1.5rem;
+
+  /* the sides of the conversation */
+  --pad: clamp(2rem, 5vw, 5rem);
+  --gap-exchange: 2.75rem;
+  --gap-block: 1rem;
+
+  /* anything that can be pressed */
+  --target: max(44px, 2.75rem);
+
+  /* the input, the header of a dialog, a file */
+  --bar: 3.5rem;
+
+  /* cells are drawing, not text: they do not grow with the font */
+  --cell: 10px;
+  --cell-small: 8px;
+  --cell-gap: 2px;
+
+  /* ---------------------------------------------------------------- durations: a console moves by steps, never by an ease */
+  --d-menu: 120ms steps(4, end);
+  --d-dialog: 140ms steps(4, end);
+  --d-card: 160ms steps(5, end);
+  --d-veil: 200ms steps(8, end);
+
+  /* five cells, one lit at a time */
+  --d-wait: 1000ms;
+
+  /* ---------------------------------------------------------------- layers */
+  --z-scene: 0;
+  --z-ground: 1;
+  --z-text: 2;
+  --z-line: 3;
+  --z-menu: 5;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* The queries below are those of breakpoints.ts, from the widest page to the narrowest. */
+@media (width < 37.5rem), (width < 52.5rem) and (height >= 30rem) {
+  :root {
+    --wall: light-dark(#e4e5e7, #35363a);
+    --t-name: 1.75rem;
+    --t-name-line: 2rem;
+    --pad: max(1.5rem, (100vw - 40rem) / 2);
+  }
+}
+
+@media (height < 30rem) {
+  :root {
+    --t-name: 1.75rem;
+    --t-name-line: 2rem;
+    --pad: 1.5rem;
+  }
+}
+
+@media (width < 37.5rem) {
+  :root {
+    --t-body: 1rem;
+    --t-body-line: 1.5;
+    --t-name: 1.375rem;
+    --t-name-line: 1.75rem;
+    --gutter: 1rem;
+    --pad: 1rem;
+    --gap-exchange: 2.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --d-menu: 0ms;
+    --d-dialog: 0ms;
+    --d-card: 0ms;
+    --d-veil: 0ms;
+    --d-wait: 0ms;
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --room: Canvas;
+    --panel: Canvas;
+    --ink-1: CanvasText;
+    --ink-2: CanvasText;
+    --rule: CanvasText;
+    --signal: Highlight;
+    --active: Canvas;
+    --scrim: Canvas;
+    --wall: Canvas;
+  }
+}

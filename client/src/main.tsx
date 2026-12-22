@@ -11,6 +11,7 @@ import 'swiper/css';
 import 'swiper/css/navigation';
 import 'swiper/css/pagination';
 
+import './styles/tokens.css';
 import './styles/reset.css';
 
 displayWelcomeMessage();
