@@ -31,13 +31,19 @@ import { followTarget } from './scrollTarget';
 
 /** What the rest of the page asks of the conversation. */
 export type ChatScroll = {
-  /** Puts the focus on the last exchange, for a visitor whose key has just left the page. It scrolls nothing. */
+  /** Puts the focus on the last exchange, for a visitor whose button has just left the page. It scrolls nothing. */
   focusCurrentExchange: () => void;
   /** Scrolls to the target of the chat, wherever the visitor is. */
   showCurrentExchange: () => void;
 };
 
 export const ScrollChatContext = createContext<ChatScroll | null>(null);
+
+type Follow = {
+  behavior: ScrollBehavior;
+  /** The visitor asks for the target: it is shown wherever they are. */
+  isAsked?: boolean;
+};
 
 /** Safari has the event since its version 26.2. Before, a scroll has ended once it has not moved for this time. */
 const HAS_SCROLL_END = 'onscrollend' in window;
@@ -84,11 +90,12 @@ export const useCreateContextChatScroll = () => {
   };
 
   /**
-   * Reads what the visitor did before the conversation or the page changed, then shows the target if they follow it.
+   * Reads what the visitor did before the conversation or the page changed, then shows the target if they follow it, or
+   * if they asked for it.
    * An instant scroll waits for the smooth one to land: in Chromium, the page ends up to 200 px away from the target
    * when the first interrupts the second.
    */
-  const follow = (messageList: HTMLElement, behavior: ScrollBehavior, isAsked: boolean) => {
+  const follow = (messageList: HTMLElement, { behavior, isAsked = false }: Follow) => {
     if (currentExchangeRef.current) makeFreeSpace(messageList, currentExchangeRef.current, isHistory);
     // WebKit has not always sent the event of the last scroll of the visitor yet
     readPosition(messageList);
@@ -103,7 +110,8 @@ export const useCreateContextChatScroll = () => {
     }
     if (behavior === 'instant' && modeRef.current === 'gliding') return;
 
-    // not the target above: past the end, the browser stops at the real one, whose decimals the two heights do not give
+    // scrollHeight, not `end`: `end` is computed from two rounded heights. A position past the end makes the browser stop
+    // exactly at it
     messageList.scrollTo({ behavior, top: getTarget(messageList, messageList.scrollHeight) });
     if (behavior === 'instant') return;
     hasVisitorInput.current = false;
@@ -120,7 +128,7 @@ export const useCreateContextChatScroll = () => {
   /** Catches up with what came during a smooth scroll of the chat. */
   const onListScrollEnd = useEffectEvent((messageList: HTMLElement) => {
     if (modeRef.current === 'gliding') modeRef.current = 'following';
-    follow(messageList, 'instant', false);
+    follow(messageList, { behavior: 'instant' });
   });
 
   useEffect(function watchVisitorScroll() {
@@ -162,7 +170,7 @@ export const useCreateContextChatScroll = () => {
     const messageList = messageListRef.current;
     if (!messageList) return undefined;
     return observeSizes([messageList], () => {
-      followChange(messageList, 'auto', false);
+      followChange(messageList, { behavior: 'auto' });
     });
   }, []);
 
@@ -175,7 +183,7 @@ export const useCreateContextChatScroll = () => {
       const exchanges = currentExchangeRef.current?.parentElement;
       if (!messageList || !exchanges) return undefined;
       return observeSizes([exchanges], () => {
-        followChange(messageList, 'instant', false);
+        followChange(messageList, { behavior: 'instant' });
       });
     },
     [hasExchanges],
@@ -192,7 +200,8 @@ export const useCreateContextChatScroll = () => {
       // Smoothly to a new message (the CSS of the list). At once to a conversation that comes back, and to the next lines
       // of a streamed message, because Chromium ignores the wheel and the touches of the visitor during a smooth scroll
       const isAsked = isNewConversation || (isNewMessage && !!lastMessage?.isOwn);
-      followChange(messageListRef.current, isNewMessage && !lastMessage?.isPast ? 'auto' : 'instant', isAsked);
+      const behavior = isNewMessage && !lastMessage?.isPast ? 'auto' : 'instant';
+      followChange(messageListRef.current, { behavior, isAsked });
     },
     [messages],
   );
@@ -207,7 +216,7 @@ export const useCreateContextChatScroll = () => {
       // a move of the chat, not one of the visitor
       lastPosition.current = getScrollPosition(messageList);
     }
-    follow(messageList, 'instant', false);
+    follow(messageList, { behavior: 'instant' });
   });
 
   useEffect(function watchResize() {
@@ -225,7 +234,7 @@ export const useCreateContextChatScroll = () => {
       currentExchangeRef.current?.focus({ preventScroll: true });
     },
     showCurrentExchange: () => {
-      if (messageListRef.current) follow(messageListRef.current, 'auto', true);
+      if (messageListRef.current) follow(messageListRef.current, { behavior: 'auto', isAsked: true });
     },
   };
 

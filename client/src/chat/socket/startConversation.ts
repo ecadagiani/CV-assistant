@@ -20,8 +20,7 @@ import { toChatMessage } from './toChatMessage';
  */
 export async function fetchConversation(
   store: AppStore,
-  allConversations: boolean,
-  signal: AbortSignal,
+  { allConversations, signal }: { allConversations: boolean; signal: AbortSignal },
 ): Promise<ReceivedStart> {
   const answer = await postStart(
     {
@@ -47,7 +46,7 @@ export async function startConversation(
   store: AppStore,
   signal: AbortSignal,
 ): Promise<Pick<StartResponse, 'conversationId' | 'userId'>> {
-  const data = await fetchConversation(store, store.get(showAllConversationsState), signal);
+  const data = await fetchConversation(store, { allConversations: store.get(showAllConversationsState), signal });
   const { buttons, conversationId, headline, input, responses, userId } = data;
 
   store.set(headlineState, headline ?? null);

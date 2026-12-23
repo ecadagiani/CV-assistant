@@ -13,7 +13,7 @@ const isVisitorBusy = (): boolean =>
 /**
  * Lets the visitor type without a press on the field: when the page opens, when the contact form closes, when an answer
  * starts and when it ends. Never on a touch screen, where the keyboard would cover the answer.
- * @returns the function that gives the focus back to the field after a press on the key that sends
+ * @returns the function that gives the focus back to the field after a press on the button that sends
  */
 export function useQuestionFieldFocus(fieldRef: RefObject<HTMLElement | null>, isChatWaiting: boolean): () => void {
   const registerFocusCallback = useRegisterChatInputFocus();

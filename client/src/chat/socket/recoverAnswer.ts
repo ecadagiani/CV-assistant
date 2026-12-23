@@ -39,7 +39,10 @@ function findAnswers(history: ReceivedMessage[], messages: ChatMessage[]): Recei
 export async function recoverAnswer(store: AppStore, controls: ConversationControls): Promise<void> {
   const lastMessage = store.get(lastMessageState);
   try {
-    const { buttons, input, responses } = await fetchConversation(store, false, controls.signal);
+    const { buttons, input, responses } = await fetchConversation(store, {
+      allConversations: false,
+      signal: controls.signal,
+    });
     // the server spoke meanwhile, or the visitor: the answer comes by itself, or is no longer awaited
     if (store.get(lastMessageState) !== lastMessage) return;
 
