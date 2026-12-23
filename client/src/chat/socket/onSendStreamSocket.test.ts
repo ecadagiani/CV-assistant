@@ -5,7 +5,7 @@ import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../tes
 import { RESPONSE_TYPE } from '../../constants/index.ts';
 import { answerState, streamingMessageIdState } from '../../store/chat.ts';
 import { addMessageState, messagesState } from '../../store/messages.ts';
-import onSendStreamSocket from './onSendStreamSocket.ts';
+import { onSendStreamSocket } from './onSendStreamSocket.ts';
 
 const llmMessage = (id: string, text: string) => ({
   content: { isVerified: false, text },

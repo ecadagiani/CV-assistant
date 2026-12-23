@@ -12,6 +12,9 @@ export const CONTACT_BODY_MAX_LENGTH = 8192;
 export const ORIGIN_QUERY_PARAM = 'o';
 export const ORIGIN_QUERY_MAX_LENGTH = 256;
 
+/** How far a pointer goes sideways, in px, to turn a picture or a card: less is a press that slipped. */
+export const TURN_DISTANCE = 56;
+
 export const DISABLED_INPUT_TIMEOUT = 8000;
 
 /** How long the visitor can undo a restart, in ms. */

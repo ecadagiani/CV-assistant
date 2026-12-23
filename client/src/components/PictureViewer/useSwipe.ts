@@ -2,10 +2,8 @@ import type { TouchEvent } from 'react';
 
 import { useRef } from 'react';
 
+import { TURN_DISTANCE } from 'src/constants';
 import { isPageZoomed } from 'src/utils/pageZoom';
-
-/** How far a finger goes, in pixels, for a swipe and not a tap that slipped. */
-const SWIPE_DISTANCE = 56;
 
 /**
  * Tells when one finger goes sideways over an element. It listens to the touches rather than to the pointer, which
@@ -23,7 +21,7 @@ export function useSwipe(onSwipe: (step: -1 | 1) => void) {
       if (!start || !touch) return;
       const across = touch.clientX - start.x;
       const down = touch.clientY - start.y;
-      if (Math.abs(across) > SWIPE_DISTANCE && Math.abs(across) > Math.abs(down)) onSwipe(across < 0 ? 1 : -1);
+      if (Math.abs(across) > TURN_DISTANCE && Math.abs(across) > Math.abs(down)) onSwipe(across < 0 ? 1 : -1);
     },
     // a second finger on another part of the page: this element does not learn that it was put down
     onTouchMove({ touches }: TouchEvent) {

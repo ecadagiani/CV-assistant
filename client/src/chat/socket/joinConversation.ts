@@ -9,8 +9,8 @@ import { connectionPhaseState } from 'src/store/connection';
 
 import type { ConversationControls } from './conversationControls';
 
-import onSendResponseSocket from './onSendResponseSocket';
-import onSendStreamSocket from './onSendStreamSocket';
+import { onSendResponseSocket } from './onSendResponseSocket';
+import { onSendStreamSocket } from './onSendStreamSocket';
 import { recoverAnswer } from './recoverAnswer';
 import { sendWaitingMessage } from './sendMessage';
 

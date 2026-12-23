@@ -1,10 +1,10 @@
 import { useAtomValue } from 'jotai';
 import { useRef } from 'react';
 
-import { useConversationEnd } from 'src/chat/conversationEnd';
 import { ChatInputFocusContext, useCreateContextChatInputFocus } from 'src/chat/inputFocus';
 import { ScrollChatContext, useCreateContextChatScroll } from 'src/chat/scroll';
 import ChatConnection from 'src/chat/socket/ChatConnection';
+import { useConversationEnd } from 'src/chat/useConversationEnd';
 import Announcer from 'src/controllers/Announcer';
 import ChatForm from 'src/controllers/ChatForm';
 import Conversation from 'src/controllers/Conversation';

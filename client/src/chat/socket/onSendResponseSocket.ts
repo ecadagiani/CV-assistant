@@ -89,10 +89,12 @@ export async function showServerResponses(
  * the visitor can write again.
  * `payload` is the payload of the event, not validated yet.
  */
-async function onSendResponseSocket(store: AppStore, payload: unknown, controls: ConversationControls): Promise<void> {
+export async function onSendResponseSocket(
+  store: AppStore,
+  payload: unknown,
+  controls: ConversationControls,
+): Promise<void> {
   const serverResponses = parseServerResponses(payload);
   if (serverResponses) await showServerResponses(store, serverResponses, controls);
   else store.set(answerState, 'none');
 }
-
-export default onSendResponseSocket;

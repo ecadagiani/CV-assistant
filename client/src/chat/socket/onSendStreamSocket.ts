@@ -10,7 +10,7 @@ import { messagesState } from 'src/store/messages';
  * `payload` is the payload of the event, not validated yet: an invalid one is reported and ignored, since the next
  * chunk, or the complete message, holds the whole text again.
  */
-function onSendStreamSocket(store: AppStore, payload: unknown): void {
+export function onSendStreamSocket(store: AppStore, payload: unknown): void {
   const chunk = parseStreamChunk(payload);
   if (!chunk) return;
   const { content, isDone, messageId } = chunk;
@@ -38,5 +38,3 @@ function onSendStreamSocket(store: AppStore, payload: unknown): void {
     ];
   });
 }
-
-export default onSendStreamSocket;

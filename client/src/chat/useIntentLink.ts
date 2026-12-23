@@ -22,7 +22,7 @@ type IntentLink = {
  * open the default form or fill an input that cannot be sent.
  * @returns the handler of the clicks, or null in incognito mode
  */
-function useIntentLink(): ((link: IntentLink) => void) | null {
+export function useIntentLink(): ((link: IntentLink) => void) | null {
   const setInput = useSetAtom(defaultInputValueState);
   const chooseInput = useSetAtom(chooseInputState);
   const focusChatInput = useChatInputFocus();
@@ -44,5 +44,3 @@ function useIntentLink(): ((link: IntentLink) => void) | null {
     }
   };
 }
-
-export default useIntentLink;

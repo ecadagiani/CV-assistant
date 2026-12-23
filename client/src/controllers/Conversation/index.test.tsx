@@ -6,7 +6,7 @@ import type { ChatMessage } from '../../store/messages.ts';
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { SERVER_MESSAGES } from '../../../test/helpers/serverPayloads.ts';
 import { getStore, getStoreValue, renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
-import onSendResponseSocket from '../../chat/socket/onSendResponseSocket.ts';
+import { onSendResponseSocket } from '../../chat/socket/onSendResponseSocket.ts';
 import { toChatMessage } from '../../chat/socket/toChatMessage.ts';
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
 import { parseServerResponses } from '../../services/serverSchemas.ts';

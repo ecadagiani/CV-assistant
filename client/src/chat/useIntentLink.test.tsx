@@ -12,7 +12,7 @@ import { contactInputValueState, defaultInputValueState, inputTypeState } from '
 import { waitingMessageState } from '../store/messages.ts';
 import { ChatInputFocusContext } from './inputFocus.ts';
 import { sendMessage } from './socket/sendMessage.ts';
-import useIntentLink from './useIntentLink.ts';
+import { useIntentLink } from './useIntentLink.ts';
 
 function renderIntentLink({ isIncognito = false } = {}) {
   const store = createStore();

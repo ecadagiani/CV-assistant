@@ -6,7 +6,7 @@ import type { LocalizedText } from '@cv-assistant/contract/payloads.ts';
 import type { ChatMessage } from '../../store/messages.ts';
 
 import { getStore, renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
-import onSendStreamSocket from '../../chat/socket/onSendStreamSocket.ts';
+import { onSendStreamSocket } from '../../chat/socket/onSendStreamSocket.ts';
 import { RESPONSE_TYPE } from '../../constants/index.ts';
 import i18n from '../../i18n/index.ts';
 import { addMessageState, messagesState } from '../../store/messages.ts';

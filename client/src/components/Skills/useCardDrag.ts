@@ -2,11 +2,11 @@ import type { MouseEvent, PointerEvent } from 'react';
 
 import { useRef, useState } from 'react';
 
+import { TURN_DISTANCE } from 'src/constants';
 import { isPageZoomed } from 'src/utils/pageZoom';
 
-/** How far the pointer goes, in pixels, before a press becomes a drag, and before a drag turns the card. */
+/** How far the pointer goes, in px, before a press becomes a drag. */
 const START_DISTANCE = 8;
-const TURN_DISTANCE = 56;
 
 /** Where the pointer was put down, and whether it has gone far enough since to pull the card. */
 type Press = { isDrag: boolean; pointerId: number; x: number; y: number };

@@ -11,8 +11,8 @@ import { answerState, isChatLoaderVisibleState } from '../../store/chat.ts';
 import { connectionPhaseState } from '../../store/connection.ts';
 import { contactInputValueState, inputTypeState } from '../../store/input.ts';
 import { messagesState } from '../../store/messages.ts';
-import onSendResponseSocket from './onSendResponseSocket.ts';
-import onSendStreamSocket from './onSendStreamSocket.ts';
+import { onSendResponseSocket } from './onSendResponseSocket.ts';
+import { onSendStreamSocket } from './onSendStreamSocket.ts';
 
 type ServerResponse = {
   content?: unknown;

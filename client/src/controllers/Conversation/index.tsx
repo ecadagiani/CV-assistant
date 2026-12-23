@@ -3,7 +3,7 @@ import type { Ref } from 'react';
 import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 
-import useIntentLink from 'src/chat/useIntentLink';
+import { useIntentLink } from 'src/chat/useIntentLink';
 import AnswerNote from 'src/components/AnswerNote';
 import Exchange from 'src/components/Exchange';
 import { IntentLinkContext } from 'src/components/Markdown/intentLinkContext';

@@ -7,7 +7,7 @@ import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../tes
 import { answerState } from '../../store/chat.ts';
 import { connectionPhaseState } from '../../store/connection.ts';
 import { messagesState } from '../../store/messages.ts';
-import onSendResponseSocket from './onSendResponseSocket.ts';
+import { onSendResponseSocket } from './onSendResponseSocket.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useStore } from 'jotai';
 import { useEffect } from 'react';
 
-import { useWatchServerSilence } from 'src/chat/answerSilence';
+import { useWatchServerSilence } from 'src/chat/useWatchServerSilence';
 
 import { leaveConversation, openConversation } from './conversation';
 

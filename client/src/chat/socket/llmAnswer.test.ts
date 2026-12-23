@@ -11,8 +11,8 @@ import { answerState, isChatLoaderVisibleState } from '../../store/chat.ts';
 import { connectionPhaseState } from '../../store/connection.ts';
 import { contactInputValueState, inputTypeState, showInputState } from '../../store/input.ts';
 import { messagesState } from '../../store/messages.ts';
-import onSendResponseSocket from './onSendResponseSocket.ts';
-import onSendStreamSocket from './onSendStreamSocket.ts';
+import { onSendResponseSocket } from './onSendResponseSocket.ts';
+import { onSendStreamSocket } from './onSendStreamSocket.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const TEXT_ID = 'q1_response0';

@@ -3,8 +3,8 @@ import { act, renderHook } from '@testing-library/react';
 import { Provider } from 'jotai';
 import { vi } from 'vitest';
 
-import { useWatchServerSilence } from '../../src/chat/answerSilence.ts';
 import { leaveConversation } from '../../src/chat/socket/conversation.ts';
+import { useWatchServerSilence } from '../../src/chat/useWatchServerSilence.ts';
 import { openGreetedConversation } from './openedConversation.ts';
 import { getStore, resetStore } from './store.tsx';
 

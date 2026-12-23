@@ -16,8 +16,8 @@ import {
   wheelTo,
 } from '../../test/helpers/scrolledList.ts';
 import { renderWithStore } from '../../test/helpers/store.tsx';
-import { useConversationEnd } from './conversationEnd.ts';
 import { useCreateContextChatScroll } from './scroll.ts';
+import { useConversationEnd } from './useConversationEnd.ts';
 
 const HISTORY = [question('q1', 'What did Alex build?'), message('a1', 'Robots')];
 const QUESTION = question('q2', 'And then?');
