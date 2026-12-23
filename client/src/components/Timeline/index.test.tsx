@@ -40,9 +40,11 @@ describe('Timeline', () => {
 
   it('says it in the language of the page', async () => {
     await act(() => i18n.changeLanguage('fr'));
-    render(<Timeline content={{ events: [JOB] }} />);
+    const oneYear = { ...JOB, end: '2013-01-01T00:00:00.000Z', start: '2012-01-01T00:00:00.000Z' };
+    const { container } = render(<Timeline content={{ events: [oneYear] }} />);
 
-    expect(within(cardOf('Acme Robotics')).getByText('févr. 2012 – mars 2013 · 1 an et 2 mois')).toBeDefined();
+    expect(within(cardOf('Acme Robotics')).getByText('janv. 2012 – janv. 2013 · 1 an et 1 mois')).toBeDefined();
+    expect(squares(container)).toHaveLength(13);
   });
 
   it('puts the years beside the squares, and a sign where the API asks to skip some months', () => {

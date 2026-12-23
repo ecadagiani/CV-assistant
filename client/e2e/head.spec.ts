@@ -119,6 +119,24 @@ test.describe('a head that moves', () => {
     expect(errors).toStrictEqual([]);
   });
 
+  test('starts to say an answer once its text is in the page, never before', async ({ page }) => {
+    await openPage(page, ...SIZE);
+    await expectActivity(page, 'idle');
+    const isShownAtStart = head(page).evaluate(
+      (element: HTMLElement, answer) =>
+        new Promise((resolve) => {
+          new MutationObserver(() => {
+            if (element.dataset['activity'] === 'speaking') resolve(document.body.textContent.includes(answer));
+          }).observe(element, { attributeFilter: ['data-activity'] });
+        }),
+      ANSWER,
+    );
+
+    await expectAnswer(page);
+
+    expect(await isShownAtStart).toBe(true);
+  });
+
   test('draws nothing in a tab that is hidden, and says what came meanwhile', async ({ page }) => {
     await openPage(page, ...SIZE);
     await expectActivity(page, 'idle');

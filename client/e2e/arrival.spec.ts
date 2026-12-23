@@ -5,6 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import type { FakeApi } from './fakeApi.ts';
 
 import { boxOf, chat, chatInput, notice, reply, restart } from './chatPage.ts';
+import { head, HEAD_WAIT } from './headPage.ts';
 import { expectTextBesideHead, headSlot } from './headSlot.ts';
 import { askLongQuestion, GREETING, JOB, LAST_LINK, NAME, openPage, startPageApi } from './pageApi.ts';
 import { scrollTop, wheel } from './scroll.ts';
@@ -31,6 +32,7 @@ test('shows the whole welcome on a small phone, under the head', async ({ page }
     await expect(part).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('heading', { level: 1, name: NAME })).toBeInViewport({ ratio: 1 });
   expect((await headSlot(page).boundingBox())?.height).toBeGreaterThanOrEqual(116);
+  await expect(head(page)).toBeVisible(HEAD_WAIT);
 });
 
 for (const [width, height, isTooLong] of [
