@@ -1,5 +1,7 @@
 import { frenchSpacing } from 'src/utils/frenchSpacing';
 
+import type en from '../en';
+
 import answers from './answers';
 import common from './common';
 import contact from './contact';
@@ -15,4 +17,4 @@ function typeset<Texts extends Record<string, string>>(texts: Texts): Texts {
 export default {
   common: typeset({ ...answers, ...common, ...contact, ...input, ...timeline }),
   userMessage: typeset(userMessage),
-};
+} satisfies typeof en;
