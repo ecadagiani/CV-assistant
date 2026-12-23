@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 
 import type { FakeApi } from './fakeApi.ts';
 
-import { chat, reply } from './chatPage.ts';
+import { boxOf, chat, reply } from './chatPage.ts';
 import { head, HEAD_WAIT } from './headPage.ts';
 import { expectTextBesideHead, headSlot } from './headSlot.ts';
 import { askAndWait, GREETING, LONG_QUESTION, NAME, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
@@ -55,11 +55,10 @@ for (const [width, height, isSide] of [
   }) => {
     await openPage(page, width, height);
 
-    const slot = await headSlot(page).boundingBox();
-    const name = await page.getByRole('heading', { level: 1, name: NAME }).boundingBox();
-    if (!slot || !name) throw new TypeError('The page shows no head or no name');
-    expect(slot.x > name.x + name.width).toBe(isSide);
-    expect(slot.y + slot.height < name.y).toBe(!isSide);
+    const slot = await boxOf(headSlot(page));
+    const name = await boxOf(page.getByRole('heading', { level: 1, name: NAME }));
+    expect(slot.x > name.right).toBe(isSide);
+    expect(slot.bottom < name.y).toBe(!isSide);
     await expect(head(page)).toBeAttached(HEAD_WAIT);
   });
 }

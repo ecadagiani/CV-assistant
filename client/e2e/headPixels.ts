@@ -1,7 +1,6 @@
 /** The image of the head, as the visitor sees it in the page: its light, and the place that its cells cover. */
 import type { Page } from '@playwright/test';
 
-import { headSlot } from './headSlot.ts';
 import { readPixels } from './pixels.ts';
 
 /** A square of the image, in the pixels of the page. */
@@ -50,16 +49,9 @@ export const meanLight = (blocks: Block[]) => blocks.reduce((sum, { light }) => 
 type Box = { bottom: number; left: number; right: number; top: number };
 
 /** The part of the page that these blocks cover. */
-export const boxOf = (blocks: Block[]): Box => ({
+export const boundsOf = (blocks: Block[]): Box => ({
   bottom: Math.max(...blocks.map(({ y }) => y)) + BLOCK_SIZE,
   left: Math.min(...blocks.map(({ x }) => x)),
   right: Math.max(...blocks.map(({ x }) => x)) + BLOCK_SIZE,
   top: Math.min(...blocks.map(({ y }) => y)),
 });
-
-/** The room that the page gives to the head. */
-export async function slotBox(page: Page): Promise<Box> {
-  const slot = await headSlot(page).boundingBox();
-  if (!slot) throw new TypeError('The page has no room for the head');
-  return { bottom: slot.y + slot.height, left: slot.x, right: slot.x + slot.width, top: slot.y };
-}

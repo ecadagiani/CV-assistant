@@ -6,6 +6,7 @@ import { expect } from '@playwright/test';
 import type { FakeApi } from './fakeApi.ts';
 
 import { SKILL_DECK } from '../test/helpers/skillDeck.ts';
+import { boxOf } from './chatPage.ts';
 import { DATE, startLayoutApi } from './layoutApi.ts';
 
 /** A chat that answers with the deck. */
@@ -22,7 +23,6 @@ export const expectFront = async (page: Page, name: string) => {
 };
 
 export async function middleOf(page: Page, name: RegExp) {
-  const box = await skill(page, name).boundingBox();
-  if (!box) throw new TypeError('The skill has no box');
+  const box = await boxOf(skill(page, name));
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }

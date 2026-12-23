@@ -30,5 +30,5 @@ export async function restart(page: Page): Promise<void> {
 export async function boxOf(element: Locator) {
   const box = await element.boundingBox();
   if (!box) throw new TypeError('The element is not on the page');
-  return { ...box, bottom: box.y + box.height };
+  return { ...box, bottom: box.y + box.height, right: box.x + box.width };
 }

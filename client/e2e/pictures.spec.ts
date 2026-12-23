@@ -7,7 +7,7 @@ import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
 import type { FakeApi } from './fakeApi.ts';
 
-import { ask, chat, reply } from './chatPage.ts';
+import { ask, boxOf, chat, reply } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
 import { readPixels } from './pixels.ts';
 
@@ -132,12 +132,10 @@ test('fills its frame with the top of a picture that comes without its size', as
   await expectLoaded(page);
   await page.waitForTimeout(600); // the end of the scroll
 
-  const box = await chat(page).getByRole('button', { name: 'A boat, enlarge' }).boundingBox();
-  if (!box) throw new TypeError('The picture has no box');
+  const { bottom, right, x: left, y: top } = await boxOf(chat(page).getByRole('button', { name: 'A boat, enlarge' }));
   const { colorAt } = await readPixels(page);
-  for (const x of [box.x + 4, box.x + box.width - 4])
-    for (const y of [box.y + 4, box.y + box.height - 4])
-      expect(colorAt(Math.round(x), Math.round(y))).toStrictEqual([255, 0, 0]);
+  for (const x of [left + 4, right - 4])
+    for (const y of [top + 4, bottom - 4]) expect(colorAt(Math.round(x), Math.round(y))).toStrictEqual([255, 0, 0]);
 });
 
 test('keeps a wide picture whole in its frame on a narrow page', async ({ page }) => {

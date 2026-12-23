@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 
 import type { FakeApi } from './fakeApi.ts';
 
+import { boxOf } from './chatPage.ts';
 import { card, deck, expectFront, middleOf, skill, startDeckApi } from './deck.ts';
 import { DESKTOP, openAnswer, PHONE } from './layoutApi.ts';
 import { scrollTop } from './scroll.ts';
@@ -71,9 +72,8 @@ test('takes a card pulled too little back to its place with a movement, even the
 test('forgets a press that the mouse ends outside the deck', async ({ page }) => {
   await openAnswer(page, DESKTOP);
   await expectFront(page, 'Cooking');
-  const box = await card(page, 'Cooking').boundingBox();
-  if (!box) throw new TypeError('The card has no box');
-  const [x, bottom] = [box.x + 60, box.y + box.height];
+  const { bottom, x: left } = await boxOf(card(page, 'Cooking'));
+  const x = left + 60;
 
   await page.mouse.move(x, bottom - 6);
   await page.mouse.down();
@@ -81,7 +81,7 @@ test('forgets a press that the mouse ends outside the deck', async ({ page }) =>
   await page.mouse.up();
   await page.mouse.move(x + 40, bottom - 60, { steps: 6 });
   await page.mouse.move(x + 100, bottom - 60, { steps: 6 });
-  expect((await card(page, 'Cooking').boundingBox())?.x).toBe(box.x);
+  expect((await boxOf(card(page, 'Cooking'))).x).toBe(left);
 
   await skill(page, /^Bread,/).click();
   await expect(skill(page, /^Sourdough,/)).toHaveAttribute('aria-pressed', 'true');

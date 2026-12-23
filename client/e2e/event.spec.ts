@@ -7,6 +7,7 @@ import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
 import type { FakeApi } from './fakeApi.ts';
 
+import { boxOf } from './chatPage.ts';
 import { headSlot } from './headSlot.ts';
 import {
   DATE,
@@ -103,12 +104,11 @@ test('stays open when a press starts inside and ends outside, as when the visito
 }) => {
   await openAnswer(page, DESKTOP);
   await readMore(page).click();
-  const box = await detail(page).getByText('Part 1').boundingBox();
-  if (!box) throw new TypeError('The text has no box');
+  const { x, y } = await boxOf(detail(page).getByText('Part 1'));
 
-  await page.mouse.move(box.x + 40, box.y + 10);
+  await page.mouse.move(x + 40, y + 10);
   await page.mouse.down();
-  await page.mouse.move(8, box.y + 40, { steps: 4 });
+  await page.mouse.move(8, y + 40, { steps: 4 });
   await page.mouse.up();
   await expect(detail(page)).toBeVisible();
 });

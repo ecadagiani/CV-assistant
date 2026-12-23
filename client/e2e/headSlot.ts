@@ -5,6 +5,7 @@ import { expect } from '@playwright/test';
 
 import type { Color } from './pixels.ts';
 
+import { boxOf } from './chatPage.ts';
 import { readMask } from './scroll.ts';
 
 /** The room that the page gives to the head: none is visible where there is no head. */
@@ -51,9 +52,8 @@ export async function expectTextBesideHead(page: Page, width: number): Promise<v
   expect(lines.filter((line) => !line.isReply && (line.left < 0 || line.right > width))).toStrictEqual([]);
 
   await expect(headSlot(page)).toBeVisible();
-  const slot = await headSlot(page).boundingBox();
-  if (!slot) throw new TypeError('The room of the head has no box');
+  const slot = await boxOf(headSlot(page));
   const isOverHead = (line: (typeof lines)[number]) =>
-    line.right > slot.x && line.left < slot.x + slot.width && line.bottom > slot.y && line.top < slot.y + slot.height;
+    line.right > slot.x && line.left < slot.right && line.bottom > slot.y && line.top < slot.bottom;
   expect(lines.filter(isOverHead)).toStrictEqual([]);
 }
