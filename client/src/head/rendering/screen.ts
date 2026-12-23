@@ -1,8 +1,8 @@
 /** What the host shows: the head in WebGL2, or the flat one when that is not possible here, or not any more. */
-import type { Renderer, Scene } from './renderer.ts';
+import type { Renderer, Scene } from './renderer';
 
-import { createFlatRenderer } from './flatRenderer.ts';
-import { createWebglRenderer } from './webglRenderer.ts';
+import { createFlatRenderer } from './flatRenderer';
+import { createWebglRenderer } from './webglRenderer';
 
 type Screen = {
   /** Removes the canvas, and releases the graphics context: a browser only keeps a few of them. */

@@ -1,6 +1,6 @@
-import type { Vector } from '../math.ts';
+import type { Vector } from '../math';
 
-import { rotate, rotation } from '../math.ts';
+import { rotate, rotation } from '../math';
 
 /** The jaw turns around this point, under the ears (its height, its depth). */
 const HINGE = { y: -0.16, z: -0.04 };

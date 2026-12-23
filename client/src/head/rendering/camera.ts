@@ -2,10 +2,10 @@
  * Lays out the scene from the place of the head on the canvas. The head keeps the size that the page gives it, and the
  * room is built around it to the size of the canvas: the visitor always sees its back wall whole.
  */
-import type { Vector } from '../math.ts';
-import type { Focus, Size } from '../placement.ts';
+import type { Vector } from '../math';
+import type { Focus, Size } from '../placement';
 
-import { smooth } from '../math.ts';
+import { smooth } from '../math';
 
 /** In halves of the height of the head. */
 export type Camera = {

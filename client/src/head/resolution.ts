@@ -1,5 +1,5 @@
 /** Keeps the frames on time: a computer that cannot follow draws fewer pixels, then gives up. */
-import { clamp } from './math.ts';
+import { clamp } from './math';
 
 /** Pixels of the canvas for each CSS pixel. The lines between the cells shimmer under `min`: the last resort. */
 const SCALE = { max: 2, min: 1.5 };

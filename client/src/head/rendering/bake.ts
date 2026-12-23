@@ -1,11 +1,11 @@
 /** Turns the mesh into textures, once: the frames ask how far a point is from the head, never the mesh itself. */
-import type { Table } from '../mesh/meshTables.ts';
+import type { Table } from '../mesh/meshTables';
 
-import { buildMeshTables } from '../mesh/meshTables.ts';
-import { createPass } from './pass.ts';
-import { FIELD, SHADERS } from './shaderSource.ts';
-import { createTexture } from './texture.ts';
-import { waitUntil } from './waitUntil.ts';
+import { buildMeshTables } from '../mesh/meshTables';
+import { createPass } from './pass';
+import { FIELD, SHADERS } from './shaderSource';
+import { createTexture } from './texture';
+import { waitUntil } from './waitUntil';
 
 type BakedHead = {
   dispose: () => void;

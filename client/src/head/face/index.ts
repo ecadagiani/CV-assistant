@@ -2,23 +2,23 @@
  * Everything that moves in the head, one step at a time. It draws nothing and reads no clock: the time, the random
  * numbers and what the page says are arguments.
  */
-import type { PaintedPalette } from '../colors.ts';
-import type { Focus } from '../placement.ts';
-import type { Pointer } from '../pointer.ts';
-import type { HeadActivity, HeadInput } from '../types.ts';
-import type { Filter } from './filter.ts';
-import type { Occupation } from './looks.ts';
-import type { Pose } from './posture.ts';
+import type { PaintedPalette } from '../colors';
+import type { Focus } from '../placement';
+import type { Pointer } from '../pointer';
+import type { HeadActivity, HeadInput } from '../types';
+import type { Filter } from './filter';
+import type { Occupation } from './looks';
+import type { Pose } from './posture';
 
-import { paint } from '../colors.ts';
-import { moveToward, smooth } from '../math.ts';
-import { createAttention } from './attention.ts';
-import { createFilter, OPEN_FILTER } from './filter.ts';
-import { createMoods } from './moods.ts';
-import { createMouth } from './mouth.ts';
-import { createPaletteFade } from './paletteFade.ts';
-import { createPosture, STILL_POSE } from './posture.ts';
-import { createVoice } from './voice.ts';
+import { paint } from '../colors';
+import { moveToward, smooth } from '../math';
+import { createAttention } from './attention';
+import { createFilter, OPEN_FILTER } from './filter';
+import { createMoods } from './moods';
+import { createMouth } from './mouth';
+import { createPaletteFade } from './paletteFade';
+import { createPosture, STILL_POSE } from './posture';
+import { createVoice } from './voice';
 
 export type FaceStage = { focus: Focus; input: HeadInput; pointer: null | Pointer };
 

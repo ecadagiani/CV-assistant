@@ -1,4 +1,4 @@
-import { moveToward, smooth } from '../math.ts';
+import { moveToward, smooth } from '../math';
 
 /** How long each one takes to come or to go, in seconds. */
 const TIMES = { off: 1.1, talking: 0.4, thinking: 0.4 };

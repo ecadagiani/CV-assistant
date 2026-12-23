@@ -1,7 +1,7 @@
 /** The colors as the renderers take them: numbers, not text. */
-import type { HeadPalette } from './types.ts';
+import type { HeadPalette } from './types';
 
-import { mix } from './math.ts';
+import { mix } from './math';
 
 /** Red, green and blue, from 0 to 1. */
 type Rgb = readonly [number, number, number];

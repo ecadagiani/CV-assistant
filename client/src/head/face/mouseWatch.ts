@@ -1,5 +1,5 @@
 /** Tells when the mouse is worth a look: it has to travel, and the head leaves it alone for a while after a look. */
-import type { Point } from '../types.ts';
+import type { Point } from '../types';
 
 /** It catches the eye from this far from the place where the head last saw it, in sizes of the head. */
 const TRAVEL = 0.1;

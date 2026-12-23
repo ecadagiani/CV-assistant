@@ -1,4 +1,4 @@
-import type { Point } from './types.ts';
+import type { Point } from './types';
 
 /** The mouse, or the last touch of a finger, in CSS pixels from the top left corner of the canvas. */
 export type Pointer = { isTouch: boolean; place: Point };

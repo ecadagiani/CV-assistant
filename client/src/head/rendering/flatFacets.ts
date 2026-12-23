@@ -1,9 +1,9 @@
-import type { Matrix, Vector } from '../math.ts';
-import type { Facet } from '../mesh/buildMesh.ts';
+import type { Matrix, Vector } from '../math';
+import type { Facet } from '../mesh/buildMesh';
 
-import { clamp, dot, rotate } from '../math.ts';
-import { FACET_KIND, kindOf } from '../mesh/meshTables.ts';
-import { TO_LIGHT } from '../viewpoint.ts';
+import { clamp, dot, rotate } from '../math';
+import { FACET_KIND, kindOf } from '../mesh/meshTables';
+import { TO_LIGHT } from '../viewpoint';
 
 const EYE_SHADE = 0.2;
 

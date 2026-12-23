@@ -1,5 +1,5 @@
-import { SHADERS } from './shaderSource.ts';
-import { waitUntil } from './waitUntil.ts';
+import { SHADERS } from './shaderSource';
+import { waitUntil } from './waitUntil';
 
 /** The values of a pass, by the name of the uniform. */
 export type Values = Readonly<Record<string, number | readonly number[]>>;

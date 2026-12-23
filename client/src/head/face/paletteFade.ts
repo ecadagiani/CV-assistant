@@ -1,9 +1,9 @@
 /** When the page changes the colors of the scene, they mix for a moment. */
-import type { PaintedPalette } from '../colors.ts';
-import type { HeadPalette } from '../types.ts';
+import type { PaintedPalette } from '../colors';
+import type { HeadPalette } from '../types';
 
-import { mixPalettes, paint } from '../colors.ts';
-import { smooth } from '../math.ts';
+import { mixPalettes, paint } from '../colors';
+import { smooth } from '../math';
 
 const FADE_TIME = 0.4;
 

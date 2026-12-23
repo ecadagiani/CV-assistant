@@ -1,7 +1,7 @@
 /** Where the head stands in the canvas, and how many cells high it is. */
-import type { Point, Rect } from './types.ts';
+import type { Point, Rect } from './types';
 
-import { atRest, clamp, follow } from './math.ts';
+import { atRest, clamp, follow } from './math';
 
 export type Size = Pick<Rect, 'height' | 'width'>;
 

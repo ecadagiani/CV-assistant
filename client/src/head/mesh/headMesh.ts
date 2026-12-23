@@ -5,7 +5,7 @@
  * The chin is near y = -1 and the crown near y = 1; the face looks toward z. Only one half is written (x > 0): a name
  * with a minus is the mirror of a vertex, and a facet that is not its own mirror is there twice.
  */
-import type { Vector } from '../math.ts';
+import type { Vector } from '../math';
 
 export type MeshSource = {
   /** The corners of each facet, turning left when seen from outside; a bar between two facets. */

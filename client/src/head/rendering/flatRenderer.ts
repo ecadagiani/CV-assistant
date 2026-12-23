@@ -1,14 +1,14 @@
 /** The head without WebGL2: the same mesh, lit once, with one flat square for each cell. It does not move. */
-import type { PaintedPalette } from '../colors.ts';
-import type { FlatFacet } from './flatFacets.ts';
-import type { Renderer } from './renderer.ts';
+import type { PaintedPalette } from '../colors';
+import type { FlatFacet } from './flatFacets';
+import type { Renderer } from './renderer';
 
-import { mixColors } from '../colors.ts';
-import { rotation } from '../math.ts';
-import { buildMesh } from '../mesh/buildMesh.ts';
-import { HEAD, NECK } from '../mesh/headMesh.ts';
-import { visibleFacets } from './flatFacets.ts';
-import { fitCanvas } from './renderer.ts';
+import { mixColors } from '../colors';
+import { rotation } from '../math';
+import { buildMesh } from '../mesh/buildMesh';
+import { HEAD, NECK } from '../mesh/headMesh';
+import { visibleFacets } from './flatFacets';
+import { fitCanvas } from './renderer';
 
 /** Turned enough to show its nose and its cheek: there is no cube to give it depth. */
 const POSE = rotation({ pitch: 0.02, roll: 0, yaw: -0.42 });

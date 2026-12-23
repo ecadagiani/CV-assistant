@@ -1,8 +1,8 @@
 /** The filter lets only coarse cells through. It tightens where the visitor looks too closely, and never opens further. */
-import type { Focus } from '../placement.ts';
-import type { Point } from '../types.ts';
+import type { Focus } from '../placement';
+import type { Point } from '../types';
 
-import { atRest, clamp, follow, mix, smooth } from '../math.ts';
+import { atRest, clamp, follow, mix, smooth } from '../math';
 
 /** Where the cells merge: into blocks of four inside `coarse`, of two inside `medium`. */
 export type Filter = {

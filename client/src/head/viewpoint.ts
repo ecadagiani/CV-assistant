@@ -1,6 +1,6 @@
-import type { Vector } from './math.ts';
+import type { Vector } from './math';
 
-import { normalize, rotation } from './math.ts';
+import { normalize, rotation } from './math';
 
 /**
  * How the head stands when it looks at the visitor: the camera is a little aside, so that the cubes show their edges,

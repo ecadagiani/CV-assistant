@@ -1,13 +1,13 @@
 /** The head chooses by itself what it looks at: the page only says what is going on, and where things are. */
-import type { Angles } from '../math.ts';
-import type { Focus } from '../placement.ts';
-import type { HeadPlaces, Point } from '../types.ts';
-import type { Look, Occupation, Range } from './looks.ts';
+import type { Angles } from '../math';
+import type { Focus } from '../placement';
+import type { HeadPlaces, Point } from '../types';
+import type { Look, Occupation, Range } from './looks';
 
-import { atRest, clamp, follow } from '../math.ts';
-import { VISITOR } from '../viewpoint.ts';
-import { FIRST_LOOKS, NEXT_LOOKS, NOWHERE, POINTER_LOOK } from './looks.ts';
-import { createMouseWatch } from './mouseWatch.ts';
+import { atRest, clamp, follow } from '../math';
+import { VISITOR } from '../viewpoint';
+import { FIRST_LOOKS, NEXT_LOOKS, NOWHERE, POINTER_LOOK } from './looks';
+import { createMouseWatch } from './mouseWatch';
 
 type Direction = Omit<Angles, 'roll'>;
 

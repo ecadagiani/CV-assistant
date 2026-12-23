@@ -2,17 +2,17 @@
  * Draws a frame in two passes: the first one switches the cells of the grid on and off, the second one draws them with
  * the room. The shaders say how.
  */
-import type { Grid } from './grid.ts';
-import type { Values } from './pass.ts';
-import type { Renderer } from './renderer.ts';
+import type { Grid } from './grid';
+import type { Values } from './pass';
+import type { Renderer } from './renderer';
 
-import { rotation } from '../math.ts';
-import { bakeHead } from './bake.ts';
-import { frameHead } from './camera.ts';
-import { createGrid } from './grid.ts';
-import { createPass } from './pass.ts';
-import { fitCanvas } from './renderer.ts';
-import { SHADERS } from './shaderSource.ts';
+import { rotation } from '../math';
+import { bakeHead } from './bake';
+import { frameHead } from './camera';
+import { createGrid } from './grid';
+import { createPass } from './pass';
+import { fitCanvas } from './renderer';
+import { SHADERS } from './shaderSource';
 
 /** In seconds. The shaders count in 32-bit numbers: after hours, the time would lose its decimals. */
 const TIME_LOOP = 1000;

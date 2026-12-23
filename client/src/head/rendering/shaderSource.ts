@@ -2,9 +2,9 @@
  * Puts the shaders together. The numbers that they share with the code exist once, in TypeScript: each shader starts
  * with them, written as constants.
  */
-import { MOUTH, NECK_END } from '../mesh/headMesh.ts';
-import { FACET_KIND } from '../mesh/meshTables.ts';
-import { CAMERA_AXES, TO_LIGHT } from '../viewpoint.ts';
+import { MOUTH, NECK_END } from '../mesh/headMesh';
+import { FACET_KIND } from '../mesh/meshTables';
+import { CAMERA_AXES, TO_LIGHT } from '../viewpoint';
 import cells from './shaders/cells.frag.glsl?raw';
 import distance from './shaders/distance.frag.glsl?raw';
 import vertex from './shaders/fullscreen.vert.glsl?raw';

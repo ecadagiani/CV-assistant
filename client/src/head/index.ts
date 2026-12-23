@@ -2,16 +2,16 @@
  * The head: a face seen through a filter that lets only coarse cells through. The page says what it is doing, and the
  * head chooses by itself what it looks at, when it turns and when it speaks.
  */
-import type { Pointer } from './pointer.ts';
-import type { HeadEngine, HeadInput } from './types.ts';
+import type { Pointer } from './pointer';
+import type { HeadEngine, HeadInput } from './types';
 
-import { createFace } from './face/index.ts';
-import { startLoop } from './loop.ts';
-import { clamp } from './math.ts';
-import { createPlacement } from './placement.ts';
-import { watchPointer } from './pointer.ts';
-import { createScreen } from './rendering/screen.ts';
-import { createResolution } from './resolution.ts';
+import { createFace } from './face';
+import { startLoop } from './loop';
+import { clamp } from './math';
+import { createPlacement } from './placement';
+import { watchPointer } from './pointer';
+import { createScreen } from './rendering/screen';
+import { createResolution } from './resolution';
 
 /** A frame that comes late moves the head by this time at most, in seconds: it slows down rather than jumps. */
 const LONGEST_STEP = 0.05;

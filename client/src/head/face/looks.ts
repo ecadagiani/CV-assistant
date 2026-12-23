@@ -1,5 +1,5 @@
 /** What the head looks at, and for how long. */
-import type { PageActivity } from '../types.ts';
+import type { PageActivity } from '../types';
 
 /** What holds the attention of the head. When the connection is lost, nothing does. */
 export type Occupation = 'speaking' | Exclude<PageActivity, 'off'>;

@@ -1,7 +1,7 @@
-import type { Angles } from '../math.ts';
+import type { Angles } from '../math';
 
-import { atRest, clamp, follow, smooth } from '../math.ts';
-import { VISITOR } from '../viewpoint.ts';
+import { atRest, clamp, follow, smooth } from '../math';
+import { VISITOR } from '../viewpoint';
 
 export type Pose = {
   /** How far the head floats above its place, in halves of its height. */

@@ -1,8 +1,8 @@
-import type { Vector } from '../math.ts';
-import type { MeshSource } from './headMesh.ts';
+import type { Vector } from '../math';
+import type { MeshSource } from './headMesh';
 
-import { normalize } from '../math.ts';
-import { openJaw } from './jaw.ts';
+import { normalize } from '../math';
+import { openJaw } from './jaw';
 
 export type Facet = {
   /** The names of the corners, in the order of the points. */

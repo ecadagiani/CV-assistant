@@ -1,5 +1,5 @@
-import type { FaceFrame } from '../face/index.ts';
-import type { Placement, Size } from '../placement.ts';
+import type { FaceFrame } from '../face';
+import type { Placement, Size } from '../placement';
 
 /** All that an image shows. */
 export type Scene = {

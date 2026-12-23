@@ -1,8 +1,8 @@
 /** The mesh as the shaders read it: tables of four numbers by texel, with one row for each opening of the mouth. */
-import type { Facet } from './buildMesh.ts';
+import type { Facet } from './buildMesh';
 
-import { buildMesh, triangulate } from './buildMesh.ts';
-import { HEAD, NECK } from './headMesh.ts';
+import { buildMesh, triangulate } from './buildMesh';
+import { HEAD, NECK } from './headMesh';
 
 /** What a facet is made of: the shaders draw the mouth and the lips in their own way, the flat head its eyes. */
 export const FACET_KIND = { eye: 2, lip: 3, mouth: 1, skin: 0 } as const;

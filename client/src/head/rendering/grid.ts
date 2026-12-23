@@ -1,8 +1,8 @@
 /** The cells of the filter. Their states are kept in an atlas: the slices of the grid, side by side on one texture. */
-import type { Vector } from '../math.ts';
+import type { Vector } from '../math';
 
-import { NECK_END } from '../mesh/headMesh.ts';
-import { createTexture } from './texture.ts';
+import { NECK_END } from '../mesh/headMesh';
+import { createTexture } from './texture';
 
 /** What the grid covers, in halves of the height of the head: enough for a head that turns, and for its neck. */
 const COVERED = { bottom: NECK_END - 0.05, height: 2.64, width: 2.3 };

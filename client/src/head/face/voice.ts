@@ -1,7 +1,7 @@
-import type { Speech } from '../types.ts';
-import type { MouthMark } from './speech.ts';
+import type { Speech } from '../types';
+import type { MouthMark } from './speech';
 
-import { mouthMarks } from './speech.ts';
+import { mouthMarks } from './speech';
 
 /** An answer is read much faster than it is said: past this time, in seconds, the head lets the visitor read. */
 const LONGEST_SPEECH = 4;

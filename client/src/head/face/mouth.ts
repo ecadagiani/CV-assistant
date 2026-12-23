@@ -1,4 +1,4 @@
-import { atRest, clamp, follow, smooth } from '../math.ts';
+import { atRest, clamp, follow, smooth } from '../math';
 
 /** It speaks without effort: the jaw never drops. */
 const JAW = { curve: 0.8, widest: 0.62 };
