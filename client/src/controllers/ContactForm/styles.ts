@@ -1,5 +1,6 @@
 import styled from 'styled-components';
 
+import { Notice } from 'src/controllers/Notices/styles';
 import { MEDIA } from 'src/styles/breakpoints';
 import { DISABLED, disabledColors, ENABLED, fullColors } from 'src/styles/controls';
 import { underline } from 'src/styles/link';
@@ -17,7 +18,7 @@ export const Form = styled.form`
   background: var(--panel);
   color: var(--ink-1);
 
-  [role='status']:not(:empty) ~ & {
+  ${Notice}:not(:empty) ~ & {
     --notice-space: var(--target);
   }
 

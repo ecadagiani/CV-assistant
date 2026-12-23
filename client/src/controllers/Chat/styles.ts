@@ -1,5 +1,6 @@
 import styled, { css } from 'styled-components';
 
+import { Notice } from 'src/controllers/Notices/styles';
 import { BAND, NO_KEYBOARD, whenBandFits } from 'src/styles/band';
 import { MEDIA } from 'src/styles/breakpoints';
 
@@ -155,7 +156,7 @@ export const ConversationArea = styled.div`
     --fade: 4px;
   }
 
-  ${Page}[data-arrival] &:has(+ * > [role='status']:not(:empty)) > * {
+  ${Page}[data-arrival] &:has(+ * > ${Notice}:not(:empty)) > * {
     --covered: var(--target);
   }
 
