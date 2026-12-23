@@ -33,13 +33,12 @@ type VisitorOptions = {
 /** How long a test waits for the server: an event, a saved document. */
 export const EVENT_TIMEOUT_MS = 5000;
 
+let socketServer: ReturnType<typeof createSocket> | undefined;
 let serverUrl = '';
 const openSockets: ClientSocket[] = [];
 
 /** Starts the socket server for the test file. Call it after useTestDatabase. */
 export function useChatServer(): void {
-  let socketServer: ReturnType<typeof createSocket> | undefined;
-
   beforeAll(async () => {
     const server = createServer();
     socketServer = createSocket(server);
@@ -177,6 +176,15 @@ export async function connectVisitor(options: VisitorOptions = {}): Promise<Visi
   const { conversationId, userId } = await createVisitor(options);
   const socket = await connectSocket(conversationId, userId);
   return { conversationId, socket, userId };
+}
+
+/** Closes the connection of the visitor, and resolves once the server knows it. */
+export async function disconnect({ socket }: Visitor): Promise<void> {
+  const { id = '' } = socket;
+  socket.disconnect();
+  await vi.waitFor(() => {
+    expect(socketServer?.sockets.sockets.has(id)).toBe(false);
+  }, EVENT_TIMEOUT_MS);
 }
 
 /**
