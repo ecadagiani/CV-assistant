@@ -88,7 +88,7 @@ test('keeps no language that the visitor did not choose', async ({ page }) => {
   await expectLanguage(page, 'en');
 });
 
-test.describe('a visitor whose language the site once detected', () => {
+test.describe('a visitor whose browser keeps a language that they did not choose', () => {
   test.use({ locale: 'fr-FR' });
 
   test('gets the one of their browser', async ({ page }) => {
