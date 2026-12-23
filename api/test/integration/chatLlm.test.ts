@@ -107,14 +107,19 @@ describe('semantic cache', () => {
     });
   });
 
-  it('sanitizes the HTML of the answer before saving it', async () => {
+  it('sends and saves the text as the LLM wrote it, with its code, its quote and its link', async () => {
     const visitor = await connectVisitor();
-    const text = 'Can Robin write some HTML for me?';
+    const question = 'How does Robin type a promise?';
+    const texts = ['> With `Promise<', 'User>`, if a<b && b>c.\n\nSee <https://example.test/?a=1&b=2>.'];
+    const text = texts.join('');
 
-    await askLlm(visitor, text, ['<b>Sure</b>', '<script>alert(1)</script>']);
+    const { answer } = await askLlm(visitor, question, texts);
 
-    const saved = await savedMessage(visitor, text);
-    expect(saved?.responses[0]?.content).toStrictEqual({ isVerified: false, text: '<b>Sure</b>' });
+    expect(contentOf(answer.responses[0])).toStrictEqual({ isVerified: false, text });
+    const saved = await savedMessage(visitor, question);
+    expect(saved?.responses[0]?.content).toStrictEqual({ isVerified: false, text });
+    const cache = await SemanticCache.findOne({ question }).lean();
+    expect(cache?.responses[0]?.response).toBe(text);
   });
 });
 

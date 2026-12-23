@@ -102,9 +102,7 @@ async function askForSlowAnswer(page: Page) {
   api.handlers.userMessage = (_message, socket) => {
     streamAnswer(socket, withReplies('q2_response0', text), 40);
     finishAnswer = () => {
-      // the API escapes the complete text, which differs from the streamed one
-      const answer = withReplies('q2_response0', text.replace('&', '&amp;'));
-      socket.sendResponses({ ...answer, completesResponseId: 'q2_response0' });
+      socket.sendResponses({ ...withReplies('q2_response0', text), completesResponseId: 'q2_response0' });
     };
   };
   await ask(page, QUESTION);

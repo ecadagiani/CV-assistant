@@ -151,7 +151,6 @@ describe('llmResponse middleware, answer that fails', () => {
   it.each([
     ['nothing', []],
     ['a line break', ['\n']],
-    ['only HTML that is removed', ['<script>alert(1)</script>']],
   ])(
     'replaces the empty text by the error response when the LLM writes %s, without a cache entry',
     async (_case, chunks) => {

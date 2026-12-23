@@ -110,14 +110,15 @@ describe('onSendResponseSocket', () => {
     expect(getStoreValue(messagesState)).toMatchObject([{ content: 'Final', id: 'm1' }]);
   });
 
-  it('keeps the streamed text that the complete message repeats with its signs escaped: nothing scrolls for it', async () => {
+  it('keeps the streamed text that the complete message repeats: nothing scrolls for it', async () => {
     const llmText = (content: string) =>
       text('m1', '', { content: { isVerified: false, text: content }, type: RESPONSE_TYPE.LLM_RESPONSE });
     await receive({ keepWaiting: true, responses: [llmText('')] });
-    onSendStreamSocket(getStore(), { content: '> Fish & `a && b`', isDone: true, messageId: 'm1' });
+    const content = '> Fish & `Promise<Boat>`';
+    onSendStreamSocket(getStore(), { content, isDone: true, messageId: 'm1' });
     const streamed = getStoreValue(messagesState);
 
-    await receive({ completesResponseId: 'm1', responses: [llmText('&gt; Fish &amp; `a &amp;&amp; b`')] });
+    await receive({ completesResponseId: 'm1', responses: [llmText(content)] });
 
     expect(getStoreValue(messagesState)).toBe(streamed);
   });

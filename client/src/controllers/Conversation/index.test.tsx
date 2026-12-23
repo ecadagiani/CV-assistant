@@ -74,7 +74,18 @@ describe('Conversation', () => {
     expect(container.textContent).toContain(`This message cannot be displayed.Assistant: ${TEXT_RESPONSE.content}`);
   });
 
-  it('shows the text that the LLM wrote, from the one that the server escaped: a tag in it stays a text', () => {
+  it('shows the HTML that the LLM wrote as text, and no link to a script', () => {
+    const { LLM_RESPONSE } = SERVER_MESSAGES;
+    const text = 'An <img src=x onerror=alert(1)>, [here](javascript:alert(1)).\n\n<script>alert(1)</script>';
+    const { container } = renderWithStore(CONVERSATION);
+    setStoreValue(messagesState, storedMessages([{ ...LLM_RESPONSE, content: { ...LLM_RESPONSE.content, text } }]));
+
+    expect(container.textContent).toContain('An <img src=x onerror=alert(1)>, here.');
+    expect(container.textContent).toContain('<script>alert(1)</script>');
+    expect(container.querySelector('img, script, a')).toBeNull();
+  });
+
+  it('shows the text that the LLM wrote, from an old answer that the server escaped', () => {
     const { LLM_RESPONSE } = SERVER_MESSAGES;
     const text = 'Write `a &amp;&amp; b` in &lt;img src=x&gt;.\n\n&gt; ::iframe{src="&lt;x&gt;"}';
     const { container } = renderWithStore(CONVERSATION);

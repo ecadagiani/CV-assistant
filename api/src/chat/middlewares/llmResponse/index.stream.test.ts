@@ -108,19 +108,15 @@ describe('llmResponse middleware, stream of the answer', () => {
     ]);
   });
 
-  it('passes the final answer on, sanitized, with the tokens and a new cache entry', async () => {
-    scriptStream(['<i>Remote</i>', '<img src=x onerror=alert(1)>'], 42);
+  it('passes the answer on as the LLM wrote it, with the tokens and a new cache entry', async () => {
+    const text = '> Type it `Promise<User>`, see <https://example.test/?a=1&b=2>';
+    scriptStream(['> Type it ', '`Promise<User>`, see <https://example.test/?a=1&b=2>'], 42);
     const message = fallbackMessage({ detectedLanguage: null, language: 'fr' });
     const socket = fakeSocket();
 
     await runToEnd(message, socket);
 
-    // characterization: the stream sends the raw text, only the final answer is sanitized
-    expect(socket.sendStream).toHaveBeenLastCalledWith(
-      'message-id_response0',
-      '<i>Remote</i><img src=x onerror=alert(1)>',
-      true,
-    );
+    expect(socket.sendStream).toHaveBeenLastCalledWith('message-id_response0', text, true);
     expect(vi.mocked(createSemanticCache)).toHaveBeenCalledWith({
       language: 'fr',
       messageId: 'message-id',
@@ -129,7 +125,7 @@ describe('llmResponse middleware, stream of the answer', () => {
       prompt: 'the prompt',
       question: QUESTION,
       questionEmbedding: [0.1, 0.2],
-      response: '<i>Remote</i>',
+      response: text,
       searchedKnowledges: [],
       toolCalls: [],
     });
@@ -138,7 +134,7 @@ describe('llmResponse middleware, stream of the answer', () => {
       model: 'large-model',
       modelSize: MODEL_SIZE.LARGE,
       responseId: RESPONSE_ID.R_LLM,
-      responses: [{ content: { isVerified: false, text: '<i>Remote</i>' }, type: RESPONSE_TYPE.LLM_RESPONSE }],
+      responses: [{ content: { isVerified: false, text }, type: RESPONSE_TYPE.LLM_RESPONSE }],
       semanticCache: 'new-cache',
       semanticCacheCreated: true,
       tokens: { completion: 42, embedding: 4 },

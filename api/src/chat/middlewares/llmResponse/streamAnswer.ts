@@ -1,5 +1,3 @@
-import sanitizeHtml from 'sanitize-html';
-
 import type { LlmStreamItem } from '../../../controllers/llmController/chat/index.ts';
 import type { ChatMessage, ChatSocket } from '../../types.ts';
 
@@ -25,8 +23,8 @@ export function hasText(message: ChatMessage): boolean {
 
 /**
  * Sends the text of the LLM to the client as it comes, in the first response of the message, which keeps what the
- * visitor sees. Once the text is complete, gives the message its final responses: the text without unsafe HTML, then
- * the layouts that the LLM displays.
+ * visitor sees. Once the text is complete, adds the layouts that the LLM displays. The text stays as the LLM wrote it:
+ * its readers show it as text, and removing what looks like a tag would damage its code, its links and its quotes.
  *
  * @throws {Error} When the stream fails, or ends without any text to show.
  */
@@ -45,7 +43,7 @@ export async function streamAnswer(
     completionTokens = totalTokens;
   }
 
-  message.responses = [toTextResponse(sanitizeHtml(getAnswerText(message))), ...buildDisplayedLayouts(message)];
+  message.responses.push(...buildDisplayedLayouts(message));
   message.tokens = { completion: completionTokens, embedding: message.tokens?.embedding };
   if (!hasText(message)) throw new Error('The LLM answered without text');
 }
