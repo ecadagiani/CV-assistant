@@ -103,7 +103,7 @@ export function useConversationEnd({ currentExchangeRef, listRef, modeRef }: Con
       list.addEventListener('scroll', onChange, { passive: true });
       // a larger list can show everything, without a scroll
       const stopObserving = observeSizes([list], onChange);
-      return () => {
+      return function stopWatchingPlace() {
         list.removeEventListener('scroll', onChange);
         stopObserving();
       };

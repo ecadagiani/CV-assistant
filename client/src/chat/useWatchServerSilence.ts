@@ -26,7 +26,7 @@ export function useWatchServerSilence(): void {
       const timer = setTimeout(() => {
         void endWait(store, wait.signal);
       }, DISABLED_INPUT_TIMEOUT);
-      return () => {
+      return function stopWaiting() {
         clearTimeout(timer);
         wait.abort();
       };

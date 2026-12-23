@@ -116,7 +116,7 @@ export const undoTimeLeft = (): number => undoTimeout?.timeLeft() ?? 0;
 export function holdUndo(): () => void {
   isUndoHeld = true;
   undoTimeout?.pause();
-  return () => {
+  return function releaseUndo() {
     isUndoHeld = false;
     undoTimeout?.resume();
   };

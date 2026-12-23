@@ -158,7 +158,7 @@ export const useCreateContextChatScroll = () => {
     messageList.addEventListener('scroll', onScroll, options);
     messageList.addEventListener('scrollend', onScrollEnd, options);
     for (const input of SCROLL_INPUTS) document.addEventListener(input, onInput, options);
-    return () => {
+    return function stopWatchingScroll() {
       listeners.abort();
       window.clearTimeout(endTimer);
     };
