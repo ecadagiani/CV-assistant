@@ -11,7 +11,7 @@ import Question from 'src/components/Question';
 import Waiting from 'src/components/Waiting';
 import Welcome from 'src/components/Welcome';
 import { RESUME_NAME } from 'src/constants';
-import { useOverflow } from 'src/hooks/useOverflow';
+import { useScrollBox } from 'src/hooks/useScrollBox';
 import { isArrivalState } from 'src/store/arrival';
 import { isChatLoaderVisibleState, showAllConversationsState } from 'src/store/chat';
 import { isOpeningState } from 'src/store/connection';
@@ -46,13 +46,11 @@ function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
   const onIntentLink = useIntentLink();
   const layouts = useLayouts();
   const currentExchange = exchanges.at(-1);
-  const [measureOverflow, isScrollable] = useOverflow();
-  // the keyboard scrolls what has the focus: without it, Tab goes past a conversation without a link
-  const scrollable = isScrollable && ({ 'aria-label': t('Conversation'), role: 'region', tabIndex: 0 } as const);
+  const { boxProps, contentRef } = useScrollBox(t('Conversation'), 'region');
 
   return (
-    <Styled.Scroller id="message-list" ref={ref} {...scrollable}>
-      <Styled.Flow $isArrival={isArrival} id="messages-container" ref={measureOverflow}>
+    <Styled.Scroller id="message-list" ref={ref} {...boxProps}>
+      <Styled.Flow $isArrival={isArrival} id="messages-container" ref={contentRef}>
         {isArrival && (
           <>
             <Styled.WelcomeHeadSlot aria-hidden="true" id="welcome-head-slot" ref={slotRef} />
