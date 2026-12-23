@@ -163,7 +163,7 @@ export const ConversationArea = styled.div`
       --veil-rest: var(--band);
     }
 
-    ${NO_KEYBOARD} ${Page}[data-reading='above'] & > * {
+    ${NO_KEYBOARD} ${Page}[data-reading='farAbove'] & > * {
       --veil-end: var(--line-end);
     }
 

@@ -16,37 +16,32 @@ import {
   wheelTo,
 } from '../../test/helpers/scrolledList.ts';
 import { renderWithStore } from '../../test/helpers/store.tsx';
-import { useCreateContextChatScroll } from './scroll.ts';
-import { useConversationEnd } from './useConversationEnd.ts';
+import { useConversationScroll } from './useConversationScroll.ts';
 
 const HISTORY = [question('q1', 'What did Alex build?'), message('a1', 'Robots')];
 const QUESTION = question('q2', 'And then?');
 const answer = (text: string) => message('a2', text);
 
 function Page() {
-  const { currentExchangeRef, messageListRef, modeRef } = useCreateContextChatScroll();
-  const { forgetDeparture, ...state } = useConversationEnd({
-    currentExchangeRef,
-    listRef: messageListRef,
-    modeRef,
-  });
+  const { currentExchangeRef, goToLastAnswer, hasUnseenAnswer, isFarAbove, messageListRef, needsWayDown } =
+    useConversationScroll();
   return (
     <>
       <div data-testid={LIST_ID} ref={messageListRef}>
         <section data-testid={EXCHANGE_ID} ref={currentExchangeRef} />
       </div>
-      <output>{JSON.stringify(state)}</output>
-      <button onClick={forgetDeparture} type="button">
+      <output>{JSON.stringify({ hasUnseenAnswer, isFarAbove, needsWayDown })}</output>
+      <button onClick={goToLastAnswer} type="button">
         Go to the last answer
       </button>
     </>
   );
 }
 
-const state = () =>
-  JSON.parse(screen.getByRole('status').textContent) as Omit<ReturnType<typeof useConversationEnd>, 'forgetDeparture'>;
-const AT_END = { hasLeftEnd: false, hasUnseenAnswer: false, needsWayDown: false };
-const FAR = { hasLeftEnd: true, hasUnseenAnswer: false, needsWayDown: true };
+type Place = Pick<ReturnType<typeof useConversationScroll>, 'hasUnseenAnswer' | 'isFarAbove' | 'needsWayDown'>;
+const state = () => JSON.parse(screen.getByRole('status').textContent) as Place;
+const AT_END = { hasUnseenAnswer: false, isFarAbove: false, needsWayDown: false };
+const FAR = { hasUnseenAnswer: false, isFarAbove: true, needsWayDown: true };
 
 /** The last exchange starts here, in a list of 600 px. */
 const EXCHANGE_TOP = 1900;
@@ -69,15 +64,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('useConversationEnd', () => {
+describe('useConversationScroll', () => {
   it('tells the head that the visitor is more than half a screen above the end, until they are at it', () => {
     wheelTo(end() - 250);
-    expect(state().hasLeftEnd).toBe(false);
+    expect(state().isFarAbove).toBe(false);
     wheelTo(end() - 400);
-    expect(state().hasLeftEnd).toBe(true);
+    expect(state().isFarAbove).toBe(true);
 
     wheelTo(end() - 20);
-    expect(state().hasLeftEnd).toBe(true);
+    expect(state().isFarAbove).toBe(true);
     wheelTo(end() - 8);
     expect(state()).toStrictEqual(AT_END);
   });
@@ -90,7 +85,7 @@ describe('useConversationEnd', () => {
     expect(state().needsWayDown).toBe(true);
 
     wheelTo(end() - 700, end() - 190);
-    expect(state()).toStrictEqual({ hasLeftEnd: true, hasUnseenAnswer: false, needsWayDown: false });
+    expect(state()).toStrictEqual({ hasUnseenAnswer: false, isFarAbove: true, needsWayDown: false });
   });
 
   it('does not take an answer that grows under the page for a visitor who leaves', () => {
@@ -114,7 +109,7 @@ describe('useConversationEnd', () => {
     expect(state()).toStrictEqual(AT_END);
 
     answerWith('Maps for boats', 400);
-    expect(state()).toStrictEqual({ hasLeftEnd: false, hasUnseenAnswer: true, needsWayDown: true });
+    expect(state()).toStrictEqual({ hasUnseenAnswer: true, isFarAbove: false, needsWayDown: true });
 
     wheelTo(end() - 5);
     expect(state()).toStrictEqual(AT_END);

@@ -2,9 +2,9 @@ import { useAtomValue } from 'jotai';
 import { useRef } from 'react';
 
 import { ChatInputFocusContext, useCreateContextChatInputFocus } from 'src/chat/inputFocus';
-import { ScrollChatContext, useCreateContextChatScroll } from 'src/chat/scroll';
+import { ScrollChatContext } from 'src/chat/scroll';
 import ChatConnection from 'src/chat/socket/ChatConnection';
-import { useConversationEnd } from 'src/chat/useConversationEnd';
+import { useConversationScroll } from 'src/chat/useConversationScroll';
 import Announcer from 'src/controllers/Announcer';
 import ChatForm from 'src/controllers/ChatForm';
 import Conversation from 'src/controllers/Conversation';
@@ -26,39 +26,24 @@ function Chat() {
   const slotRef = useRef<HTMLDivElement>(null);
   const welcomeSlotRef = useRef<HTMLDivElement>(null);
 
-  const { chatScroll, currentExchangeRef, messageListRef, modeRef } = useCreateContextChatScroll();
-  const { forgetDeparture, hasLeftEnd, hasUnseenAnswer, needsWayDown } = useConversationEnd({
-    currentExchangeRef,
-    listRef: messageListRef,
-    modeRef,
-  });
+  const { chatScroll, currentExchangeRef, goToLastAnswer, hasUnseenAnswer, isFarAbove, messageListRef, needsWayDown } =
+    useConversationScroll();
   const chatInputFocusContextValue = useCreateContextChatInputFocus();
 
   const isArrival = useAtomValue(isArrivalState);
   const isStacked = useMediaQuery(MEDIA.stacked);
-  // the head makes room for a layout, and for a visitor who reads far above the last answer
+  // the head makes way for a layout, and for a visitor who reads far above the last answer
   const hasLayout = hasLayoutAnswer(useAtomValue(currentExchangeState));
-  const isReading = hasLayout || hasLeftEnd;
-  const reading = hasLayout ? 'layout' : 'above';
-
-  const goToLastAnswer = () => {
-    forgetDeparture();
-    chatScroll.showCurrentExchange();
-  };
+  const reading = hasLayout ? 'layout' : isFarAbove ? 'farAbove' : undefined;
 
   return (
     <ChatConnection>
       <ScrollChatContext value={chatScroll}>
         <ChatInputFocusContext value={chatInputFocusContextValue}>
-          <Styled.Page
-            data-arrival={isArrival || undefined}
-            data-reading={isReading ? reading : undefined}
-            id="chat-container"
-            ref={pageRef}
-          >
+          <Styled.Page data-arrival={isArrival || undefined} data-reading={reading} id="chat-container" ref={pageRef}>
             <Head
               footerRef={footerRef}
-              isReading={isReading}
+              isReading={reading !== undefined}
               listRef={messageListRef}
               pageRef={pageRef}
               slotRef={isArrival && isStacked ? welcomeSlotRef : slotRef}
