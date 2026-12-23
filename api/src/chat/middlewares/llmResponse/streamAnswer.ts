@@ -1,4 +1,5 @@
 import type { LlmStreamItem } from '../../../controllers/llmController/chat/index.ts';
+import type { PopulatedConversation } from '../../../models/conversation/index.ts';
 import type { ChatMessage, ChatSocket } from '../../types.ts';
 
 import { RESPONSE_TYPE } from '../../../constants.ts';
@@ -30,11 +31,12 @@ export function hasText(message: ChatMessage): boolean {
  */
 export async function streamAnswer(
   socket: ChatSocket,
+  conversation: PopulatedConversation,
   message: ChatMessage,
   items: AsyncIterable<LlmStreamItem> | Iterable<LlmStreamItem>,
 ): Promise<void> {
   message.repliedAt = new Date();
-  socket.sendResponses(formatStreamStartToFront(message));
+  socket.sendResponses(formatStreamStartToFront(message, conversation));
 
   let completionTokens: number | undefined;
   for await (const { isDone, response, totalTokens } of items) {

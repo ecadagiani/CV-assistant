@@ -31,6 +31,9 @@ type FormattedMessage = {
   'buttons' | 'createdAt' | 'generated' | 'input' | 'language' | 'languageSource' | 'responses' | 'userMessage'
 >;
 
+/** What the functions below read in a conversation: its messages, in any order. */
+type FormattedConversation = { messages: FormattedMessage[] };
+
 export const getMessageId = (message: { _id: Types.ObjectId }, index: number): string =>
   `${String(message._id)}_response${String(index)}`;
 
@@ -52,14 +55,27 @@ export const formatResponseToFront =
       type: response.type,
     }) as SentMessage;
 
+/**
+ * What gave an answer its language. Nothing once the visitor has sent another message, when the answer comes late: the
+ * page follows the last thing that they did.
+ */
+export const getLanguageSource = (
+  { createdAt, languageSource }: Pick<FormattedMessage, 'createdAt' | 'languageSource'>,
+  { messages }: FormattedConversation,
+): LanguageSource | undefined =>
+  messages.some((message) => message.createdAt > createdAt) ? undefined : languageSource;
+
 // format one bot response to front, but add input and buttons
 // an answer that the LLM generated was streamed before: the message completes its text
-export const formatModelMessageToFront = (message: FormattedMessage): SentResponses => ({
+export const formatModelMessageToFront = (
+  message: FormattedMessage,
+  conversation: FormattedConversation,
+): SentResponses => ({
   buttons: message.buttons as ChatButton[],
   completesResponseId: message.generated ? getMessageId(message, 0) : undefined,
   input: message.input as ChatInput | null | undefined,
   language: message.language,
-  languageSource: message.languageSource,
+  languageSource: getLanguageSource(message, conversation),
   responses: message.responses.map(formatResponseToFront(message)),
 });
 
@@ -67,11 +83,14 @@ export const formatModelMessageToFront = (message: FormattedMessage): SentRespon
  * Formats the message of an answer whose text is about to stream: the client shows it without buttons and keeps
  * waiting, until the complete message replaces it. Without delay, or the client could show it after its own text.
  */
-export const formatStreamStartToFront = (message: FormattedMessage): SentResponses => ({
+export const formatStreamStartToFront = (
+  message: FormattedMessage,
+  conversation: FormattedConversation,
+): SentResponses => ({
   buttons: [],
   keepWaiting: true,
   language: message.language,
-  languageSource: message.languageSource,
+  languageSource: getLanguageSource(message, conversation),
   responses: message.responses.map((response, index) => ({
     ...formatResponseToFront(message)(response, index),
     noDelay: true,
@@ -79,7 +98,7 @@ export const formatStreamStartToFront = (message: FormattedMessage): SentRespons
 });
 
 // format all messages from one conversation to front, with user messages and bot responses
-export const formatConversationToFront = (conversation: { messages: FormattedMessage[] }): SentResponses => {
+export const formatConversationToFront = (conversation: FormattedConversation): SentResponses => {
   const messages = _.sortBy(conversation.messages, 'createdAt');
   const formattedMessages = _.flatMap(messages, (message): SentMessage[] => [
     {

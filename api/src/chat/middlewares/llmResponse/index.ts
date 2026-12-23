@@ -103,7 +103,7 @@ const llmResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) =
 
     const finishAnswer = async () => {
       try {
-        await streamAnswer(socket, message, items);
+        await streamAnswer(socket, conversation, message, items);
         await cacheAnswer(message, semanticCache, {
           language: questionLanguage,
           prompt,

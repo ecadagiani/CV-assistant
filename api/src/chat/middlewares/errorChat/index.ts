@@ -8,7 +8,7 @@ import type { PopulatedConversation } from '../../../models/conversation/index.t
 import type { StoredButton } from '../../../models/message/index.ts';
 import type { ChatErrorMiddleware, ChatSocket } from '../../types.ts';
 
-import { formatErrorResponseToFront } from '../../../controllers/formatController/index.ts';
+import { formatErrorResponseToFront, getLanguageSource } from '../../../controllers/formatController/index.ts';
 import Conversation from '../../../models/conversation/index.ts';
 import Message from '../../../models/message/index.ts';
 import { logError } from '../../../utils/logger/index.ts';
@@ -48,7 +48,7 @@ export const handleError = async (
         completesResponseId,
         // the visitor can have changed the language of the conversation during the stream of the answer
         language: message?.language ?? conversation.language,
-        languageSource: message?.languageSource,
+        languageSource: message && getLanguageSource(message, conversation),
       });
       socket.sendResponses(errorResponse);
 

@@ -198,7 +198,10 @@ export type ServerResponses<DateValue = string> = {
   keepWaiting?: boolean | undefined;
   /** The language of the answer, or of the last one in /api/start. */
   language?: string | undefined;
-  /** Absent in a greeting, and in an answer that repeats the language of its question: the page then keeps its own. */
+  /**
+   * Absent in a greeting, in an answer that repeats the language of its question, and in one that comes once the visitor
+   * has asked something else: the page then keeps its own.
+   */
   languageSource?: LanguageSource | undefined;
   responses: ServerMessage<DateValue>[];
 };

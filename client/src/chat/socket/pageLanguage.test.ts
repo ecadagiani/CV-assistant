@@ -94,15 +94,19 @@ describe('a language that the visitor chooses with the page', () => {
     expect(i18n.language).toBe('fr');
   });
 
-  it('is kept when the visitor wrote in the other one before', async () => {
+  it.each([
+    ['wrote in', 'Que fait Alex ?', 'detection'],
+    ['asked for', 'Speak French', 'request'],
+  ])('is kept when the visitor %s the other one before', async (_case, text, languageSource) => {
     await openGreetedConversation(getStore());
-    ask('Que fait Alex ?');
+    ask(text);
     choose('en');
 
-    await receive({ language: 'fr', languageSource: 'detection' });
+    await receive({ language: 'fr', languageSource });
 
     expect(i18n.language).toBe('en');
     expect(questionLanguages()).toStrictEqual(['fr']);
+    expect(await nextVisitLanguage()).toBe('en');
   });
 
   it('is kept when it comes during the stream of an answer', async () => {
@@ -159,12 +163,13 @@ describe('a language that the visitor asks for in the chat', () => {
     expect(await nextVisitLanguage()).toBe('en');
   });
 
-  it('gives way to the one that they choose before the answer', async () => {
+  it('is the last one of two, when the first answer crosses the second request', async () => {
     await openGreetedConversation(getStore());
     ask('Speak French');
-    choose('en');
+    ask('Speak English');
 
     await receive({ language: 'fr', languageSource: 'request' });
+    await receive({ language: 'en', languageSource: 'request', responses: [textMessage('q2_response0', 'Done.')] });
 
     expect(i18n.language).toBe('en');
     expect(await nextVisitLanguage()).toBe('en');

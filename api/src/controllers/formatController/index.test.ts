@@ -23,7 +23,10 @@ type FrontMessage = {
 // The tests give partial messages with string ids: loosen the inputs, and read the results as sent to the front
 const formatConversationToFront = format.formatConversationToFront as (conversation: unknown) => FrontMessage;
 const formatErrorResponseToFront = format.formatErrorResponseToFront as (options?: unknown) => FrontMessage;
-const formatModelMessageToFront = format.formatModelMessageToFront as (message: unknown) => FrontMessage;
+const formatModelMessageToFront = format.formatModelMessageToFront as (
+  message: unknown,
+  conversation: unknown,
+) => FrontMessage;
 const formatWaitingMessageToFront = format.formatWaitingMessageToFront as (responses: unknown[]) => FrontMessage;
 
 beforeAll(async () => {
@@ -91,7 +94,7 @@ describe('formatConversationToFront', () => {
 
 describe('formatModelMessageToFront', () => {
   it('numbers the responses after the message id', () => {
-    const formatted = formatModelMessageToFront(message('m', '2026-01-01', { language: 'fr' }));
+    const formatted = formatModelMessageToFront(message('m', '2026-01-01', { language: 'fr' }), { messages: [] });
 
     expect(formatted.language).toBe('fr');
     expect(formatted.responses[0]).toMatchObject({ id: 'm_response0', isUser: false, noDelay: true });
@@ -102,7 +105,19 @@ describe('formatModelMessageToFront', () => {
     [false, undefined],
     [undefined, undefined],
   ])('names the response it completes when the LLM generated the answer (%s)', (generated, completesResponseId) => {
-    expect(formatModelMessageToFront(message('m', '2026-01-01', { generated }))).toMatchObject({ completesResponseId });
+    const formatted = formatModelMessageToFront(message('m', '2026-01-01', { generated }), { messages: [] });
+
+    expect(formatted).toMatchObject({ completesResponseId });
+  });
+
+  it.each([
+    ['of the last question', '2026-01-02', 'request'],
+    ['of a question that another one follows', '2026-01-01', undefined],
+  ])('tells what gave its language to the answer %s', (_case, createdAt, languageSource) => {
+    const answered = message('m', createdAt, { language: 'fr', languageSource: 'request' });
+    const conversation = { messages: [message('a', '2026-01-01'), message('b', '2026-01-02')] };
+
+    expect(formatModelMessageToFront(answered, conversation)).toHaveProperty('languageSource', languageSource);
   });
 });
 

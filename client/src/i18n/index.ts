@@ -47,7 +47,7 @@ void i18n.use(initReactI18next).init({
  * - they write in the other one: the page follows the answer, for this visit.
  */
 
-/** Whether an answer can still change the language: the visitor has chosen none since their last question. */
+/** Whether an answer can still change the language: the visitor has chosen none with the page since their last question. */
 let canAnswerChangeLanguage = false;
 
 /** Gives the page the language that the visitor chooses. */
@@ -65,8 +65,8 @@ export function letAnswerChangeLanguage(): void {
 /** Gives the page the language of an answer, for the reason that the server gives. */
 export function followAnswerLanguage(code: string, source: LanguageSource): void {
   if (!canAnswerChangeLanguage || !isLanguage(code)) return;
-  if (source === 'request') chooseLanguage(code);
-  else void i18n.changeLanguage(code);
+  if (source === 'request') safeLocalStorage.setItem(CHOICE_KEY, code);
+  void i18n.changeLanguage(code);
 }
 
 /** The language of the page. */
