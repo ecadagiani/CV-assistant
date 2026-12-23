@@ -2,8 +2,8 @@
 const FIRST_LINES = 3;
 
 /**
- * Removes a table that has only started from the end of a text being written: with fewer lines than these, it would show
- * as a paragraph full of bars, then with a header that changes sides.
+ * Removes, from the end of a text being written, a table that has fewer than three lines: it would show as a paragraph
+ * full of bars, then with a header that changes sides.
  */
 export function dropTableStart(text: string): string {
   const lines = text.trimEnd().split('\n');
