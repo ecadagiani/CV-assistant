@@ -2,7 +2,6 @@ import type { Components } from 'react-markdown';
 
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
-import remarkDirective from 'remark-directive';
 
 import type { LocalizedText } from '@cv-assistant/contract/payloads.ts';
 
@@ -14,8 +13,7 @@ import IntentLink from './IntentLink';
 import { rehypeFrenchSpacing } from './rehypeFrenchSpacing';
 import { rehypeLastLine } from './rehypeLastLine';
 import { rehypeTitles } from './rehypeTitles';
-import remarkOnlyIntentLinks from './remarkOnlyIntentLinks';
-import remarkTables from './remarkTables';
+import { REMARK_PLUGINS } from './remarkPlugins';
 import * as Styled from './styles';
 import Table from './Table';
 import TextLink from './TextLink';
@@ -26,7 +24,6 @@ type MarkdownProps = {
   text: LocalizedText;
 };
 
-const REMARK_PLUGINS = [remarkTables, remarkDirective, remarkOnlyIntentLinks];
 const REHYPE_PLUGINS = [rehypeTitles, rehypeFrenchSpacing];
 const GROWING_REHYPE_PLUGINS = [...REHYPE_PLUGINS, rehypeLastLine];
 

@@ -20,7 +20,7 @@ const DIRECTIVES = new Set(['containerDirective', 'leafDirective', 'textDirectiv
  * attributes that IntentLink reads. The text of the LLM could hold any other directive, such as `::iframe{srcdoc=…}`,
  * which the server does not see as HTML: it becomes the text it was written with, never an element.
  */
-function remarkOnlyIntentLinks() {
+export function remarkOnlyIntentLinks() {
   return (tree: MarkdownNode, file: { value: unknown }): void => {
     const source = String(file.value);
 
@@ -46,5 +46,3 @@ function remarkOnlyIntentLinks() {
     keepIntentLinks(tree);
   };
 }
-
-export default remarkOnlyIntentLinks;

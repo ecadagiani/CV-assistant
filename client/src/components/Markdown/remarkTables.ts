@@ -8,10 +8,8 @@ type ParserData = { fromMarkdownExtensions?: unknown[]; micromarkExtensions?: un
  * Remark plugin that reads the tables of a text. Not remark-gfm, which also brings footnotes, task lists and automatic
  * links.
  */
-function remarkTables(this: { data: () => object }): void {
+export function remarkTables(this: { data: () => object }): void {
   const data = this.data() as ParserData;
   (data.micromarkExtensions ??= []).push(gfmTable());
   (data.fromMarkdownExtensions ??= []).push(gfmTableFromMarkdown());
 }
-
-export default remarkTables;

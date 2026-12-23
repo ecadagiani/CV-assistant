@@ -1,16 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
-import remarkDirective from 'remark-directive';
 
 import type { LocalizedText } from '@cv-assistant/contract/payloads.ts';
 
 import { localize } from 'src/utils/localize';
 
 import { rehypePlainText } from './rehypePlainText';
-import remarkOnlyIntentLinks from './remarkOnlyIntentLinks';
-import remarkTables from './remarkTables';
+import { REMARK_PLUGINS } from './remarkPlugins';
 
-const REMARK_PLUGINS = [remarkTables, remarkDirective, remarkOnlyIntentLinks];
 const REHYPE_PLUGINS = [rehypePlainText];
 
 /** The words of a text in Markdown, without an element around them. */
