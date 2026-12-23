@@ -193,12 +193,13 @@ describe('a language that the visitor only writes in', () => {
   });
 
   it('changes nothing when the page does not have it', async () => {
+    choose('fr');
     await openGreetedConversation(getStore());
     ask('Was macht Alex?');
 
     await receive({ language: 'de', languageSource: 'detection' });
 
-    expect(i18n.language).toBe('en');
+    expect(i18n.language).toBe('fr');
   });
 });
 
@@ -221,9 +222,7 @@ describe('an answer whose connection is lost', () => {
 
     await beReady();
 
-    await vi.waitFor(() => {
-      expect(i18n.language).toBe('fr');
-    });
+    await expect.poll(() => i18n.language).toBe('fr');
     expect(questionLanguages()).toStrictEqual(['fr']);
     expect(await nextVisitLanguage()).toBe('fr');
   });
@@ -237,16 +236,16 @@ describe('an answer whose connection is lost', () => {
 
     await beReady();
 
-    await vi.waitFor(() => {
-      expect(answerIds()).toContain(ANSWER.id);
-    });
+    await expect.poll(answerIds).toContain(ANSWER.id);
     expect(i18n.language).toBe('en');
   });
 
-  it('leaves the one that a visitor who comes back finds: its history changes nothing', async () => {
+  it('leaves the one that a visitor who comes back finds, even when they ask before their history comes', async () => {
     serveAnswer('request');
 
-    await act(() => openConversation(getStore()));
+    const opening = openConversation(getStore());
+    ask('What does Alex do?');
+    await act(() => opening);
     await beReady();
     await greet();
 
