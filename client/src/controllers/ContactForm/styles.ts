@@ -1,7 +1,7 @@
 import styled from 'styled-components';
 
 import { MEDIA } from 'src/styles/breakpoints';
-import { DISABLED, ENABLED, fullColors } from 'src/styles/controls';
+import { DISABLED, disabledColors, ENABLED, fullColors } from 'src/styles/controls';
 
 import { errorStyle, FIELD_ALONE } from './fieldStyles';
 
@@ -101,7 +101,7 @@ const Key = styled.button`
   }
 
   &${DISABLED} {
-    color: var(--ink-2);
+    ${disabledColors}
     cursor: default;
   }
 `;

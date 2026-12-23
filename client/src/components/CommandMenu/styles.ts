@@ -1,6 +1,6 @@
 import styled, { css, keyframes } from 'styled-components';
 
-import { DISABLED, invertedColors } from 'src/styles/controls';
+import { DISABLED, disabledColors, invertedColors } from 'src/styles/controls';
 
 const unroll = keyframes`
   from {
@@ -60,7 +60,7 @@ export const Row = styled.div<{ $isActive: boolean }>`
   }
 
   &${DISABLED} {
-    color: var(--ink-2);
+    ${disabledColors}
     cursor: default;
   }
 

@@ -42,12 +42,13 @@ export const Language = styled.label`
   }
 `;
 
+/** The line is there only under the current one: forced colors would show a transparent line under the other too. */
 export const Code = styled.span`
-  padding: 2px 0;
-  border-bottom: 2px solid transparent;
+  padding: 2px 0 4px;
   text-transform: uppercase;
 
   :checked + & {
-    border-color: currentcolor;
+    padding-bottom: 2px;
+    border-bottom: 2px solid;
   }
 `;
