@@ -56,22 +56,43 @@ describe('contact form', () => {
 });
 
 describe('a refused contact message', () => {
-  it('opens the form again without its address when it is not one', async () => {
-    const answer = await send(await connectVisitor(), { ...CONTACT, email: 'not-an-email' });
+  it('opens the form again and names its address when it is not one', async () => {
+    const contact = { ...CONTACT, email: 'not-an-email' };
+
+    const answer = await send(await connectVisitor(), contact);
 
     expect(answer.responses.map(contentOf)).toContain('This email format is invalid.');
-    expect(answer.input).toStrictEqual({ data: { ...CONTACT, email: '' }, type: INPUT_TYPE.CONTACT_SIMPLE });
+    expect(answer.input).toStrictEqual({ data: contact, refusedField: 'email', type: INPUT_TYPE.CONTACT_SIMPLE });
     expect(vi.mocked(sendContactSimpleMail)).not.toHaveBeenCalled();
   });
 
-  it('opens the form again without its address when the domain has no mail server', async () => {
+  it('opens the form again and names its address when the domain has no mail server', async () => {
     vi.mocked(resolveMx).mockResolvedValueOnce([]);
 
     const answer = await send(await connectVisitor());
 
     expect(answer.responses.map(contentOf)).toContain('This email address does not exist.');
-    expect(answer.input).toStrictEqual({ data: { ...CONTACT, email: '' }, type: INPUT_TYPE.CONTACT_SIMPLE });
+    expect(answer.input).toStrictEqual({ data: CONTACT, refusedField: 'email', type: INPUT_TYPE.CONTACT_SIMPLE });
     expect(vi.mocked(sendContactSimpleMail)).not.toHaveBeenCalled();
+  });
+
+  it('still names the refused address after a reload', async () => {
+    const visitor = await connectVisitor();
+    const contact = { ...CONTACT, email: 'not-an-email' };
+    await send(visitor, contact);
+    const { conversationId } = visitor;
+    await expect
+      .poll(() => Message.countDocuments({ conversation: conversationId, 'input.refusedField': 'email' }))
+      .toBe(1);
+
+    const welcome = nextEvent(visitor.socket);
+    visitor.socket.emit('send_init', { conversationId });
+
+    expect((await welcome).input).toStrictEqual({
+      data: contact,
+      refusedField: 'email',
+      type: INPUT_TYPE.CONTACT_SIMPLE,
+    });
   });
 
   it.each([

@@ -83,7 +83,7 @@ test('keeps the three fields when the server refuses the address', async ({ page
   api.handlers.userMessage = (_message, socket) => {
     socket.sendResponses({
       buttons: [],
-      input: { data: { ...VALUES, email: '' }, type: 'CONTACT_SIMPLE' },
+      input: { data: VALUES, refusedField: 'email', type: 'CONTACT_SIMPLE' },
       responses: [botText('This address does not work.')],
     });
   };

@@ -23,7 +23,7 @@ const sendContact = () => {
 
 beforeEach(() => {
   store = createStore();
-  store.set(showInputState, { data: { email: '' }, type: INPUT_TYPE.CONTACT_SIMPLE });
+  store.set(showInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
 });
 
 describe('isContactFormOpenState', () => {
@@ -36,9 +36,10 @@ describe('isContactFormOpenState', () => {
 });
 
 describe('refusedAddressState', () => {
-  it('gives the address of the message that the server sent back without it', () => {
-    sendContact();
-    store.set(showInputState, { data: { ...SENT, email: '' }, type: INPUT_TYPE.CONTACT_SIMPLE });
+  const REFUSAL = { data: SENT, refusedField: 'email', type: INPUT_TYPE.CONTACT_SIMPLE } as const;
+
+  it('gives the address that the server names as refused', () => {
+    store.set(showInputState, REFUSAL);
 
     expect(store.get(refusedAddressState)).toBe(SENT.email);
   });
@@ -47,13 +48,17 @@ describe('refusedAddressState', () => {
     expect(store.get(refusedAddressState)).toBeNull();
   });
 
-  it('gives nothing while the message is on its way, nor when the server sends the whole message back', () => {
+  it('gives nothing while the next message is on its way', () => {
+    store.set(showInputState, REFUSAL);
     sendContact();
     store.set(answerState, 'pending');
-    expect(store.get(refusedAddressState)).toBeNull();
 
-    store.set(answerState, 'none');
+    expect(store.get(refusedAddressState)).toBeNull();
+  });
+
+  it('gives nothing when the server gives the form back for another reason', () => {
     store.set(showInputState, { data: SENT, type: INPUT_TYPE.CONTACT_SIMPLE });
+
     expect(store.get(refusedAddressState)).toBeNull();
   });
 });

@@ -28,6 +28,7 @@ const inputSchema = matches<ChatInput>()(
   z.discriminatedUnion('type', [
     z.object({
       data: z.object({ body: z.optional(z.string()), email: z.optional(z.string()), name: z.optional(z.string()) }),
+      refusedField: z.optional(z.literal('email')),
       type: z.literal(INPUT_TYPE.CONTACT_SIMPLE),
     }),
     z.object({ data: z.record(z.string(), z.never()), type: z.literal(INPUT_TYPE.DEFAULT) }),

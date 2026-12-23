@@ -18,16 +18,20 @@ export const MODEL_SIZE = {
 export type ModelSize = (typeof MODEL_SIZE)[keyof typeof MODEL_SIZE];
 
 export const INPUTS = {
-  CONTACT_SIMPLE: ({
-    body,
-    email,
-    name,
-  }: {
-    body?: string | undefined;
-    email?: string | undefined;
-    name?: string | undefined;
-  }): ChatInput => ({
+  CONTACT_SIMPLE: (
+    {
+      body,
+      email,
+      name,
+    }: {
+      body?: string | undefined;
+      email?: string | undefined;
+      name?: string | undefined;
+    },
+    refusedField?: 'email',
+  ): ChatInput => ({
     data: { body, email, name },
+    ...(refusedField && { refusedField }),
     type: INPUT_TYPE.CONTACT_SIMPLE,
   }),
   DEFAULT: (): ChatInput => ({

@@ -50,7 +50,8 @@ describe('the text of the visitor', () => {
     const answer = await ask(visitor, { ...contact, email: 'not-an-email' }, USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND);
 
     expect(answer.input).toStrictEqual({
-      data: { body: contact.body, email: '', name: contact.name },
+      data: { body: contact.body, email: 'not-an-email', name: contact.name },
+      refusedField: 'email',
       type: INPUT_TYPE.CONTACT_SIMPLE,
     });
   });

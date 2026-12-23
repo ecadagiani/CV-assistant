@@ -10,10 +10,11 @@ import type { ContactFieldName } from './validateContact';
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
-/** A form that is full gives the focus to the message, its last field. */
-function focusFirstEmptyField(form: HTMLFormElement | null): void {
+/** Focuses the first field that is empty or wrong, or the message, the last one, when the form is ready to leave. */
+function focusFirstFieldToFill(form: HTMLFormElement | null): void {
   const fields = [...(form?.querySelectorAll<Field>('input, textarea') ?? [])];
-  (fields.find(({ value }) => !value.trim()) ?? fields.at(-1))?.focus();
+  const isToFill = (field: Field) => !field.value.trim() || field.matches("[aria-invalid='true']");
+  (fields.find(isToFill) ?? fields.at(-1))?.focus();
 }
 
 /**
@@ -30,12 +31,12 @@ export function useContactFormFocus(formRef: RefObject<HTMLFormElement | null>, 
   };
 
   const focusOpenedForm = useEffectEvent(() => {
-    if (hasFinePointer) focusFirstEmptyField(formRef.current);
+    if (hasFinePointer) focusFirstFieldToFill(formRef.current);
   });
   useEffect(
     function enterForm() {
       registerFocusCallback(() => {
-        focusFirstEmptyField(formRef.current);
+        focusFirstFieldToFill(formRef.current);
       });
       focusOpenedForm();
     },

@@ -33,8 +33,7 @@ async function getInput(conversation: PopulatedConversation, message: ChatMessag
   if (error?.name && userMessage.type === USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND) {
     const isAddressRefused =
       error.name === ERROR_CODES.INVALID_EMAIL_ADDRESS_ERROR || error.name === ERROR_CODES.INVALID_EMAIL_FORMAT_ERROR;
-    // an empty address tells the client that this field is the wrong one
-    return INPUTS.CONTACT_SIMPLE({ ...userMessage.content, ...(isAddressRefused && { email: '' }) });
+    return INPUTS.CONTACT_SIMPLE({ ...userMessage.content }, isAddressRefused ? 'email' : undefined);
   }
 
   if (userMessage.content?.payload === PAYLOADS.CONTACT_SIMPLE) {

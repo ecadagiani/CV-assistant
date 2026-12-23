@@ -160,6 +160,8 @@ export type ServerMessage<DateValue = string> = {
 export type ChatInput =
   | {
       data: { body?: string | undefined; email?: string | undefined; name?: string | undefined };
+      /** The field of `data` that the server does not accept: no email can be sent to that address. */
+      refusedField?: 'email' | undefined;
       type: typeof INPUT_TYPE.CONTACT_SIMPLE;
     }
   | { data: Record<string, never>; type: typeof INPUT_TYPE.DEFAULT };

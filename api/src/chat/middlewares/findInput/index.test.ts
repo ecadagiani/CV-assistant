@@ -70,10 +70,11 @@ describe('findInput middleware', () => {
   });
 
   it.each([ERROR_CODES.INVALID_EMAIL_ADDRESS_ERROR, ERROR_CODES.INVALID_EMAIL_FORMAT_ERROR])(
-    'keeps the form without its address, which is the wrong field, after %s',
+    'keeps the whole form and says that its address is refused after %s',
     async (name) => {
       expect(await inputOf(contactError(name))).toStrictEqual({
-        data: { ...contact, email: '' },
+        data: contact,
+        refusedField: 'email',
         type: INPUT_TYPE.CONTACT_SIMPLE,
       });
     },

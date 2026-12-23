@@ -7,7 +7,7 @@ import { getStoreValue, renderWithStore, setStoreValue } from '../../../test/hel
 import { ScrollChatContext } from '../../chat/scroll.ts';
 import { INPUT_TYPE } from '../../constants/index.ts';
 import { incognitoState } from '../../store/chat.ts';
-import { inputTypeState } from '../../store/input.ts';
+import { inputTypeState, showInputState } from '../../store/input.ts';
 import { themePreferenceState } from '../../store/settings.ts';
 import { MEDIA } from '../../styles/breakpoints.ts';
 import ChatForm from './index.tsx';
@@ -30,6 +30,22 @@ describe('ChatForm', () => {
     expect(screen.getByRole('form', { name: 'Write to Eden' })).toBeDefined();
     expect(screen.queryByRole('textbox', { name: 'Your question' })).toBeNull();
     expect(showCurrentExchange).toHaveBeenCalledOnce();
+  });
+
+  it('opens on the address that the server refused, among the fields that it gives back after a reload', () => {
+    matchQueries(MEDIA.fine);
+    renderWithStore(<ChatForm />);
+
+    setStoreValue(showInputState, {
+      data: { body: 'Are you available in January?', email: 'sam@example.test', name: 'Sam Visitor' },
+      refusedField: 'email',
+      type: INPUT_TYPE.CONTACT_SIMPLE,
+    });
+
+    const address = screen.getByRole('textbox', { name: 'Email address' });
+    expect(address).toHaveProperty('value', 'sam@example.test');
+    expect(screen.getByRole('alert').textContent).toBe('× This address is not accepted. Enter another one.');
+    expect(document.activeElement).toBe(address);
   });
 
   it('has nothing to write in while the conversation is only read, and a menu whose settings work', () => {

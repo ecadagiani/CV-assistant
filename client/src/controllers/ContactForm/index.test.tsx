@@ -95,7 +95,7 @@ describe('the errors of the contact form', () => {
     fireEvent.click(button('Send'));
 
     setStoreValue(answerState, 'none');
-    setStoreValue(showInputState, { data: { ...VALID, email: '' }, type: INPUT_TYPE.CONTACT_SIMPLE });
+    setStoreValue(showInputState, { data: VALID, refusedField: 'email', type: INPUT_TYPE.CONTACT_SIMPLE });
 
     expect(errors()).toStrictEqual(['× This address is not accepted. Enter another one.']);
     expect(field('email')).toHaveProperty('value', VALID.email);
@@ -118,7 +118,7 @@ describe('the errors of the contact form', () => {
     fill({ body: 'Are you available in March?' });
 
     setStoreValue(answerState, 'none');
-    setStoreValue(showInputState, { data: { ...VALID, email: '' }, type: INPUT_TYPE.CONTACT_SIMPLE });
+    setStoreValue(showInputState, { data: VALID, refusedField: 'email', type: INPUT_TYPE.CONTACT_SIMPLE });
 
     expect(errors()).toStrictEqual(['× This address is not accepted. Enter another one.']);
     expect(document.activeElement).toBe(field('body'));

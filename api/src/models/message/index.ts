@@ -41,6 +41,7 @@ export type Message = {
   input?:
     | {
         data?: { body?: string | undefined; email?: string | undefined; name?: string | undefined } | undefined;
+        refusedField?: 'email' | undefined;
         type?: InputType | undefined;
       }
     | null
@@ -192,6 +193,7 @@ const Message = new Schema<Message>(
         name: { type: String },
         body: { type: String },
       },
+      refusedField: { type: String },
     },
   },
   { timestamps: true, strict: false },
