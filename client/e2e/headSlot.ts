@@ -8,8 +8,14 @@ import type { Color } from './pixels.ts';
 import { boxOf } from './chatPage.ts';
 import { readMask } from './scroll.ts';
 
-/** The room that the page gives to the head: none is visible where there is no head. */
-export const headSlot = (page: Page) => page.locator('#head-slot, #welcome-head-slot').filter({ visible: true });
+const PAGE_SLOT = ':has(> #message-list) > [aria-hidden]';
+const WELCOME_SLOT = '#messages-container > [aria-hidden]';
+
+/** The place of the head beside the conversation or over it, not the one in the welcome. */
+export const pageHeadSlot = (page: Page) => page.locator(PAGE_SLOT);
+
+/** The place that the page gives to the head: none is visible where there is no head. */
+export const headSlot = (page: Page) => page.locator(`${PAGE_SLOT}, ${WELCOME_SLOT}`).filter({ visible: true });
 
 /**
  * The lines that can be read, with their boxes: those of the conversation only where its mask shows them, and no text for

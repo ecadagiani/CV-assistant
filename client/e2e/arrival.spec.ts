@@ -6,7 +6,7 @@ import type { FakeApi } from './fakeApi.ts';
 
 import { boxOf, chat, chatInput, notice, reply, restart } from './chatPage.ts';
 import { head, HEAD_WAIT } from './headPage.ts';
-import { expectTextBesideHead, headSlot } from './headSlot.ts';
+import { expectTextBesideHead, headSlot, pageHeadSlot } from './headSlot.ts';
 import { askLongQuestion, GREETING, JOB, LAST_LINK, NAME, openPage, startPageApi } from './pageApi.ts';
 import { scrollTop, wheel } from './scroll.ts';
 
@@ -119,7 +119,7 @@ for (const [width, height, isSide] of [
     await expect(page.locator('html')).toHaveCSS('font-size', '32px');
     await expectTextBesideHead(page, width);
     // the head stands beside the text, or above it
-    const isHeadBeside = await page.locator('#head-slot').isVisible();
+    const isHeadBeside = await pageHeadSlot(page).isVisible();
     expect(isHeadBeside).toBe(isSide);
     await expect(page.getByRole('heading', { level: 1, name: NAME })).toBeInViewport({ ratio: 1 });
     await expect(chatInput(page)).toBeInViewport({ ratio: 1 });

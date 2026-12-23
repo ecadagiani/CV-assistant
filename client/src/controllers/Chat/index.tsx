@@ -51,7 +51,7 @@ function Chat() {
             <Styled.Column>
               <TopBar />
               <Styled.ConversationArea>
-                <Styled.HeadSlot aria-hidden="true" id="head-slot" ref={slotRef} />
+                <Styled.HeadSlot aria-hidden="true" ref={slotRef} />
                 <Conversation currentExchangeRef={currentExchangeRef} ref={messageListRef} slotRef={welcomeSlotRef} />
               </Styled.ConversationArea>
               <Styled.Footer ref={footerRef}>

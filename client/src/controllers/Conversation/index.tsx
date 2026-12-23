@@ -53,7 +53,7 @@ function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
       <Styled.Flow $isArrival={isArrival} id="messages-container" ref={contentRef}>
         {isArrival && (
           <>
-            <Styled.WelcomeHeadSlot aria-hidden="true" id="welcome-head-slot" ref={slotRef} />
+            <Styled.WelcomeHeadSlot aria-hidden="true" ref={slotRef} />
             <Welcome
               isOpening={isOpening}
               lines={headline ? localize(headline, i18n.language).split('\n') : []}
