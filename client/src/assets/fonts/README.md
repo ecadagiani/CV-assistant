@@ -2,12 +2,12 @@
 
 One family, [Iosevka Charon Mono](https://github.com/be5invis/Iosevka), under the SIL Open Font License (`OFL.txt`). The files come from the npm package `@fontsource/iosevka-charon-mono` 5.3.1, which splits the family by alphabet. They are committed, so that the page asks no other host for them and ships only what it draws.
 
-| File                                 | Holds                                                                                                   |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `latin-400.woff2`, `latin-700.woff2` | the Latin subsets of the package, untouched                                                             |
-| `icons-400.woff2`                    | the signs that the interface draws and that Latin lacks: `← → ↓ ↗ ↵ ↻ ⋮ ≡ ✓`. The menu sign `≡` is bold |
+| File                                 | Holds                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `latin-400.woff2`, `latin-700.woff2` | the Latin subsets of the package, untouched                                                      |
+| `icons-400.woff2`                    | the signs that the interface draws in one weight: `← → ↓ ↗ ↵ ↻ ⋮ ≡ ✓`. The menu sign `≡` is bold |
 
-`src/styles/fonts.css` declares them, and `src/components/Glyph` names the signs.
+`src/styles/fonts.css` declares them, and `src/components/Glyph` names the signs. Latin has `↓` too, thicker in bold: its declared range leaves it out, so that the arrows keep the same line.
 
 ## Add a sign
 
