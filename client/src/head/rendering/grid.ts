@@ -20,9 +20,9 @@ type GridLayout = {
 /** An odd number, so that one column of cells stands on the nose. */
 const oddAbove = (value: number): number => Math.ceil(value) | 1;
 
-/** The grid of a head that is this number of cells high, from the chin to the crown. */
-function gridLayout(voxels: number): GridLayout {
-  const cellSize = 2 / voxels;
+/** The grid of a head of this height, from the chin to the crown. */
+function gridLayout(heightInCells: number): GridLayout {
+  const cellSize = 2 / heightInCells;
   const width = oddAbove(COVERED.width / cellSize);
   const height = Math.ceil(COVERED.height / cellSize);
   const columns = Math.max(1, Math.round(Math.sqrt(height))); // the atlas is almost a square
@@ -38,14 +38,14 @@ type Atlas = { framebuffer: WebGLFramebuffer; texture: WebGLTexture };
 
 export type Grid = {
   dispose: () => void;
+  heightInCells: number;
   layout: GridLayout;
   /** Draws the next state of the cells, given the previous one, and returns it. */
   update: (draw: (previous: WebGLTexture) => void) => WebGLTexture;
-  voxels: number;
 };
 
-export function createGrid(gl: WebGL2RenderingContext, voxels: number): Grid {
-  const layout = gridLayout(voxels);
+export function createGrid(gl: WebGL2RenderingContext, heightInCells: number): Grid {
+  const layout = gridLayout(heightInCells);
   const { height, width } = layout.atlas;
 
   function createAtlas(): Atlas {
@@ -66,6 +66,7 @@ export function createGrid(gl: WebGL2RenderingContext, voxels: number): Grid {
         gl.deleteTexture(texture);
       }
     },
+    heightInCells,
     layout,
     update: (draw) => {
       gl.bindFramebuffer(gl.FRAMEBUFFER, next.framebuffer);
@@ -76,6 +77,5 @@ export function createGrid(gl: WebGL2RenderingContext, voxels: number): Grid {
       [previous, next] = [next, previous];
       return texture;
     },
-    voxels,
   };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createPlacement, placeHead, voxelCount } from './placement.ts';
+import { createPlacement, measureInCells, placeHead } from './placement.ts';
 
 const PAGE = { height: 900, width: 1440 };
 const PHONE = { height: 844, width: 390 };
@@ -39,16 +39,16 @@ describe('placeHead', () => {
   });
 });
 
-describe('voxelCount', () => {
+describe('measureInCells', () => {
   it('keeps the size of the cells on the screen: smaller on a phone', () => {
     const focus = { center: { x: 0, y: 0 }, size: 400 };
 
-    expect(voxelCount(focus, PAGE)).toBe(40);
-    expect(voxelCount(focus, PHONE)).toBe(60);
+    expect(measureInCells(focus, PAGE)).toBe(40);
+    expect(measureInCells(focus, PHONE)).toBe(60);
   });
 
   it('stays even, and between its limits', () => {
-    const counts = [10, 333, 415, 5000].map((size) => voxelCount({ center: { x: 0, y: 0 }, size }, PAGE));
+    const counts = [10, 333, 415, 5000].map((size) => measureInCells({ center: { x: 0, y: 0 }, size }, PAGE));
 
     expect(counts).toStrictEqual([26, 34, 42, 96]);
   });
@@ -79,17 +79,17 @@ describe('the placement', () => {
 
   it('changes its number of cells once the slot has stood still', () => {
     const placement = createPlacement();
-    const before = play(placement, 1, { slot: RIGHT }).voxels;
+    const before = play(placement, 1, { slot: RIGHT }).heightInCells;
     let small = RIGHT;
     // a window that the visitor resizes for a second
     for (let i = 0; i < 60; i++) {
       small = { ...small, height: small.height - 4 };
 
-      expect(placement.step(FRAME, { canvas: PAGE, isCalm: false, slot: small }).voxels).toBe(before);
+      expect(placement.step(FRAME, { canvas: PAGE, isCalm: false, slot: small }).heightInCells).toBe(before);
     }
 
-    expect(play(placement, 0.2, { slot: small }).voxels).toBe(before);
-    expect(play(placement, 0.1, { slot: small }).voxels).toBe(voxelCount(placeHead(small, PAGE), PAGE));
+    expect(play(placement, 0.2, { slot: small }).heightInCells).toBe(before);
+    expect(play(placement, 0.1, { slot: small }).heightInCells).toBe(measureInCells(placeHead(small, PAGE), PAGE));
   });
 
   it('leaves by the top without a slot, then comes back at once', () => {
@@ -124,8 +124,8 @@ describe('the placement', () => {
 
     expect(play(placement, FRAME, { isCalm: true, slot: LEFT })).toStrictEqual({
       focus: placeHead(LEFT, PAGE),
+      heightInCells: measureInCells(placeHead(LEFT, PAGE), PAGE),
       isMoving: false,
-      voxels: voxelCount(placeHead(LEFT, PAGE), PAGE),
     });
   });
 

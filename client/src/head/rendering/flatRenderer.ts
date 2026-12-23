@@ -29,7 +29,7 @@ function isHole(column: number, row: number, neck: number): boolean {
 function paintCells(
   sketch: CanvasRenderingContext2D,
   facets: readonly FlatFacet[],
-  { side, voxels }: { side: number; voxels: number },
+  { heightInCells, side }: { heightInCells: number; side: number },
   { head, headShade }: PaintedPalette,
 ): Uint8ClampedArray {
   sketch.canvas.width = side;
@@ -38,7 +38,7 @@ function paintCells(
     const color = mixColors(headShade, head, light).map((channel) => Math.round(255 * channel));
     sketch.fillStyle = `rgb(${color.join(' ')})`;
     sketch.beginPath();
-    for (const [x, y] of outline) sketch.lineTo(side / 2 + (x * voxels) / 2, side / 2 - (y * voxels) / 2);
+    for (const [x, y] of outline) sketch.lineTo(side / 2 + (x * heightInCells) / 2, side / 2 - (y * heightInCells) / 2);
     sketch.fill();
   }
   return sketch.getImageData(0, 0, side, side).data;
@@ -55,18 +55,18 @@ export function createFlatRenderer(canvas: HTMLCanvasElement): null | Renderer {
     dispose: () => {
       canvas.width = 0; // gives its memory back
     },
-    draw: ({ canvas: size, face, placement: { focus, voxels } }) => {
+    draw: ({ canvas: size, face, placement: { focus, heightInCells } }) => {
       fitCanvas(canvas, size);
       pen.setTransform(size.scale, 0, 0, size.scale, 0, 0);
       pen.clearRect(0, 0, size.width, size.height);
 
-      const side = Math.ceil(voxels * EXTENT);
-      const pixels = paintCells(sketch, facets, { side, voxels }, face.palette);
-      const cell = focus.size / voxels;
+      const side = Math.ceil(heightInCells * EXTENT);
+      const pixels = paintCells(sketch, facets, { heightInCells, side }, face.palette);
+      const cell = focus.size / heightInCells;
       for (let index = 0; index < side * side; index++) {
         const [red = 0, green = 0, blue = 0, alpha = 0] = pixels.subarray(index * 4, index * 4 + 4);
         const [column, row] = [index % side, Math.floor(index / side)];
-        const neck = ((row - side / 2) / voxels - NECK_HOLES.from) / NECK_HOLES.over;
+        const neck = ((row - side / 2) / heightInCells - NECK_HOLES.from) / NECK_HOLES.over;
         if (alpha < 128 || isHole(column, row, neck)) continue;
         pen.fillStyle = `rgb(${red} ${green} ${blue})`;
         pen.fillRect(

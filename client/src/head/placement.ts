@@ -1,4 +1,4 @@
-/** Where the head stands in the canvas, and how many cells it is made of. */
+/** Where the head stands in the canvas, and how many cells high it is. */
 import type { Point, Rect } from './types.ts';
 
 import { atRest, clamp, follow } from './math.ts';
@@ -8,7 +8,12 @@ export type Size = Pick<Rect, 'height' | 'width'>;
 /** The middle of the head, in CSS pixels of the canvas, and its height from the chin to the crown. */
 export type Focus = { center: Point; size: number };
 
-export type Placement = { focus: Focus; isMoving: boolean; voxels: number };
+export type Placement = {
+  focus: Focus;
+  /** From the chin to the crown. */
+  heightInCells: number;
+  isMoving: boolean;
+};
 
 /** What the head covers around its center, in sizes of the head: a part of the neck shows under the chin. */
 const EXTENT = { above: 0.47, below: 0.67 };
@@ -25,7 +30,7 @@ const DRAWINGS = { page: { cell: 10, width: 0.86 }, phone: { cell: 20 / 3, width
 const drawingOn = (canvas: Size) => (canvas.width < PHONE_WIDTH ? DRAWINGS.phone : DRAWINGS.page);
 
 /** Fewer cells do not make a face, and more would say too much of it. */
-const VOXELS = { max: 96, min: 26 };
+const HEIGHT_IN_CELLS = { max: 96, min: 26 };
 
 /** The largest head that fits in its slot. */
 export function placeHead(slot: Rect, canvas: Size): Focus {
@@ -42,9 +47,9 @@ export function placeHead(slot: Rect, canvas: Size): Focus {
   };
 }
 
-/** How many cells make the height of the head: they keep their size on the screen, so a smaller head has fewer. */
-export const voxelCount = ({ size }: Focus, canvas: Size): number =>
-  clamp(2 * Math.round(size / drawingOn(canvas).cell / 2), VOXELS.min, VOXELS.max);
+/** The height of a head in cells, which keep their size on the screen: a smaller head has fewer. */
+export const measureInCells = ({ size }: Focus, canvas: Size): number =>
+  clamp(2 * Math.round(size / drawingOn(canvas).cell / 2), HEIGHT_IN_CELLS.min, HEIGHT_IN_CELLS.max);
 
 /** Without a slot, the head leaves by the top of the canvas. */
 const outOfSight = ({ center, size }: Focus): Focus => ({ center: { x: center.x, y: -size }, size });
@@ -69,7 +74,7 @@ export function createPlacement(): { step: (dt: number, stage: Stage) => Placeme
   let y = atRest(0);
   let size = atRest(0);
   let target: Focus | null = null;
-  let voxels = VOXELS.min;
+  let heightInCells = HEIGHT_IN_CELLS.min;
   let sinceMove = 0;
   let isGone = true;
 
@@ -95,13 +100,13 @@ export function createPlacement(): { step: (dt: number, stage: Stage) => Placeme
       isGone = !slot && !isGliding;
 
       const isRegridding = !isJumping && slot !== null && sinceMove < REGRID_DELAY;
-      if (slot && !isRegridding) voxels = voxelCount(goal, canvas);
+      if (slot && !isRegridding) heightInCells = measureInCells(goal, canvas);
 
       return {
         // out of sight it does not even finish its glide: the room behind it would change a little at the next step
         focus: isGone ? goal : { center: { x: x.value, y: y.value }, size: size.value },
+        heightInCells,
         isMoving: isGliding || isRegridding,
-        voxels,
       };
     },
   };

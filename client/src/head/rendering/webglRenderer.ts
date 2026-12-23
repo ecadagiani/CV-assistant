@@ -43,9 +43,9 @@ export async function createWebglRenderer(canvas: HTMLCanvasElement): Promise<nu
     },
     draw: ({ canvas: size, dt, face, placement }) => {
       fitCanvas(canvas, size);
-      const isNewGrid = grid?.voxels !== placement.voxels;
+      const isNewGrid = grid?.heightInCells !== placement.heightInCells;
       if (isNewGrid) grid?.dispose();
-      grid = grid && !isNewGrid ? grid : createGrid(gl, placement.voxels);
+      grid = grid && !isNewGrid ? grid : createGrid(gl, placement.heightInCells);
 
       const { atlas, cellSize, origin, size: gridSize } = grid.layout;
       const { filter, palette, pose } = face;

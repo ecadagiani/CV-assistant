@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { fakeGl } from '../../../test/helpers/fakeGl.ts';
 import { createGrid } from './grid.ts';
 
-describe.each([26, 48, 96])('the grid of a head of %i cells', (voxels) => {
-  const { atlas, cellSize, origin, size } = createGrid(fakeGl(), voxels).layout;
+describe.each([26, 48, 96])('the grid of a head that is %i cells high', (heightInCells) => {
+  const { atlas, cellSize, origin, size } = createGrid(fakeGl(), heightInCells).layout;
 
   it('has a column of cells on the nose', () => {
     const middle = origin[0] + (size[0] * cellSize) / 2;
