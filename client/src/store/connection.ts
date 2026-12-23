@@ -12,7 +12,10 @@ export const connectionPhaseState = atom<'failed' | 'joining' | 'lost' | 'open' 
 /** Whether the last opening has lasted more than DISABLED_INPUT_TIMEOUT ms. */
 export const isOpeningSlowState = atom(false);
 
-/** What the page tells of the connection: opening and slow are the two phases of an opening, as long as it takes. */
+/**
+ * What the page shows of the connection: `starting` and `joining` both show as `opening`, then as `slow` once they last
+ * more than DISABLED_INPUT_TIMEOUT.
+ */
 export type Connection = 'failed' | 'lost' | 'open' | 'opening' | 'slow';
 
 export const connectionState: Atom<Connection> = atom((get) => {

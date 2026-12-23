@@ -28,7 +28,8 @@ function Announcer() {
       {answers.map((answer) => (
         // one that fails says nothing, and the conversation shows a sentence in its place
         <ErrorBoundary fallback={null} key={answer.id} resetKey={answer}>
-          {/* a silence of the server gives a text for finished: its end makes a paragraph of its own, or nothing says it */}
+          {/* After a silence of the server, a text still being written is announced as if it were complete. When its end
+              comes, the new key mounts a new paragraph, because a screen reader is told of additions only. */}
           <p key={answer.type === RESPONSE_TYPE.LLM_RESPONSE ? answer.content.text : undefined}>
             <Announcement answer={answer} />
           </p>

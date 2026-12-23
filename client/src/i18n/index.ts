@@ -22,7 +22,7 @@ const DEFAULT_CODE = 'en';
 /** Where the browser keeps the language that the visitor chose. */
 const CHOICE_KEY = 'chosenLanguage';
 
-// a language that the site once detected and kept by itself: the visitor never chose it
+// it can hold a language that the visitor did not choose
 safeLocalStorage.removeItem('i18nextLng');
 
 /** The language that the visitor chose, or the first one of their browser that the page has: "fr" for "fr-CA". */

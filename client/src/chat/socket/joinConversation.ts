@@ -34,17 +34,17 @@ export function joinConversation(
   const openToVisitor = () => {
     greeting = 'given';
     store.set(connectionPhaseState, 'open');
-    // look first: the message that waits is owed an answer once it leaves, and nothing of that one is lost
+    // before sendWaitingMessage, which sets answerState to 'pending' for a message that has no answer to recover
     if (store.get(answerState) !== 'none') void recoverAnswer(store, controls);
     sendWaitingMessage(store);
   };
 
-  // the server ignores what comes before: not `connect`, which is too early
+  // `ready`, not `connect`: the server ignores what it receives before `ready`
   socket.on('ready', () => {
     if (greeting === 'given') {
       openToVisitor();
     } else if (greeting === 'asked') {
-      // it went to the connection that was lost: the history has it
+      // the greeting was sent to the lost connection: reopening gets it from the history
       controls.reopen(store);
     } else {
       const isIncognito = store.get(incognitoState);

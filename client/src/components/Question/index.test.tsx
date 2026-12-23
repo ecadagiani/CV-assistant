@@ -38,9 +38,8 @@ describe('Question', () => {
 
   it.each([
     ['as typed', "Is <b>O'Neil</b> & co <img src=x onerror=alert(1)> here?"],
-    // the API used to escape the text before it stored it
     [
-      'escaped, in a message of an old conversation',
+      'escaped, as some messages are',
       'Is &lt;b&gt;O&#39;Neil&lt;/b&gt; &amp; co &lt;img src=x onerror=alert(1)&gt; here?',
     ],
   ])('shows the HTML that a visitor typed as text, stored %s', (_label, text) => {
