@@ -8,7 +8,7 @@ import type { FakeApi } from './fakeApi.ts';
 
 import { ask, chat } from './chatPage.ts';
 import { askAndWait, askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
-import { distanceToEnd, expectAtTop, scrollTop, wheel } from './scroll.ts';
+import { distanceToEnd, expectAtTop, restingPlace, scrollTop, wheel } from './scroll.ts';
 
 const QUESTION = 'How does Alex draw a harbor?';
 
@@ -73,6 +73,24 @@ test('scrolls to a new question without a jump while its answer already streams'
   const seen = await places();
   const way = seen.slice(seen.indexOf(Math.max(...seen)));
   expect(way).toStrictEqual(way.toSorted((one, other) => other - one));
+});
+
+test('jumps to a new question, then follows its answer, for a visitor who asks for less motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openPage(page, 1440, 900);
+  await askLongQuestion(page, api, SHORT_QUESTION);
+  const answer = holdAnswer(api);
+  const places = await watchLastExchange(page);
+
+  await ask(page, QUESTION);
+  await expect(chat(page).getByText(QUESTION)).toBeInViewport();
+  await restingPlace(page);
+  // the exchange before it, then the new one
+  expect(await places()).toHaveLength(2);
+
+  await answer.write(10);
+  await expect(chat(page).getByText('Buoy 10.', { exact: true }).last()).toBeAttached();
+  await expect.poll(() => distanceToEnd(page)).toBeLessThanOrEqual(1);
 });
 
 test('leaves a visitor who reads the rest of a long answer where they are while it grows', async ({ page }) => {
