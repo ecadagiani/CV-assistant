@@ -5,16 +5,49 @@ import { css } from 'styled-components';
 export const DISABLED = ":is(:disabled, [aria-disabled='true'])";
 export const ENABLED = ":not(:disabled, [aria-disabled='true'])";
 
-/** Under the pointer, the colors of a control are inverted. */
-export const hoverColors = css`
-  border-color: var(--ink-1);
+/** The text and its ground change places. */
+export const invertedColors = css`
   background: var(--ink-1);
   color: var(--panel);
 
+  /* on a text, the browser would draw the color of the page behind each letter, and hide it */
   @media (forced-colors: active) {
+    --ink-1: Highlight;
+    --ink-2: Highlight;
+    --panel: HighlightText;
+
     forced-color-adjust: none;
-    background: Highlight;
-    color: HighlightText;
+  }
+`;
+
+/** Under the pointer, the colors of a control are inverted. */
+export const hoverColors = css`
+  border-color: var(--ink-1);
+  ${invertedColors}
+`;
+
+/** The colors of a control that stands out: inverted at rest. Its ring is inside, and its signal is the one of this ground. */
+export const fullColors = css`
+  --signal: var(--signal-inverted);
+
+  ${invertedColors}
+
+  &:focus-visible {
+    outline-offset: -4px;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--ink-2);
+    }
+  }
+
+  &:active {
+    background: var(--ink-1);
+  }
+
+  @media (forced-colors: active) {
+    --signal: HighlightText;
   }
 `;
 

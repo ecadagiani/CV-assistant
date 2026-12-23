@@ -11,7 +11,7 @@ import type { Message, StoredResponse } from '../../models/message/index.ts';
 import type { ChatResponse } from '../responsesController/types.ts';
 
 import { DEFAULT_LANGUAGE } from '../../config/index.ts';
-import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants.ts';
+import { RESPONSE_TYPE } from '../../constants.ts';
 
 /** What goes to the client: the dates leave as Date objects, and JSON turns them into strings. */
 export type SentResponses = ServerResponses<Date | string>;
@@ -87,7 +87,8 @@ export const formatConversationToFront = (conversation: { messages: FormattedMes
   const lastServerResponse = _.last(messages.filter(({ responses }) => responses.length > 0));
   return {
     buttons: (lastServerResponse?.buttons ?? []) as ChatButton[],
-    input: (lastServerResponse?.input ?? null) as ChatInput | null,
+    // Mongoose gives an object without type for an error answer, which has no input
+    input: (lastServerResponse?.input?.type ? lastServerResponse.input : null) as ChatInput | null,
     responses: formattedMessages,
   };
 };
@@ -96,16 +97,15 @@ type ErrorResponseOptions = {
   buttons?: ChatButton[] | undefined;
   /** The id of the streamed response that the error replaces. Without it, the error is a response of its own. */
   completesResponseId?: string | undefined;
-  input?: ChatInput | undefined;
   language?: string | undefined;
   /** The translation key of the text, `message:error` by default. */
   text?: string | undefined;
 };
 
+/** Without input: the client keeps the form that is on the page, and what the visitor typed in it. */
 export const formatErrorResponseToFront = ({
   buttons,
   completesResponseId,
-  input,
   language,
   text,
 }: ErrorResponseOptions = {}): SentResponses => ({
@@ -133,7 +133,6 @@ export const formatErrorResponseToFront = ({
     },
   ],
   completesResponseId,
-  input: input ?? { data: {}, type: INPUT_TYPE.DEFAULT },
   responses: [
     {
       // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty text gives the default too

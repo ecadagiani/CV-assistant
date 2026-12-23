@@ -59,7 +59,7 @@ export const handleError = async (
             type: response.type,
           }));
           message.responseId = RESPONSE_ID.R_ERROR;
-          message.input = errorResponse.input;
+          message.input = undefined;
           // the buttons of the error response have their text in both languages
           message.buttons = (errorResponse.buttons ?? []) as StoredButton[];
           await message.save();
@@ -73,7 +73,6 @@ export const handleError = async (
           const message = new Message({
             conversation: conversation._id,
             error: serializeError(error),
-            input: errorResponse.input,
             language: conversation.language,
             repliedAt: new Date(),
             responseId: RESPONSE_ID.R_ERROR,

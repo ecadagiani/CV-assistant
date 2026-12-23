@@ -77,8 +77,10 @@ export async function showServerResponses(
   }
 
   if (input) store.set(showInputState, input);
+  if (keepWaiting) return;
+  // not before the end of the wait: the replies on the page are hidden until then, and keep their place
   if (buttons) store.set(showButtonsState, buttons);
-  if (!keepWaiting) store.set(answerState, 'none');
+  store.set(answerState, 'none');
 }
 
 /**

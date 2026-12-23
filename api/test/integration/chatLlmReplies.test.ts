@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import { INPUTS, RESPONSE_TYPE } from '../../src/constants.ts';
+import { RESPONSE_TYPE } from '../../src/constants.ts';
 import { TEXT_MISSING } from '../../src/controllers/llmController/tools/index.ts';
 import { askLlmTurns } from '../helpers/askLlm.ts';
 import { ask, connectVisitor, scriptIntent, useChatServer } from '../helpers/chatClient.ts';
@@ -77,7 +77,6 @@ describe('replies proposed by the LLM', () => {
     expect(answer).toMatchObject({
       buttons: [{ payload: PAYLOADS.SUMMARY }, { payload: PAYLOADS.EXPERIENCE }, { payload: PAYLOADS.SKILLS }],
       completesResponseId: textId,
-      input: INPUTS.DEFAULT(),
       responses: [{ content: 'An error occurred.', id: textId, type: RESPONSE_TYPE.TEXT_RESPONSE }],
     });
     expect(answer).not.toHaveProperty('keepWaiting');

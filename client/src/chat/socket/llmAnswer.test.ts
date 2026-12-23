@@ -47,6 +47,9 @@ function stream(content: string, isDone: boolean) {
   });
 }
 
+/** What the visitor could press before they asked. */
+const OLD_REPLIES = [{ id: 'button-1', payload: 'boats', text: 'Boats' }];
+
 const startStream = () => receive({ buttons: [], keepWaiting: true, responses: [{ ...llmText(''), noDelay: true }] });
 
 /** The complete message that ends the stream, with these parts in place of the usual ones. */
@@ -79,7 +82,7 @@ beforeEach(() => {
       type: RESPONSE_TYPE.USER_MESSAGE,
     },
   ]);
-  setStoreValue(buttonsState, [{ id: 'button-1', payload: 'skills', text: 'Skills' }]);
+  setStoreValue(buttonsState, OLD_REPLIES);
   setStoreValue(answerState, 'pending');
   setStoreValue(connectionPhaseState, 'open');
 });
@@ -95,7 +98,8 @@ describe('an answer of the LLM', () => {
 
     await startStream();
     expect(progress()).toStrictEqual({ isLoaderVisible: true, isPending: true });
-    expect(getStoreValue(buttonsState)).toStrictEqual([]);
+    // hidden until the end of the wait, they hold the place of the next ones
+    expect(getStoreValue(buttonsState)).toStrictEqual(OLD_REPLIES);
 
     stream('Alex', false);
     expect(progress()).toStrictEqual({ isLoaderVisible: false, isPending: true });
@@ -129,14 +133,14 @@ describe('an answer of the LLM', () => {
     const end = () => [
       shownMessages().length,
       getStoreValue(isChatLoaderVisibleState),
-      (getStoreValue(buttonsState) as unknown[]).length,
+      getStoreValue(buttonsState),
       (getStoreValue(inputTypeState) as { type: string }).type,
     ];
     await act(() => vi.advanceTimersByTimeAsync(500));
-    expect(end()).toStrictEqual([2, true, 0, INPUT_TYPE.DEFAULT]);
+    expect(end()).toMatchObject([2, true, OLD_REPLIES, INPUT_TYPE.DEFAULT]);
 
     await act(() => vi.advanceTimersByTimeAsync(500));
-    expect(end()).toStrictEqual([3, false, 1, INPUT_TYPE.CONTACT_SIMPLE]);
+    expect(end()).toMatchObject([3, false, REPLIES, INPUT_TYPE.CONTACT_SIMPLE]);
     await done;
   });
 
@@ -230,7 +234,7 @@ describe('an answer of the LLM', () => {
     expect(shownMessages()).toMatchObject([{ content: { text: 'Alex worked here.' } }, { id: 'question-2' }]);
     expect(getStoreValue(inputTypeState)).toMatchObject({ type: INPUT_TYPE.CONTACT_SIMPLE });
     expect(getStoreValue(contactInputValueState)).toStrictEqual(typed);
-    expect(getStoreValue(buttonsState)).toStrictEqual([]);
+    expect(getStoreValue(buttonsState)).toStrictEqual(OLD_REPLIES);
     expect(getStoreValue(answerState)).toBe('pending');
   });
 

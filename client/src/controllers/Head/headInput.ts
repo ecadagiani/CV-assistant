@@ -51,10 +51,10 @@ export const centerOf = ({ height, width, x, y }: Rect): Point => ({ x: x + widt
 /** The room of the text in a field where the visitor writes, with the size of its font in pixels. */
 export type TextField = { fontSize: number } & Rect;
 
-/** How many characters the last line of a text has, in a field that breaks its lines between two words. */
+/** How many characters the last line of a text has, in a field that breaks its lines after a space or a hyphen. */
 function lastLineLength(text: string, longestLine: number): number {
   let length = 0;
-  for (const word of text.slice(text.lastIndexOf('\n') + 1).split(/(?<= )/)) {
+  for (const word of text.slice(text.lastIndexOf('\n') + 1).split(/(?<=[ -])/)) {
     if (length + word.trimEnd().length > longestLine) length = 0;
     length += word.length;
     // a word longer than a line, such as an address, breaks anywhere

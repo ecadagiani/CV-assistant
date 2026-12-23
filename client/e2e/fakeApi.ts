@@ -157,6 +157,8 @@ export async function startFakeApi(handlers: Handlers): Promise<FakeApi> {
     },
     cors: { origin: '*' },
     pingInterval: 100,
+    // a test that moves the clock of the page jumps over heartbeats: this silence must not cut its connection
+    pingTimeout: 60_000,
   });
   fakeApi.setDown = (isDownFromNow) => {
     isDown = isDownFromNow;

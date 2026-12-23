@@ -1,47 +1,69 @@
+import type { FocusEvent } from 'react';
+
 import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 
 import type { StoredButton } from 'src/store/buttons';
 
+import { useFocusAfterPress } from 'src/chat/inputFocus';
 import { useSocket } from 'src/chat/socket/useSocket';
-import { INPUT_TYPE } from 'src/constants';
 import { buttonsState } from 'src/store/buttons';
 import { incognitoState, isChatWaitingState } from 'src/store/chat';
 import { isOfflineState } from 'src/store/connection';
-import { inputTypeState } from 'src/store/input';
+import { isContactFormOpenState } from 'src/store/contact';
 import { localize } from 'src/utils/localize';
 
+import { replyLabelKey } from './replyLabel';
 import * as Styled from './styles';
 
+/** The row scrolls sideways, and a browser stops as soon as it shows a part. A press must not move what it presses. */
+function showWholeReply({ currentTarget }: FocusEvent<HTMLElement>) {
+  if (currentTarget.matches(':focus-visible')) currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+/** Shows a short label where one exists. The press sends the whole text of the server, which the conversation keeps. */
 function Reply({ payload, text }: Omit<StoredButton, 'id'>) {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const { sendDefaultMessage } = useSocket();
-  const isIncognito = useAtomValue(incognitoState);
   const isOffline = useAtomValue(isOfflineState);
-  const displayedText = localize(text, i18n.language);
+  const focusAfterPress = useFocusAfterPress();
+  const fullText = localize(text, i18n.language);
+  const labelKey = replyLabelKey(payload);
 
   return (
     <Styled.Reply
-      disabled={isOffline || isIncognito}
+      aria-disabled={isOffline || undefined}
       onClick={() => {
-        sendDefaultMessage({ payload, text: displayedText });
+        if (isOffline) return;
+        focusAfterPress(() => {
+          sendDefaultMessage({ payload, text: fullText });
+        });
       }}
+      onFocus={showWholeReply}
     >
-      {displayedText}
+      {labelKey ? t(labelKey) : fullText}
     </Styled.Reply>
   );
 }
 
-/** What the visitor can ask in one press. Nothing to press while an answer is on its way. */
+/**
+ * What the visitor can ask in one press. Nothing to press while an answer is on its way: the replies then keep their
+ * place, for the text above not to move.
+ */
 function Replies() {
+  const { t } = useTranslation();
   const buttons = useAtomValue(buttonsState);
   const isChatWaiting = useAtomValue(isChatWaitingState);
-  const { type } = useAtomValue(inputTypeState);
-  if (type === INPUT_TYPE.CONTACT_SIMPLE) return null;
+  const isIncognito = useAtomValue(incognitoState);
+  const isContactFormOpen = useAtomValue(isContactFormOpenState);
+
+  if (isContactFormOpen || isIncognito) return null;
 
   return (
-    <Styled.Replies>
-      {!isChatWaiting && buttons.map((button) => <Reply key={button.id} payload={button.payload} text={button.text} />)}
+    <Styled.Replies $isWaiting={isChatWaiting} aria-label={t('Suggested replies')} role="group">
+      {buttons.map((button) => (
+        <Reply key={button.id} payload={button.payload} text={button.text} />
+      ))}
     </Styled.Replies>
   );
 }

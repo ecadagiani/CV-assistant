@@ -9,9 +9,9 @@ import type { ReactNode } from 'react';
 import { act, render } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
 
-import { ChatInputFocusContext } from '../../src/chat/inputFocus.ts';
 import { reportCaughtError } from '../../src/services/reportCaughtError.ts';
 import { connectionPhaseState } from '../../src/store/connection.ts';
+import WithChatContexts from './chatContexts.tsx';
 
 type RenderOptions = {
   /** Whether the conversation is open, for the components that send messages; false once its connection is lost. */
@@ -31,20 +31,13 @@ export function getStore(): Store {
   return store;
 }
 
-/** The focus of the chat input: no input registers in these tests, so nothing to focus and no shake. */
-const chatInputFocus = {
-  focusChatInput: () => undefined,
-  formShake: false,
-  registerFocusCallback: () => undefined,
-};
-
-/** Renders children in a fresh store, where the conversation is open, and a chat input focus context. */
+/** Renders children in a fresh store, where the conversation is open, and in the contexts of the chat. */
 export function renderWithStore(children: ReactNode = null, { isConnected = true }: RenderOptions = {}): RenderResult {
   resetStore();
   store.set(connectionPhaseState, isConnected ? 'open' : 'lost');
   return render(
     <Provider store={store}>
-      <ChatInputFocusContext value={chatInputFocus}>{children}</ChatInputFocusContext>
+      <WithChatContexts>{children}</WithChatContexts>
     </Provider>,
     { onCaughtError: reportCaughtError }, // as main.tsx
   );

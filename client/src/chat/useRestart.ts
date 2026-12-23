@@ -1,7 +1,7 @@
 import { useAtomValue, useStore } from 'jotai';
 import { useEffect, useState } from 'react';
 
-import { holdUndo, restartConversation, undoRestart } from 'src/chat/socket/conversation';
+import { holdUndo, restartConversation, undoRestart, undoTimeLeft } from 'src/chat/socket/conversation';
 import { undoableConversationState } from 'src/store/conversation';
 
 export type Restart = {
@@ -22,6 +22,8 @@ export type Restart = {
   setUndoHeld: (isHeld: boolean) => void;
   /** Gives the page back as it was before the last restart. */
   undo: () => void;
+  /** The time left to undo, in ms: for what shows it to start from there. */
+  undoTimeLeft: () => number;
 };
 
 export function useRestart(): Restart {
@@ -48,5 +50,6 @@ export function useRestart(): Restart {
       setUndoHeld(false);
       undoRestart(store);
     },
+    undoTimeLeft,
   };
 }

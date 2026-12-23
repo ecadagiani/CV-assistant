@@ -1,15 +1,18 @@
-import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReactNode } from 'react';
 
-import { useChatInputFocus, useCreateContextChatInputFocus } from './inputFocus.ts';
+import { renderHook } from '@testing-library/react';
+import { createElement, useEffect, useState } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
+import { matchQueries } from '../../test/helpers/matchMedia.ts';
+import { MEDIA } from '../styles/breakpoints.ts';
+import {
+  ChatInputFocusContext,
+  useChatInputFocus,
+  useCreateContextChatInputFocus,
+  useFocusAfterPress,
+} from './inputFocus.ts';
+import { ScrollChatContext } from './scroll.ts';
 
 describe('useChatInputFocus', () => {
   it('refuses to run outside the chat input focus context', () => {
@@ -21,34 +24,63 @@ describe('useChatInputFocus', () => {
 });
 
 describe('useCreateContextChatInputFocus', () => {
-  it('focuses the registered input, and shakes the form for 1 s', () => {
-    const focus = vi.fn();
+  it('focuses the last form that registered, and nothing before the first one', () => {
     const { result } = renderHook(() => useCreateContextChatInputFocus());
-    result.current.registerFocusCallback(focus);
-
-    act(() => {
+    expect(() => {
       result.current.focusChatInput();
-    });
-    expect(focus).toHaveBeenCalledOnce();
-    expect(result.current.formShake).toBe(true);
+    }).not.toThrow();
 
-    act(() => {
-      vi.advanceTimersByTime(999);
-    });
-    expect(result.current.formShake).toBe(true);
-    act(() => {
-      vi.advanceTimersByTime(1);
-    });
-    expect(result.current.formShake).toBe(false);
+    const [focusQuestion, focusContact] = [vi.fn(), vi.fn()];
+    result.current.registerFocusCallback(focusQuestion);
+    result.current.registerFocusCallback(focusContact);
+    result.current.focusChatInput();
+
+    expect(focusQuestion).not.toHaveBeenCalled();
+    expect(focusContact).toHaveBeenCalledOnce();
+  });
+});
+
+describe('useFocusAfterPress', () => {
+  /** What the press and the focus did, in order. */
+  const steps: string[] = [];
+  const step = (name: string) => () => {
+    steps.push(name);
+  };
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(
+      ScrollChatContext,
+      { value: { focusCurrentExchange: step('focus the last exchange'), showCurrentExchange: step('scroll') } },
+      createElement(
+        ChatInputFocusContext,
+        { value: { focusChatInput: step('focus the input'), registerFocusCallback: vi.fn() } },
+        children,
+      ),
+    );
+
+  beforeEach(() => {
+    steps.length = 0;
   });
 
-  it('neither focuses nor shakes before an input registers', () => {
-    const { result } = renderHook(() => useCreateContextChatInputFocus());
+  it.each([
+    ['the input with a mouse', [MEDIA.fine], 'focus the input'],
+    ['the last exchange on a touch screen, where the input would open the keyboard', [], 'focus the last exchange'],
+  ])('gives the focus to %s, once the page shows what the press does', (_case, queries, focus) => {
+    matchQueries(...queries);
+    const { result } = renderHook(
+      () => {
+        const [isSent, setIsSent] = useState(false);
+        useEffect(() => {
+          if (isSent) steps.push('show the question');
+        }, [isSent]);
+        return { focusAfterPress: useFocusAfterPress(), setIsSent };
+      },
+      { wrapper },
+    );
 
-    act(() => {
-      result.current.focusChatInput();
+    result.current.focusAfterPress(() => {
+      result.current.setIsSent(true);
     });
 
-    expect(result.current.formShake).toBe(false);
+    expect(steps).toStrictEqual(['show the question', focus]);
   });
 });

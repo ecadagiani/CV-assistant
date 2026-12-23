@@ -9,5 +9,4 @@ export default {
   'set of cards': 'jeu de cartes',
   skill_back_x: 'Au dos : {{name}}',
   skill_x_score: '{{name}}, {{score}} sur 5',
-  Skills: 'Compétences',
 } satisfies Record<keyof typeof en, string>;

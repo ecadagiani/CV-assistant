@@ -24,18 +24,17 @@ async function getInput(conversation: PopulatedConversation, message: ChatMessag
     }
     // if initiate and not new user or conversation, re-send the previous message input
     const previousMessage = await conversation.findLastMessageNotEmpty(message._id);
-    if (previousMessage) {
+    // Mongoose gives an object without type for an error answer, which has no input
+    if (previousMessage?.input?.type) {
       return previousMessage.input;
     }
   }
 
-  if (error?.name) {
-    if (userMessage.type === USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND) {
-      if (error.name === ERROR_CODES.TOO_MANY_EMAILS_SENDED_AT_TIME) {
-        return INPUTS.CONTACT_SIMPLE(userMessage.content ?? {});
-      }
-      return INPUTS.CONTACT_SIMPLE({ ...userMessage.content, email: '' });
-    }
+  if (error?.name && userMessage.type === USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND) {
+    const isAddressRefused =
+      error.name === ERROR_CODES.INVALID_EMAIL_ADDRESS_ERROR || error.name === ERROR_CODES.INVALID_EMAIL_FORMAT_ERROR;
+    // an empty address tells the client that this field is the wrong one
+    return INPUTS.CONTACT_SIMPLE({ ...userMessage.content, ...(isAddressRefused && { email: '' }) });
   }
 
   if (userMessage.content?.payload === PAYLOADS.CONTACT_SIMPLE) {

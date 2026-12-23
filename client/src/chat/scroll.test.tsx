@@ -1,5 +1,5 @@
 /** The chat follows its end until the visitor scrolls up. */
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { notifyResize, stubResizeObserver } from '../../test/helpers/resizeObserver.ts';
@@ -17,7 +17,7 @@ import {
   stubLayout,
   wheelTo,
 } from '../../test/helpers/scrolledList.ts';
-import { renderWithStore, setStoreValue } from '../../test/helpers/store.tsx';
+import { setStoreValue } from '../../test/helpers/store.tsx';
 import { ANSWER, QUESTION, streamAnswer } from '../../test/helpers/streamedAnswer.tsx';
 import { waitingMessageState } from '../store/messages.ts';
 
@@ -261,6 +261,6 @@ describe('useChatScroll', () => {
 
   it('refuses to run outside the scroll context', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); // React logs the error it rethrows
-    expect(() => renderWithStore(<ScrollButtons />)).toThrow('useChatScroll must be used within ScrollChatContext');
+    expect(() => render(<ScrollButtons />)).toThrow('useChatScroll must be used within ScrollChatContext');
   });
 });

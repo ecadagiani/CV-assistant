@@ -154,10 +154,10 @@ test('opens the contact form once its text is complete', async ({ page }) => {
   await openAndAsk(page, 'I want to write to Alex');
 
   await expect(chat(page).getByText('Write your message to Alex below.')).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Email' })).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveCount(0);
 
   finishAnswer();
-  await expect(page.getByRole('textbox', { name: 'Email' })).toBeFocused();
+  await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused();
   await expect(chat(page).getByText('Write your message to Alex below.')).toHaveCount(1);
-  await expect(page.getByRole('button', { exact: true, name: 'Send' })).toBeEnabled();
+  await expect(sendButton(page)).toBeEnabled();
 });

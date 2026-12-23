@@ -109,6 +109,9 @@ export function undoRestart(store: AppStore): void {
   joinConversation(store, { conversationId: undoable.id, isInitialized: true, userId }, controls);
 }
 
+/** The time left to undo the last restart, in ms. */
+export const undoTimeLeft = (): number => undoTimeout?.timeLeft() ?? 0;
+
 /** Holds the time left to undo a restart. Gives the function that lets it go on. */
 export function holdUndo(): () => void {
   isUndoHeld = true;

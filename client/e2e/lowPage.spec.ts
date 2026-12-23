@@ -1,0 +1,119 @@
+/** The input and the contact form in a window that a keyboard makes low. */
+import type { Locator, Page } from '@playwright/test';
+
+import { expect, test } from '@playwright/test';
+
+import type { FakeApi } from './fakeApi.ts';
+
+import { boxOf, chatInput, reply, sendButton } from './chatPage.ts';
+import { openPage, pretendTouchScreen, startFormApi } from './formApi.ts';
+
+const PHONE = { height: 844, width: 390 };
+const LANDSCAPE = { height: 402, width: 874 };
+
+let api: FakeApi;
+
+test.beforeEach(async ({ page }) => {
+  api = await startFormApi();
+  await pretendTouchScreen(page);
+});
+
+test.afterEach(async () => {
+  await api.close();
+});
+
+/** Presses a field, then opens the keyboard: it leaves this height to the page. */
+async function openKeyboard(page: Page, field: Locator, height: number) {
+  await field.click();
+  await page.setViewportSize({ height, width: page.viewportSize()?.width ?? 0 });
+  await expect(page.locator('html')).toHaveAttribute('data-keyboard');
+}
+
+test('stands whole in the 50 px that a phone in landscape leaves above its keyboard', async ({ page }) => {
+  await page.setViewportSize(LANDSCAPE);
+  await openPage(page);
+  await openKeyboard(page, chatInput(page), 50);
+
+  const bar = page.locator('form');
+  const expectWhole = async () => {
+    const { bottom, y } = await boxOf(bar);
+    expect(y).toBeGreaterThanOrEqual(0);
+    expect(bottom).toBeLessThanOrEqual(50);
+    expect(50 - bottom).toBeLessThanOrEqual(2);
+  };
+  await expectWhole();
+  for (const element of [chatInput(page), sendButton(page), page.getByRole('button', { name: 'Menu' })])
+    await expect(element).toBeInViewport({ ratio: 1 });
+
+  // a longer text scrolls inside
+  await chatInput(page).fill('One\nTwo\nThree');
+  await expectWhole();
+});
+
+test('keeps its last line beside its keys when the text is longer than the field', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await openPage(page);
+  await chatInput(page).click();
+  for (let line = 1; line <= 9; line += 1) {
+    await page.keyboard.type(`Line ${String(line)}`);
+    if (line < 9) await page.keyboard.press('Shift+Enter');
+  }
+
+  const isLongerThanField = await chatInput(page).evaluate((field) => field.scrollHeight > field.clientHeight);
+  expect(isLongerThanField).toBe(true);
+  // Firefox scrolls to the caret a little after the key
+  const hiddenBelow = () =>
+    chatInput(page).evaluate((field) => field.scrollHeight - field.clientHeight - field.scrollTop);
+  await expect.poll(hiddenBelow).toBeLessThanOrEqual(1);
+});
+
+for (const [name, height] of [
+  ['the keyboard of a phone', 430],
+  ['the keyboard of a small phone', 300],
+] as const)
+  test(`keeps the keys of the contact form in sight above ${name}`, async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openPage(page);
+    await reply(page, 'Write to Eden').click();
+    const message = page.getByRole('textbox', { name: 'Message' });
+    await openKeyboard(page, message, height);
+    await expect(message).toBeInViewport({ ratio: 1 });
+    await message.fill('Hello\nAre you available\nin January\nor in March?');
+
+    for (const key of ['Cancel', 'Send'])
+      await expect(page.getByRole('button', { exact: true, name: key })).toBeInViewport({ ratio: 1 });
+    expect((await boxOf(page.getByRole('form'))).y).toBeGreaterThanOrEqual(0);
+
+    // the fields scroll between the title and the keys
+    const firstField = page.getByRole('textbox', { name: 'Name' });
+    await firstField.focus();
+    // WebKit is content with 32 px of a field: the line of text shows, not all the room around it
+    await expect(firstField).toBeInViewport({ ratio: 0.8 });
+  });
+
+test('gives the room of its title to its fields above the keyboard of the smallest phones', async ({ page }) => {
+  await page.setViewportSize({ height: 568, width: 320 });
+  await openPage(page);
+  await reply(page, 'Write to Eden').click();
+  const field = page.getByRole('textbox', { name: 'Email address' });
+
+  await openKeyboard(page, field, 256);
+
+  await expect(page.getByRole('heading', { name: 'Write to Eden' })).toBeHidden();
+  await expect(field).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('form', { name: 'Write to Eden' })).toBeVisible();
+});
+
+for (const label of ['Email address', 'Message'])
+  test(`gives the page to the field "${label}" alone, for a contact form in 50 px`, async ({ page }) => {
+    await page.setViewportSize(LANDSCAPE);
+    await openPage(page);
+    await reply(page, 'Write to Eden').click();
+    const field = page.getByRole('textbox', { name: label });
+
+    await openKeyboard(page, field, 50);
+    await field.fill('sam@example.test');
+
+    await expect(field).toBeInViewport({ ratio: 1 });
+    expect((await boxOf(page.getByRole('form'))).bottom).toBeLessThanOrEqual(50);
+  });

@@ -85,7 +85,7 @@ test('gives the focus to the button that closes it, then back to the picture', a
 });
 
 test('keeps the page behind it out of reach', async ({ page }) => {
-  const input = page.getByRole('textbox', { name: 'Write a message to the chatbot' });
+  const input = page.getByRole('textbox', { name: 'Your question' });
   await input.focus();
   await expect(input).toBeFocused();
 

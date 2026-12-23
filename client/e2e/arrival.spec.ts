@@ -4,7 +4,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import type { FakeApi } from './fakeApi.ts';
 
-import { chat, chatInput, reply, restart } from './chatPage.ts';
+import { boxOf, chat, chatInput, notice, reply, restart } from './chatPage.ts';
 import { expectTextBesideHead, headSlot } from './headSlot.ts';
 import { askLongQuestion, GREETING, JOB, LAST_LINK, NAME, openPage, startPageApi } from './pageApi.ts';
 import { scrollTop, wheel } from './scroll.ts';
@@ -85,6 +85,18 @@ for (const [width, height] of [
     expect(await name.boundingBox()).toStrictEqual(place);
   });
 }
+
+test('fades out the end of the welcome above a notice', async ({ page }) => {
+  await openPage(page, 390, 844);
+  await restart(page);
+
+  const line = await boxOf(notice(page, 'Conversation cleared.'));
+  const list = page.locator('#message-list');
+  expect(line.bottom).toBe((await boxOf(list)).bottom);
+  // the last stop of the gradient: nothing is left of the text
+  const mask = await list.evaluate((element) => getComputedStyle(element).maskImage);
+  expect(mask.slice(mask.lastIndexOf('calc'))).toBe(`calc(100% - ${String(line.height)}px))`);
+});
 
 for (const [width, height, isSide] of [
   [1440, 900, true],

@@ -8,5 +8,4 @@ export default {
   'set of cards': 'set of cards',
   skill_back_x: 'On the back: {{name}}',
   skill_x_score: '{{name}}, {{score}} out of 5',
-  Skills: 'Skills',
 };

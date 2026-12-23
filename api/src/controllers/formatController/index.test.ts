@@ -94,7 +94,7 @@ describe('formatModelMessageToFront', () => {
 });
 
 describe('formatErrorResponseToFront', () => {
-  it('defaults to three buttons in both languages, a default input and the error text', () => {
+  it('defaults to three buttons in both languages and the error text, and leaves the input as it is', () => {
     const formatted = formatErrorResponseToFront({ language: 'en' });
 
     expect(formatted.buttons.map(({ payload }) => payload)).toStrictEqual([
@@ -103,26 +103,17 @@ describe('formatErrorResponseToFront', () => {
       PAYLOADS.SKILLS,
     ]);
     expect(formatted.buttons[0]?.text).toStrictEqual({ en: 'Summary', fr: expect.any(String) as string });
-    expect(formatted.input).toStrictEqual({ data: {}, type: INPUT_TYPE.DEFAULT });
+    expect(formatted).not.toHaveProperty('input');
     expect(formatted.responses[0]).toMatchObject({
       id: expect.stringMatching(/^error_/) as string,
       type: RESPONSE_TYPE.TEXT_RESPONSE,
     });
   });
 
-  it('keeps the given buttons, input and text key', () => {
-    const formatted = formatErrorResponseToFront({
-      buttons: [],
-      input: { type: 'x' },
-      language: 'en',
-      text: 'button:skills',
-    });
+  it('keeps the given buttons and text key', () => {
+    const formatted = formatErrorResponseToFront({ buttons: [], language: 'en', text: 'button:skills' });
 
-    expect([formatted.buttons, formatted.input, formatted.responses[0]?.content]).toStrictEqual([
-      [],
-      { type: 'x' },
-      'Skills',
-    ]);
+    expect([formatted.buttons, formatted.responses[0]?.content]).toStrictEqual([[], 'Skills']);
   });
 
   it('takes the place of the streamed response it completes', () => {

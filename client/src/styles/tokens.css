@@ -37,6 +37,9 @@
   /* what happens now: caret, wait, focus, current month, error */
   --signal: light-dark(#c4140a, #ff5549);
 
+  /* the same, on a ground of --ink-1 */
+  --signal-inverted: light-dark(#ff5549, #c4140a);
+
   /* the active row of the menu, the ground of code, a picture that loads */
   --active: color-mix(in srgb, var(--ink-1) 9%, var(--panel));
 
@@ -164,6 +167,7 @@
     --ink-2: CanvasText;
     --rule: CanvasText;
     --signal: Highlight;
+    --signal-inverted: Highlight;
     --active: Canvas;
     --scrim: Canvas;
     --picture-shade: transparent;

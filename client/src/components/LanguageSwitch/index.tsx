@@ -1,13 +1,9 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import * as Styled from './styles';
+import { LANGUAGES } from 'src/constants/languages';
 
-/** Each language is named in itself, for the visitor who does not read the other one. */
-const LANGUAGES = [
-  { code: 'fr', name: 'Français' },
-  { code: 'en', name: 'English' },
-];
+import * as Styled from './styles';
 
 /** The language of the page and of the answers: native radios, so that the arrows move and select. */
 function LanguageSwitch() {

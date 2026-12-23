@@ -6,9 +6,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { fakeSocket } from '../../test/helpers/fakeSocket.ts';
 import { INPUT_TYPE } from '../constants/index.ts';
-import { incognitoState } from '../store/chat.ts';
+import { answerState, incognitoState } from '../store/chat.ts';
 import { connectionPhaseState } from '../store/connection.ts';
-import { defaultInputValueState, inputTypeState } from '../store/input.ts';
+import { contactInputValueState, defaultInputValueState, inputTypeState } from '../store/input.ts';
 import { waitingMessageState } from '../store/messages.ts';
 import { ChatInputFocusContext } from './inputFocus.ts';
 import { sendMessage } from './socket/sendMessage.ts';
@@ -22,7 +22,7 @@ function renderIntentLink({ isIncognito = false } = {}) {
   const focusChatInput = vi.fn();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <Provider store={store}>
-      <ChatInputFocusContext value={{ focusChatInput, formShake: false, registerFocusCallback: vi.fn() }}>
+      <ChatInputFocusContext value={{ focusChatInput, registerFocusCallback: vi.fn() }}>
         {children}
       </ChatInputFocusContext>
     </Provider>
@@ -72,6 +72,23 @@ describe('useIntentLink', () => {
     expect(fakeSocket.emitted).toStrictEqual([]);
     expect(store.get(defaultInputValueState)).toStrictEqual({ payload: 'skills', value: 'Show skills' });
     expect(focusChatInput).toHaveBeenCalledOnce();
+  });
+
+  it('keeps what the visitor typed in the contact form, even after they sent it', () => {
+    const { result, store } = renderIntentLink();
+    const typed = { body: 'Hello', email: 'sam@example.test', name: 'Sam' };
+    act(() => {
+      store.set(contactInputValueState, typed);
+      sendMessage(store, { content: typed, language: 'en', type: 'CONTACT_SIMPLE_SEND' });
+      store.set(answerState, 'missing');
+    });
+
+    act(() => {
+      result.current?.({ autoSend: true, input: 'Show skills', payload: 'skills' });
+    });
+
+    expect(store.get(inputTypeState).type).toBe(INPUT_TYPE.DEFAULT);
+    expect(store.get(contactInputValueState)).toStrictEqual(typed);
   });
 
   it('gives no handler in incognito mode, so the links render as plain text that nothing can click', () => {

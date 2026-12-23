@@ -1,0 +1,126 @@
+import styled from 'styled-components';
+
+import { MEDIA } from 'src/styles/breakpoints';
+import { DISABLED, ENABLED, fullColors } from 'src/styles/controls';
+
+import { errorStyle, FIELD_ALONE } from './fieldStyles';
+
+/** Never as high as the page: it leaves the top line, and its fields scroll between its title and its keys. */
+export const Form = styled.form`
+  --notice-room: 0px;
+
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100cqh - var(--bar) - var(--foot-bottom) - var(--notice-room));
+  border: 1px solid var(--ink-1);
+  background: var(--panel);
+  color: var(--ink-1);
+
+  [role='status']:not(:empty) ~ & {
+    --notice-room: var(--target);
+  }
+
+  ${FIELD_ALONE} {
+    max-height: calc(100cqh - 2px);
+    margin-bottom: -6px;
+  }
+`;
+
+export const Title = styled.h2`
+  flex: none;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--t-body);
+  font-weight: 700;
+  line-height: 1.5rem;
+
+  @media ${MEDIA.phone} {
+    padding-block: 8px;
+  }
+
+  /* the fields need its room */
+  @container page (height < 20rem) {
+    display: none;
+  }
+`;
+
+/** One pixel over the border of the form on each side, where the frame of a field is drawn. */
+export const Fields = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 0;
+  margin: -1px;
+  padding: 1px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+
+  @media ${MEDIA.phone} {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  ${FIELD_ALONE} {
+    grid-template-columns: minmax(0, 1fr);
+  }
+`;
+
+export const Failure = styled.p`
+  ${errorStyle}
+  flex: none;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--rule);
+  line-height: var(--t-small-line);
+`;
+
+export const Keys = styled.div`
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+
+  /* the waiting cells */
+  > [aria-hidden] {
+    margin-inline-end: 20px;
+  }
+
+  ${FIELD_ALONE} {
+    display: none;
+  }
+`;
+
+const Key = styled.button`
+  min-height: calc(var(--bar) - 2px);
+  padding: 0 20px;
+  border: 0;
+  background: none;
+  color: var(--ink-1);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline-offset: -4px;
+  }
+
+  &${DISABLED} {
+    color: var(--ink-2);
+    cursor: default;
+  }
+`;
+
+export const CancelKey = styled(Key)`
+  @media (hover: hover) {
+    &${ENABLED}:hover {
+      text-decoration: underline 1px;
+      text-underline-offset: 0.22em;
+    }
+  }
+`;
+
+export const SendKey = styled(Key)`
+  &${ENABLED} {
+    ${fullColors}
+  }
+
+  &${DISABLED} {
+    border-inline-start: 1px solid var(--rule);
+  }
+`;

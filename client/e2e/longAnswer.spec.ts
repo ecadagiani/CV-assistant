@@ -157,7 +157,8 @@ test('leads the visitor who scrolled up back to the question of the answer that 
   expect(await scrollTop(page)).toBe(0);
 
   await wayDown.click();
-  await expect.poll(() => scrollTop(page)).toBe(top);
+  // the chat does not move for 1 px
+  await expect.poll(async () => Math.abs((await scrollTop(page)) - top)).toBeLessThanOrEqual(1);
   await expect(chat(page).getByText(QUESTION)).toBeInViewport();
   await expect(wayDown).toHaveCount(0);
 });

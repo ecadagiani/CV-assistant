@@ -95,6 +95,7 @@ export const Column = styled.div`
  * --veil-rest: where the text starts to show at the last answer. The scroll of the chat stops under it.
  * --veil-end, --fade: where it starts to show, and over which height. For a visitor who reads far above, the head leaves
  *   by the first alone: no line of text moves. For a layout, --veil-rest goes up too: its question starts at the top.
+ * --covered: the end of the text, under a notice.
  */
 export const ConversationArea = styled.div`
   position: relative;
@@ -116,6 +117,7 @@ export const ConversationArea = styled.div`
     --veil-rest: var(--line-end);
     --veil-end: var(--veil-rest);
     --fade: 28px;
+    --covered: 0px;
   }
 
   :root[data-keyboard] & > * {
@@ -132,6 +134,10 @@ export const ConversationArea = styled.div`
   ${Page}[data-arrival] & > * {
     --veil-rest: 0px;
     --fade: 4px;
+  }
+
+  ${Page}[data-arrival] &:has(+ * > [role='status']:not(:empty)) > * {
+    --covered: var(--target);
   }
 
   ${whenBandFits(css`
@@ -187,9 +193,10 @@ export const HeadSlot = styled.div`
   }
 `;
 
+/** As high as the top line, which it follows: in a low page, the menu of the input goes over the language. */
 export const Footer = styled.footer`
   position: relative;
-  z-index: var(--z-text);
+  z-index: var(--z-line);
   min-width: 0;
   padding: 0 var(--inline-end) var(--foot-bottom) var(--inline-start);
 

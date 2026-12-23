@@ -27,6 +27,7 @@ class NoopResizeObserver {
 }
 vi.stubGlobal('ResizeObserver', NoopResizeObserver);
 vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
+Element.prototype.scrollIntoView = () => undefined; // no layout in jsdom
 vi.stubGlobal('matchMedia', fakeMatchMedia);
 installModalDialogs();
 

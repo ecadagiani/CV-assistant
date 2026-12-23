@@ -16,6 +16,6 @@ describe('the texts of the page', () => {
   });
 
   it('keep the French marks with their word', () => {
-    expect(fr.common['Send the message?']).toBe('Envoyer le message\u00A0?');
+    expect(fr.common['Read only: nothing is sent']).toBe('Lecture seule\u00A0: rien n’est envoyé.');
   });
 });

@@ -9,7 +9,7 @@ import type { ChatInput, ServerMessage, StartResponse } from '@cv-assistant/cont
 
 import type { ChatSocket, FakeApi } from './fakeApi.ts';
 
-import { ask, chat, reply } from './chatPage.ts';
+import { ask, chat, reply, sendButton } from './chatPage.ts';
 import { startFakeApi, streamAnswer } from './fakeApi.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
@@ -124,12 +124,11 @@ test('plays the reference conversation', async ({ page }) => {
   });
 
   // the contact form
-  await reply(page, 'Contact').click();
-  await page.getByRole('textbox', { name: 'Email' }).fill('sam@example.test');
+  await reply(page, 'Write to Eden').click();
   await page.getByRole('textbox', { name: 'Name' }).fill('Sam Visitor');
-  await page.getByRole('textbox', { name: /body of your message/ }).fill('Are you available in January?');
-  await page.getByRole('button', { exact: true, name: 'Send' }).click();
-  await page.getByRole('button', { name: 'Yes' }).click();
+  await page.getByRole('textbox', { name: 'Email address' }).fill('sam@example.test');
+  await page.getByRole('textbox', { name: 'Message' }).fill('Are you available in January?');
+  await sendButton(page).click();
   await expect(chat(page).getByText('Your message is on its way.')).toBeVisible();
   expect(api.userMessages.at(-1)).toStrictEqual({
     content: { body: 'Are you available in January?', email: 'sam@example.test', name: 'Sam Visitor' },
@@ -196,7 +195,7 @@ test('speaks French once the visitor picks it', async ({ page }) => {
   await page.getByRole('radio', { name: 'Français' }).check();
 
   await expect(reply(page, 'Compétences')).toBeVisible();
-  const input = page.getByRole('textbox', { name: 'Ecrire un message au chatbot' });
+  const input = page.getByRole('textbox', { name: 'Votre question' });
   await input.fill('Que fait Alex le week-end ?');
   await input.press('Enter');
   await expect(chat(page).getByText('Alex goes hiking in the Alps.')).toBeVisible();

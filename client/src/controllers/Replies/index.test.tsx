@@ -1,20 +1,25 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
+import { matchQueries } from '../../../test/helpers/matchMedia.ts';
 import { getStoreValue, renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { INPUT_TYPE } from '../../constants/index.ts';
 import i18n from '../../i18n/index.ts';
 import { buttonsState } from '../../store/buttons.ts';
 import { answerState, incognitoState } from '../../store/chat.ts';
 import { inputTypeState } from '../../store/input.ts';
-import { messagesState } from '../../store/messages.ts';
+import { messagesState, waitingMessageState } from '../../store/messages.ts';
+import { MEDIA } from '../../styles/breakpoints.ts';
+import MessageForm from '../MessageForm/index.tsx';
 import Replies from './index.tsx';
 
 const BUTTONS = [
-  { id: 'button-1', payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } },
-  { id: 'button-2', payload: 'degree', text: 'Degrees' },
+  { id: 'button-1', payload: 'skills', text: { en: 'What are the skills of Alex?', fr: 'Que sait faire Alex ?' } },
+  { id: 'button-2', payload: 'boats', text: 'Tell me about the boats' },
 ];
+
+const group = () => screen.getByRole('group', { name: /^(Suggested replies|Réponses proposées)$/ });
 
 function renderButtons(options: { isConnected?: boolean } = {}) {
   renderWithStore(<Replies />, options);
@@ -22,21 +27,45 @@ function renderButtons(options: { isConnected?: boolean } = {}) {
 }
 
 describe('Replies', () => {
-  it('shows each button in the current language', async () => {
+  it('shows a short label where the payload has one, else the text of the server, in the current language', async () => {
     renderButtons();
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toStrictEqual(['Skills', 'Degrees']);
+    const labels = () =>
+      within(group())
+        .getAllByRole('button')
+        .map((button) => button.textContent);
+    expect(labels()).toStrictEqual(['Skills', 'Tell me about the boats']);
 
     await act(() => i18n.changeLanguage('fr'));
-    expect(screen.getAllByRole('button').map((button) => button.textContent)).toStrictEqual(['Compétences', 'Degrees']);
+    expect(labels()).toStrictEqual(['Compétences', 'Tell me about the boats']);
   });
 
-  it('sends the payload of the clicked button, with its displayed text', () => {
+  it.each([
+    ['all_possibilities', 'Other topics', 'Autres sujets'],
+    ['contact_simple', 'Write to Eden', 'Écrire à Eden'],
+    ['degree', 'Degrees', 'Diplômes'],
+    ['experience', 'Experience', 'Expériences'],
+    ['pdf_cv', 'Resume as PDF', 'CV en PDF'],
+    ['pricing', 'Rates', 'Tarif'],
+    ['rewards', 'Awards', 'Récompenses'],
+    ['skills', 'Skills', 'Compétences'],
+    ['social_links', 'Social networks', 'Réseaux sociaux'],
+    ['summary', 'Summary', 'Résumé'],
+  ])('says "%s" in a few words: "%s", "%s"', async (payload, en, fr) => {
+    renderWithStore(<Replies />);
+    setStoreValue(buttonsState, [{ id: 'button-1', payload, text: 'A long question of the server?' }]);
+    expect(screen.getByRole('button').textContent).toBe(en);
+
+    await act(() => i18n.changeLanguage('fr'));
+    expect(screen.getByRole('button').textContent).toBe(fr);
+  });
+
+  it('sends the payload of the reply with the whole text of the server, not with its label', () => {
     renderButtons();
 
     fireEvent.click(screen.getByRole('button', { name: 'Skills' }));
 
     expect(fakeSocket.emittedPayloads('send_userMessage')).toStrictEqual([
-      { content: { payload: 'skills', text: 'Skills' }, language: 'en', type: 'DEFAULT' },
+      { content: { payload: 'skills', text: 'What are the skills of Alex?' }, language: 'en', type: 'DEFAULT' },
     ]);
   });
 
@@ -56,7 +85,7 @@ describe('Replies', () => {
     ]);
   });
 
-  it('removes the buttons while an answer is awaited', () => {
+  it('has no button to press while an answer is awaited', () => {
     renderButtons();
 
     fireEvent.click(screen.getByRole('button', { name: 'Skills' }));
@@ -75,19 +104,39 @@ describe('Replies', () => {
     expect(screen.queryAllByRole('button')).toStrictEqual([]);
   });
 
-  it('disables the buttons while the socket is disconnected', () => {
+  it('sends nothing while the socket is disconnected, with buttons that the keyboard still reaches', () => {
     renderButtons({ isConnected: false });
-    expect(screen.getByRole('button', { name: 'Skills' })).toHaveProperty('disabled', true);
-  });
-
-  it('disables the buttons and sends nothing in incognito mode', () => {
-    renderButtons();
-    setStoreValue(incognitoState, true);
 
     const button = screen.getByRole('button', { name: 'Skills' });
     fireEvent.click(button);
 
-    expect(button).toHaveProperty('disabled', true);
-    expect(fakeSocket.emitted).toStrictEqual([]);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button).toHaveProperty('disabled', false);
+    expect(getStoreValue(waitingMessageState)).toBeNull();
+  });
+
+  it('has no button in incognito mode, where nothing is sent', () => {
+    renderButtons();
+
+    setStoreValue(incognitoState, true);
+
+    expect(screen.queryAllByRole('button')).toStrictEqual([]);
+  });
+
+  it('lets the visitor type after a press, with a mouse', () => {
+    matchQueries(MEDIA.fine);
+    renderWithStore(
+      <>
+        <Replies />
+        <MessageForm />
+      </>,
+    );
+    setStoreValue(buttonsState, BUTTONS);
+    const reply = screen.getByRole('button', { name: 'Skills' });
+    reply.focus();
+
+    fireEvent.click(reply);
+
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Your question' }));
   });
 });

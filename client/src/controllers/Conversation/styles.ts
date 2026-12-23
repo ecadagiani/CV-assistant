@@ -4,7 +4,7 @@ import { appearLate } from 'src/components/Waiting/styles';
 import { BAND, NO_KEYBOARD, whenBandFits } from 'src/styles/band';
 import { MEDIA } from 'src/styles/breakpoints';
 
-/** The one element of the page that scrolls. --veil-rest, --veil-end and --fade come from the area of the conversation (Chat). */
+/** The one element of the page that scrolls. --veil-rest, --veil-end, --fade and --covered come from the area of the conversation (Chat). */
 export const Scroller = styled.div`
   --veil: var(--veil-end);
 
@@ -14,15 +14,15 @@ export const Scroller = styled.div`
   scroll-behavior: smooth;
 
   /* where the scroll of the chat stops, and the one of the browser: under the head, and above the end of the page */
-  scroll-padding-block: calc(var(--veil-rest) + var(--fade) + 4px) var(--text-bottom);
+  scroll-padding-block: calc(var(--veil-rest) + var(--fade) + 4px) calc(var(--covered) + var(--text-bottom));
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--ink-2) 50%, transparent) transparent;
   mask-image: linear-gradient(
     to bottom,
     transparent var(--veil),
     var(--ink-1) calc(var(--veil) + var(--fade)),
-    var(--ink-1) calc(100% - 16px),
-    transparent
+    var(--ink-1) calc(100% - var(--covered) - 16px),
+    transparent calc(100% - var(--covered))
   );
   transition: --veil var(--d-veil);
 

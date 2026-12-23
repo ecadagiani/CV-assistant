@@ -3,23 +3,27 @@ import styled from 'styled-components';
 import Button from 'src/components/Button';
 import { MEDIA } from 'src/styles/breakpoints';
 
-/** The row keeps its height while it is empty: the text above it does not move. */
-export const Replies = styled.div`
+export const Replies = styled.div<{ $isWaiting: boolean }>`
   display: flex;
   flex-wrap: wrap;
   gap: 0 8px;
   min-height: var(--target);
   margin-bottom: var(--foot-gap);
+  ${({ $isWaiting }) => $isWaiting && 'visibility: hidden;'}
 
-  /* one row that goes to the edges of the screen, and scrolls sideways */
-  @media ${MEDIA.phone} {
+  /* one row that scrolls sideways, where two would take the place of the conversation */
+  @media ${MEDIA.phone}, ${MEDIA.short} {
     flex-wrap: nowrap;
-    align-items: stretch;
-    margin-inline: calc(-1 * var(--inline-start)) calc(-1 * var(--inline-end));
-    padding-inline: var(--inline-start) var(--inline-end);
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
+  }
+
+  /* it goes to the edges of the screen, which cut the last reply: there is more to see */
+  @media ${MEDIA.phone} {
+    margin-inline: calc(-1 * var(--inline-start)) calc(-1 * var(--inline-end));
+    padding-inline: var(--inline-start) var(--inline-end);
+    scroll-padding-inline: var(--inline-start) var(--inline-end);
   }
 
   :root[data-keyboard] & {
@@ -30,7 +34,7 @@ export const Replies = styled.div`
 export const Reply = styled(Button)`
   max-width: 100%;
 
-  @media ${MEDIA.phone} {
+  @media ${MEDIA.phone}, ${MEDIA.short} {
     flex: none;
     max-width: 280px;
   }

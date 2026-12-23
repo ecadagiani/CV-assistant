@@ -112,6 +112,11 @@ describe('caretPoint', () => {
     expect(columnOf('Where does Alex lived')).toBe(5);
   });
 
+  it('leaves on its line the start of a word with a hyphen', () => {
+    expect(columnOf('Is Alex really well-known')).toBe(5);
+    expect(columnOf('Is Alex a well-known')).toBe(20);
+  });
+
   it('starts again after a line break', () => {
     expect(columnOf('Hello,\nwho')).toBe(3);
     expect(columnOf('Hello,\n')).toBe(0);

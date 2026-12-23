@@ -10,7 +10,7 @@ import type { ServerMessage, StartResponse, UserMessage } from '@cv-assistant/co
 
 import type { ChatSocket, FakeApi } from './fakeApi.ts';
 
-import { ask, chat, chatInput, reply, restart, sendButton } from './chatPage.ts';
+import { ask, chat, chatInput, notice, reply, restart, sendButton } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
@@ -19,7 +19,8 @@ const QUESTION = 'What does Alex do on weekends?';
 const ANSWER = 'Alex goes hiking.';
 
 const botText = (id: string, content: string): ServerMessage => ({ content, date: DATE, id, type: 'TEXT_RESPONSE' });
-const notice = (page: Page) => page.getByRole('status').filter({ hasText: 'Chat is disconnected' });
+const LOST = 'Connection lost';
+const FAILED = 'The conversation could not be opened.';
 /** The texts of the conversation, from top to bottom. */
 const texts = (page: Page) => chat(page).getByText(/^(Hello, I am|What does Alex|Alex goes)/);
 
@@ -82,14 +83,14 @@ test('the connection comes back by itself, with the question asked meanwhile', a
   await expect(reply(page, 'Skills')).toBeEnabled();
 
   api.setDown(true);
-  await expect(notice(page)).toBeVisible();
+  await expect(notice(page, LOST)).toBeVisible();
   await expect(reply(page, 'Skills')).toBeDisabled();
   await ask(page, QUESTION);
   await expect(chat(page).getByText(QUESTION)).toBeVisible();
 
   api.setDown(false);
   await expect(texts(page)).toHaveText([GREETING, QUESTION, ANSWER], { timeout: 10_000 });
-  await expect(notice(page)).toBeHidden();
+  await expect(notice(page, LOST)).toBeHidden();
   expect(api.userMessages).toHaveLength(1);
   expect(api.startRequests).toHaveLength(1);
 });
@@ -112,7 +113,7 @@ test('an answer cut in the middle of its text ends in place once the connection 
   const started = await texts(page).last().elementHandle();
 
   api.setDown(true);
-  await expect(notice(page)).toBeVisible();
+  await expect(notice(page, LOST)).toBeVisible();
   // the server ends the answer meanwhile, and keeps it
   api.handlers.start = () => ({
     buttons: [{ payload: 'contact', text: { en: 'Contact', fr: 'Contact' } }],
@@ -144,24 +145,46 @@ test('a blocked client connects again after the delay of the server, and not bef
   api.handlers.block = () => (api.connectionTimes.length === 1 ? retryDelay : null);
   await page.goto('/');
 
-  await expect(notice(page)).toBeVisible();
+  await expect(notice(page, LOST)).toBeVisible();
   await expect(chat(page).getByText(GREETING)).toBeVisible();
 
-  await expect(notice(page)).toBeHidden();
+  await expect(notice(page, LOST)).toBeHidden();
   const [first = 0, second = 0, ...others] = api.connectionTimes;
   expect(second - first).toBeGreaterThanOrEqual(retryDelay);
   expect(others).toStrictEqual([]);
 });
 
 for (const status of [403, 429, 500])
-  test(`the page says the same when /api/start answers ${String(status)}`, async ({ page }) => {
+  test(`the page says the same, and opens on the second try, when /api/start answers ${String(status)}`, async ({
+    page,
+  }) => {
     api.handlers.start = () => status;
     await page.goto('/');
-
-    await expect(notice(page)).toBeVisible();
-    await expect(chatInput(page)).toBeEditable();
+    await expect(notice(page, FAILED)).toBeVisible();
+    await ask(page, QUESTION);
     expect(api.connectionTimes).toStrictEqual([]);
+
+    api.handlers.start = newConversation;
+    await page.getByRole('button', { name: 'Try again' }).click();
+
+    await expect(texts(page)).toHaveText([GREETING, QUESTION, ANSWER]);
+    await expect(notice(page, FAILED)).toBeHidden();
   });
+
+test('the page says that an opening lasts', async ({ page }) => {
+  const start = Promise.withResolvers<StartResponse>();
+  api.handlers.start = () => start.promise;
+  await page.clock.install();
+  await page.goto('/');
+  await expect(chatInput(page)).toBeVisible();
+
+  await page.clock.runFor(8000);
+  await expect(notice(page, 'The conversation is slow to open.')).toBeVisible();
+
+  start.resolve(newConversation());
+  await expect(notice(page, 'The conversation is slow to open.')).toBeHidden();
+  await expect(texts(page)).toHaveText([GREETING]);
+});
 
 test('the input works again after 8 seconds of silence, and a late answer still comes', async ({ page }) => {
   const question = holdAnswer();

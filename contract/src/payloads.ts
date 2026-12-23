@@ -202,6 +202,7 @@ export type ServerResponses<DateValue = string> = {
    * shows a message of the visitor after it, the message is late: the client updates what it shows, and ignores the rest.
    */
   completesResponseId?: string | undefined;
+  /** Without it, as in the answer of an error, the client keeps the form that is on the page. */
   input?: ChatInput | null | undefined;
   /** The server is still working, another `send_responses` follows: the client keeps its loader and its input disabled. */
   keepWaiting?: boolean | undefined;

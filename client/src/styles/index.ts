@@ -1,24 +1,5 @@
 export const GUTTER = '0.8em';
 
-export const ZINDEX = {
-  bottomContainer: 99,
-  modalOverlay: 100,
-};
-
-export const DEVICE_SIZE = {
-  desktop: 1200,
-  laptop: 992,
-  mobile: 320,
-  tablet: 768,
-};
-
-export const DEVICE = {
-  desktop: `(min-width: ${DEVICE_SIZE.desktop}px)`,
-  laptop: `(min-width: ${DEVICE_SIZE.laptop}px)`,
-  mobile: `(min-width: ${DEVICE_SIZE.mobile}px)`,
-  tablet: `(min-width: ${DEVICE_SIZE.tablet}px)`,
-};
-
 export const FONT_FAMILY = 'var(--font)';
 
 export const FONT_WEIGHT = {

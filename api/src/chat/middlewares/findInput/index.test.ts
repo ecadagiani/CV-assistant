@@ -44,8 +44,12 @@ describe('findInput middleware', () => {
     expect(await inputOf(fakeMessage({ isInitiate: true }), conversation)).toBe(previous);
   });
 
-  it('shows the text input on reload when the conversation has no previous answer', async () => {
+  it('shows the text input on reload when the conversation has no previous answer, or one without input', async () => {
     expect(await inputOf(fakeMessage({ isInitiate: true }))).toStrictEqual(DEFAULT_INPUT);
+
+    const conversation = fakeConversation();
+    conversation.findLastMessageNotEmpty.mockResolvedValueOnce({ input: { data: {} } });
+    expect(await inputOf(fakeMessage({ isInitiate: true }), conversation)).toStrictEqual(DEFAULT_INPUT);
   });
 
   it('opens the contact form on the contact button or intent', async () => {
@@ -65,19 +69,22 @@ describe('findInput middleware', () => {
     expect(await inputOf(answer('show_timeline'))).toStrictEqual(DEFAULT_INPUT);
   });
 
-  it('keeps the whole form when too many emails are sent at the same time', async () => {
-    expect(await inputOf(contactError(ERROR_CODES.TOO_MANY_EMAILS_SENDED_AT_TIME))).toStrictEqual({
-      data: contact,
-      type: INPUT_TYPE.CONTACT_SIMPLE,
-    });
-  });
+  it.each([ERROR_CODES.INVALID_EMAIL_ADDRESS_ERROR, ERROR_CODES.INVALID_EMAIL_FORMAT_ERROR])(
+    'keeps the form without its address, which is the wrong field, after %s',
+    async (name) => {
+      expect(await inputOf(contactError(name))).toStrictEqual({
+        data: { ...contact, email: '' },
+        type: INPUT_TYPE.CONTACT_SIMPLE,
+      });
+    },
+  );
 
-  it('keeps the form without the email after any other contact error', async () => {
-    expect(await inputOf(contactError(ERROR_CODES.INVALID_EMAIL_ADDRESS_ERROR))).toStrictEqual({
-      data: { ...contact, email: '' },
-      type: INPUT_TYPE.CONTACT_SIMPLE,
-    });
-  });
+  it.each([ERROR_CODES.TOO_MANY_EMAILS_SENDED_AT_TIME, ERROR_CODES.TOO_MANY_SIMPLE_CONTACT_BY_USER, 'Error'])(
+    'keeps the whole form after %s, which is not the fault of the address',
+    async (name) => {
+      expect(await inputOf(contactError(name))).toStrictEqual({ data: contact, type: INPUT_TYPE.CONTACT_SIMPLE });
+    },
+  );
 
   it('shows the text input after an ordinary message', async () => {
     expect(await inputOf(textMessage('hello'))).toStrictEqual(DEFAULT_INPUT);

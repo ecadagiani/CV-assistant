@@ -6,10 +6,7 @@ const FOLDERS = [
   'components/MessageImage',
   'components/MessageLine',
   'components/MessageUser',
-  'components/Modal',
   'components/Tooltip',
-  'controllers/FormContactSimple',
-  'controllers/FormDefault',
 ];
 
 /**

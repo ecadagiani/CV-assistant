@@ -1,7 +1,6 @@
 import type { ReplyLimitRejection } from '../../../infra/rateLimiters/index.ts';
 import type { ChatMiddleware } from '../../types.ts';
 
-import { INPUT_TYPE } from '../../../constants.ts';
 import { formatErrorResponseToFront } from '../../../controllers/formatController/index.ts';
 import rateLimiters from '../../../infra/rateLimiters/index.ts';
 
@@ -19,7 +18,6 @@ export const rateLimitSocketMiddleware: ChatMiddleware<unknown> =
         socket.sendResponses(
           formatErrorResponseToFront({
             buttons: [],
-            input: { data: {}, type: INPUT_TYPE.DEFAULT },
             language: conversation.language,
             text: 'message:send_userMessage_limit_error',
           }),

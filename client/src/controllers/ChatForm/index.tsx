@@ -2,32 +2,30 @@ import { useAtomValue } from 'jotai';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
 import { useChatScroll } from 'src/chat/scroll';
-import { INPUT_TYPE } from 'src/constants';
-import FormContactSimple from 'src/controllers/FormContactSimple';
-import FormDefault from 'src/controllers/FormDefault';
-import { inputTypeState } from 'src/store/input';
+import ContactForm from 'src/controllers/ContactForm';
+import MessageForm from 'src/controllers/MessageForm';
+import ReadOnlyBar from 'src/controllers/MessageForm/ReadOnlyBar';
+import { incognitoState } from 'src/store/chat';
+import { isContactFormOpenState } from 'src/store/contact';
 
-import * as Styled from './styles';
-
-/** The form that the server asks for. */
+/** The form that the server asks for, unless the conversation is only read. */
 function ChatForm() {
-  const { type } = useAtomValue(inputTypeState);
-  const isContact = type === INPUT_TYPE.CONTACT_SIMPLE;
-  const shownType = useRef(type);
+  const isContactFormOpen = useAtomValue(isContactFormOpenState);
+  const isIncognito = useAtomValue(incognitoState);
+  const wasContactFormOpen = useRef(isContactFormOpen);
   const showCurrentExchange = useEffectEvent(useChatScroll().showCurrentExchange);
 
   useEffect(
     function showAnswerAboveNewForm() {
-      if (shownType.current === type) return;
-      shownType.current = type;
+      if (wasContactFormOpen.current === isContactFormOpen) return;
+      wasContactFormOpen.current = isContactFormOpen;
       showCurrentExchange();
     },
-    [type],
+    [isContactFormOpen],
   );
 
-  return (
-    <Styled.LightForm $isContact={isContact}>{isContact ? <FormContactSimple /> : <FormDefault />}</Styled.LightForm>
-  );
+  if (isIncognito) return <ReadOnlyBar />;
+  return isContactFormOpen ? <ContactForm /> : <MessageForm />;
 }
 
 export default ChatForm;
