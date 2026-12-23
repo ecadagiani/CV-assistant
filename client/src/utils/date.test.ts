@@ -1,13 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  getDateTimeText,
-  getDurationText,
-  getEventPeriod,
-  getEventPeriodText,
-  getMonthRangeText,
-  yearOf,
-} from './date.ts';
+import { getDurationText, getEventPeriod, getEventPeriodText, getMonthRangeText, yearOf } from './date.ts';
 
 const date = (month: string) => `${month}-01T00:00:00.000Z`;
 /** A month as the module counts them. */
@@ -16,13 +9,6 @@ const NOW = new Date(2013, 4, 20);
 
 /** Says which text is asked for, and with what. */
 const t = vi.fn((key: string, options: object) => `${key} ${JSON.stringify(options)}`);
-
-describe('getDateTimeText', () => {
-  it('leaves out the current year, and only that one', () => {
-    expect(getDateTimeText('en', new Date(2013, 0, 9, 8, 5), NOW)).toBe('1/9, 8:05 AM');
-    expect(getDateTimeText('en', new Date(2012, 0, 9, 8, 5), NOW)).toBe('1/9/2012, 8:05 AM');
-  });
-});
 
 describe('getEventPeriod', () => {
   it('counts both end months', () => {

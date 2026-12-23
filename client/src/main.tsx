@@ -5,9 +5,6 @@ import App from './controllers/App';
 import './i18n';
 import { displayWelcomeMessage } from './services/console';
 import { reportCaughtError } from './services/reportCaughtError';
-
-import 'react-tooltip/dist/react-tooltip.css';
-
 import './styles/tokens.css';
 import './styles/fonts.css';
 import './styles/reset.css';

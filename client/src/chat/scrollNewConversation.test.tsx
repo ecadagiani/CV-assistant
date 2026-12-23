@@ -45,7 +45,7 @@ describe('useCreateContextChatScroll, when the conversation changes', () => {
     expect(layout.chatScrolls).toStrictEqual([{ behavior: 'auto', top: 700 }]);
   });
 
-  it('shows the last answer to a visitor who scrolled the welcome, then takes their conversation back', () => {
+  it('shows at once the last answer to a visitor who scrolled the welcome, then takes their conversation back', () => {
     renderWithStore(<Chat />);
     show([GREETING], 900);
     wheelTo(200);
@@ -55,6 +55,6 @@ describe('useCreateContextChatScroll, when the conversation changes', () => {
       2000,
     );
 
-    expect(layout.chatScrolls).toStrictEqual([{ behavior: 'auto', top: 2000 }]);
+    expect(layout.chatScrolls).toStrictEqual([{ behavior: 'instant', top: 2000 }]);
   });
 });

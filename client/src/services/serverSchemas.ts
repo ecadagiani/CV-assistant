@@ -9,13 +9,16 @@ import type { ServerToClientEvents } from '@cv-assistant/contract/events.ts';
 import type {
   ChatButton,
   ChatInput,
+  ServerMessage,
   ServerResponses,
   StartResponse,
   StreamChunk,
 } from '@cv-assistant/contract/payloads.ts';
 
 import { INPUT_TYPE } from '@cv-assistant/contract/constants.ts';
+import { UNREADABLE } from 'src/constants';
 import { matches } from 'src/utils/schema';
+import { uniqueId } from 'src/utils/uniqueId';
 
 import { localizedTextSchema, serverMessageSchema } from './messageSchemas';
 
@@ -47,18 +50,36 @@ const reportAndUse =
     return fallback;
   };
 
+/** A message of the server, or what takes the place of one that the client cannot read. */
+export type ReceivedMessage =
+  | ({ type: typeof UNREADABLE } & Pick<ServerMessage, 'date' | 'id' | 'isUser' | 'noDelay' | 'noScroll'>)
+  | ServerMessage;
+
+type Received<Payload> = { responses: ReceivedMessage[] } & Omit<Payload, 'responses'>;
+export type ReceivedResponses = Received<ServerResponses>;
+export type ReceivedStart = Received<StartResponse>;
+
 /**
- * Keeps the valid entries and reports the others: one message the client cannot read, such as an old
- * one stored in another shape, must not hide the rest of the conversation.
- * The only transform of this file: `matches` cannot check what a transform returns.
+ * Reports a message that the client cannot read, such as an old one stored in another shape, and keeps its place: the
+ * visitor learns that something was there, and reads the rest of the conversation.
  */
-const validMessagesSchema = z.pipe(
+function toUnreadable(entry: unknown, issues: unknown): ReceivedMessage {
+  console.error('Invalid message from the server', issues, entry);
+  const identified = z.object({ id: z.string() }).safeParse(entry);
+  return {
+    date: new Date().toISOString(),
+    id: identified.data?.id ?? uniqueId('unreadable-'),
+    type: UNREADABLE,
+  };
+}
+
+/** The only transform of this file: `matches` cannot check what a transform returns. */
+const messagesSchema = z.pipe(
   z.array(z.unknown()),
   z.transform((entries) =>
-    entries.flatMap((entry) => {
+    entries.map((entry) => {
       const result = serverMessageSchema.safeParse(entry);
-      if (!result.success) console.error('Invalid message from the server, skipped', result.error.issues, entry);
-      return result.success ? [result.data] : [];
+      return result.success ? result.data : toUnreadable(entry, result.error.issues);
     }),
   ),
 );
@@ -69,12 +90,12 @@ const serverResponsesShape = {
   input: z.catch(z.nullish(inputSchema), reportAndUse('input', DEFAULT_INPUT)),
   keepWaiting: z.catch(z.optional(z.boolean()), reportAndUse('keepWaiting', undefined)),
   language: z.catch(z.optional(z.string()), reportAndUse('language', undefined)),
-  responses: validMessagesSchema,
+  responses: messagesSchema,
 };
 
-const serverResponsesSchema = matches<ServerResponses>()(z.object(serverResponsesShape));
+const serverResponsesSchema = matches<ReceivedResponses>()(z.object(serverResponsesShape));
 
-const startResponseSchema = matches<StartResponse>()(
+const startResponseSchema = matches<ReceivedStart>()(
   z.object({
     ...serverResponsesShape,
     conversationId: z.string(),
@@ -106,19 +127,19 @@ function parse<Schema extends z.ZodMiniType>(schema: Schema, name: string, paylo
 }
 
 /**
- * Validates the payload of `send_responses`. Its invalid parts are reported and dropped one by one.
+ * Validates the payload of `send_responses`. Its invalid parts are reported one by one.
  * @param payload - What the socket received.
  * @returns The typed payload, or null when it is not an object with an array of responses.
  */
-export const parseServerResponses = (payload: unknown): null | ServerResponses =>
+export const parseServerResponses = (payload: unknown): null | ReceivedResponses =>
   parse(serverResponsesSchema, 'send_responses payload', payload);
 
 /**
- * Validates the answer of /api/start. Its invalid parts are reported and dropped one by one.
+ * Validates the answer of /api/start. Its invalid parts are reported one by one.
  * @param payload - The body of the answer.
  * @returns The typed answer, or null when it lacks the ids of the user and of the conversation.
  */
-export const parseStartResponse = (payload: unknown): null | StartResponse =>
+export const parseStartResponse = (payload: unknown): null | ReceivedStart =>
   parse(startResponseSchema, '/api/start answer', payload);
 
 /**

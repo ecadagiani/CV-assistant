@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { useIntentLinkHandler } from './intentLinkContext';
-import { IntentLinkButton } from './styles';
+import * as Styled from './styles';
 
 /** The attributes of the `:intent-link[...]{...}` markdown directive: all strings. */
 type IntentLinkProps = {
@@ -22,9 +22,9 @@ function IntentLink({ autoSend: autoSendAttribute = 'true', children, input, pay
   };
 
   return (
-    <IntentLinkButton onClick={onClick} type="button">
+    <Styled.IntentLink onClick={onClick} type="button">
       {children}
-    </IntentLinkButton>
+    </Styled.IntentLink>
   );
 }
 

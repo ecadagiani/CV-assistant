@@ -22,6 +22,6 @@ it('shows an error in both languages when the page fails to render, with a butto
 
   const reload = vi.fn<Location['reload']>();
   vi.spyOn(window, 'location', 'get').mockReturnValue({ reload } as Partial<Location> as Location);
-  fireEvent.click(screen.getByRole('button', { name: 'Reload the page / Recharger la page' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Recharger la page · Reload the page' }));
   expect(reload).toHaveBeenCalledTimes(1);
 });

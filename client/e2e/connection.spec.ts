@@ -12,6 +12,7 @@ import type { ChatSocket, FakeApi } from './fakeApi.ts';
 
 import { ask, chat, chatInput, notice, reply, restart, sendButton } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
+import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const GREETING = 'Hello, I am the assistant of Alex Martin.';
@@ -115,23 +116,13 @@ test('an answer cut in the middle of its text ends in place once the connection 
   api.setDown(true);
   await expect(notice(page, LOST)).toBeVisible();
   // the server ends the answer meanwhile, and keeps it
-  api.handlers.start = () => ({
-    buttons: [{ payload: 'contact', text: { en: 'Contact', fr: 'Contact' } }],
-    conversationId: 'conversation-1',
-    responses: [
-      botText('greeting-1', GREETING),
-      {
-        content: { content: { payload: '', text: QUESTION }, language: 'en', type: 'DEFAULT' },
-        date: DATE,
-        id: 'q1_user_message',
-        isUser: true,
-        type: 'USER_MESSAGE',
-      },
-      llmText(ANSWER),
-      botText('q1_response1', 'Alex goes sailing too.'),
-    ],
-    userId: 'user-1',
-  });
+  const exchange = {
+    answers: [llmText(ANSWER), pastText('q1_response1', 'Alex goes sailing too.')],
+    question: QUESTION,
+  };
+  serveHistory(api, pastMessages(pastText('greeting-1', GREETING), [[exchange]]), [
+    { payload: 'contact', text: { en: 'Contact', fr: 'Contact' } },
+  ]);
   api.setDown(false);
 
   await expect(reply(page, 'Contact')).toBeEnabled({ timeout: 10_000 });

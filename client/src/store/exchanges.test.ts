@@ -27,30 +27,44 @@ const question = (id: string, type: 'DEFAULT' | 'INITIATE' = USER_MESSAGE_TYPE.D
 
 describe('groupExchanges', () => {
   it('puts each answer under the question before it', () => {
-    expect(groupExchanges([question('q1'), answer('a1'), answer('a2'), question('q2'), answer('b1')])).toStrictEqual([
+    expect(
+      groupExchanges([question('q1'), answer('a1'), answer('a2'), question('q2'), answer('b1')], false),
+    ).toStrictEqual([
       { answers: [answer('a1'), answer('a2')], id: 'q1', question: question('q1') },
       { answers: [answer('b1')], id: 'q2', question: question('q2') },
     ]);
   });
 
   it('gives the greeting an exchange without a question, named by its first answer', () => {
-    expect(groupExchanges([answer('a1'), answer('a2'), question('q1')])).toStrictEqual([
+    expect(groupExchanges([answer('a1'), answer('a2'), question('q1')], false)).toStrictEqual([
       { answers: [answer('a1'), answer('a2')], id: 'a1', question: null },
       { answers: [], id: 'q1', question: question('q1') },
     ]);
   });
 
-  it('starts an exchange with the opening of a conversation', () => {
+  it('starts an exchange with the opening of a conversation that the server greets', () => {
     const opening = question('init', USER_MESSAGE_TYPE.INITIATE);
 
-    expect(groupExchanges([question('q1'), opening, answer('a1')])).toStrictEqual([
+    expect(groupExchanges([question('q1'), opening, answer('a1')], false)).toStrictEqual([
       { answers: [], id: 'q1', question: question('q1') },
       { answers: [answer('a1')], id: 'init', question: opening },
     ]);
   });
 
+  it.each([
+    [false, ['visit1', 'q1', 'q2']],
+    // the last visit before a question draws a line above it. The others would draw it above another line, or above nothing
+    [true, ['visit1', 'q1', 'visit3', 'q2']],
+  ])('leaves out the visits that the server did not answer (all the conversations shown: %s)', (showsAll, ids) => {
+    const visit = (id: string) => question(id, USER_MESSAGE_TYPE.INITIATE);
+    const messages = [visit('visit1'), answer('a1'), question('q1'), answer('a2')];
+    messages.push(visit('visit2'), visit('visit3'), question('q2'), answer('a3'), visit('visit4'));
+
+    expect(groupExchanges(messages, showsAll).map(({ id }) => id)).toStrictEqual(ids);
+  });
+
   it('makes nothing of an empty conversation', () => {
-    expect(groupExchanges([])).toStrictEqual([]);
+    expect(groupExchanges([], false)).toStrictEqual([]);
   });
 });
 

@@ -14,7 +14,7 @@ import { headSlot } from './headSlot.ts';
 const DATE = '2026-12-07T10:00:00.000Z';
 const ORDINARY = { alt: 'A robot', height: 600, width: 1000 };
 const HIGH = { alt: 'A very long robot', height: 4000, width: 300 };
-const ANSWER = { alt: 'Alex', height: 600, width: 450 };
+const ANSWER = { alt: 'Alex', height: 500, width: 450 };
 
 const pictureMessage = ({ alt, height, width }: typeof ORDINARY): ServerMessage => ({
   content: { alt, height, src: `http://pictures.test/${String(width)}x${String(height)}.svg`, width },
@@ -56,8 +56,8 @@ test.afterEach(async () => {
 const viewer = (page: Page, alt: string) => page.getByRole('dialog', { name: alt });
 
 /** Opens the picture with the keyboard: a click does not give the focus to a button in every browser. */
-async function openWithKeyboard(page: Page, alt: string) {
-  const button = page.getByRole('button', { exact: true, name: `${alt}, enlarge` });
+async function openWithKeyboard(page: Page, alt: string, action = 'enlarge') {
+  const button = page.getByRole('button', { exact: true, name: `${alt}, ${action}` });
   await button.focus();
   await page.keyboard.press('Enter');
   await expect(viewer(page, alt)).toBeVisible();
@@ -101,7 +101,7 @@ for (const [width, height] of [
   test(`folds the head of a page of ${String(width)} × ${String(height)} until it closes`, async ({ page }) => {
     await page.setViewportSize({ height, width });
     await ask(page, 'What does Alex look like?');
-    await expect(page.getByRole('img', { exact: true, name: ANSWER.alt })).toBeVisible();
+    await expect(page.getByRole('button', { exact: true, name: `${ANSWER.alt}, enlarge` })).toBeVisible();
     await expect(headSlot(page)).toBeVisible();
 
     await openWithKeyboard(page, ANSWER.alt);
@@ -123,7 +123,8 @@ test('shows an ordinary picture whole, and lets a very high one keep its width a
   await page.keyboard.press('Escape');
   await expectClosed(page);
 
-  await openWithKeyboard(page, HIGH.alt);
+  // the conversation shows its top only
+  await openWithKeyboard(page, HIGH.alt, 'see the whole picture');
   const high = viewer(page, HIGH.alt).getByRole('img');
   await expect.poll(() => high.boundingBox()).toMatchObject({ height: HIGH.height, width: HIGH.width });
   // it opens on its top, and the keyboard reaches its end

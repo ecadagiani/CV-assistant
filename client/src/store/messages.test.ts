@@ -5,12 +5,13 @@ import { describe, expect, it } from 'vitest';
 
 import type { ChatMessage } from './messages.ts';
 
-import { RESPONSE_TYPE } from '../constants/index.ts';
+import { RESPONSE_TYPE, UNREADABLE, USER_MESSAGE_TYPE } from '../constants/index.ts';
 import {
   addMessageState as addMessage,
   lastMessageState,
   messagesState as messages,
-  messageStateWithContent,
+  setQuestionLanguageState as setQuestionLanguage,
+  shownMessagesState,
 } from './messages.ts';
 
 const DATE = new Date('2026-12-07T10:00:00.000Z');
@@ -61,11 +62,43 @@ describe('addMessageState', () => {
   });
 });
 
+describe('setQuestionLanguageState', () => {
+  const question = (id: string, language: string, isPast?: boolean): ChatMessage => ({
+    content: { content: { text: 'Bonjour' }, language, type: USER_MESSAGE_TYPE.DEFAULT },
+    date: DATE,
+    id,
+    isOwn: true,
+    isPast,
+    type: RESPONSE_TYPE.USER_MESSAGE,
+  });
+
+  it('corrects the language of the last question alone', () => {
+    const store = storeWith([question('q1', 'en'), bot('a'), question('q2', 'en'), bot('b')]);
+    store.set(setQuestionLanguage, 'fr');
+    expect(store.get(messages)).toStrictEqual([question('q1', 'en'), bot('a'), question('q2', 'fr'), bot('b')]);
+  });
+
+  it.each([
+    ['a question that has it already', question('q1', 'fr')],
+    // the server gives the language of the conversation at each visit
+    ['a question of the history', question('q1', 'en', true)],
+    ['a greeting', bot('a')],
+  ])('leaves %s as it is, so that nothing scrolls for it', (_case, message) => {
+    const store = storeWith([message]);
+    const shown = store.get(messages);
+    store.set(setQuestionLanguage, 'fr');
+    expect(store.get(messages)).toBe(shown);
+  });
+});
+
 describe('derived message atoms', () => {
-  it('leaves out the messages without content', () => {
+  it('leaves out the messages without content, but not one that the client cannot read', () => {
+    const restart: ChatMessage = { date: DATE, id: 'r', isOwn: false, type: RESPONSE_TYPE.RESTART };
+    const unreadable: ChatMessage = { date: DATE, id: 'u', isOwn: false, type: UNREADABLE };
     const llmBeforeStream = llm('c', '');
-    expect(readWith(messageStateWithContent, [bot('a'), bot('b', ''), llmBeforeStream])).toStrictEqual([
+    expect(readWith(shownMessagesState, [bot('a'), bot('b', ''), restart, unreadable, llmBeforeStream])).toStrictEqual([
       bot('a'),
+      unreadable,
       llmBeforeStream,
     ]);
   });

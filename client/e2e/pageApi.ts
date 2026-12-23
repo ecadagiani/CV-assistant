@@ -76,14 +76,15 @@ export function startPageApi(): Promise<FakeApi> {
   });
 }
 
+const listBuoys = (count: number) =>
+  Array.from({ length: count }, (_line, index) => `Buoy ${String(index + 1)}.`).join('\n\n');
+
 /**
- * Streams the answer to the next question as the test says: write shows this number of short lines, finish ends the
- * answer with them. Both wait for the question.
+ * Streams the answer to the next question as the test says: write shows the text for this count, of as many short lines
+ * unless the test gives its own, and finish ends the answer with it. Both wait for the question.
  */
-export function holdAnswer({ handlers }: FakeApi) {
+export function holdAnswer({ handlers }: FakeApi, textOf = listBuoys) {
   const id = `held-${randomUUID()}`;
-  const lines = (count: number) =>
-    Array.from({ length: count }, (_line, index) => `Buoy ${String(index + 1)}.`).join('\n\n');
   const answer = (content: string): ServerMessage => ({
     content: { isVerified: false, text: content },
     date: DATE,
@@ -102,11 +103,11 @@ export function holdAnswer({ handlers }: FakeApi) {
       (await isAsked).sendResponses({
         buttons: BUTTONS,
         completesResponseId: id,
-        responses: [answer(lines(count))],
+        responses: [answer(textOf(count))],
       });
     },
     write: async (count: number) => {
-      (await isAsked).sendStream(id, lines(count), false);
+      (await isAsked).sendStream(id, textOf(count), false);
     },
   };
 }

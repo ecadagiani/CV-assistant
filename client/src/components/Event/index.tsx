@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next';
 
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
+import PlainMarkdown from 'src/components/Markdown/PlainMarkdown';
 import { getEventPeriod, getEventPeriodText } from 'src/utils/date';
 
 import EventCard from './EventCard';
 import { hasMoreThanCard, toCardSkills } from './eventContent';
 import EventDetail from './EventDetail';
-import PlainMarkdown from './PlainMarkdown';
 
 /** A step of a career: a job, a project or a degree. */
 function Event({ event }: { event: TimelineEvent }) {

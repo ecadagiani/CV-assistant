@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import EventCard from 'src/components/Event/EventCard';
 import { hasMoreThanCard, toCardSkills } from 'src/components/Event/eventContent';
 import EventDetail from 'src/components/Event/EventDetail';
-import PlainMarkdown from 'src/components/Event/PlainMarkdown';
+import PlainMarkdown from 'src/components/Markdown/PlainMarkdown';
 import { getEventPeriodText } from 'src/utils/date';
 
 import type { DatedEvent } from './timelineItems';

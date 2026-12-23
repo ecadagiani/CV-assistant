@@ -1,5 +1,6 @@
 /** What belongs to no part of the page. */
 export default {
+  '(new tab)': '(new tab)',
   Close: 'Close',
   Conversation: 'Conversation',
   enlarge_x: '{{alt}}, enlarge',

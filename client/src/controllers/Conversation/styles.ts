@@ -107,25 +107,21 @@ export const Exchanges = styled.div<{ $isArrival: boolean }>`
   grid-template-columns: minmax(0, 1fr);
   gap: var(--gap-exchange);
 
-  /* the room of the greeting and of the privacy line under it: the name does not move when they come */
+  /* the room of the greeting and of the note under it: the name does not move when they come */
   ${({ $isArrival }) =>
     $isArrival &&
     css`
       --gap-block: 0.75rem;
 
       align-content: start;
-      min-height: calc(4lh + var(--gap-block));
+      min-height: calc(1lh + 2 * var(--t-small-line) + var(--gap-block));
 
       @container list (width < 46rem) {
-        min-height: calc(5lh + var(--gap-block));
-      }
-
-      @container list (width < 35.5rem) {
-        min-height: calc(6lh + var(--gap-block));
+        min-height: calc(2lh + 3 * var(--t-small-line) + var(--gap-block));
       }
 
       @container list (width < 24rem) {
-        min-height: calc(7lh + var(--gap-block));
+        min-height: calc(2lh + 4 * var(--t-small-line) + var(--gap-block));
       }
     `}
 `;

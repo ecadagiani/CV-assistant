@@ -3,6 +3,20 @@ import type { Page, PageScreenshotOptions } from '@playwright/test';
 
 export type Color = [red: number, green: number, blue: number];
 
+/** The luminance of a color, from 0 to 1, as WCAG defines it. */
+function luminance(color: Color): number {
+  const [red, green, blue] = color.map((value) =>
+    value <= 10 ? value / 3294.6 : ((value / 255 + 0.055) / 1.055) ** 2.4,
+  ) as Color;
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+/** The contrast of two colors, from 1 to 21. */
+export function contrast(one: Color, other: Color): number {
+  const [dark = 0, light = 0] = [luminance(one), luminance(other)].sort((a, b) => a - b);
+  return (light + 0.05) / (dark + 0.05);
+}
+
 /** Reads the color of any pixel of a screenshot, by its place in the pixels of the page. */
 export async function readPixels(page: Page, options: PageScreenshotOptions = {}) {
   const screenshot = await page.screenshot({ ...options, scale: 'css' });

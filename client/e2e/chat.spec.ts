@@ -11,6 +11,7 @@ import type { ChatSocket, FakeApi } from './fakeApi.ts';
 
 import { ask, chat, reply, sendButton } from './chatPage.ts';
 import { startFakeApi, streamAnswer } from './fakeApi.ts';
+import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const SKILLS_BUTTON = { payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } };
@@ -141,30 +142,15 @@ test('finds the conversation again after a reload', async ({ page }) => {
   await page.goto('/');
   await expect(chat(page).getByText('Hello, I am the assistant of Alex Martin.')).toBeVisible();
 
-  api.handlers.start = (body) => ({
-    ...newConversation(String(body['conversationId'])),
-    buttons: [CONTACT_BUTTON],
-    input: DEFAULT_INPUT,
-    responses: [
-      { ...botText('init_response0', 'Hello, I am the assistant of Alex Martin.'), isUser: false },
-      {
-        content: { content: { payload: 'skills', text: 'Skills' }, type: 'DEFAULT' },
-        date: DATE,
-        id: 'q1_user_message',
-        isUser: true,
-        type: 'USER_MESSAGE',
-      },
-      { ...botText('q1_response0', 'Alex works with TypeScript and React.'), isUser: false },
-    ],
-  });
-  // every page load opens the conversation again: the server answers it with a new init message
-  api.handlers.init = (socket) => {
-    socket.sendResponses({ responses: [botText('reload_response0', 'Welcome back.')] });
-  };
+  const answer = { answers: [pastText('q1_response0', 'Alex works with TypeScript and React.')], question: 'Skills' };
+  serveHistory(
+    api,
+    pastMessages(pastText('init_response0', 'Hello, I am the assistant of Alex Martin.'), [[answer], []]),
+    [CONTACT_BUTTON],
+  );
   await page.reload();
 
-  await expect(chat(page).getByText('Welcome back.')).toBeVisible();
-
+  await expect(reply(page, 'Contact')).toBeEnabled();
   await expect(chat(page).getByText('Alex works with TypeScript and React.')).toBeVisible();
   await expect(chat(page).getByText('Skills')).toBeVisible();
   expect(api.startRequests.at(-1)).toMatchObject({ conversationId: 'conversation-1', userId: 'user-1' });

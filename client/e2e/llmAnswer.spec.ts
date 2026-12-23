@@ -99,7 +99,7 @@ test('streams the text, then shows the timeline and the replies that the LLM pro
   finishAnswer();
   await expect(chat(page).getByRole('heading', { name: 'Acme Robotics' })).toBeVisible();
   await expect(sendButton(page)).toBeEnabled();
-  // the complete message replaced the text in the same bubble, without playing its entrance again
+  // the complete message replaced the text in the same place, without playing its entrance again
   await expect(chat(page).getByText(ANSWER)).toHaveCount(1);
   expect(await streamed.evaluate((element) => element.isConnected && element.textContent)).toBe(ANSWER);
 

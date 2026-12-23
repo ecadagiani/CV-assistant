@@ -3,10 +3,11 @@ import { expect, test } from '@playwright/test';
 
 import type { FakeApi } from './fakeApi.ts';
 
-import { chat } from './chatPage.ts';
+import { chat, reply } from './chatPage.ts';
 import { head, HEAD_WAIT } from './headPage.ts';
 import { expectTextBesideHead, headSlot } from './headSlot.ts';
 import { askAndWait, GREETING, LONG_QUESTION, NAME, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
+import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
 import { distanceToEnd, readMask, scrollTop } from './scroll.ts';
 
 let api: FakeApi;
@@ -112,24 +113,17 @@ test('moves no line when the head leaves for a layout, then comes back', async (
 });
 
 test('shows a visitor who comes back as many whole exchanges as fit under the head', async ({ page }) => {
-  const date = '2026-12-07T10:00:00.000Z';
-  api.handlers.start = () => ({
-    conversationId: 'conversation-1',
-    responses: ['Where?', 'When?', 'How?', 'Why?'].flatMap((question) => [
-      {
-        content: { content: { text: question }, type: 'DEFAULT' },
-        date,
-        id: question,
-        isUser: true,
-        type: 'USER_MESSAGE',
-      },
-      { content: `The answer to: ${question}`, date, id: `${question}-answer`, type: 'TEXT_RESPONSE' },
-    ]),
-    userId: 'user-1',
-  });
-
   await openPage(page, 390, 844);
-  await page.waitForTimeout(700); // the end of the smooth scroll
+  const visit = ['Where?', 'When?', 'How?', 'Why?'].map((question) => ({
+    answers: [pastText(`${question}-answer`, `The answer to: ${question}`)],
+    question,
+  }));
+  serveHistory(api, pastMessages(pastText('greeting', GREETING), [visit, []]), [
+    { text: { en: 'Skills', fr: 'Skills' } },
+  ]);
+  await page.reload();
+  await expect(reply(page, 'Skills')).toBeEnabled();
+  await page.waitForTimeout(700); // the end of the veil, which Firefox starts from the top of the page
 
   const tops = await chat(page)
     .locator('section')

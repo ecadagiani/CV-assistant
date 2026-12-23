@@ -1,4 +1,5 @@
 import type { StartResponse } from '@cv-assistant/contract/payloads.ts';
+import type { ReceivedStart } from 'src/services/serverSchemas';
 import type { AppStore } from 'src/store/chat';
 
 import { ORIGIN_QUERY_PARAM } from 'src/constants';
@@ -21,7 +22,7 @@ export async function fetchConversation(
   store: AppStore,
   allConversations: boolean,
   signal: AbortSignal,
-): Promise<StartResponse> {
+): Promise<ReceivedStart> {
   const answer = await postStart(
     {
       allConversations,

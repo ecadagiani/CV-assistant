@@ -1,22 +1,7 @@
 import styled, { css } from 'styled-components';
 
 import { MEDIA } from 'src/styles/breakpoints';
-
-const linkStyle = css`
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.22em;
-  cursor: pointer;
-
-  @media (hover: hover) {
-    &:hover {
-      background: var(--ink-1);
-      color: var(--panel);
-      text-decoration-color: transparent;
-    }
-  }
-`;
+import { linkStyle } from 'src/styles/link';
 
 const smallText = css`
   font-size: var(--t-small);
@@ -89,6 +74,8 @@ export const Link = styled.a`
   --t-glyph: 1em;
 
   ${linkStyle}
+
+  position: relative; /* for its hidden text */
 
   > * {
     margin-inline-start: 0.5ch;

@@ -73,13 +73,17 @@ export const formatConversationToFront = (conversation: { messages: FormattedMes
   const messages = _.sortBy(conversation.messages, 'createdAt');
   const formattedMessages = _.flatMap(messages, (message): SentMessage[] => [
     {
-      // user message
-      content: message.userMessage,
+      // the visitor sends the language of the page: the one of the message is what the chat found in it, and answered in
+      content: {
+        content: message.userMessage?.content,
+        language: message.language,
+        type: message.userMessage?.type,
+      },
       date: message.createdAt,
       id: `${String(message._id)}_user_message`,
       isUser: true,
       type: RESPONSE_TYPE.USER_MESSAGE,
-    } as SentMessage,
+    },
     // bot responses
     ...message.responses.map(formatResponseToFront(message)),
   ]);

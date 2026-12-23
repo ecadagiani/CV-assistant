@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 
 import type { FakeApi } from './fakeApi.ts';
 
+import { chat } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
 import { CLIENT_PORT, FAKE_API_PORT } from './ports.ts';
 
@@ -66,7 +67,7 @@ for (const [theme, system, expected] of [
     await expect(page.locator('#root')).toBeEmpty();
 
     sendApplication(undefined);
-    await expect(page.getByText(WELCOME)).toBeVisible();
+    await expect(chat(page).getByText(WELCOME)).toBeVisible();
     await expectTheme(page, expected);
   });
 }
@@ -95,7 +96,7 @@ test('keeps the language that the visitor chose', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
 
   await page.reload();
-  await expect(page.getByText(WELCOME)).toBeVisible();
+  await expect(chat(page).getByText(WELCOME)).toBeVisible();
 
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
   await expect(page.getByRole('radio', { name: 'Français' })).toBeChecked();
@@ -109,7 +110,7 @@ test('asks nothing of another host than the site and its API', async ({ page }) 
   });
 
   await page.goto('/');
-  await expect(page.getByText(WELCOME)).toBeVisible();
+  await expect(chat(page).getByText(WELCOME)).toBeVisible();
   await page.waitForLoadState('networkidle');
 
   expect([...hosts].sort()).toStrictEqual([CLIENT_PORT, FAKE_API_PORT].map((port) => `localhost:${String(port)}`));

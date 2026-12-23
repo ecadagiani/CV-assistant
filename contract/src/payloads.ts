@@ -127,8 +127,8 @@ export type UserMessage =
 
 /**
  * A visitor message as the history gives it back, read from the database: looser than UserMessage on
- * purpose. An INITIATE message has no language, and a message stored without a visitor message
- * comes back as `{ content: {} }`.
+ * purpose. Its language is the one of its answers, absent when none was stored. A message stored
+ * without a visitor message comes back with an empty content.
  */
 export type HistoryUserMessage = {
   content?:

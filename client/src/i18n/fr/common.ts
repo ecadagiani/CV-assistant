@@ -1,6 +1,7 @@
 import type en from '../en/common';
 
 export default {
+  '(new tab)': '(nouvel onglet)',
   Close: 'Fermer',
   Conversation: 'Conversation',
   enlarge_x: '{{alt}}, agrandir',

@@ -1,16 +1,5 @@
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
-/** The day and the time of `date`, with its year when that is not the year of `now`. */
-export function getDateTimeText(language: string, date: Date, now = new Date()): string {
-  return date.toLocaleString(language, {
-    day: 'numeric',
-    hour: 'numeric',
-    minute: 'numeric',
-    month: 'numeric',
-    year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
-  });
-}
-
 /** A month of the calendar as one number, counted from the year 0: months compare and subtract. */
 export type Month = number;
 

@@ -1,16 +1,17 @@
 import { atom } from 'jotai';
 
-import type { RESPONSE_TYPE } from '@cv-assistant/contract/constants.ts';
 import type { ResponseBody, UserMessage } from '@cv-assistant/contract/payloads.ts';
 
-/** A message of the conversation as the chat shows it: a reply of the bot, or a message of the visitor. */
+import { RESPONSE_TYPE, UNREADABLE } from 'src/constants';
+
+/** A message of the conversation as the page keeps it: a reply of the bot, or a message of the visitor. */
 export type ChatMessage = {
   date: Date;
   id: string;
   isOwn: boolean;
   /** The message comes back, from the history of /api/start or by an undo: nothing announces it as a new one. */
   isPast?: boolean | undefined;
-} & ResponseBody;
+} & ({ type: typeof UNREADABLE } | ResponseBody);
 
 export const messagesState = atom<ChatMessage[]>([]);
 
@@ -34,8 +35,7 @@ const isSameMessage = (one: ChatMessage, other: ChatMessage): boolean => JSON.st
 
 /**
  * Write-only: adds a message, or replaces the message with the same id. A message equal to the one shown changes
- * nothing, so the chat does not scroll for it. A streamed text with a `&`, a `<` or a `>` is not equal to its final
- * one, where the server escapes them: the chat then scrolls to it, unless the visitor scrolled up.
+ * nothing, so the chat does not scroll for it.
  */
 export const addMessageState = atom(null, (_get, set, message: ChatMessage) => {
   set(messagesState, (oldMessages) => {
@@ -46,8 +46,28 @@ export const addMessageState = atom(null, (_get, set, message: ChatMessage) => {
   });
 });
 
-export const messageStateWithContent = atom((get): ChatMessage[] => {
-  const messages = get(messagesState).filter((message) => 'content' in message && !!message.content);
+/**
+ * Write-only: the language that the server found in the last question. The visitor sends the one of the page with it. A
+ * question of the history already has its own.
+ */
+export const setQuestionLanguageState = atom(null, (_get, set, language: string) => {
+  set(messagesState, (messages) => {
+    const question = messages.findLast(({ type }) => type === RESPONSE_TYPE.USER_MESSAGE);
+    if (question?.type !== RESPONSE_TYPE.USER_MESSAGE || question.isPast) return messages;
+    if (question.content.language === language) return messages;
+    const answered = { ...question, content: { ...question.content, language } };
+    return messages.map((message) => (message === question ? answered : message));
+  });
+});
+
+/** A message that has its place in the conversation: a restart only empties it. */
+export type ShownMessage = Exclude<ChatMessage, { type: typeof RESPONSE_TYPE.RESTART }>;
+
+const isShown = (message: ChatMessage): message is ShownMessage =>
+  message.type === UNREADABLE || ('content' in message && !!message.content);
+
+export const shownMessagesState = atom((get): ShownMessage[] => {
+  const messages = get(messagesState).filter(isShown);
   const waitingMessage = get(waitingMessageState);
   return waitingMessage ? [...messages, waitingMessage] : messages;
 });

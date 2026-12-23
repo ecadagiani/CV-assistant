@@ -1,4 +1,4 @@
-import type { ServerResponses } from '@cv-assistant/contract/payloads.ts';
+import type { ReceivedResponses } from 'src/services/serverSchemas';
 import type { AppStore } from 'src/store/chat';
 import type { ChatMessage } from 'src/store/messages';
 
@@ -9,7 +9,7 @@ import { showButtonsState } from 'src/store/buttons';
 import { answerState } from 'src/store/chat';
 import { connectionPhaseState } from 'src/store/connection';
 import { showInputState } from 'src/store/input';
-import { addMessageState, messagesState } from 'src/store/messages';
+import { addMessageState, messagesState, setQuestionLanguageState } from 'src/store/messages';
 import { delay } from 'src/utils/delay';
 
 import type { ConversationControls } from './conversationControls';
@@ -36,7 +36,7 @@ function isLate(messages: ChatMessage[], completesResponseId: string): boolean {
  */
 export async function showServerResponses(
   store: AppStore,
-  { buttons, completesResponseId, input, keepWaiting, language, responses }: ServerResponses,
+  { buttons, completesResponseId, input, keepWaiting, language, responses }: ReceivedResponses,
   { restart, signal }: ConversationControls,
 ): Promise<void> {
   const messages = store.get(messagesState);
@@ -52,8 +52,9 @@ export async function showServerResponses(
   store.set(answerState, (answer) => (answer === 'missing' ? 'pending' : answer));
 
   // the start of a streamed answer already gave its language, and the visitor may have changed it since
-  if (language && !completesResponseId && i18n.language !== language) {
-    void i18n.changeLanguage(language);
+  if (language && !completesResponseId) {
+    store.set(setQuestionLanguageState, language);
+    if (i18n.language !== language) void i18n.changeLanguage(language);
   }
 
   // the greeting shows at once, before the conversation is open: nobody has asked anything yet

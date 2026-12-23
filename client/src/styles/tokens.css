@@ -40,7 +40,7 @@
   /* the same, on a ground of --ink-1 */
   --signal-inverted: light-dark(#ff5549, #c4140a);
 
-  /* the active row of the menu, the ground of code, a picture that loads */
+  /* the active row of the menu, a picture that loads */
   --active: color-mix(in srgb, var(--ink-1) 9%, var(--panel));
 
   /* behind a dialog */

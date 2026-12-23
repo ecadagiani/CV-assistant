@@ -56,10 +56,12 @@ describe('the card of an event', () => {
 
   it('names the site of the project, which opens in another tab', () => {
     render(<Event event={{ ...EVENT, projectLink: 'https://www.acme.test/robots?from=cv' }} />);
-    const link = screen.getByRole('link', { name: 'acme.test' });
+    const link = screen.getByRole('link', { name: 'acme.test (new tab)' });
 
     expect(link.getAttribute('href')).toBe('https://www.acme.test/robots?from=cv');
     expect(link.getAttribute('target')).toBe('_blank');
+    // the text for the screen readers alone stays in it
+    expect(getComputedStyle(link).position).toBe('relative');
   });
 
   it('leaves out a site that has no address', () => {
@@ -164,8 +166,8 @@ describe('the detail of an event', () => {
     const detail = openDetail({ captures: captures(4), projectLink: 'https://acme.test' });
 
     expect(detail.getByText('Jan 2020 – Mar 2021 · 1 year and 3 months')).toBeDefined();
-    expect(detail.getByRole('link', { name: 'count' })).toBeDefined();
-    expect(detail.getByRole('link', { name: 'acme.test' })).toBeDefined();
+    expect(detail.getByRole('link', { name: 'count (new tab)' })).toBeDefined();
+    expect(detail.getByRole('link', { name: 'acme.test (new tab)' })).toBeDefined();
   });
 
   it('gives the part of each skill in cells of 5 % and in digits, and its text on demand', () => {

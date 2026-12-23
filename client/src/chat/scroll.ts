@@ -16,7 +16,8 @@ import { createContext, useContext, useEffect, useEffectEvent, useLayoutEffect, 
 import type { ChatMessage } from 'src/store/messages';
 
 import { isArrivalState } from 'src/store/arrival';
-import { messageStateWithContent } from 'src/store/messages';
+import { currentExchangeState } from 'src/store/exchanges';
+import { shownMessagesState } from 'src/store/messages';
 
 import type { Anchor } from './anchor';
 import type { ScrollPosition } from './listGeometry';
@@ -52,7 +53,7 @@ const SCROLL_INPUTS = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
 export const useCreateContextChatScroll = () => {
   const messageListRef = useRef<HTMLDivElement>(null);
   const currentExchangeRef = useRef<HTMLElement>(null);
-  const messages = useAtomValue(messageStateWithContent);
+  const messages = useAtomValue(shownMessagesState);
   const isArrival = useAtomValue(isArrivalState);
   const isHistory = !messages.some(({ isOwn, isPast }) => isOwn && !isPast);
   const shownMessages = useRef<ChatMessage[]>([]);
@@ -166,7 +167,7 @@ export const useCreateContextChatScroll = () => {
 
   // a picture that loads late, or a timeline that measures its cards before it places them: the text changes its height
   // without a new message. Not the whole content of the list, whose height also changes with --free-room
-  const hasExchanges = messages.length > 0;
+  const hasExchanges = useAtomValue(currentExchangeState) !== undefined;
   useEffect(
     function followTextHeight() {
       const messageList = messageListRef.current;
@@ -187,10 +188,10 @@ export const useCreateContextChatScroll = () => {
       shownMessages.current = messages;
 
       if (!messageListRef.current) return;
-      // Smoothly to a new message (the CSS of the list), at once to the next lines of a streamed one, because Chromium
-      // ignores the wheel and the touches of the visitor during a smooth scroll
+      // Smoothly to a new message (the CSS of the list). At once to a conversation that comes back, and to the next lines
+      // of a streamed message, because Chromium ignores the wheel and the touches of the visitor during a smooth scroll
       const isAsked = isNewConversation || (isNewMessage && !!lastMessage?.isOwn);
-      followChange(messageListRef.current, isNewMessage ? 'auto' : 'instant', isAsked);
+      followChange(messageListRef.current, isNewMessage && !lastMessage?.isPast ? 'auto' : 'instant', isAsked);
     },
     [messages],
   );

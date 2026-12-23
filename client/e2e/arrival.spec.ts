@@ -33,11 +33,12 @@ test('shows the whole welcome on a small phone, under the head', async ({ page }
   expect((await headSlot(page).boundingBox())?.height).toBeGreaterThanOrEqual(116);
 });
 
-for (const [width, height] of [
-  [320, 568],
-  [844, 390],
+for (const [width, height, isTooLong] of [
+  [320, 568, false],
+  [375, 553, true],
+  [844, 390, true],
 ] as const) {
-  test(`starts the welcome by the name at ${String(width)} × ${String(height)}, where it does not fit, also after a restart`, async ({
+  test(`starts the welcome by the name at ${String(width)} × ${String(height)}, also after a restart`, async ({
     page,
   }) => {
     const expectName = async () => {
@@ -48,7 +49,8 @@ for (const [width, height] of [
       expect(await scrollTop(page)).toBe(0);
     };
     await openPage(page, width, height);
-    await expect(chat(page).getByRole('button', { name: LAST_LINK })).not.toBeInViewport({ ratio: 1 });
+    // where the welcome does not fit, the chat could scroll to its end
+    if (isTooLong) await expect(chat(page).getByRole('button', { name: LAST_LINK })).not.toBeInViewport({ ratio: 1 });
     await expectName();
 
     await askLongQuestion(page, api, 'How does Alex draw a harbor?');

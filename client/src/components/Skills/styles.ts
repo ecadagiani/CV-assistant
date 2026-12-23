@@ -20,18 +20,9 @@ export const TurnButton = styled(GlyphButton)`
 `;
 
 export const Count = styled.span`
+  position: relative; /* for its hidden text */
   min-width: 4ch;
   text-align: center;
-`;
-
-/** For a screen reader alone. */
-export const SpokenCount = styled.span`
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 `;
 
 /** Three cards show: the front one, and the edges of two others behind it. */

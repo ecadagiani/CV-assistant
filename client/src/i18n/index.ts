@@ -29,12 +29,4 @@ void i18n
     supportedLngs: LANGUAGES.map(({ code }) => code),
   });
 
-// init is synchronous with inline resources, so the formatter exists
-const { formatter } = i18n.services;
-if (!formatter) throw new TypeError('i18next has no formatter');
-formatter.add('blockquote', (value: string) =>
-  // replace all "\n" with "\n > " to make the blockquote
-  value.replace(/\n/g, '\n> '),
-);
-
 export default i18n;

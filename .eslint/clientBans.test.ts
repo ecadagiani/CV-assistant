@@ -22,15 +22,6 @@ describe('the client chunks', () => {
     await expect(restrictedImports('client/src/head/face/index.ts', code)).resolves.toStrictEqual(packages);
   });
 
-  it.each([
-    'client/src/controllers/Other/index.tsx',
-    'client/src/store/other.ts',
-    'client/src/components/Other/other.test.ts',
-  ])('bans the whole lodash in %s, not one function', async (file) => {
-    const code = "import { last } from 'lodash';\nimport debounce from 'lodash/debounce';";
-    await expect(restrictedImports(file, code)).resolves.toStrictEqual(["import { last } from 'lodash';"]);
-  });
-
   it.each(['client/src/controllers/Other/index.tsx', 'client/src/components/Other/other.test.tsx'])(
     'bans the memoization of React in %s, not its other hooks',
     async (file) => {
@@ -51,8 +42,4 @@ describe('the client chunks', () => {
       await expect(restrictedImports(file, code)).resolves.toStrictEqual(["import { z } from 'zod';"]);
     },
   );
-
-  it.each(['api/src/other.ts', 'admin/src/other.ts'])('lets %s import the whole lodash', async (file) => {
-    await expect(restrictedImports(file, "import _ from 'lodash';")).resolves.toStrictEqual([]);
-  });
 });

@@ -1,5 +1,8 @@
 export { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '@cv-assistant/contract/constants.ts';
 
+/** The type that a message of the server takes when the client cannot read it. */
+export const UNREADABLE = 'UNREADABLE';
+
 /** The name on the page: a proper noun, the same in each language. */
 export const RESUME_NAME = 'Eden Cadagiani';
 

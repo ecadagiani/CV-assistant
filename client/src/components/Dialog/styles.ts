@@ -93,6 +93,7 @@ export const Body = styled.div`
   overscroll-behavior: contain;
   font-size: var(--t-body);
   line-height: var(--t-body-line);
+  text-wrap: pretty;
 
   &:focus-visible {
     outline-offset: -4px;

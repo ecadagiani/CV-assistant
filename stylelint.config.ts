@@ -1,7 +1,5 @@
 import type { Config } from 'stylelint';
 
-import { BEFORE_TOKENS } from './.eslint/beforeTokens.ts';
-
 // eslint-disable-next-line security/detect-unsafe-regex -- run on our own CSS
 const SNAKE_OR_KEBAB_CASE = /^_?[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/;
 
@@ -35,10 +33,12 @@ export default {
       },
     },
     {
-      files: ['client/src/{components,controllers}/**/*.{css,ts,tsx}', 'client/src/styles/controls.ts'],
+      files: [
+        'client/src/{components,controllers}/**/*.{css,ts,tsx}',
+        'client/src/styles/{appError.css,controls.ts,link.ts,note.ts}',
+      ],
       rules: TOKENS_ONLY,
     },
-    { files: BEFORE_TOKENS, rules: Object.fromEntries(Object.keys(TOKENS_ONLY).map((rule) => [rule, null])) },
   ],
   rules: {
     // Names: the project uses snake_case custom properties and keyframes
@@ -48,9 +48,5 @@ export default {
     'no-descending-specificity': null,
     // Safari needs the prefix: before 18 for the first one, in every version for the second one
     'property-no-vendor-prefix': [true, { ignoreProperties: ['backdrop-filter', '-webkit-user-select'] }],
-
-    // Headless UI transition classes: .transition-enterFrom
-    // eslint-disable-next-line security/detect-unsafe-regex -- run on our own CSS
-    'selector-class-pattern': /^[a-z][a-zA-Z0-9]*(?:-[a-zA-Z0-9]+)*$/,
   },
 } satisfies Config;

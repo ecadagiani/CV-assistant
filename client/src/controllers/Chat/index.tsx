@@ -5,6 +5,7 @@ import { useConversationEnd } from 'src/chat/conversationEnd';
 import { ChatInputFocusContext, useCreateContextChatInputFocus } from 'src/chat/inputFocus';
 import { ScrollChatContext, useCreateContextChatScroll } from 'src/chat/scroll';
 import ChatConnection from 'src/chat/socket/ChatConnection';
+import Announcer from 'src/controllers/Announcer';
 import ChatForm from 'src/controllers/ChatForm';
 import Conversation from 'src/controllers/Conversation';
 import Head from 'src/controllers/Head';
@@ -75,6 +76,7 @@ function Chat() {
                 <ChatForm />
               </Styled.Footer>
             </Styled.Column>
+            <Announcer />
           </Styled.Page>
         </ChatInputFocusContext>
       </ScrollChatContext>

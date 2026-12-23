@@ -64,11 +64,11 @@ describe('Conversation, when a message fails to render', () => {
     setStoreValue(messagesState, [textMessage('1', 'Hello'), textMessage('2', 'BROKEN')]);
     setStoreValue(addMessageState, textMessage('3', 'How are you?'));
 
-    expect(container.textContent).toContain(`Hello${FALLBACK}How are you?`);
+    expect(container.textContent).toContain(`Hello${FALLBACK}Assistant: How are you?`);
     expect(consoleError).toHaveBeenCalledTimes(1);
 
     await act(() => i18n.changeLanguage('fr'));
-    expect(container.textContent).toContain('HelloCe message ne peut pas être affiché.How are you?');
+    expect(container.textContent).toContain('HelloCe message ne peut pas être affiché.Assistant\u00A0: How are you?');
   });
 
   it('shows a streamed message again as soon as a chunk renders', () => {
@@ -79,7 +79,7 @@ describe('Conversation, when a message fails to render', () => {
     receiveChunk('A whole sentence');
 
     expect(container.textContent).not.toContain(FALLBACK);
-    expect(container.textContent).toContain('HelloA whole sentence');
+    expect(container.textContent).toContain('HelloAssistant: A whole sentence');
   });
 
   it('reports a streamed message that fails at each chunk once, and shows the complete one that replaces it', () => {

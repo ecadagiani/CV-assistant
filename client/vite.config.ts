@@ -2,7 +2,6 @@ import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from 'vite';
-import svgr from 'vite-plugin-svgr';
 import { defineConfig } from 'vitest/config';
 
 // The dev server listens on the port of FRONT_URL in the root .env (set per worktree by `npm run dev_ports`), the URL
@@ -19,7 +18,7 @@ export default defineConfig({
   envDir: '../',
   // @babel/core stays on 7.x: with Babel 8, babel-plugin-react-compiler 1.0.0 silently skips every function that has
   // a default value in its destructured props
-  plugins: [svgr(), react(), babel({ presets: [reactCompilerPreset()] })],
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
   resolve: {
     alias: {
       src: '/src',

@@ -4,8 +4,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { ask, llmMessage, openGreetedConversation, textMessage } from '../../../test/helpers/openedConversation.ts';
-import { getStore, renderWithStore } from '../../../test/helpers/store.tsx';
+import { getStore, renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { leaveConversation } from '../../chat/socket/conversation.ts';
+import { answerState } from '../../store/chat.ts';
 import Conversation from './index.tsx';
 
 vi.mock('../../services/api.ts');
@@ -48,4 +49,16 @@ it('stay until the answer has a text to show, then come back for what follows th
   });
   expect(screen.getByText('And maps.')).toBeDefined();
   expect(cellCount()).toBe(0);
+});
+
+it('give way to a sentence when no answer comes, and an answer that comes late to its text', async () => {
+  ask('What does Alex do?');
+  setStoreValue(answerState, 'missing');
+  expect(cellCount()).toBe(0);
+  const exchange = screen.getByRole('group', { name: 'You: What does Alex do?' });
+  expect(exchange.lastElementChild?.textContent).toBe('No answer. You can ask again.');
+
+  await receive('send_responses', { responses: [textMessage('late', 'Alex builds robots.')] });
+  expect(exchange.lastElementChild?.textContent).toBe('Assistant: Alex builds robots.');
+  expect(screen.queryByText('No answer. You can ask again.')).toBeNull();
 });

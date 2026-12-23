@@ -12,6 +12,7 @@ import { connectionPhaseState } from '../../store/connection.ts';
 import { contactInputValueState, inputTypeState } from '../../store/input.ts';
 import { messagesState } from '../../store/messages.ts';
 import onSendResponseSocket from './onSendResponseSocket.ts';
+import onSendStreamSocket from './onSendStreamSocket.ts';
 
 type ServerResponse = {
   content?: unknown;
@@ -24,6 +25,7 @@ type ServerResponse = {
 
 type ServerResponses = {
   buttons?: { payload: string; text: { en: string; fr: string } | string }[];
+  completesResponseId?: string;
   input?: { data: Record<string, unknown>; type: string };
   keepWaiting?: boolean;
   language?: string;
@@ -106,6 +108,18 @@ describe('onSendResponseSocket', () => {
     await receive({ responses: [text('m1', 'Final')] });
 
     expect(getStoreValue(messagesState)).toMatchObject([{ content: 'Final', id: 'm1' }]);
+  });
+
+  it('keeps the streamed text that the complete message repeats with its signs escaped: nothing scrolls for it', async () => {
+    const llmText = (content: string) =>
+      text('m1', '', { content: { isVerified: false, text: content }, type: RESPONSE_TYPE.LLM_RESPONSE });
+    await receive({ keepWaiting: true, responses: [llmText('')] });
+    onSendStreamSocket(getStore(), { content: '> Fish & `a && b`', isDone: true, messageId: 'm1' });
+    const streamed = getStoreValue(messagesState);
+
+    await receive({ completesResponseId: 'm1', responses: [llmText('&gt; Fish &amp; `a &amp;&amp; b`')] });
+
+    expect(getStoreValue(messagesState)).toBe(streamed);
   });
 
   it('switches the language the server answers in', async () => {

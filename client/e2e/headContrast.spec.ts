@@ -4,12 +4,11 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import type { FakeApi } from './fakeApi.ts';
-import type { Color } from './pixels.ts';
 
 import { expectActivity, HEAD_TEST_TIMEOUT, HEAD_WAIT, needWebgl2 } from './headPage.ts';
 import { visibleLines } from './headSlot.ts';
 import { askAndWait, GREETING, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
-import { readPixels } from './pixels.ts';
+import { contrast, readPixels } from './pixels.ts';
 
 let api: FakeApi;
 
@@ -30,19 +29,6 @@ test.beforeEach(async ({ browserName, page }) => {
 test.afterEach(async () => {
   await api.close();
 });
-
-/** The luminance of a color, from 0 to 1, as WCAG defines it. */
-function luminance(color: Color): number {
-  const [red, green, blue] = color.map((value) =>
-    value <= 10 ? value / 3294.6 : ((value / 255 + 0.055) / 1.055) ** 2.4,
-  ) as Color;
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
-
-function contrast(one: Color, other: Color): number {
-  const [dark = 0, light = 0] = [luminance(one), luminance(other)].sort((a, b) => a - b);
-  return (light + 0.05) / (dark + 0.05);
-}
 
 /** What the text stands on, without its underlines. */
 const WITHOUT_TEXT = `#chat-container * {

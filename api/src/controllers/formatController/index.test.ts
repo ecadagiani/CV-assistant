@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 
-import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants.ts';
+import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants.ts';
 import initI18n from '../../infra/i18n/index.ts';
 import * as format from './index.ts';
 
@@ -37,7 +37,7 @@ const message = (id: string, createdAt: string, fields: Record<string, unknown> 
   input: null,
   language: 'en',
   responses: [{ content: `answer ${id}`, noDelay: true, noScroll: false, type: RESPONSE_TYPE.TEXT_RESPONSE }],
-  userMessage: `question ${id}`,
+  userMessage: { content: { text: `question ${id}` }, language: 'en', type: USER_MESSAGE_TYPE.DEFAULT },
   ...fields,
 });
 
@@ -46,16 +46,26 @@ describe('formatConversationToFront', () => {
     const conversation = {
       messages: [message('b', '2026-01-02'), message('a', '2026-01-01', { buttons: [{ payload: 'P' }] })],
     };
+    const question = (text: string) => ({ content: { text }, language: 'en', type: USER_MESSAGE_TYPE.DEFAULT });
 
     expect(
       formatConversationToFront(conversation).responses.map(({ content, id, isUser }) => [id, content, isUser]),
     ).toStrictEqual([
-      ['a_user_message', 'question a', true],
+      ['a_user_message', question('question a'), true],
       ['a_response0', 'answer a', false],
-      ['b_user_message', 'question b', true],
+      ['b_user_message', question('question b'), true],
       ['b_response0', 'answer b', false],
     ]);
   });
+
+  it.each(['fr', undefined])(
+    'gives a question the language it was answered in (%s), not the one of the page',
+    (language) => {
+      const { responses } = formatConversationToFront({ messages: [message('a', '2026-01-01', { language })] });
+
+      expect(responses[0]?.content).toHaveProperty('language', language);
+    },
+  );
 
   it('takes the buttons and input of the last message that has responses', () => {
     const input = { data: {}, type: INPUT_TYPE.DEFAULT };

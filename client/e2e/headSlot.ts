@@ -10,20 +10,26 @@ import { readMask } from './scroll.ts';
 /** The room that the page gives to the head: none is visible where there is no head. */
 export const headSlot = (page: Page) => page.locator('#head-slot, #welcome-head-slot').filter({ visible: true });
 
-/** The lines that can be read, with their boxes: those of the conversation only where its mask shows them. */
+/**
+ * The lines that can be read, with their boxes: those of the conversation only where its mask shows them, and no text for
+ * the screen readers alone, whose line is as long as it.
+ */
 export const visibleLines = async (page: Page) =>
   page.locator('#chat-container').evaluate(
     (root, maskEnd) => {
       const list = root.querySelector('#message-list');
       if (!list) throw new TypeError('The page has no conversation');
       const shown = list.getBoundingClientRect();
-      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const isHiddenText = (node: Node) => node instanceof Element && getComputedStyle(node).clipPath !== 'none';
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (node) =>
+        isHiddenText(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+      );
       const lines = [];
       while (walker.nextNode()) {
+        const { parentElement: parent, textContent } = walker.currentNode;
+        if (walker.currentNode instanceof Element || !parent) continue;
         const range = document.createRange();
         range.selectNodeContents(walker.currentNode);
-        const { parentElement: parent, textContent } = walker.currentNode;
-        if (!parent) continue;
         const isInList = list.contains(parent);
         // the replies of a phone go past its edge: they scroll sideways
         const isReply = !isInList && parent.closest('footer button') !== null;

@@ -1,10 +1,26 @@
-/** The answers of the assistant. */
+/** The answers of the assistant, and the questions above them. */
 export default {
-  AI: 'AI',
-  download: 'download',
+  AI: 'Written by an AI',
+  'AI verified': 'Written by an AI, verified',
+  announced_career_one: 'Career, {{count}} step',
+  announced_career_other: 'Career, {{count}} steps',
+  announced_file: 'File: {{name}}',
+  announced_picture: 'Picture: {{alt}}',
+  announced_skills: 'Skills',
+  Code: 'Code',
+  date_at_time: '{{date}} at {{time}}',
+  download_x: 'Download {{name}}, {{type}}',
+  'Eden does not guarantee this answer':
+    'Eden does not guarantee that this answer is accurate. Check what matters to you.',
+  'Eden has checked this answer': 'Eden has checked this answer.',
+  'Load the picture again': 'Try again',
+  'No answer': 'No answer. You can ask again.',
+  'One moment': 'One moment.',
+  'Play the animation': 'Play',
+  see_whole_x: '{{alt}}, see the whole picture',
+  'See the whole picture': 'See the whole picture',
+  speaker_assistant: 'Assistant:',
+  speaker_visitor: 'You:',
+  'Stop the animation': 'Stop',
   'This message cannot be displayed': 'This message cannot be displayed.',
-  'This message was produced by an artificial intelligence':
-    'This message was produced by an artificial intelligence. Eden cannot guarantee its veracity or appropriateness. Please use this information with discretion.',
-  'This message was produced by an artificial intelligence and verified':
-    'This message was produced by an artificial intelligence. But Eden has verified its veracity.',
 };

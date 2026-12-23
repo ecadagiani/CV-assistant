@@ -1,15 +1,16 @@
 import { atom } from 'jotai';
 
-import { RESPONSE_TYPE } from 'src/constants';
+import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 
-import type { ChatMessage } from './messages';
+import type { ShownMessage } from './messages';
 
-import { messageStateWithContent } from './messages';
+import { showAllConversationsState } from './chat';
+import { shownMessagesState } from './messages';
 
 /** A message of the visitor: a question, the contact form they sent or cancelled, or the opening of a conversation. */
-export type VisitorMessage = Extract<ChatMessage, { type: typeof RESPONSE_TYPE.USER_MESSAGE }>;
+export type VisitorMessage = Extract<ShownMessage, { type: typeof RESPONSE_TYPE.USER_MESSAGE }>;
 
-export type AnswerMessage = Exclude<ChatMessage, VisitorMessage>;
+export type AnswerMessage = Exclude<ShownMessage, VisitorMessage>;
 
 /** A message of the visitor and what answered it. The answers that no message precedes, the greeting, have no question. */
 export type Exchange = {
@@ -19,9 +20,18 @@ export type Exchange = {
   question: null | VisitorMessage;
 };
 
-const isFromVisitor = (message: ChatMessage): message is VisitorMessage => message.type === RESPONSE_TYPE.USER_MESSAGE;
+const isFromVisitor = (message: ShownMessage): message is VisitorMessage => message.type === RESPONSE_TYPE.USER_MESSAGE;
 
-export function groupExchanges(messages: readonly ChatMessage[]): Exchange[] {
+/** Whether the visitor asked for the answers: not for the greeting, nor for what follows the opening of the page. */
+export const isAsked = ({ question }: Exchange): boolean =>
+  question !== null && question.content.type !== USER_MESSAGE_TYPE.INITIATE;
+
+/**
+ * Puts each answer under the message of the visitor that it follows. The history has an opening for each visit, which
+ * nothing answers once the visitor is greeted: it is an exchange only when the page shows every conversation, for the
+ * line that it draws above the next question.
+ */
+export function groupExchanges(messages: readonly ShownMessage[], showAllConversations: boolean): Exchange[] {
   const exchanges: Exchange[] = [];
   for (const message of messages) {
     const current = exchanges.at(-1);
@@ -33,14 +43,17 @@ export function groupExchanges(messages: readonly ChatMessage[]): Exchange[] {
       exchanges.push({ answers: [message], id: message.id, question: null });
     }
   }
-  return exchanges;
+  return exchanges.filter((exchange, index) => {
+    const next = exchanges[index + 1];
+    return exchange.answers.length > 0 || isAsked(exchange) || (showAllConversations && !!next && isAsked(next));
+  });
 }
 
-export const exchangesState = atom((get) => groupExchanges(get(messageStateWithContent)));
+export const exchangesState = atom((get) => groupExchanges(get(shownMessagesState), get(showAllConversationsState)));
 
 export const currentExchangeState = atom((get) => get(exchangesState).at(-1));
 
-const LONG_ANSWERS: ReadonlySet<ChatMessage['type']> = new Set([
+const LONG_ANSWERS: ReadonlySet<ShownMessage['type']> = new Set([
   RESPONSE_TYPE.EVENT,
   RESPONSE_TYPE.SKILLS,
   RESPONSE_TYPE.TIMELINE,

@@ -1,4 +1,4 @@
-import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
+import type { ReceivedMessage } from 'src/services/serverSchemas';
 import type { AppStore } from 'src/store/chat';
 import type { ChatMessage } from 'src/store/messages';
 
@@ -10,7 +10,7 @@ import type { ConversationControls } from './conversationControls';
 import { showServerResponses } from './onSendResponseSocket';
 import { fetchConversation } from './startConversation';
 
-const isQuestion = <Message extends ChatMessage | ServerMessage>(
+const isQuestion = <Message extends ChatMessage | ReceivedMessage>(
   message: Message,
 ): message is Extract<Message, { type: typeof RESPONSE_TYPE.USER_MESSAGE }> =>
   message.type === RESPONSE_TYPE.USER_MESSAGE;
@@ -19,7 +19,7 @@ const isQuestion = <Message extends ChatMessage | ServerMessage>(
  * What answers the last question of the page in the history of the server. Nothing when the history ends with another
  * question, or with an earlier one of the same text: the last one never reached the server.
  */
-function findAnswers(history: ServerMessage[], messages: ChatMessage[]): ServerMessage[] {
+function findAnswers(history: ReceivedMessage[], messages: ChatMessage[]): ReceivedMessage[] {
   const asked = history.findLast(isQuestion);
   const question = messages.findLast(isQuestion);
   if (!asked || !question || asked.content.type !== question.content.type) return [];
@@ -48,7 +48,7 @@ export async function recoverAnswer(store: AppStore, controls: ConversationContr
     if (answers.length === 0) return;
 
     // the error that ends a text comes after what the visitor has read of it, not in its place
-    const replacesShownText = ({ id, type }: ServerMessage) =>
+    const replacesShownText = ({ id, type }: ReceivedMessage) =>
       messages.some(
         (shown) =>
           shown.id === id &&

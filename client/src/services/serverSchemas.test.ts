@@ -3,7 +3,7 @@ import type { MockInstance } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ERROR_PAYLOAD, SERVER_MESSAGES, WAITING_PAYLOAD } from '../../test/helpers/serverPayloads.ts';
-import { INPUT_TYPE } from '../constants/index.ts';
+import { INPUT_TYPE, UNREADABLE } from '../constants/index.ts';
 import { parseRetryDelay, parseServerResponses, parseStartResponse, parseStreamChunk } from './serverSchemas.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
@@ -50,14 +50,20 @@ describe('parseServerResponses', () => {
     expect(consoleError).not.toHaveBeenCalled();
   });
 
-  it('skips a message it cannot read, reports it, and keeps the others', () => {
+  it('reports a message it cannot read, and keeps its place among the others', () => {
     const unknownType = { content: 'Hello', date: DATE, id: 'm2', type: 'HOLOGRAM' };
     const noDate = { content: 'Hello', id: 'm3', type: 'TEXT_RESPONSE' };
     const wrongContent = { content: 'not a file', date: DATE, id: 'm4', type: 'FILE' };
 
     const parsed = parseServerResponses({ responses: [unknownType, hello, noDate, wrongContent, null] });
 
-    expect(parsed?.responses).toStrictEqual([hello]);
+    expect(parsed?.responses.map(({ id, type }) => [id, type])).toStrictEqual([
+      ['m2', UNREADABLE],
+      ['m1', 'TEXT_RESPONSE'],
+      ['m3', UNREADABLE],
+      ['m4', UNREADABLE],
+      [expect.any(String), UNREADABLE],
+    ]);
     expect(consoleError).toHaveBeenCalledTimes(4);
   });
 

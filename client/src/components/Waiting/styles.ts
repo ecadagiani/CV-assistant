@@ -18,11 +18,13 @@ const travel = keyframes`
 
   20%,
   100% {
-    background: var(--rule);
+    background: var(--unlit);
   }
 `;
 
-export const Waiting = styled.div`
+export const Waiting = styled.span`
+  --unlit: var(--rule);
+
   display: flex;
   gap: var(--cell-gap);
   align-items: center;
@@ -31,13 +33,23 @@ export const Waiting = styled.div`
   i {
     width: var(--cell);
     height: var(--cell);
-    background: var(--rule);
+    background: var(--unlit);
     animation: ${travel} var(--d-wait) steps(1, end) infinite;
   }
 
   @media (prefers-reduced-motion: reduce) {
     i:first-child {
       background: var(--signal);
+    }
+  }
+
+  /* the browser would paint every ground in the color of the page: the cells are nothing else */
+  @media (forced-colors: active) {
+    --unlit: Canvas;
+
+    i {
+      border: 1px solid CanvasText;
+      forced-color-adjust: none;
     }
   }
 `;

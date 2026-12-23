@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { SkillCategory } from '@cv-assistant/contract/payloads.ts';
 
+import HiddenText from 'src/components/HiddenText';
+
 import SkillCard from './SkillCard';
 import * as Styled from './styles';
 import { useCardDrag } from './useCardDrag';
@@ -73,9 +75,7 @@ function Skills({ categories }: { categories: readonly SkillCategory[] }) {
             <span aria-hidden="true">
               {index + 1}/{total}
             </span>
-            <Styled.SpokenCount>
-              {t('card_x_of_x', { position: index + 1, title: titles[index], total })}
-            </Styled.SpokenCount>
+            <HiddenText>{t('card_x_of_x', { position: index + 1, title: titles[index], total })}</HiddenText>
           </Styled.Count>
           <Styled.TurnButton
             glyph="next"

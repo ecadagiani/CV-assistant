@@ -60,19 +60,20 @@ async function startOk(body: Record<string, unknown>): Promise<StartResponse> {
   return json as StartResponse;
 }
 
-/** Saves a question and its answer in a conversation, as the chat does. */
+/** Saves a question and its answer in a conversation, as the chat does for a French one asked on the English page. */
 async function saveExchange(conversationId: string): Promise<void> {
   const message = await Message.create({
     conversation: conversationId,
+    language: 'fr',
     responses: [{ content: 'Saved answer.', type: 'TEXT_RESPONSE' }],
-    userMessage: { content: { text: 'Saved question' }, type: 'DEFAULT' },
+    userMessage: { content: { text: 'Saved question' }, language: 'en', type: 'DEFAULT' },
   });
   await Conversation.updateOne({ _id: conversationId }, { $push: { messages: message._id } });
 }
 
-/** What the route sends back for the exchange of saveExchange. */
+/** What the route sends back for the exchange of saveExchange: its question has the language of its answer. */
 const SAVED_EXCHANGE = [
-  [true, { content: { text: 'Saved question' }, type: 'DEFAULT' }],
+  [true, { content: { text: 'Saved question' }, language: 'fr', type: 'DEFAULT' }],
   [false, 'Saved answer.'],
 ];
 
