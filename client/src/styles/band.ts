@@ -23,7 +23,7 @@ export const BAND = {
   under: `${String(UNDER)}px`,
 } as const;
 
-/** While the keyboard of a touch screen is open, the text takes the room of the head: see useVisibleViewport. */
+/** While the keyboard of a touch screen is open, the text takes the place of the head: see useVisibleViewport. */
 export const NO_KEYBOARD = ':root:not([data-keyboard])';
 
 /**

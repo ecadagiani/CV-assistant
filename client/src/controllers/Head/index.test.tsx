@@ -83,7 +83,7 @@ describe('Head', () => {
     });
   });
 
-  it('has its room, and the text beside it', async () => {
+  it('has its place, and the text beside it', async () => {
     await openPage();
     expect(lastInput()).toMatchObject({
       activity: 'idle',

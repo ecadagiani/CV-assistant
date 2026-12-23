@@ -13,14 +13,14 @@ import { usePagePlaces } from './usePagePlaces.ts';
 
 const FIELD_STYLE = { fontSize: 16, padding: '4px 6px 4px 10px' };
 
-/** A page with two rooms for the head, as before and after the first question, that shows what the hook measures. */
-function Page({ room = 'welcome' }: { room?: 'conversation' | 'welcome' }) {
+/** A page with two places for the head, as before and after the first question, that shows what the hook measures. */
+function Page({ place = 'welcome' }: { place?: 'conversation' | 'welcome' }) {
   const footerRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLElement>(null);
   const welcomeRef = useRef<HTMLDivElement>(null);
   const conversationRef = useRef<HTMLDivElement>(null);
-  const slotRef = room === 'welcome' ? welcomeRef : conversationRef;
+  const slotRef = place === 'welcome' ? welcomeRef : conversationRef;
   const places = usePagePlaces({ footerRef, listRef, pageRef, slotRef });
   return (
     <>
@@ -72,7 +72,7 @@ describe('usePagePlaces', () => {
     });
   });
 
-  it('gives no room to the head where the page does not display it', () => {
+  it('gives no place to the head where the page does not display it', () => {
     render(<Page />);
     resize({ height: 200, width: 100 });
     resizeElement(screen.getByTestId('welcome'), { height: 0, width: 0 });
@@ -80,11 +80,11 @@ describe('usePagePlaces', () => {
     expect(measured()).toMatchObject({ slot: null });
   });
 
-  it('follows the head to its other room', () => {
-    const { rerender } = render(<Page room="welcome" />);
+  it('follows the head to its other place', () => {
+    const { rerender } = render(<Page place="welcome" />);
     resize({ height: 200, width: 100 });
 
-    rerender(<Page room="conversation" />);
+    rerender(<Page place="conversation" />);
     resizeElement(screen.getByTestId('conversation'), { height: 150, width: 80, x: 5, y: 5 });
 
     expect(measured()).toMatchObject({ slot: { height: 150, width: 80, x: 5, y: 5 } });
