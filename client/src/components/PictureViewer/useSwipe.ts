@@ -2,6 +2,8 @@ import type { TouchEvent } from 'react';
 
 import { useRef } from 'react';
 
+import { isPageZoomed } from 'src/utils/pageZoom';
+
 /** How far a finger goes, in pixels, for a swipe and not a tap that slipped. */
 const SWIPE_DISTANCE = 56;
 
@@ -29,8 +31,8 @@ export function useSwipe(onSwipe: (step: -1 | 1) => void) {
     },
     onTouchStart({ touches }: TouchEvent) {
       const touch = touches[0];
-      const isZoomed = (window.visualViewport?.scale ?? 1) > 1;
-      startRef.current = touch && touches.length === 1 && !isZoomed ? { x: touch.clientX, y: touch.clientY } : null;
+      startRef.current =
+        touch && touches.length === 1 && !isPageZoomed() ? { x: touch.clientX, y: touch.clientY } : null;
     },
   };
 }

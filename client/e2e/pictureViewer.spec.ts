@@ -7,11 +7,14 @@ import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
 import type { FakeApi } from './fakeApi.ts';
 
+import { ask } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
+import { headSlot } from './headSlot.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const ORDINARY = { alt: 'A robot', height: 600, width: 1000 };
 const HIGH = { alt: 'A very long robot', height: 4000, width: 300 };
+const ANSWER = { alt: 'Alex', height: 600, width: 450 };
 
 const pictureMessage = ({ alt, height, width }: typeof ORDINARY): ServerMessage => ({
   content: { alt, height, src: `http://pictures.test/${String(width)}x${String(height)}.svg`, width },
@@ -39,7 +42,9 @@ test.beforeEach(async ({ page }) => {
       });
     },
     start: () => ({ conversationId: 'conversation-1', responses: [], userId: 'user-1' }),
-    userMessage: () => undefined,
+    userMessage: (_message, socket) => {
+      socket.sendResponses({ input: { data: {}, type: 'DEFAULT' }, responses: [pictureMessage(ANSWER)] });
+    },
   });
   await page.goto('/');
 });
@@ -88,6 +93,25 @@ test('keeps the page behind it out of reach', async ({ page }) => {
   await input.focus();
   await expect(input).not.toBeFocused();
 });
+
+for (const [width, height] of [
+  [390, 844],
+  [768, 1024],
+] as const) {
+  test(`folds the head of a page of ${String(width)} × ${String(height)} until it closes`, async ({ page }) => {
+    await page.setViewportSize({ height, width });
+    await ask(page, 'What does Alex look like?');
+    await expect(page.getByRole('img', { exact: true, name: ANSWER.alt })).toBeVisible();
+    await expect(headSlot(page)).toBeVisible();
+
+    await openWithKeyboard(page, ANSWER.alt);
+    await expect(headSlot(page)).toHaveCount(0);
+
+    await page.keyboard.press('Escape');
+    await expectClosed(page);
+    await expect(headSlot(page)).toBeVisible();
+  });
+}
 
 test('shows an ordinary picture whole, and lets a very high one keep its width and scroll', async ({ page }) => {
   await page.setViewportSize({ height: 500, width: 900 });

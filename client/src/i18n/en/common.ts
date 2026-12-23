@@ -8,4 +8,5 @@ export default {
   'Previous picture': 'Previous picture',
   'Reload the page': 'Reload the page',
   'The page encountered an error': 'The page encountered an error.',
+  'The picture could not be loaded': 'The picture could not be loaded.',
 };

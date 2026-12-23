@@ -8,27 +8,3 @@ export const verticalShake = ({ durationRatio = 1, shakeSize = '5px' }) => keyfr
   ${Math.round(durationRatio * 100)}% { transform: translateY(0) } 
   100% { transform: translateY(0) }
 `;
-
-export const horizontalShake = ({ durationRatio = 1, shakeSize = '5px' }) => keyframes` 
-  0% { transform: translateX(0) }
-  ${Math.round(durationRatio * 25)}% { transform: translateX(${shakeSize}) }
-  ${Math.round(durationRatio * 50)}% { transform: translateX(-${shakeSize}) }
-  ${Math.round(durationRatio * 75)}% { transform: translateX(${shakeSize}) }
-  ${Math.round(durationRatio * 100)}% { transform: translateX(0) } 
-  100% { transform: translateX(0) }
-`;
-
-export const fadeSlide = ({ direction = 'left', opacityStart = 0, translationSize = '5px' }) => keyframes`
-  0% {
-    opacity: ${opacityStart};
-    transform: translateX(${direction === 'left' ? translationSize : `-${translationSize}`});
-    display: none;
-  }
-  1% {
-    display: block;
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-`;

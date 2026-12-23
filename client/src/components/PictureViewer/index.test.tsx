@@ -112,6 +112,31 @@ describe('PictureViewer', () => {
     expect(view.scrollTop).toBe(500);
   });
 
+  it('waits in cells for a picture that loads', () => {
+    renderViewer();
+    const nbCells = () => screen.getByRole('dialog').querySelectorAll('[aria-hidden="true"] > i').length;
+    expect(nbCells()).toBe(5);
+
+    fireEvent.load(screen.getByRole('img'));
+    expect(nbCells()).toBe(0);
+    pressKey('ArrowRight');
+    expect(nbCells()).toBe(5);
+  });
+
+  it('says that a picture did not load, and what it shows, then tries it again when the visitor comes back to it', () => {
+    renderViewer();
+
+    fireEvent.error(screen.getByRole('img'));
+    expect(screen.queryByRole('img')).toBeNull();
+    expect(screen.getByText('The picture could not be loaded.')).toBeDefined();
+    expect(screen.getByText('Robot two')).toBeDefined();
+
+    pressKey('ArrowRight');
+    expect(shownPicture()).toBe('Robot three');
+    pressKey('ArrowLeft');
+    expect(shownPicture()).toBe('Robot two');
+  });
+
   it('lets a finger move around a zoomed picture', () => {
     vi.stubGlobal('visualViewport', { scale: 2 });
     renderViewer();

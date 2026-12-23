@@ -1,5 +1,4 @@
 export const GUTTER = '0.8em';
-export const TIMELINE_WIDTH = '800px';
 
 export const ZINDEX = {
   bottomContainer: 99,

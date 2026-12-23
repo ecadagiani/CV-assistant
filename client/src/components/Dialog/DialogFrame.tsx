@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 
 import { useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import * as Styled from './styles';
@@ -36,7 +37,8 @@ function DialogFrame({ children, className, header, label, onClose, onKeyDown }:
     return () => dialog?.close();
   }, []);
 
-  return (
+  // in the body: React may move the parent among its siblings, and a dialog that moves in the page stops being modal
+  return createPortal(
     <Styled.Frame
       aria-label={label}
       className={className}
@@ -58,7 +60,8 @@ function DialogFrame({ children, className, header, label, onClose, onKeyDown }:
         />
       </Styled.Header>
       {children}
-    </Styled.Frame>
+    </Styled.Frame>,
+    document.body,
   );
 }
 

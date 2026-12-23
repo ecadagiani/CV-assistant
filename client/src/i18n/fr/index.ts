@@ -6,6 +6,7 @@ import answers from './answers';
 import common from './common';
 import contact from './contact';
 import input from './input';
+import skills from './skills';
 import timeline from './timeline';
 import userMessage from './userMessage';
 
@@ -15,6 +16,6 @@ function typeset<Texts extends Record<string, string>>(texts: Texts): Texts {
 }
 
 export default {
-  common: typeset({ ...answers, ...common, ...contact, ...input, ...timeline }),
+  common: typeset({ ...answers, ...common, ...contact, ...input, ...skills, ...timeline }),
   userMessage: typeset(userMessage),
 } satisfies typeof en;

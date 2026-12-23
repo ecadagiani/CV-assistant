@@ -43,6 +43,9 @@
   /* behind a dialog */
   --scrim: color-mix(in srgb, var(--room) 82%, transparent);
 
+  /* over a picture of the page: a white one would be a lamp in the dark */
+  --picture-shade: light-dark(#0000, #00000024);
+
   /* the wall of the scene, where the text stands over it: the renderer draws the same color */
   --wall: light-dark(#e4e5e7, #44464c);
 
@@ -94,8 +97,8 @@
   /* five cells, one lit at a time */
   --d-wait: 1000ms;
 
-  /* before the cells of a page that opens: a delay, which stays when the movements go */
-  --delay-opening: 1000ms;
+  /* before cells that are most often not needed: a delay, which stays when the movements go */
+  --delay-late: 1000ms;
 
   /* ---------------------------------------------------------------- layers */
   --z-scene: 0;
@@ -163,6 +166,7 @@
     --signal: Highlight;
     --active: Canvas;
     --scrim: Canvas;
+    --picture-shade: transparent;
     --wall: Canvas;
   }
 }

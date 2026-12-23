@@ -2,6 +2,7 @@ import styled from 'styled-components';
 
 import DialogFrame from 'src/components/Dialog/DialogFrame';
 import { wholeWindow } from 'src/components/Dialog/styles';
+import { appearLate } from 'src/components/Waiting/styles';
 import { MEDIA } from 'src/styles/breakpoints';
 
 export const Frame = styled(DialogFrame)`
@@ -51,12 +52,34 @@ export const View = styled.div`
   }
 `;
 
+/** In the middle of the room of the picture, which covers it as soon as it shows. */
+export const Loading = styled.div`
+  ${appearLate}
+  grid-area: 1 / 1;
+  place-self: center;
+`;
+
+/** What stands for a picture that did not load. */
+export const Failure = styled.div`
+  place-self: center;
+  max-width: 40rem;
+  padding: 1rem;
+  text-align: center;
+  text-wrap: balance;
+
+  :last-child {
+    color: var(--ink-2);
+    font-size: var(--t-ui);
+  }
+`;
+
 /** Placed by its margins, not by its alignment: a centered picture that overflows would hide its top. */
 export const Picture = styled.img`
   --height: 1;
   --width: 1;
   --height-at-full-width: calc(min(var(--width) * 1px, 100cqw) * var(--height) / var(--width));
 
+  grid-area: 1 / 1;
   margin: auto;
 
   /* The picture is whole in the window. One that would be more than twice as high as it keeps its width instead, and

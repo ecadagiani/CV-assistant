@@ -1,5 +1,6 @@
-import styled, { css, keyframes } from 'styled-components';
+import styled, { css } from 'styled-components';
 
+import { appearLate } from 'src/components/Waiting/styles';
 import { BAND, NO_KEYBOARD, whenBandFits } from 'src/styles/band';
 import { MEDIA } from 'src/styles/breakpoints';
 
@@ -129,54 +130,7 @@ export const Exchanges = styled.div<{ $isArrival: boolean }>`
     `}
 `;
 
-const appear = keyframes`
-  from {
-    visibility: hidden;
-  }
-`;
-
 /** Around the cells while the page opens: most often, the answer comes before them. */
 export const Opening = styled.div`
-  animation: ${appear} var(--delay-opening) steps(1, end);
-`;
-
-const travel = keyframes`
-  0% {
-    background: var(--signal);
-  }
-
-  20%,
-  100% {
-    background: var(--rule);
-  }
-`;
-
-export const Waiting = styled.div`
-  display: flex;
-  gap: var(--cell-gap);
-  align-items: center;
-  height: 1lh;
-
-  i {
-    width: var(--cell);
-    height: var(--cell);
-    background: var(--rule);
-    animation: ${travel} var(--d-wait) steps(1, end) infinite;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    i:first-child {
-      background: var(--signal);
-    }
-  }
-`;
-
-/** Around the blocks that have light colors of their own, whatever the theme. */
-export const LightPanel = styled.div`
-  --ink: var(--ink-1);
-
-  padding: 0.75rem;
-  background: var(--panel);
-  color: var(--ink);
-  color-scheme: light;
+  ${appearLate}
 `;

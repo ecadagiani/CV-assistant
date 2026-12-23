@@ -1,3 +1,5 @@
+import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
+
 /** The day and the time of `date`, with its year when that is not the year of `now`. */
 export function getDateTimeText(language: string, date: Date, now = new Date()): string {
   return date.toLocaleString(language, {
@@ -9,91 +11,80 @@ export function getDateTimeText(language: string, date: Date, now = new Date()):
   });
 }
 
-/** A period that does not count in a duration. */
-export type TimeSkip = {
-  end: Date;
-  start: Date;
+/** A month of the calendar as one number, counted from the year 0: months compare and subtract. */
+export type Month = number;
+
+const MONTHS_PER_YEAR = 12;
+
+export const yearOf = (month: Month): number => Math.floor(month / MONTHS_PER_YEAR);
+
+/**
+ * The month of a date of the API, which sends a month as its first day at midnight UTC: on a clock west of UTC, that is
+ * still the month before.
+ */
+function toMonth(date: string): Month {
+  const utcDate = new Date(date);
+  return utcDate.getUTCFullYear() * MONTHS_PER_YEAR + utcDate.getUTCMonth();
+}
+
+export type EventPeriod = {
+  first: Month;
+  /** The event goes on today: its last month is the current one. */
+  isOngoing: boolean;
+  /** Included in the event, like the first one. */
+  last: Month;
 };
 
 /**
- * The date of an event, at the visitor's midnight of the day it has in UTC. The API sends a month as its first day at
- * midnight UTC, which is still the month before on a clock west of UTC. The result reads and compares in local time,
- * like today's date.
+ * The months of an event. An event with both `ongoing` and `end` is over, and one without either lasts one month, like
+ * an ongoing event that has not started yet. `now` is on the clock of the visitor.
  */
-export function parseEventDate(date: string): Date {
-  const utcDate = new Date(date);
-  return new Date(utcDate.getUTCFullYear(), utcDate.getUTCMonth(), utcDate.getUTCDate());
+export function getEventPeriod(event: Pick<TimelineEvent, 'end' | 'ongoing' | 'start'>, now: Date): EventPeriod {
+  const first = toMonth(event.start);
+  if (event.end) return { first, isOngoing: false, last: Math.max(first, toMonth(event.end)) };
+
+  const currentMonth = now.getFullYear() * MONTHS_PER_YEAR + now.getMonth();
+  const isOngoing = !!event.ongoing && first <= currentMonth;
+  return { first, isOngoing, last: isOngoing ? currentMonth : first };
 }
 
-export function getNbMonthsBetweenDates(startDate: Date, endDate: Date, timeSkips: TimeSkip[] = []): number {
-  const nbMonth = endDate.getMonth() - startDate.getMonth() + 12 * (endDate.getFullYear() - startDate.getFullYear());
-
-  return (
-    nbMonth -
-    timeSkips.reduce(
-      (acc, timeSkip) =>
-        // deepcode ignore MissingArgument: last argument (timeSkips) is optional
-        acc + getNbMonthsBetweenDates(timeSkip.start, timeSkip.end) - 1,
-      0,
-    )
-  );
+function formatMonth(language: string, month: Month, options: Intl.DateTimeFormatOptions): string {
+  return new Date(yearOf(month), month % MONTHS_PER_YEAR).toLocaleDateString(language, options);
 }
 
-/** `t` is the part of the i18next `t` that the duration text needs. */
-export function getDateDurationText<Text>(
-  t: (key: 'eventDuration', options: { context: string; months: number; years: number }) => Text,
-  start: Date | null | undefined,
-  end: Date | null | undefined,
-): Text | undefined {
-  if (!start || !end) return undefined;
+const getMonthText = (language: string, month: Month) =>
+  formatMonth(language, month, { month: 'long', year: 'numeric' });
 
-  let yearContext = '';
-  const eventDuration = getNbMonthsBetweenDates(start, end);
-  if (Math.floor(eventDuration / 12) > 0) {
-    yearContext += `Year${Math.floor(eventDuration / 12) === 1 ? 'One' : 'Plural'}`;
-  }
-  let monthContext = '';
-  if (eventDuration % 12 > 0) {
-    monthContext += `Month${eventDuration % 12 === 1 ? 'One' : 'Plural'}`;
-  }
-  return t('eventDuration', {
-    context: yearContext + monthContext,
-    months: eventDuration % 12,
-    years: Math.floor(eventDuration / 12),
-  });
+/** Two months and what is between them: "Feb – Jul 2012", or "Oct 2010 – Apr 2013". The same month twice is said once. */
+export function getMonthRangeText(language: string, first: Month, last: Month): string {
+  if (first === last) return getMonthText(language, first);
+  const isOneYear = yearOf(first) === yearOf(last);
+  const start = formatMonth(language, first, { month: 'short', year: isOneYear ? undefined : 'numeric' });
+  return `${start} – ${formatMonth(language, last, { month: 'short', year: 'numeric' })}`;
 }
+
+type DurationTranslate = (key: 'eventDuration', options: { context: string; months: number; years: number }) => string;
+type SinceTranslate = (key: 'eventSince', options: { date: string }) => string;
 
 /**
- * The text of an ongoing event in place of its duration, such as "Since January 2025",
- * or "From January 2027" when it starts after the month of `now`.
+ * A number of months in words, such as "2 years and 1 month", which stay on one line: a narrow card would leave a number
+ * at the end of a line and its unit on the next one. `t` is the part of the i18next `t` that it needs.
  */
-export function getSinceDateText<Text>(
-  t: (key: 'eventFrom' | 'eventSince', options: { date: string }) => Text,
-  language: string,
-  start: Date,
-  now = new Date(),
-): Text {
-  const date = start.toLocaleString(language, { month: 'long', year: 'numeric' });
-  const startsLater = start >= new Date(now.getFullYear(), now.getMonth() + 1);
-  return t(startsLater ? 'eventFrom' : 'eventSince', { date });
+export function getDurationText(t: DurationTranslate, nbMonths: number): string {
+  const context = (unit: string, count: number) => (count === 0 ? '' : `${unit}${count === 1 ? 'One' : 'Plural'}`);
+  const months = nbMonths % MONTHS_PER_YEAR;
+  const years = Math.floor(nbMonths / MONTHS_PER_YEAR);
+  const text = t('eventDuration', { context: context('Year', years) + context('Month', months), months, years });
+  return text.replaceAll(' ', '\u00A0');
 }
 
-/**
- * Whether an event goes on today. `end` wins over `ongoing`: an event with both ended,
- * and is shown as a normal period.
- */
-export function isOngoing(event: { end?: Date | string | undefined; ongoing?: boolean | undefined }): boolean {
-  return !!event.ongoing && !event.end;
-}
-
-/** The date text of an event: "Since <month>" while it goes on, else its duration, if it has an end. */
-export function getEventPeriodText<Text>(
-  t: Parameters<typeof getDateDurationText<Text>>[0] & Parameters<typeof getSinceDateText<Text>>[0],
+/** When an event took place: its only month, the start of one that goes on, or its first and last months and how long it lasted. */
+export function getEventPeriodText(
+  t: DurationTranslate & SinceTranslate,
   language: string,
-  event: { end?: Date | undefined; ongoing?: boolean | undefined; start: Date },
-  now = new Date(),
-): Text | undefined {
-  return isOngoing(event)
-    ? getSinceDateText(t, language, event.start, now)
-    : getDateDurationText(t, event.start, event.end);
+  { first, isOngoing, last }: EventPeriod,
+): string {
+  if (isOngoing) return t('eventSince', { date: getMonthText(language, first) });
+  if (first === last) return getMonthText(language, first);
+  return `${getMonthRangeText(language, first, last)}\u00A0· ${getDurationText(t, last - first + 1)}`;
 }

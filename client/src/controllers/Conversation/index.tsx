@@ -11,9 +11,10 @@ import Exchange from 'src/components/Exchange';
 import { IntentLinkContext } from 'src/components/Markdown/intentLinkContext';
 import MessageError from 'src/components/MessageError';
 import MessageUser from 'src/components/MessageUser';
+import Waiting from 'src/components/Waiting';
 import Welcome from 'src/components/Welcome';
 import { RESUME_NAME } from 'src/constants';
-import { useOverflow } from 'src/hooks/useComponentSize';
+import { useOverflow } from 'src/hooks/useOverflow';
 import { isArrivalState } from 'src/store/arrival';
 import { isChatLoaderVisibleState, showAllConversationsState } from 'src/store/chat';
 import { isOpeningState } from 'src/store/connection';
@@ -23,7 +24,6 @@ import { localize } from 'src/utils/localize';
 
 import AnswerContent from './AnswerContent';
 import * as Styled from './styles';
-import Waiting from './Waiting';
 
 type ConversationProps = {
   currentExchangeRef: Ref<HTMLElement>;

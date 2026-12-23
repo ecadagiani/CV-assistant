@@ -6,21 +6,15 @@ import MessageBubble from 'src/components/MessageBubble';
 import MessageWithImage from 'src/components/MessageBubbleWithImage';
 import MessageFile from 'src/components/MessageFile';
 import MessageImage from 'src/components/MessageImage';
-import Skills from 'src/components/MessageSkills';
-import Timeline from 'src/components/MessageTimeline';
+import Skills from 'src/components/Skills';
+import Timeline from 'src/components/Timeline';
 import { RESPONSE_TYPE } from 'src/constants';
-
-import * as Styled from './styles';
 
 /** An answer, by its type. */
 function AnswerContent({ message }: { message: AnswerMessage }) {
   switch (message.type) {
     case RESPONSE_TYPE.EVENT:
-      return (
-        <Styled.LightPanel>
-          <Event event={message.content} />
-        </Styled.LightPanel>
-      );
+      return <Event event={message.content} />;
     case RESPONSE_TYPE.FILE:
       return <MessageFile data={message.content} date={message.date} isOwn={message.isOwn} />;
     case RESPONSE_TYPE.IMAGE:
@@ -30,11 +24,7 @@ function AnswerContent({ message }: { message: AnswerMessage }) {
     case RESPONSE_TYPE.RESTART:
       return null;
     case RESPONSE_TYPE.SKILLS:
-      return (
-        <Styled.LightPanel>
-          <Skills skillsData={message.content} />
-        </Styled.LightPanel>
-      );
+      return <Skills categories={message.content} />;
     case RESPONSE_TYPE.TEXT_RESPONSE:
       return <MessageBubble date={message.date} isOwn={message.isOwn} text={message.content} />;
     case RESPONSE_TYPE.TEXT_WITH_IMAGE:
@@ -48,11 +38,7 @@ function AnswerContent({ message }: { message: AnswerMessage }) {
         />
       );
     case RESPONSE_TYPE.TIMELINE:
-      return (
-        <Styled.LightPanel>
-          <Timeline timelineData={message.content} />
-        </Styled.LightPanel>
-      );
+      return <Timeline content={message.content} />;
   }
 }
 

@@ -12,7 +12,7 @@ import { fakeMatchMedia, matchQueries } from './helpers/matchMedia.ts';
 // src/services/socket.ts creates its socket on import: every test gets the fake one
 vi.mock('socket.io-client', async () => ({ default: (await import('./helpers/fakeSocket.ts')).fakeIo }));
 
-// jsdom has no layout: useComponentHeight only needs the observer to exist
+// jsdom has no layout: the hooks that observe a size only need the observer to exist
 class NoopResizeObserver {
   disconnect(): void {
     /* no layout in jsdom */

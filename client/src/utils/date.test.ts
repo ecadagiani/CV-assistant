@@ -1,90 +1,124 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
-  getDateDurationText,
+  getDateTimeText,
+  getDurationText,
+  getEventPeriod,
   getEventPeriodText,
-  getNbMonthsBetweenDates,
-  getSinceDateText,
-  isOngoing,
+  getMonthRangeText,
+  yearOf,
 } from './date.ts';
 
-const month = (year: number, monthIndex: number) => new Date(year, monthIndex);
+const date = (month: string) => `${month}-01T00:00:00.000Z`;
+/** A month as the module counts them. */
+const month = (year: number, monthIndex: number) => year * 12 + monthIndex;
+const NOW = new Date(2013, 4, 20);
 
-describe('getNbMonthsBetweenDates', () => {
-  it('counts the months between two dates, across years', () => {
-    expect(getNbMonthsBetweenDates(month(2020, 0), month(2020, 0))).toBe(0);
-    expect(getNbMonthsBetweenDates(month(2020, 10), month(2021, 2))).toBe(4);
-  });
+/** Says which text is asked for, and with what. */
+const t = vi.fn((key: string, options: object) => `${key} ${JSON.stringify(options)}`);
 
-  it('leaves out the months inside a time skip, but not its bounds', () => {
-    const skip = { end: month(2020, 6), start: month(2020, 2) }; // 4 months apart: 3 removed
-    expect(getNbMonthsBetweenDates(month(2020, 0), month(2021, 0), [skip])).toBe(9);
-  });
-});
-
-describe('getDateDurationText', () => {
-  it('passes the years and months, with the plural context, to the translation', () => {
-    const t = vi.fn((key: string, options: unknown) => ({ key, options }));
-
-    expect(getDateDurationText(t, month(2020, 0), month(2021, 1))).toStrictEqual({
-      key: 'eventDuration',
-      options: { context: 'YearOneMonthOne', months: 1, years: 1 },
-    });
-    expect(getDateDurationText(t, month(2020, 0), month(2022, 3))).toMatchObject({
-      options: { context: 'YearPluralMonthPlural', months: 3, years: 2 },
-    });
-    expect(getDateDurationText(t, month(2020, 0), month(2020, 1))).toMatchObject({
-      options: { context: 'MonthOne', months: 1, years: 0 },
-    });
-  });
-
-  it('returns nothing without both dates', () => {
-    expect(getDateDurationText(vi.fn(), month(2020, 0), undefined)).toBeUndefined();
+describe('getDateTimeText', () => {
+  it('leaves out the current year, and only that one', () => {
+    expect(getDateTimeText('en', new Date(2013, 0, 9, 8, 5), NOW)).toBe('1/9, 8:05 AM');
+    expect(getDateTimeText('en', new Date(2012, 0, 9, 8, 5), NOW)).toBe('1/9/2012, 8:05 AM');
   });
 });
 
-describe('getSinceDateText', () => {
-  it('names the month and year of the start in the language', () => {
-    const t = vi.fn((key: string, options: unknown) => ({ key, options }));
-
-    expect(getSinceDateText(t, 'fr', month(2025, 0))).toStrictEqual({
-      key: 'eventSince',
-      options: { date: 'janvier 2025' },
+describe('getEventPeriod', () => {
+  it('counts both end months', () => {
+    expect(getEventPeriod({ end: date('2013-03'), start: date('2012-02') }, NOW)).toStrictEqual({
+      first: month(2012, 1),
+      isOngoing: false,
+      last: month(2013, 2),
     });
-    expect(getSinceDateText(t, 'en', month(2025, 1))).toMatchObject({ options: { date: 'February 2025' } });
   });
 
-  it('reads "Since" for a start in the current month, and "From" for a later one', () => {
-    const t = vi.fn((key: string) => key);
-    const now = new Date(2025, 4, 20);
+  it('gives its only month to an event without an end', () => {
+    expect(getEventPeriod({ start: date('2012-02') }, NOW)).toMatchObject({
+      first: month(2012, 1),
+      last: month(2012, 1),
+    });
+  });
 
-    expect(getSinceDateText(t, 'en', month(2025, 4), now)).toBe('eventSince');
-    expect(getSinceDateText(t, 'en', month(2025, 5), now)).toBe('eventFrom');
+  it('takes an ongoing event to the current month', () => {
+    expect(getEventPeriod({ ongoing: true, start: date('2013-02') }, NOW)).toStrictEqual({
+      first: month(2013, 1),
+      isOngoing: true,
+      last: month(2013, 4),
+    });
+    expect(getEventPeriod({ ongoing: true, start: date('2013-05') }, NOW)).toMatchObject({ isOngoing: true });
+  });
+
+  it('gives its first month to an ongoing event that has not started', () => {
+    expect(getEventPeriod({ ongoing: true, start: date('2013-06') }, NOW)).toStrictEqual({
+      first: month(2013, 5),
+      isOngoing: false,
+      last: month(2013, 5),
+    });
+  });
+
+  it('lets the end win over ongoing', () => {
+    const event = { end: date('2012-07'), ongoing: true, start: date('2012-02') };
+    expect(getEventPeriod(event, NOW)).toMatchObject({ isOngoing: false, last: month(2012, 6) });
+  });
+
+  it('never ends before it starts', () => {
+    const event = { end: date('2012-01'), start: date('2012-02') };
+    expect(getEventPeriod(event, NOW)).toMatchObject({ first: month(2012, 1), last: month(2012, 1) });
   });
 });
 
-describe('isOngoing', () => {
-  it('lets end win over ongoing', () => {
-    expect(isOngoing({ ongoing: true })).toBe(true);
-    expect(isOngoing({ end: month(2020, 0), ongoing: true })).toBe(false);
-    expect(isOngoing({})).toBe(false);
+describe('yearOf', () => {
+  it('changes in January', () => {
+    expect([month(2011, 11), month(2012, 0)].map(yearOf)).toStrictEqual([2011, 2012]);
+  });
+});
+
+describe('getMonthRangeText', () => {
+  it('gives one month in full', () => {
+    expect(getMonthRangeText('en', month(2012, 3), month(2012, 3))).toBe('April 2012');
+  });
+
+  it('names the year once when both months are in it', () => {
+    expect(getMonthRangeText('en', month(2012, 1), month(2012, 6))).toBe('Feb – Jul 2012');
+    expect(getMonthRangeText('fr', month(2010, 9), month(2013, 3))).toBe('oct. 2010 – avr. 2013');
+  });
+});
+
+describe('getDurationText', () => {
+  it.each([
+    [1, 'MonthOne', { months: 1, years: 0 }],
+    [5, 'MonthPlural', { months: 5, years: 0 }],
+    [12, 'YearOne', { months: 0, years: 1 }],
+    [13, 'YearOneMonthOne', { months: 1, years: 1 }],
+    [24, 'YearPlural', { months: 0, years: 2 }],
+    [27, 'YearPluralMonthPlural', { months: 3, years: 2 }],
+  ])('counts the years in %i months', (nbMonths, context, count) => {
+    getDurationText(t, nbMonths);
+    expect(t).toHaveBeenLastCalledWith('eventDuration', { context, ...count });
+  });
+
+  it('stays on one line', () => {
+    expect(getDurationText(() => '3 years and 2 months', 38)).toBe('3\u00A0years\u00A0and\u00A02\u00A0months');
   });
 });
 
 describe('getEventPeriodText', () => {
-  const t = vi.fn((key: string, options: unknown) => ({ key, options }));
-  const now = new Date(2025, 4, 20);
+  const textOf = (event: Parameters<typeof getEventPeriod>[0]) =>
+    getEventPeriodText(t, 'en', getEventPeriod(event, NOW));
 
-  it('dates an ongoing event from its start', () => {
-    expect(getEventPeriodText(t, 'en', { ongoing: true, start: month(2024, 5) }, now)).toStrictEqual({
-      key: 'eventSince',
-      options: { date: 'June 2024' },
-    });
+  it('gives both ends of a period and its duration', () => {
+    expect(textOf({ end: date('2013-03'), start: date('2012-02') })).toBe(
+      'Feb 2012 – Mar 2013\u00A0· eventDuration\u00A0{"context":"YearOneMonthPlural","months":2,"years":1}',
+    );
   });
 
-  it('gives the duration of an event with an end, even flagged ongoing, and nothing for a point', () => {
-    const ended = { end: month(2021, 1), ongoing: true, start: month(2020, 0) };
-    expect(getEventPeriodText(t, 'en', ended, now)).toMatchObject({ key: 'eventDuration' });
-    expect(getEventPeriodText(t, 'en', { start: month(2020, 0) }, now)).toBeUndefined();
+  it('dates an ongoing event from its start, without a duration', () => {
+    expect(textOf({ ongoing: true, start: date('2011-08') })).toBe('eventSince {"date":"August 2011"}');
+  });
+
+  it('gives the only month of an event in full', () => {
+    expect(textOf({ start: date('2012-02') })).toBe('February 2012');
+    expect(textOf({ end: date('2012-02'), start: date('2012-02') })).toBe('February 2012');
   });
 });

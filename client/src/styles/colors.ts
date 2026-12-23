@@ -29,14 +29,3 @@ export const colors = {
   white: new Color('hsla(150, 10%, 96%, 1)').hex(),
   yellow: new Color('hsla(46, 80%, 48%, 1)').hex(),
 };
-
-/** Gives the color that `colors.<name>` names in the resources, or the value itself when it is a CSS color. */
-export function applyColor(color: string | undefined): string | undefined {
-  if (color === undefined) return undefined;
-  if (color.startsWith('colors.') && color.split('.').length >= 1) {
-    const colorPath = color.split('.');
-    // A name the resources give: not checked against the palette
-    return (colors as Record<string, unknown>)[colorPath[1] ?? ''] as string | undefined;
-  }
-  return color;
-}

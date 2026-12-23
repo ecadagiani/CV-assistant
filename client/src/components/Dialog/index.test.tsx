@@ -36,6 +36,18 @@ describe('Dialog', () => {
     expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Close' }));
   });
 
+  it('lets the keyboard scroll what it holds, in Safari too', () => {
+    render(<Page onClose={vi.fn()} />);
+
+    expect(screen.getByText('It counts screws.').parentElement?.tabIndex).toBe(0);
+  });
+
+  it('is in the body, where the browser keeps it modal whatever moves in the page', () => {
+    render(<Page onClose={vi.fn()} />);
+
+    expect(screen.getByRole('dialog').parentElement).toBe(document.body);
+  });
+
   it('asks the browser to close it on a press outside', () => {
     render(<Page onClose={vi.fn()} />);
 

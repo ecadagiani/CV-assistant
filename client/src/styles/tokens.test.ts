@@ -88,7 +88,9 @@ describe('the tokens', () => {
     const [ordinary = '', forced = ''] = tokens.split('@media (forced-colors: active)');
     const ordinaryColors = new Set(allMatches(ordinary, /(--[\w-]+): (?:light-dark|color-mix)\(/g));
 
-    expect(new Set(allMatches(forced, /(--[\w-]+): (?:Canvas|CanvasText|Highlight);/g))).toStrictEqual(ordinaryColors);
+    expect(new Set(allMatches(forced, /(--[\w-]+): (?:Canvas|CanvasText|Highlight|transparent);/g))).toStrictEqual(
+      ordinaryColors,
+    );
   });
 
   it('give the browser the color of the page', () => {

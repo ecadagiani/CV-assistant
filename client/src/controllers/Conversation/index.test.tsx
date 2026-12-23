@@ -50,7 +50,7 @@ describe('Conversation', () => {
 
     // EVENT and TIMELINE
     expect(text).toContain(SERVER_MESSAGES.EVENT.content.title);
-    expect(container.querySelector('[data-month]')).not.toBeNull();
+    expect(screen.getByRole('region', { name: 'Career, most recent first' })).toBeDefined();
     // FILE
     expect(text).toContain(SERVER_MESSAGES.FILE.content.name);
     // IMAGE and TEXT_WITH_IMAGE
@@ -62,7 +62,7 @@ describe('Conversation', () => {
     expect(text).toContain(SERVER_MESSAGES.TEXT_RESPONSE.content);
     expect(text).toContain(SERVER_MESSAGES.USER_MESSAGE.content.content.text);
     // SKILLS
-    expect(container.querySelector('.swiper')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'JavaScript, 5 out of 5' })).toBeDefined();
   });
 
   it('sends the input of an intent link, and empties the chat input', () => {

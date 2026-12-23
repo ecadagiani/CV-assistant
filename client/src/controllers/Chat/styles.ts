@@ -166,7 +166,8 @@ export const HeadSlot = styled.div`
   }
 
   ${whenBandFits(css`
-    ${NO_KEYBOARD} ${Page}:not([data-arrival], [data-reading], :has(dialog[open])) & {
+    /* the head folds behind a dialog, which is in the body and not in the page */
+    ${NO_KEYBOARD}:not(:has(dialog[open])) ${Page}:not([data-arrival], [data-reading]) & {
       --slot-top: max(${BAND.above}, env(safe-area-inset-top));
 
       display: block;

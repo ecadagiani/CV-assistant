@@ -23,11 +23,7 @@ const TOKENS_ONLY: Config['rules'] = {
 /** The CSS rules of the two React apps: the globs are relative to this file, wherever stylelint runs from. */
 export default {
   extends: ['stylelint-config-standard'],
-  ignoreFiles: [
-    '**/dist/**',
-    '**/node_modules/**',
-    'client/src/components/MessageSkills/SkillItemVariant.tsx', // css`` used as a value: the parser rejects it
-  ],
+  ignoreFiles: ['**/dist/**', '**/node_modules/**'],
   overrides: [
     {
       // styled-components: CSS in tagged template literals
@@ -50,8 +46,8 @@ export default {
     'keyframes-name-pattern': SNAKE_OR_KEBAB_CASE,
     // Exclusive states (&:hover:not(:disabled) then &:disabled) are reported by mistake
     'no-descending-specificity': null,
-    // Safari before 18 needs the prefix
-    'property-no-vendor-prefix': [true, { ignoreProperties: ['backdrop-filter'] }],
+    // Safari needs the prefix: before 18 for the first one, in every version for the second one
+    'property-no-vendor-prefix': [true, { ignoreProperties: ['backdrop-filter', '-webkit-user-select'] }],
 
     // Headless UI transition classes: .transition-enterFrom
     // eslint-disable-next-line security/detect-unsafe-regex -- run on our own CSS

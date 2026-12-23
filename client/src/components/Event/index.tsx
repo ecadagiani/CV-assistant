@@ -1,10 +1,32 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
-import MessageEvent from 'src/components/MessageEvent';
+import { getEventPeriod, getEventPeriodText } from 'src/utils/date';
+
+import EventCard from './EventCard';
+import { hasMoreThanCard, toCardSkills } from './eventContent';
+import EventDetail from './EventDetail';
+import PlainMarkdown from './PlainMarkdown';
 
 /** A step of a career: a job, a project or a degree. */
 function Event({ event }: { event: TimelineEvent }) {
-  return <MessageEvent event={event} />;
+  const { i18n, t } = useTranslation();
+  const [now] = useState(() => new Date());
+
+  return (
+    <EventCard
+      captures={event.captures}
+      detail={<EventDetail event={event} />}
+      hasMore={hasMoreThanCard(event)}
+      period={getEventPeriodText(t, i18n.language, getEventPeriod(event, now))}
+      projectLink={event.projectLink}
+      skills={toCardSkills(event)}
+      text={<PlainMarkdown text={event.summarizedText ?? event.text} />}
+      title={event.title}
+    />
+  );
 }
 
 export default Event;

@@ -9,4 +9,5 @@ export default {
   'Previous picture': 'Image précédente',
   'Reload the page': 'Recharger la page',
   'The page encountered an error': 'La page a rencontré une erreur.',
+  'The picture could not be loaded': 'L’image n’a pas pu être chargée.',
 } satisfies Record<keyof typeof en, string>;

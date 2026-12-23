@@ -98,8 +98,8 @@ export const Body = styled.div`
     outline-offset: -4px;
   }
 
-  /* a line that the eye can follow; a viewer opened from here takes the whole window */
-  > :not(dialog) {
+  /* a line that the eye can follow; :where lets a child choose */
+  > :where(*) {
     max-width: 62ch;
   }
 
