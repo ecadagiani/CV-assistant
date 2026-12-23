@@ -77,6 +77,21 @@ describe('the updates', () => {
     }
   });
 
+  it('put the head together when it becomes calm, after it came apart without a connection', async () => {
+    await stage.start({ activity: 'off' });
+    stage.frames.play(5);
+
+    expect(stage.frames.isWaiting()).toBe(false);
+    expect(lastScene(live).face.absence).toBe(1);
+
+    live.draw.mockClear();
+    stage.head.update({ ...HEAD_INPUT, activity: 'off', isCalm: true });
+    stage.frames.play(1);
+
+    expect(live.draw).toHaveBeenCalledOnce();
+    expect(lastScene(live).face.absence).toBe(0);
+  });
+
   it('say when the head speaks', async () => {
     await stage.start({ isCalm: false });
     stage.frames.play(3);

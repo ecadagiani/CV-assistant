@@ -10,6 +10,7 @@ const float CORNER_WIDTH = .16; // of the height of the room
 const float REACH = 2.4;        // further than this from the head, nothing is in its shadow
 
 // How much of the light passes beside the head on its way to a point of the room.
+// The smooth minimum: after `smin`, Copyright (c) Inigo Quilez, MIT License: https://iquilezles.org/articles/smin/
 float lightBeside(vec3 fromHead) {
   float toClosest = dot(-fromHead, TO_LIGHT);
   float passesAt = dot(fromHead, fromHead) - toClosest * toClosest;

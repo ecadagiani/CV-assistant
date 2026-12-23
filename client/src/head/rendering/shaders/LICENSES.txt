@@ -1,9 +1,16 @@
-Two functions of these shaders follow code under the MIT License:
+Five functions of these shaders follow code under the MIT License:
 
 - hash() in cells.frag.glsl, after "Hash without Sine", Copyright (c)2014 David Hoskins
   https://www.shadertoy.com/view/4djSRW
-- toTriangle() in distance.frag.glsl, after "Triangle - distance", Copyright (c) Inigo Quilez
+- toTriangle() in distance.frag.glsl, after "Triangle - distance", Copyright (c) 2014 Inigo Quilez
   https://iquilezles.org/articles/triangledistance/
+- toHead() in distance.frag.glsl and lightBeside() in room.glsl, their smooth minimum after "smooth minimum",
+  Copyright (c) Inigo Quilez
+  https://iquilezles.org/articles/smin/
+- crossBox() in view.frag.glsl, its normal after "boxIntersection", Copyright (c) Inigo Quilez
+  https://iquilezles.org/articles/boxfunctions/
+
+The code of the articles of Inigo Quilez is under this license: https://iquilezles.org/articles/
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
 documentation files (the "Software"), to deal in the Software without restriction, including without limitation the

@@ -26,6 +26,8 @@ float lightOnSide(vec3 normal) {
 }
 
 // Where a ray enters a box and where it leaves it: x and y. It misses the box when x is not under y.
+// The normal: after `boxIntersection`, Copyright (c) Inigo Quilez, MIT License:
+// https://iquilezles.org/articles/boxfunctions/
 vec2 crossBox(vec3 from, vec3 inverse, vec3 low, vec3 high, out vec3 normal) {
   vec3 a = (low - from) * inverse, b = (high - from) * inverse, enter = min(a, b), leave = max(a, b);
   normal = -sign(inverse) * step(enter.yzx, enter.xyz) * step(enter.zxy, enter.xyz);

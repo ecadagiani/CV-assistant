@@ -6,6 +6,16 @@ const isCi = Boolean(process.env['CI']);
 // a Chromium installed elsewhere than Playwright's cache, e.g. in a sandbox without download access
 const chromiumPath = process.env['PLAYWRIGHT_CHROMIUM_PATH'];
 
+/**
+ * Without a graphics card, the processor draws the head, and works ten seconds for the first image of a page: the specs of
+ * the head have a Chromium of their own, and the other one shows the flat image that needs no graphics card.
+ */
+const HEAD_SPECS = '**/head*.spec.ts';
+const chromium = (...args: string[]) => ({
+  ...devices['Desktop Chrome'],
+  launchOptions: { args, ...(chromiumPath ? { executablePath: chromiumPath } : {}) },
+});
+
 const baseURL = `http://localhost:${String(CLIENT_PORT)}`;
 
 // Browser tests: the production build of the client in the three browser engines, against the scripted API of
@@ -14,13 +24,8 @@ const baseURL = `http://localhost:${String(CLIENT_PORT)}`;
 export default defineConfig({
   forbidOnly: isCi,
   projects: [
-    {
-      name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        ...(chromiumPath ? { launchOptions: { executablePath: chromiumPath } } : {}),
-      },
-    },
+    { name: 'chromium', testIgnore: HEAD_SPECS, use: chromium('--disable-3d-apis') },
+    { name: 'chromium-head', testMatch: HEAD_SPECS, use: chromium() },
     { name: 'firefox', use: devices['Desktop Firefox'] },
     { name: 'webkit', use: devices['Desktop Safari'] },
   ],

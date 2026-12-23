@@ -26,7 +26,7 @@ const float EMPTY_GROWTH = 14.; // cells per second
 
 struct Facet { float id; int kind; vec3 normal; };
 
-// After "Hash without Sine" by David Hoskins, MIT License: see LICENSES.txt.
+// After "Hash without Sine", Copyright (c)2014 David Hoskins, MIT License: https://www.shadertoy.com/view/4djSRW
 float hash(vec3 p) {
   p = fract(p * vec3(.1031, .1030, .0973));
   p += dot(p, p.yxz + 33.33);

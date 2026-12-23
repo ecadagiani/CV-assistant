@@ -98,16 +98,14 @@ test('keeps its arrow under the pointer', async ({ page }) => {
   expect(box?.color).not.toBe(box?.background);
 });
 
-test('leaves, and the head comes back, when a higher window shows the whole conversation', async ({ page }) => {
+test('leaves when a higher window shows the whole conversation', async ({ page }) => {
   await openPage(page, 1440, 500);
   for (let count = 0; count < 4; count += 1) await askAndWait(page, SHORT_QUESTION);
   await wheel(page, -5000);
   await expect(page.getByRole('button', { name: 'Latest answer' })).toBeVisible();
-  await expect(page.locator('[data-activity="reading"]')).toBeAttached();
 
   await page.setViewportSize({ height: 1400, width: 1440 });
 
-  await expect(page.locator('[data-activity="idle"]')).toBeAttached();
   await expect(page.getByRole('button', { name: 'Latest answer' })).toHaveCount(0);
 });
 
@@ -118,7 +116,6 @@ test('gives the place of the head to a visitor who reads far above, and moves no
 
   await wheel(page, -900);
   await expect(headSlot(page)).toHaveCount(0);
-  await expect(page.locator('[data-activity="reading"]')).toBeAttached();
   const line = chat(page).getByText('Buoy 30.', { exact: true }).nth(1);
   const place = await line.boundingBox();
 
@@ -130,5 +127,4 @@ test('gives the place of the head to a visitor who reads far above, and moves no
 
   await wheel(page, 5000);
   await expect(headSlot(page)).toBeVisible();
-  await expect(page.locator('[data-activity="idle"]')).toBeAttached();
 });

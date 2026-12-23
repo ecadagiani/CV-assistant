@@ -18,8 +18,9 @@ float toSegment(vec3 from, vec3 edge) {
   return squared(from + edge * clamp(-dot(edge, from) / squared(edge), 0., 1.));
 }
 
-// The square of the distance to a triangle, whose corners are seen from the point. After `udTriangle` by Inigo Quilez,
-// MIT License: see LICENSES.txt.
+// The square of the distance to a triangle, whose corners are seen from the point.
+// After `udTriangle`, Copyright (c) 2014 Inigo Quilez, MIT License:
+// https://iquilezles.org/articles/triangledistance/
 float toTriangle(vec3 a, vec3 b, vec3 c) {
   vec3 ab = b - a, bc = c - b, ca = a - c;
   vec3 normal = cross(ab, ca);
@@ -55,6 +56,8 @@ vec2 toMesh(vec3 point, int jaw, int first, int last) {
   return vec2(sqrt(nearest) * (isInside ? -1. : 1.), facet);
 }
 
+// The distance to the head and to its neck, which melt into each other.
+// The smooth minimum: after `smin`, Copyright (c) Inigo Quilez, MIT License: https://iquilezles.org/articles/smin/
 vec2 toHead(vec3 point, int jaw) {
   vec2 head = toMesh(point, jaw, 0, uHeadTriangleCount);
   vec2 neck = toMesh(point, jaw, uHeadTriangleCount, uTriangleCount);

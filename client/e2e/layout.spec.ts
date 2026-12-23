@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import type { FakeApi } from './fakeApi.ts';
 
 import { chat } from './chatPage.ts';
+import { head, HEAD_WAIT } from './headPage.ts';
 import { expectTextBesideHead, headSlot } from './headSlot.ts';
 import { askAndWait, GREETING, LONG_QUESTION, NAME, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 import { distanceToEnd, readMask, scrollTop } from './scroll.ts';
@@ -58,7 +59,7 @@ for (const [width, height, isSide] of [
     if (!slot || !name) throw new TypeError('The page shows no head or no name');
     expect(slot.x > name.x + name.width).toBe(isSide);
     expect(slot.y + slot.height < name.y).toBe(!isSide);
-    await expect(page.locator('[data-activity="idle"]')).toBeAttached();
+    await expect(head(page)).toBeAttached(HEAD_WAIT);
   });
 }
 
@@ -138,6 +139,19 @@ test('shows a visitor who comes back as many whole exchanges as fit under the he
   expect(tops[first]).toBeCloseTo(clear + 4, 0);
   expect(first).toBeLessThan(tops.length - 1);
   expect(await distanceToEnd(page)).toBeLessThanOrEqual(1);
+});
+
+test('stays in its place when what is past its edge takes the focus', async ({ page }) => {
+  await openPage(page, 390, 844);
+
+  const scrolled = await page.locator('#chat-container').evaluate((root) => {
+    const below = document.createElement('button');
+    below.style.cssText = 'position: absolute; top: calc(100% + 100px)';
+    root.append(below);
+    below.focus();
+    return root.scrollTop;
+  });
+  expect(scrolled).toBe(0);
 });
 
 test('shows no head above the text on a low page', async ({ page }) => {

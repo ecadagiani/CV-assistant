@@ -25,7 +25,7 @@ export const Page = styled.main`
   position: fixed;
   inset: var(--app-top, 0) 0 auto;
   height: var(--page-height);
-  overflow: hidden;
+  overflow: clip; /* not hidden, which lets a script or the focus scroll it: its parts are placed from its corner */
   container: page / size;
   background: var(--wall);
 
