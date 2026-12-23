@@ -1,35 +1,32 @@
 import { useAtomValue } from 'jotai';
+import { useEffect, useEffectEvent, useRef } from 'react';
 
+import { useScrollChatToBottom } from 'src/chat/scroll';
 import { INPUT_TYPE } from 'src/constants';
 import FormContactSimple from 'src/controllers/FormContactSimple';
 import FormDefault from 'src/controllers/FormDefault';
 import { inputTypeState } from 'src/store/input';
 
-import FormTransition from './FormTransition';
-import { FormContainer } from './styles';
+import * as Styled from './styles';
 
+/** The form that the server asks for. */
 function ChatForm() {
-  const input = useAtomValue(inputTypeState);
-  let showedType = input.type;
-  switch (input.type) {
-    case INPUT_TYPE.CONTACT_SIMPLE:
-      showedType = INPUT_TYPE.CONTACT_SIMPLE;
-      break;
-    case INPUT_TYPE.DEFAULT:
-    default:
-      showedType = INPUT_TYPE.DEFAULT;
-      break;
-  }
+  const { type } = useAtomValue(inputTypeState);
+  const isContact = type === INPUT_TYPE.CONTACT_SIMPLE;
+  const shownType = useRef(type);
+  const scrollChatToBottom = useEffectEvent(useScrollChatToBottom());
+
+  useEffect(
+    function showAnswerAboveNewForm() {
+      if (shownType.current === type) return;
+      shownType.current = type;
+      scrollChatToBottom();
+    },
+    [type],
+  );
 
   return (
-    <FormContainer>
-      <FormTransition show={showedType === INPUT_TYPE.CONTACT_SIMPLE}>
-        <FormContactSimple />
-      </FormTransition>
-      <FormTransition show={showedType === INPUT_TYPE.DEFAULT}>
-        <FormDefault />
-      </FormTransition>
-    </FormContainer>
+    <Styled.LightForm $isContact={isContact}>{isContact ? <FormContactSimple /> : <FormDefault />}</Styled.LightForm>
   );
 }
 

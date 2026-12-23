@@ -3,6 +3,14 @@
   A color holds its light and its dark value. light-dark() reads the color-scheme of the element that uses the color:
   the system chooses it, unless the visitor did (data-theme, set by public/theme.js before the first paint).
 */
+
+/* Where the text of the conversation starts to show, under the head. Registered, so that it can be animated. */
+@property --veil {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0;
+}
+
 :root {
   color-scheme: light dark;
 

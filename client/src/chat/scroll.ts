@@ -1,13 +1,14 @@
 import { useAtomValue } from 'jotai';
-import last from 'lodash/last';
 import { createContext, useContext, useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 
 import type { ChatMessage } from 'src/store/messages';
 
+import { isArrivalState } from 'src/store/arrival';
 import { messagesState } from 'src/store/messages';
-import waitForScrollEnd from 'src/utils/waitForScrollEnd';
 
-type ScrollChatToBottom = (options?: { ignoreNoScroll?: boolean | undefined }) => void;
+import { followTarget, freeRoomUnder } from './scrollTarget';
+
+type ScrollChatToBottom = () => void;
 
 export const ScrollChatContext = createContext<null | ScrollChatToBottom>(null);
 
@@ -17,13 +18,13 @@ type ScrollPosition = {
   top: number;
 };
 
-/** The browser rounds the position and the heights: 1 px is neither a move nor a distance to the end. */
+/** The browser rounds the position and the heights: 1 px is neither a move nor a distance to the target. */
 const POSITION_TOLERANCE = 1; // px
 /**
- * The distance to the end of a visitor who comes back to it: a zoomed-out Chromium can stop them 1.33 px above it.
- * Only for a move down: a slow scroll up can move by 2 px at a time, and each chunk of a stream would undo it.
+ * The distance to the target of a visitor who comes back to it: a zoomed-out Chromium can stop them 1.33 px above the
+ * end. Only for a move down: a slow scroll up can move by 2 px at a time, and each chunk of a stream would undo it.
  */
-const BACK_AT_END_TOLERANCE = 2; // px
+const BACK_AT_TARGET_TOLERANCE = 2; // px
 
 /** The events of a visitor who scrolls the list; a drag of its scrollbar starts with a pointerdown. */
 const SCROLL_INPUTS = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
@@ -33,57 +34,100 @@ const getScrollPosition = ({ clientHeight, scrollHeight, scrollTop }: HTMLElemen
   top: scrollTop,
 });
 
+/** What the head covers at the top of the list, and what stays free under its last line: the styles give both. */
+function getScrollPaddings(list: HTMLElement): { above: number; under: number } {
+  const { scrollPaddingBottom, scrollPaddingTop } = getComputedStyle(list);
+  return { above: parseFloat(scrollPaddingTop) || 0, under: parseFloat(scrollPaddingBottom) || 0 };
+}
+
+/** Where an element of the list starts, from the top of the conversation. */
+const getTop = (list: HTMLElement, element: Element): number =>
+  element.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+
+/** Gives the styles --free-room, which lets a short conversation start on a whole exchange: see freeRoomUnder. */
+function makeFreeRoom(list: HTMLElement, currentExchange: HTMLElement): void {
+  const tops: number[] = [];
+  for (let exchange: Element | null = currentExchange; exchange; exchange = exchange.previousElementSibling)
+    tops.unshift(getTop(list, exchange));
+  const { above, under } = getScrollPaddings(list);
+  const bottom = getTop(list, currentExchange) + currentExchange.getBoundingClientRect().height;
+  const freeRoom = freeRoomUnder({ bottom, room: list.clientHeight - above - under, tops });
+  list.style.setProperty('--free-room', `${String(Math.floor(freeRoom))}px`);
+}
+
 /**
- * Creates the scroll of the conversation: it follows the new messages, and keeps the last one above the bottom of the chat,
- * unless that message has noScroll, like the timeline: the chat stays at its start.
- * A visitor who scrolls up to read stays there until they come back to the end, write, or start a new conversation, or
- * until another form opens, like the contact form: it scrolls to the end on purpose (FormTransition).
- * @param bottomHeight - The height of what covers the bottom of the conversation: the buttons and the form.
- * @returns the ref of the scrolled element, and the value of ScrollChatContext
+ * Creates the scroll of the conversation: it follows the new messages, up to its target, the nearer of two positions.
+ * The end keeps the last line above the replies and the form. The start of the last exchange keeps an answer longer than
+ * the page on its question: its text grows under the page, and a line that is read does not move.
+ * The page starts at its top as long as the visitor has asked nothing.
+ * A visitor who scrolls up to read stays there until they come back to the target, write, or start a new conversation,
+ * or until another form opens, like the contact form: it scrolls to the target on purpose (ChatForm).
+ * @param listHeight - The height of the list: it changes with the replies and the form under it, and with the keyboard.
+ * @returns the refs of the scrolled element and of the last exchange in it, whether the chat follows its target, and the
+ *   value of ScrollChatContext
  */
-export const useCreateContextChatScroll = (bottomHeight: number) => {
+export const useCreateContextChatScroll = (listHeight: number) => {
   const messageListRef = useRef<HTMLDivElement>(null);
+  const currentExchangeRef = useRef<HTMLElement>(null);
   const messages = useAtomValue(messagesState);
+  const isArrival = useAtomValue(isArrivalState);
   const shownMessages = useRef<ChatMessage[]>([]);
-  const isFollowingEnd = useRef(true);
+  const isFollowingRef = useRef(true);
   /** The visitor did something to the list since the last smooth scroll of the chat: a move up can be theirs. */
   const hasVisitorInput = useRef(false);
   const lastPosition = useRef<ScrollPosition>({ end: 0, top: 0 });
 
-  const scrollChatToBottom: ScrollChatToBottom = ({ ignoreNoScroll = false } = {}) => {
-    if (messageListRef.current) {
-      if (ignoreNoScroll || !last(messages)?.noScroll) {
-        isFollowingEnd.current = true;
-        hasVisitorInput.current = false;
-        messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
-      }
-    }
+  const getTarget = (list: HTMLElement, end: number): number => {
+    if (isArrival) return 0;
+    const exchangeTop = currentExchangeRef.current ? getTop(list, currentExchangeRef.current) : Infinity;
+    return followTarget({ end, exchangeTop, roomAbove: getScrollPaddings(list).above });
+  };
+
+  const scrollChatToBottom: ScrollChatToBottom = () => {
+    const messageList = messageListRef.current;
+    if (!messageList) return;
+    isFollowingRef.current = true;
+    hasVisitorInput.current = false;
+    // the browser stops at the end, which has decimals that scrollHeight and clientHeight do not give
+    messageList.scrollTop = getTarget(messageList, messageList.scrollHeight);
   };
 
   /**
-   * Compares the position to the last one known: the visitor who moves up leaves the end, until they are back at it.
-   * The distance to the end is not enough to tell that they left it: the smooth scroll to a new message is far from it
-   * too, and an image that loads moves it away. The browser also moves the content up by itself, when an image loads or
-   * when the content gets shorter: only a visitor who did something to the list can leave the end, and not by a move up
-   * that comes with a shorter content.
+   * Compares the position to the last one known: the visitor who moves up leaves the target, until they are back at it,
+   * or past it.
+   * The distance to the target is not enough to tell that they left it: the smooth scroll to a new message is far from
+   * it too, and an image that loads moves it away. The browser also moves the content up by itself, when an image loads
+   * or when the content gets shorter: only a visitor who did something to the list can leave the target, and not by a
+   * move up that comes with a shorter content.
    */
   const readVisitorScroll = useEffectEvent((messageList: HTMLElement) => {
     const from = lastPosition.current;
     const to = getScrollPosition(messageList);
-    const isAtEnd = to.end - to.top <= (to.top > from.top ? BACK_AT_END_TOLERANCE : POSITION_TOLERANCE);
+    const distance = getTarget(messageList, to.end) - to.top;
+    const isAtTarget = distance <= (to.top > from.top ? BACK_AT_TARGET_TOLERANCE : POSITION_TOLERANCE);
     // the short moves of a slow scroll add up
-    if (!isAtEnd && to.end === from.end && Math.abs(to.top - from.top) <= POSITION_TOLERANCE) return;
+    if (!isAtTarget && to.end === from.end && Math.abs(to.top - from.top) <= POSITION_TOLERANCE) return;
 
     lastPosition.current = to;
     const isContentShorter = to.end < from.end;
-    if (isAtEnd) isFollowingEnd.current = true;
+    if (isAtTarget) isFollowingRef.current = true;
     else if (to.top < from.top - POSITION_TOLERANCE && !isContentShorter && hasVisitorInput.current)
-      isFollowingEnd.current = false;
+      isFollowingRef.current = false;
   });
 
-  const keepEndVisible = useEffectEvent(() => {
-    if (messageListRef.current) readVisitorScroll(messageListRef.current);
-    if (isFollowingEnd.current) scrollChatToBottom();
+  /**
+   * Reads what the visitor did before the conversation changed, then shows the target if they follow it. Only down: a
+   * visitor who reads the rest of a long answer is past the target, and nothing pulls them back.
+   */
+  const follow = useEffectEvent((messageList: HTMLElement, behavior: ScrollBehavior, isAsked: boolean) => {
+    if (currentExchangeRef.current) makeFreeRoom(messageList, currentExchangeRef.current);
+    // WebKit has not always sent the event of the last scroll of the visitor yet
+    readVisitorScroll(messageList);
+    if (isAsked) isFollowingRef.current = true;
+    const top = getTarget(messageList, messageList.scrollHeight);
+    if (!isFollowingRef.current || top - messageList.scrollTop <= POSITION_TOLERANCE) return;
+    if (behavior === 'auto') hasVisitorInput.current = false;
+    messageList.scrollTo({ behavior, top });
   });
 
   useEffect(function watchVisitorScroll() {
@@ -119,7 +163,7 @@ export const useCreateContextChatScroll = (bottomHeight: number) => {
     const onLoad = () => {
       const { end, top } = getScrollPosition(messageList);
       // an icon with a fixed size moves nothing: a scroll for it would cancel the one that the visitor starts
-      if (end - top > POSITION_TOLERANCE) keepEndVisible();
+      if (end - top > POSITION_TOLERANCE) follow(messageList, 'auto', false);
     };
     // a load event does not bubble: only the capture phase shows it to the list
     messageList.addEventListener('load', onLoad, { capture: true });
@@ -130,51 +174,42 @@ export const useCreateContextChatScroll = (bottomHeight: number) => {
 
   useLayoutEffect(
     function followMessages() {
-      const messageList = messageListRef.current;
-      const lastMessage = last(messages);
+      const lastMessage = messages.at(-1);
       const isNewConversation = shownMessages.current.length === 0;
-      const isNewMessage = lastMessage?.id !== last(shownMessages.current)?.id;
+      const isNewMessage = lastMessage?.id !== shownMessages.current.at(-1)?.id;
       shownMessages.current = messages;
 
-      if (messageList) {
-        // WebKit has not always sent the event of the last scroll of the visitor yet
-        readVisitorScroll(messageList);
-        if (isNewConversation || (isNewMessage && lastMessage?.isOwn)) isFollowingEnd.current = true;
-
-        if (lastMessage?.noScroll) {
-          // Check if the last message has noScroll flag
-          // Wait if scroll is in progress
-          waitForScrollEnd(messageList)
-            .then(() => {
-              // Perform any actions needed after scrolling has stopped, unless the visitor scrolled up to read
-              if (messageListRef.current && isFollowingEnd.current) {
-                hasVisitorInput.current = false;
-                messageListRef.current.scrollTop += 30;
-              }
-            })
-            .catch((err: unknown) => {
-              console.error('waitForScrollEnd error:', err);
-            });
-        } else if (isFollowingEnd.current) {
-          // Scroll to the bottom of the chat: smoothly to a new message (the CSS of the list), at once to the next lines
-          // of a streamed one, because Chromium ignores the wheel and the touches of the visitor during a smooth scroll
-          if (isNewMessage) hasVisitorInput.current = false;
-          messageList.scrollTo({ behavior: isNewMessage ? 'auto' : 'instant', top: messageList.scrollHeight });
-        }
-      }
+      if (!messageListRef.current) return;
+      // Smoothly to a new message (the CSS of the list), at once to the next lines of a streamed one, because Chromium
+      // ignores the wheel and the touches of the visitor during a smooth scroll
+      const isAsked = isNewConversation || (isNewMessage && !!lastMessage?.isOwn);
+      follow(messageListRef.current, isNewMessage ? 'auto' : 'instant', isAsked);
     },
     [messages],
   );
 
-  // the buttons of a streamed answer come after its text, and would cover its last lines
+  // a narrower page makes the text longer
+  useEffect(function followWidth() {
+    const onResize = () => {
+      if (messageListRef.current) follow(messageListRef.current, 'instant', false);
+    };
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('resize', onResize);
+    };
+  }, []);
+
+  // the replies of a streamed answer come after its text, and would cover its last lines
   useLayoutEffect(
-    function followBottomHeight() {
-      keepEndVisible();
+    function followListHeight() {
+      if (messageListRef.current) follow(messageListRef.current, 'auto', false);
     },
-    [bottomHeight],
+    [listHeight],
   );
 
   return {
+    currentExchangeRef,
+    isFollowingRef,
     messageListRef,
     scrollChatContextValue: scrollChatToBottom,
   };

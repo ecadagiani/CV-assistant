@@ -71,7 +71,6 @@ describe('startSocket', () => {
         id: 'q1_user_message',
         isOwn: true,
         isPast: true,
-        noScroll: false,
         type: RESPONSE_TYPE.USER_MESSAGE,
       },
       {
@@ -80,7 +79,6 @@ describe('startSocket', () => {
         id: 'q1_response0',
         isOwn: false,
         isPast: true,
-        noScroll: false,
         type: RESPONSE_TYPE.TEXT_RESPONSE,
       },
     ]);

@@ -1,5 +1,5 @@
 import Color from 'color';
-import styled, { css } from 'styled-components';
+import styled from 'styled-components';
 
 import { BORDER_RADIUS, FONT_FAMILY, FONT_SIZE, GUTTER, SHADOWS, ZINDEX } from 'src/styles';
 import { bubbleOpaqueStyle } from 'src/styles/base/bubble';
@@ -20,7 +20,8 @@ export const Form = styled.form<{ $shake?: boolean | undefined }>`
   justify-content: space-between;
   align-items: flex-end;
   padding: 0;
-  flex-grow: 1;
+  flex: 1;
+  min-width: 0;
   animation: ${verticalShake({ durationRatio: 0.5, shakeSize: '5px' })} 1s ease-in-out infinite;
   animation-direction: alternate;
   animation-play-state: ${({ $shake }) => ($shake ? 'running' : 'paused')};
@@ -50,30 +51,26 @@ export const InputTextArea = styled.textarea`
   background-color: transparent;
   font-size: ${FONT_SIZE.large};
   color: ${colors.system.text};
-  flex-grow: 1;
+  flex: 1;
+  min-width: 0;
   resize: none;
   font-family: ${FONT_FAMILY};
   padding: ${GUTTER};
   max-height: 40vh;
   align-self: center;
-  outline: none; /* the caret shows the focus, which this field has most of the time */
-`;
 
-export const SettingsContainer = styled.div<{ $isMobile?: boolean | undefined }>`
-  ${({ $isMobile }) =>
-    $isMobile &&
-    css`
-      position: fixed;
-      right: calc(${GUTTER} / 2);
-      top: calc(${GUTTER} / 2);
-    `}
+  &::placeholder {
+    white-space: nowrap;
+  }
+
+  outline: none; /* the caret shows the focus, which this field has most of the time */
 `;
 
 export const SettingsPopoverContainer = styled.div`
   position: relative;
 `;
 
-export const SettingsPopoverButton = styled.button<{ $isMobile?: boolean | undefined }>`
+export const SettingsPopoverButton = styled.button`
   ${bubbleOpaqueStyle}
   border-radius: 50%;
   width: 3.8em;
@@ -95,20 +92,9 @@ export const SettingsPopoverButton = styled.button<{ $isMobile?: boolean | undef
   &:hover {
     box-shadow: ${SHADOWS.medium};
   }
-
-  ${({ $isMobile }) =>
-    $isMobile &&
-    css`
-      width: 2.5em;
-      height: 2.5em;
-
-      svg {
-        width: 1em;
-      }
-    `}
 `;
 
-export const SettingsPopoverPanel = styled.div<{ $isMobile?: boolean | undefined }>`
+export const SettingsPopoverPanel = styled.div`
   transition: all 400ms cubic-bezier(0.15, 0.59, 0.3, 1);
   position: absolute;
   z-index: ${ZINDEX.modalOverlay};
@@ -137,16 +123,6 @@ export const SettingsPopoverPanel = styled.div<{ $isMobile?: boolean | undefined
       transform: translate(-20%, 0);
     }
   }
-
-  ${({ $isMobile }) =>
-    $isMobile &&
-    css`
-      top: 100%;
-      right: 0;
-      bottom: auto;
-      padding-top: ${GUTTER};
-      padding-bottom: 0;
-    `}
 `;
 
 export const SettingsItemContainer = styled.div`

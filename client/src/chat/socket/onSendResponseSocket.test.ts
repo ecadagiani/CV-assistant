@@ -51,8 +51,8 @@ describe('onSendResponseSocket', () => {
     await receive({ responses: [text('m1', 'Hello'), text('m2', 'Ask me', { noScroll: true })] });
 
     expect(getStoreValue(messagesState)).toStrictEqual([
-      { content: 'Hello', date: new Date(DATE), id: 'm1', isOwn: false, noScroll: false, type: 'TEXT_RESPONSE' },
-      { content: 'Ask me', date: new Date(DATE), id: 'm2', isOwn: false, noScroll: true, type: 'TEXT_RESPONSE' },
+      { content: 'Hello', date: new Date(DATE), id: 'm1', isOwn: false, type: 'TEXT_RESPONSE' },
+      { content: 'Ask me', date: new Date(DATE), id: 'm2', isOwn: false, type: 'TEXT_RESPONSE' },
     ]);
     expect(getStoreValue(isAnswerPendingState)).toBe(false);
     expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);

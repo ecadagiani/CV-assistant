@@ -3,10 +3,19 @@ import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ScrollButton } from '../../test/helpers/scrolledChat.tsx';
-import { end, layout, LIST_ID, message, moveTo, show, stubLayout, wheelTo } from '../../test/helpers/scrolledList.ts';
+import {
+  end,
+  layout,
+  LIST_ID,
+  message,
+  moveTo,
+  question,
+  show,
+  stubLayout,
+  wheelTo,
+} from '../../test/helpers/scrolledList.ts';
 import { renderWithStore } from '../../test/helpers/store.tsx';
 import { ANSWER, QUESTION, streamAnswer } from '../../test/helpers/streamedAnswer.tsx';
-import waitForScrollEnd from '../utils/waitForScrollEnd.ts';
 
 beforeEach(stubLayout);
 
@@ -136,38 +145,14 @@ describe('useCreateContextChatScroll', () => {
   it('scrolls to the message that the visitor sends, and to a new conversation', () => {
     streamAnswer();
     wheelTo(0);
-    show([QUESTION, ANSWER, message('question2', 'And then?', true)], 2100);
+    show([QUESTION, ANSWER, question('question2', 'And then?')], 2100);
     expect(layout.chatScrolls).toHaveLength(1);
 
     moveTo(end());
     wheelTo(0);
     show([], 600);
-    show([message('welcome', 'Hello')], 700);
+    show([question('question3', 'Hello?')], 700);
     expect(layout.chatScrolls).toHaveLength(1);
-  });
-
-  it('stays at the start of a message with noScroll', async () => {
-    streamAnswer();
-
-    show([QUESTION, ANSWER, { ...message('timeline', 'The career'), noScroll: true }], 4000);
-
-    await vi.waitFor(() => {
-      expect(layout.chatScrolls).toStrictEqual([{ behavior: 'auto', top: 1400 + 30 }]);
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Show the replies' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Scroll' }));
-    expect(layout.chatScrolls).toHaveLength(1);
-  });
-
-  it('leaves a visitor who scrolled up where they read when a message with noScroll comes', async () => {
-    streamAnswer();
-    wheelTo(end() - 60);
-
-    show([QUESTION, ANSWER, { ...message('timeline', 'The career'), noScroll: true }], 4000);
-    // the chat waits for the same end before it scrolls
-    await waitForScrollEnd(screen.getByTestId(LIST_ID));
-
-    expect(layout.chatScrolls).toStrictEqual([]);
   });
 
   describe('without a move of the visitor, still follows the end', () => {

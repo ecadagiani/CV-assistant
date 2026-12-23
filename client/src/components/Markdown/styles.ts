@@ -5,6 +5,14 @@ import { buttonStyle } from 'src/styles/base/button';
 import { colors } from 'src/styles/colors';
 
 export const TextContainer = styled.div`
+  > * + * {
+    margin-top: 0.75lh;
+  }
+
+  a {
+    color: inherit;
+  }
+
   blockquote {
     padding-left: ${GUTTER};
     display: flex; /* to avoid a strange space in top and bottom */

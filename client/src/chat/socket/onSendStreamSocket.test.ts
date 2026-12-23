@@ -12,7 +12,6 @@ const llmMessage = (id: string, text: string) => ({
   date: new Date('2026-12-07T10:00:00.000Z'),
   id,
   isOwn: false,
-  noScroll: false,
   type: RESPONSE_TYPE.LLM_RESPONSE,
 });
 

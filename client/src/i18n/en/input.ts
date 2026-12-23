@@ -4,6 +4,8 @@ export default {
   'Contact Eden': 'Contact Eden',
   english: 'english',
   french: 'french',
+  'Latest answer': 'Latest answer',
+  'New answer': 'New answer',
   reset: 'reset',
   'Send a message to the chatbot': 'Send a message to the chatbot',
   settings: 'settings',

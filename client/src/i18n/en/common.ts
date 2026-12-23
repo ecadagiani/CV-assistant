@@ -2,6 +2,7 @@
 export default {
   Close: 'Close',
   enlarge_x: '{{alt}}, enlarge',
+  Language: 'Language',
   'Next picture': 'Next picture',
   'Previous picture': 'Previous picture',
   'Reload the page': 'Reload the page',

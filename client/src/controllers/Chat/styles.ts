@@ -1,21 +1,196 @@
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 
-import { GUTTER, ZINDEX } from 'src/styles';
-import { timelineContainerStyle } from 'src/styles/base/timelineContainer';
+import { whenBandFits } from 'src/styles/band';
+import { MEDIA } from 'src/styles/breakpoints';
 
-export const ChatContainer = styled.div`
-  padding: 0;
-  height: 100vh;
+/**
+ * The page: the text beside the head or under it. The parts of the page read these properties:
+ * --top-line, --inline-start, --inline-end: where the text can stand, between the edges and the notch of the screen.
+ * --band-room: what the conversation keeps free above its first line. It depends on the width only: a room that followed
+ *   the height would move the text when a keyboard opens.
+ * --text-bottom, --foot-gap: what stays free under the last line of the text, and between the replies and the input.
+ */
+export const Page = styled.main`
+  --page-height: var(--app-height, 100dvh);
+  --side: max(0px, (100vw - 100rem) / 2);
+  --column: clamp(32.5rem, 56vw, 50rem);
+  --top-line: max(24px, env(safe-area-inset-top) + 4px);
+  --inline-start: max(var(--pad), env(safe-area-inset-left));
+  --inline-end: var(--pad);
+  --band-room: 6.25rem;
+  --text-bottom: 34px;
+  --foot-gap: 12px;
+  --foot-bottom: max(36px, env(safe-area-inset-bottom) + 8px);
+
+  position: fixed;
+  inset: var(--app-top, 0) 0 auto;
+  height: var(--page-height);
   overflow: hidden;
+  container: page / size;
+  background: var(--wall);
+
+  @media ${MEDIA.short} {
+    --column: clamp(25rem, 56vw, 50rem);
+    --top-line: max(8px, env(safe-area-inset-top) + 4px);
+    --text-bottom: 20px;
+    --foot-gap: 4px;
+    --foot-bottom: max(12px, env(safe-area-inset-bottom) + 8px);
+  }
+
+  @media ${MEDIA.stacked} {
+    --side: 0px;
+    --column: 100%;
+    --inline-end: max(var(--pad), env(safe-area-inset-right));
+    --band-room: 22.5rem;
+    --text-bottom: 34px;
+    --foot-gap: 12px;
+    --foot-bottom: max(24px, env(safe-area-inset-bottom) + 8px);
+  }
+
+  @media ${MEDIA.phone} {
+    --top-line: max(12px, env(safe-area-inset-top) + 4px);
+    --band-room: 17.5rem;
+    --foot-gap: 4px;
+    --foot-bottom: max(20px, env(safe-area-inset-bottom) + 8px);
+  }
+
+  :root[data-keyboard] & {
+    --foot-bottom: 8px;
+  }
 `;
 
-export const BottomContainer = styled.div`
-  ${timelineContainerStyle}
-  z-index: ${ZINDEX.bottomContainer};
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 0 calc(${GUTTER} / 2);
-  padding-bottom: calc(env(safe-area-inset-bottom) + ${GUTTER});
+/** The text. Beside the head, the room fades into its plain color behind it, so that no edge crosses a line. */
+export const Column = styled.div`
+  position: absolute;
+  inset: 0 auto 0 var(--side);
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  width: var(--column);
+
+  @media ${MEDIA.side} {
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 -80px 0 calc(-1 * var(--side));
+      z-index: var(--z-ground);
+      background: linear-gradient(
+        to right,
+        var(--room) 74%,
+        color-mix(in srgb, var(--room) 96%, transparent) 77%,
+        color-mix(in srgb, var(--room) 84%, transparent) 80.5%,
+        color-mix(in srgb, var(--room) 66%, transparent) 84%,
+        color-mix(in srgb, var(--room) 40%, transparent) 88.5%,
+        color-mix(in srgb, var(--room) 18%, transparent) 92.5%,
+        color-mix(in srgb, var(--room) 5%, transparent) 96.5%,
+        transparent
+      );
+      pointer-events: none;
+    }
+  }
+`;
+
+const NO_KEYBOARD = ':root:not([data-keyboard])';
+
+/**
+ * The conversation and the room of the head, both measured from the height that the foot leaves. They read:
+ * --band: the height of the head above the text.
+ * --veil-rest: where the text starts to show at the last answer. The scroll of the chat stops under it.
+ * --veil-end, --fade: where it starts to show, and over which height. The head comes and goes by the first alone: no
+ *   line of text moves.
+ */
+export const ConversationArea = styled.div`
+  position: relative;
+  z-index: var(--z-text);
+  min-height: 0;
+  container: list / size;
+
+  > * {
+    --line-end: calc(var(--top-line) + var(--target));
+    --band: min(var(--page-height) * 0.3, 100cqh - 264px, var(--band-room) - 32px);
+    --veil-rest: var(--line-end);
+    --veil-end: var(--veil-rest);
+    --fade: 28px;
+  }
+
+  :root[data-keyboard] & > * {
+    --veil-rest: 0px;
+  }
+
+  @container page (height < 320px) {
+    > * {
+      --veil-rest: 0px;
+    }
+  }
+
+  /* the name starts beside the language, or right under the head */
+  ${Page}[data-arrival] & > * {
+    --veil-rest: 0px;
+    --fade: 4px;
+  }
+
+  ${whenBandFits(css`
+    ${NO_KEYBOARD} ${Page}:not([data-arrival], [data-reading='layout']) & > * {
+      --veil-rest: var(--band);
+    }
+
+    ${NO_KEYBOARD} ${Page}[data-reading='above'] & > * {
+      --veil-end: var(--line-end);
+    }
+
+    /* the welcome is as high as the page, unless it does not fit: the head then has its smallest height */
+    ${NO_KEYBOARD} ${Page}[data-arrival] & > * {
+      --veil-rest: 150px;
+    }
+  `)}
+`;
+
+/** The room of the head: empty, it only gives the head its rectangle. On arrival, the welcome holds the one above it. */
+export const HeadSlot = styled.div`
+  --margin: max(56px, var(--page-height) * 0.14);
+
+  position: absolute;
+  top: var(--margin);
+  left: 100%;
+  width: calc(min(100vw, 100rem) - var(--column) - max(16px, env(safe-area-inset-right)));
+  height: calc(var(--page-height) - 2 * var(--margin));
+  pointer-events: none;
+
+  @media ${MEDIA.stacked} {
+    display: none;
+  }
+
+  ${whenBandFits(css`
+    ${NO_KEYBOARD} ${Page}:not([data-arrival], [data-reading], :has(dialog[open])) & {
+      --slot-top: max(28px, env(safe-area-inset-top));
+
+      display: block;
+      inset: var(--slot-top) calc(var(--inline-end) + 8rem) auto calc(var(--inline-start) + 8rem);
+      width: auto;
+      height: calc(var(--band) - var(--slot-top) - 6px);
+
+      /* between the name and the language */
+      @media ${MEDIA.phone} {
+        inset-inline: 7.625rem 5.5rem;
+      }
+    }
+  `)}
+
+  @media (forced-colors: active) {
+    display: none;
+  }
+`;
+
+export const Footer = styled.footer`
+  position: relative;
+  z-index: var(--z-text);
+  min-width: 0;
+  padding: 0 var(--inline-end) var(--foot-bottom) var(--inline-start);
+
+  @container page (height < 320px) {
+    padding-bottom: 8px;
+  }
+
+  > * {
+    max-width: 40rem;
+  }
 `;

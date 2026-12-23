@@ -19,7 +19,7 @@ import resetSocket from './resetSocket';
 
 /** Adds a response to the chat, or replaces the one it already shows. */
 function showResponse(store: AppStore, { date, id, isUser, noDelay, noScroll, ...body }: ServerMessage): void {
-  store.set(addMessageState, { ...body, date: new Date(date), id, isOwn: false, noScroll: noScroll ?? false });
+  store.set(addMessageState, { ...body, date: new Date(date), id, isOwn: false });
 }
 
 /**

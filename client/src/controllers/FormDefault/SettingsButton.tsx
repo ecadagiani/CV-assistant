@@ -5,12 +5,10 @@ import { useTranslation } from 'react-i18next';
 
 import CogIcon from 'src/assets/icons/cog.svg?react';
 import MailIcon from 'src/assets/icons/mail.svg?react';
-import MenuIcon from 'src/assets/icons/menu.svg?react';
 import ResetIcon from 'src/assets/icons/reset.svg?react';
 import { useSocket } from 'src/chat/socket/useSocket';
 import { useRestart } from 'src/chat/useRestart';
 import { PAYLOADS } from 'src/constants/payloads';
-import { useMobileSize } from 'src/hooks/useDevice';
 import { incognitoState } from 'src/store/chat';
 
 import * as Styled from './styles';
@@ -20,7 +18,6 @@ function SettingsButton() {
   const { isConnected, sendDefaultMessage } = useSocket();
   const { restart } = useRestart();
   const disabledForIncognito = useAtomValue(incognitoState);
-  const isMobileSize = useMobileSize();
 
   const onLanguageChange = (language: string) => () => {
     void i18n.changeLanguage(language);
@@ -33,10 +30,10 @@ function SettingsButton() {
   };
 
   return (
-    <Styled.SettingsContainer $isMobile={isMobileSize}>
+    <div>
       <Popover as={Styled.SettingsPopoverContainer}>
-        <PopoverButton $isMobile={isMobileSize} aria-label={t('settings')} as={Styled.SettingsPopoverButton}>
-          {isMobileSize ? <MenuIcon /> : <CogIcon />}
+        <PopoverButton aria-label={t('settings')} as={Styled.SettingsPopoverButton}>
+          <CogIcon />
         </PopoverButton>
 
         <Transition
@@ -48,7 +45,7 @@ function SettingsButton() {
           leaveFrom="transition-leaveFrom"
           leaveTo="transition-leaveTo"
         >
-          <PopoverPanel $isMobile={isMobileSize} as={Styled.SettingsPopoverPanel}>
+          <PopoverPanel as={Styled.SettingsPopoverPanel}>
             <Styled.SettingsItemContainer>
               {i18n.language === 'fr' ? (
                 <Styled.SettingsItem onClick={onLanguageChange('en')}>
@@ -74,7 +71,7 @@ function SettingsButton() {
           </PopoverPanel>
         </Transition>
       </Popover>
-    </Styled.SettingsContainer>
+    </div>
   );
 }
 

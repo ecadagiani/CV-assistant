@@ -1,6 +1,5 @@
 export const GUTTER = '0.8em';
 export const TIMELINE_WIDTH = '800px';
-export const TIMELINE_GAP = `calc(${GUTTER} * 1.4)`;
 
 export const ZINDEX = {
   bottomContainer: 99,
@@ -85,12 +84,3 @@ export const BORDER_RADIUS = {
   medium: '10px',
   small: '5px',
 };
-
-export function getBaseFontSize() {
-  const measure = document.createElement('div');
-  measure.style.height = '10em';
-  document.body.appendChild(measure);
-  const baseFontSize = measure.offsetHeight / 10;
-  document.body.removeChild(measure);
-  return baseFontSize;
-}

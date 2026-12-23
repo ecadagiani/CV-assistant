@@ -10,8 +10,6 @@ export type ChatMessage = {
   isOwn: boolean;
   /** The message comes from the history that /api/start sent: nothing announces it as a new one. */
   isPast?: boolean | undefined;
-  /** The chat does not scroll to the message. */
-  noScroll?: boolean | undefined;
 } & ResponseBody;
 
 export const messagesState = atomWithReset<ChatMessage[]>([]);

@@ -58,7 +58,6 @@ function startSocket(
             id,
             isOwn: isUser ?? false,
             isPast: true,
-            noScroll: false,
           })),
         );
         if (data.buttons) {

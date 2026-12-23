@@ -1,0 +1,52 @@
+import styled from 'styled-components';
+
+/** The letters end on the edge of the text: their targets go 10 px past it. */
+export const Languages = styled.div`
+  display: flex;
+  margin-inline: auto -10px;
+  font-size: var(--t-small);
+  line-height: var(--t-small-line);
+`;
+
+export const Language = styled.label`
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  color: var(--ink-2);
+
+  /* the radio covers the letters: it takes the press, and the focus of a finger that explores the screen */
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &:hover,
+  &:has(:checked) {
+    color: var(--ink-1);
+  }
+
+  &:has(:checked) {
+    font-weight: 700;
+  }
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--signal);
+    outline-offset: -2px;
+  }
+`;
+
+export const Code = styled.span`
+  padding: 2px 0;
+  border-bottom: 2px solid transparent;
+  text-transform: uppercase;
+
+  :checked + & {
+    border-color: currentcolor;
+  }
+`;

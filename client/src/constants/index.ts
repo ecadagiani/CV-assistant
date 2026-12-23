@@ -1,5 +1,8 @@
 export { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '@cv-assistant/contract/constants.ts';
 
+/** The name on the page: a proper noun, the same in each language. */
+export const RESUME_NAME = 'Eden Cadagiani';
+
 export const DEFAULT_INPUT_MAX_LENGTH = 256;
 export const CONTACT_INPUT_MAX_LENGTH = 256;
 export const CONTACT_BODY_MAX_LENGTH = 8192;

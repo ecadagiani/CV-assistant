@@ -1,6 +1,5 @@
 const FOLDERS = [
   'components/Alert',
-  'components/ButtonsLanguage',
   'components/DateMessagePopover',
   'components/Markdown',
   'components/MessageAI',
@@ -12,11 +11,6 @@ const FOLDERS = [
   'components/MessageUser',
   'components/Modal',
   'components/Tooltip',
-  'controllers/App',
-  'controllers/Chat',
-  'controllers/ChatDisconnectWarning',
-  'controllers/ChatForm',
-  'controllers/ChatLoader',
   'controllers/FormContactSimple',
   'controllers/FormDefault',
 ];

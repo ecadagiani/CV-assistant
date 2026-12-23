@@ -3,6 +3,7 @@ import type en from '../en/common';
 export default {
   Close: 'Fermer',
   enlarge_x: '{{alt}}, agrandir',
+  Language: 'Langue',
   'Next picture': 'Image suivante',
   'Previous picture': 'Image précédente',
   'Reload the page': 'Recharger la page',

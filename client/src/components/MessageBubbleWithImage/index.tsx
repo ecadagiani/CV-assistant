@@ -5,7 +5,7 @@ import Markdown from 'src/components/Markdown';
 import { Bubble, BubbleContainer } from 'src/components/MessageBubble/styles';
 import useMessageDate from 'src/hooks/useMessageDate';
 
-import { Image, ImageContainer, MessageLineWithProfilPics } from './styles';
+import { Image, MessageLineWithProfilPics } from './styles';
 
 type MessageWithImageProps = {
   date: Date;
@@ -20,9 +20,9 @@ function MessageWithImage({ date, isOwn = false, picture, pictureAlt, text }: Me
 
   return (
     <MessageLineWithProfilPics>
-      <ImageContainer>
+      <div>
         <Image alt={pictureAlt} src={picture} />
-      </ImageContainer>
+      </div>
       <BubbleContainer $isOwn={isOwn}>
         <Bubble onClick={toggleDate}>
           <Markdown text={text} />
