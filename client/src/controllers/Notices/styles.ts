@@ -1,6 +1,7 @@
 import styled, { css, keyframes } from 'styled-components';
 
 import { hoverColors, pressedColors } from 'src/styles/controls';
+import { underline } from 'src/styles/link';
 
 const lineStyle = css`
   display: flex;
@@ -43,8 +44,7 @@ export const Button = styled.button`
   border: 0;
   background: none;
   color: inherit;
-  text-decoration: underline 1px;
-  text-underline-offset: 0.22em;
+  ${underline}
   cursor: pointer;
 
   &:focus-visible {

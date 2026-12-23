@@ -28,7 +28,6 @@ export const Box = styled.span`
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1ch;
   min-width: var(--target);
   padding: 7px 12px;
   border: 1px solid var(--ink-2);

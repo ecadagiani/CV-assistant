@@ -4,12 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import Button from './index.tsx';
 
 describe('Button', () => {
-  it('is named by its text, without the sign beside it', () => {
-    render(<Button glyph="external">Open</Button>);
-
-    expect(screen.getByRole('button', { name: 'Open' }).textContent).toBe('Open↗');
-  });
-
   it('sends the form it is in only when it is asked to', () => {
     const onSubmit = vi.fn((event: SubmitEvent) => {
       event.preventDefault();

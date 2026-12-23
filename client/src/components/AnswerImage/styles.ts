@@ -1,6 +1,7 @@
 import styled, { css } from 'styled-components';
 
 import { DISABLED, disabledColors, ENABLED, hoverColors, pressedColors } from 'src/styles/controls';
+import { underline } from 'src/styles/link';
 
 export const PictureButton = styled.button<{ $isFailed: boolean }>`
   display: block;
@@ -103,8 +104,7 @@ export const Alt = styled.span`
 `;
 
 export const Retry = styled.span`
-  text-decoration: underline;
-  text-underline-offset: 0.22em;
+  ${underline}
 `;
 
 const barStyle = css`

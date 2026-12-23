@@ -72,9 +72,6 @@
 
   /* ---------------------------------------------------------------- spacing and sizes */
 
-  /* the sides of a block as wide as the page */
-  --gutter: 1.5rem;
-
   /* the sides of the conversation */
   --pad: clamp(2rem, 5vw, 5rem);
   --gap-exchange: 2.75rem;
@@ -143,7 +140,6 @@
     --t-body-line: 1.5;
     --t-name: 1.375rem;
     --t-name-line: 1.75rem;
-    --gutter: 1rem;
     --pad: 1rem;
     --gap-exchange: 2.25rem;
   }

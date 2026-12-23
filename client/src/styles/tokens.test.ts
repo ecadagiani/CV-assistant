@@ -64,6 +64,12 @@ describe('the tokens', () => {
     expect([...missing]).toStrictEqual([]);
   });
 
+  it('are all read', () => {
+    const read = new Set(allMatches(code, /var\((--[\w-]+)/g));
+
+    expect(allMatches(tokens, /(--[\w-]+):/g).filter((name) => !read.has(name))).toStrictEqual([]);
+  });
+
   it('all have a value outside the media queries, which change some of them', () => {
     const [everywhere = ''] = tokens.split('@media');
 

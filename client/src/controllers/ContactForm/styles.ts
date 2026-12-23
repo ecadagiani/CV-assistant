@@ -2,6 +2,7 @@ import styled from 'styled-components';
 
 import { MEDIA } from 'src/styles/breakpoints';
 import { DISABLED, disabledColors, ENABLED, fullColors } from 'src/styles/controls';
+import { underline } from 'src/styles/link';
 
 import { errorStyle, FIELD_ALONE } from './fieldStyles';
 
@@ -109,8 +110,7 @@ const Key = styled.button`
 export const CancelKey = styled(Key)`
   @media (hover: hover) {
     &${ENABLED}:hover {
-      text-decoration: underline 1px;
-      text-underline-offset: 0.22em;
+      ${underline}
     }
   }
 `;
