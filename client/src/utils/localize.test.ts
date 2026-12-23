@@ -6,8 +6,7 @@ describe('localize', () => {
   it.each([
     ['fr', 'Compétences'],
     ['en', 'Skills'],
-    ['de', 'Skills'],
-  ])('reads a text in both languages in the one of the page, %s, and English without it', (language, expected) => {
+  ] as const)('reads a text in both languages in the one of the page, %s', (language, expected) => {
     expect(localize({ en: 'Skills', fr: 'Compétences' }, language)).toBe(expected);
   });
 

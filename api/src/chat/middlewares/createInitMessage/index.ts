@@ -1,7 +1,6 @@
 import type { ChatMessage, ChatMiddleware } from '../../types.ts';
 
-import { SUPPORTED_LANGUAGES } from '../../../config/index.ts';
-import { USER_MESSAGE_TYPE } from '../../../constants.ts';
+import { SUPPORTED_LANGUAGES, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import Message from '../../../models/message/index.ts';
 import { addMessage } from '../../addMessage/index.ts';
 

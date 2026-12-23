@@ -1,10 +1,10 @@
 import type { Components } from 'react-markdown';
 
-import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 
 import type { LocalizedText } from '@cv-assistant/contract/payloads.ts';
 
+import { useLanguage } from 'src/i18n';
 import { localize } from 'src/utils/localize';
 
 import CodeBlock from './CodeBlock';
@@ -42,8 +42,7 @@ const COMPONENTS = {
  * siblings, so React only changes the last ones.
  */
 function Markdown({ isBeingWritten = false, text }: MarkdownProps) {
-  const { i18n } = useTranslation();
-  const source = localize(text, i18n.language);
+  const source = localize(text, useLanguage());
 
   return (
     <Styled.Text>

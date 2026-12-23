@@ -7,6 +7,7 @@ import type { StoredButton } from 'src/store/buttons';
 
 import { useFocusAfterPress } from 'src/chat/inputFocus';
 import { useSocket } from 'src/chat/socket/useSocket';
+import { useLanguage } from 'src/i18n';
 import { buttonsState } from 'src/store/buttons';
 import { incognitoState, isChatWaitingState } from 'src/store/chat';
 import { isOfflineState } from 'src/store/connection';
@@ -23,11 +24,11 @@ function showWholeReply({ currentTarget }: FocusEvent<HTMLElement>) {
 
 /** Shows a short label where one exists. The press sends the whole text of the server, which the conversation keeps. */
 function Reply({ payload, text }: Omit<StoredButton, 'id'>) {
-  const { i18n, t } = useTranslation();
+  const { t } = useTranslation();
   const { sendDefaultMessage } = useSocket();
   const isOffline = useAtomValue(isOfflineState);
   const focusAfterPress = useFocusAfterPress();
-  const fullText = localize(text, i18n.language);
+  const fullText = localize(text, useLanguage());
   const labelKey = replyLabelKey(payload);
 
   return (

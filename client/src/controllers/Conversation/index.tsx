@@ -12,6 +12,7 @@ import Waiting from 'src/components/Waiting';
 import Welcome from 'src/components/Welcome';
 import { RESUME_NAME } from 'src/constants';
 import { useScrollBox } from 'src/hooks/useScrollBox';
+import { useLanguage } from 'src/i18n';
 import { isArrivalState } from 'src/store/arrival';
 import { isChatLoaderVisibleState, showAllConversationsState } from 'src/store/chat';
 import { isOpeningState } from 'src/store/connection';
@@ -35,7 +36,8 @@ type ConversationProps = {
 
 /** The exchanges of the visitor and the assistant, under the title of the page until the first question. */
 function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
-  const { i18n, t } = useTranslation();
+  const { t } = useTranslation();
+  const language = useLanguage();
   const exchanges = useAtomValue(exchangesState);
   const headline = useAtomValue(headlineState);
   const isArrival = useAtomValue(isArrivalState);
@@ -56,7 +58,7 @@ function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
             <Styled.WelcomeHeadSlot aria-hidden="true" ref={slotRef} />
             <Welcome
               isOpening={isOpening}
-              lines={headline ? localize(headline, i18n.language).split('\n') : []}
+              lines={headline ? localize(headline, language).split('\n') : []}
               name={RESUME_NAME}
             />
           </>

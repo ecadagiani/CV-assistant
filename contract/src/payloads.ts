@@ -3,13 +3,13 @@
  * An optional key is written `key?: T | undefined`, because the API builds these objects with
  * explicit `undefined` values that JSON.stringify drops.
  */
-import type { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE, UserMessageType } from './constants.ts';
+import type { INPUT_TYPE, Language, RESPONSE_TYPE, USER_MESSAGE_TYPE, UserMessageType } from './constants.ts';
 
 /**
- * A text the server sends translated, or in both languages when the visitor can still switch (greeting, headline,
+ * A text the server sends translated, or in every language when the visitor can still switch (greeting, headline,
  * buttons).
  */
-export type LocalizedText = { en: string; fr: string } | string;
+export type LocalizedText = Record<Language, string> | string;
 
 /**
  * A reply that the visitor can click. With a payload, the click sends it with the text, and the payload chooses the

@@ -3,6 +3,10 @@
  * the client bundles them as they are.
  */
 
+/** The languages of the site: the answers of the API and the texts of the page exist in each one. */
+export const SUPPORTED_LANGUAGES = ['en', 'fr'] as const;
+export type Language = (typeof SUPPORTED_LANGUAGES)[number];
+
 export const RESPONSE_TYPE = {
   EVENT: 'EVENT',
   FILE: 'FILE',

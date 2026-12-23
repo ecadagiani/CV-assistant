@@ -3,8 +3,7 @@ import { STATIC_INTENTS } from '#resources/constants/intents.ts';
 import type { StaticIntentData } from '../../../resourceShapes.ts';
 import type { ChatMiddleware } from '../../types.ts';
 
-import { SUPPORTED_LANGUAGES } from '../../../config/index.ts';
-import { USER_MESSAGE_TYPE } from '../../../constants.ts';
+import { SUPPORTED_LANGUAGES, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { detectLanguageGT, detectLanguageLocal, DFdetectIntent } from '../../../controllers/nluController/index.ts';
 import { getSetting } from '../../../controllers/settingController/index.ts';
 import { logInfo } from '../../../utils/logger/index.ts';

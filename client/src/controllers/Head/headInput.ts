@@ -1,4 +1,5 @@
 /** What the page says to the head, computed from what goes on in it. */
+import type { Language } from '@cv-assistant/contract/constants.ts';
 import type { PageActivity, Point, Rect, Speech } from 'src/head/types';
 import type { AnswerMessage, Exchange } from 'src/store/exchanges';
 
@@ -26,7 +27,7 @@ export function pageActivity({ isOffline, isReading, isReadOnly, isTyping, isWai
 }
 
 /** The text of an answer, empty when it has none to say. */
-function textOf(answer: AnswerMessage, language: string): string {
+function textOf(answer: AnswerMessage, language: Language): string {
   switch (answer.type) {
     case RESPONSE_TYPE.EVENT:
     case RESPONSE_TYPE.FILE:
@@ -49,7 +50,7 @@ function textOf(answer: AnswerMessage, language: string): string {
  */
 export function speechOf(
   exchange: Exchange | undefined,
-  { isWhole, language }: { isWhole: boolean; language: string },
+  { isWhole, language }: { isWhole: boolean; language: Language },
 ): null | Speech {
   const answer = exchange?.answers.findLast(
     (one) => !one.isPast && (isWhole || one.type === RESPONSE_TYPE.LLM_RESPONSE) && textOf(one, language).trim() !== '',

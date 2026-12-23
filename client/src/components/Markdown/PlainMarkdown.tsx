@@ -1,8 +1,8 @@
-import { useTranslation } from 'react-i18next';
 import ReactMarkdown from 'react-markdown';
 
 import type { LocalizedText } from '@cv-assistant/contract/payloads.ts';
 
+import { useLanguage } from 'src/i18n';
 import { localize } from 'src/utils/localize';
 
 import { rehypePlainText } from './rehypePlainText';
@@ -12,10 +12,10 @@ const REHYPE_PLUGINS = [rehypePlainText];
 
 /** The words of a text in Markdown, without an element around them. */
 function PlainMarkdown({ text }: { text: LocalizedText }) {
-  const { i18n } = useTranslation();
+  const language = useLanguage();
   return (
     <ReactMarkdown rehypePlugins={REHYPE_PLUGINS} remarkPlugins={REMARK_PLUGINS}>
-      {localize(text, i18n.language)}
+      {localize(text, language)}
     </ReactMarkdown>
   );
 }

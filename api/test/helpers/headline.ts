@@ -1,8 +1,8 @@
+import type { Language } from '@cv-assistant/contract/constants.ts';
+
 import i18next from 'i18next';
 
-import type { Language } from '../../src/config/index.ts';
-
-import { SUPPORTED_LANGUAGES } from '../../src/config/index.ts';
+import { SUPPORTED_LANGUAGES } from '../../src/constants.ts';
 
 /**
  * Runs the callback as if the resources held this headline, then restores theirs. A language left out has no text:

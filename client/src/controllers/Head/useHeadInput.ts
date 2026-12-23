@@ -1,11 +1,11 @@
 import { useAtomValue } from 'jotai';
-import { useTranslation } from 'react-i18next';
 
 import type { HeadInput } from 'src/head/types';
 
 import { useColorScheme } from 'src/hooks/useColorScheme';
 import { useMediaQuery } from 'src/hooks/useMediaQuery';
 import { useReducedMotion } from 'src/hooks/useReducedMotion';
+import { useLanguage } from 'src/i18n';
 import { answerState, incognitoState, isChatLoaderVisibleState } from 'src/store/chat';
 import { isOfflineState } from 'src/store/connection';
 import { isContactFormOpenState } from 'src/store/contact';
@@ -23,7 +23,7 @@ import { usePagePlaces } from './usePagePlaces';
 /** What the page tells the head, or null until the page is measured. */
 export function useHeadInput(refs: PageRefs, isReadingPage: boolean): HeadInput | null {
   const places = usePagePlaces(refs);
-  const { i18n } = useTranslation();
+  const language = useLanguage();
   const exchange = useAtomValue(currentExchangeState);
   const isAnswerWhole = useAtomValue(answerState) === 'none';
   const isContactFormOpen = useAtomValue(isContactFormOpenState);
@@ -54,6 +54,6 @@ export function useHeadInput(refs: PageRefs, isReadingPage: boolean): HeadInput 
     // above the text, the head leaves a visitor who reads instead of stepping back
     palette: headPalette({ isDimmed: isOffline || (isSide && isReading), isSide, scheme }),
     places: { caret, slot, text: centerOf(dialog ?? list) },
-    speech: isReadOnly ? null : speechOf(exchange, { isWhole: isAnswerWhole, language: i18n.language }),
+    speech: isReadOnly ? null : speechOf(exchange, { isWhole: isAnswerWhole, language }),
   };
 }

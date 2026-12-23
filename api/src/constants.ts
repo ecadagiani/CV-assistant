@@ -2,7 +2,7 @@ import type { ChatInput } from '@cv-assistant/contract/payloads.ts';
 
 import { INPUT_TYPE } from '@cv-assistant/contract/constants.ts';
 
-export { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '@cv-assistant/contract/constants.ts';
+export { INPUT_TYPE, RESPONSE_TYPE, SUPPORTED_LANGUAGES, USER_MESSAGE_TYPE } from '@cv-assistant/contract/constants.ts';
 
 export const ERROR_CODES = {
   INVALID_EMAIL_ADDRESS_ERROR: 'InvalidEmailAddressError',
