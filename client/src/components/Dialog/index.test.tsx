@@ -1,5 +1,5 @@
 /** What the browser does by itself, the focus, Escape and the page out of reach, is in e2e/pictureViewer.spec.ts. */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -10,11 +10,11 @@ function Page({ onClose }: { onClose: () => void }) {
   if (!isOpen) return null;
   return (
     <Dialog
-      label="A robot"
       onClose={() => {
         onClose();
         setIsOpen(false);
       }}
+      title="A robot"
     >
       <p>It counts screws.</p>
     </Dialog>
@@ -24,14 +24,31 @@ function Page({ onClose }: { onClose: () => void }) {
 describe('Dialog', () => {
   it('is open while it is mounted, named by its title, with the focus on the button that closes it', () => {
     render(
-      <Dialog label="A robot" onClose={vi.fn()}>
+      <Dialog onClose={vi.fn()} subtitle="Since 2024" title="A robot">
         <p>It counts screws.</p>
       </Dialog>,
     );
 
-    expect(screen.getByRole('dialog', { name: 'A robot' })).toHaveProperty('open', true);
-    expect(screen.getByRole('heading', { name: 'A robot' })).toBeDefined();
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }));
+    const dialog = screen.getByRole('dialog', { name: 'A robot' });
+    expect(dialog).toHaveProperty('open', true);
+    expect(within(dialog).getByRole('heading', { name: 'A robot' })).toBeDefined();
+    expect(within(dialog).getByText('Since 2024')).toBeDefined();
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Close' }));
+  });
+
+  it('asks the browser to close it on a press outside', () => {
+    render(<Page onClose={vi.fn()} />);
+
+    expect(screen.getByRole('dialog').getAttribute('closedby')).toBe('any');
+  });
+
+  it('is closed before it leaves the page, which is when the browser gives the focus back', () => {
+    const { unmount } = render(<Page onClose={vi.fn()} />);
+    const dialog = screen.getByRole('dialog');
+
+    unmount();
+
+    expect(dialog).toHaveProperty('open', false);
   });
 
   it('tells its parent once that the visitor closed it', async () => {

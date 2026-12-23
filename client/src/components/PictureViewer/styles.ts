@@ -1,15 +1,11 @@
 import styled from 'styled-components';
 
 import DialogFrame from 'src/components/Dialog/DialogFrame';
+import { wholeWindow } from 'src/components/Dialog/styles';
 import { MEDIA } from 'src/styles/breakpoints';
 
-/** The whole window, minus the notch of a phone. */
 export const Frame = styled(DialogFrame)`
-  width: 100%;
-  height: 100dvh;
-  max-height: none;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  border: 0;
+  ${wholeWindow}
 `;
 
 export const Title = styled.h2`

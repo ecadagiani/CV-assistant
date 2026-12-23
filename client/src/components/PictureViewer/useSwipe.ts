@@ -23,6 +23,10 @@ export function useSwipe(onSwipe: (step: -1 | 1) => void) {
       const down = touch.clientY - start.y;
       if (Math.abs(across) > SWIPE_DISTANCE && Math.abs(across) > Math.abs(down)) onSwipe(across < 0 ? 1 : -1);
     },
+    // a second finger on another part of the page: this element does not learn that it was put down
+    onTouchMove({ touches }: TouchEvent) {
+      if (touches.length > 1) startRef.current = null;
+    },
     onTouchStart({ touches }: TouchEvent) {
       const touch = touches[0];
       const isZoomed = (window.visualViewport?.scale ?? 1) > 1;

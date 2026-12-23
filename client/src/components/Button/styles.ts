@@ -1,8 +1,8 @@
 import styled from 'styled-components';
 
-import { DISABLED, ENABLED, hoverColors, pressedColors } from 'src/styles/controls';
+import { DISABLED, disabledColors, ENABLED, hoverColors, pressedColors } from 'src/styles/controls';
 
-/** As high as a finger needs, around a box that looks smaller. */
+/** As high as a finger needs, around a box that looks less high. */
 export const Button = styled.button`
   display: inline-flex;
   align-items: stretch;
@@ -27,7 +27,9 @@ export const Button = styled.button`
 export const Box = styled.span`
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 1ch;
+  min-width: var(--target);
   padding: 7px 12px;
   border: 1px solid var(--ink-2);
   color: var(--ink-1);
@@ -44,7 +46,6 @@ export const Box = styled.span`
   }
 
   ${Button}${DISABLED} & {
-    border-color: var(--rule);
-    color: var(--ink-2);
+    ${disabledColors}
   }
 `;

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, describe, expect, it, vi } from 'vitest';
 
 import PictureViewer from './index.tsx';
 
@@ -8,13 +8,20 @@ const PICTURES = ['one', 'two', 'three'].map((name) => ({ alt: `Robot ${name}`, 
 const shownPicture = () => screen.getByRole('img').getAttribute('alt');
 const pressKey = (key: string) => fireEvent.keyDown(screen.getByRole('dialog'), { key });
 
-/** Moves a finger over the picture, by this many pixels to the right and down. */
-function swipe(right: number, down = 0): void {
-  fireEvent.touchStart(screen.getByRole('img'), { touches: [{ clientX: 200, clientY: 200 }] });
+const START = { clientX: 200, clientY: 200 };
+
+/** Lifts the finger that touched the picture, this many pixels to the right and down of where it started. */
+function liftFinger(right: number, down = 0): void {
   fireEvent.touchEnd(screen.getByRole('img'), {
-    changedTouches: [{ clientX: 200 + right, clientY: 200 + down }],
+    changedTouches: [{ clientX: START.clientX + right, clientY: START.clientY + down }],
     touches: [],
   });
+}
+
+/** Moves a finger over the picture. */
+function swipe(right: number, down?: number): void {
+  fireEvent.touchStart(screen.getByRole('img'), { touches: [START] });
+  liftFinger(right, down);
 }
 
 function renderViewer({ initialIndex = 1, pictures = PICTURES } = {}) {
@@ -69,12 +76,40 @@ describe('PictureViewer', () => {
     ['to the right, the previous one', 57, 0, 'Robot one'],
     ['too short, the same one', -56, 0, 'Robot two'],
     ['that mostly goes down, the same one', -80, 200, 'Robot two'],
+    ['that mostly goes up, the same one', -80, -200, 'Robot two'],
   ])('shows after a swipe %s', (_name, right, down, expected) => {
     renderViewer();
 
     swipe(right, down);
 
     expect(shownPicture()).toBe(expected);
+  });
+
+  it.each([
+    ['on the picture', fireEvent.touchStart],
+    ['elsewhere, which the picture learns when a finger moves', fireEvent.touchMove],
+  ])('lets two fingers zoom, the second one %s', (_name, tellTwoFingers) => {
+    renderViewer();
+
+    fireEvent.touchStart(screen.getByRole('img'), { touches: [START] });
+    tellTwoFingers(screen.getByRole('img'), { touches: [START, { clientX: 300, clientY: 20 }] });
+    liftFinger(-200);
+
+    expect(shownPicture()).toBe('Robot two');
+  });
+
+  it('shows the top of each picture, and leaves the last one where the visitor scrolled it', () => {
+    renderViewer();
+    const view = screen.getByRole('img').parentElement;
+    assert(view);
+    view.scrollTop = 500;
+
+    pressKey('ArrowRight');
+    expect(view.scrollTop).toBe(0);
+
+    view.scrollTop = 500;
+    pressKey('ArrowRight');
+    expect(view.scrollTop).toBe(500);
   });
 
   it('lets a finger move around a zoomed picture', () => {

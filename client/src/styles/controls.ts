@@ -23,3 +23,14 @@ export const pressedColors = css`
   background: var(--ink-2);
   color: var(--panel);
 `;
+
+export const disabledColors = css`
+  border-color: var(--rule);
+  color: var(--ink-2);
+
+  /* where the tokens leave one color for every text */
+  @media (forced-colors: active) {
+    border-color: GrayText;
+    color: GrayText;
+  }
+`;

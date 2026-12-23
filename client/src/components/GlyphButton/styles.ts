@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 
-import { DISABLED, ENABLED, hoverColors, pressedColors } from 'src/styles/controls';
+import { DISABLED, disabledColors, ENABLED, hoverColors, pressedColors } from 'src/styles/controls';
 
 /** Made for a bar, whose height it takes: its ring stays inside, clear of the edges of the bar. */
 export const GlyphButton = styled.button`
@@ -33,7 +33,7 @@ export const GlyphButton = styled.button`
   }
 
   &${DISABLED} {
-    color: var(--ink-2);
+    ${disabledColors}
     cursor: default;
   }
 `;

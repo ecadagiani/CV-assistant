@@ -1,5 +1,6 @@
-import styled, { keyframes } from 'styled-components';
+import styled, { css, keyframes } from 'styled-components';
 
+import GlyphButton from 'src/components/GlyphButton';
 import { MEDIA } from 'src/styles/breakpoints';
 
 const drop = keyframes`
@@ -12,7 +13,17 @@ const drop = keyframes`
   }
 `;
 
-export const Frame = styled.dialog`
+/** The whole window, minus the notch of a phone. */
+export const wholeWindow = css`
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border: 0;
+`;
+
+// every prop goes to the <dialog>: styled-components does not know `closedby`, and warns about it
+export const Frame = styled.dialog.withConfig({ shouldForwardProp: () => true })`
   flex-direction: column;
   width: min(100% - 4rem, 40rem);
   max-width: none;
@@ -34,11 +45,7 @@ export const Frame = styled.dialog`
   }
 
   @media ${MEDIA.phone} {
-    width: 100%;
-    height: 100dvh;
-    max-height: none;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    border: 0;
+    ${wholeWindow}
   }
 `;
 
@@ -47,25 +54,34 @@ export const Header = styled.header`
   flex: none;
   align-items: start;
   border-bottom: 1px solid var(--rule);
-
-  /* the key that closes: as wide as the bar is high */
-  > :last-child {
-    width: var(--bar);
-  }
 `;
 
-export const Title = styled.h2`
+/** As wide as the bar is high. */
+export const CloseButton = styled(GlyphButton)`
+  width: var(--bar);
+`;
+
+export const Heading = styled.div`
   flex: 1;
   min-width: 0;
   padding: 1rem 0 0.75rem 1.5rem;
-  font-size: var(--t-title);
-  font-weight: 700;
-  line-height: var(--t-title-line);
-  text-wrap: balance;
 
   @media ${MEDIA.phone} {
     padding-inline-start: 1rem;
   }
+`;
+
+export const Title = styled.h2`
+  font-size: var(--t-title);
+  font-weight: 700;
+  line-height: var(--t-title-line);
+  text-wrap: balance;
+`;
+
+export const Subtitle = styled.p`
+  color: var(--ink-2);
+  font-size: var(--t-small);
+  line-height: var(--t-small-line);
 `;
 
 export const Body = styled.div`
@@ -78,7 +94,12 @@ export const Body = styled.div`
   font-size: var(--t-body);
   line-height: var(--t-body-line);
 
-  > * {
+  &:focus-visible {
+    outline-offset: -4px;
+  }
+
+  /* a line that the eye can follow; a viewer opened from here takes the whole window */
+  > :not(dialog) {
     max-width: 62ch;
   }
 

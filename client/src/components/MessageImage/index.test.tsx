@@ -27,7 +27,8 @@ describe('MessageImage', () => {
 
     fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }));
     await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
+      // hidden: a dialog that is closed and still in the page counts too
+      expect(screen.queryByRole('dialog', { hidden: true })).toBeNull();
     });
   });
 

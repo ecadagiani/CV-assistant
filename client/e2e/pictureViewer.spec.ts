@@ -102,6 +102,9 @@ test('shows an ordinary picture whole, and lets a very high one keep its width a
   await openWithKeyboard(page, HIGH.alt);
   const high = viewer(page, HIGH.alt).getByRole('img');
   await expect.poll(() => high.boundingBox()).toMatchObject({ height: HIGH.height, width: HIGH.width });
-  // it opens on its top
+  // it opens on its top, and the keyboard reaches its end
   expect((await high.boundingBox())?.y).toBeGreaterThan(0);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('End');
+  await expect.poll(async () => (await high.boundingBox())?.y).toBeLessThan(0);
 });

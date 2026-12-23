@@ -13,4 +13,16 @@ describe('GlyphButton', () => {
     expect(onClick).toHaveBeenCalledOnce();
     expect(screen.getByText('×').getAttribute('aria-hidden')).toBe('true');
   });
+
+  it('sends the form it is in only when it is asked to', () => {
+    render(
+      <>
+        <GlyphButton glyph="menu" label="Menu" />
+        <GlyphButton glyph="send" label="Send" type="submit" />
+      </>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveProperty('type', 'button');
+    expect(screen.getByRole('button', { name: 'Send' })).toHaveProperty('type', 'submit');
+  });
 });

@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from 'react';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import GlyphButton from 'src/components/GlyphButton';
@@ -23,10 +23,14 @@ type PictureViewerProps = {
 function PictureViewer({ initialIndex, onClose, pictures, title }: PictureViewerProps) {
   const { t } = useTranslation();
   const [index, setIndex] = useState(initialIndex);
+  const viewRef = useRef<HTMLDivElement>(null);
   const picture = pictures[index];
 
   const step = (by: -1 | 1) => {
-    setIndex((current) => (pictures[current + by] ? current + by : current));
+    if (!pictures[index + by]) return;
+    setIndex(index + by);
+    // a high picture opens on its top, even after another one that the visitor scrolled
+    if (viewRef.current) viewRef.current.scrollTop = 0;
   };
   const swipe = useSwipe(step);
   const handleKeyDown = ({ key }: KeyboardEvent) => {
@@ -69,8 +73,8 @@ function PictureViewer({ initialIndex, onClose, pictures, title }: PictureViewer
       onClose={onClose}
       onKeyDown={handleKeyDown}
     >
-      {}
-      <Styled.View {...swipe} tabIndex={0}>
+      {/* tabIndex: without it, Safari cannot scroll a high picture with the keyboard */}
+      <Styled.View {...swipe} ref={viewRef} tabIndex={0}>
         {picture && <ViewedPicture alt={picture.alt} key={index} src={picture.src} />}
       </Styled.View>
     </Styled.Frame>

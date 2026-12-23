@@ -3,8 +3,6 @@ import type { ComponentProps, ReactNode } from 'react';
 import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import GlyphButton from 'src/components/GlyphButton';
-
 import * as Styled from './styles';
 
 type DialogFrameProps = {
@@ -22,7 +20,7 @@ type DialogFrameProps = {
 /**
  * A modal <dialog> that is open while it is mounted: the parent holds one state, whether it is open. The browser makes
  * the page behind it inert, closes it on Escape, on a press outside and on the back gesture of Android, and gives the
- * focus back to what opened it.
+ * focus back to what had it. In Safari, that is not the button that a mouse opened it with: a click gives no focus there.
  */
 function DialogFrame({ children, className, header, label, onClose, onKeyDown }: DialogFrameProps) {
   const { t } = useTranslation();
@@ -33,6 +31,7 @@ function DialogFrame({ children, className, header, label, onClose, onKeyDown }:
   useLayoutEffect(function openDialog() {
     const dialog = dialogRef.current;
     dialog?.showModal();
+    // showModal gives the focus to the first control, which in a viewer is the key of the previous picture
     closeButtonRef.current?.focus();
     return () => dialog?.close();
   }, []);
@@ -51,7 +50,12 @@ function DialogFrame({ children, className, header, label, onClose, onKeyDown }:
     >
       <Styled.Header>
         {header}
-        <GlyphButton glyph="close" label={t('Close')} onClick={() => dialogRef.current?.close()} ref={closeButtonRef} />
+        <Styled.CloseButton
+          glyph="close"
+          label={t('Close')}
+          onClick={() => dialogRef.current?.close()}
+          ref={closeButtonRef}
+        />
       </Styled.Header>
       {children}
     </Styled.Frame>
