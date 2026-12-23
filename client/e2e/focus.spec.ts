@@ -8,6 +8,7 @@ import type { FakeApi } from './fakeApi.ts';
 import { chat, chatInput, reply } from './chatPage.ts';
 import { pretendTouchScreen } from './formApi.ts';
 import { askLongQuestion, openPage, startPageApi } from './pageApi.ts';
+import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
 import { wheel } from './scroll.ts';
 
 const QUESTIONS = ['How does Alex draw a harbor?', 'With which compass?'];
@@ -60,3 +61,18 @@ for (const [name, press] of [
     await expect(exchange(page, question)).toBeFocused();
   });
 }
+
+test('the way down gives the focus to the last question of a conversation that is only read', async ({ page }) => {
+  const exchanges = QUESTIONS.map((question, index) => ({
+    answers: [pastText(`answer-${String(index)}`, 'The sea.\n\n'.repeat(40))],
+    question,
+  }));
+  serveHistory(api, pastMessages(pastText('greeting', 'Hello'), [exchanges]), []);
+  await page.goto('/?incognito=true');
+  await expect(chat(page).getByText(QUESTION)).toBeInViewport();
+  await wheel(page, -5000);
+
+  await page.getByRole('button', { name: 'Latest answer' }).click();
+
+  await expect(exchange(page, QUESTION)).toBeFocused();
+});

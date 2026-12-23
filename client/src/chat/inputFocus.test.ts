@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
 
 import { renderHook } from '@testing-library/react';
+import { Provider } from 'jotai';
 import { createElement, useEffect, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { matchQueries } from '../../test/helpers/matchMedia.ts';
+import { getStore, resetStore, setStoreValue } from '../../test/helpers/store.tsx';
+import { incognitoState } from '../store/chat.ts';
 import { MEDIA } from '../styles/breakpoints.ts';
 import {
   ChatInputFocusContext,
@@ -48,24 +51,31 @@ describe('useFocusAfterPress', () => {
   };
   const wrapper = ({ children }: { children: ReactNode }) =>
     createElement(
-      ScrollChatContext,
-      { value: { focusCurrentExchange: step('focus the last exchange'), showCurrentExchange: step('scroll') } },
+      Provider,
+      { store: getStore() },
       createElement(
-        ChatInputFocusContext,
-        { value: { focusChatInput: step('focus the input'), registerFocusCallback: vi.fn() } },
-        children,
+        ScrollChatContext,
+        { value: { focusCurrentExchange: step('focus the last exchange'), showCurrentExchange: step('scroll') } },
+        createElement(
+          ChatInputFocusContext,
+          { value: { focusChatInput: step('focus the input'), registerFocusCallback: vi.fn() } },
+          children,
+        ),
       ),
     );
 
   beforeEach(() => {
     steps.length = 0;
+    resetStore();
   });
 
   it.each([
-    ['the input with a mouse', [MEDIA.fine], 'focus the input'],
-    ['the last exchange on a touch screen, where the input would open the keyboard', [], 'focus the last exchange'],
-  ])('gives the focus to %s, once the page shows what the press does', (_case, queries, focus) => {
+    ['the input with a mouse', [MEDIA.fine], false, 'focus the input'],
+    ['the last exchange on a touch screen, not to open the keyboard', [], false, 'focus the last exchange'],
+    ['the last exchange of a conversation that is only read', [MEDIA.fine], true, 'focus the last exchange'],
+  ])('gives the focus to %s, once the page shows what the press does', (_case, queries, isReadOnly, focus) => {
     matchQueries(...queries);
+    setStoreValue(incognitoState, isReadOnly);
     const { result } = renderHook(
       () => {
         const [isSent, setIsSent] = useState(false);
