@@ -220,6 +220,8 @@ export const Table = styled.table`
 `;
 
 export const Link = styled.a`
+  position: relative; /* for its hidden text */
+
   ${linkStyle}
 `;
 

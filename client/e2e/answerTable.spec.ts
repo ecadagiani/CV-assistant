@@ -14,9 +14,10 @@ const SMALL = `| Boat | Sails |
 |---|--:|
 | The red one, which comes back first | 2 |
 | The blue one | 3 |`;
+/** Its link says that it opens a tab, to a screen reader alone, out of the part of the table that shows. */
 const WIDE = `| Boat | Sails | Color | Captain | Harbor | Length |
 |---|---|---|---|---|---|
-| First | 2 | red | Alex | north | 12 m |
+| First | 2 | red | Alex | [north](https://harbor.test) | 12 m |
 | Second | 3 | blue | Sam | ${LONG_WORD} | 14 m |`;
 
 let api: FakeApi;
