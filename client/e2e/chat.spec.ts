@@ -3,14 +3,13 @@
  * welcome, a button, a free question answered by the LLM in streaming, the contact form,
  * and the conversation found again after a reload.
  */
-import type { Page } from '@playwright/test';
-
 import { expect, test } from '@playwright/test';
 
 import type { ChatInput, ServerMessage, StartResponse } from '@cv-assistant/contract/payloads.ts';
 
 import type { ChatSocket, FakeApi } from './fakeApi.ts';
 
+import { ask, chat, reply } from './chatPage.ts';
 import { startFakeApi, streamAnswer } from './fakeApi.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
@@ -101,8 +100,6 @@ test.afterEach(async () => {
   await api.close();
 });
 
-const chat = (page: Page) => page.locator('#messages-container');
-
 test('plays the reference conversation', async ({ page }) => {
   await page.goto('/?o=e2e');
 
@@ -110,14 +107,12 @@ test('plays the reference conversation', async ({ page }) => {
   expect(api.startRequests.at(-1)).toMatchObject({ conversationId: null, language: 'en', origin: 'e2e', userId: null });
 
   // a button
-  await page.getByRole('button', { name: 'Skills' }).click();
+  await reply(page, 'Skills').click();
   await expect(chat(page).getByText('Alex works with TypeScript and React.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Skills' })).toHaveCount(0);
+  await expect(reply(page, 'Skills')).toHaveCount(0);
 
   // a free question, answered in streaming
-  const input = page.getByRole('textbox', { name: 'Write a message to the chatbot' });
-  await input.fill('What does Alex do on weekends?');
-  await input.press('Enter');
+  await ask(page, 'What does Alex do on weekends?');
   await expect(chat(page).getByText('What does Alex do on weekends?')).toBeVisible();
   await expect(chat(page).getByText('Let me think...')).toBeVisible();
   await expect(chat(page).getByText('Alex goes hiking in the Alps.')).toBeVisible();
@@ -129,7 +124,7 @@ test('plays the reference conversation', async ({ page }) => {
   });
 
   // the contact form
-  await page.getByRole('button', { name: 'Contact' }).click();
+  await reply(page, 'Contact').click();
   await page.getByRole('textbox', { name: 'Email' }).fill('sam@example.test');
   await page.getByRole('textbox', { name: 'Name' }).fill('Sam Visitor');
   await page.getByRole('textbox', { name: /body of your message/ }).fill('Are you available in January?');
@@ -179,16 +174,14 @@ test('finds the conversation again after a reload', async ({ page }) => {
 test('starts a new conversation when the server restarts it', async ({ page }) => {
   await page.goto('/');
   await expect(chat(page).getByText('Hello, I am the assistant of Alex Martin.')).toBeVisible();
-  await page.getByRole('button', { name: 'Skills' }).click();
+  await reply(page, 'Skills').click();
   await expect(chat(page).getByText('Alex works with TypeScript and React.')).toBeVisible();
 
-  const input = page.getByRole('textbox', { name: 'Write a message to the chatbot' });
-  await input.fill('Start again');
   // the API restarts through an action of its intents: the fake server answers RESTART to anything
   api.handlers.userMessage = (_message, socket) => {
     socket.sendResponses({ responses: [{ date: DATE, id: 'q2_response0', type: 'RESTART' }] });
   };
-  await input.press('Enter');
+  await ask(page, 'Start again');
 
   await expect(chat(page).getByText('Alex works with TypeScript and React.')).toHaveCount(0);
   await expect(chat(page).getByText('Hello, I am the assistant of Alex Martin.')).toBeVisible();
@@ -200,9 +193,9 @@ test('speaks French once the visitor picks it', async ({ page }) => {
   await page.goto('/');
   await expect(chat(page).getByText('Hello, I am the assistant of Alex Martin.')).toBeVisible();
 
-  await page.getByRole('button', { name: '🇫🇷' }).click();
+  await page.getByRole('radio', { name: 'Français' }).check();
 
-  await expect(page.getByRole('button', { name: 'Compétences' })).toBeVisible();
+  await expect(reply(page, 'Compétences')).toBeVisible();
   const input = page.getByRole('textbox', { name: 'Ecrire un message au chatbot' });
   await input.fill('Que fait Alex le week-end ?');
   await input.press('Enter');

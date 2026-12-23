@@ -10,6 +10,7 @@ import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
 import type { ChatSocket, FakeApi } from './fakeApi.ts';
 
+import { ask, chat, restart } from './chatPage.ts';
 import { startFakeApi, streamAnswer } from './fakeApi.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
@@ -44,16 +45,6 @@ test.afterEach(async () => {
   await api.close();
 });
 
-const chat = (page: Page) => page.locator('#messages-container');
-
-async function ask(page: Page, question: string) {
-  await expect(chat(page).getByText(WELCOME)).toBeVisible();
-  const input = page.getByRole('textbox', { name: 'Write a message to the chatbot' });
-  await input.fill(question);
-  await expect(input).toHaveValue(question);
-  await input.press('Enter');
-}
-
 test('holds a conversation in a browser that blocks the storage of the site', async ({ page }) => {
   await page.addInitScript(() => {
     for (const storage of ['localStorage', 'sessionStorage']) {
@@ -66,12 +57,12 @@ test('holds a conversation in a browser that blocks the storage of the site', as
   });
   await page.goto('/');
 
+  await expect(chat(page).getByText(WELCOME)).toBeVisible();
   await ask(page, 'What does Alex do on weekends?');
   await expect(chat(page).getByText(ANSWER)).toBeVisible();
 
   // the reset starts a conversation of the same visitor: the page kept their id
-  await page.getByRole('button', { name: 'settings' }).click();
-  await page.getByRole('button', { name: 'reset' }).click();
+  await restart(page);
   await expect(chat(page).getByText(ANSWER)).toHaveCount(0);
   await expect(chat(page).getByText(WELCOME)).toBeVisible();
   expect(api.startRequests).toMatchObject([{ userId: null }, { conversationId: null, userId: 'user-1' }]);
@@ -103,6 +94,7 @@ test('keeps the chat when React cannot update a translated message', async ({ pa
     };
   });
   await page.goto('/');
+  await expect(chat(page).getByText(WELCOME)).toBeVisible();
   await ask(page, 'What does Alex do on weekends?');
   const socket = await asked;
   socket.sendResponses({ buttons: [], keepWaiting: true, responses: [llmText('**Alex**')] });

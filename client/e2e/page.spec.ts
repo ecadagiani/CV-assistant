@@ -19,7 +19,8 @@ test.beforeEach(async () => {
     init: (socket) => {
       socket.sendResponses({
         input: { data: {}, type: 'DEFAULT' },
-        language: 'en',
+        // the server sends back the language that the page asked for
+        language: String(api.startRequests.at(-1)?.['language']),
         responses: [{ content: WELCOME, date: '2026-12-07T10:00:00.000Z', id: 'init', type: 'TEXT_RESPONSE' }],
       });
     },
@@ -85,6 +86,19 @@ test('keeps the two values of each color, for a part of the page that has a sche
   // a build for older browsers would replace light-dark() with variables that follow the scheme of the root alone
   const room = await page.locator('html').evaluate((html) => getComputedStyle(html).getPropertyValue('--room'));
   expect(room).toContain('light-dark(');
+});
+
+test('keeps the language that the visitor chose', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.getByRole('radio', { name: 'Français' }).check();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+
+  await page.reload();
+  await expect(page.getByText(WELCOME)).toBeVisible();
+
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(page.getByRole('radio', { name: 'Français' })).toBeChecked();
 });
 
 test('asks nothing of another host than the site and its API', async ({ page }) => {

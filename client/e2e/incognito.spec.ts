@@ -8,6 +8,7 @@ import { expect, test } from '@playwright/test';
 
 import type { FakeApi } from './fakeApi.ts';
 
+import { ask, chat, chatInput, reply, sendButton } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
@@ -46,41 +47,37 @@ async function askOnEnter(page: Page, search: string) {
   await page.goto(`/${search}`);
   await expect(page.getByText('Hello, I am the assistant of Alex Martin.')).toBeVisible();
 
-  const input = page.getByRole('textbox', { name: 'Write a message to the chatbot' });
-  await input.fill(QUESTION);
-  await expect(input).toHaveValue(QUESTION);
-  await input.press('Enter');
-  return input;
+  await ask(page, QUESTION);
 }
 
 test('receives the message sent on Enter by the time of the round trip, outside incognito mode', async ({ page }) => {
   await askOnEnter(page, '');
   // the client sent it: a failure here means it was never sent, a failure below that the barrier came too early
-  await expect(page.locator('#messages-container').getByText(QUESTION)).toBeVisible();
+  await expect(chat(page).getByText(QUESTION)).toBeVisible();
 
   await api.roundTrip();
   expect(api.userMessages).toMatchObject([{ content: { text: QUESTION } }]);
 });
 
 test('sends nothing on Enter nor with a quick reply in incognito mode', async ({ page }) => {
-  const input = await askOnEnter(page, '?incognito=true');
-  const quickReply = page.getByRole('button', { name: 'Skills' });
+  await askOnEnter(page, '?incognito=true');
+  const quickReply = reply(page, 'Skills');
 
   await expect(quickReply).toBeDisabled();
   await quickReply.click({ force: true }); // a click on the disabled button, as a visitor would try
-  await expect(page.getByRole('button', { name: 'Send a message to the chatbot' })).toBeDisabled();
-  await expect(input).toHaveValue(QUESTION);
+  await expect(sendButton(page)).toBeDisabled();
+  await expect(chatInput(page)).toHaveValue(QUESTION);
 
   await api.roundTrip();
   expect(api.userMessages).toStrictEqual([]);
 });
 
 test('renders the page in incognito mode when the flag has a value it does not know', async ({ page }) => {
-  const input = await askOnEnter(page, '?incognito=yes');
+  await askOnEnter(page, '?incognito=yes');
 
-  await expect(page.getByRole('button', { name: 'Skills' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Send a message to the chatbot' })).toBeDisabled();
-  await expect(input).toHaveValue(QUESTION);
+  await expect(reply(page, 'Skills')).toBeDisabled();
+  await expect(sendButton(page)).toBeDisabled();
+  await expect(chatInput(page)).toHaveValue(QUESTION);
 
   await api.roundTrip();
   expect(api.userMessages).toStrictEqual([]);

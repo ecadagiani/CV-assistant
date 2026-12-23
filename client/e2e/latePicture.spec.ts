@@ -10,6 +10,7 @@ import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
 import type { FakeApi } from './fakeApi.ts';
 
+import { chat } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
 import { distanceToEnd, scrollTop, wheelUp } from './scroll.ts';
 
@@ -21,8 +22,17 @@ const CAPTURE =
 
 const text = (id: string, content: string): ServerMessage => ({ content, date: DATE, id, type: 'TEXT_RESPONSE' });
 
-/** The conversation that a returning visitor finds: a long answer, then the card of a company. */
+const question = (id: string, content: string): ServerMessage => ({
+  content: { content: { text: content }, type: 'DEFAULT' },
+  date: DATE,
+  id,
+  isUser: true,
+  type: 'USER_MESSAGE',
+});
+
+/** The conversation that a returning visitor finds: a long answer, the card of a company, then a short question. */
 const HISTORY: ServerMessage[] = [
+  question('q1', 'What did Alex build?'),
   text('q1_response0', 'Alex built fictional robots. '.repeat(300)),
   {
     content: {
@@ -37,6 +47,7 @@ const HISTORY: ServerMessage[] = [
     id: 'q2_response0',
     type: 'EVENT',
   },
+  question('q3', 'Can I write to Alex?'),
 ];
 
 let api: FakeApi;
@@ -60,7 +71,7 @@ test.beforeEach(async ({ page }) => {
   });
   // not until the load event: Firefox holds it for the pictures that the conversation asked for before it
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#messages-container').getByText(WELCOME)).toBeVisible();
+  await expect(chat(page).getByText(WELCOME)).toBeVisible();
   await expect.poll(() => distanceToEnd(page)).toBeLessThanOrEqual(1);
 });
 
