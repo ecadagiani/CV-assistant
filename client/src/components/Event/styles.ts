@@ -73,16 +73,11 @@ export const Site = styled.p`
   line-height: 1.375rem;
 `;
 
-export const Link = styled.a`
+/** After the name of a site, and as high as its letters. */
+export const ExternalSign = styled.span`
   --t-glyph: 1em;
 
-  ${linkStyle}
-
-  position: relative; /* for its hidden text */
-
-  > * {
-    margin-inline-start: 0.5ch;
-  }
+  margin-inline-start: 0.5ch;
 `;
 
 /** The skills, and the button on their last line. */
