@@ -121,7 +121,9 @@ test.describe('on a phone that zooms', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'Playwright moves two fingers only in Chromium');
   test.use({ hasTouch: true, isMobile: true });
 
-  test('zooms the page under two fingers on the deck, without turning the card', async ({ page }) => {
+  test('zooms the page under two fingers on the deck, then moves it under one, without turning the card', async ({
+    page,
+  }) => {
     await openAnswer(page, { height: 844, width: 390 });
     await expectFront(page, 'Cooking');
     const session = await page.context().newCDPSession(page);
@@ -129,6 +131,7 @@ test.describe('on a phone that zooms', () => {
     const touch = (type: 'touchEnd' | 'touchMove' | 'touchStart', ...places: number[]) =>
       session.send('Input.dispatchTouchEvent', { touchPoints: places.map((place, id) => ({ id, x: place, y })), type });
     const scale = () => page.evaluate(() => window.visualViewport?.scale);
+    const left = () => page.evaluate(() => window.visualViewport?.offsetLeft ?? NaN);
 
     await touch('touchStart', x - 40);
     await touch('touchStart', x - 40, x + 40);
@@ -137,10 +140,12 @@ test.describe('on a phone that zooms', () => {
     await expect.poll(scale).toBeGreaterThan(1.3);
     await expectFront(page, 'Cooking');
 
-    // then one finger, far enough to turn a card of the zoomed page
+    // far enough to turn a card of a page that is not zoomed
+    const start = await left();
     await touch('touchStart', x);
     for (const across of [40, 80, 120, 160]) await touch('touchMove', x - across);
     await touch('touchEnd');
+    await expect.poll(left).toBeGreaterThan(start + 40);
     await expectFront(page, 'Cooking');
   });
 });

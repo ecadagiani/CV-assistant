@@ -72,6 +72,11 @@ export const Stack = styled.div`
   margin: 0 calc(2 * var(--edge)) calc(2 * var(--edge)) 0;
   touch-action: pan-y pinch-zoom;
 
+  /* one finger moves around a zoomed page, sideways too */
+  :root[data-zoomed] & {
+    touch-action: auto;
+  }
+
   @media print {
     display: block;
   }

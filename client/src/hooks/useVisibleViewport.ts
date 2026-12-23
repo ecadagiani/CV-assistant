@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 
+import { isPageZoomed } from 'src/utils/pageZoom';
+
 /** Shorter than this share of the tallest page seen at the same width, the page has a keyboard under it. */
 const KEYBOARD_RATIO = 0.75;
 /** What the browser can cover without a keyboard: a bar, or what some iOS 26 versions keep once theirs is closed. */
@@ -12,7 +14,8 @@ function opensKeyboard(element: Element | null): boolean {
 }
 
 /**
- * Sets data-keyboard on the root element while the keyboard of a touch screen is open: the styles read it.
+ * Sets data-keyboard on the root element while the keyboard of a touch screen is open, and data-zoomed while the visitor
+ * zooms the page: the styles read them.
  * Sets --app-height and --app-top while the keyboard covers the page and the page is not zoomed. The root element keeps
  * the height of the page then, unlike window.innerHeight, which Safari shrinks with the visual viewport. Where the whole
  * window gets shorter, nothing is covered: only its tallest height tells that a keyboard is open.
@@ -26,7 +29,7 @@ export function useVisibleViewport(): void {
     const tallest = { height: 0, width: 0 };
 
     const update = () => {
-      const isZoomed = viewport.scale > 1.01;
+      const isZoomed = isPageZoomed();
       const visibleHeight = viewport.height * viewport.scale;
       const { clientHeight: pageHeight, clientWidth: width } = root;
       if (width !== tallest.width) Object.assign(tallest, { height: 0, width });
@@ -37,6 +40,7 @@ export function useVisibleViewport(): void {
         window.matchMedia('(pointer: coarse)').matches &&
         visibleHeight < KEYBOARD_RATIO * tallest.height;
       root.toggleAttribute('data-keyboard', isKeyboardOpen);
+      root.toggleAttribute('data-zoomed', isZoomed);
 
       if (!isZoomed && pageHeight - visibleHeight > COVERED_TOLERANCE) {
         root.style.setProperty('--app-height', `${String(visibleHeight)}px`);

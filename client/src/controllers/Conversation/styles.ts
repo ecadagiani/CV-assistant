@@ -10,7 +10,7 @@ export const Scroller = styled.div`
 
   height: 100%;
   overflow: hidden auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto contain; /* sideways, a finger moves the page that it zoomed */
   scroll-behavior: smooth;
 
   /* where the scroll of the chat stops, and the one of the browser: under the head, and above the end of the page */

@@ -13,7 +13,8 @@ type Press = { isDrag: boolean; pointerId: number; x: number; y: number };
 
 /**
  * Lets a pointer pull the front card sideways. The element that takes the handlers needs
- * `touch-action: pan-y pinch-zoom`: the browser keeps the gestures that scroll and zoom the page.
+ * `touch-action: pan-y pinch-zoom`: the browser keeps the gestures that scroll and zoom the page. On a zoomed page, it
+ * keeps them all.
  * @param onTurn - gets 1 for the next card, pulled to the left, or -1, and how far the card is when it is let go
  * @returns the handlers, and how far the card is pulled, null at rest
  */
