@@ -84,7 +84,7 @@ export function usePagePlaces({ footerRef, listRef, pageRef, slotRef }: PageRefs
       dialogObserver.observe(document.body, { attributeFilter: ['open'], subtree: true });
       footer.addEventListener('focusin', measure);
       footer.addEventListener('focusout', measure);
-      return () => {
+      return function stopFollowingPlaces() {
         stopObserving();
         dialogObserver.disconnect();
         footer.removeEventListener('focusin', measure);
