@@ -1,6 +1,7 @@
 /** The head that does not move, played against the real client: the visitor froze it, or the browser cannot draw it. */
 import { expect } from '@playwright/test';
 
+import { DATE } from '../test/helpers/textMessages.ts';
 import { ask, chatInput } from './chatPage.ts';
 import {
   collectErrors,
@@ -63,7 +64,7 @@ test('looks at a picture that is open over the page, until the visitor closes it
       responses: [
         {
           content: { alt: 'A robot', height: 200, src, width: 300 },
-          date: '2026-12-07T10:00:00.000Z',
+          date: DATE,
           id: 'picture',
           type: 'IMAGE',
         },

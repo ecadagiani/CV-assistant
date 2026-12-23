@@ -6,8 +6,9 @@ import { expect } from '@playwright/test';
 import type { FakeApi } from './fakeApi.ts';
 
 import { SKILL_DECK } from '../test/helpers/skillDeck.ts';
+import { DATE } from '../test/helpers/textMessages.ts';
 import { boxOf } from './chatPage.ts';
-import { DATE, startLayoutApi } from './layoutApi.ts';
+import { startLayoutApi } from './layoutApi.ts';
 
 /** A chat that answers with the deck. */
 export const startDeckApi = (): Promise<FakeApi> =>

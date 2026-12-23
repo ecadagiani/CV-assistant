@@ -5,6 +5,7 @@ import { expect } from '@playwright/test';
 
 import type { FakeApi } from './fakeApi.ts';
 
+import { serverText } from '../test/helpers/textMessages.ts';
 import { chat } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
 import { CLIENT_PORT, FAKE_API_PORT } from './ports.ts';
@@ -21,7 +22,7 @@ const test = testWith(async () => {
         input: { data: {}, type: 'DEFAULT' },
         // the server sends back the language that the page asked for
         language: String(api.startRequests.at(-1)?.['language']),
-        responses: [{ content: WELCOME, date: '2026-12-07T10:00:00.000Z', id: 'init', type: 'TEXT_RESPONSE' }],
+        responses: [serverText('init', WELCOME)],
       });
     },
     start: () => ({ conversationId: 'conversation-1', responses: [], userId: 'user-1' }),

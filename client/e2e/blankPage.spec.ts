@@ -6,31 +6,24 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
-
 import type { ChatSocket } from './fakeApi.ts';
 
+import { serverLlmText, serverText } from '../test/helpers/textMessages.ts';
 import { ask, chat, restart } from './chatPage.ts';
 import { startFakeApi, streamAnswer } from './fakeApi.ts';
 import { testWith } from './testWith.ts';
 
-const DATE = '2026-12-07T10:00:00.000Z';
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
 const ANSWER = 'Alex goes hiking in the Alps.';
 
-const llmText = (text: string): ServerMessage => ({
-  content: { isVerified: false, text },
-  date: DATE,
-  id: 'q1_response0',
-  type: 'LLM_RESPONSE',
-});
+const llmText = (text: string) => serverLlmText('q1_response0', text);
 
 const test = testWith(() =>
   startFakeApi({
     init: (socket) => {
       socket.sendResponses({
         buttons: [],
-        responses: [{ content: WELCOME, date: DATE, id: 'init', type: 'TEXT_RESPONSE' }],
+        responses: [serverText('init', WELCOME)],
       });
     },
     start: () => ({ conversationId: 'conversation-1', responses: [], userId: 'user-1' }),

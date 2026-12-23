@@ -5,6 +5,7 @@ import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
 
 import type { OutgoingMessage } from './messages.ts';
 
+import { storedLlmText } from '../../test/helpers/textMessages.ts';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
 import { answerState } from './chat.ts';
 import { connectionPhaseState } from './connection.ts';
@@ -61,19 +62,12 @@ describe('isAnswerMissingState', () => {
   });
 
   it('is false once the visitor reads the start of an answer, not for a blank one', () => {
-    const answer = (text: string) => ({
-      content: { isVerified: false, text },
-      date: QUESTION.date,
-      id: 'answer',
-      isOwn: false,
-      type: RESPONSE_TYPE.LLM_RESPONSE,
-    });
     send(QUESTION);
     store.set(answerState, 'missing');
-    store.set(addMessageState, answer(' '));
+    store.set(addMessageState, storedLlmText('answer', ' '));
     expect(store.get(isAnswerMissingState)).toBe(true);
 
-    store.set(addMessageState, answer('Alex'));
+    store.set(addMessageState, storedLlmText('answer', 'Alex'));
     expect(store.get(isAnswerMissingState)).toBe(false);
   });
 });

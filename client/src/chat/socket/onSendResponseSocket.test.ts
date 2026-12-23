@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppStore } from '../../store/chat.ts';
 
 import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store.tsx';
+import { DATE, serverLlmText, serverText } from '../../../test/helpers/textMessages.ts';
 import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants/index.ts';
 import { buttonsState } from '../../store/buttons.ts';
 import { answerState, isChatLoaderVisibleState } from '../../store/chat.ts';
@@ -29,15 +30,7 @@ type ServerResponses = {
   responses: ServerResponse[];
 };
 
-const DATE = '2026-12-07T10:00:00.000Z';
-const text = (id: string, content: string, rest: Partial<ServerResponse> = {}): ServerResponse => ({
-  content,
-  date: DATE,
-  id,
-  noDelay: true,
-  type: RESPONSE_TYPE.TEXT_RESPONSE,
-  ...rest,
-});
+const text = (id: string, content: string) => ({ ...serverText(id, content), noDelay: true });
 
 let visit = new AbortController();
 const restart = vi.fn();
@@ -108,8 +101,7 @@ describe('onSendResponseSocket', () => {
   });
 
   it('keeps the streamed text that the complete message repeats: nothing scrolls for it', async () => {
-    const llmText = (content: string) =>
-      text('m1', '', { content: { isVerified: false, text: content }, type: RESPONSE_TYPE.LLM_RESPONSE });
+    const llmText = (content: string) => ({ ...serverLlmText('m1', content), noDelay: true });
     await receive({ keepWaiting: true, responses: [llmText('')] });
     const content = '> Fish & `Promise<Boat>`';
     onSendStreamSocket(getStore(), { content, isDone: true, messageId: 'm1' });

@@ -8,24 +8,17 @@ import { expect } from '@playwright/test';
 
 import type { ServerMessage, ServerResponses } from '@cv-assistant/contract/payloads.ts';
 
+import { DATE, serverLlmText, serverText } from '../test/helpers/textMessages.ts';
 import { ask, chat, chatInput, reply, restart, sendButton } from './chatPage.ts';
 import { startFakeApi, streamAnswer } from './fakeApi.ts';
 import { testWith } from './testWith.ts';
 
-const DATE = '2026-12-07T10:00:00.000Z';
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
 const QUESTION = 'What is the career of Alex?';
 const ANSWER = 'Alex built robots at Acme, then maps at Globex. Here is the whole career, year by year.';
 // replies of the longest length that the API accepts, 60 characters
 const FIRST_REPLY = 'What did Alex build at Acme Robotics between 2018 and 2022 ?';
 const SECOND_REPLY = 'Which technologies does Alex use every day at work nowadays?';
-
-const llmText = (id: string, text: string): ServerMessage => ({
-  content: { isVerified: false, text },
-  date: DATE,
-  id,
-  type: 'LLM_RESPONSE',
-});
 
 const TIMELINE: ServerMessage = {
   content: {
@@ -51,7 +44,7 @@ const CAREER: ServerResponses = {
     ...[FIRST_REPLY, SECOND_REPLY].map((text) => ({ text: { en: text, fr: text } })),
   ],
   input: { data: {}, type: 'DEFAULT' },
-  responses: [llmText('q1_response0', ANSWER), TIMELINE],
+  responses: [serverLlmText('q1_response0', ANSWER), TIMELINE],
 };
 
 const test = testWith(() =>
@@ -59,7 +52,7 @@ const test = testWith(() =>
     init: (socket) => {
       socket.sendResponses({
         buttons: [{ payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } }],
-        responses: [{ content: WELCOME, date: DATE, id: 'init', type: 'TEXT_RESPONSE' }],
+        responses: [serverText('init', WELCOME)],
       });
     },
     start: () => ({ conversationId: 'conversation-1', responses: [], userId: 'user-1' }),
@@ -97,7 +90,7 @@ test('streams the text, then shows the timeline and the replies that the LLM pro
 
   // a reply is sent as if the visitor had typed it
   api.handlers.userMessage = (_message, socket) => {
-    finishAnswer = streamAnswer(socket, { responses: [llmText('q2_response0', 'A robot that waters plants.')] });
+    finishAnswer = streamAnswer(socket, { responses: [serverLlmText('q2_response0', 'A robot that waters plants.')] });
   };
   await reply(page, FIRST_REPLY).click();
   await expect(chat(page).getByText(FIRST_REPLY)).toBeVisible();
@@ -140,7 +133,7 @@ test('opens the contact form once its text is complete', async ({ api, page }) =
     finishAnswer = streamAnswer(socket, {
       buttons: [],
       input: { data: {}, type: 'CONTACT_SIMPLE' },
-      responses: [llmText('q1_response0', 'Write your message to Alex below.')],
+      responses: [serverLlmText('q1_response0', 'Write your message to Alex below.')],
     });
   };
   await openAndAsk(page, 'I want to write to Alex');

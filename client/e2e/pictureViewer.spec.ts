@@ -5,12 +5,12 @@ import { expect } from '@playwright/test';
 
 import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
+import { DATE } from '../test/helpers/textMessages.ts';
 import { ask } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
 import { headSlot } from './headSlot.ts';
 import { testWith } from './testWith.ts';
 
-const DATE = '2026-12-07T10:00:00.000Z';
 const ORDINARY = { alt: 'A robot', height: 600, width: 1000 };
 const HIGH = { alt: 'A very long robot', height: 4000, width: 300 };
 const ANSWER = { alt: 'Alex', height: 500, width: 450 };

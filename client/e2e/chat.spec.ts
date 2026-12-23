@@ -5,21 +5,19 @@
  */
 import { expect } from '@playwright/test';
 
-import type { ChatInput, ServerMessage, StartResponse } from '@cv-assistant/contract/payloads.ts';
+import type { ChatInput, StartResponse } from '@cv-assistant/contract/payloads.ts';
 
 import type { ChatSocket } from './fakeApi.ts';
 
+import { DATE, serverLlmText, serverText } from '../test/helpers/textMessages.ts';
 import { ask, chat, reply, sendButton } from './chatPage.ts';
 import { startFakeApi, streamAnswer } from './fakeApi.ts';
 import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
 import { testWith } from './testWith.ts';
 
-const DATE = '2026-12-07T10:00:00.000Z';
 const SKILLS_BUTTON = { payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } };
 const CONTACT_BUTTON = { payload: 'contact_simple', text: { en: 'Contact', fr: 'Contact' } };
 const DEFAULT_INPUT: ChatInput = { data: {}, type: 'DEFAULT' };
-
-const botText = (id: string, content: string): ServerMessage => ({ content, date: DATE, id, type: 'TEXT_RESPONSE' });
 
 const newConversation = (conversationId: string): StartResponse => ({
   buttons: [],
@@ -34,7 +32,7 @@ const welcome = (socket: ChatSocket) => {
     buttons: [SKILLS_BUTTON, CONTACT_BUTTON],
     input: DEFAULT_INPUT,
     language: 'en',
-    responses: [botText('init_response0', 'Hello, I am the assistant of Alex Martin.')],
+    responses: [serverText('init_response0', 'Hello, I am the assistant of Alex Martin.')],
   });
 };
 
@@ -42,20 +40,13 @@ const welcome = (socket: ChatSocket) => {
 const answerWithLlm = (socket: ChatSocket) => {
   socket.sendResponses({
     keepWaiting: true,
-    responses: [{ ...botText('waiting_1', 'Let me think...'), noDelay: true }],
+    responses: [{ ...serverText('waiting_1', 'Let me think...'), noDelay: true }],
   });
   setTimeout(() => {
     const finishAnswer = streamAnswer(socket, {
       buttons: [SKILLS_BUTTON, CONTACT_BUTTON],
       input: DEFAULT_INPUT,
-      responses: [
-        {
-          content: { isVerified: false, text: 'Alex goes hiking in the Alps.' },
-          date: DATE,
-          id: 'q2_response0',
-          type: 'LLM_RESPONSE',
-        },
-      ],
+      responses: [serverLlmText('q2_response0', 'Alex goes hiking in the Alps.')],
     });
     finishAnswer();
   }, 300);
@@ -75,19 +66,19 @@ const test = testWith(() => {
         socket.sendResponses({
           buttons: [CONTACT_BUTTON],
           input: DEFAULT_INPUT,
-          responses: [botText('q1_response0', 'Alex works with TypeScript and React.')],
+          responses: [serverText('q1_response0', 'Alex works with TypeScript and React.')],
         });
       } else if (payload === 'contact_simple') {
         socket.sendResponses({
           buttons: [],
           input: { data: {}, type: 'CONTACT_SIMPLE' },
-          responses: [botText('q3_response0', 'Write your message below.')],
+          responses: [serverText('q3_response0', 'Write your message below.')],
         });
       } else if (message.type === 'CONTACT_SIMPLE_SEND') {
         socket.sendResponses({
           buttons: [SKILLS_BUTTON],
           input: DEFAULT_INPUT,
-          responses: [botText('q4_response0', 'Your message is on its way.')],
+          responses: [serverText('q4_response0', 'Your message is on its way.')],
         });
       } else {
         answerWithLlm(socket);

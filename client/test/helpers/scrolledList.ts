@@ -10,6 +10,7 @@ import type { ChatMessage } from '../../src/store/messages.ts';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants/index.ts';
 import { messagesState } from '../../src/store/messages.ts';
 import { setStoreValue } from './store.tsx';
+import { DATE, storedText } from './textMessages.ts';
 
 /** The data-testid of the list, and of the last exchange in it. */
 export const LIST_ID = 'list';
@@ -56,23 +57,15 @@ export function stubLayout(): void {
   }) as Element['scrollTo'];
 }
 
-const DATE = new Date(2026, 11, 7);
-
 export const question = (id: string, text: string): ChatMessage => ({
   content: { content: { text }, type: USER_MESSAGE_TYPE.DEFAULT },
-  date: DATE,
+  date: new Date(DATE),
   id,
   isOwn: true,
   type: RESPONSE_TYPE.USER_MESSAGE,
 });
 
-export const message = (id: string, content: string): ChatMessage => ({
-  content,
-  date: DATE,
-  id,
-  isOwn: false,
-  type: RESPONSE_TYPE.TEXT_RESPONSE,
-});
+export const message = (id: string, content: string): ChatMessage => storedText(id, content);
 
 /** Shows these messages, in a content of this height. */
 export function show(messages: ChatMessage[], height: number): void {

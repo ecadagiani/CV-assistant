@@ -4,9 +4,10 @@ import { expect } from '@playwright/test';
 import type { StartResponse } from '@cv-assistant/contract/payloads.ts';
 
 import { SKILL_DECK } from '../test/helpers/skillDeck.ts';
+import { DATE } from '../test/helpers/textMessages.ts';
 import { chat } from './chatPage.ts';
 import { expectFront, startDeckApi } from './deck.ts';
-import { DATE, DESKTOP, openAnswer } from './layoutApi.ts';
+import { DESKTOP, openAnswer } from './layoutApi.ts';
 import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
 import { testWith } from './testWith.ts';
 

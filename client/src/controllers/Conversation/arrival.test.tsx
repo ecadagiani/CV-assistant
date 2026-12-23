@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { question } from '../../../test/helpers/scrolledList.ts';
 import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
-import { RESPONSE_TYPE, RESUME_NAME } from '../../constants/index.ts';
+import { storedText } from '../../../test/helpers/textMessages.ts';
+import { RESUME_NAME } from '../../constants/index.ts';
 import i18n from '../../i18n/index.ts';
 import { conversationIdState } from '../../store/chat.ts';
 import { connectionPhaseState } from '../../store/connection.ts';
@@ -12,13 +13,7 @@ import { messagesState } from '../../store/messages.ts';
 import TopBar from '../TopBar/index.tsx';
 import Conversation from './index.tsx';
 
-const GREETING = {
-  content: 'Hello, I am the assistant of Alex Martin.',
-  date: new Date(2026, 11, 7),
-  id: 'greeting',
-  isOwn: false,
-  type: RESPONSE_TYPE.TEXT_RESPONSE,
-};
+const GREETING = storedText('greeting', 'Hello, I am the assistant of Alex Martin.');
 
 /** Where the only title of the page stands: in the welcome, or in the line over the conversation. */
 const titlePlace = () =>

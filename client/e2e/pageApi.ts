@@ -8,11 +8,11 @@ import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
 import type { FakeApi } from './fakeApi.ts';
 
+import { DATE, serverLlmText, serverText } from '../test/helpers/textMessages.ts';
 import { ask, reply } from './chatPage.ts';
 import { holdNextMessage, startFakeApi } from './fakeApi.ts';
 import { expectAtTop, restingPlace } from './scroll.ts';
 
-const DATE = '2026-12-07T10:00:00.000Z';
 export const NAME = 'Eden Cadagiani';
 // texts as long as the real ones
 export const JOB = 'Draws the maps of harbors, and the software behind them.';
@@ -23,8 +23,6 @@ const link = (label: string) => `:intent-link[${label}]{input="${label}" payload
 const PRIVACY = `This conversation stays in a drawer. The number painted on your boat tells the robot who you are. ${link('Rules of the harbor captains')} · ${link(LAST_LINK)}`;
 export const LONG_QUESTION = 'What did Alex do before?';
 export const SHORT_QUESTION = 'Where does Alex live?';
-
-const text = (id: string, content: string): ServerMessage => ({ content, date: DATE, id, type: 'TEXT_RESPONSE' });
 
 const TIMELINE: ServerMessage = {
   content: {
@@ -53,7 +51,7 @@ export function startPageApi(): Promise<FakeApi> {
     init: (socket) => {
       socket.sendResponses({
         buttons: BUTTONS,
-        responses: [text('init', GREETING), { ...text('privacy', PRIVACY), noDelay: true }],
+        responses: [serverText('init', GREETING), { ...serverText('privacy', PRIVACY), noDelay: true }],
       });
     },
     start: () => ({
@@ -70,7 +68,9 @@ export function startPageApi(): Promise<FakeApi> {
       const isLong = message.type === 'DEFAULT' && message.content.text === LONG_QUESTION;
       socket.sendResponses({
         buttons: BUTTONS,
-        responses: isLong ? [TIMELINE] : [text(`answer-${String(count)}`, 'Alex lives in a small harbor, by the sea.')],
+        responses: isLong
+          ? [TIMELINE]
+          : [serverText(`answer-${String(count)}`, 'Alex lives in a small harbor, by the sea.')],
       });
     },
   });
@@ -85,14 +85,8 @@ const listBuoys = (count: number) =>
  */
 export function holdAnswer(api: FakeApi, textOf = listBuoys) {
   const id = `held-${randomUUID()}`;
-  const answer = (content: string): ServerMessage => ({
-    content: { isVerified: false, text: content },
-    date: DATE,
-    id,
-    type: 'LLM_RESPONSE',
-  });
   const question = holdNextMessage(api).then((socket) => {
-    socket.sendResponses({ buttons: [], keepWaiting: true, responses: [{ ...answer(''), noDelay: true }] });
+    socket.sendResponses({ buttons: [], keepWaiting: true, responses: [{ ...serverLlmText(id, ''), noDelay: true }] });
     return socket;
   });
   return {
@@ -100,7 +94,7 @@ export function holdAnswer(api: FakeApi, textOf = listBuoys) {
       (await question).sendResponses({
         buttons: BUTTONS,
         completesResponseId: id,
-        responses: [answer(textOf(count))],
+        responses: [serverLlmText(id, textOf(count))],
       });
     },
     write: async (count: number) => {

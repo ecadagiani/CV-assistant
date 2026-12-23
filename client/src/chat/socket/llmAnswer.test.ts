@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ERROR_PAYLOAD, SERVER_MESSAGES, WAITING_PAYLOAD } from '../../../test/helpers/serverPayloads.ts';
 import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store.tsx';
+import { DATE, serverLlmText } from '../../../test/helpers/textMessages.ts';
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
 import { buttonsState } from '../../store/buttons.ts';
 import { answerState, isChatLoaderVisibleState } from '../../store/chat.ts';
@@ -13,18 +14,12 @@ import { messagesState } from '../../store/messages.ts';
 import { onSendResponseSocket } from './onSendResponseSocket.ts';
 import { onSendStreamSocket } from './onSendStreamSocket.ts';
 
-const DATE = '2026-12-07T10:00:00.000Z';
 const TEXT_ID = 'q1_response0';
 const REPLIES = [{ text: { en: 'And before?', fr: 'And before?' } }];
 const DEFAULT_INPUT = { data: {}, type: INPUT_TYPE.DEFAULT };
 const TIMELINE = { ...SERVER_MESSAGES.TIMELINE, id: 'q1_response1' };
 
-const llmText = (text: string) => ({
-  content: { isVerified: false, text },
-  date: DATE,
-  id: TEXT_ID,
-  type: RESPONSE_TYPE.LLM_RESPONSE,
-});
+const llmText = (text: string) => serverLlmText(TEXT_ID, text);
 
 const handle = (payload: unknown) =>
   onSendResponseSocket(getStore(), payload, {

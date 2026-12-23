@@ -3,31 +3,23 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
-
 import type { ChatSocket, FakeApi } from './fakeApi.ts';
 
+import { DATE, serverLlmText, serverText } from '../test/helpers/textMessages.ts';
 import { ask, chat, reply } from './chatPage.ts';
 import { holdNextMessage, startFakeApi } from './fakeApi.ts';
 import { testWith } from './testWith.ts';
 
-const DATE = '2026-12-07T10:00:00.000Z';
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
 const QUESTION = 'What did Alex draw?';
 const BUTTONS = [{ text: { en: 'Skills', fr: 'Compétences' } }];
 
-const text = (id: string, content: string): ServerMessage => ({ content, date: DATE, id, type: 'TEXT_RESPONSE' });
-const llmText = (content: string): ServerMessage => ({
-  content: { isVerified: false, text: content },
-  date: DATE,
-  id: 'streamed',
-  type: 'LLM_RESPONSE',
-});
+const llmText = (content: string) => serverLlmText('streamed', content);
 
 const test = testWith(() =>
   startFakeApi({
     init: (socket) => {
-      socket.sendResponses({ buttons: BUTTONS, responses: [text('init', WELCOME)] });
+      socket.sendResponses({ buttons: BUTTONS, responses: [serverText('init', WELCOME)] });
     },
     start: () => ({ conversationId: 'conversation-1', responses: [], userId: 'user-1' }),
     userMessage: () => undefined,
@@ -144,7 +136,7 @@ test('shows when a question was sent after a tap, until the next one', async ({ 
 
 test('leaves out of a copy what only a screen reader says', async ({ api, page }) => {
   const server = await openAndAsk(page, api);
-  server.sendResponses({ buttons: BUTTONS, responses: [text('answer', 'Alex drew the harbor.')] });
+  server.sendResponses({ buttons: BUTTONS, responses: [serverText('answer', 'Alex drew the harbor.')] });
   await expect(reply(page, 'Skills')).toBeVisible();
   const copied = await lastExchange(page).evaluate((exchange) => {
     getSelection()?.selectAllChildren(exchange);

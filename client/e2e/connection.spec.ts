@@ -6,21 +6,20 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import type { ServerMessage, StartResponse, UserMessage } from '@cv-assistant/contract/payloads.ts';
+import type { StartResponse, UserMessage } from '@cv-assistant/contract/payloads.ts';
 
 import type { ChatSocket } from './fakeApi.ts';
 
+import { serverLlmText, serverText } from '../test/helpers/textMessages.ts';
 import { ask, chat, chatInput, notice, reply, restart, sendButton } from './chatPage.ts';
 import { holdNextMessage, startFakeApi } from './fakeApi.ts';
 import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
 import { testWith } from './testWith.ts';
 
-const DATE = '2026-12-07T10:00:00.000Z';
 const GREETING = 'Hello, I am the assistant of Alex Martin.';
 const QUESTION = 'What does Alex do on weekends?';
 const ANSWER = 'Alex goes hiking.';
 
-const botText = (id: string, content: string): ServerMessage => ({ content, date: DATE, id, type: 'TEXT_RESPONSE' });
 const LOST = 'Connection lost';
 const FAILED = 'The conversation could not be opened.';
 /** The texts of the conversation, from top to bottom. */
@@ -34,7 +33,7 @@ const newConversation = (): StartResponse => {
 };
 
 const answer = (socket: ChatSocket) => {
-  socket.sendResponses({ responses: [botText('answer', ANSWER)] });
+  socket.sendResponses({ responses: [serverText('answer', ANSWER)] });
 };
 
 const test = testWith(() => {
@@ -43,7 +42,7 @@ const test = testWith(() => {
     init: (socket) => {
       socket.sendResponses({
         buttons: [{ payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } }],
-        responses: [botText(`greeting-${String(conversationCount)}`, GREETING)],
+        responses: [serverText(`greeting-${String(conversationCount)}`, GREETING)],
       });
     },
     start: newConversation,
@@ -85,12 +84,7 @@ test('the connection comes back by itself, with the question asked meanwhile', a
 });
 
 test('an answer cut in the middle of its text ends in place once the connection is back', async ({ api, page }) => {
-  const llmText = (text: string): ServerMessage => ({
-    content: { isVerified: false, text },
-    date: DATE,
-    id: 'q1_response0',
-    type: 'LLM_RESPONSE',
-  });
+  const llmText = (text: string) => serverLlmText('q1_response0', text);
   api.handlers.userMessage = (_message, socket) => {
     socket.sendResponses({ buttons: [], keepWaiting: true, responses: [{ ...llmText(''), noDelay: true }] });
     socket.sendStream('q1_response0', 'Alex goes', false);

@@ -7,10 +7,10 @@ import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
 import type { FakeApi } from './fakeApi.ts';
 
+import { serverText } from '../test/helpers/textMessages.ts';
 import { ask, chat } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
 
-export const DATE = '2026-12-07T10:00:00.000Z';
 const GREETING = 'Hello, this is the robot of Alex Martin.';
 
 /** @param answer - what the API answers to the question of `openAnswer` */
@@ -20,7 +20,7 @@ export function startLayoutApi(answer: ServerMessage): Promise<FakeApi> {
       socket.sendResponses({
         input: { data: {}, type: 'DEFAULT' },
         language: 'en',
-        responses: [{ content: GREETING, date: DATE, id: 'greeting', type: 'TEXT_RESPONSE' }],
+        responses: [serverText('greeting', GREETING)],
       });
     },
     start: () => ({ conversationId: 'conversation-1', responses: [], userId: 'user-1' }),

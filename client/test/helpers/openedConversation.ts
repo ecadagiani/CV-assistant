@@ -14,8 +14,7 @@ import { postStart } from '../../src/services/api.ts';
 import { messagesState } from '../../src/store/messages.ts';
 import { fakeSocket } from './fakeSocket.ts';
 import { getStore } from './store.tsx';
-
-const DATE = '2026-12-07T10:00:00.000Z';
+import { DATE, serverLlmText, serverText } from './textMessages.ts';
 
 /** /api/start answers with this conversation from now on, and its history. */
 export function serveConversation(conversationId: string, history: object[] = []): void {
@@ -33,18 +32,14 @@ export const historyQuestion = (text: string, id = 'q1') => ({
 
 /** A text of the server, shown without the pause between two messages. */
 export const textMessage = (id: string, content: string) => ({
-  content,
-  date: DATE,
-  id,
+  ...serverText(id, content),
   noDelay: true,
-  type: RESPONSE_TYPE.TEXT_RESPONSE,
 });
 
-/** The text of an answer of the LLM: empty when its stream starts. */
+/** The text of an answer of the LLM, shown without a pause too: empty when its stream starts. */
 export const llmMessage = (id: string, text: string) => ({
-  ...textMessage(id, ''),
-  content: { isVerified: false, text },
-  type: RESPONSE_TYPE.LLM_RESPONSE,
+  ...serverLlmText(id, text),
+  noDelay: true,
 });
 
 /** One text of the server, as `send_responses` carries it. */

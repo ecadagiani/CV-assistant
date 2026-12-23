@@ -3,8 +3,7 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
-
+import { serverLlmText, serverText } from '../test/helpers/textMessages.ts';
 import { ask, chat, chatInput, restart } from './chatPage.ts';
 import { holdNextMessage } from './fakeApi.ts';
 import {
@@ -25,14 +24,7 @@ import { testWith } from './testWith.ts';
 const SIZE = [620, 340] as const;
 const NOT_FROZEN = { cookies: [], origins: [] };
 const ANSWER = 'Alex lives in a small harbor';
-
-const DATE = '2026-12-07T10:00:00.000Z';
-const streamed = (text: string): ServerMessage => ({
-  content: { isVerified: false, text },
-  date: DATE,
-  id: 'streamed',
-  type: 'LLM_RESPONSE',
-});
+const streamed = (text: string) => serverLlmText('streamed', text);
 
 const test = testWith(startPageApi);
 let errors: string[];
@@ -75,7 +67,7 @@ test.describe('a head that moves', () => {
       buttons: [],
       keepWaiting: true,
       responses: [
-        { content: 'One moment, please.', date: DATE, id: 'wait', noDelay: true, type: 'TEXT_RESPONSE' },
+        { ...serverText('wait', 'One moment, please.'), noDelay: true },
         { ...streamed(''), noDelay: true },
       ],
     });
@@ -94,7 +86,7 @@ test.describe('a head that moves', () => {
     const canvas = await head(page).locator('canvas').elementHandle();
     api.handlers.init = (newSocket) => {
       newSocket.sendResponses({
-        responses: [{ content: GREETING, date: DATE, id: 'second-init', type: 'TEXT_RESPONSE' }],
+        responses: [serverText('second-init', GREETING)],
       });
     };
     await restart(page);

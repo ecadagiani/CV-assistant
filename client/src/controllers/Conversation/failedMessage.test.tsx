@@ -3,11 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LocalizedText } from '@cv-assistant/contract/payloads.ts';
 
-import type { ChatMessage } from '../../store/messages.ts';
-
 import { getStore, renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
+import { storedLlmText, storedText } from '../../../test/helpers/textMessages.ts';
 import { onSendStreamSocket } from '../../chat/socket/onSendStreamSocket.ts';
-import { RESPONSE_TYPE } from '../../constants/index.ts';
 import i18n from '../../i18n/index.ts';
 import { addMessageState, messagesState } from '../../store/messages.ts';
 import Conversation from './index.tsx';
@@ -27,23 +25,8 @@ vi.mock('../../components/Markdown/index.tsx', () => ({
 }));
 
 const FALLBACK = 'This message cannot be displayed.';
-const DATE = new Date(2026, 11, 7);
 
-const textMessage = (id: string, content: string): ChatMessage => ({
-  content,
-  date: DATE,
-  id,
-  isOwn: false,
-  type: RESPONSE_TYPE.TEXT_RESPONSE,
-});
-
-const llmMessage = (text: string): ChatMessage => ({
-  content: { isVerified: false, text },
-  date: DATE,
-  id: 'streamed',
-  isOwn: false,
-  type: RESPONSE_TYPE.LLM_RESPONSE,
-});
+const streamed = (text: string) => storedLlmText('streamed', text);
 
 function receiveChunk(content: string): void {
   act(() => {
@@ -61,8 +44,8 @@ describe('Conversation, when a message fails to render', () => {
   it('shows a sentence in its place, in the language of the chat, and keeps the other messages', async () => {
     const { container } = renderWithStore(CONVERSATION);
 
-    setStoreValue(messagesState, [textMessage('1', 'Hello'), textMessage('2', 'BROKEN')]);
-    setStoreValue(addMessageState, textMessage('3', 'How are you?'));
+    setStoreValue(messagesState, [storedText('1', 'Hello'), storedText('2', 'BROKEN')]);
+    setStoreValue(addMessageState, storedText('3', 'How are you?'));
 
     expect(container.textContent).toContain(`Hello${FALLBACK}Assistant: How are you?`);
     expect(consoleError).toHaveBeenCalledTimes(1);
@@ -73,7 +56,7 @@ describe('Conversation, when a message fails to render', () => {
 
   it('shows a streamed message again as soon as a chunk renders', () => {
     const { container } = renderWithStore(CONVERSATION);
-    setStoreValue(messagesState, [textMessage('1', 'Hello'), llmMessage('BROKEN')]);
+    setStoreValue(messagesState, [storedText('1', 'Hello'), streamed('BROKEN')]);
     expect(container.textContent).toContain(FALLBACK);
 
     receiveChunk('A whole sentence');
@@ -84,20 +67,20 @@ describe('Conversation, when a message fails to render', () => {
 
   it('reports a streamed message that fails at each chunk once, and shows the complete one that replaces it', () => {
     const { container } = renderWithStore(CONVERSATION);
-    setStoreValue(messagesState, [llmMessage('Alex')]);
+    setStoreValue(messagesState, [streamed('Alex')]);
 
     for (const chunk of ['Alex BROKEN', 'Alex BROKEN is', 'Alex BROKEN is here']) receiveChunk(chunk);
     expect(container.textContent).toContain(FALLBACK);
     expect(consoleError).toHaveBeenCalledTimes(1);
 
-    setStoreValue(addMessageState, llmMessage('Alex is here'));
+    setStoreValue(addMessageState, streamed('Alex is here'));
     expect(container.textContent).toContain('Alex is here');
     expect(container.textContent).not.toContain(FALLBACK);
   });
 
   it('shows a message whose last text failed once, thanks to the chunk that repeats this text', () => {
     const { container } = renderWithStore(CONVERSATION);
-    setStoreValue(messagesState, [llmMessage('Alex')]);
+    setStoreValue(messagesState, [streamed('Alex')]);
     textChat.isFailing = true;
     receiveChunk('Alex is here');
     expect(container.textContent).toContain(FALLBACK);
@@ -105,7 +88,7 @@ describe('Conversation, when a message fails to render', () => {
 
     receiveChunk('Alex is here');
     // equal to the message shown: it changes nothing, so it would not bring the message back by itself
-    setStoreValue(addMessageState, llmMessage('Alex is here'));
+    setStoreValue(addMessageState, streamed('Alex is here'));
 
     expect(container.textContent).toContain('Alex is here');
     expect(container.textContent).not.toContain(FALLBACK);

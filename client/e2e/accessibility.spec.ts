@@ -9,10 +9,11 @@ import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 import type { FakeApi } from './fakeApi.ts';
 
 import { DENSE_TIMELINE, DENSE_TIMELINE_NOW } from '../test/helpers/denseTimeline.ts';
+import { DATE, serverLlmText } from '../test/helpers/textMessages.ts';
 import { chat, reply } from './chatPage.ts';
 import { expectFront, startDeckApi } from './deck.ts';
 import { openPage, startFormApi } from './formApi.ts';
-import { DATE, DESKTOP, openAnswer, startLayoutApi } from './layoutApi.ts';
+import { DESKTOP, openAnswer, startLayoutApi } from './layoutApi.ts';
 
 const TITLE = 'Acme Robotics';
 const EVENT: TimelineEvent = {
@@ -73,7 +74,7 @@ const STATES: Record<string, { api: () => Promise<FakeApi>; open: (page: Page) =
     },
   },
   'a written answer': {
-    api: () => startLayoutApi({ ...MESSAGE, content: { isVerified: false, text: RULES }, type: 'LLM_RESPONSE' }),
+    api: () => startLayoutApi(serverLlmText('answer', RULES)),
     open: async (page) => {
       await openAnswer(page, DESKTOP);
       await page.getByRole('button', { name: 'Written by an AI' }).click();

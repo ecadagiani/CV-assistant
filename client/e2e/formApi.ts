@@ -7,6 +7,7 @@ import type { ChatButton, ServerMessage } from '@cv-assistant/contract/payloads.
 
 import type { ChatSocket, FakeApi } from './fakeApi.ts';
 
+import { serverText } from '../test/helpers/textMessages.ts';
 import { reply } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
 
@@ -20,7 +21,7 @@ const CONTACT_REPLY: ChatButton = { payload: 'contact_simple', text: { en: 'Writ
 let messageCount = 0;
 export const botText = (content: string): ServerMessage => {
   messageCount += 1;
-  return { content, date: '2026-12-07T10:00:00.000Z', id: `message-${String(messageCount)}`, type: 'TEXT_RESPONSE' };
+  return serverText(`message-${String(messageCount)}`, content);
 };
 
 /** The server took the message of the contact form. */

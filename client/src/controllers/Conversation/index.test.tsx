@@ -6,6 +6,7 @@ import type { ChatMessage } from '../../store/messages.ts';
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { SERVER_MESSAGES } from '../../../test/helpers/serverPayloads.ts';
 import { getStore, getStoreValue, renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
+import { storedText } from '../../../test/helpers/textMessages.ts';
 import { onSendResponseSocket } from '../../chat/socket/onSendResponseSocket.ts';
 import { toChatMessage } from '../../chat/socket/toChatMessage.ts';
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
@@ -22,11 +23,6 @@ function storedMessages(responses: unknown[] = Object.values(SERVER_MESSAGES)): 
   const parsed = parseServerResponses({ responses });
   if (!parsed) throw new TypeError('The server payloads of the tests are not valid');
   return parsed.responses.map((response) => toChatMessage(response));
-}
-
-/** A message of the bot with this text, as the socket handler stores it. */
-function textMessage(text: string): ChatMessage {
-  return { content: text, date: new Date(2026, 11, 7), id: 'text', isOwn: false, type: RESPONSE_TYPE.TEXT_RESPONSE };
 }
 
 /** A message that starts a conversation, as the history stores it. */
@@ -100,7 +96,7 @@ describe('Conversation', () => {
     setStoreValue(defaultInputValueState, { payload: 'draft', value: 'A draft' });
     setStoreValue(inputTypeState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
     setStoreValue(messagesState, [
-      textMessage('See :intent-link[the skills]{input="Show skills" payload=skills autoSend=true}'),
+      storedText('text', 'See :intent-link[the skills]{input="Show skills" payload=skills autoSend=true}'),
     ]);
 
     fireEvent.click(screen.getByRole('button', { name: 'the skills' }));
@@ -126,7 +122,7 @@ describe('Conversation', () => {
   it('puts the input of an intent link in the chat input when autoSend is false', () => {
     renderWithStore(CONVERSATION);
     setStoreValue(messagesState, [
-      textMessage(':intent-link[experience]{input="Show experience" payload=experience autoSend=false}'),
+      storedText('text', ':intent-link[experience]{input="Show experience" payload=experience autoSend=false}'),
     ]);
 
     fireEvent.click(screen.getByRole('button', { name: 'experience' }));
@@ -139,9 +135,9 @@ describe('Conversation', () => {
     renderWithStore(CONVERSATION);
     setStoreValue(messagesState, [
       CONVERSATION_START,
-      textMessage('Hello'),
+      storedText('text', 'Hello'),
       { ...CONVERSATION_START, date: new Date(2026, 11, 8, 9, 5), id: 'initiate-2' },
-      { ...textMessage('Hello again'), id: 'text-2' },
+      storedText('text-2', 'Hello again'),
     ]);
     expect(screen.queryByRole('separator')).toBeNull();
 
@@ -180,7 +176,7 @@ describe('Conversation', () => {
 
   it('can be read as a log, which announces nothing by itself', () => {
     renderWithStore(CONVERSATION);
-    setStoreValue(messagesState, [textMessage('Hello')]);
+    setStoreValue(messagesState, [storedText('text', 'Hello')]);
     const log = screen.getByRole('log');
     expect(log.getAttribute('aria-live')).toBe('off');
     expect(log.textContent).toContain('Hello');

@@ -3,15 +3,16 @@ import type { Locator, Page } from '@playwright/test';
 
 import { expect, test } from '@playwright/test';
 
-import type { ServerMessage, TimelineEvent } from '@cv-assistant/contract/payloads.ts';
+import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
 import type { FakeApi } from './fakeApi.ts';
 
 import { DENSE_TIMELINE, DENSE_TIMELINE_NOW } from '../test/helpers/denseTimeline.ts';
+import { DATE, serverText } from '../test/helpers/textMessages.ts';
 import { chat, chatInput, reply } from './chatPage.ts';
 import { deck, startDeckApi } from './deck.ts';
 import { head, HEAD_TEST_TIMEOUT, HEAD_WAIT } from './headPage.ts';
-import { DATE, openAnswer, startLayoutApi } from './layoutApi.ts';
+import { openAnswer, startLayoutApi } from './layoutApi.ts';
 import { askAndWait, askLongQuestion, GREETING, NAME, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 
 /** A sheet of A4 between its margins. */
@@ -100,9 +101,11 @@ test('writes the address of an external link after it, and the end of a long lin
   api = await startPageApi();
   const code = 'const boat = createBoat({ sails: 3, color: "red", harbor: "north", captain: "Alex", crew: ["Sam"] });';
   const content = `Ask the [harbor master](https://harbor.test/rules) or :intent-link[read them]{input="rules" payload=rules autoSend=true}.\n\n\`\`\`\n${code}\n\`\`\``;
-  const answer: ServerMessage = { content, date: DATE, id: 'rules', type: 'TEXT_RESPONSE' };
   api.handlers.userMessage = (_message, socket) => {
-    socket.sendResponses({ buttons: [{ text: { en: 'Skills', fr: 'Compétences' } }], responses: [answer] });
+    socket.sendResponses({
+      buttons: [{ text: { en: 'Skills', fr: 'Compétences' } }],
+      responses: [serverText('rules', content)],
+    });
   };
   await openPage(page, 1440, 900);
   await askAndWait(page, 'What are the rules?');

@@ -3,15 +3,13 @@ import type { ChatButton, ChatInput, HistoryUserMessage, ServerMessage } from '@
 
 import type { FakeApi } from './fakeApi.ts';
 
-const DATE = '2026-12-07T10:00:00.000Z';
+import { DATE, serverText } from '../test/helpers/textMessages.ts';
+
 const INPUT: ChatInput = { data: {}, type: 'DEFAULT' };
 
 export const pastText = (id: string, content: string): ServerMessage => ({
-  content,
-  date: DATE,
-  id,
+  ...serverText(id, content),
   isUser: false,
-  type: 'TEXT_RESPONSE',
 });
 
 const fromVisitor = (id: string, content: HistoryUserMessage): ServerMessage => ({

@@ -6,13 +6,13 @@ import { expect } from '@playwright/test';
 import type { FakeApi } from './fakeApi.ts';
 import type { Color } from './pixels.ts';
 
+import { serverText } from '../test/helpers/textMessages.ts';
 import { ask, chat, reply } from './chatPage.ts';
 import { openPage, startPageApi } from './pageApi.ts';
 import { contrast, readPixels } from './pixels.ts';
 import { restingPlace, wheel } from './scroll.ts';
 import { testWith } from './testWith.ts';
 
-const DATE = '2026-12-07T10:00:00.000Z';
 const QUESTION = 'What are the rules?';
 const BUTTONS = [{ text: { en: 'Skills', fr: 'Compétences' } }];
 
@@ -26,10 +26,7 @@ const lastExchange = (page: Page) =>
 /** Asks the question and answers it with this text, prepared by the server. */
 async function askFor(page: Page, api: FakeApi, content: string, question = QUESTION) {
   api.handlers.userMessage = (_message, socket) => {
-    socket.sendResponses({
-      buttons: BUTTONS,
-      responses: [{ content, date: DATE, id: question, type: 'TEXT_RESPONSE' }],
-    });
+    socket.sendResponses({ buttons: BUTTONS, responses: [serverText(question, content)] });
   };
   await ask(page, question);
   await expect(lastExchange(page)).toHaveAccessibleName(`You: ${question.replace('\n', ' ')}`);

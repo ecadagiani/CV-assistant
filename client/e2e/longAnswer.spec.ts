@@ -10,12 +10,12 @@ import type { ServerResponses } from '@cv-assistant/contract/payloads.ts';
 
 import type { FakeApi } from './fakeApi.ts';
 
+import { serverLlmText, serverText } from '../test/helpers/textMessages.ts';
 import { ask, chat, reply } from './chatPage.ts';
 import { startFakeApi, streamAnswer } from './fakeApi.ts';
 import { distanceToEnd, readMask, scrollTop, wheel } from './scroll.ts';
 import { testWith } from './testWith.ts';
 
-const DATE = '2026-12-07T10:00:00.000Z';
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
 const FIRST_QUESTION = 'What is the career of Alex?';
 const QUESTION = 'How does Alex build a robot?';
@@ -29,7 +29,7 @@ const [REPLY = ''] = REPLIES;
 const withReplies = (id: string, text: string): ServerResponses => ({
   buttons: REPLIES.map((content) => ({ text: { en: content, fr: content } })),
   input: { data: {}, type: 'DEFAULT' },
-  responses: [{ content: { isVerified: false, text }, date: DATE, id, type: 'LLM_RESPONSE' }],
+  responses: [serverLlmText(id, text)],
 });
 
 /** A text of this number of lines, then a last one. */
@@ -42,7 +42,7 @@ let finishAnswer: () => void;
 const test = testWith(() =>
   startFakeApi({
     init: (socket) => {
-      socket.sendResponses({ responses: [{ content: WELCOME, date: DATE, id: 'init', type: 'TEXT_RESPONSE' }] });
+      socket.sendResponses({ responses: [serverText('init', WELCOME)] });
     },
     start: () => ({ conversationId: 'conversation-1', responses: [], userId: 'user-1' }),
     // the answer to the first question makes the conversation longer than the page

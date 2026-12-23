@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { ChatMessage } from './messages.ts';
 
+import { storedText } from '../../test/helpers/textMessages.ts';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
 import { isArrivalState } from './arrival.ts';
 import { conversationIdState } from './chat.ts';
@@ -17,13 +18,7 @@ const OPENING: ChatMessage = {
   isOwn: true,
   type: RESPONSE_TYPE.USER_MESSAGE,
 };
-const GREETING: ChatMessage = {
-  content: 'Hello',
-  date: DATE,
-  id: 'greeting',
-  isOwn: false,
-  type: RESPONSE_TYPE.TEXT_RESPONSE,
-};
+const GREETING = storedText('greeting', 'Hello');
 const QUESTION: ChatMessage = {
   ...OPENING,
   content: { content: { text: 'What does Alex do?' }, type: USER_MESSAGE_TYPE.DEFAULT },

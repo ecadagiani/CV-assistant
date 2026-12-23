@@ -5,13 +5,13 @@ import { expect } from '@playwright/test';
 
 import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
+import { DATE, serverText } from '../test/helpers/textMessages.ts';
 import { ask, boxOf, chat, reply } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
 import { readPixels } from './pixels.ts';
 import { restingPlace } from './scroll.ts';
 import { testWith } from './testWith.ts';
 
-const DATE = '2026-12-07T10:00:00.000Z';
 const BOAT = { alt: 'A boat', height: 600, src: 'http://pictures.test/boat.svg', width: 800 };
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600"/></svg>';
 /** One pixel, red then blue, 50 ms each, again and again. */
@@ -30,7 +30,7 @@ const image = (content: Extract<ServerMessage, { type: 'IMAGE' }>['content']): S
   id: 'picture',
   type: 'IMAGE',
 });
-const AFTER: ServerMessage = { content: 'This boat is old.', date: DATE, id: 'after', type: 'TEXT_RESPONSE' };
+const AFTER = serverText('after', 'This boat is old.');
 
 const test = testWith(() =>
   startFakeApi({

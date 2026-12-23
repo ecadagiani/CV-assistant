@@ -1,22 +1,14 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import type { ChatMessage } from '../../store/messages.ts';
-
 import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
-import { RESPONSE_TYPE } from '../../constants/index.ts';
+import { storedText } from '../../../test/helpers/textMessages.ts';
 import { incognitoState } from '../../store/chat.ts';
 import { connectionPhaseState, isOpeningSlowState } from '../../store/connection.ts';
 import { messagesState } from '../../store/messages.ts';
 import { useCanHeadLoad } from './useCanHeadLoad.ts';
 
-const GREETING: ChatMessage = {
-  content: 'Hello',
-  date: new Date('2026-12-07T10:00:00.000Z'),
-  id: 'greeting',
-  isOwn: false,
-  type: RESPONSE_TYPE.TEXT_RESPONSE,
-};
+const GREETING = storedText('greeting', 'Hello');
 
 function Answer() {
   return <output>{useCanHeadLoad() ? 'yes' : 'not yet'}</output>;

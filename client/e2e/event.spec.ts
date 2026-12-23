@@ -5,10 +5,10 @@ import { expect } from '@playwright/test';
 
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
+import { DATE } from '../test/helpers/textMessages.ts';
 import { boxOf } from './chatPage.ts';
 import { headSlot } from './headSlot.ts';
 import {
-  DATE,
   DESKTOP,
   expectNoDialog,
   expectNothingSideways,

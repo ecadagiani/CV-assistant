@@ -4,8 +4,8 @@ import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 import { DENSE_TIMELINE, DENSE_TIMELINE_NOW } from '../test/helpers/denseTimeline.ts';
+import { DATE } from '../test/helpers/textMessages.ts';
 import {
-  DATE,
   DESKTOP,
   expectNoDialog,
   expectNothingSideways,

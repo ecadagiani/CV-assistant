@@ -4,19 +4,14 @@ import { describe, expect, it } from 'vitest';
 import type { AnswerMessage, VisitorMessage } from './exchanges.ts';
 
 import { SERVER_MESSAGES } from '../../test/helpers/serverPayloads.ts';
+import { storedText } from '../../test/helpers/textMessages.ts';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
 import { currentExchangeState, exchangesState, groupExchanges, hasLayoutAnswer, isAsked } from './exchanges.ts';
 import { messagesState } from './messages.ts';
 
 const DATE = new Date('2026-12-07T10:00:00.000Z');
 
-const answer = (id: string, content = 'Hello'): AnswerMessage => ({
-  content,
-  date: DATE,
-  id,
-  isOwn: false,
-  type: RESPONSE_TYPE.TEXT_RESPONSE,
-});
+const answer = (id: string, content = 'Hello') => storedText(id, content);
 const question = (id: string, type: 'DEFAULT' | 'INITIATE' = USER_MESSAGE_TYPE.DEFAULT): VisitorMessage => ({
   content: { type },
   date: DATE,

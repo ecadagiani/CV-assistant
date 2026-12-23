@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
 import { matchQueries } from '../../../test/helpers/matchMedia.ts';
 import { getStoreValue, renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
-import { DEFAULT_INPUT_MAX_LENGTH, RESPONSE_TYPE } from '../../constants/index.ts';
+import { storedLlmText } from '../../../test/helpers/textMessages.ts';
+import { DEFAULT_INPUT_MAX_LENGTH } from '../../constants/index.ts';
 import { answerState } from '../../store/chat.ts';
 import { defaultInputValueState } from '../../store/input.ts';
 import { addMessageState, waitingMessageState } from '../../store/messages.ts';
@@ -113,13 +114,7 @@ describe('MessageForm', () => {
       </Profiler>,
     );
     const write = (text: string) => {
-      setStoreValue(addMessageState, {
-        content: { isVerified: false, text },
-        date: new Date('2026-12-07T10:00:00.000Z'),
-        id: 'answer-1',
-        isOwn: false,
-        type: RESPONSE_TYPE.LLM_RESPONSE,
-      });
+      setStoreValue(addMessageState, storedLlmText('answer-1', text));
     };
     write('Alex');
     onRender.mockClear();
