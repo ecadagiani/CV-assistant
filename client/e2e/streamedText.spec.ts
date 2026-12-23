@@ -19,41 +19,46 @@ test.afterEach(async () => {
   await api.close();
 });
 
-test('moves no word of a text while the AI writes it, nor at its end', async ({ page }) => {
-  const words =
-    `${'Alex draws the maps of the northern harbors, their buoys and their lights. '.repeat(3)}The end.`.split(' ');
-  const textOf = (count: number) => words.slice(0, count).join(' ');
-  const answer = holdAnswer(api, textOf);
-  await ask(page, QUESTION);
-  const paragraph = chat(page).getByRole('group', { name: QUESTION }).locator('p').first();
-  /** The place in the text of each word that has another one after it: the last one can still go to the next line. */
-  const places = () =>
-    paragraph.evaluate((element) => {
-      const { firstChild } = element;
-      const start = element.getBoundingClientRect();
-      const ends = [...(firstChild?.textContent ?? '').matchAll(/\S+(?= )/g)];
-      return ends.map(({ 0: word, index }) => {
-        const range = document.createRange();
-        range.setStart(firstChild as Text, index);
-        range.setEnd(firstChild as Text, index + word.length);
-        const { left, top } = range.getBoundingClientRect();
-        return `${word} ${String(Math.round(left - start.left))} ${String(Math.round(top - start.top))}`;
+for (const [name, mark] of [
+  ['a text', ''],
+  ['a title', '### '],
+] as const) {
+  test(`moves no word of ${name} while the AI writes it, nor at its end`, async ({ page }) => {
+    const words =
+      `${'Alex draws the maps of the northern harbors, their buoys and their lights. '.repeat(3)}The end.`.split(' ');
+    const textOf = (count: number) => words.slice(0, count).join(' ');
+    const answer = holdAnswer(api, (count) => mark + textOf(count));
+    await ask(page, QUESTION);
+    const line = chat(page).getByRole('group', { name: QUESTION }).locator('p, h3').first();
+    /** The place in the text of each word that has another one after it: the last one can still go to the next line. */
+    const places = () =>
+      line.evaluate((element) => {
+        const { firstChild } = element;
+        const start = element.getBoundingClientRect();
+        const ends = [...(firstChild?.textContent ?? '').matchAll(/\S+(?= )/g)];
+        return ends.map(({ 0: word, index }) => {
+          const range = document.createRange();
+          range.setStart(firstChild as Text, index);
+          range.setEnd(firstChild as Text, index + word.length);
+          const { left, top } = range.getBoundingClientRect();
+          return `${word} ${String(Math.round(left - start.left))} ${String(Math.round(top - start.top))}`;
+        });
       });
-    });
 
-  let seen: string[] = [];
-  for (let count = 1; count <= words.length; count += 1) {
-    await answer.write(count);
-    await expect(paragraph).toHaveText(textOf(count));
-    const shown = await places();
-    expect(shown.slice(0, seen.length)).toStrictEqual(seen);
-    seen = shown;
-  }
+    let seen: string[] = [];
+    for (let count = 1; count <= words.length; count += 1) {
+      await answer.write(count);
+      await expect(line).toHaveText(textOf(count));
+      const shown = await places();
+      expect(shown.slice(0, seen.length)).toStrictEqual(seen);
+      seen = shown;
+    }
 
-  await answer.finish(words.length);
-  await expect(reply(page, 'Skills')).toBeVisible();
-  expect(await places()).toStrictEqual(seen);
-});
+    await answer.finish(words.length);
+    await expect(reply(page, 'Skills')).toBeVisible();
+    expect(await places()).toStrictEqual(seen);
+  });
+}
 
 for (const [name, text] of [
   ['lines of code', '```\nconst boat = "red";\nsail(boat);\n```'],

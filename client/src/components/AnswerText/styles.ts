@@ -1,5 +1,6 @@
 import styled from 'styled-components';
 
+import { underline } from 'src/styles/link';
 import { noteStyle } from 'src/styles/note';
 
 /** The lines keep a length that reads well, but where Exchange lets them have the whole column. */
@@ -8,7 +9,7 @@ export const Answer = styled.div<{ $isNote: boolean; $isPrepared: boolean }>`
   max-width: var(--text-width, 62ch);
 
   /* not for the text of the AI, which grows under the eyes of its reader: a better break would move its words */
-  text-wrap: ${({ $isPrepared }) => ($isPrepared ? 'pretty' : 'wrap')};
+  ${({ $isPrepared }) => ($isPrepared ? 'text-wrap: pretty;' : '--title-wrap: wrap;')}
 
   ${({ $isNote }) => $isNote && noteStyle}
 `;
@@ -31,14 +32,12 @@ export const OriginButton = styled.button`
   ${noteStyle}
 
   &:focus-visible {
-    text-decoration: underline;
-    text-underline-offset: 0.22em;
+    ${underline}
   }
 
   @media (hover: hover) {
     &:hover {
-      text-decoration: underline;
-      text-underline-offset: 0.22em;
+      ${underline}
     }
   }
 `;

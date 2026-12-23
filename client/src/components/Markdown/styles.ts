@@ -67,7 +67,7 @@ const titleStyle = css`
   h6 {
     margin-block: 0.5lh -0.5lh;
     font-size: inherit;
-    text-wrap: balance;
+    text-wrap: var(--title-wrap, balance);
   }
 
   [data-depth='1'] {
