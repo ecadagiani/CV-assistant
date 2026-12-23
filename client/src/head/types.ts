@@ -31,7 +31,7 @@ export type HeadInput = {
   speech: null | Speech;
 };
 
-/** @public What the head gives to the element that hosts it. */
+/** What the head gives to the element that hosts it. */
 export type HeadEngine = {
   /** Stops the loop, removes the listeners and the canvases, releases the graphics context. */
   destroy: () => void;
@@ -39,5 +39,5 @@ export type HeadEngine = {
   update: (input: HeadInput) => void;
 };
 
-/** @public What the host shows, written by the engine in its `data-activity` once an image is drawn. */
+/** What the host shows, written by the engine in its `data-activity` once an image is drawn. */
 export type HeadActivity = 'speaking' | 'still' | PageActivity;

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, vi } from 'vitest';
 import i18n from '../src/i18n/index.ts';
 import { installModalDialogs } from './helpers/dialog.ts';
 import { fakeSocket } from './helpers/fakeSocket.ts';
+import { FakeIntersectionObserver } from './helpers/intersectionObserver.ts';
 import { fakeMatchMedia, matchQueries } from './helpers/matchMedia.ts';
 
 // src/services/socket.ts creates its socket on import: every test gets the fake one
@@ -25,6 +26,7 @@ class NoopResizeObserver {
   }
 }
 vi.stubGlobal('ResizeObserver', NoopResizeObserver);
+vi.stubGlobal('IntersectionObserver', FakeIntersectionObserver);
 vi.stubGlobal('matchMedia', fakeMatchMedia);
 installModalDialogs();
 
