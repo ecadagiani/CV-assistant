@@ -6,10 +6,10 @@ import { randomUUID } from 'node:crypto';
 
 import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
-import type { ChatSocket, FakeApi } from './fakeApi.ts';
+import type { FakeApi } from './fakeApi.ts';
 
 import { ask, reply } from './chatPage.ts';
-import { startFakeApi } from './fakeApi.ts';
+import { holdNextMessage, startFakeApi } from './fakeApi.ts';
 import { expectAtTop, restingPlace } from './scroll.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
@@ -83,7 +83,7 @@ const listBuoys = (count: number) =>
  * Streams the answer to the next question as the test says: write shows the text for this count, of as many short lines
  * unless the test gives its own, and finish ends the answer with it. Both wait for the question.
  */
-export function holdAnswer({ handlers }: FakeApi, textOf = listBuoys) {
+export function holdAnswer(api: FakeApi, textOf = listBuoys) {
   const id = `held-${randomUUID()}`;
   const answer = (content: string): ServerMessage => ({
     content: { isVerified: false, text: content },
@@ -91,23 +91,20 @@ export function holdAnswer({ handlers }: FakeApi, textOf = listBuoys) {
     id,
     type: 'LLM_RESPONSE',
   });
-  const { promise: isAsked, resolve } = Promise.withResolvers<ChatSocket>();
-  const { userMessage } = handlers;
-  handlers.userMessage = (_message, socket) => {
-    handlers.userMessage = userMessage;
+  const question = holdNextMessage(api).then((socket) => {
     socket.sendResponses({ buttons: [], keepWaiting: true, responses: [{ ...answer(''), noDelay: true }] });
-    resolve(socket);
-  };
+    return socket;
+  });
   return {
     finish: async (count: number) => {
-      (await isAsked).sendResponses({
+      (await question).sendResponses({
         buttons: BUTTONS,
         completesResponseId: id,
         responses: [answer(textOf(count))],
       });
     },
     write: async (count: number) => {
-      (await isAsked).sendStream(id, textOf(count), false);
+      (await question).sendStream(id, textOf(count), false);
     },
   };
 }

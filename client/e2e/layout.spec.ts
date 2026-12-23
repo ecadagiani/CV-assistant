@@ -1,7 +1,5 @@
 /** The layout of the page, played against the real client: the text beside the head or under it, at every size. */
-import { expect, test } from '@playwright/test';
-
-import type { FakeApi } from './fakeApi.ts';
+import { expect } from '@playwright/test';
 
 import { boxOf, chat, reply } from './chatPage.ts';
 import { head, HEAD_WAIT } from './headPage.ts';
@@ -9,16 +7,9 @@ import { expectTextBesideHead, headSlot } from './headSlot.ts';
 import { askAndWait, GREETING, LONG_QUESTION, NAME, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
 import { distanceToEnd, readMask, restingPlace, scrollTop } from './scroll.ts';
+import { testWith } from './testWith.ts';
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
-  api = await startPageApi();
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+const test = testWith(startPageApi);
 
 for (const [width, height] of [
   [320, 568],
@@ -111,7 +102,7 @@ test('moves no line when the head leaves for a layout, then comes back', async (
   expect((await placeInText()) + (await scrollTop(page))).toBeCloseTo(place, 0);
 });
 
-test('shows a visitor who comes back as many whole exchanges as fit under the head', async ({ page }) => {
+test('shows a visitor who comes back as many whole exchanges as fit under the head', async ({ api, page }) => {
   await openPage(page, 390, 844);
   const visit = ['Where?', 'When?', 'How?', 'Why?'].map((question) => ({
     answers: [pastText(`${question}-answer`, `The answer to: ${question}`)],

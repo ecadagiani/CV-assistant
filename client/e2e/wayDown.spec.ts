@@ -1,28 +1,19 @@
 /** The visitor who leaves the last answer, and the way back to it, played against the real client. */
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { setTimeout as delay } from 'node:timers/promises';
-
-import type { FakeApi } from './fakeApi.ts';
 
 import { ask, chat } from './chatPage.ts';
 import { headSlot } from './headSlot.ts';
 import { askAndWait, askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 import { distanceToEnd, expectAtTop, restingPlace, scrollTop, wheel } from './scroll.ts';
+import { testWith } from './testWith.ts';
 
 const QUESTIONS = ['How does Alex draw a harbor?', 'With which compass?', 'And in the fog?'];
 const [FIRST = '', QUESTION = ''] = QUESTIONS;
 
-let api: FakeApi;
+const test = testWith(startPageApi);
 
-test.beforeEach(async () => {
-  api = await startPageApi();
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
-
-test('leads exactly to the question while its answer still grows', async ({ page }) => {
+test('leads exactly to the question while its answer still grows', async ({ api, page }) => {
   await openPage(page, 390, 844);
   await askLongQuestion(page, api, FIRST);
   const answer = holdAnswer(api);
@@ -40,7 +31,7 @@ test('leads exactly to the question while its answer still grows', async ({ page
   await expectAtTop(page, QUESTION);
 });
 
-test('shows only while the last question is under the page', async ({ page }) => {
+test('shows only while the last question is under the page', async ({ api, page }) => {
   await openPage(page, 1440, 900);
   await askLongQuestion(page, api, FIRST);
   await askAndWait(page, SHORT_QUESTION);
@@ -62,7 +53,7 @@ test('shows only while the last question is under the page', async ({ page }) =>
   expect(await distanceToEnd(page)).toBeGreaterThan(8);
 });
 
-test('comes for an answer that grows after the smallest move up', async ({ page }) => {
+test('comes for an answer that grows after the smallest move up', async ({ api, page }) => {
   await openPage(page, 1440, 900);
   await askLongQuestion(page, api, FIRST);
   const answer = holdAnswer(api);
@@ -79,7 +70,7 @@ test('comes for an answer that grows after the smallest move up', async ({ page 
   expect(await scrollTop(page)).toBe(top);
 });
 
-test('keeps its arrow under the pointer', async ({ page }) => {
+test('keeps its arrow under the pointer', async ({ api, page }) => {
   await openPage(page, 1440, 900);
   await askLongQuestion(page, api, FIRST);
   await askAndWait(page, SHORT_QUESTION);
@@ -109,7 +100,10 @@ test('leaves when a higher window shows the whole conversation', async ({ page }
   await expect(page.getByRole('button', { name: 'Latest answer' })).toHaveCount(0);
 });
 
-test('gives the place of the head to a visitor who reads far above, and moves no line for it', async ({ page }) => {
+test('gives the place of the head to a visitor who reads far above, and moves no line for it', async ({
+  api,
+  page,
+}) => {
   await openPage(page, 768, 1024);
   for (const question of QUESTIONS) await askLongQuestion(page, api, question);
   await expect(headSlot(page)).toBeVisible();

@@ -1,25 +1,19 @@
 /** The input and the contact form in a window that a keyboard makes low. */
 import type { Locator, Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
-
-import type { FakeApi } from './fakeApi.ts';
+import { expect } from '@playwright/test';
 
 import { boxOf, chatInput, reply, sendButton } from './chatPage.ts';
 import { openPage, pretendTouchScreen, startFormApi } from './formApi.ts';
+import { testWith } from './testWith.ts';
 
 const PHONE = { height: 844, width: 390 };
 const LANDSCAPE = { height: 402, width: 874 };
 
-let api: FakeApi;
+const test = testWith(startFormApi);
 
 test.beforeEach(async ({ page }) => {
-  api = await startFormApi();
   await pretendTouchScreen(page);
-});
-
-test.afterEach(async () => {
-  await api.close();
 });
 
 /** Presses a field, then opens the keyboard: it leaves this height to the page. */

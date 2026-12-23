@@ -1,7 +1,5 @@
 /** The head that does not move, played against the real client: the visitor froze it, or the browser cannot draw it. */
-import { expect, test } from '@playwright/test';
-
-import type { FakeApi } from './fakeApi.ts';
+import { expect } from '@playwright/test';
 
 import { ask, chatInput } from './chatPage.ts';
 import {
@@ -16,22 +14,18 @@ import {
 import { readImage } from './headPixels.ts';
 import { askAndWait, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 import { wheel } from './scroll.ts';
+import { testWith } from './testWith.ts';
 
 const SIZE = [620, 340] as const;
 
-let api: FakeApi;
+const test = testWith(startPageApi);
 let errors: string[];
 
 test.describe.configure(HEAD_TEST_TIMEOUT);
 
 test.beforeEach(async ({ page }) => {
-  api = await startPageApi();
   errors = collectErrors(page);
   await setEvenFrames(page);
-});
-
-test.afterEach(async () => {
-  await api.close();
 });
 
 test.describe('for a visitor who asks for less motion', () => {
@@ -58,7 +52,11 @@ test.describe('for a visitor who asks for less motion', () => {
   });
 });
 
-test('looks at a picture that is open over the page, until the visitor closes it', async ({ browserName, page }) => {
+test('looks at a picture that is open over the page, until the visitor closes it', async ({
+  api,
+  browserName,
+  page,
+}) => {
   api.handlers.userMessage = (_message, socket) => {
     const src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"/>';
     socket.sendResponses({

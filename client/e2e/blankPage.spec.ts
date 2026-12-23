@@ -4,14 +4,15 @@
  */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
-import type { ChatSocket, FakeApi } from './fakeApi.ts';
+import type { ChatSocket } from './fakeApi.ts';
 
 import { ask, chat, restart } from './chatPage.ts';
 import { startFakeApi, streamAnswer } from './fakeApi.ts';
+import { testWith } from './testWith.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
@@ -24,10 +25,8 @@ const llmText = (text: string): ServerMessage => ({
   type: 'LLM_RESPONSE',
 });
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
-  api = await startFakeApi({
+const test = testWith(() =>
+  startFakeApi({
     init: (socket) => {
       socket.sendResponses({
         buttons: [],
@@ -38,14 +37,10 @@ test.beforeEach(async () => {
     userMessage: (_message, socket) => {
       streamAnswer(socket, { responses: [llmText(ANSWER)] })();
     },
-  });
-});
+  }),
+);
 
-test.afterEach(async () => {
-  await api.close();
-});
-
-test('holds a conversation in a browser that blocks the storage of the site', async ({ page }) => {
+test('holds a conversation in a browser that blocks the storage of the site', async ({ api, page }) => {
   await page.addInitScript(() => {
     for (const storage of ['localStorage', 'sessionStorage']) {
       Object.defineProperty(window, storage, {
@@ -80,7 +75,7 @@ async function translate(page: Page) {
   await expect(chat(page).getByText('randonne')).toBeVisible();
 }
 
-test('keeps the chat when React cannot update a translated message', async ({ page }) => {
+test('keeps the chat when React cannot update a translated message', async ({ api, page }) => {
   // each browser words this error its own way, in its message and in the console: its name is the same
   const errorNames: Promise<string>[] = [];
   page.on('console', (message) => {

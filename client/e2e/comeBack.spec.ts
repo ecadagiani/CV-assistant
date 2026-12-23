@@ -1,14 +1,13 @@
 /** What a visitor finds when they come back to their conversation, played against the real client. */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
-
-import type { FakeApi } from './fakeApi.ts';
+import { expect } from '@playwright/test';
 
 import { chat, reply } from './chatPage.ts';
 import { GREETING, openPage, startPageApi } from './pageApi.ts';
 import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
 import { expectAtTop } from './scroll.ts';
+import { testWith } from './testWith.ts';
 
 const FIRST_VISIT = Array.from({ length: 20 }, (_exchange, index) => ({
   answers: [pastText(`answer-${String(index)}`, 'It floats in front of the harbor. '.repeat(8))],
@@ -18,15 +17,7 @@ const LAST_QUESTION = 'And at night?';
 /** Longer than the page: nothing of it would show if the page went to its end. */
 const LAST_ANSWER = 'Follow the lighthouse.\n\nIt turns.\n\n'.repeat(20);
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
-  api = await startPageApi();
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+const test = testWith(startPageApi);
 
 /** Notes where the conversation is scrolled in each image that shows it. Gives the function that reads these places. */
 async function watchFirstImages(page: Page): Promise<() => Promise<number[]>> {
@@ -48,6 +39,7 @@ for (const [width, height] of [
   [1440, 900],
 ] as const) {
   test(`shows at once the last question and its answer at ${String(width)} × ${String(height)}, whatever the visits since`, async ({
+    api,
     page,
   }) => {
     await openPage(page, width, height);

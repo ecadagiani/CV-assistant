@@ -1,24 +1,15 @@
 /** The deck of skills under a mouse and under fingers, played against the real client. */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
-
-import type { FakeApi } from './fakeApi.ts';
+import { expect } from '@playwright/test';
 
 import { boxOf } from './chatPage.ts';
 import { card, deck, expectFront, middleOf, skill, startDeckApi } from './deck.ts';
 import { DESKTOP, openAnswer, PHONE } from './layoutApi.ts';
 import { scrollTop } from './scroll.ts';
+import { testWith } from './testWith.ts';
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
-  api = await startDeckApi();
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+const test = testWith(startDeckApi);
 
 /** Pulls the front card sideways with the mouse, from the middle of a skill. */
 async function drag(page: Page, name: RegExp, across: number) {

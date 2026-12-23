@@ -1,22 +1,21 @@
 /** The page itself, around the conversation: its theme from the first paint, and the hosts it talks to. */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import type { FakeApi } from './fakeApi.ts';
 
 import { chat } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
 import { CLIENT_PORT, FAKE_API_PORT } from './ports.ts';
+import { testWith } from './testWith.ts';
 
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
 const LIGHT = { color: 'rgb(228, 229, 231)', themeColor: '#e4e5e7' };
 const DARK = { color: 'rgb(31, 32, 34)', themeColor: '#1f2022' };
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
-  api = await startFakeApi({
+const test = testWith(async () => {
+  const api: FakeApi = await startFakeApi({
     init: (socket) => {
       socket.sendResponses({
         input: { data: {}, type: 'DEFAULT' },
@@ -28,10 +27,7 @@ test.beforeEach(async () => {
     start: () => ({ conversationId: 'conversation-1', responses: [], userId: 'user-1' }),
     userMessage: () => undefined,
   });
-});
-
-test.afterEach(async () => {
-  await api.close();
+  return api;
 });
 
 /** Checks the color of the page, and the one that the browser gives to its own bars. */

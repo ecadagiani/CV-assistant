@@ -1,11 +1,9 @@
 /** An event, played against the real client: its card, its detail and the viewer of its captures. */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
-
-import type { FakeApi } from './fakeApi.ts';
 
 import { boxOf } from './chatPage.ts';
 import { headSlot } from './headSlot.ts';
@@ -19,6 +17,7 @@ import {
   PHONE,
   startLayoutApi,
 } from './layoutApi.ts';
+import { testWith } from './testWith.ts';
 
 const TITLE = 'Acme Robotics';
 
@@ -40,15 +39,7 @@ const EVENT: TimelineEvent = {
   title: TITLE,
 };
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
-  api = await startLayoutApi({ content: EVENT, date: DATE, id: 'event', type: 'EVENT' });
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+const test = testWith(() => startLayoutApi({ content: EVENT, date: DATE, id: 'event', type: 'EVENT' }));
 
 const readMore = (page: Page) => page.getByRole('button', { name: `Read more: ${TITLE}` });
 const detail = (page: Page) => page.getByRole('dialog', { exact: true, name: TITLE });

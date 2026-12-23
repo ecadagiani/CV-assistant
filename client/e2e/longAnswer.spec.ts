@@ -4,7 +4,7 @@
  */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import type { ServerResponses } from '@cv-assistant/contract/payloads.ts';
 
@@ -13,6 +13,7 @@ import type { FakeApi } from './fakeApi.ts';
 import { ask, chat, reply } from './chatPage.ts';
 import { startFakeApi, streamAnswer } from './fakeApi.ts';
 import { distanceToEnd, readMask, scrollTop, wheel } from './scroll.ts';
+import { testWith } from './testWith.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
@@ -35,12 +36,11 @@ const withReplies = (id: string, text: string): ServerResponses => ({
 const lines = (name: string, count: number, last: string) =>
   [...Array.from({ length: count }, (_line, index) => `${name} ${String(index + 1)}.`), last].join('\n\n');
 
-let api: FakeApi;
 /** Ends the answer that streams. */
 let finishAnswer: () => void;
 
-test.beforeEach(async ({ page }) => {
-  api = await startFakeApi({
+const test = testWith(() =>
+  startFakeApi({
     init: (socket) => {
       socket.sendResponses({ responses: [{ content: WELCOME, date: DATE, id: 'init', type: 'TEXT_RESPONSE' }] });
     },
@@ -49,17 +49,16 @@ test.beforeEach(async ({ page }) => {
     userMessage: (_message, socket) => {
       finishAnswer = streamAnswer(socket, withReplies('q1_response0', lines('Line', 20, 'The end.')));
     },
-  });
+  }),
+);
+
+test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await expect(chat(page).getByText(WELCOME)).toBeVisible();
   await ask(page, FIRST_QUESTION);
   await expect(chat(page).getByText('The end.')).toBeAttached();
   finishAnswer();
   await expect(reply(page, REPLY)).toBeVisible();
-});
-
-test.afterEach(async () => {
-  await api.close();
 });
 
 /** Waits for the replies, then longer than the smooth scroll that would move the page. */
@@ -69,7 +68,7 @@ async function expectReplies(page: Page) {
 }
 
 /** Asks a question whose answer fits in the page, waits until it has streamed, and gives its last line. */
-async function askForShortAnswer(page: Page) {
+async function askForShortAnswer(page: Page, api: FakeApi) {
   api.handlers.userMessage = (_message, socket) => {
     finishAnswer = streamAnswer(socket, withReplies('q2_response0', lines('Step', 3, 'The last line.')));
   };
@@ -79,8 +78,8 @@ async function askForShortAnswer(page: Page) {
   return lastLine;
 }
 
-test('keeps the end of an answer that fits in the page above the replies', async ({ page }) => {
-  const lastLine = await askForShortAnswer(page);
+test('keeps the end of an answer that fits in the page above the replies', async ({ api, page }) => {
+  const lastLine = await askForShortAnswer(page, api);
   await expect(reply(page, REPLY)).toHaveCount(0);
   await expect.poll(() => distanceToEnd(page)).toBeLessThanOrEqual(1);
   finishAnswer();
@@ -97,7 +96,7 @@ test('keeps the end of an answer that fits in the page above the replies', async
  * Asks a question whose answer, several screens long, streams for a few seconds, and waits until the page has scrolled
  * to the question: only the text under it still grows.
  */
-async function askForSlowAnswer(page: Page) {
+async function askForSlowAnswer(page: Page, api: FakeApi) {
   const text = lines('Step', 80, 'R&D.');
   api.handlers.userMessage = (_message, socket) => {
     streamAnswer(socket, withReplies('q2_response0', text), 40);
@@ -112,8 +111,8 @@ async function askForSlowAnswer(page: Page) {
 
 const theEnd = (page: Page) => chat(page).getByText('R&D.');
 
-test('keeps a long answer on its question, and moves no line of it while it grows', async ({ page }) => {
-  await askForSlowAnswer(page);
+test('keeps a long answer on its question, and moves no line of it while it grows', async ({ api, page }) => {
+  await askForSlowAnswer(page, api);
   const firstLine = chat(page).getByText('Step 1.', { exact: true });
   const place = await firstLine.boundingBox();
   // nothing hides the question at the top of the page
@@ -129,8 +128,8 @@ test('keeps a long answer on its question, and moves no line of it while it grow
   await expect(theEnd(page)).not.toBeInViewport();
 });
 
-test('leaves the visitor who scrolls up while the answer streams where they read', async ({ page }) => {
-  await askForSlowAnswer(page);
+test('leaves the visitor who scrolls up while the answer streams where they read', async ({ api, page }) => {
+  await askForSlowAnswer(page, api);
   const followed = await scrollTop(page);
   const top = await wheel(page, -100); // one notch
   expect(top).toBeLessThan(followed);
@@ -142,8 +141,8 @@ test('leaves the visitor who scrolls up while the answer streams where they read
   expect(await scrollTop(page)).toBe(top);
 });
 
-test('leads the visitor who scrolled up back to the question of the answer that grew', async ({ page }) => {
-  await askForSlowAnswer(page);
+test('leads the visitor who scrolled up back to the question of the answer that grew', async ({ api, page }) => {
+  await askForSlowAnswer(page, api);
   const top = await scrollTop(page);
   await wheel(page, -5000);
   const wayDown = page.getByRole('button', { name: 'New answer' });
@@ -161,8 +160,8 @@ test('leads the visitor who scrolled up back to the question of the answer that 
   await expect(wayDown).toHaveCount(0);
 });
 
-test('names the way down after an answer that the visitor has already seen', async ({ page }) => {
-  await askForShortAnswer(page);
+test('names the way down after an answer that the visitor has already seen', async ({ api, page }) => {
+  await askForShortAnswer(page, api);
   finishAnswer();
   await expectReplies(page);
 

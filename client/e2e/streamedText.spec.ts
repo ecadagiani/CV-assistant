@@ -1,29 +1,23 @@
 /** The text of an answer while the AI writes it, played against the real client: nothing that is read moves. */
-import { expect, test } from '@playwright/test';
-
-import type { FakeApi } from './fakeApi.ts';
+import { expect } from '@playwright/test';
 
 import { ask, chat, reply } from './chatPage.ts';
 import { holdAnswer, openPage, startPageApi } from './pageApi.ts';
+import { testWith } from './testWith.ts';
 
 const QUESTION = 'What are the rules?';
 
-let api: FakeApi;
+const test = testWith(startPageApi);
 
 test.beforeEach(async ({ page }) => {
-  api = await startPageApi();
   await openPage(page, 390, 844);
-});
-
-test.afterEach(async () => {
-  await api.close();
 });
 
 for (const [name, mark] of [
   ['a text', ''],
   ['a title', '### '],
 ] as const) {
-  test(`moves no word of ${name} while the AI writes it, nor at its end`, async ({ page }) => {
+  test(`moves no word of ${name} while the AI writes it, nor at its end`, async ({ api, page }) => {
     const words =
       `${'Alex draws the maps of the northern harbors, their buoys and their lights. '.repeat(3)}The end.`.split(' ');
     const textOf = (count: number) => words.slice(0, count).join(' ');
@@ -64,7 +58,7 @@ for (const [name, text] of [
   ['lines of code', '```\nconst boat = "red";\nsail(boat);\n```'],
   ['a rule', 'The harbor is open.\n\n---'],
 ] as const) {
-  test(`ends ${name} with a cell that takes no room`, async ({ page }) => {
+  test(`ends ${name} with a cell that takes no room`, async ({ api, page }) => {
     const answer = holdAnswer(api, () => text);
     await ask(page, QUESTION);
     await answer.write(1);

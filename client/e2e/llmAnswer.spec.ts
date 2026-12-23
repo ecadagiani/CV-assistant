@@ -4,14 +4,13 @@
  */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import type { ServerMessage, ServerResponses } from '@cv-assistant/contract/payloads.ts';
 
-import type { FakeApi } from './fakeApi.ts';
-
 import { ask, chat, chatInput, reply, restart, sendButton } from './chatPage.ts';
 import { startFakeApi, streamAnswer } from './fakeApi.ts';
+import { testWith } from './testWith.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
@@ -55,12 +54,8 @@ const CAREER: ServerResponses = {
   responses: [llmText('q1_response0', ANSWER), TIMELINE],
 };
 
-let api: FakeApi;
-/** Ends the answer that streams. */
-let finishAnswer: () => void;
-
-test.beforeEach(async () => {
-  api = await startFakeApi({
+const test = testWith(() =>
+  startFakeApi({
     init: (socket) => {
       socket.sendResponses({
         buttons: [{ payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } }],
@@ -71,12 +66,10 @@ test.beforeEach(async () => {
     userMessage: (_message, socket) => {
       finishAnswer = streamAnswer(socket, CAREER);
     },
-  });
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+  }),
+);
+/** Ends the answer that streams. */
+let finishAnswer: () => void;
 
 /** Opens the page, then asks a first question. */
 async function openAndAsk(page: Page, question: string) {
@@ -86,7 +79,7 @@ async function openAndAsk(page: Page, question: string) {
   await ask(page, question);
 }
 
-test('streams the text, then shows the timeline and the replies that the LLM proposes', async ({ page }) => {
+test('streams the text, then shows the timeline and the replies that the LLM proposes', async ({ api, page }) => {
   await openAndAsk(page, QUESTION);
 
   // while the text streams: no reply to click, and nothing to send
@@ -127,7 +120,7 @@ test('fits each long reply in the width of a phone', async ({ page }) => {
   }
 });
 
-test('keeps an answer out of the conversation that starts after a reset', async ({ page }) => {
+test('keeps an answer out of the conversation that starts after a reset', async ({ api, page }) => {
   await openAndAsk(page, QUESTION);
   await expect(chat(page).getByText(ANSWER)).toBeVisible();
 
@@ -142,7 +135,7 @@ test('keeps an answer out of the conversation that starts after a reset', async 
   await expect(reply(page, FIRST_REPLY)).toHaveCount(0);
 });
 
-test('opens the contact form once its text is complete', async ({ page }) => {
+test('opens the contact form once its text is complete', async ({ api, page }) => {
   api.handlers.userMessage = (_message, socket) => {
     finishAnswer = streamAnswer(socket, {
       buttons: [],

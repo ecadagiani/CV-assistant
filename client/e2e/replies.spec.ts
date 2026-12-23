@@ -1,12 +1,11 @@
 /** The row of the replies, with more of them than it can show, played against the real client. */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
-
-import type { FakeApi } from './fakeApi.ts';
+import { expect } from '@playwright/test';
 
 import { ask, chat, chatInput, reply } from './chatPage.ts';
 import { botText, GREETING, startFormApi } from './formApi.ts';
+import { testWith } from './testWith.ts';
 
 /** Two rows of them at 1440 px. */
 const REPLIES = [
@@ -18,17 +17,12 @@ const REPLIES = [
 ];
 const [FIRST = ''] = REPLIES;
 
-let api: FakeApi;
+const test = testWith(startFormApi);
 
-test.beforeEach(async () => {
-  api = await startFormApi();
+test.beforeEach(({ api }) => {
   api.handlers.init = (socket) => {
     socket.sendResponses({ buttons: REPLIES.map((text) => ({ text })), responses: [botText(GREETING)] });
   };
-});
-
-test.afterEach(async () => {
-  await api.close();
 });
 
 async function openPage(page: Page, width: number, height: number) {
@@ -42,7 +36,7 @@ const rowHeight = (page: Page) =>
     .getByRole('group', { includeHidden: true, name: 'Suggested replies' })
     .evaluate((row) => row.getBoundingClientRect().height);
 
-test('keeps its height while an answer is on its way, for the text above not to move', async ({ page }) => {
+test('keeps its height while an answer is on its way, for the text above not to move', async ({ api, page }) => {
   await openPage(page, 1440, 900);
   const height = await rowHeight(page);
   expect(height).toBeGreaterThan(44);

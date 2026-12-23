@@ -1,21 +1,12 @@
 /** The skills, played against the real client: the room of the cards, and the way through them with the keyboard. */
-import { expect, test } from '@playwright/test';
-
-import type { FakeApi } from './fakeApi.ts';
+import { expect } from '@playwright/test';
 
 import { LONG_TEXT } from '../test/helpers/skillDeck.ts';
 import { card, deck, expectFront, skill, startDeckApi } from './deck.ts';
 import { DESKTOP, expectNothingSideways, openAnswer, PAGES, PHONE } from './layoutApi.ts';
+import { testWith } from './testWith.ts';
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
-  api = await startDeckApi();
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+const test = testWith(startDeckApi);
 
 for (const size of PAGES) {
   test(`holds in a page of ${String(size.width)} px, every card with the same height`, async ({ page }) => {

@@ -1,24 +1,15 @@
 /** What the visitor sees first, played against the real client: the welcome, the head and the replies. */
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { setTimeout as delay } from 'node:timers/promises';
-
-import type { FakeApi } from './fakeApi.ts';
 
 import { boxOf, chat, chatInput, notice, reply, restart } from './chatPage.ts';
 import { head, HEAD_WAIT } from './headPage.ts';
 import { expectTextBesideHead, headSlot, pageHeadSlot } from './headSlot.ts';
 import { askLongQuestion, GREETING, JOB, LAST_LINK, NAME, openPage, startPageApi } from './pageApi.ts';
 import { scrollTop, wheel } from './scroll.ts';
+import { testWith } from './testWith.ts';
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
-  api = await startPageApi();
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+const test = testWith(startPageApi);
 
 test('shows the whole welcome on a small phone, under the head', async ({ page }) => {
   await openPage(page, 375, 553);
@@ -41,6 +32,7 @@ for (const [width, height, isTooLong] of [
   [844, 390, true],
 ] as const) {
   test(`starts the welcome by the name at ${String(width)} × ${String(height)}, also after a restart`, async ({
+    api,
     page,
   }) => {
     const expectName = async () => {
@@ -66,6 +58,7 @@ for (const [width, height] of [
   [844, 390],
 ] as const) {
   test(`keeps the name in its place at ${String(width)} × ${String(height)} after a restart from above, before the server answers and after`, async ({
+    api,
     page,
   }) => {
     await openPage(page, width, height);

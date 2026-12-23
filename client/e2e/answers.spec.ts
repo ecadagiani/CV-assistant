@@ -1,14 +1,15 @@
 /** How the answers come and read, played against the real client: what a visitor sees, and what a screen reader says. */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
 import type { ChatSocket, FakeApi } from './fakeApi.ts';
 
 import { ask, chat, reply } from './chatPage.ts';
-import { startFakeApi } from './fakeApi.ts';
+import { holdNextMessage, startFakeApi } from './fakeApi.ts';
+import { testWith } from './testWith.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
@@ -23,33 +24,23 @@ const llmText = (content: string): ServerMessage => ({
   type: 'LLM_RESPONSE',
 });
 
-let api: FakeApi;
-let asked: Promise<ChatSocket>;
-
-test.beforeEach(async () => {
-  const { promise, resolve } = Promise.withResolvers<ChatSocket>();
-  asked = promise;
-  api = await startFakeApi({
+const test = testWith(() =>
+  startFakeApi({
     init: (socket) => {
       socket.sendResponses({ buttons: BUTTONS, responses: [text('init', WELCOME)] });
     },
     start: () => ({ conversationId: 'conversation-1', responses: [], userId: 'user-1' }),
-    userMessage: (_message, socket) => {
-      resolve(socket);
-    },
-  });
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+    userMessage: () => undefined,
+  }),
+);
 
 /** Opens the page, asks the question, and gives the server that answers it. */
-async function openAndAsk(page: Page): Promise<ChatSocket> {
+async function openAndAsk(page: Page, api: FakeApi): Promise<ChatSocket> {
   await page.goto('/');
   await expect(reply(page, 'Skills')).toBeVisible();
+  const question = holdNextMessage(api);
   await ask(page, QUESTION);
-  return asked;
+  return question;
 }
 
 const lastExchange = (page: Page) => chat(page).getByRole('group', { name: QUESTION });
@@ -57,9 +48,10 @@ const lastExchange = (page: Page) => chat(page).getByRole('group', { name: QUEST
 const waitingCells = (page: Page) => lastExchange(page).locator('[aria-hidden] > i').filter({ visible: true });
 
 test('waits with five cells, writes the text, waits again, then shows the layouts and the replies', async ({
+  api,
   page,
 }) => {
-  const server = await openAndAsk(page);
+  const server = await openAndAsk(page, api);
   await expect(waitingCells(page)).toHaveCount(5);
 
   server.sendResponses({ buttons: [], keepWaiting: true, responses: [{ ...llmText(''), noDelay: true }] });
@@ -97,8 +89,8 @@ test('waits with five cells, writes the text, waits again, then shows the layout
   await expect(waitingCells(page)).toHaveCount(0);
 });
 
-test('says a streamed answer once to a screen reader', async ({ page }) => {
-  const server = await openAndAsk(page);
+test('says a streamed answer once to a screen reader', async ({ api, page }) => {
+  const server = await openAndAsk(page, api);
   const region = page.locator('[aria-live="polite"]').filter({ hasNot: page.locator('#messages-container') });
   await region.first().evaluate((element) => {
     const said: string[] = [];
@@ -129,8 +121,8 @@ test('says a streamed answer once to a screen reader', async ({ page }) => {
 /** The time under a question, which has no name: a screen reader leaves it out. */
 const sentTime = (page: Page) => lastExchange(page).getByRole('heading', { name: QUESTION }).locator('[aria-hidden]');
 
-test('shows when a question was sent under the pointer', async ({ page }) => {
-  await openAndAsk(page);
+test('shows when a question was sent under the pointer', async ({ api, page }) => {
+  await openAndAsk(page, api);
   await page.mouse.move(0, 0);
   await expect(sentTime(page)).toBeHidden();
   await lastExchange(page).getByRole('heading', { name: QUESTION }).hover();
@@ -138,10 +130,10 @@ test('shows when a question was sent under the pointer', async ({ page }) => {
   await expect(sentTime(page)).toHaveText(/^\d{1,2}:\d{2}\s[AP]M$/);
 });
 
-test('shows when a question was sent after a tap, until the next one', async ({ browser, browserName }) => {
+test('shows when a question was sent after a tap, until the next one', async ({ api, browser, browserName }) => {
   test.skip(browserName === 'firefox', 'Playwright gives Firefox no screen without a pointer');
   const page = await browser.newPage({ hasTouch: true, isMobile: true, viewport: { height: 844, width: 390 } });
-  await openAndAsk(page);
+  await openAndAsk(page, api);
   await expect(sentTime(page)).toBeHidden();
   await lastExchange(page).getByRole('heading', { name: QUESTION }).tap();
   await expect(sentTime(page)).toBeVisible();
@@ -150,8 +142,8 @@ test('shows when a question was sent after a tap, until the next one', async ({ 
   await page.close();
 });
 
-test('leaves out of a copy what only a screen reader says', async ({ page }) => {
-  const server = await openAndAsk(page);
+test('leaves out of a copy what only a screen reader says', async ({ api, page }) => {
+  const server = await openAndAsk(page, api);
   server.sendResponses({ buttons: BUTTONS, responses: [text('answer', 'Alex drew the harbor.')] });
   await expect(reply(page, 'Skills')).toBeVisible();
   const copied = await lastExchange(page).evaluate((exchange) => {

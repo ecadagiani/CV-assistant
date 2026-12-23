@@ -1,24 +1,15 @@
 /** The field where the visitor writes: its lines, the room that they take, and the button that sends them. */
 import type { Locator } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
-
-import type { FakeApi } from './fakeApi.ts';
+import { expect } from '@playwright/test';
 
 import { boxOf, chatInput, sendButton } from './chatPage.ts';
 import { openPage, startFormApi } from './formApi.ts';
+import { testWith } from './testWith.ts';
 
 const LINE = 24;
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
-  api = await startFormApi();
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+const test = testWith(startFormApi);
 
 const heightOf = async (element: Locator) => (await boxOf(element)).height;
 
@@ -37,7 +28,7 @@ test('grows with its lines, six at most, then takes one again once sent', async 
 });
 
 for (const key of ['Control+Enter', 'Alt+Enter'])
-  test(`makes a line with ${key}, that the visitor can undo`, async ({ page }) => {
+  test(`makes a line with ${key}, that the visitor can undo`, async ({ api, page }) => {
     await openPage(page);
     await chatInput(page).pressSequentially('One two');
     for (let count = 0; count < 3; count += 1) await page.keyboard.press('ArrowLeft');

@@ -3,15 +3,16 @@
  * welcome, a button, a free question answered by the LLM in streaming, the contact form,
  * and the conversation found again after a reload.
  */
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import type { ChatInput, ServerMessage, StartResponse } from '@cv-assistant/contract/payloads.ts';
 
-import type { ChatSocket, FakeApi } from './fakeApi.ts';
+import type { ChatSocket } from './fakeApi.ts';
 
 import { ask, chat, reply, sendButton } from './chatPage.ts';
 import { startFakeApi, streamAnswer } from './fakeApi.ts';
 import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
+import { testWith } from './testWith.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const SKILLS_BUTTON = { payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } };
@@ -60,11 +61,9 @@ const answerWithLlm = (socket: ChatSocket) => {
   }, 300);
 };
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
+const test = testWith(() => {
   let conversationCount = 0;
-  api = await startFakeApi({
+  return startFakeApi({
     init: welcome,
     start: () => {
       conversationCount += 1;
@@ -97,11 +96,7 @@ test.beforeEach(async () => {
   });
 });
 
-test.afterEach(async () => {
-  await api.close();
-});
-
-test('plays the reference conversation', async ({ page }) => {
+test('plays the reference conversation', async ({ api, page }) => {
   await page.goto('/?o=e2e');
 
   await expect(chat(page).getByText('Hello, I am the assistant of Alex Martin.')).toBeVisible();
@@ -138,7 +133,7 @@ test('plays the reference conversation', async ({ page }) => {
   });
 });
 
-test('finds the conversation again after a reload', async ({ page }) => {
+test('finds the conversation again after a reload', async ({ api, page }) => {
   await page.goto('/');
   await expect(chat(page).getByText('Hello, I am the assistant of Alex Martin.')).toBeVisible();
 
@@ -156,7 +151,7 @@ test('finds the conversation again after a reload', async ({ page }) => {
   expect(api.startRequests.at(-1)).toMatchObject({ conversationId: 'conversation-1', userId: 'user-1' });
 });
 
-test('starts a new conversation when the server restarts it', async ({ page }) => {
+test('starts a new conversation when the server restarts it', async ({ api, page }) => {
   await page.goto('/');
   await expect(chat(page).getByText('Hello, I am the assistant of Alex Martin.')).toBeVisible();
   await reply(page, 'Skills').click();
@@ -174,7 +169,7 @@ test('starts a new conversation when the server restarts it', async ({ page }) =
   await expect.poll(() => page.evaluate(() => localStorage.getItem('conversationId'))).toBe('"conversation-2"');
 });
 
-test('speaks French once the visitor picks it', async ({ page }) => {
+test('speaks French once the visitor picks it', async ({ api, page }) => {
   await page.goto('/');
   await expect(chat(page).getByText('Hello, I am the assistant of Alex Martin.')).toBeVisible();
 

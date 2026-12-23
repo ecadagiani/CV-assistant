@@ -1,16 +1,15 @@
 /** The pictures of the answers, played against the real client: they come late, or not at all, and nothing moves. */
 import type { Locator, Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
-
-import type { FakeApi } from './fakeApi.ts';
 
 import { ask, boxOf, chat, reply } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
 import { readPixels } from './pixels.ts';
 import { restingPlace } from './scroll.ts';
+import { testWith } from './testWith.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const BOAT = { alt: 'A boat', height: 600, src: 'http://pictures.test/boat.svg', width: 800 };
@@ -33,11 +32,8 @@ const image = (content: Extract<ServerMessage, { type: 'IMAGE' }>['content']): S
 });
 const AFTER: ServerMessage = { content: 'This boat is old.', date: DATE, id: 'after', type: 'TEXT_RESPONSE' };
 
-let api: FakeApi;
-let answers: ServerMessage[];
-
-test.beforeEach(async () => {
-  api = await startFakeApi({
+const test = testWith(() =>
+  startFakeApi({
     init: (socket) => {
       socket.sendResponses({ buttons: [], responses: [{ ...AFTER, content: 'Hello.', id: 'init' }] });
     },
@@ -45,12 +41,9 @@ test.beforeEach(async () => {
     userMessage: (_message, socket) => {
       socket.sendResponses({ buttons: [{ text: { en: 'Skills', fr: 'Skills' } }], responses: answers });
     },
-  });
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+  }),
+);
+let answers: ServerMessage[];
 
 async function askForPicture(page: Page) {
   // not until the load event: Firefox holds it for the pictures

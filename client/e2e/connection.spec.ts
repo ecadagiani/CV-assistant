@@ -4,15 +4,16 @@
  */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import type { ServerMessage, StartResponse, UserMessage } from '@cv-assistant/contract/payloads.ts';
 
-import type { ChatSocket, FakeApi } from './fakeApi.ts';
+import type { ChatSocket } from './fakeApi.ts';
 
 import { ask, chat, chatInput, notice, reply, restart, sendButton } from './chatPage.ts';
-import { startFakeApi } from './fakeApi.ts';
+import { holdNextMessage, startFakeApi } from './fakeApi.ts';
 import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
+import { testWith } from './testWith.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const GREETING = 'Hello, I am the assistant of Alex Martin.';
@@ -25,7 +26,6 @@ const FAILED = 'The conversation could not be opened.';
 /** The texts of the conversation, from top to bottom. */
 const texts = (page: Page) => chat(page).getByText(/^(Hello, I am|What does Alex|Alex goes)/);
 
-let api: FakeApi;
 let conversationCount = 0;
 
 const newConversation = (): StartResponse => {
@@ -37,17 +37,9 @@ const answer = (socket: ChatSocket) => {
   socket.sendResponses({ responses: [botText('answer', ANSWER)] });
 };
 
-/** Answers no question by itself any more. Resolves with the socket of the first one, for an answer that comes late. */
-const holdAnswer = () =>
-  new Promise<ChatSocket>((resolve) => {
-    api.handlers.userMessage = (_message, socket) => {
-      resolve(socket);
-    };
-  });
-
-test.beforeEach(async () => {
+const test = testWith(() => {
   conversationCount = 0;
-  api = await startFakeApi({
+  return startFakeApi({
     init: (socket) => {
       socket.sendResponses({
         buttons: [{ payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } }],
@@ -61,11 +53,7 @@ test.beforeEach(async () => {
   });
 });
 
-test.afterEach(async () => {
-  await api.close();
-});
-
-test('a question typed before the server answers leaves once, after the greeting', async ({ page }) => {
+test('a question typed before the server answers leaves once, after the greeting', async ({ api, page }) => {
   const start = Promise.withResolvers<StartResponse>();
   api.handlers.start = () => start.promise;
   await page.goto('/');
@@ -79,7 +67,7 @@ test('a question typed before the server answers leaves once, after the greeting
   expect(api.userMessages).toMatchObject([{ content: { text: QUESTION } }]);
 });
 
-test('the connection comes back by itself, with the question asked meanwhile', async ({ page }) => {
+test('the connection comes back by itself, with the question asked meanwhile', async ({ api, page }) => {
   await page.goto('/');
   await expect(reply(page, 'Skills')).toBeEnabled();
 
@@ -96,7 +84,7 @@ test('the connection comes back by itself, with the question asked meanwhile', a
   expect(api.startRequests).toHaveLength(1);
 });
 
-test('an answer cut in the middle of its text ends in place once the connection is back', async ({ page }) => {
+test('an answer cut in the middle of its text ends in place once the connection is back', async ({ api, page }) => {
   const llmText = (text: string): ServerMessage => ({
     content: { isVerified: false, text },
     date: DATE,
@@ -131,7 +119,7 @@ test('an answer cut in the middle of its text ends in place once the connection 
   expect(api.userMessages).toHaveLength(1);
 });
 
-test('a blocked client connects again after the delay of the server, and not before', async ({ page }) => {
+test('a blocked client connects again after the delay of the server, and not before', async ({ api, page }) => {
   const retryDelay = 3000;
   api.handlers.block = () => (api.connectionTimes.length === 1 ? retryDelay : null);
   await page.goto('/');
@@ -147,6 +135,7 @@ test('a blocked client connects again after the delay of the server, and not bef
 
 for (const status of [403, 429, 500])
   test(`the page says the same, and opens on the second try, when /api/start answers ${String(status)}`, async ({
+    api,
     page,
   }) => {
     api.handlers.start = () => status;
@@ -162,7 +151,7 @@ for (const status of [403, 429, 500])
     await expect(notice(page, FAILED)).toBeHidden();
   });
 
-test('the page says that an opening lasts', async ({ page }) => {
+test('the page says that an opening lasts', async ({ api, page }) => {
   const start = Promise.withResolvers<StartResponse>();
   api.handlers.start = () => start.promise;
   await page.clock.install();
@@ -177,8 +166,8 @@ test('the page says that an opening lasts', async ({ page }) => {
   await expect(texts(page)).toHaveText([GREETING]);
 });
 
-test('the input works again after 8 seconds of silence, and a late answer still comes', async ({ page }) => {
-  const question = holdAnswer();
+test('the input works again after 8 seconds of silence, and a late answer still comes', async ({ api, page }) => {
+  const question = holdNextMessage(api);
   await page.clock.install();
   await page.goto('/');
   await expect(reply(page, 'Skills')).toBeVisible();
@@ -194,8 +183,8 @@ test('the input works again after 8 seconds of silence, and a late answer still 
   await expect(texts(page)).toHaveText([GREETING, QUESTION, ANSWER]);
 });
 
-test('a late answer never enters the conversation started after it', async ({ page }) => {
-  const question = holdAnswer();
+test('a late answer never enters the conversation started after it', async ({ api, page }) => {
+  const question = holdNextMessage(api);
   await page.goto('/');
   await expect(reply(page, 'Skills')).toBeVisible();
   await ask(page, QUESTION);
@@ -209,7 +198,7 @@ test('a late answer never enters the conversation started after it', async ({ pa
   await api.roundTrip();
   await expect(texts(page)).toHaveText([GREETING]);
 
-  const nextQuestion = holdAnswer();
+  const nextQuestion = holdNextMessage(api);
   await ask(page, QUESTION);
   expect((await nextQuestion).conversationId).toBe('conversation-2');
 });

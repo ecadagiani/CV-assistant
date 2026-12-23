@@ -1,13 +1,12 @@
 /** The head, played against the real client: when its code comes, and what it does through a conversation. */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
-import type { ChatSocket, FakeApi } from './fakeApi.ts';
-
 import { ask, chat, chatInput, restart } from './chatPage.ts';
+import { holdNextMessage } from './fakeApi.ts';
 import {
   collectErrors,
   countFrames,
@@ -20,6 +19,7 @@ import {
   setHidden,
 } from './headPage.ts';
 import { GREETING, LONG_QUESTION, NAME, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
+import { testWith } from './testWith.ts';
 
 // a small page: a computer without a graphics card draws every image with its processor
 const SIZE = [620, 340] as const;
@@ -34,31 +34,15 @@ const streamed = (text: string): ServerMessage => ({
   type: 'LLM_RESPONSE',
 });
 
-let api: FakeApi;
+const test = testWith(startPageApi);
 let errors: string[];
 
 test.describe.configure(HEAD_TEST_TIMEOUT);
 
 test.beforeEach(async ({ page }) => {
-  api = await startPageApi();
   errors = collectErrors(page);
   await setEvenFrames(page);
 });
-
-test.afterEach(async () => {
-  await api.close();
-});
-
-/** Holds the next answer: the test sends it on the socket that it gets. */
-function holdAnswer(): Promise<ChatSocket> {
-  const { userMessage } = api.handlers;
-  return new Promise((resolve) => {
-    api.handlers.userMessage = (_message, socket) => {
-      api.handlers.userMessage = userMessage;
-      resolve(socket);
-    };
-  });
-}
 
 /** Asks a question, and waits for the answer of the page. */
 async function expectAnswer(page: Page) {
@@ -73,7 +57,7 @@ test.describe('a head that moves', () => {
     await needWebgl2(page, browserName);
   });
 
-  test('goes through a conversation with the visitor', async ({ page }) => {
+  test('goes through a conversation with the visitor', async ({ api, page }) => {
     await openPage(page, ...SIZE);
     await expectActivity(page, 'speaking');
     await expectActivity(page, 'idle');
@@ -81,9 +65,9 @@ test.describe('a head that moves', () => {
     await chatInput(page).fill('Where');
     await expectActivity(page, 'listening');
 
-    const held = holdAnswer();
+    const question = holdNextMessage(api);
     await ask(page, SHORT_QUESTION);
-    const socket = await held;
+    const socket = await question;
     await expectActivity(page, 'thinking');
 
     // it does not say a message that asks to wait, and the answer takes its place in the page before its first word
@@ -188,7 +172,7 @@ test.describe('a head that moves', () => {
   });
 });
 
-test('loads its code after the first text of the page', async ({ page }) => {
+test('loads its code after the first text of the page', async ({ api, page }) => {
   const scripts: string[] = [];
   page.on('request', (request) => {
     if (request.url().includes('HeadCanvas')) scripts.push(request.url());

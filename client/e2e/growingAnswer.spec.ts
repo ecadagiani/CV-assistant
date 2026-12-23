@@ -1,26 +1,17 @@
 /** An answer that grows after the chat has scrolled to it, played against the real client: what is read stays in place. */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { setTimeout as delay } from 'node:timers/promises';
-
-import type { FakeApi } from './fakeApi.ts';
 
 import { ask, chat } from './chatPage.ts';
 import { askAndWait, askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 import { distanceToEnd, expectAtTop, restingPlace, scrollTop, wheel } from './scroll.ts';
+import { testWith } from './testWith.ts';
 
 const QUESTION = 'How does Alex draw a harbor?';
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
-  api = await startPageApi();
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+const test = testWith(startPageApi);
 
 /** Starts to note, at each frame, where the last exchange starts: the function returned gives these places. */
 async function watchLastExchange(page: Page): Promise<() => Promise<number[]>> {
@@ -38,7 +29,7 @@ async function watchLastExchange(page: Page): Promise<() => Promise<number[]>> {
   return () => page.evaluate(() => (window as unknown as { places: number[] }).places);
 }
 
-test('moves no line of an answer when the previous exchange no longer fits above it', async ({ page }) => {
+test('moves no line of an answer when the previous exchange no longer fits above it', async ({ api, page }) => {
   await openPage(page, 390, 844);
   await askAndWait(page, SHORT_QUESTION);
   const answer = holdAnswer(api);
@@ -57,7 +48,7 @@ test('moves no line of an answer when the previous exchange no longer fits above
   await expectAtTop(page, QUESTION);
 });
 
-test('scrolls to a new question without a jump while its answer already streams', async ({ page }) => {
+test('scrolls to a new question without a jump while its answer already streams', async ({ api, page }) => {
   await openPage(page, 390, 844);
   await askAndWait(page, SHORT_QUESTION);
   const answer = holdAnswer(api);
@@ -75,7 +66,10 @@ test('scrolls to a new question without a jump while its answer already streams'
   expect(way).toStrictEqual(way.toSorted((one, other) => other - one));
 });
 
-test('jumps to a new question, then follows its answer, for a visitor who asks for less motion', async ({ page }) => {
+test('jumps to a new question, then follows its answer, for a visitor who asks for less motion', async ({
+  api,
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openPage(page, 1440, 900);
   await askLongQuestion(page, api, SHORT_QUESTION);
@@ -93,7 +87,7 @@ test('jumps to a new question, then follows its answer, for a visitor who asks f
   await expect.poll(() => distanceToEnd(page)).toBeLessThanOrEqual(1);
 });
 
-test('leaves a visitor who reads the rest of a long answer where they are while it grows', async ({ page }) => {
+test('leaves a visitor who reads the rest of a long answer where they are while it grows', async ({ api, page }) => {
   await openPage(page, 390, 844);
   const answer = holdAnswer(api);
   await ask(page, QUESTION);
@@ -115,6 +109,7 @@ for (const [width, height] of [
   [1440, 900],
 ] as const) {
   test(`shows the end of an answer that gets higher once it is shown at ${String(width)} × ${String(height)}`, async ({
+    api,
     page,
   }) => {
     await openPage(page, width, height);

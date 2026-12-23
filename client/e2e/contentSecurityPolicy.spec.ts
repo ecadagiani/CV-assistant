@@ -1,12 +1,11 @@
 /** The page under the Content-Security-Policy of production, where the API serves the build: `vite preview` sends none. */
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import helmet from 'helmet';
-
-import type { FakeApi } from './fakeApi.ts';
 
 import { ask, chat } from './chatPage.ts';
 import { LONG_QUESTION, openPage, startPageApi } from './pageApi.ts';
 import { FAKE_API_PORT } from './ports.ts';
+import { testWith } from './testWith.ts';
 
 const API = `localhost:${String(FAKE_API_PORT)}`;
 /**
@@ -22,15 +21,7 @@ const POLICY = Object.entries(DIRECTIVES)
   .map(([name, sources]) => [name, ...sources].join(' '))
   .join(';');
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
-  api = await startPageApi();
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+const test = testWith(startPageApi);
 
 test('asks for nothing that the policy of production refuses', async ({ browserName, context, page }) => {
   await page.route('/', async (route) => {

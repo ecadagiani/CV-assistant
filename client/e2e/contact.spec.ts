@@ -1,12 +1,14 @@
 /** The contact form, played against the real client: what it refuses, what it keeps, and what it says of its message. */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
-import type { ChatSocket, FakeApi } from './fakeApi.ts';
+import type { FakeApi } from './fakeApi.ts';
 
 import { chat, chatInput, reply } from './chatPage.ts';
+import { holdNextMessage } from './fakeApi.ts';
 import { botText, confirm, openPage, SENT_ANSWER, startFormApi } from './formApi.ts';
+import { testWith } from './testWith.ts';
 
 const VALUES = { body: 'Are you available\nin January?', email: 'sam@example.test', name: 'Sam Visitor' };
 
@@ -16,15 +18,7 @@ const field = (page: Page, name: keyof typeof LABELS) => page.getByRole('textbox
 const button = (page: Page, name: string) => page.getByRole('button', { exact: true, name });
 const form = (page: Page) => page.getByRole('form', { name: 'Write to Eden' });
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
-  api = await startFormApi();
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+const test = testWith(startFormApi);
 
 async function openForm(page: Page) {
   await openPage(page);
@@ -40,17 +34,9 @@ async function expectValues(page: Page) {
   for (const name of FIELDS) await expect(field(page, name)).toHaveValue(VALUES[name]);
 }
 
-const contactMessages = () => api.userMessages.filter(({ type }) => type === 'CONTACT_SIMPLE_SEND');
+const contactMessages = (api: FakeApi) => api.userMessages.filter(({ type }) => type === 'CONTACT_SIMPLE_SEND');
 
-/** The server gets the messages of the form, and answers none. Resolves with the socket of the first one. */
-const holdConfirmation = () =>
-  new Promise<ChatSocket>((resolve) => {
-    api.handlers.userMessage = (_message, socket) => {
-      resolve(socket);
-    };
-  });
-
-test('says what each field lacks, and goes to the first one', async ({ page }) => {
+test('says what each field lacks, and goes to the first one', async ({ api, page }) => {
   await openForm(page);
   await expect(field(page, 'name')).toBeFocused();
 
@@ -62,7 +48,7 @@ test('says what each field lacks, and goes to the first one', async ({ page }) =
   await button(page, 'Send').click();
   await expect(page.getByRole('alert')).toHaveText([/Enter your name/, /Enter your address/, /Write your message/]);
   await expect(field(page, 'name')).toBeFocused();
-  expect(contactMessages()).toStrictEqual([]);
+  expect(contactMessages(api)).toStrictEqual([]);
 });
 
 test('checks the address once the visitor leaves it', async ({ page }) => {
@@ -77,7 +63,7 @@ test('checks the address once the visitor leaves it', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('keeps the three fields when the server refuses the address', async ({ page }) => {
+test('keeps the three fields when the server refuses the address', async ({ api, page }) => {
   await openForm(page);
   await fillForm(page);
   api.handlers.userMessage = (_message, socket) => {
@@ -101,10 +87,10 @@ test('keeps the three fields when the server refuses the address', async ({ page
   await field(page, 'email').fill('sam@example.org');
   await button(page, 'Send').click();
   await expect(form(page)).toBeHidden();
-  expect(contactMessages().at(-1)).toMatchObject({ content: { ...VALUES, email: 'sam@example.org' } });
+  expect(contactMessages(api).at(-1)).toMatchObject({ content: { ...VALUES, email: 'sam@example.org' } });
 });
 
-test('stays, with its three fields, when the server fails', async ({ page }) => {
+test('stays, with its three fields, when the server fails', async ({ api, page }) => {
   await openForm(page);
   await fillForm(page);
   api.handlers.userMessage = (_message, socket) => {
@@ -119,27 +105,29 @@ test('stays, with its three fields, when the server fails', async ({ page }) => 
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('sends again after a silence, once, and a late confirmation closes the form', async ({ page }) => {
+test('sends again after a silence, once, and a late confirmation closes the form', async ({ api, page }) => {
   await page.clock.install();
   await openForm(page);
   await fillForm(page);
-  const firstMessage = holdConfirmation();
+  const firstMessage = holdNextMessage(api);
 
   await button(page, 'Send').dblclick();
   const socket = await firstMessage;
   await expect(button(page, 'Sending')).toBeDisabled();
   await expect(button(page, 'Cancel')).toBeDisabled();
   await api.roundTrip();
-  expect(contactMessages()).toHaveLength(1);
+  expect(contactMessages(api)).toHaveLength(1);
 
   await page.clock.runFor(8000);
   await expect(page.getByRole('alert')).toHaveText([/No confirmation of sending/]);
   await expectValues(page);
 
+  const secondMessage = holdNextMessage(api);
   await button(page, 'Send again').dblclick();
+  await secondMessage;
   await expect(button(page, 'Sending')).toBeVisible();
   await api.roundTrip();
-  expect(contactMessages()).toHaveLength(2);
+  expect(contactMessages(api)).toHaveLength(2);
 
   confirm(socket);
   await expect(form(page)).toBeHidden();

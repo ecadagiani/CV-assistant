@@ -1,25 +1,19 @@
 /** The image of the head, drawn by the real shaders in the real page: where it is, its light and its colors. */
-import { expect, test } from '@playwright/test';
-
-import type { FakeApi } from './fakeApi.ts';
+import { expect } from '@playwright/test';
 
 import { boxOf } from './chatPage.ts';
 import { expectActivity, HEAD_TEST_TIMEOUT, needWebgl2 } from './headPage.ts';
 import { boundsOf, meanLight, readImage } from './headPixels.ts';
 import { headSlot } from './headSlot.ts';
 import { askAndWait, LONG_QUESTION, NAME, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
+import { testWith } from './testWith.ts';
 
-let api: FakeApi;
+const test = testWith(startPageApi);
 
 test.describe.configure(HEAD_TEST_TIMEOUT);
 
 test.beforeEach(async ({ browserName, page }) => {
-  api = await startPageApi();
   await needWebgl2(page, browserName);
-});
-
-test.afterEach(async () => {
-  await api.close();
 });
 
 for (const [layout, width, height] of [

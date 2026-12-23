@@ -1,7 +1,7 @@
 /** How the text of an answer is laid out, played against the real client: its lines, its lists, its code. */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import type { FakeApi } from './fakeApi.ts';
 import type { Color } from './pixels.ts';
@@ -10,20 +10,13 @@ import { ask, chat, reply } from './chatPage.ts';
 import { openPage, startPageApi } from './pageApi.ts';
 import { contrast, readPixels } from './pixels.ts';
 import { restingPlace, wheel } from './scroll.ts';
+import { testWith } from './testWith.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const QUESTION = 'What are the rules?';
 const BUTTONS = [{ text: { en: 'Skills', fr: 'Compétences' } }];
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
-  api = await startPageApi();
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+const test = testWith(startPageApi);
 
 const lastExchange = (page: Page) =>
   chat(page)
@@ -31,7 +24,7 @@ const lastExchange = (page: Page) =>
     .last();
 
 /** Asks the question and answers it with this text, prepared by the server. */
-async function askFor(page: Page, content: string, question = QUESTION) {
+async function askFor(page: Page, api: FakeApi, content: string, question = QUESTION) {
   api.handlers.userMessage = (_message, socket) => {
     socket.sendResponses({
       buttons: BUTTONS,
@@ -65,10 +58,11 @@ ${CODE}
 
 for (const width of [320, 390, 1440]) {
   test(`reads a long text at ${String(width)} px: no level of title missing, and code that scrolls alone`, async ({
+    api,
     page,
   }) => {
     await openPage(page, width, 800);
-    await askFor(page, RULES);
+    await askFor(page, api, RULES);
 
     const exchange = lastExchange(page);
     for (const [level, name] of [
@@ -87,11 +81,11 @@ for (const width of [320, 390, 1440]) {
   });
 }
 
-test('keeps the lines of a question', async ({ page }) => {
+test('keeps the lines of a question', async ({ api, page }) => {
   await openPage(page, 390, 844);
-  await askFor(page, 'Yes.', 'One boat');
+  await askFor(page, api, 'Yes.', 'One boat');
   const oneLine = await lastExchange(page).getByRole('heading').boundingBox();
-  await askFor(page, 'Yes.', 'Two\nboats');
+  await askFor(page, api, 'Yes.', 'Two\nboats');
   const twoLines = await lastExchange(page).getByRole('heading').boundingBox();
   expect(twoLines?.height).toBe(2 * (oneLine?.height ?? NaN));
 });
@@ -107,11 +101,13 @@ const lineStarts = (page: Page, text: string) =>
     });
 
 test('gives the number of an item the room that it needs, and a title in an item the one of its line', async ({
+  api,
   page,
 }) => {
   await openPage(page, 390, 844);
   await askFor(
     page,
+    api,
     `9. ${'The harbor opens. '.repeat(4)}
 10. ${'The lighthouse turns. '.repeat(4)}
 
@@ -143,12 +139,13 @@ for (const [width, height] of [
 ] as const) {
   for (const colorScheme of ['light', 'dark'] as const) {
     test(`shows code on a ground where it can be read at ${String(width)} × ${String(height)}, in ${colorScheme}`, async ({
+      api,
       page,
     }) => {
       await page.emulateMedia({ colorScheme });
       await openPage(page, width, height);
-      await askFor(page, 'Run `npm test` in the harbor.\n\n> Then `git push`.', 'How do I start?');
-      await askFor(page, 'Run `npm start`.');
+      await askFor(page, api, 'Run `npm test` in the harbor.\n\n> Then `git push`.', 'How do I start?');
+      await askFor(page, api, 'Run `npm start`.');
       await restingPlace(page);
       if (width === 390) await wheel(page, -200); // the exchange before it is under the head
 

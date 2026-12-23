@@ -1,9 +1,7 @@
 /** The timeline, played against the real client: a fictional career as dense as a real one, on every size of page. */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
-
-import type { FakeApi } from './fakeApi.ts';
+import { expect } from '@playwright/test';
 
 import { DENSE_TIMELINE, DENSE_TIMELINE_NOW } from '../test/helpers/denseTimeline.ts';
 import {
@@ -16,16 +14,14 @@ import {
   PHONE,
   startLayoutApi,
 } from './layoutApi.ts';
+import { testWith } from './testWith.ts';
 
-let api: FakeApi;
+const test = testWith(() =>
+  startLayoutApi({ content: { events: DENSE_TIMELINE }, date: DATE, id: 'timeline', type: 'TIMELINE' }),
+);
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(DENSE_TIMELINE_NOW);
-  api = await startLayoutApi({ content: { events: DENSE_TIMELINE }, date: DATE, id: 'timeline', type: 'TIMELINE' });
-});
-
-test.afterEach(async () => {
-  await api.close();
 });
 
 const timeline = (page: Page) => page.getByRole('region', { name: 'Career, most recent first' });

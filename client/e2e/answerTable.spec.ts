@@ -1,12 +1,13 @@
 /** The tables of an answer, played against the real client: they fit the page, or scroll alone, and nothing read moves. */
 import type { Locator, Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import type { FakeApi } from './fakeApi.ts';
 
 import { ask, chat, reply } from './chatPage.ts';
 import { holdAnswer, openPage, startPageApi } from './pageApi.ts';
+import { testWith } from './testWith.ts';
 
 const QUESTION = 'Which boats are in the harbor?';
 const LONG_WORD = 'averylongharbor'.repeat(4);
@@ -20,17 +21,9 @@ const WIDE = `| Boat | Sails | Color | Captain | Harbor | Length |
 | First | 2 | red | Alex | [north](https://harbor.test) | 12 m |
 | Second | 3 | blue | Sam | ${LONG_WORD} | 14 m |`;
 
-let api: FakeApi;
+const test = testWith(startPageApi);
 
-test.beforeEach(async () => {
-  api = await startPageApi();
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
-
-async function askFor(page: Page, content: string) {
+async function askFor(page: Page, api: FakeApi, content: string) {
   const answer = holdAnswer(api, () => content);
   await ask(page, QUESTION);
   await answer.finish(1);
@@ -44,16 +37,16 @@ const scrollBox = (page: Page) => chat(page).getByRole('group', { exact: true, n
 const hiddenWidth = (element: Locator) => element.evaluate(({ clientWidth, scrollWidth }) => scrollWidth - clientWidth);
 
 for (const width of [320, 390, 1440]) {
-  test(`shows a small table whole at ${String(width)} px, and scrolls a wide one alone`, async ({ page }) => {
+  test(`shows a small table whole at ${String(width)} px, and scrolls a wide one alone`, async ({ api, page }) => {
     await openPage(page, width, 800);
-    await askFor(page, `The boats:\n\n${SMALL}`);
+    await askFor(page, api, `The boats:\n\n${SMALL}`);
     const line = await chat(page).getByText('The boats:').boundingBox();
     const small = await table(page).boundingBox();
     expect(small?.x).toBeCloseTo(line?.x ?? NaN, 0);
     expect(small?.width).toBeCloseTo(line?.width ?? NaN, 0);
     await expect(scrollBox(page)).toHaveCount(0);
 
-    await askFor(page, WIDE);
+    await askFor(page, api, WIDE);
     const box = scrollBox(page);
     await box.focus();
     await page.keyboard.press('ArrowRight', { delay: 300 }); // Safari scrolls while the key is down
@@ -66,28 +59,28 @@ for (const width of [320, 390, 1440]) {
 }
 
 for (const width of [360, 390])
-  test(`fits three columns at ${String(width)} px, and lets the start of a fourth one show`, async ({ page }) => {
+  test(`fits three columns at ${String(width)} px, and lets the start of a fourth one show`, async ({ api, page }) => {
     await openPage(page, width, 800);
-    await askFor(page, `The boats:\n\n| Boat | Sails | Color |\n|---|---|---|\n| First | 2 | red |`);
+    await askFor(page, api, `The boats:\n\n| Boat | Sails | Color |\n|---|---|---|\n| First | 2 | red |`);
     await expect(table(page)).toBeVisible();
     await expect(scrollBox(page)).toHaveCount(0);
 
-    await askFor(page, `| Boat | Sails | Color | Captain |\n|---|---|---|---|\n| First | 2 | red | Alex |`);
+    await askFor(page, api, `| Boat | Sails | Color | Captain |\n|---|---|---|---|\n| First | 2 | red | Alex |`);
     const box = await scrollBox(page).boundingBox();
     const fourth = await scrollBox(page).getByRole('columnheader', { name: 'Captain' }).boundingBox();
     // one letter at least
     expect((box?.x ?? NaN) + (box?.width ?? NaN) - (fourth?.x ?? NaN)).toBeGreaterThan(7.5);
   });
 
-test('prints every column of a wide table', async ({ page }) => {
+test('prints every column of a wide table', async ({ api, page }) => {
   await openPage(page, 700, 900);
-  await askFor(page, WIDE);
+  await askFor(page, api, WIDE);
   await expect(scrollBox(page)).toBeVisible();
   await page.emulateMedia({ media: 'print' });
   await expect(scrollBox(page)).toHaveCount(0);
 });
 
-test('moves no word of a row while the AI writes the next ones, nor at the end', async ({ page }) => {
+test('moves no word of a row while the AI writes the next ones, nor at the end', async ({ api, page }) => {
   await openPage(page, 1440, 900);
   // the last row has a word longer than its column
   const words = `| Red | Alex | 2 |\n| Blue, from ${LONG_WORD} | Sam | 3 |`.split(/(?<=\s)/);

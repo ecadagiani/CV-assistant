@@ -1,15 +1,14 @@
 /** A picture of the conversation opened over the whole window: what the browser does with a modal dialog. */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
-
-import type { FakeApi } from './fakeApi.ts';
 
 import { ask } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
 import { headSlot } from './headSlot.ts';
+import { testWith } from './testWith.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const ORDINARY = { alt: 'A robot', height: 600, width: 1000 };
@@ -23,17 +22,8 @@ const pictureMessage = ({ alt, height, width }: typeof ORDINARY): ServerMessage 
   type: 'IMAGE',
 });
 
-let api: FakeApi;
-
-test.beforeEach(async ({ page }) => {
-  await page.route('http://pictures.test/**', async (route) => {
-    const [width = '', height = ''] = new URL(route.request().url()).pathname.match(/\d+/g) ?? [];
-    await route.fulfill({
-      body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"/>`,
-      contentType: 'image/svg+xml',
-    });
-  });
-  api = await startFakeApi({
+const test = testWith(() =>
+  startFakeApi({
     init: (socket) => {
       socket.sendResponses({
         input: { data: {}, type: 'DEFAULT' },
@@ -45,12 +35,18 @@ test.beforeEach(async ({ page }) => {
     userMessage: (_message, socket) => {
       socket.sendResponses({ input: { data: {}, type: 'DEFAULT' }, responses: [pictureMessage(ANSWER)] });
     },
+  }),
+);
+
+test.beforeEach(async ({ page }) => {
+  await page.route('http://pictures.test/**', async (route) => {
+    const [width = '', height = ''] = new URL(route.request().url()).pathname.match(/\d+/g) ?? [];
+    await route.fulfill({
+      body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"/>`,
+      contentType: 'image/svg+xml',
+    });
   });
   await page.goto('/');
-});
-
-test.afterEach(async () => {
-  await api.close();
 });
 
 const viewer = (page: Page, alt: string) => page.getByRole('dialog', { name: alt });

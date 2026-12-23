@@ -49,6 +49,20 @@ export function streamAnswer(socket: ChatSocket, answer: ServerResponses, wordDe
   };
 }
 
+/**
+ * Leaves the next message of the visitor without an answer, for the test to give it.
+ * @returns the socket that this message comes on: the ones after it are answered as before
+ */
+export function holdNextMessage({ handlers }: FakeApi): Promise<ChatSocket> {
+  const { userMessage } = handlers;
+  return new Promise((resolve) => {
+    handlers.userMessage = (_message, socket) => {
+      handlers.userMessage = userMessage;
+      resolve(socket);
+    };
+  });
+}
+
 type Handlers = {
   /** How long the server refuses a new connection, in ms: it closes it at once. Without it, or with null, it takes it. */
   block?: () => null | number;

@@ -1,25 +1,16 @@
 /** What the visitor reads stays on the page when the page changes its size, played against the real client. */
-import { expect, test } from '@playwright/test';
-
-import type { FakeApi } from './fakeApi.ts';
+import { expect } from '@playwright/test';
 
 import { ask, chat, chatInput, reply } from './chatPage.ts';
 import { headSlot } from './headSlot.ts';
 import { askAndWait, askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 import { expectAtTop, wheel } from './scroll.ts';
+import { testWith } from './testWith.ts';
 
 const QUESTIONS = ['How does Alex draw a harbor?', 'With which compass?', 'And in the fog?'];
 const [FIRST = '', SECOND = '', LAST = ''] = QUESTIONS;
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
-  api = await startPageApi();
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+const test = testWith(startPageApi);
 
 for (const [from, to] of [
   [
@@ -36,7 +27,7 @@ for (const [from, to] of [
   ],
 ] as const) {
   const name = `${String(from.width)} × ${String(from.height)} and ${String(to.width)} × ${String(to.height)}`;
-  test(`keeps the question of a long answer under the head between ${name}`, async ({ page }) => {
+  test(`keeps the question of a long answer under the head between ${name}`, async ({ api, page }) => {
     await openPage(page, from.width, from.height);
     await askLongQuestion(page, api, LAST);
 
@@ -49,6 +40,7 @@ for (const [from, to] of [
 }
 
 test('gives the place of the head to the text while a keyboard is open, then goes back to the question', async ({
+  api,
   page,
 }) => {
   // a phone: Playwright gives a coarse pointer to Chromium only
@@ -74,7 +66,7 @@ test('gives the place of the head to the text while a keyboard is open, then goe
   await expectAtTop(page, LAST);
 });
 
-test('keeps in place the exchange that a visitor reads above, whatever the width', async ({ page }) => {
+test('keeps in place the exchange that a visitor reads above, whatever the width', async ({ api, page }) => {
   await openPage(page, 1440, 900);
   for (const question of QUESTIONS) await askLongQuestion(page, api, question);
   // the end of the first answer, then the second question
@@ -96,7 +88,7 @@ test('keeps in place the exchange that a visitor reads above, whatever the width
   }
 });
 
-test('does not take the turn of a phone for a visitor who leaves the answer that they read', async ({ page }) => {
+test('does not take the turn of a phone for a visitor who leaves the answer that they read', async ({ api, page }) => {
   await openPage(page, 390, 844);
   // little text above the question: the page moves up in landscape, where the head needs less room
   await askAndWait(page, SHORT_QUESTION);

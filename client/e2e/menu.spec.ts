@@ -1,22 +1,13 @@
 /** The menu of the input, played with the keyboard and with the mouse in the three engines. */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
-
-import type { FakeApi } from './fakeApi.ts';
+import { expect } from '@playwright/test';
 
 import { chatInput } from './chatPage.ts';
 import { openPage, startFormApi } from './formApi.ts';
+import { testWith } from './testWith.ts';
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
-  api = await startFormApi();
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+const test = testWith(startFormApi);
 
 const menu = (page: Page) => page.getByRole('menu', { name: 'Menu' });
 const setting = (page: Page, name: string) => page.getByRole('menuitemradio', { name });
@@ -48,7 +39,7 @@ test('works with the keyboard alone, from its button', async ({ browserName, pag
   await expect(chatInput(page)).toBeFocused();
 });
 
-test('works with the keyboard alone, from a slash in the field', async ({ page }) => {
+test('works with the keyboard alone, from a slash in the field', async ({ api, page }) => {
   await openPage(page);
   await page.keyboard.type('/the dark');
   await expect(page.getByRole('menu').getByRole('group')).toHaveCount(1);

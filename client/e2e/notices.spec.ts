@@ -1,24 +1,15 @@
 /** What stands above the input, played against the real client: its line of notices, and the replies. */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
-
-import type { FakeApi } from './fakeApi.ts';
+import { expect } from '@playwright/test';
 
 import { ask, chat, chatInput, notice, reply, restart, sendButton } from './chatPage.ts';
 import { openPage, SKILLS_QUESTION, startFormApi } from './formApi.ts';
+import { testWith } from './testWith.ts';
 
 const QUESTION = 'What does Alex do on weekends?';
 
-let api: FakeApi;
-
-test.beforeEach(async () => {
-  api = await startFormApi();
-});
-
-test.afterEach(async () => {
-  await api.close();
-});
+const test = testWith(startFormApi);
 
 const line = (page: Page) => page.getByRole('status');
 
@@ -35,7 +26,7 @@ test('takes 256 characters, and counts the last 40', async ({ page }) => {
   await expect(chatInput(page)).toHaveValue('a'.repeat(256));
 });
 
-test('keeps the text that the visitor sends during an answer', async ({ page }) => {
+test('keeps the text that the visitor sends during an answer', async ({ api, page }) => {
   await openPage(page);
   api.handlers.userMessage = () => undefined;
   await ask(page, QUESTION);
@@ -50,7 +41,7 @@ test('keeps the text that the visitor sends during an answer', async ({ page }) 
   expect(api.userMessages).toHaveLength(1);
 });
 
-test('sends the whole text of a reply that shows a short label', async ({ page }) => {
+test('sends the whole text of a reply that shows a short label', async ({ api, page }) => {
   await openPage(page);
   await reply(page, 'Skills').click();
 
@@ -59,7 +50,7 @@ test('sends the whole text of a reply that shows a short label', async ({ page }
   expect(api.userMessages).toMatchObject([{ content: { payload: 'skills', text: SKILLS_QUESTION } }]);
 });
 
-test('gives back the conversation that a restart took away, and goes on in it', async ({ page }) => {
+test('gives back the conversation that a restart took away, and goes on in it', async ({ api, page }) => {
   await openPage(page);
   await ask(page, QUESTION);
   await expect(chat(page).getByText('An answer to conversation-1.')).toBeVisible();

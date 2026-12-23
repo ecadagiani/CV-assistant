@@ -1,26 +1,20 @@
 /** The text that stands over the room of the head, whose light and shadows are only known once they are drawn. */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
-
-import type { FakeApi } from './fakeApi.ts';
+import { expect } from '@playwright/test';
 
 import { expectActivity, HEAD_TEST_TIMEOUT, HEAD_WAIT, needWebgl2 } from './headPage.ts';
 import { visibleLines } from './headSlot.ts';
 import { askAndWait, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 import { contrast, readPixels } from './pixels.ts';
+import { testWith } from './testWith.ts';
 
-let api: FakeApi;
+const test = testWith(startPageApi);
 
 test.describe.configure(HEAD_TEST_TIMEOUT);
 
 test.beforeEach(async ({ browserName, page }) => {
-  api = await startPageApi();
   await needWebgl2(page, browserName);
-});
-
-test.afterEach(async () => {
-  await api.close();
 });
 
 /** What the text stands on, without its underlines. */
