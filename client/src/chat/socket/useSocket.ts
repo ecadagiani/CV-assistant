@@ -5,7 +5,7 @@ import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
 
 import { USER_MESSAGE_TYPE } from 'src/constants';
 
-import { openConversation } from './conversation';
+import { openConversation, restartConversation } from './conversation';
 import { sendMessage } from './sendMessage';
 
 /** Omit that keeps each member of a union apart. */
@@ -37,5 +37,10 @@ export function useSocket() {
     void openConversation(store);
   };
 
-  return { retryStart, sendCancelContactMessage, sendContactMessage, sendDefaultMessage };
+  /** Empties the page, then opens a new conversation of the same visitor. */
+  const restart = () => {
+    restartConversation(store);
+  };
+
+  return { restart, retryStart, sendCancelContactMessage, sendContactMessage, sendDefaultMessage };
 }

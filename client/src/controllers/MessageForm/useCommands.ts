@@ -5,7 +5,6 @@ import type { Command } from 'src/components/CommandMenu/menuItems';
 import type { ThemePreference } from 'src/constants/theme';
 
 import { useSocket } from 'src/chat/socket/useSocket';
-import { useRestart } from 'src/chat/useRestart';
 import { LANGUAGES } from 'src/constants/languages';
 import { PAYLOADS } from 'src/constants/payloads';
 import { THEME_PREFERENCES } from 'src/constants/theme';
@@ -24,8 +23,7 @@ export function useCommands(): Command[] {
   const isIncognito = useAtomValue(incognitoState);
   const isOffline = useAtomValue(isOfflineState);
   const isChatWaiting = useAtomValue(isChatWaitingState);
-  const { sendDefaultMessage } = useSocket();
-  const { restart } = useRestart();
+  const { restart, sendDefaultMessage } = useSocket();
 
   let noServerReason: string | undefined;
   if (isIncognito) noServerReason = t('read only');

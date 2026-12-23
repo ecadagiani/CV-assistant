@@ -1,13 +1,11 @@
 import { useStore } from 'jotai';
 import { useEffect, useState } from 'react';
 
-import { holdUndo, restartConversation, undoRestart, undoTimeLeft } from 'src/chat/socket/conversation';
+import { holdUndo, undoRestart, undoTimeLeft } from 'src/chat/socket/conversation';
 
-export type Restart = {
+export type UndoRestart = {
   /** Whether this component holds the time left to undo: what shows this time stops with it. */
   isUndoHeld: boolean;
-  /** Empties the page, then opens a new conversation of the same visitor. */
-  restart: () => void;
   /**
    * Holds the time left to undo, or lets it go on: for the notice that offers the undo, while the visitor points at it
    * or has the focus in it. The time goes on by itself when the component leaves the page.
@@ -19,7 +17,8 @@ export type Restart = {
   undoTimeLeft: () => number;
 };
 
-export function useRestart(): Restart {
+/** The offer to undo a restart: see `restart` of useSocket. */
+export function useUndoRestart(): UndoRestart {
   const store = useStore();
   const [isUndoHeld, setUndoHeld] = useState(false);
 
@@ -32,9 +31,6 @@ export function useRestart(): Restart {
 
   return {
     isUndoHeld,
-    restart: () => {
-      restartConversation(store);
-    },
     setUndoHeld,
     undo: () => {
       // the notice goes away, and the browser does not always tell that the pointer or the focus left it

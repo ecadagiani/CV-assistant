@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { Provider } from 'jotai';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Restart } from './useRestart.ts';
+import type { UndoRestart } from './useUndoRestart.ts';
 
 import { fakeSocket } from '../../test/helpers/fakeSocket.ts';
 import {
@@ -22,7 +22,8 @@ import { conversationState, EMPTY_CONVERSATION, undoableConversationState } from
 import { contactInputValueState, defaultInputValueState, inputTypeState } from '../store/input.ts';
 import { messagesState } from '../store/messages.ts';
 import { leaveConversation } from './socket/conversation.ts';
-import { useRestart } from './useRestart.ts';
+import { useSocket } from './socket/useSocket.ts';
+import { useUndoRestart } from './useUndoRestart.ts';
 
 vi.mock('../services/api.ts');
 
@@ -30,7 +31,7 @@ const isUndoable = () => getStoreValue(undoableConversationState) !== null;
 const shownIds = () => (getStoreValue(messagesState) as { id: string }[]).map(({ id }) => id);
 
 const renderRestart = () =>
-  renderHook(() => useRestart(), {
+  renderHook(() => ({ restart: useSocket().restart, ...useUndoRestart() }), {
     wrapper: ({ children }) => <Provider store={getStore()}>{children}</Provider>,
   });
 
@@ -43,7 +44,7 @@ const press = (action: () => void) =>
 const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 /** What the notice of the undo does when the visitor comes to it, and when they leave it. */
-const hold = ({ setUndoHeld }: Pick<Restart, 'setUndoHeld'>, isHeld: boolean) => {
+const hold = ({ setUndoHeld }: Pick<UndoRestart, 'setUndoHeld'>, isHeld: boolean) => {
   act(() => {
     setUndoHeld(isHeld);
   });
