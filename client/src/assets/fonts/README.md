@@ -1,6 +1,6 @@
 # Fonts
 
-One family, [Iosevka Charon Mono](https://github.com/be5invis/Iosevka), under the SIL Open Font License (`OFL.txt`). The files come from the npm package `@fontsource/iosevka-charon-mono` 5.3.1, which splits the family by alphabet. They are committed, so that the page asks no other host for them and ships only what it draws.
+One family, [Iosevka Charon Mono](https://github.com/be5invis/Iosevka), under the SIL Open Font License (`public/licenses.txt`, served with the page). The files come from the npm package `@fontsource/iosevka-charon-mono` 5.3.1, which splits the family by alphabet. They are committed, so that the page asks no other host for them and ships only what it draws.
 
 | File                                 | Holds                                                                                            |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------ |

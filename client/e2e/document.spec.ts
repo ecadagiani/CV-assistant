@@ -1,4 +1,4 @@
-/** What the page gives besides the application: its icons, the card of a shared link, and no JavaScript. */
+/** What the page gives besides the application: its icons, the card of a shared link, the licenses, and no JavaScript. */
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '@playwright/test';
@@ -31,6 +31,14 @@ test.describe('the files that the page names', () => {
     const { origin, pathname } = new URL(picture ?? '');
     expect(origin).toBe('https://ecadagiani.fr');
     expect(await typeOf(page, pathname)).toBe('image/png');
+  });
+
+  test('serves the licenses of the work that it borrows', async ({ page }) => {
+    const response = await page.request.get('/licenses.txt');
+    expect(response.headers()['content-type']).toContain('text/plain');
+    const licenses = await response.text();
+    for (const words of ['Iosevka Project Authors', 'SIL OPEN FONT LICENSE', 'David Hoskins', 'Inigo Quilez'])
+      expect(licenses).toContain(words);
   });
 
   test('says in both languages that it needs JavaScript', async ({ page }) => {
