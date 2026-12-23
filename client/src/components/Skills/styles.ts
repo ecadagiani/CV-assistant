@@ -2,6 +2,7 @@ import styled, { css, keyframes } from 'styled-components';
 
 import GlyphButton from 'src/components/GlyphButton';
 import { MEDIA } from 'src/styles/breakpoints';
+import { unselectable } from 'src/styles/unselectable';
 
 /** On the title line of the front card, over it: the keys stay, with the focus, when the card leaves. */
 export const Turns = styled.div`
@@ -50,8 +51,7 @@ export const Deck = styled.section<{ $isDragging: boolean }>`
   width: min(27.875rem, 100%);
   color: var(--ink-1);
   cursor: ${({ $isDragging }) => ($isDragging ? 'grabbing' : 'auto')};
-  -webkit-user-select: none;
-  user-select: none;
+  ${unselectable}
 
   ${Turns} {
     opacity: ${({ $isDragging }) => ($isDragging ? 0 : 1)};

@@ -106,6 +106,15 @@ test('gives each choice the room of a finger', async ({ page }) => {
   }
 });
 
+test('lets a long press select none of its words, in Safari too', async ({ page }) => {
+  await openPage(page);
+  const button = page.getByRole('button', { name: 'Menu' });
+  await button.click();
+
+  for (const pressed of [button, page.getByRole('menuitem', { name: 'Start over' })])
+    await expect(pressed).toHaveCSS('-webkit-user-select', 'none');
+});
+
 test('stands over the language in a low window', async ({ page }) => {
   await page.setViewportSize({ height: 331, width: 667 });
   await openPage(page);

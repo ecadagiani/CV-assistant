@@ -1,6 +1,7 @@
 import styled, { css, keyframes } from 'styled-components';
 
 import { DISABLED, disabledColors, invertedColors } from 'src/styles/controls';
+import { unselectable } from 'src/styles/unselectable';
 
 const unroll = keyframes`
   from {
@@ -53,7 +54,7 @@ export const Row = styled.div<{ $isActive: boolean }>`
   min-height: 3rem;
   padding-inline: 20px 7px;
   cursor: pointer;
-  user-select: none;
+  ${unselectable}
 
   & + & {
     border-top: 1px solid var(--rule);
