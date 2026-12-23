@@ -1,4 +1,6 @@
 /** The tokens are read as text: jsdom resolves neither light-dark() nor color-mix(). */
+import { globSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import html from '../../index.html?raw';
@@ -10,11 +12,12 @@ type Rgb = [number, number, number];
 const SCHEMES = ['light', 'dark'] as const;
 type Scheme = (typeof SCHEMES)[number];
 
-const sources = import.meta.glob<string>(['../**/*.{css,ts,tsx}', '!../**/*.test.{ts,tsx}'], {
-  eager: true,
-  import: 'default',
-  query: '?raw',
-});
+// read from the disk: import.meta.glob would import every file of src, and knip could not tell which one nobody uses
+const SRC = path.join(import.meta.dirname, '..');
+const code = globSync('**/*.{css,ts,tsx}', { cwd: SRC, exclude: ['**/*.test.{ts,tsx}'] })
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- the files of src
+  .map((file) => readFileSync(path.join(SRC, file), 'utf8'))
+  .join('\n');
 const allMatches = (text: string, pattern: RegExp) => [...text.matchAll(pattern)].map(([, name]) => name);
 
 /** The colors with a value of their own in each scheme, as they are written. */
@@ -54,12 +57,17 @@ function contrast(first: string, second: string, scheme: Scheme): number {
 
 describe('the tokens', () => {
   it('declare every custom property that the styles read', () => {
-    const code = Object.values(sources).join('\n');
     // declared in a style, or given to an element by a component
     const declared = new Set(allMatches(code, /(--[\w-]+)['"]?\s*[:,\]]/g));
     const missing = new Set(allMatches(code, /var\((--[\w-]+)/g).filter((name) => !declared.has(name)));
 
     expect([...missing]).toStrictEqual([]);
+  });
+
+  it('all have a value outside the media queries, which change some of them', () => {
+    const [everywhere = ''] = tokens.split('@media');
+
+    expect(new Set(allMatches(everywhere, /(--[\w-]+):/g))).toStrictEqual(new Set(allMatches(tokens, /(--[\w-]+):/g)));
   });
 
   it('change with the layout at the widths and heights of breakpoints.ts', () => {
@@ -90,6 +98,10 @@ describe('the tokens', () => {
     expect([...html.matchAll(metas)].map(([, ...values]) => values)).toStrictEqual(
       SCHEMES.map((scheme) => [colors.get('room')?.[scheme], scheme, scheme]),
     );
+  });
+
+  it('get the theme of the visitor before the first paint, from a script that the page waits for', () => {
+    expect(html).toContain('<script src="/theme.js"></script>');
   });
 });
 

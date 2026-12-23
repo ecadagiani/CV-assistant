@@ -17,15 +17,17 @@ describe('useMediaQuery', () => {
   });
 
   it('stops listening on unmount', () => {
+    const addEventListener = vi.fn();
     const removeEventListener = vi.fn();
     vi.spyOn(window, 'matchMedia').mockReturnValue({
-      addEventListener: vi.fn(),
+      addEventListener,
       matches: true,
       removeEventListener,
     } as unknown as MediaQueryList);
 
     renderHook(() => useMediaQuery('(width < 30rem)')).unmount();
 
-    expect(removeEventListener).toHaveBeenCalledOnce();
+    expect(addEventListener).toHaveBeenCalledOnce();
+    expect(removeEventListener.mock.calls).toStrictEqual(addEventListener.mock.calls);
   });
 });

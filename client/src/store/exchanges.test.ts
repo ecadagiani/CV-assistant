@@ -59,10 +59,14 @@ describe('the exchanges of the conversation', () => {
     const store = createStore();
     expect(store.get(currentExchangeState)).toBeUndefined();
 
-    store.set(messagesState, [question('q1'), answer('a1', ''), answer('a2')]);
+    store.set(messagesState, [question('q1'), answer('a1', ''), answer('a2'), question('q2')]);
 
-    expect(store.get(exchangesState)).toStrictEqual([{ answers: [answer('a2')], id: 'q1', question: question('q1') }]);
-    expect(store.get(currentExchangeState)).toBe(store.get(exchangesState)[0]);
+    const last = { answers: [], id: 'q2', question: question('q2') };
+    expect(store.get(exchangesState)).toStrictEqual([
+      { answers: [answer('a2')], id: 'q1', question: question('q1') },
+      last,
+    ]);
+    expect(store.get(currentExchangeState)).toStrictEqual(last);
   });
 });
 

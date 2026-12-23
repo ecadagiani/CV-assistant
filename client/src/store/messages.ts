@@ -10,7 +10,7 @@ export type ChatMessage = {
   date: Date;
   id: string;
   isOwn: boolean;
-  /** The message was there when the page opened: nothing announces it as a new one. */
+  /** The message comes from the history that /api/start sent: nothing announces it as a new one. */
   isPast?: boolean | undefined;
   /** The chat does not scroll to the message. */
   noScroll?: boolean | undefined;

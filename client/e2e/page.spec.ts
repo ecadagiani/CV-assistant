@@ -79,6 +79,14 @@ test('follows the theme of the system, also when it changes', async ({ page }) =
   await expectTheme(page, DARK);
 });
 
+test('keeps the two values of each color, for a part of the page that has a scheme of its own', async ({ page }) => {
+  await page.goto('/');
+
+  // a build for older browsers would replace light-dark() with variables that follow the scheme of the root alone
+  const room = await page.locator('html').evaluate((html) => getComputedStyle(html).getPropertyValue('--room'));
+  expect(room).toContain('light-dark(');
+});
+
 test('asks nothing of another host than the site and its API', async ({ page }) => {
   const hosts = new Set<string>();
   page.on('request', (request) => {

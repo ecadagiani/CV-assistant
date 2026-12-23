@@ -24,6 +24,9 @@ describe('the settings', () => {
     const { isFaceFrozenState, store, themePreferenceState } = await openPage();
     store.set(themePreferenceState, 'dark');
     store.set(isFaceFrozenState, true);
+    // public/theme.js reads the theme by this key, in this form
+    expect(localStorage.getItem('theme')).toBe('"dark"');
+    expect(localStorage.getItem('isFaceFrozen')).toBe('true');
 
     const next = await openPage();
     expect(next.store.get(next.themePreferenceState)).toBe('dark');
