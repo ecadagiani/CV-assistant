@@ -16,7 +16,7 @@ export const joke = defineLayout({
     const image = jokesData[id];
     if (!image) throw new TypeError(`The resources hold no joke ${id}`);
     const { alt, height, src, width } = image;
-    return [{ content: { alt, height, id, src: getImageUrl(src), width }, noScroll: true, type: RESPONSE_TYPE.IMAGE }];
+    return [{ content: { alt, height, id, src: getImageUrl(src), width }, type: RESPONSE_TYPE.IMAGE }];
   },
   description:
     'Displays an image with a joke about software development. Call it only when the visitor asks for a joke or something funny.',

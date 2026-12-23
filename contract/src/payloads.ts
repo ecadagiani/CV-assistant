@@ -171,8 +171,6 @@ export type ServerMessage<DateValue = string> = {
   isUser?: boolean | undefined;
   /** The client shows the message without the pause it puts between two messages. */
   noDelay?: boolean | undefined;
-  /** The client does not scroll to the message. */
-  noScroll?: boolean | undefined;
 } & ResponseBody<DateValue>;
 
 /** The form the client shows under the conversation, with the values to put back in it. */

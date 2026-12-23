@@ -126,7 +126,6 @@ const messageBase = {
   id: z.string(),
   isUser: z.optional(z.boolean()),
   noDelay: z.optional(z.boolean()),
-  noScroll: z.optional(z.boolean()),
 };
 
 export const serverMessageSchema = matches<ServerMessage>()(

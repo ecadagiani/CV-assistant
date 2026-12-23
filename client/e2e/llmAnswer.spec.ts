@@ -43,7 +43,6 @@ const TIMELINE: ServerMessage = {
   },
   date: DATE,
   id: 'q1_response1',
-  noScroll: true,
   type: 'TIMELINE',
 };
 

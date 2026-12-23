@@ -47,11 +47,6 @@ export type TimelineData = {
   params: TimelineContent['params'];
 };
 
-type ResponseTemplateBase = {
-  /** The chat does not scroll to this response. */
-  noScroll?: boolean | undefined;
-};
-
 /**
  * One response of a response id, before it is translated for a visitor. Those with a layout name it by its type: the
  * layout holds its content (src/controllers/responsesController/layouts).
@@ -62,14 +57,14 @@ export type ResponseTemplate =
       categories?: string[] | undefined;
       type: typeof RESPONSE_TYPE.TIMELINE;
     }
-  | ({
+  | {
       content: {
         /** Sent in French and in English at once, for the messages shown before the language is known. */
         multiLingual?: boolean | undefined;
         translation: string;
       };
       type: typeof RESPONSE_TYPE.TEXT_RESPONSE;
-    } & ResponseTemplateBase)
+    }
   | { type: typeof RESPONSE_TYPE.FILE }
   | { type: typeof RESPONSE_TYPE.RESTART }
   | { type: typeof RESPONSE_TYPE.SKILLS };

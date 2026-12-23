@@ -52,8 +52,7 @@ const reportAndUse =
 
 /** A message of the server, or what takes the place of one that the client cannot read. */
 export type ReceivedMessage =
-  | ({ type: typeof UNREADABLE } & Pick<ServerMessage, 'date' | 'id' | 'isUser' | 'noDelay' | 'noScroll'>)
-  | ServerMessage;
+  ({ type: typeof UNREADABLE } & Pick<ServerMessage, 'date' | 'id' | 'isUser' | 'noDelay'>) | ServerMessage;
 
 type Received<Payload> = { responses: ReceivedMessage[] } & Omit<Payload, 'responses'>;
 export type ReceivedResponses = Received<ServerResponses>;

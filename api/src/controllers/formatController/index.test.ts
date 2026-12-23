@@ -36,7 +36,7 @@ const message = (id: string, createdAt: string, fields: Record<string, unknown> 
   createdAt: new Date(createdAt),
   input: null,
   language: 'en',
-  responses: [{ content: `answer ${id}`, noDelay: true, noScroll: false, type: RESPONSE_TYPE.TEXT_RESPONSE }],
+  responses: [{ content: `answer ${id}`, noDelay: true, type: RESPONSE_TYPE.TEXT_RESPONSE }],
   userMessage: { content: { text: `question ${id}` }, language: 'en', type: USER_MESSAGE_TYPE.DEFAULT },
   ...fields,
 });

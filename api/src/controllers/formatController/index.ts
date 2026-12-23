@@ -40,7 +40,6 @@ export const formatResponseToFront =
       id: getMessageId(message, index),
       isUser: false,
       noDelay: response.noDelay,
-      noScroll: response.noScroll,
       type: response.type,
     }) as SentMessage;
 

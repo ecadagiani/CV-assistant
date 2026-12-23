@@ -48,7 +48,7 @@ describe('getResponse', () => {
 
   it('sends a restart without content', () => {
     expect(responsesOf(RESPONSE_ID.R_RESTART)).toStrictEqual([
-      { content: "Let's start again.", noScroll: undefined, type: RESPONSE_TYPE.TEXT_RESPONSE },
+      { content: "Let's start again.", type: RESPONSE_TYPE.TEXT_RESPONSE },
       { type: RESPONSE_TYPE.RESTART },
     ]);
   });
@@ -75,7 +75,7 @@ describe('getResponse', () => {
   it('sends the whole timeline, translated, with the image URLs', () => {
     const [, timeline] = responsesOf(RESPONSE_ID.R_TIMELINE) as [unknown, { content: { events: unknown[] } }];
 
-    expect(timeline).toMatchObject({ noScroll: true, type: RESPONSE_TYPE.TIMELINE });
+    expect(timeline).toMatchObject({ type: RESPONSE_TYPE.TIMELINE });
     expect(timeline.content.events).toHaveLength(4);
     expect(timeline.content.events[1]).toMatchObject({
       captures: [`${IMAGES}/placeholder.png`],

@@ -62,7 +62,6 @@ export const SERVER_MESSAGES = {
     },
     date: '2026-12-07T10:00:00.000Z',
     id: 'image',
-    noScroll: true,
     type: 'IMAGE',
   },
   LLM_RESPONSE: {

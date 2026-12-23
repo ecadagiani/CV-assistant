@@ -19,7 +19,6 @@ type ServerResponse = {
   date: string;
   id: string;
   noDelay?: boolean;
-  noScroll?: boolean;
   type: string;
 };
 
@@ -57,7 +56,7 @@ beforeEach(() => {
 
 describe('onSendResponseSocket', () => {
   it('adds the responses as bot messages, then enables the input and hides the loader', async () => {
-    await receive({ responses: [text('m1', 'Hello'), text('m2', 'Ask me', { noScroll: true })] });
+    await receive({ responses: [text('m1', 'Hello'), text('m2', 'Ask me')] });
 
     expect(getStoreValue(messagesState)).toStrictEqual([
       { content: 'Hello', date: new Date(DATE), id: 'm1', isOwn: false, type: 'TEXT_RESPONSE' },

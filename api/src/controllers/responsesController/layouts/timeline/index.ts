@@ -65,7 +65,7 @@ export const timeline = defineLayout({
     const shownEvents = events.filter(
       (event) => isWhole || ids.includes(event.id) || _.intersection(event.categories, categories).length > 0,
     );
-    return [{ content: { events: shownEvents, params }, noScroll: true, type: RESPONSE_TYPE.TIMELINE }];
+    return [{ content: { events: shownEvents, params }, type: RESPONSE_TYPE.TIMELINE }];
   },
   description:
     "Displays Eden's career as a timeline: his jobs, missions, projects, studies and awards, each with its dates and a card to open. Call it when the visitor asks about his career, or about several of its events. It shows the events of the categories given and the events named, or all of them without parameters.",
