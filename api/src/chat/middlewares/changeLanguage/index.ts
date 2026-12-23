@@ -5,7 +5,7 @@ import { PAYLOADS } from '#resources/constants/payloads.ts';
 
 import type { ChatMessage, ChatMiddleware } from '../../types.ts';
 
-import { SUPPORTED_LANGUAGES } from '../../../constants.ts';
+import { isLanguage } from '../../../constants.ts';
 import { getEntityValue } from '../../../controllers/nluController/index.ts';
 
 /** The language that the visitor asks for in the chat, if the site speaks it. Without a name, it is the other one. */
@@ -23,7 +23,7 @@ function findRequested({ intent, language, parameters, userMessage }: ChatMessag
 /** The language that the visitor writes in, when it is not the one of the page: English for one that the site lacks. */
 function findDetected({ detectedLanguage, isDifferentLanguage, language }: ChatMessage): Language | undefined {
   if (!detectedLanguage || !isDifferentLanguage) return undefined;
-  const answered = SUPPORTED_LANGUAGES.find((supported) => supported === detectedLanguage) ?? 'en';
+  const answered = isLanguage(detectedLanguage) ? detectedLanguage : 'en';
   return answered === language ? undefined : answered;
 }
 

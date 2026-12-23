@@ -1,6 +1,6 @@
 import type { ChatMessage, ChatMiddleware } from '../../types.ts';
 
-import { SUPPORTED_LANGUAGES, USER_MESSAGE_TYPE } from '../../../constants.ts';
+import { isLanguage, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import Message from '../../../models/message/index.ts';
 import { addMessage } from '../../addMessage/index.ts';
 
@@ -17,7 +17,7 @@ const createInitMessageMiddleware: ChatMiddleware<unknown, ChatMessage> =
     }
 
     // the visitor can have changed the language of the page since the conversation started
-    conversation.language = SUPPORTED_LANGUAGES.find((supported) => supported === language) ?? conversation.language;
+    if (isLanguage(language)) conversation.language = language;
 
     const message = await Message.create({
       conversation: conversation._id,

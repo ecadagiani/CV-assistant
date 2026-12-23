@@ -3,13 +3,11 @@ import { STATIC_INTENTS } from '#resources/constants/intents.ts';
 import type { StaticIntentData } from '../../../resourceShapes.ts';
 import type { ChatMiddleware } from '../../types.ts';
 
-import { SUPPORTED_LANGUAGES, USER_MESSAGE_TYPE } from '../../../constants.ts';
+import { isLanguage, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { detectLanguageGT, detectLanguageLocal, DFdetectIntent } from '../../../controllers/nluController/index.ts';
 import { getSetting } from '../../../controllers/settingController/index.ts';
 import { logInfo } from '../../../utils/logger/index.ts';
 import { withTimeout } from '../../../utils/promise/index.ts';
-
-const supportedLanguages: readonly string[] = SUPPORTED_LANGUAGES;
 
 /** The language of a text, or null when it is too short to tell. */
 async function detectLanguage(text: string): Promise<null | string> {
@@ -22,7 +20,7 @@ async function detectLanguage(text: string): Promise<null | string> {
 
   // SIMPLE CASE: (to avoid to much google translate API calls)
   // if detected language is find in local and is a supported result
-  if (localResult && supportedLanguages.includes(localResult)) {
+  if (isLanguage(localResult)) {
     return localResult;
   }
 
@@ -113,7 +111,7 @@ const findIntentMiddleware: ChatMiddleware = (_socket, conversation) => (next) =
       // toggle language give fallback
       // we give the detected language
       message.detectedLanguage = detectedLanguage;
-      message.isSupportedLanguage = supportedLanguages.includes(detectedLanguage);
+      message.isSupportedLanguage = isLanguage(detectedLanguage);
     }
   }
 

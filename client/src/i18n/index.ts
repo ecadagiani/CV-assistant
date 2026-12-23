@@ -4,7 +4,7 @@ import { initReactI18next, useTranslation } from 'react-i18next';
 import type { Language } from '@cv-assistant/contract/constants.ts';
 import type { LanguageSource } from '@cv-assistant/contract/payloads.ts';
 
-import { LANGUAGES } from 'src/constants/languages';
+import { isLanguage, SUPPORTED_LANGUAGES } from '@cv-assistant/contract/constants.ts';
 import { safeLocalStorage } from 'src/utils/safeLocalStorage';
 
 import en from './en';
@@ -25,8 +25,6 @@ const CHOICE_KEY = 'chosenLanguage';
 // it can hold a language that the visitor did not choose
 safeLocalStorage.removeItem('i18nextLng');
 
-const isLanguage = (code: string): code is Language => LANGUAGES.some((language) => language.code === code);
-
 /** The language that the visitor chose, or the first one of their browser that the page has: "fr" for "fr-CA". */
 function getFirstLanguage(): Language {
   const tags = [safeLocalStorage.getItem(CHOICE_KEY) ?? '', ...navigator.languages];
@@ -40,7 +38,7 @@ void i18n.use(initReactI18next).init({
   },
   lng: getFirstLanguage(),
   resources: { en: { translation: en }, fr: { translation: fr } } satisfies Record<Language, unknown>,
-  supportedLngs: LANGUAGES.map(({ code }) => code),
+  supportedLngs: SUPPORTED_LANGUAGES,
 });
 
 /*

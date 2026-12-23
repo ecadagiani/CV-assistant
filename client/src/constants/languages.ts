@@ -1,7 +1,8 @@
 import type { Language } from '@cv-assistant/contract/constants.ts';
 
-/** The languages of the page, each one named in itself, for the visitor who does not read the other. */
-export const LANGUAGES = [
-  { code: 'fr', name: 'Français' },
-  { code: 'en', name: 'English' },
-] as const satisfies readonly { code: Language; name: string }[];
+import { SUPPORTED_LANGUAGES } from '@cv-assistant/contract/constants.ts';
+
+/** The name of each language, in itself: for the visitor who does not read the other. */
+const NAMES: Record<Language, string> = { en: 'English', fr: 'Français' };
+
+export const LANGUAGES = SUPPORTED_LANGUAGES.map((code) => ({ code, name: NAMES[code] }));
