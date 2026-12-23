@@ -1,7 +1,7 @@
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
-import type { EventPeriod, Month } from 'src/utils/date';
+import type { EventPeriod, Month } from 'src/utils/eventPeriod';
 
-import { getEventPeriod } from 'src/utils/date';
+import { getEventPeriod } from 'src/utils/eventPeriod';
 
 /** The square of a month. `now` is the current month of an event that goes on. */
 export type MonthCell = { kind: 'now' | 'study' | 'work'; month: Month };

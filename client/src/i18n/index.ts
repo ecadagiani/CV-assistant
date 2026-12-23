@@ -9,6 +9,14 @@ import { safeLocalStorage } from 'src/utils/safeLocalStorage';
 import en from './en';
 import fr from './fr';
 
+/** Types `t` with the texts of the page: a key that none of them has does not compile. */
+declare module 'i18next' {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- only an interface can complete the one of i18next
+  interface CustomTypeOptions {
+    resources: { translation: typeof en };
+  }
+}
+
 const CODES: readonly string[] = LANGUAGES.map(({ code }) => code);
 const DEFAULT_CODE = 'en';
 /** Where the browser keeps the language that the visitor chose. */
@@ -24,14 +32,12 @@ function getFirstLanguage(): string {
 }
 
 void i18n.use(initReactI18next).init({
-  defaultNS: 'common',
   fallbackLng: DEFAULT_CODE,
   interpolation: {
     escapeValue: false, // react already safes from xss => https://www.i18next.com/translation-function/interpolation#unescape
   },
   lng: getFirstLanguage(),
-  ns: ['common', 'userMessage'],
-  resources: { en, fr },
+  resources: { en: { translation: en }, fr: { translation: fr } },
   supportedLngs: CODES,
 });
 

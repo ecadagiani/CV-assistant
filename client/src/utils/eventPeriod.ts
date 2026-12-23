@@ -52,28 +52,28 @@ export function getMonthRangeText(language: string, first: Month, last: Month): 
   return `${start} – ${formatMonth(language, last, { month: 'short', year: 'numeric' })}`;
 }
 
-type DurationTranslate = (key: 'eventDuration', options: { context: string; months: number; years: number }) => string;
-type SinceTranslate = (key: 'eventSince', options: { date: string }) => string;
-
 /**
  * A number of months in words, such as "2 years and 1 month", which stay on one line: a narrow card would leave a number
- * at the end of a line and its unit on the next one. `t` is the part of the i18next `t` that it needs.
+ * at the end of a line and its unit on the next one.
  */
-export function getDurationText(t: DurationTranslate, nbMonths: number): string {
-  const context = (unit: string, count: number) => (count === 0 ? '' : `${unit}${count === 1 ? 'One' : 'Plural'}`);
-  const months = nbMonths % MONTHS_PER_YEAR;
-  const years = Math.floor(nbMonths / MONTHS_PER_YEAR);
-  const text = t('eventDuration', { context: context('Year', years) + context('Month', months), months, years });
-  return text.replaceAll(' ', '\u00A0');
+export function getDurationText(language: string, nbMonths: number): string {
+  const counts = [
+    { count: Math.floor(nbMonths / MONTHS_PER_YEAR), unit: 'year' },
+    { count: nbMonths % MONTHS_PER_YEAR, unit: 'month' },
+  ];
+  const words = counts
+    .filter(({ count }) => count > 0)
+    .map(({ count, unit }) => count.toLocaleString(language, { style: 'unit', unit, unitDisplay: 'long' }));
+  return new Intl.ListFormat(language).format(words).replaceAll(' ', '\u00A0');
 }
 
 /** When an event took place: its only month, the start of one that goes on, or its first and last months and how long it lasted. */
 export function getEventPeriodText(
-  t: DurationTranslate & SinceTranslate,
+  t: (key: 'eventSince', options: { date: string }) => string,
   language: string,
   { first, isOngoing, last }: EventPeriod,
 ): string {
   if (isOngoing) return t('eventSince', { date: getMonthText(language, first) });
   if (first === last) return getMonthText(language, first);
-  return `${getMonthRangeText(language, first, last)}\u00A0· ${getDurationText(t, last - first + 1)}`;
+  return `${getMonthRangeText(language, first, last)}\u00A0· ${getDurationText(language, last - first + 1)}`;
 }

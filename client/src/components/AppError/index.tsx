@@ -13,8 +13,8 @@ function AppError() {
       <div className="app-error" role="alert">
         <h1>{RESUME_NAME}</h1>
         <div>
-          <p lang="fr">{fr.common['The page encountered an error']}</p>
-          <p lang="en">{en.common['The page encountered an error']}</p>
+          <p lang="fr">{fr['The page encountered an error']}</p>
+          <p lang="en">{en['The page encountered an error']}</p>
         </div>
         <button
           onClick={() => {
@@ -22,7 +22,7 @@ function AppError() {
           }}
           type="button"
         >
-          <span lang="fr">{fr.common['Reload the page']}</span> · <span lang="en">{en.common['Reload the page']}</span>
+          <span lang="fr">{fr['Reload the page']}</span> · <span lang="en">{en['Reload the page']}</span>
         </button>
       </div>
     </main>

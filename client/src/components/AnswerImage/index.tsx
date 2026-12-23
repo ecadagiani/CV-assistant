@@ -72,7 +72,7 @@ function AnswerImage({ image: { alt, height, src, width } }: { image: ImageConte
             <Styled.Center>
               <span>{t('The picture could not be loaded')}</span>
               <Styled.Alt>{alt}</Styled.Alt>
-              <Styled.Retry>{t('Load the picture again')}</Styled.Retry>
+              <Styled.Retry>{t('Try again')}</Styled.Retry>
             </Styled.Center>
           )}
           {isCut && !hasFailed && <Styled.CutBar>{t('See the whole picture')}</Styled.CutBar>}

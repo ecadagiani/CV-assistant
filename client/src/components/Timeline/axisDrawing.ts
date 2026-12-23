@@ -1,5 +1,5 @@
 /** What stands on the left of the cards: a square for each month, and the lines from the squares to the cards. No DOM. */
-import { yearOf } from 'src/utils/date';
+import { yearOf } from 'src/utils/eventPeriod';
 
 import type { TimelineLayout } from './layoutTimeline';
 import type { PlacedCard } from './placeCards';

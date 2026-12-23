@@ -20,7 +20,7 @@ function Announcement({ answer }: { answer: AnswerMessage }) {
     case RESPONSE_TYPE.TEXT_WITH_IMAGE:
       return <PlainMarkdown text={answer.content.text} />;
     case RESPONSE_TYPE.SKILLS:
-      return t('announced_skills');
+      return t('Skills');
     case RESPONSE_TYPE.TEXT_RESPONSE:
       return <PlainMarkdown text={answer.content} />;
     case RESPONSE_TYPE.TIMELINE:

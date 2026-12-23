@@ -9,7 +9,7 @@
  * career, so placeCards tries several for each height of a month: the order in which the events start, then others where
  * a short event passes before a longer one that starts a little higher. It keeps the one with the shortest lines.
  */
-import type { Month } from 'src/utils/date';
+import type { Month } from 'src/utils/eventPeriod';
 
 import type { CardSize, PlacedCard } from './placeCards';
 import type { TimelineItem } from './timelineItems';

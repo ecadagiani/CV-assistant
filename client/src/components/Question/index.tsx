@@ -28,9 +28,9 @@ function getTitle({ content, type }: HistoryUserMessage, t: TFunction): string {
     case USER_MESSAGE_TYPE.INITIATE:
       return unescapeHtml(content?.text ?? '');
     case USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL:
-      return t('userMessage:cancel_simple_contact');
+      return t('Cancel the message to Eden');
     case USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND:
-      return t('userMessage:send_simple_contact');
+      return t('Message to Eden');
   }
 }
 

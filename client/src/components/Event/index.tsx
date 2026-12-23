@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
 import PlainMarkdown from 'src/components/Markdown/PlainMarkdown';
-import { getEventPeriod, getEventPeriodText } from 'src/utils/date';
+import { getEventPeriod, getEventPeriodText } from 'src/utils/eventPeriod';
 
 import EventCard from './EventCard';
 import { hasMoreThanCard, toCardSkills } from './eventContent';

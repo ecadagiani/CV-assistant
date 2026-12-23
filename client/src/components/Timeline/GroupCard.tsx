@@ -4,7 +4,7 @@ import { Heading } from 'src/components/Event/detailStyles';
 import EventCard from 'src/components/Event/EventCard';
 import EventDetail from 'src/components/Event/EventDetail';
 import { Period } from 'src/components/Event/styles';
-import { getEventPeriodText, getMonthRangeText } from 'src/utils/date';
+import { getEventPeriodText, getMonthRangeText } from 'src/utils/eventPeriod';
 
 import type { DatedEvent } from './timelineItems';
 

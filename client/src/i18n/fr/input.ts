@@ -37,7 +37,6 @@ export default {
   'The conversation could not be opened': 'La conversation n’a pas pu s’ouvrir.',
   'The conversation is slow to open': 'La conversation tarde à s’ouvrir.',
   Theme: 'Thème',
-  'Try again': 'Réessayer',
   Undo: 'Annuler',
   'Write to Eden': 'Écrire à Eden',
   'Your question': 'Votre question',

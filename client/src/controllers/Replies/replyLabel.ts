@@ -1,7 +1,9 @@
+import type { ParseKeys } from 'i18next';
+
 import { PAYLOADS } from 'src/constants/payloads';
 
 /** The keys of the short labels, for the replies whose payload says all that the visitor needs. */
-const LABELS: Partial<Record<string, string>> = {
+const LABELS: Partial<Record<string, ParseKeys>> = {
   [PAYLOADS.ALL_POSSIBILITIES]: 'Other topics',
   [PAYLOADS.CONTACT_SIMPLE]: 'Write to Eden',
   [PAYLOADS.DEGREE]: 'Degrees',
@@ -15,4 +17,4 @@ const LABELS: Partial<Record<string, string>> = {
 };
 
 /** The key of the short label of a reply. undefined: the reply shows the text of the server. */
-export const replyLabelKey = (payload = ''): string | undefined => LABELS[payload];
+export const replyLabelKey = (payload = ''): ParseKeys | undefined => LABELS[payload];

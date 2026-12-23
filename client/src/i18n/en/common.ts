@@ -2,6 +2,8 @@
 export default {
   '(new tab)': '(new tab)',
   Close: 'Close',
+  console_welcome:
+    'Hello cheeky little one! What are you looking for? If you have any questions, don’t hesitate to ask me in the chat!',
   Conversation: 'Conversation',
   enlarge_x: '{{alt}}, enlarge',
   Language: 'Language',
@@ -12,4 +14,5 @@ export default {
   Skills: 'Skills',
   'The page encountered an error': 'The page encountered an error.',
   'The picture could not be loaded': 'The picture could not be loaded.',
+  'Try again': 'Try again',
 };

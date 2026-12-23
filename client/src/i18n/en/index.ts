@@ -4,9 +4,5 @@ import contact from './contact';
 import input from './input';
 import skills from './skills';
 import timeline from './timeline';
-import userMessage from './userMessage';
 
-export default {
-  common: { ...answers, ...common, ...contact, ...input, ...skills, ...timeline },
-  userMessage,
-};
+export default { ...answers, ...common, ...contact, ...input, ...skills, ...timeline };

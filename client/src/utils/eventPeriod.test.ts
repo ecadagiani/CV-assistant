@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { getDurationText, getEventPeriod, getEventPeriodText, getMonthRangeText, yearOf } from './date.ts';
+import { getDurationText, getEventPeriod, getEventPeriodText, getMonthRangeText, yearOf } from './eventPeriod.ts';
 
 const date = (month: string) => `${month}-01T00:00:00.000Z`;
 /** A month as the module counts them. */
@@ -8,7 +8,7 @@ const month = (year: number, monthIndex: number) => year * 12 + monthIndex;
 const NOW = new Date(2013, 4, 20);
 
 /** Says which text is asked for, and with what. */
-const t = vi.fn((key: string, options: object) => `${key} ${JSON.stringify(options)}`);
+const t = (key: string, options: object) => `${key} ${JSON.stringify(options)}`;
 
 describe('getEventPeriod', () => {
   it('counts both end months', () => {
@@ -73,19 +73,16 @@ describe('getMonthRangeText', () => {
 
 describe('getDurationText', () => {
   it.each([
-    [1, 'MonthOne', { months: 1, years: 0 }],
-    [5, 'MonthPlural', { months: 5, years: 0 }],
-    [12, 'YearOne', { months: 0, years: 1 }],
-    [13, 'YearOneMonthOne', { months: 1, years: 1 }],
-    [24, 'YearPlural', { months: 0, years: 2 }],
-    [27, 'YearPluralMonthPlural', { months: 3, years: 2 }],
-  ])('counts the years in %i months', (nbMonths, context, count) => {
-    getDurationText(t, nbMonths);
-    expect(t).toHaveBeenLastCalledWith('eventDuration', { context, ...count });
-  });
-
-  it('stays on one line', () => {
-    expect(getDurationText(() => '3 years and 2 months', 38)).toBe('3\u00A0years\u00A0and\u00A02\u00A0months');
+    [1, '1 month', '1 mois'],
+    [5, '5 months', '5 mois'],
+    [12, '1 year', '1 an'],
+    [13, '1 year and 1 month', '1 an et 1 mois'],
+    [24, '2 years', '2 ans'],
+    [27, '2 years and 3 months', '2 ans et 3 mois'],
+  ])('counts the years in %i months, on one line', (nbMonths, english, french) => {
+    const onOneLine = (text: string) => text.replaceAll(' ', '\u00A0');
+    expect(getDurationText('en', nbMonths)).toBe(onOneLine(english));
+    expect(getDurationText('fr', nbMonths)).toBe(onOneLine(french));
   });
 });
 
@@ -95,7 +92,7 @@ describe('getEventPeriodText', () => {
 
   it('gives both ends of a period and its duration', () => {
     expect(textOf({ end: date('2013-03'), start: date('2012-02') })).toBe(
-      'Feb 2012 – Mar 2013\u00A0· eventDuration\u00A0{"context":"YearOneMonthPlural","months":2,"years":1}',
+      'Feb 2012 – Mar 2013\u00A0· 1\u00A0year\u00A0and\u00A02\u00A0months',
     );
   });
 
