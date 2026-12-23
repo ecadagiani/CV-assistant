@@ -3,14 +3,16 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { matchQueries } from '../../../test/helpers/matchMedia.ts';
 import { getStoreValue, renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
+import { ScrollChatContext, useCreateContextChatScroll } from '../../chat/scroll.ts';
 import { openConversation } from '../../chat/socket/conversation.ts';
 import { INPUT_TYPE, RESPONSE_TYPE, UNDO_DURATION, USER_MESSAGE_TYPE } from '../../constants/index.ts';
-import { conversationIdState, userIdState } from '../../store/chat.ts';
+import { conversationIdState, incognitoState, userIdState } from '../../store/chat.ts';
 import { connectionPhaseState } from '../../store/connection.ts';
 import { EMPTY_CONVERSATION, undoableConversationState } from '../../store/conversation.ts';
 import { contactInputValueState, defaultInputValueState, inputTypeState } from '../../store/input.ts';
 import { addMessageState } from '../../store/messages.ts';
 import { MEDIA } from '../../styles/breakpoints.ts';
+import Conversation from '../Conversation/index.tsx';
 import MessageForm from '../MessageForm/index.tsx';
 import Notices from './index.tsx';
 
@@ -24,6 +26,17 @@ const button = (name: string) => screen.getByRole('button', { name });
 const typeLetters = (count: number) => {
   setStoreValue(defaultInputValueState, { value: 'a'.repeat(count) });
 };
+
+/** The line under a conversation that takes the focus as on the page. */
+function ConversationAndNotices() {
+  const { chatScroll, currentExchangeRef, messageListRef } = useCreateContextChatScroll();
+  return (
+    <ScrollChatContext value={chatScroll}>
+      <Conversation currentExchangeRef={currentExchangeRef} ref={messageListRef} slotRef={null} />
+      <Notices />
+    </ScrollChatContext>
+  );
+}
 
 describe('Notices', () => {
   it('says that the connection is lost, for as long as it is, in a line that is always in the page', () => {
@@ -112,4 +125,27 @@ describe('Notices', () => {
 
     expect(openConversation).toHaveBeenCalledOnce();
   });
+
+  it.each([
+    ['on a touch screen', [], false],
+    ['in a conversation that is only read', [MEDIA.fine], true],
+  ])(
+    'gives the focus to the conversation that it opens again, still without a message, %s',
+    (_case, queries, isReadOnly) => {
+      matchQueries(...queries);
+      vi.mocked(openConversation).mockImplementationOnce((store) => {
+        store.set(connectionPhaseState, 'starting');
+        return Promise.resolve();
+      });
+      const { container } = renderWithStore(<ConversationAndNotices />);
+      setStoreValue(incognitoState, isReadOnly);
+      setStoreValue(connectionPhaseState, 'failed');
+      button('Try again').focus();
+
+      fireEvent.click(button('Try again'));
+
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+      expect(document.activeElement).toBe(container.querySelector('#message-list'));
+    },
+  );
 });

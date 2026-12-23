@@ -31,7 +31,10 @@ import { followTarget } from './scrollTarget';
 
 /** What the rest of the page asks of the conversation. */
 export type ChatScroll = {
-  /** Puts the focus on the last exchange, for a visitor whose button has just left the page. It scrolls nothing. */
+  /**
+   * Puts the focus on the last exchange, or on the conversation as long as it has none, for a visitor whose button has
+   * just left the page. It scrolls nothing.
+   */
   focusCurrentExchange: () => void;
   /** Scrolls to the target of the chat, wherever the visitor is. */
   showCurrentExchange: () => void;
@@ -231,7 +234,7 @@ export const useCreateContextChatScroll = () => {
 
   const chatScroll: ChatScroll = {
     focusCurrentExchange: () => {
-      currentExchangeRef.current?.focus({ preventScroll: true });
+      (currentExchangeRef.current ?? messageListRef.current)?.focus({ preventScroll: true });
     },
     showCurrentExchange: () => {
       if (messageListRef.current) follow(messageListRef.current, { behavior: 'auto', isAsked: true });
