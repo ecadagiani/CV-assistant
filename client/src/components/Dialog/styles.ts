@@ -49,7 +49,8 @@ export const Frame = styled.dialog.withConfig({ shouldForwardProp: () => true })
   }
 `;
 
-export const Header = styled.header`
+/** Not a <header>: the dialog is in the body, where it would be a second banner of the page for a screen reader. */
+export const Header = styled.div`
   display: flex;
   flex: none;
   align-items: start;

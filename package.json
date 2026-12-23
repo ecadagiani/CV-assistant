@@ -57,6 +57,7 @@
     "preprod_ecr_start": "docker compose -f docker-compose.preprod_ecr.yml down && docker compose -f docker-compose.preprod_ecr.yml pull api && docker compose -f docker-compose.preprod_ecr.yml up -d --no-deps --force-recreate && docker compose -f docker-compose.preprod_ecr.yml logs api -f"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@babel/core": "7.29.13",
     "@eslint/js": "9.39.5",
     "@playwright/test": "1.65.1",
