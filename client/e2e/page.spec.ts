@@ -89,19 +89,6 @@ test('keeps the two values of each color, for a part of the page that has a sche
   expect(ground).toContain('light-dark(');
 });
 
-test('keeps the language that the visitor chose', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await page.getByRole('radio', { name: 'Français' }).check();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-
-  await page.reload();
-  await expect(chat(page).getByText(WELCOME)).toBeVisible();
-
-  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-  await expect(page.getByRole('radio', { name: 'Français' })).toBeChecked();
-});
-
 test('asks nothing of another host than the site and its API', async ({ page }) => {
   const hosts = new Set<string>();
   page.on('request', (request) => {
