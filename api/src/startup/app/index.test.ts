@@ -1,4 +1,4 @@
-/** Which answers carry the CORS headers: the app with fake routes, on the files of a temporary folder. */
+/** What the app adds to every answer, and gives to the routes: with fake ones, on the files of a temporary folder. */
 import type { RequestHandler } from 'express';
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,8 +10,9 @@ import { useApp } from '../../../test/helpers/httpServer.ts';
 import createApp from './index.ts';
 
 vi.mock('../../routes/index.ts', () => {
-  const router: RequestHandler = (_req, res) => {
-    res.send('pong');
+  /** Says what the routes read of a request. */
+  const router: RequestHandler = ({ body, ip }, res) => {
+    res.json({ body: body as unknown, ip });
   };
   return { default: router };
 });
@@ -78,5 +79,28 @@ describe('the app', () => {
 
     expect(response.status).toBe(204);
     expect(response.headers.get('Access-Control-Allow-Methods')).toContain('POST');
+  });
+
+  it.each(['/', '/api/ping', '/images/robot.png'])('lets no other site show %s', async (file) => {
+    const response = await request(file);
+
+    expect(response.headers.get('Cross-Origin-Resource-Policy')).toBe('same-site');
+  });
+
+  it('gives the routes the JSON of a request', async () => {
+    const response = await request('/api/start', {
+      body: JSON.stringify({ language: 'en' }),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+    });
+
+    expect(await response.json()).toMatchObject({ body: { language: 'en' } });
+  });
+
+  // anyone can write this header where no proxy does
+  it('takes the address of the visitor from the connection, outside production', async () => {
+    const response = await request('/api/ping', { headers: { 'X-Forwarded-For': '203.0.113.7' } });
+
+    expect(await response.json()).toMatchObject({ ip: '127.0.0.1' });
   });
 });
