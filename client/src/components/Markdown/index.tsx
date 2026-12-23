@@ -8,7 +8,7 @@ import { useLanguage } from 'src/i18n';
 import { localize } from 'src/utils/localize';
 
 import CodeBlock from './CodeBlock';
-import { holdTableStart } from './holdTableStart';
+import { dropTableStart } from './dropTableStart';
 import IntentLink from './IntentLink';
 import { rehypeFrenchSpacing } from './rehypeFrenchSpacing';
 import { rehypeLastLine } from './rehypeLastLine';
@@ -51,7 +51,7 @@ function Markdown({ isBeingWritten = false, text }: MarkdownProps) {
         rehypePlugins={isBeingWritten ? GROWING_REHYPE_PLUGINS : REHYPE_PLUGINS}
         remarkPlugins={REMARK_PLUGINS}
       >
-        {isBeingWritten ? holdTableStart(source) : source}
+        {isBeingWritten ? dropTableStart(source) : source}
       </ReactMarkdown>
     </Styled.Text>
   );
