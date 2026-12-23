@@ -110,9 +110,10 @@ export const Column = styled.div`
 /**
  * The conversation and the place of the head, both measured from the height that the foot leaves. They read:
  * --band: the height of the head above the text.
- * --veil-rest: where the text starts to show at the last answer. The scroll of the chat stops under it.
- * --veil-end, --fade: where it starts to show, and over which height. For a visitor who reads far above, the head leaves
- *   by the first alone: no line of text moves. For a layout, --veil-rest goes up too: its question starts at the top.
+ * --veil-target: where the text starts to show, over the height of --fade. The veil of the conversation moves to it.
+ * --veil-at-last-answer: the same for a visitor who is at the last answer. The scroll of the chat stops under it.
+ *   Once they read far above, --veil-target alone goes up, for no line of text to move. For a layout, both do: its
+ *   question starts at the top.
  * --covered: the end of the text, under a notice.
  */
 export const ConversationArea = styled.div`
@@ -132,25 +133,25 @@ export const ConversationArea = styled.div`
 
     /* the space of the band also holds its fade and 4 px, so that nothing hides the first line of the conversation */
     --band: min(${BAND.height}, var(--band-space) - var(--fade) - 4px);
-    --veil-rest: var(--line-end);
-    --veil-end: var(--veil-rest);
+    --veil-at-last-answer: var(--line-end);
+    --veil-target: var(--veil-at-last-answer);
     --fade: 28px;
     --covered: 0px;
   }
 
   :root[data-keyboard] & > * {
-    --veil-rest: 0px;
+    --veil-at-last-answer: 0px;
   }
 
   @container page (height < 320px) {
     > * {
-      --veil-rest: 0px;
+      --veil-at-last-answer: 0px;
     }
   }
 
   /* the name starts beside the language, or right under the head */
   ${Page}[data-arrival] & > * {
-    --veil-rest: 0px;
+    --veil-at-last-answer: 0px;
     --fade: 4px;
   }
 
@@ -160,16 +161,16 @@ export const ConversationArea = styled.div`
 
   ${whenBandFits(css`
     ${NO_KEYBOARD} ${Page}:not([data-arrival], [data-reading='layout']) & > * {
-      --veil-rest: var(--band);
+      --veil-at-last-answer: var(--band);
     }
 
     ${NO_KEYBOARD} ${Page}[data-reading='farAbove'] & > * {
-      --veil-end: var(--line-end);
+      --veil-target: var(--line-end);
     }
 
     /* the welcome is as high as the page, unless it does not fit: the head then has its smallest height */
     ${NO_KEYBOARD} ${Page}[data-arrival] & > * {
-      --veil-rest: ${BAND.minHeight};
+      --veil-at-last-answer: ${BAND.minHeight};
     }
   `)}
 
