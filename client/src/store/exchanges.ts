@@ -58,12 +58,18 @@ export const exchangesState = atom((get) => groupExchanges(get(shownMessagesStat
 
 export const currentExchangeState = atom((get) => get(exchangesState).at(-1));
 
-const LONG_ANSWERS: ReadonlySet<ShownMessage['type']> = new Set([
-  RESPONSE_TYPE.EVENT,
-  RESPONSE_TYPE.SKILLS,
-  RESPONSE_TYPE.TIMELINE,
-]);
+/** Whether an answer of each type is a layout, which needs the height of the page. */
+const IS_LAYOUT = {
+  EVENT: true,
+  FILE: false,
+  IMAGE: false,
+  LLM_RESPONSE: false,
+  SKILLS: true,
+  TEXT_RESPONSE: false,
+  TEXT_WITH_IMAGE: false,
+  TIMELINE: true,
+  UNREADABLE: false,
+} satisfies Record<AnswerMessage['type'], boolean>;
 
-/** Whether an answer of the exchange is a layout that needs the height of the page. */
-export const isLongExchange = (exchange: Exchange | undefined): boolean =>
-  exchange?.answers.some(({ type }) => LONG_ANSWERS.has(type)) ?? false;
+export const hasLayoutAnswer = (exchange: Exchange | undefined): boolean =>
+  exchange?.answers.some(({ type }) => IS_LAYOUT[type]) ?? false;

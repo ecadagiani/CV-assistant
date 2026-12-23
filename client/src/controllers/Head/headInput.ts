@@ -2,7 +2,7 @@
 import type { PageActivity, Point, Rect, Speech } from 'src/head/types';
 import type { AnswerMessage, Exchange } from 'src/store/exchanges';
 
-import { RESPONSE_TYPE } from 'src/constants';
+import { RESPONSE_TYPE, UNREADABLE } from 'src/constants';
 import { localize } from 'src/utils/localize';
 
 type Situation = {
@@ -25,11 +25,22 @@ export function pageActivity({ isOffline, isReading, isReadOnly, isTyping, isWai
   return isReading ? 'reading' : 'idle';
 }
 
-/** The text of an answer, empty for a layout. */
+/** The text of an answer, empty when it has none to say. */
 function textOf(answer: AnswerMessage, language: string): string {
-  if (answer.type === RESPONSE_TYPE.TEXT_RESPONSE) return localize(answer.content, language);
-  const isWithText = answer.type === RESPONSE_TYPE.LLM_RESPONSE || answer.type === RESPONSE_TYPE.TEXT_WITH_IMAGE;
-  return isWithText ? localize(answer.content.text, language) : '';
+  switch (answer.type) {
+    case RESPONSE_TYPE.EVENT:
+    case RESPONSE_TYPE.FILE:
+    case RESPONSE_TYPE.IMAGE:
+    case RESPONSE_TYPE.SKILLS:
+    case RESPONSE_TYPE.TIMELINE:
+    case UNREADABLE:
+      return '';
+    case RESPONSE_TYPE.LLM_RESPONSE:
+    case RESPONSE_TYPE.TEXT_WITH_IMAGE:
+      return localize(answer.content.text, language);
+    case RESPONSE_TYPE.TEXT_RESPONSE:
+      return localize(answer.content, language);
+  }
 }
 
 /**

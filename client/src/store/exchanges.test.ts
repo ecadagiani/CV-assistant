@@ -5,7 +5,7 @@ import type { AnswerMessage, VisitorMessage } from './exchanges.ts';
 
 import { SERVER_MESSAGES } from '../../test/helpers/serverPayloads.ts';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
-import { currentExchangeState, exchangesState, groupExchanges, isAsked, isLongExchange } from './exchanges.ts';
+import { currentExchangeState, exchangesState, groupExchanges, hasLayoutAnswer, isAsked } from './exchanges.ts';
 import { messagesState } from './messages.ts';
 
 const DATE = new Date('2026-12-07T10:00:00.000Z');
@@ -95,7 +95,7 @@ describe('isAsked', () => {
   });
 });
 
-describe('isLongExchange', () => {
+describe('hasLayoutAnswer', () => {
   it.each([
     ['EVENT', true],
     ['FILE', false],
@@ -104,13 +104,13 @@ describe('isLongExchange', () => {
     ['SKILLS', true],
     ['TEXT_RESPONSE', false],
     ['TIMELINE', true],
-  ] as const)('tells whether an exchange with an answer %s needs the height of the page: %s', (type, isLong) => {
-    const layout = { ...SERVER_MESSAGES[type], date: DATE, isOwn: false } as AnswerMessage;
+  ] as const)('tells whether an exchange with an answer %s has a layout: %s', (type, expected) => {
+    const last = { ...SERVER_MESSAGES[type], date: DATE, isOwn: false } as AnswerMessage;
 
-    expect(isLongExchange({ answers: [answer('a1'), layout], id: 'q1', question: question('q1') })).toBe(isLong);
+    expect(hasLayoutAnswer({ answers: [answer('a1'), last], id: 'q1', question: question('q1') })).toBe(expected);
   });
 
   it('says no without an exchange', () => {
-    expect(isLongExchange(undefined)).toBe(false);
+    expect(hasLayoutAnswer(undefined)).toBe(false);
   });
 });

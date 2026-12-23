@@ -15,7 +15,7 @@ import TopBar from 'src/controllers/TopBar';
 import WayDown from 'src/controllers/WayDown';
 import { useMediaQuery } from 'src/hooks/useMediaQuery';
 import { isArrivalState } from 'src/store/arrival';
-import { currentExchangeState, isLongExchange } from 'src/store/exchanges';
+import { currentExchangeState, hasLayoutAnswer } from 'src/store/exchanges';
 import { MEDIA } from 'src/styles/breakpoints';
 
 import * as Styled from './styles';
@@ -37,7 +37,7 @@ function Chat() {
   const isArrival = useAtomValue(isArrivalState);
   const isStacked = useMediaQuery(MEDIA.stacked);
   // the head makes room for a layout, and for a visitor who reads far above the last answer
-  const hasLayout = isLongExchange(useAtomValue(currentExchangeState));
+  const hasLayout = hasLayoutAnswer(useAtomValue(currentExchangeState));
   const isReading = hasLayout || hasLeftEnd;
   const reading = hasLayout ? 'layout' : 'above';
 
