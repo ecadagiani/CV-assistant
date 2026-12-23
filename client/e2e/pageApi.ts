@@ -10,7 +10,7 @@ import type { ChatSocket, FakeApi } from './fakeApi.ts';
 
 import { ask, reply } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
-import { expectAtTop } from './scroll.ts';
+import { expectAtTop, restingPlace } from './scroll.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 export const NAME = 'Eden Cadagiani';
@@ -122,8 +122,7 @@ export async function openPage(page: Page, width: number, height: number) {
 export async function askAndWait(page: Page, question: string) {
   await ask(page, question);
   await expect(reply(page, 'Skills')).toBeVisible();
-  // the end of the smooth scroll and of the veil
-  await page.waitForTimeout(700);
+  await restingPlace(page);
 }
 
 /** Asks a question whose answer is longer than the page, and waits until the page stops on it. */

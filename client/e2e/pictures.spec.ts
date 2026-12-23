@@ -10,6 +10,7 @@ import type { FakeApi } from './fakeApi.ts';
 import { ask, boxOf, chat, reply } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
 import { readPixels } from './pixels.ts';
+import { restingPlace } from './scroll.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const BOAT = { alt: 'A boat', height: 600, src: 'http://pictures.test/boat.svg', width: 800 };
@@ -64,7 +65,7 @@ const expectLoaded = (page: Page) => expect(chat(page).locator('[aria-hidden] > 
 
 /** Where the picture and the message under it stand, once the chat no longer scrolls. */
 async function places(page: Page) {
-  await page.waitForTimeout(600);
+  await restingPlace(page);
   return Promise.all([
     chat(page).getByRole('button').last().boundingBox(),
     chat(page).getByText('This boat is old.').boundingBox(),
@@ -130,7 +131,7 @@ test('fills its frame with the top of a picture that comes without its size', as
   answers = [image({ alt: BOAT.alt, src: BOAT.src }), AFTER];
   await askForPicture(page);
   await expectLoaded(page);
-  await page.waitForTimeout(600); // the end of the scroll
+  await restingPlace(page);
 
   const { bottom, right, x: left, y: top } = await boxOf(chat(page).getByRole('button', { name: 'A boat, enlarge' }));
   const { colorAt } = await readPixels(page);

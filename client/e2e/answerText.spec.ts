@@ -9,7 +9,7 @@ import type { Color } from './pixels.ts';
 import { ask, chat, reply } from './chatPage.ts';
 import { openPage, startPageApi } from './pageApi.ts';
 import { contrast, readPixels } from './pixels.ts';
-import { wheel } from './scroll.ts';
+import { restingPlace, wheel } from './scroll.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const QUESTION = 'What are the rules?';
@@ -149,7 +149,7 @@ for (const [width, height] of [
       await openPage(page, width, height);
       await askFor(page, 'Run `npm test` in the harbor.\n\n> Then `git push`.', 'How do I start?');
       await askFor(page, 'Run `npm start`.');
-      await page.waitForTimeout(700); // the end of the scroll to the last question
+      await restingPlace(page);
       if (width === 390) await wheel(page, -200); // the exchange before it is under the head
 
       const { colorAt } = await readPixels(page);

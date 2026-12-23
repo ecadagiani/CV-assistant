@@ -11,12 +11,19 @@ export const scrollTop = (page: Page) => page.locator('#message-list').evaluate(
 export const distanceToEnd = (page: Page) =>
   page.locator('#message-list').evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop);
 
-/** Waits until two reads give the same position, the scroll is over, and returns it. */
-export async function restingPlace(page: Page): Promise<number> {
-  let top = NaN;
-  await expect.poll(async () => top === (top = await scrollTop(page))).toBe(true);
-  return top;
-}
+/** Waits until neither the conversation nor the veil over its lines moves, for ten images, and returns its position. */
+export const restingPlace = (page: Page): Promise<number> =>
+  page.locator('#message-list').evaluate(async (list) => {
+    let top = NaN;
+    let nbStillImages = 0;
+    while (nbStillImages < 10) {
+      await new Promise(requestAnimationFrame);
+      const isStill = list.scrollTop === top && list.getAnimations().length === 0;
+      nbStillImages = isStill ? nbStillImages + 1 : 0;
+      top = list.scrollTop;
+    }
+    return top;
+  });
 
 /** Scrolls by the wheel of the visitor, up when deltaY is negative, and returns the position where it stops. */
 export async function wheel(page: Page, deltaY: number): Promise<number> {

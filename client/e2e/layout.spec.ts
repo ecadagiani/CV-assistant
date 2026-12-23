@@ -8,7 +8,7 @@ import { head, HEAD_WAIT } from './headPage.ts';
 import { expectTextBesideHead, headSlot } from './headSlot.ts';
 import { askAndWait, GREETING, LONG_QUESTION, NAME, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
-import { distanceToEnd, readMask, scrollTop } from './scroll.ts';
+import { distanceToEnd, readMask, restingPlace, scrollTop } from './scroll.ts';
 
 let api: FakeApi;
 
@@ -122,7 +122,7 @@ test('shows a visitor who comes back as many whole exchanges as fit under the he
   ]);
   await page.reload();
   await expect(reply(page, 'Skills')).toBeEnabled();
-  await page.waitForTimeout(700); // the end of the veil, which Firefox starts from the top of the page
+  await restingPlace(page); // Firefox starts the veil from the top of the page
 
   const tops = await chat(page)
     .locator('section')
