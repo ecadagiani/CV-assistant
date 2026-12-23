@@ -1,4 +1,5 @@
 import type { InputType, ResponseType, UserMessageType } from '@cv-assistant/contract/constants.ts';
+import type { LanguageSource } from '@cv-assistant/contract/payloads.ts';
 import type { HydratedDocument, Types } from 'mongoose';
 
 import mongoose from 'mongoose';
@@ -59,8 +60,9 @@ export type Message = {
    * those retrieved for the question, the closest first. Kept even when no answer followed (timeout, error).
    */
   knowledges: Types.ObjectId[];
-  /** Given by the conversation, or by `userMessage.language` when it is 'fr' or 'en'. */
+  /** The one of the answer: `userMessage.language`, or the one of the conversation, unless `languageSource` gave another. */
   language?: string | undefined;
+  languageSource?: LanguageSource | undefined;
   /** The model that generated the response, or that the semantic cache search used. */
   model?: null | string | undefined;
   /** Null when it is copied from a semantic cache saved without it. */
@@ -129,7 +131,8 @@ const Message = new Schema<Message>(
       isFallback: { type: Boolean },
     },
     parameters: { type: Object },
-    language: { type: String }, // gived by conversation, or userMessage.language if exist and is 'fr' or 'en'
+    language: { type: String },
+    languageSource: { type: String },
     detectedLanguage: { type: String },
     isDifferentLanguage: { type: Boolean },
     isSupportedLanguage: { type: Boolean },

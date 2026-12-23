@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ERROR_PAYLOAD, SERVER_MESSAGES, WAITING_PAYLOAD } from '../../../test/helpers/serverPayloads.ts';
 import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
-import i18n from '../../i18n/index.ts';
 import { buttonsState } from '../../store/buttons.ts';
 import { answerState, isChatLoaderVisibleState } from '../../store/chat.ts';
 import { connectionPhaseState } from '../../store/connection.ts';
@@ -236,15 +235,5 @@ describe('an answer of the LLM', () => {
     expect(getStoreValue(contactInputValueState)).toStrictEqual(typed);
     expect(getStoreValue(buttonsState)).toStrictEqual(OLD_REPLIES);
     expect(getStoreValue(answerState)).toBe('pending');
-  });
-
-  it('keeps the language that the visitor picks during the stream', async () => {
-    await startStream();
-    await act(() => i18n.changeLanguage('fr'));
-
-    await receive(complete({}));
-
-    expect(i18n.language).toBe('fr');
-    expect(getStoreValue(buttonsState)).toMatchObject(REPLIES);
   });
 });

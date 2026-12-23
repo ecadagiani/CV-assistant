@@ -2,6 +2,7 @@ import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
 import type { AppStore } from 'src/store/chat';
 
 import { RESPONSE_TYPE } from 'src/constants';
+import { letAnswerChangeLanguage } from 'src/i18n';
 import { emitSendUserMessage } from 'src/services/socket';
 import { answerState, incognitoState } from 'src/store/chat';
 import { connectionState } from 'src/store/connection';
@@ -27,6 +28,7 @@ export function sendWaitingMessage(store: AppStore): void {
 export function sendMessage(store: AppStore, content: UserMessage): void {
   if (store.get(incognitoState)) return;
 
+  letAnswerChangeLanguage();
   // the answer to an earlier message is no longer awaited
   store.set(answerState, 'none');
   store.set(waitingMessageState, {

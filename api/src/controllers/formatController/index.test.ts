@@ -67,22 +67,25 @@ describe('formatConversationToFront', () => {
     },
   );
 
-  it('takes the buttons and input of the last message that has responses', () => {
-    const input = { data: {}, type: INPUT_TYPE.DEFAULT };
+  it('takes the buttons, the input and the language of the last message that has responses', () => {
+    const lastAnswer = {
+      buttons: [{ payload: 'P' }],
+      input: { data: {}, type: INPUT_TYPE.DEFAULT },
+      language: 'fr',
+      languageSource: 'request',
+    };
     const conversation = {
       messages: [
-        message('a', '2026-01-01', { buttons: [{ payload: 'P' }], input }),
+        message('a', '2026-01-01', lastAnswer),
         message('b', '2026-01-02', { buttons: [{ payload: 'ignored' }], responses: [] }),
       ],
     };
 
-    const { buttons, input: lastInput } = formatConversationToFront(conversation);
-
-    expect([buttons, lastInput]).toStrictEqual([[{ payload: 'P' }], input]);
+    expect(formatConversationToFront(conversation)).toMatchObject(lastAnswer);
   });
 
   it('returns no buttons and a null input for an empty conversation', () => {
-    expect(formatConversationToFront({ messages: [] })).toStrictEqual({ buttons: [], input: null, responses: [] });
+    expect(formatConversationToFront({ messages: [] })).toMatchObject({ buttons: [], input: null, responses: [] });
   });
 });
 

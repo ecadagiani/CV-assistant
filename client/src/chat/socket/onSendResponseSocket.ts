@@ -3,7 +3,7 @@ import type { AppStore } from 'src/store/chat';
 import type { ChatMessage } from 'src/store/messages';
 
 import { RESPONSE_TYPE } from 'src/constants';
-import i18n from 'src/i18n';
+import { followAnswerLanguage } from 'src/i18n';
 import { parseServerResponses } from 'src/services/serverSchemas';
 import { showButtonsState } from 'src/store/buttons';
 import { answerState } from 'src/store/chat';
@@ -36,7 +36,7 @@ function isLate(messages: ChatMessage[], completesResponseId: string): boolean {
  */
 export async function showServerResponses(
   store: AppStore,
-  { buttons, completesResponseId, input, keepWaiting, language, responses }: ReceivedResponses,
+  { buttons, completesResponseId, input, keepWaiting, language, languageSource, responses }: ReceivedResponses,
   { restart, signal }: ConversationControls,
 ): Promise<void> {
   const messages = store.get(messagesState);
@@ -51,16 +51,11 @@ export async function showServerResponses(
   // the server was only slow: the rest of the answer is awaited again
   store.set(answerState, (answer) => (answer === 'missing' ? 'pending' : answer));
 
-  // the greeting comes before the conversation is open, and answers no question: it shows at once, and speaks the
-  // language that the page asked for, which the visitor may have changed since
+  if (language) store.set(setQuestionLanguageState, language);
+  if (language && languageSource) followAnswerLanguage(language, languageSource);
+
+  // the greeting, which comes before the conversation is open, shows at once
   const isGreeting = store.get(connectionPhaseState) !== 'open';
-
-  // the start of a streamed answer already gave its language, and the visitor may have changed it since
-  if (language && !completesResponseId && !isGreeting) {
-    store.set(setQuestionLanguageState, language);
-    if (i18n.language !== language) void i18n.changeLanguage(language);
-  }
-
   let lastDate = messages.at(-1)?.date.getTime() ?? 0;
   for (const response of responses) {
     if (!isGreeting && !response.noDelay && !shownIds.has(response.id)) {

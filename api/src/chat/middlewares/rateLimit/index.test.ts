@@ -30,6 +30,7 @@ describe('rateLimitSocket middleware', () => {
     // no input: the message did not leave, and what the visitor typed stays
     expect(socket.sendResponses).toHaveBeenCalledExactlyOnceWith({
       buttons: [],
+      language: 'en',
       responses: [expect.objectContaining({ content: 'You are sending messages too fast.' })],
     });
   });

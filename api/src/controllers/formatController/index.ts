@@ -1,4 +1,10 @@
-import type { ChatButton, ChatInput, ServerMessage, ServerResponses } from '@cv-assistant/contract/payloads.ts';
+import type {
+  ChatButton,
+  ChatInput,
+  LanguageSource,
+  ServerMessage,
+  ServerResponses,
+} from '@cv-assistant/contract/payloads.ts';
 import type { Types } from 'mongoose';
 
 import i18next from 'i18next';
@@ -20,7 +26,10 @@ type SentMessage = ServerMessage<Date | string>;
 /** What the functions below read in a message. */
 type FormattedMessage = {
   _id: Types.ObjectId;
-} & Pick<Message, 'buttons' | 'createdAt' | 'generated' | 'input' | 'language' | 'responses' | 'userMessage'>;
+} & Pick<
+  Message,
+  'buttons' | 'createdAt' | 'generated' | 'input' | 'language' | 'languageSource' | 'responses' | 'userMessage'
+>;
 
 export const getMessageId = (message: { _id: Types.ObjectId }, index: number): string =>
   `${String(message._id)}_response${String(index)}`;
@@ -50,6 +59,7 @@ export const formatModelMessageToFront = (message: FormattedMessage): SentRespon
   completesResponseId: message.generated ? getMessageId(message, 0) : undefined,
   input: message.input as ChatInput | null | undefined,
   language: message.language,
+  languageSource: message.languageSource,
   responses: message.responses.map(formatResponseToFront(message)),
 });
 
@@ -61,6 +71,7 @@ export const formatStreamStartToFront = (message: FormattedMessage): SentRespons
   buttons: [],
   keepWaiting: true,
   language: message.language,
+  languageSource: message.languageSource,
   responses: message.responses.map((response, index) => ({
     ...formatResponseToFront(message)(response, index),
     noDelay: true,
@@ -86,12 +97,14 @@ export const formatConversationToFront = (conversation: { messages: FormattedMes
     // bot responses
     ...message.responses.map(formatResponseToFront(message)),
   ]);
-  // get the last message with bot responses to find buttons and input
+  // get the last message with bot responses to find buttons, input and language
   const lastServerResponse = _.last(messages.filter(({ responses }) => responses.length > 0));
   return {
     buttons: (lastServerResponse?.buttons ?? []) as ChatButton[],
     // Mongoose gives an object without type for an error answer, which has no input
     input: (lastServerResponse?.input?.type ? lastServerResponse.input : null) as ChatInput | null,
+    language: lastServerResponse?.language,
+    languageSource: lastServerResponse?.languageSource,
     responses: formattedMessages,
   };
 };
@@ -101,6 +114,7 @@ type ErrorResponseOptions = {
   /** The id of the streamed response that the error replaces. Without it, the error is a response of its own. */
   completesResponseId?: string | undefined;
   language?: string | undefined;
+  languageSource?: LanguageSource | undefined;
   /** The translation key of the text, `message:error` by default. */
   text?: string | undefined;
 };
@@ -110,6 +124,7 @@ export const formatErrorResponseToFront = ({
   buttons,
   completesResponseId,
   language,
+  languageSource,
   text,
 }: ErrorResponseOptions = {}): SentResponses => ({
   buttons: buttons ?? [
@@ -136,6 +151,8 @@ export const formatErrorResponseToFront = ({
     },
   ],
   completesResponseId,
+  language,
+  languageSource,
   responses: [
     {
       // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty text gives the default too

@@ -42,17 +42,19 @@ export const handleError = async (
       void logError(logContext(conversation), 'chatMiddleware error', error, {
         args,
       });
+      // the message that was being answered, when it was created before the error
+      const message = args?.[0] instanceof Message ? args[0] : undefined;
       const errorResponse = formatErrorResponseToFront({
         completesResponseId,
-        language: conversation.language,
+        // the visitor can have changed the language of the conversation during the stream of the answer
+        language: message?.language ?? conversation.language,
+        languageSource: message?.languageSource,
       });
       socket.sendResponses(errorResponse);
 
-      if (args && args.length > 0 && args[0] instanceof Message) {
-        // if message exists in args (created before)
+      if (message) {
         // try to save the error in the message
         try {
-          const message = args[0];
           message.error = serializeError(error);
           message.responses = errorResponse.responses.map((response) => ({
             content: 'content' in response ? response.content : undefined,
@@ -70,7 +72,7 @@ export const handleError = async (
         // if message does not exist in args (not created yet)
         // try to save the error in the conversation
         try {
-          const message = new Message({
+          const errorMessage = new Message({
             conversation: conversation._id,
             error: serializeError(error),
             language: conversation.language,
@@ -81,8 +83,8 @@ export const handleError = async (
               type: response.type,
             })),
           });
-          await message.save();
-          addMessage(conversation, message);
+          await errorMessage.save();
+          addMessage(conversation, errorMessage);
           await conversation.save();
         } catch (saveConversationError) {
           void logError(

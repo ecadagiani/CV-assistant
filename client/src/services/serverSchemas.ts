@@ -90,6 +90,7 @@ const serverResponsesShape = {
   input: z.catch(z.nullish(inputSchema), reportAndUse('input', DEFAULT_INPUT)),
   keepWaiting: z.catch(z.optional(z.boolean()), reportAndUse('keepWaiting', undefined)),
   language: z.catch(z.optional(z.string()), reportAndUse('language', undefined)),
+  languageSource: z.catch(z.optional(z.enum(['detection', 'request'])), reportAndUse('languageSource', undefined)),
   responses: messagesSchema,
 };
 

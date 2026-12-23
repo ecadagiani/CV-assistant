@@ -39,7 +39,7 @@ function findAnswers(history: ReceivedMessage[], messages: ChatMessage[]): Recei
 export async function recoverAnswer(store: AppStore, controls: ConversationControls): Promise<void> {
   const lastMessage = store.get(lastMessageState);
   try {
-    const { buttons, input, responses } = await fetchConversation(store, {
+    const { buttons, input, language, languageSource, responses } = await fetchConversation(store, {
       allConversations: false,
       signal: controls.signal,
     });
@@ -64,6 +64,8 @@ export async function recoverAnswer(store: AppStore, controls: ConversationContr
       {
         buttons,
         input,
+        language,
+        languageSource,
         responses: answers.map((answer) =>
           replacesShownText(answer) ? { ...answer, id: `${answer.id}_end` } : answer,
         ),

@@ -65,6 +65,7 @@ async function saveExchange(conversationId: string): Promise<void> {
   const message = await Message.create({
     conversation: conversationId,
     language: 'fr',
+    languageSource: 'detection',
     responses: [{ content: 'Saved answer.', type: 'TEXT_RESPONSE' }],
     userMessage: { content: { text: 'Saved question' }, language: 'en', type: 'DEFAULT' },
   });
@@ -106,6 +107,8 @@ describe('POST /api/start', () => {
 
     expect([resumed.userId, resumed.conversationId]).toStrictEqual([first.userId, first.conversationId]);
     expect(exchangesOf(resumed)).toStrictEqual(SAVED_EXCHANGE);
+    // for a page that lost the connection before the answer
+    expect(resumed).toMatchObject({ language: 'fr', languageSource: 'detection' });
   });
 
   it('opens a new conversation when the conversation belongs to another visitor', async () => {

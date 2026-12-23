@@ -146,27 +146,22 @@ async function start(req: Request, res: Response): Promise<Response> {
     // send olds messages from all previous conversations
     if (allConversations && user.conversations.length > 0) {
       const conversations = user.conversations.map(formatConversationToFront);
-      const { buttons, input } = _.last(conversations) ?? {};
       const responses = _.flatten(conversations.map((conv) => conv.responses));
       void logInfo({ conversationId: conversation._id, userId: user._id }, 'start - send all conversations');
       return res.json({
-        buttons,
+        ..._.last(conversations),
         conversationId: conversation._id,
         headline: getHeadline(),
-        input,
         responses,
         userId: user._id,
       });
     }
 
-    const { buttons, input, responses } = formatConversationToFront(conversation);
     void logInfo({ conversationId: conversation._id, userId: user._id }, 'start - send previous conversation');
     return res.json({
-      buttons,
+      ...formatConversationToFront(conversation),
       conversationId: conversation._id,
       headline: getHeadline(),
-      input,
-      responses,
       userId: user._id,
     });
   } catch (error) {

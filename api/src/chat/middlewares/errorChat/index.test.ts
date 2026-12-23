@@ -35,6 +35,7 @@ describe('handleError', () => {
 
     expect(socket.sendResponses).toHaveBeenCalledWith({
       buttons: ERROR_BUTTONS.map((payload) => expect.objectContaining({ payload }) as unknown),
+      language: 'fr',
       responses: [expect.objectContaining({ content: 'Une erreur est survenue.', type: 'TEXT_RESPONSE' })],
     });
   });
@@ -53,6 +54,22 @@ describe('handleError', () => {
     });
     expect(message.input?.type).toBeUndefined();
     expect(message.buttons.map((button) => button.payload)).toStrictEqual(ERROR_BUTTONS);
+  });
+
+  it('speaks the language of the message being answered, which the conversation can have left during its stream', async () => {
+    const message = new Message({ language: 'fr', languageSource: 'detection' });
+    vi.spyOn(message, 'save').mockResolvedValue(message);
+    const socket = fakeSocket();
+
+    await handleError(new Error('boom'), [message], socket, fakeConversation({ language: 'en' }));
+
+    expect(socket.sendResponses).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        language: 'fr',
+        languageSource: 'detection',
+        responses: [expect.objectContaining({ content: 'Une erreur est survenue.' })],
+      }),
+    );
   });
 
   it('replaces the streamed response that it completes', async () => {

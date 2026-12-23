@@ -47,7 +47,7 @@ export const addMessageState = atom(null, (_get, set, message: ChatMessage) => {
 });
 
 /**
- * Write-only: the language that the server found in the last question. The visitor sends the one of the page with it. A
+ * Write-only: the language that the last question was answered in. The visitor sends the one of the page with it. A
  * question of the history already has its own.
  */
 export const setQuestionLanguageState = atom(null, (_get, set, language: string) => {

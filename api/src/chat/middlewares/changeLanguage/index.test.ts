@@ -22,6 +22,7 @@ async function languageAfter(message: FakeMessage, conversationLanguage = 'en') 
     conversation: conversation.language,
     message: message.language,
     saved: conversation.save.mock.calls.length > 0,
+    source: message['languageSource'],
   };
 }
 
@@ -32,14 +33,21 @@ describe('changeLanguage middleware', () => {
     ['en', stringParameter('language', 'French'), 'fr'],
     ['fr', stringParameter('language', 'English'), 'en'],
     ['en', stringParameter('language2', 'francais'), 'fr'],
-  ])('switches a %s conversation on the change language intent %o to %s', async (from, parameters, to) => {
+    // the page can have it for this visit only: a request is a choice
+    ['en', stringParameter('language', 'English'), 'en'],
+  ])('puts a %s conversation, on the change language intent %o, in %s', async (from, parameters, to) => {
     const message = textMessage('change language', {
       intent: { displayName: INTENTS.Q_CHANGE_LANGUAGE },
       language: from,
       parameters,
     });
 
-    expect(await languageAfter(message, from)).toStrictEqual({ conversation: to, message: to, saved: true });
+    expect(await languageAfter(message, from)).toStrictEqual({
+      conversation: to,
+      message: to,
+      saved: true,
+      source: 'request',
+    });
   });
 
   it('keeps the language when the requested one is not supported', async () => {
@@ -48,13 +56,31 @@ describe('changeLanguage middleware', () => {
       parameters: stringParameter('language', 'German'),
     });
 
-    expect(await languageAfter(message)).toStrictEqual({ conversation: 'en', message: 'en', saved: false });
+    expect(await languageAfter(message)).toStrictEqual({
+      conversation: 'en',
+      message: 'en',
+      saved: false,
+      source: undefined,
+    });
+  });
+
+  it('takes the language of the request when the requested one is not supported', async () => {
+    const message = textMessage('en allemand', {
+      detectedLanguage: 'fr',
+      intent: { displayName: INTENTS.Q_CHANGE_LANGUAGE },
+      isDifferentLanguage: true,
+      isSupportedLanguage: true,
+      parameters: stringParameter('language', 'allemand'),
+    });
+
+    expect(await languageAfter(message)).toMatchObject({ message: 'fr', source: 'detection' });
   });
 
   it('toggles the language on the change language button', async () => {
     expect(await languageAfter(payloadMessage(PAYLOADS.CHANGE_LANGUAGE))).toMatchObject({
       conversation: 'fr',
       saved: true,
+      source: 'request',
     });
   });
 
@@ -65,7 +91,12 @@ describe('changeLanguage middleware', () => {
       isSupportedLanguage: true,
     });
 
-    expect(await languageAfter(message)).toStrictEqual({ conversation: 'fr', message: 'fr', saved: true });
+    expect(await languageAfter(message)).toStrictEqual({
+      conversation: 'fr',
+      message: 'fr',
+      saved: true,
+      source: 'detection',
+    });
   });
 
   it('switches a French conversation to English when the detected language is not supported', async () => {
@@ -76,7 +107,12 @@ describe('changeLanguage middleware', () => {
       language: 'fr',
     });
 
-    expect(await languageAfter(message, 'fr')).toStrictEqual({ conversation: 'en', message: 'en', saved: true });
+    expect(await languageAfter(message, 'fr')).toStrictEqual({
+      conversation: 'en',
+      message: 'en',
+      saved: true,
+      source: 'detection',
+    });
   });
 
   it('keeps an English conversation in English when the detected language is not supported', async () => {
@@ -86,7 +122,12 @@ describe('changeLanguage middleware', () => {
       isSupportedLanguage: false,
     });
 
-    expect(await languageAfter(message)).toStrictEqual({ conversation: 'en', message: 'en', saved: false });
+    expect(await languageAfter(message)).toStrictEqual({
+      conversation: 'en',
+      message: 'en',
+      saved: false,
+      source: undefined,
+    });
   });
 
   it('changes nothing for an ordinary message', async () => {
@@ -94,6 +135,7 @@ describe('changeLanguage middleware', () => {
       conversation: 'en',
       message: 'en',
       saved: false,
+      source: undefined,
     });
   });
 });

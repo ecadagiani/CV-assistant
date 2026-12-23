@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next, useTranslation } from 'react-i18next';
 
 import type { Language } from '@cv-assistant/contract/constants.ts';
+import type { LanguageSource } from '@cv-assistant/contract/payloads.ts';
 
 import { LANGUAGES } from 'src/constants/languages';
 import { safeLocalStorage } from 'src/utils/safeLocalStorage';
@@ -42,10 +43,32 @@ void i18n.use(initReactI18next).init({
   supportedLngs: LANGUAGES.map(({ code }) => code),
 });
 
-/** Gives the page the language that the visitor chose, in this visit and in the next ones. */
+/*
+ * After the opening, only the visitor changes the language of the page, and the last thing that they do wins:
+ * - they choose it, with a control of the page or by asking for it in the chat: for this visit and for the next ones;
+ * - they write in the other one: the page follows the answer, for this visit.
+ */
+
+/** Whether an answer can still change the language: the visitor has chosen none since their last question. */
+let canAnswerChangeLanguage = false;
+
+/** Gives the page the language that the visitor chooses. */
 export function chooseLanguage(code: Language): void {
+  canAnswerChangeLanguage = false;
   safeLocalStorage.setItem(CHOICE_KEY, code);
   void i18n.changeLanguage(code);
+}
+
+/** Lets the answer to the question that the visitor asks change the language, as long as they choose none meanwhile. */
+export function letAnswerChangeLanguage(): void {
+  canAnswerChangeLanguage = true;
+}
+
+/** Gives the page the language of an answer, for the reason that the server gives. */
+export function followAnswerLanguage(code: string, source: LanguageSource): void {
+  if (!canAnswerChangeLanguage || !isLanguage(code)) return;
+  if (source === 'request') chooseLanguage(code);
+  else void i18n.changeLanguage(code);
 }
 
 /** The language of the page. */

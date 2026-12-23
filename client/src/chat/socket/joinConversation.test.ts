@@ -13,7 +13,6 @@ import {
   textMessage,
 } from '../../../test/helpers/openedConversation.ts';
 import { getStore, getStoreValue, resetStore } from '../../../test/helpers/store.tsx';
-import i18n from '../../i18n/index.ts';
 import { postStart } from '../../services/api.ts';
 import { connectionState } from '../../store/connection.ts';
 import { leaveConversation, openConversation } from './conversation.ts';
@@ -41,18 +40,6 @@ afterEach(() => {
 });
 
 describe('the connection of a conversation', () => {
-  it('leaves the page in the language that the visitor chose before the greeting came', async () => {
-    serveConversation('conversation-1');
-    await act(() => openConversation(getStore()));
-    await beReady();
-    await act(() => i18n.changeLanguage('fr'));
-
-    await act(() => fakeSocket.receive('send_responses', { language: 'en', responses: [] }));
-
-    expect(connection()).toBe('open');
-    expect(i18n.language).toBe('fr');
-  });
-
   it('is lost until Socket.IO brings it back, without a second greeting', async () => {
     await openGreetedConversation(getStore());
 

@@ -79,13 +79,29 @@ test('keeps no language that the visitor did not choose', async ({ page }) => {
 
   // the server finds the language of a question, and the page follows it
   api.handlers.userMessage = (_message, socket) => {
-    socket.sendResponses({ language: 'fr', responses: [botText('Alex habite dans un port.')] });
+    socket.sendResponses({
+      language: 'fr',
+      languageSource: 'detection',
+      responses: [botText('Alex habite dans un port.')],
+    });
   };
   await ask(page, 'Où habite Alex ?');
   await expect(page.getByRole('textbox', { name: 'Votre question' })).toBeVisible();
 
   await page.reload();
   await expectLanguage(page, 'en');
+});
+
+test('keeps the language that the visitor asked for in the chat', async ({ page }) => {
+  api.handlers.userMessage = (_message, socket) => {
+    socket.sendResponses({ language: 'fr', languageSource: 'request', responses: [botText('Langue changée.')] });
+  };
+  await page.goto('/');
+  await ask(page, 'Speak French');
+  await expect(page.getByRole('textbox', { name: 'Votre question' })).toBeVisible();
+
+  await page.reload();
+  await expectLanguage(page, 'fr');
 });
 
 test.describe('a visitor whose browser keeps a language that they did not choose', () => {

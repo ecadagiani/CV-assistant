@@ -1,8 +1,8 @@
 import type { ServerResponses } from '@cv-assistant/contract/payloads.ts';
 
 /**
- * Conversations beyond the reference one of chat.test.ts: returning visitors, language changes and
- * static intents, over a real socket.
+ * Conversations beyond the reference one of chat.test.ts: returning visitors, static intents and the career, over a
+ * real socket.
  */
 import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
@@ -13,8 +13,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { Visitor } from '../helpers/chatClient.ts';
 
-import { detectLanguageGT, DFdetectIntent } from '../../src/controllers/nluController/index.ts';
-import Conversation from '../../src/models/conversation/index.ts';
+import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
 import Message from '../../src/models/message/index.ts';
 import {
   ask,
@@ -24,7 +23,6 @@ import {
   EVENT_TIMEOUT_MS,
   eventsDuring,
   nextEvent,
-  scriptFallbackIntent,
   scriptIntent,
   useChatServer,
 } from '../helpers/chatClient.ts';
@@ -88,51 +86,8 @@ describe('opening the chat', () => {
   });
 });
 
-describe('languages', () => {
-  it('greets in the language of the page, which the visitor can have changed since the last visit', async () => {
-    const visitor = await connectVisitor({ language: 'en' });
-
-    const greeting = await init(visitor, { language: 'fr' });
-
-    expect(greeting.language).toBe('fr');
-    expect(await Conversation.findById(visitor.conversationId).lean()).toMatchObject({ language: 'fr' });
-  });
-
-  it('switches the conversation to French on the change language button', async () => {
-    const visitor = await connectVisitor();
-
-    const answer = await ask(visitor, { payload: PAYLOADS.CHANGE_LANGUAGE, text: 'Français' });
-
-    expect(answer.language).toBe('fr');
-    expect(answer.responses.map(contentOf)).toContain('Langue changée.');
-    expect(await Conversation.findById(visitor.conversationId).lean()).toMatchObject({ language: 'fr' });
-  });
-
-  it('retries Dialogflow in French when an English conversation receives French text, and switches to French', async () => {
-    const visitor = await connectVisitor();
-    scriptFallbackIntent();
-    scriptIntent('question.hobbies');
-
-    const answer = await ask(visitor, { text: 'Quels sont les loisirs de Robin pendant le weekend ?' });
-
-    expect(vi.mocked(DFdetectIntent).mock.calls.map((call) => call[1] as unknown)).toStrictEqual(['en', 'fr']);
-    expect(answer.language).toBe('fr');
-    expect(answer.responses.map(contentOf)).toStrictEqual(['Robin aime la randonnée fictive.']);
-  });
-
-  it('answers that the language is not supported when the text is in another language', async () => {
-    const visitor = await connectVisitor();
-    scriptFallbackIntent();
-    scriptFallbackIntent();
-    vi.mocked(detectLanguageGT).mockResolvedValueOnce('de');
-
-    const answer = await ask(visitor, { text: 'Was macht Robin am Wochenende gerne?' });
-
-    expect(answer.responses.map(contentOf)).toStrictEqual(['Sorry, I only speak English and French.']);
-    expect(answer.language).toBe('en');
-  });
-
-  it('does not call Dialogflow for a static intent', async () => {
+describe('static intents', () => {
+  it('are answered without Dialogflow', async () => {
     const visitor = await connectVisitor();
 
     const answer = await ask(visitor, { text: 'ping' });

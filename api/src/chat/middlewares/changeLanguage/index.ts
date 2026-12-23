@@ -1,47 +1,40 @@
+import type { Language } from '@cv-assistant/contract/constants.ts';
+
 import { INTENTS } from '#resources/constants/intents.ts';
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 
-import type { ChatMiddleware } from '../../types.ts';
+import type { ChatMessage, ChatMiddleware } from '../../types.ts';
 
+import { SUPPORTED_LANGUAGES } from '../../../constants.ts';
 import { getEntityValue } from '../../../controllers/nluController/index.ts';
 
-const changeLanguageMiddleware: ChatMiddleware = (_socket, conversation) => (next) => async (message) => {
-  const { detectedLanguage, intent, isDifferentLanguage, isSupportedLanguage, parameters, userMessage } = message;
-
-  let newLanguage: string | undefined;
-
-  if (intent?.displayName === INTENTS.Q_CHANGE_LANGUAGE || userMessage.content?.payload === PAYLOADS.CHANGE_LANGUAGE) {
-    // if user ask to change language
-    const languageValue = getEntityValue(parameters, 'language')?.toLowerCase();
-    const language2Value = getEntityValue(parameters, 'language2')?.toLowerCase();
-
-    // if language is specified
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty first value gives the second
-    const askedLanguage = languageValue || language2Value;
-    if (askedLanguage) {
-      if (['francais', 'french'].includes(askedLanguage)) {
-        newLanguage = 'fr';
-      } else if (['anglais', 'english'].includes(askedLanguage)) {
-        newLanguage = 'en';
-      }
-    } else {
-      // if language is not specified, we toggle the language
-      newLanguage = message.language === 'fr' ? 'en' : 'fr';
-    }
-  } else if (detectedLanguage && isDifferentLanguage) {
-    // if not change language intent
-    // if detected language and is different from conversation language
-    if (isSupportedLanguage) {
-      // detected language is supported
-      newLanguage = detectedLanguage;
-    } else if (conversation.language !== 'en') {
-      // detected language is not supported, and conversation language is not english
-      newLanguage = 'en';
-    }
+/** The language that the visitor asks for in the chat, if the site speaks it. Without a name, it is the other one. */
+function findRequested({ intent, language, parameters, userMessage }: ChatMessage): Language | undefined {
+  if (intent?.displayName !== INTENTS.Q_CHANGE_LANGUAGE && userMessage.content?.payload !== PAYLOADS.CHANGE_LANGUAGE) {
+    return undefined;
   }
+  const name = (getEntityValue(parameters, 'language') ?? getEntityValue(parameters, 'language2'))?.toLowerCase();
+  if (!name) return language === 'fr' ? 'en' : 'fr';
+  if (['francais', 'french'].includes(name)) return 'fr';
+  if (['anglais', 'english'].includes(name)) return 'en';
+  return undefined;
+}
+
+/** The language that the visitor writes in, when it is not the one of the page: English for one that the site lacks. */
+function findDetected({ detectedLanguage, isDifferentLanguage, language }: ChatMessage): Language | undefined {
+  if (!detectedLanguage || !isDifferentLanguage) return undefined;
+  const answered = SUPPORTED_LANGUAGES.find((supported) => supported === detectedLanguage) ?? 'en';
+  return answered === language ? undefined : answered;
+}
+
+/** Answers in the language that the visitor asks for, or else in the one that they write in, and tells which it is. */
+const changeLanguageMiddleware: ChatMiddleware = (_socket, conversation) => (next) => async (message) => {
+  const requested = findRequested(message);
+  const newLanguage = requested ?? findDetected(message);
 
   if (newLanguage) {
     message.language = newLanguage;
+    message.languageSource = requested ? 'request' : 'detection';
     conversation.language = newLanguage;
     await Promise.all([message.save(), conversation.save()]);
   }

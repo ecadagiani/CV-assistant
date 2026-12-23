@@ -167,6 +167,13 @@ export type ChatInput =
   | { data: Record<string, never>; type: typeof INPUT_TYPE.DEFAULT };
 
 /**
+ * What gave an answer its language, when it is not only the one that the question was sent in. `request`: the visitor
+ * asked for it in the chat, which is a choice as good as the one that they make with the page. `detection`: they only
+ * wrote in it, or in one that the site does not speak, which is answered in English.
+ */
+export type LanguageSource = 'detection' | 'request';
+
+/**
  * Payload of `send_responses`, and the conversation part of the answer of /api/start.
  *
  * Every answer is one `send_responses`, except the one that the LLM writes for this visitor, sent in three steps:
@@ -189,7 +196,10 @@ export type ServerResponses<DateValue = string> = {
   input?: ChatInput | null | undefined;
   /** The server is still working, another `send_responses` follows: the client keeps its loader and its input disabled. */
   keepWaiting?: boolean | undefined;
+  /** The language of the answer, or of the last one in /api/start. */
   language?: string | undefined;
+  /** Absent in a greeting, and in an answer that repeats the language of its question: the page then keeps its own. */
+  languageSource?: LanguageSource | undefined;
   responses: ServerMessage<DateValue>[];
 };
 

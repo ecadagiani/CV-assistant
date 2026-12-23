@@ -70,11 +70,12 @@ describe('parseServerResponses', () => {
     expect(parseServerResponses({ input: null, responses: [] })).toStrictEqual({ input: null, responses: [] });
   });
 
-  it('ignores invalid buttons, keepWaiting and language, and keeps the responses', () => {
+  it('ignores invalid buttons, keepWaiting, language and languageSource, and keeps the responses', () => {
     const parsed = parseServerResponses({
       buttons: [{ payload: 'skills' }],
       keepWaiting: 'yes',
       language: 3,
+      languageSource: 'guess',
       responses: [hello],
     });
 
@@ -82,7 +83,8 @@ describe('parseServerResponses', () => {
     expect(parsed?.buttons).toBeUndefined();
     expect(parsed?.keepWaiting).toBeUndefined();
     expect(parsed?.language).toBeUndefined();
-    expect(consoleError).toHaveBeenCalledTimes(3);
+    expect(parsed?.languageSource).toBeUndefined();
+    expect(consoleError).toHaveBeenCalledTimes(4);
   });
 
   it.each([null, undefined, 'text', [], {}, { responses: 'none' }])(

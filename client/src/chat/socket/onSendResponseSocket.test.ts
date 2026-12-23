@@ -5,7 +5,6 @@ import type { AppStore } from '../../store/chat.ts';
 
 import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { INPUT_TYPE, RESPONSE_TYPE } from '../../constants/index.ts';
-import i18n from '../../i18n/index.ts';
 import { buttonsState } from '../../store/buttons.ts';
 import { answerState, isChatLoaderVisibleState } from '../../store/chat.ts';
 import { connectionPhaseState } from '../../store/connection.ts';
@@ -27,7 +26,6 @@ type ServerResponses = {
   completesResponseId?: string;
   input?: { data: Record<string, unknown>; type: string };
   keepWaiting?: boolean;
-  language?: string;
   responses: ServerResponse[];
 };
 
@@ -120,11 +118,6 @@ describe('onSendResponseSocket', () => {
     await receive({ completesResponseId: 'm1', responses: [llmText(content)] });
 
     expect(getStoreValue(messagesState)).toBe(streamed);
-  });
-
-  it('switches the language the server answers in', async () => {
-    await receive({ language: 'fr', responses: [] });
-    expect(i18n.language).toBe('fr');
   });
 
   it('frees the chat and changes nothing else when the payload is not usable', async () => {
