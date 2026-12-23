@@ -63,6 +63,11 @@ export const Text = styled.p`
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--event-lines, 5);
   text-wrap: pretty;
+
+  /* whole: on paper, nothing opens the rest */
+  @media print {
+    display: block;
+  }
 `;
 
 export const Site = styled.p`
@@ -103,6 +108,10 @@ export const CardSkills = styled.p`
   color: var(--ink-2);
   text-overflow: ellipsis;
   white-space: var(--event-skills, normal);
+
+  @media print {
+    white-space: normal;
+  }
 `;
 
 export const ReadMore = styled.button`
@@ -111,6 +120,10 @@ export const ReadMore = styled.button`
   padding: 0;
   border: 0;
   background: none;
+
+  @media print {
+    display: none;
+  }
 `;
 
 export const Captures = styled.div<{ $isAlone: boolean }>`

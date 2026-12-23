@@ -23,6 +23,12 @@ export const TopBar = styled.header`
   @container page (height < 320px) {
     display: none;
   }
+
+  @media print {
+    position: static;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
 `;
 
 export const Name = styled.h1`
@@ -30,4 +36,15 @@ export const Name = styled.h1`
   font-weight: 700;
   line-height: var(--t-ui-line);
   white-space: nowrap;
+`;
+
+/** Where the page comes from, for the reader of a sheet of paper. */
+export const Address = styled.p`
+  display: none;
+  font-size: var(--t-ui);
+  line-height: var(--t-ui-line);
+
+  @media print {
+    display: block;
+  }
 `;

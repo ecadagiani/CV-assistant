@@ -13,6 +13,7 @@ function TopBar() {
   return (
     <Styled.TopBar>
       {!isArrival && <Styled.Name>{RESUME_NAME}</Styled.Name>}
+      <Styled.Address>{window.location.host}</Styled.Address>
       <LanguageSwitch />
     </Styled.TopBar>
   );

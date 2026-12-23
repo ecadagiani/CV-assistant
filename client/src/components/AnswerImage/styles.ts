@@ -117,6 +117,10 @@ const barStyle = css`
   border-top: 1px solid var(--rule);
   background: var(--panel);
   color: var(--ink-1);
+
+  @media print {
+    display: none;
+  }
 `;
 
 /** Over the bottom of the picture that it says to be cut: the frame has the same size without it. */

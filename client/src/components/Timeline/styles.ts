@@ -15,6 +15,10 @@ export const Legend = styled.p`
   color: var(--ink-2);
   font-size: var(--t-small);
   line-height: var(--t-small-line);
+
+  @media print {
+    display: none;
+  }
 `;
 
 export const LegendEntry = styled.span<{ $kind: MonthCell['kind'] }>`
@@ -34,14 +38,23 @@ export const LegendEntry = styled.span<{ $kind: MonthCell['kind'] }>`
 
 export const Board = styled.div`
   display: flex;
+
+  @media print {
+    display: block;
+  }
 `;
 
+/** Not on paper, where no page can end in the middle of a drawing: the cards alone tell their dates. */
 export const Axis = styled.div`
   display: flex;
   flex: none;
 
   svg {
     max-width: none;
+  }
+
+  @media print {
+    display: none;
   }
 `;
 
@@ -101,11 +114,22 @@ export const Cards = styled.ol`
   min-width: 0;
   padding: 0;
   list-style: none;
+
+  /* without its height, which is the one of the squares */
+  @media print {
+    display: contents;
+  }
 `;
 
 export const Place = styled.li`
   position: absolute;
   inset-inline: 0;
+
+  @media print {
+    position: static;
+    margin-bottom: 0.75rem;
+    break-inside: avoid;
+  }
 `;
 
 /** A step in the detail of a group. */

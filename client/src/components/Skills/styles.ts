@@ -13,6 +13,10 @@ export const Turns = styled.div`
   align-items: center;
   font-size: var(--t-ui);
   line-height: var(--t-ui-line);
+
+  @media print {
+    display: none;
+  }
 `;
 
 export const TurnButton = styled(GlyphButton)`
@@ -67,6 +71,10 @@ export const Stack = styled.div`
   grid-template-columns: minmax(0, 1fr);
   margin: 0 calc(2 * var(--edge)) calc(2 * var(--edge)) 0;
   touch-action: pan-y pinch-zoom;
+
+  @media print {
+    display: block;
+  }
 `;
 
 const OUT = 'translateX(calc(-100% - 40px))';
@@ -149,4 +157,16 @@ export const Card = styled.article<CardProps>`
     `}
 
   ${({ $motion }) => MOTIONS[$motion]}
+
+  /* one under the other */
+  @media print {
+    --content: visible;
+
+    margin-bottom: 0.75rem;
+    transform: none;
+    transition: none;
+    animation: none;
+    visibility: visible;
+    break-inside: avoid;
+  }
 `;

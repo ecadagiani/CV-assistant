@@ -18,12 +18,14 @@ export const Exchange = styled.section<{ $isOpening: boolean }>`
     margin-top: calc(-1 * var(--gap-exchange));
   }
 
-  &:not(:last-of-type) {
-    --ink: var(--ink-2);
+  @media not print {
+    &:not(:last-of-type) {
+      --ink: var(--ink-2);
 
-    &:hover,
-    &:focus-within {
-      --ink: var(--ink-1);
+      &:hover,
+      &:focus-within {
+        --ink: var(--ink-1);
+      }
     }
   }
 `;

@@ -66,6 +66,12 @@ export const Shares = styled.ul`
       }
     }
   }
+
+  @media print {
+    details::details-content {
+      content-visibility: visible;
+    }
+  }
 `;
 
 export const ShareName = styled.span`
@@ -95,6 +101,10 @@ export const Sign = styled.span`
 
   details:not([open]) & > :last-child,
   details[open] & > :first-child {
+    display: none;
+  }
+
+  @media print {
     display: none;
   }
 `;

@@ -137,6 +137,10 @@ export const Readout = styled.div`
   strong {
     color: var(--ink-1);
   }
+
+  @media print {
+    display: none;
+  }
 `;
 
 /** The room of a text that does not show. */

@@ -165,6 +165,10 @@ export const CodeLines = styled.pre`
     background: none;
     color: inherit;
   }
+
+  @media print {
+    white-space: pre-wrap;
+  }
 `;
 
 export const TableBox = styled.div`

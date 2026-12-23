@@ -57,6 +57,14 @@ export const Page = styled.main`
   :root[data-keyboard] & {
     --foot-bottom: 8px;
   }
+
+  /* on paper, a plain text as long as the conversation: its parts leave their places over each other */
+  @media print {
+    position: static;
+    height: auto;
+    overflow: visible;
+    container: none;
+  }
 `;
 
 /** The text. Beside the head, the room fades into its plain color behind it, so that no edge crosses a line. */
@@ -85,6 +93,16 @@ export const Column = styled.div`
         transparent
       );
       pointer-events: none;
+    }
+  }
+
+  @media print {
+    position: static;
+    display: block;
+    width: auto;
+
+    &::before {
+      display: none;
     }
   }
 `;
@@ -154,6 +172,15 @@ export const ConversationArea = styled.div`
       --veil-rest: ${BAND.minHeight};
     }
   `)}
+
+  @media print {
+    container: none;
+
+    /* the dialog takes its place */
+    :root:has(dialog[open]) & {
+      display: none;
+    }
+  }
 `;
 
 /** The room of the head: empty, it only gives the head its rectangle. On arrival, the welcome holds the one above it. */
@@ -188,7 +215,7 @@ export const HeadSlot = styled.div`
     }
   `)}
 
-  @media (forced-colors: active) {
+  @media (forced-colors: active), print {
     display: none;
   }
 `;
@@ -206,5 +233,9 @@ export const Footer = styled.footer`
 
   > * {
     max-width: 40rem;
+  }
+
+  @media print {
+    display: none;
   }
 `;

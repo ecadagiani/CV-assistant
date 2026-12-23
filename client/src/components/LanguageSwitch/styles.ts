@@ -7,6 +7,10 @@ export const Languages = styled.div`
   margin-inline: auto -10px;
   font-size: var(--t-small);
   line-height: var(--t-small-line);
+
+  @media print {
+    display: none;
+  }
 `;
 
 export const Language = styled.label`

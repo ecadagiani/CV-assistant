@@ -67,3 +67,10 @@ h6 {
 #root {
   isolation: isolate;
 }
+
+/* The cells are grounds, which a browser leaves out of a printed page. */
+@media print {
+  html {
+    print-color-adjust: exact;
+  }
+}

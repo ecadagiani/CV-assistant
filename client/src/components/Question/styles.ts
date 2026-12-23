@@ -5,6 +5,7 @@ import { noteStyle } from 'src/styles/note';
 /** Closer to its answer than two answers are to each other. */
 export const Question = styled.div`
   margin-bottom: -8px;
+  break-after: avoid;
 `;
 
 /** Beside the question where its longest line leaves the room, or else in the gap above it: its answer is just below. */

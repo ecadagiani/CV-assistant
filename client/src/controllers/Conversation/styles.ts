@@ -34,6 +34,12 @@ export const Scroller = styled.div`
   @media (prefers-reduced-motion: reduce) {
     scroll-behavior: auto;
   }
+
+  @media print {
+    height: auto;
+    overflow: visible;
+    mask-image: none;
+  }
 `;
 
 /** Until the first question: the title, the greeting, and the head above them. */
@@ -76,6 +82,10 @@ export const Flow = styled.div<{ $isArrival: boolean }>`
   }
 
   ${({ $isArrival }) => $isArrival && arrivalStyle}
+
+  @media print {
+    padding: 0;
+  }
 `;
 
 /** Above the welcome, the head takes what the text leaves: from 150 px to 46 % of the page, with what is around it. */

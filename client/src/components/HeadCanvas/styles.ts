@@ -16,7 +16,7 @@ export const Host = styled.div`
     opacity: 1;
   }
 
-  @media (forced-colors: active) {
+  @media (forced-colors: active), print {
     display: none;
   }
 `;

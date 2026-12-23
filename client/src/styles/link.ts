@@ -23,4 +23,11 @@ export const linkStyle = css`
       ${inverted}
     }
   }
+
+  @media print {
+    &[href^='http']::after {
+      content: ' (' attr(href) ')';
+      overflow-wrap: anywhere;
+    }
+  }
 `;

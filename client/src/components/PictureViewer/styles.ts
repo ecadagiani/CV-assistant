@@ -7,6 +7,10 @@ import { MEDIA } from 'src/styles/breakpoints';
 
 export const Frame = styled(DialogFrame)`
   ${wholeWindow}
+
+  @media print {
+    height: auto;
+  }
 `;
 
 export const Title = styled.h2`
@@ -24,6 +28,10 @@ export const Title = styled.h2`
   @media ${MEDIA.phone} {
     padding-inline: 1rem;
   }
+
+  @media print {
+    padding-block: 0.75rem;
+  }
 `;
 
 export const Steps = styled.div`
@@ -31,6 +39,10 @@ export const Steps = styled.div`
   align-items: center;
   font-size: var(--t-ui);
   line-height: var(--t-ui-line);
+
+  @media print {
+    display: none;
+  }
 `;
 
 /** The room of the picture, which scrolls when the picture is higher. */
@@ -49,6 +61,11 @@ export const View = styled.div`
 
   @media ${MEDIA.phone} {
     padding: 0;
+  }
+
+  @media print {
+    container-type: normal;
+    overflow: visible;
   }
 `;
 
@@ -85,4 +102,9 @@ export const Picture = styled.img`
   /* The picture is whole in the window. One that would be more than twice as high as it keeps its width instead, and
      scrolls: the second value then goes far over the height of any picture, and limits nothing. */
   max-height: max(100cqh, (var(--height-at-full-width) - 200cqh) * 1000);
+
+  /* whole on the page, under the two lines of its title */
+  @media print {
+    max-height: 80vh;
+  }
 `;

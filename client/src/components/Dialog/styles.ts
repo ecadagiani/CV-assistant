@@ -47,6 +47,23 @@ export const Frame = styled.dialog.withConfig({ shouldForwardProp: () => true })
   @media ${MEDIA.phone} {
     ${wholeWindow}
   }
+
+  /* on paper, the last one that is open stands under the top line of the page, as long as its text */
+  @media print {
+    position: absolute;
+    inset: calc(var(--target) + 1rem) 0 auto;
+    width: auto;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    overflow: visible;
+    border: 0;
+
+    &::backdrop,
+    &:has(~ [open]) {
+      display: none;
+    }
+  }
 `;
 
 /** Not a <header>: the dialog is in the body, where it would be a second banner of the page for a screen reader. */
@@ -60,6 +77,10 @@ export const Header = styled.div`
 /** As wide as the bar is high. */
 export const CloseButton = styled(GlyphButton)`
   width: var(--bar);
+
+  @media print {
+    display: none;
+  }
 `;
 
 export const Heading = styled.div`
