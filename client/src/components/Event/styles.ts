@@ -2,12 +2,8 @@ import styled, { css } from 'styled-components';
 
 import { MEDIA } from 'src/styles/breakpoints';
 import { linkStyle } from 'src/styles/link';
+import { noteStyle } from 'src/styles/note';
 import { notOnPaper } from 'src/styles/print';
-
-const smallText = css`
-  font-size: var(--t-small);
-  line-height: var(--t-small-line);
-`;
 
 export const Card = styled.article<{ $canOpen: boolean; $isShort: boolean }>`
   padding: ${({ $isShort }) => ($isShort ? '0.5625rem 1rem 0.6875rem' : '0.75rem 1rem 0.875rem')};
@@ -37,8 +33,7 @@ export const Card = styled.article<{ $canOpen: boolean; $isShort: boolean }>`
 `;
 
 export const Period = styled.p`
-  ${smallText}
-  color: var(--ink-2);
+  ${noteStyle}
 `;
 
 export const Title = styled.h3`
@@ -57,7 +52,7 @@ export const Text = styled.p`
   display: -webkit-box;
   overflow: hidden;
   font-size: var(--t-ui);
-  line-height: 1.375rem;
+  line-height: var(--t-ui-text-line);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--event-lines, 5);
   text-wrap: pretty;
@@ -70,7 +65,7 @@ export const Text = styled.p`
 
 export const Site = styled.p`
   font-size: var(--t-ui);
-  line-height: 1.375rem;
+  line-height: var(--t-ui-text-line);
 `;
 
 /** After the name of a site, and as high as its letters. */
@@ -90,7 +85,8 @@ export const End = styled.div`
   line-height: var(--t-ui-line);
 
   @media ${MEDIA.phone} {
-    ${smallText}
+    font-size: var(--t-small);
+    line-height: var(--t-small-line);
   }
 `;
 

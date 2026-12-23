@@ -13,7 +13,7 @@ type BarProps = { $isMenuOpen: boolean };
  */
 const barStyle = css<BarProps>`
   --inside: calc(var(--bar) - 2px);
-  --line-space: calc((var(--inside) - 1.5rem) / 2);
+  --line-space: calc((var(--inside) - var(--t-field-line)) / 2);
 
   /* its share of the page at most: with a large font on a phone, the buttons would leave no room to the text */
   --button-width: min(var(--bar) - 1px, 17.5cqw);
@@ -89,7 +89,7 @@ export const Prompt = styled.span`
  * a longer text scrolls to its padding, 3 px under the caret, for its last line to stand there too.
  */
 export const Question = styled(TextArea)`
-  max-height: max(var(--inside), min(9rem + 2 * var(--line-space), 40cqh));
+  max-height: max(var(--inside), min(6 * var(--t-field-line) + 2 * var(--line-space), 40cqh));
   padding: var(--line-space) 8px var(--line-space) 0;
   overflow-y: auto;
   scroll-padding-block: calc(var(--line-space) + 3px);
@@ -113,5 +113,5 @@ export const ReadOnlyBar = styled.div<BarProps>`
 export const ReadOnlyText = styled.p`
   padding: var(--line-space) 16px var(--line-space) 1ch;
   font-size: var(--t-ui);
-  line-height: 1.5rem;
+  line-height: var(--t-field-line);
 `;

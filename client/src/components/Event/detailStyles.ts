@@ -20,7 +20,7 @@ export const Heading = styled.h3`
 export const Skills = styled.p`
   color: var(--ink-2);
   font-size: var(--t-ui);
-  line-height: 1.375rem;
+  line-height: var(--t-ui-text-line);
 `;
 
 const rowStyle = css`
@@ -112,5 +112,5 @@ export const ShareText = styled.div`
   max-width: 62ch;
   padding: 0 0.25rem 0.875rem;
   color: var(--ink-2);
-  line-height: 1.375rem;
+  line-height: var(--t-ui-text-line);
 `;

@@ -11,7 +11,7 @@ export const TextArea = styled.textarea`
   background: none;
   color: inherit;
   font: inherit;
-  line-height: 1.5rem;
+  line-height: var(--t-field-line);
   caret-color: var(--signal);
   caret-shape: block;
   field-sizing: content;

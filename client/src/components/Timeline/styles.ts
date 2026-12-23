@@ -1,6 +1,7 @@
 import styled from 'styled-components';
 
 import { MEDIA } from 'src/styles/breakpoints';
+import { noteStyle } from 'src/styles/note';
 import { notOnPaper } from 'src/styles/print';
 
 import type { MonthCell } from './timelineItems';
@@ -13,10 +14,7 @@ export const Legend = styled.p`
   flex-wrap: wrap;
   gap: 0 2ch;
   margin-bottom: 1rem;
-  color: var(--ink-2);
-  font-size: var(--t-small);
-  line-height: var(--t-small-line);
-
+  ${noteStyle}
   ${notOnPaper}
 `;
 

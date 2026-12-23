@@ -58,12 +58,18 @@
   --t-small-line: 1.25rem;
   --t-ui: 0.9375rem;
   --t-ui-line: 1.25rem;
+
+  /* the same size in a text to read, whose lines need more air than a label */
+  --t-ui-text-line: 1.375rem;
   --t-body: 1.0625rem;
   --t-body-line: 1.55;
   --t-title: 1.3125rem;
   --t-title-line: 1.75rem;
   --t-name: 2.5rem;
   --t-name-line: 2.75rem;
+
+  /* a field where the visitor writes: its frame counts its height in lines */
+  --t-field-line: 1.5rem;
 
   /* a character drawn as an icon: beside a text, alone in a button, and the menu sign, smaller than the others in its cell */
   --t-glyph: 1.375rem;

@@ -3,6 +3,7 @@ import styled, { css } from 'styled-components';
 
 import { MEDIA } from 'src/styles/breakpoints';
 import { hoverColors } from 'src/styles/controls';
+import { noteStyle } from 'src/styles/note';
 import { notOnPaper } from 'src/styles/print';
 
 export const Header = styled.header`
@@ -121,9 +122,7 @@ export const Readout = styled.div`
   margin-top: auto;
   padding: 0.375rem 1rem;
   border-top: 1px solid var(--rule);
-  color: var(--ink-2);
-  font-size: var(--t-small);
-  line-height: var(--t-small-line);
+  ${noteStyle}
 
   > * {
     grid-area: 1 / 1;

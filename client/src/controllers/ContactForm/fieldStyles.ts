@@ -75,7 +75,7 @@ export const Label = styled.label`
 const controlStyle = css`
   width: 100%;
   padding: 4px 16px 10px;
-  line-height: 1.5rem;
+  line-height: var(--t-field-line);
 
   &:read-only {
     color: var(--ink-2);
@@ -101,19 +101,19 @@ export const Input = styled.input`
 /** From three lines to six, and from two to four on a phone. */
 export const LongInput = styled(TextArea)`
   ${controlStyle}
-  min-height: calc(3 * 1.5rem + 14px);
-  max-height: calc(6 * 1.5rem + 14px);
+  min-height: calc(3 * var(--t-field-line) + 14px);
+  max-height: calc(6 * var(--t-field-line) + 14px);
   overflow-y: auto;
   scroll-padding-block: 14px;
 
   @media ${MEDIA.phone} {
-    min-height: calc(2 * 1.5rem + 14px);
-    max-height: calc(4 * 1.5rem + 14px);
+    min-height: calc(2 * var(--t-field-line) + 14px);
+    max-height: calc(4 * var(--t-field-line) + 14px);
   }
 
   ${FIELD_ALONE} {
     min-height: 0;
-    max-height: calc(1.5rem + 14px);
+    max-height: calc(var(--t-field-line) + 14px);
   }
 `;
 

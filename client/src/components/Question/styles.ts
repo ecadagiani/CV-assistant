@@ -73,7 +73,7 @@ export const Sent = styled.div`
   padding-inline-start: calc(var(--cell-small) + 10px);
   color: var(--ink-2);
   font-size: var(--t-ui);
-  line-height: 1.375rem;
+  line-height: var(--t-ui-text-line);
   overflow-wrap: anywhere;
 `;
 

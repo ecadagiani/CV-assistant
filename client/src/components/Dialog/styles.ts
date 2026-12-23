@@ -2,6 +2,7 @@ import styled, { css, keyframes } from 'styled-components';
 
 import GlyphButton from 'src/components/GlyphButton';
 import { MEDIA } from 'src/styles/breakpoints';
+import { noteStyle } from 'src/styles/note';
 import { notOnPaper } from 'src/styles/print';
 
 const drop = keyframes`
@@ -100,9 +101,7 @@ export const Title = styled.h2`
 `;
 
 export const Subtitle = styled.p`
-  color: var(--ink-2);
-  font-size: var(--t-small);
-  line-height: var(--t-small-line);
+  ${noteStyle}
 `;
 
 export const Body = styled.div`
