@@ -35,7 +35,7 @@ export default {
     {
       files: [
         'client/src/{components,controllers}/**/*.{css,ts,tsx}',
-        'client/src/styles/{appError.css,controls.ts,link.ts,note.ts}',
+        'client/src/styles/!(fonts|headPalettes|tokens).{css,ts}',
       ],
       rules: TOKENS_ONLY,
     },

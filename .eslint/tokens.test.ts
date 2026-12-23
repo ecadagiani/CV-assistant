@@ -16,20 +16,28 @@ describe('the tokens in the code', () => {
     "const box = <p style={{ background: 'linear-gradient(#111, #222)' }} />;",
     'const layer = { zIndex: 3 };',
     "const text = { fontSize: '13px' };",
+    'const under = { zIndex: -1 };',
+    "const small = { 'font-size': '.8rem' };",
+    'const drawing = <Label fontSize={13} />;',
   ];
   const tokens = [
     "const ink = 'var(--ink-1)';",
     "const size = { fontSize: 'var(--t-ui)', zIndex: 'var(--z-text)' };",
     "const id = '#root';",
     'const title = `Question #${1}`;',
+    'const line = <Label fontSize="var(--t-small)" width={13} />;',
   ];
 
-  it.each([NEW_COMPONENT, 'client/src/controllers/Other/styles.ts', 'client/src/styles/controls.ts'])(
+  it.each([NEW_COMPONENT, 'client/src/controllers/Other/styles.ts', 'client/src/styles/other.ts'])(
     'are the only colors and sizes of %s',
     async (file) => {
       await expect(refusedSyntax(file, [...raw, ...tokens])).resolves.toStrictEqual(raw);
     },
   );
+
+  it('are written with their values in the palettes of the head', async () => {
+    await expect(refusedSyntax('client/src/styles/headPalettes.ts', raw)).resolves.toStrictEqual([]);
+  });
 
   it('are not asked of a test', async () => {
     await expect(refusedSyntax('client/src/components/Other/index.test.tsx', raw)).resolves.toStrictEqual([]);
@@ -73,7 +81,8 @@ describe('the tokens in the CSS', () => {
     'client/src/components/Other/other.css',
     'client/src/components/Other/styles.ts',
     'client/src/controllers/Other/styles.ts',
-    'client/src/styles/controls.ts',
+    'client/src/styles/other.css',
+    'client/src/styles/other.ts',
   ])('are the only colors, sizes, layers and durations of %s', async (file) => {
     await expect(refusedCss(file, [...raw, ...tokens])).resolves.toStrictEqual(raw);
   });

@@ -15,6 +15,7 @@ const BANNED_ZOD = {
 const NO_UI = bannedReact('store, services, constants and utils hold no UI: no React.');
 
 const TOKEN_MESSAGE = 'take the colors, the font sizes and the z-index from src/styles/tokens.css, by var().';
+const SIZE_NAME = '/^(?:font-size|fontSize|z-index|zIndex)$/';
 const RAW_COLOR = String.raw`/#(?:[\da-f]{3,4}){1,2}\b|\b(?:color|hsla?|hwb|lab|lch|light-dark|oklab|oklch|rgba?)\(/i`;
 
 // A redeclared rule replaces the previous one entirely: each block repeats the bans it keeps.
@@ -57,7 +58,7 @@ export const clientBans = [
   },
   // stylelint reads the CSS of the components: this one finds what comes to it by a constant, a style object or a prop
   {
-    files: ['client/src/{components,controllers}/**/*.{ts,tsx}', 'client/src/styles/{controls,link,note}.ts'],
+    files: ['client/src/{components,controllers}/**/*.{ts,tsx}', 'client/src/styles/!(headPalettes).ts'],
     ignores: ['**/*.test.{ts,tsx}'],
     rules: {
       'no-restricted-syntax': [
@@ -67,7 +68,7 @@ export const clientBans = [
         { message: TOKEN_MESSAGE, selector: `TemplateElement[value.raw=${RAW_COLOR}]` },
         {
           message: TOKEN_MESSAGE,
-          selector: String.raw`Property[key.name=/^(?:fontSize|zIndex)$/][value.raw=/^['"]?\d/]`,
+          selector: String.raw`:matches(Property[key.name=${SIZE_NAME}], Property[key.value=${SIZE_NAME}], JSXAttribute[name.name=${SIZE_NAME}]) Literal[raw=/^['"]?-?\.?\d/]`,
         },
       ],
     },
