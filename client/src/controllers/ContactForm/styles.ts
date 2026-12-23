@@ -93,10 +93,7 @@ export const Buttons = styled.div`
 const Button = styled.button`
   min-height: calc(var(--bar) - 2px);
   padding: 0 20px;
-  border: 0;
-  background: none;
   color: var(--ink-1);
-  cursor: pointer;
 
   &:focus-visible {
     outline-offset: -4px;

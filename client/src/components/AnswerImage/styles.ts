@@ -8,10 +8,6 @@ import { underline } from 'src/styles/link';
 export const PictureButton = styled.button<{ $isFailed: boolean }>`
   display: block;
   width: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
   cursor: ${({ $isFailed }) => ($isFailed ? 'pointer' : 'zoom-in')};
 `;
 

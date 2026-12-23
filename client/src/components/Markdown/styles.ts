@@ -227,9 +227,6 @@ export const Link = styled.a`
 
 export const IntentLink = styled.button`
   display: inline;
-  padding: 0;
-  border: 0;
-  background: none;
   text-align: start;
 
   ${linkStyle}

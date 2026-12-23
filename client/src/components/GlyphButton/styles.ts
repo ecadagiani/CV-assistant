@@ -12,11 +12,7 @@ export const GlyphButton = styled.button`
   place-items: center;
   min-width: var(--target);
   height: var(--bar);
-  padding: 0;
-  border: 0;
-  background: none;
   color: var(--ink-1);
-  cursor: pointer;
   ${unselectable}
 
   &:focus-visible {

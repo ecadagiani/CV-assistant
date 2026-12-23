@@ -25,9 +25,6 @@ export const OriginButton = styled.button`
   height: var(--target);
   margin-bottom: calc(var(--line) - var(--target));
   padding: 4px 0 calc(var(--target) - var(--line));
-  border: 0;
-  background: none;
-  cursor: pointer;
 
   ${noteStyle}
 

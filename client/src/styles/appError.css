@@ -25,10 +25,8 @@
 .app-error button {
   min-height: var(--bar);
   padding: 0 1.25rem;
-  border: 0;
   background: var(--ink-1);
   color: var(--panel);
-  cursor: pointer;
 }
 
 /* a narrow page breaks the line between the two languages */

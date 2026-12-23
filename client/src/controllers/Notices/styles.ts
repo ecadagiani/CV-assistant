@@ -41,11 +41,7 @@ export const Button = styled.button`
   min-height: var(--target);
   margin-inline-start: -8px;
   padding: 0 8px;
-  border: 0;
-  background: none;
-  color: inherit;
   ${underline}
-  cursor: pointer;
 
   &:focus-visible {
     outline-offset: -2px;

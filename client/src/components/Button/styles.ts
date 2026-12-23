@@ -8,12 +8,9 @@ export const Button = styled.button`
   align-items: stretch;
   min-height: var(--target);
   padding: 4px 0;
-  border: 0;
-  background: none;
   font-size: var(--t-ui);
   line-height: var(--t-ui-line);
   text-align: start;
-  cursor: pointer;
 
   &:focus-visible {
     outline-offset: -2px;

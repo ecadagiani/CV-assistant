@@ -76,11 +76,6 @@ export const Skill = styled.button<{ $hasBack: boolean }>`
   justify-items: center;
   width: var(--column-width);
   height: var(--box-height);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  cursor: pointer;
 
   &:focus-visible {
     outline: none;

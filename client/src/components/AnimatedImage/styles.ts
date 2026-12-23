@@ -20,7 +20,6 @@ export const barStyle = css`
   width: 100%;
   min-height: var(--target);
   padding: 0 16px;
-  border: 0;
   border-top: 1px solid var(--rule);
   background: var(--panel);
   color: var(--ink-1);
@@ -34,7 +33,6 @@ export const barStyle = css`
 
 export const PlayButton = styled.button`
   ${barStyle}
-  cursor: pointer;
 
   &:focus-visible {
     outline-offset: -3px;

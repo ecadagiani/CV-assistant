@@ -42,7 +42,14 @@ select {
   font: inherit;
 }
 
+/* nothing of the look of the browser: a component draws its own */
 button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+
   /* no wait for a double tap, no gray flash under the finger */
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;

@@ -48,9 +48,6 @@ export const Title = styled.h3`
 
 export const TitleButton = styled.button`
   ${linkStyle}
-  padding: 0;
-  border: 0;
-  background: none;
   font-weight: inherit;
   text-align: start;
 `;
@@ -117,9 +114,6 @@ export const CardSkills = styled.p`
 export const ReadMore = styled.button`
   ${linkStyle}
   flex: none;
-  padding: 0;
-  border: 0;
-  background: none;
 
   @media print {
     display: none;
@@ -143,7 +137,6 @@ export const Captures = styled.div<{ $isAlone: boolean }>`
 export const Thumbnail = styled.button`
   position: relative;
   aspect-ratio: var(--shape);
-  padding: 0;
   overflow: hidden;
   border: 1px solid var(--rule);
   background: var(--active);

@@ -23,10 +23,8 @@ export const Button = styled.button`
   gap: 1ch;
   min-height: var(--target);
   padding: 0 14px;
-  border: 0;
   font-size: var(--t-ui);
   line-height: var(--t-ui-line);
-  cursor: pointer;
   ${fullColors}
 `;
 
