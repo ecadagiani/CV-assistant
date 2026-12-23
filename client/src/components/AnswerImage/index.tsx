@@ -1,3 +1,5 @@
+import type { MouseEvent } from 'react';
+
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -5,6 +7,7 @@ import type { ImageContent } from '@cv-assistant/contract/payloads.ts';
 
 import { isAnimated } from 'src/components/AnimatedImage/isAnimated';
 import PlayButton from 'src/components/AnimatedImage/PlayButton';
+import { focusOpener } from 'src/components/Dialog/focusOpener';
 import PictureViewer from 'src/components/PictureViewer';
 import Waiting from 'src/components/Waiting';
 import { useOverflow } from 'src/hooks/useOverflow';
@@ -35,10 +38,11 @@ function AnswerImage({ image: { alt, height, src, width } }: { image: ImageConte
     src,
   };
 
-  const handleClick = () => {
+  const handleClick = ({ currentTarget }: MouseEvent<HTMLElement>) => {
     if (hasFailed) {
       setStatus('loading');
     } else {
+      focusOpener(currentTarget);
       setIsEnlarged(true);
     }
   };

@@ -3,6 +3,7 @@ import type { MouseEvent } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { focusOpener } from 'src/components/Dialog/focusOpener';
 import PictureViewer from 'src/components/PictureViewer';
 
 import { NB_CARD_CAPTURES } from './eventContent';
@@ -24,11 +25,6 @@ function Captures({ captures, onShowAll, title }: CapturesProps) {
   const isShortened = !!onShowAll && captures.length > NB_CARD_CAPTURES;
   const nbLeftOut = captures.length - NB_CARD_CAPTURES + 1;
 
-  const view = (event: MouseEvent<HTMLElement>, index: number) => {
-    event.currentTarget.focus(); // Safari gives no focus to a pressed button, and the viewer gives it back to what had it
-    setViewedIndex(index);
-  };
-
   return (
     <>
       <Styled.Captures $isAlone={captures.length === 1}>
@@ -36,8 +32,9 @@ function Captures({ captures, onShowAll, title }: CapturesProps) {
           <Thumbnail
             aria-label={t('enlarge_capture_x', { position: index + 1, total: captures.length })}
             key={capture}
-            onClick={(event) => {
-              view(event, index);
+            onClick={({ currentTarget }) => {
+              focusOpener(currentTarget);
+              setViewedIndex(index);
             }}
             src={capture}
           />

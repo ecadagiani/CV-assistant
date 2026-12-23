@@ -84,6 +84,18 @@ test('gives the focus to the button that closes it, then back to the picture', a
   await expect(button).toBeFocused();
 });
 
+test('gives the focus back to a picture that was pressed, in Safari too, where a press gives it none', async ({
+  page,
+}) => {
+  const button = page.getByRole('button', { exact: true, name: `${ORDINARY.alt}, enlarge` });
+  await button.click();
+  await expect(viewer(page, ORDINARY.alt)).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expectClosed(page);
+  await expect(button).toBeFocused();
+});
+
 test('keeps the page behind it out of reach', async ({ page }) => {
   const input = page.getByRole('textbox', { name: 'Your question' });
   await input.focus();

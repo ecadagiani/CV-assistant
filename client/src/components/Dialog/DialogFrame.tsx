@@ -21,7 +21,7 @@ type DialogFrameProps = {
 /**
  * A modal <dialog> that is open while it is mounted: the parent holds one state, whether it is open. The browser makes
  * the page behind it inert, closes it on Escape, on a press outside and on the back gesture of Android, and gives the
- * focus back to what had it. In Safari, that is not the button that a mouse opened it with: a click gives no focus there.
+ * focus back to what had it: a button that opens it calls focusOpener first.
  */
 function DialogFrame({ children, className, header, label, onClose, onKeyDown }: DialogFrameProps) {
   const { t } = useTranslation();

@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import Dialog from 'src/components/Dialog';
+import { focusOpener } from 'src/components/Dialog/focusOpener';
 
 import Captures from './Captures';
 import ProjectLink from './ProjectLink';
@@ -37,8 +38,7 @@ function EventCard({ captures = [], detail, hasMore, period, projectLink, skills
   const canOpen = hasMore || isCut;
 
   const open = (opener: HTMLElement | null) => {
-    // the dialog gives the focus back to what had it: a press gives none to a button in Safari, nor to a card anywhere
-    opener?.focus({ preventScroll: true });
+    focusOpener(opener);
     setIsOpen(true);
   };
   const openFromButton = ({ currentTarget }: MouseEvent<HTMLElement>) => {
