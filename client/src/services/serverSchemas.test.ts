@@ -42,14 +42,6 @@ describe('parseServerResponses', () => {
     expect(parsed?.responses[0]).not.toHaveProperty('content.entityCompany');
   });
 
-  it('accepts an event whose captures have a CSS width', () => {
-    const event = { ...SERVER_MESSAGES.EVENT.content, capturesOptions: { width: '265px' } };
-    const parsed = parseServerResponses({ responses: [{ ...SERVER_MESSAGES.EVENT, content: event }] });
-
-    expect(parsed?.responses[0]).toHaveProperty('content.capturesOptions.width', '265px');
-    expect(consoleError).not.toHaveBeenCalled();
-  });
-
   it('reports a message it cannot read, and keeps its place among the others', () => {
     const unknownType = { content: 'Hello', date: DATE, id: 'm2', type: 'HOLOGRAM' };
     const noDate = { content: 'Hello', id: 'm3', type: 'TEXT_RESPONSE' };

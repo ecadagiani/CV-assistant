@@ -12,19 +12,15 @@ export const SERVER_MESSAGES = {
       categories: ['company'],
       end: '2022-02-01T00:00:00.000Z',
       entityCompany: 'acme_robotics',
-      icon: 'http://localhost:3000/images/icons/acme.png',
-      iconAlt: "Icône d'entreprise",
       id: 'acme_robotics_job',
       kind: 'work',
       skills: [
         {
-          icon: 'http://localhost:3000/images/icons/javascript.png',
           id: 'javascript',
           name: 'JavaScript',
           usageRatio: 0.7,
         },
         {
-          icon: 'http://localhost:3000/images/icons/python.png',
           id: 'python',
           name: 'Python',
           usageRatio: 0.3,

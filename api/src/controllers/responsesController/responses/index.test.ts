@@ -53,17 +53,17 @@ describe('getResponse', () => {
     ]);
   });
 
-  it('builds the skills grid with translated names and image URLs', () => {
+  it('builds the skills grid with translated names', () => {
     expect(responsesOf(RESPONSE_ID.R_SKILLS)[1]).toStrictEqual({
       content: [
         {
           key: 'languages',
           links: [],
           skills: {
-            A1: { item: { highlight: true, image: `${IMAGES}/icons/javascript.png`, name: 'JavaScript', score: 5 } },
+            A1: { item: { highlight: true, name: 'JavaScript', score: 5 } },
             B1: {
-              item: { image: `${IMAGES}/icons/python.png`, name: 'Python', score: 3, tooltipText: 'Used for scripts' },
-              variant: { image: `${IMAGES}/icons/php.png`, name: 'PHP', score: 2 },
+              item: { name: 'Python', score: 3, tooltipText: 'Used for scripts' },
+              variant: { name: 'PHP', score: 2 },
             },
           },
         },
@@ -79,16 +79,10 @@ describe('getResponse', () => {
     expect(timeline.content.events).toHaveLength(4);
     expect(timeline.content.events[1]).toMatchObject({
       captures: [`${IMAGES}/placeholder.png`],
-      icon: `${IMAGES}/icons/acme.png`,
-      iconAlt: 'Company icon',
-      skills: [
-        { icon: `${IMAGES}/icons/javascript.png`, iconOutlined: undefined, name: 'JavaScript', text: undefined },
-        { icon: `${IMAGES}/icons/python.png`, name: 'Python' },
-      ],
+      skills: [{ name: 'JavaScript', text: undefined }, { name: 'Python' }],
       summarizedText: 'Fictional robots.',
       text: 'Robin built fictional robot dashboards.',
       title: 'Acme Robotics',
-      titleLine: undefined,
     });
     expect(timeline.content.events[3]).toMatchObject({ ongoing: true, title: 'Globex mission' });
     expect(timeline.content.events[3]).not.toHaveProperty('end');

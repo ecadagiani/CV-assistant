@@ -7,7 +7,6 @@ import i18n from '../../i18n/index.ts';
 import Skills from './index.tsx';
 
 const item = (name: string, score: number, rest: Partial<SkillItem> = {}): SkillItem => ({
-  image: '',
   name,
   score,
   ...rest,

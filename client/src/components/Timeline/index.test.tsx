@@ -62,7 +62,7 @@ describe('Timeline', () => {
   });
 
   it('shows the short version of the text when there is one, and the skills', () => {
-    const skills = ['Welding', 'Screws'].map((name) => ({ icon: '', id: name, name }));
+    const skills = ['Welding', 'Screws'].map((name) => ({ id: name, name }));
     render(<Timeline content={{ events: [{ ...JOB, skills, summarizedText: 'Robots.' }] }} />);
     const card = within(cardOf('Acme Robotics'));
 

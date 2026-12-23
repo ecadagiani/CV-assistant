@@ -5,7 +5,6 @@ export const LONG_TEXT =
   'Kneaded by hand, left to rise for a whole night, and baked before the first guests come down the stairs.';
 
 const item = (name: string, score: number, rest: Partial<SkillItem> = {}): SkillItem => ({
-  image: '',
   name,
   score,
   ...rest,

@@ -28,9 +28,9 @@ const EVENT: TimelineEvent = {
   id: 'acme',
   projectLink: 'https://www.acme.test/robots',
   skills: [
-    { icon: '', id: 'react', name: 'React', text: 'The dashboard of the robots.', usageRatio: 0.7 },
-    { icon: '', id: 'rust', name: 'Rust', usageRatio: 0.3 },
-    { icon: '', id: 'figma', name: 'Figma' },
+    { id: 'react', name: 'React', text: 'The dashboard of the robots.', usageRatio: 0.7 },
+    { id: 'rust', name: 'Rust', usageRatio: 0.3 },
+    { id: 'figma', name: 'Figma' },
   ],
   start: '2020-01-01T00:00:00.000Z',
   text: Array.from({ length: 6 }, (_, index) =>

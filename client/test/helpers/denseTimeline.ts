@@ -10,7 +10,7 @@ const TEXT =
   'Alex drew the plants of the island, then wrote the guide that names them, with the help of the keepers who walk ' +
   'there every morning. The ferns, the mosses and the orchids move with the rain, and so does the guide.';
 
-const skills = (names: string) => names.split(' ').map((name) => ({ icon: '', id: name, name }));
+const skills = (names: string) => names.split(' ').map((name) => ({ id: name, name }));
 
 const event = (
   id: string,

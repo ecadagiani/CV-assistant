@@ -38,20 +38,15 @@ export function getTimelineData(userLanguage: string | undefined): {
       return {
         ...event,
         captures: event.captures?.map((capture) => getImageUrl(capture)),
-        icon: event.icon ? getImageUrl(event.icon) : undefined,
-        iconAlt: event.iconAlt ? t(event.iconAlt) : undefined,
         kind: getEventKind(event.categories),
         skills: event.skills?.map((skill) => ({
           ...skill,
-          icon: getImageUrl(skill.icon),
-          iconOutlined: skill.iconOutlined ? getImageUrl(skill.iconOutlined) : undefined,
           name: tSkills(skill.name),
           text: skill.text ? t(skill.text) : undefined,
         })),
         summarizedText: event.summarizedText ? t(event.summarizedText) : undefined,
         text: t(event.text),
         title: t(event.title),
-        titleLine: event.titleLine ? t(event.titleLine) : undefined,
       };
     }),
     params: timelineData.params,

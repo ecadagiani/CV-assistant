@@ -38,9 +38,6 @@ const imageSchema = matches<ImageContent>()(
 
 const eventSkillSchema = matches<EventSkill>()(
   z.object({
-    color: z.optional(z.string()),
-    icon: z.string(),
-    iconOutlined: z.optional(z.string()),
     id: z.string(),
     name: z.string(),
     text: z.optional(z.string()),
@@ -51,11 +48,7 @@ const eventSkillSchema = matches<EventSkill>()(
 const timelineEventSchema = matches<TimelineEvent>()(
   z.object({
     captures: z.optional(z.array(z.string())),
-    capturesOptions: z.optional(z.object({ width: z.optional(z.string()) })),
-    color: z.optional(z.string()),
     end: z.optional(z.string()),
-    icon: z.optional(z.string()),
-    iconAlt: z.optional(z.string()),
     id: z.string(),
     kind: z.optional(z.enum(['study', 'work'])),
     ongoing: z.optional(z.boolean()),
@@ -66,7 +59,6 @@ const timelineEventSchema = matches<TimelineEvent>()(
     text: z.string(),
     timelinePosition: z.number(),
     title: z.string(),
-    titleLine: z.optional(z.string()),
     withEventDetail: z.optional(z.boolean()),
     withSkillsDetails: z.optional(z.boolean()),
   }),
@@ -75,25 +67,16 @@ const timelineEventSchema = matches<TimelineEvent>()(
 const timelineSchema = matches<TimelineContent>()(
   z.object({
     events: z.array(timelineEventSchema),
-    params: z.optional(
-      z.object({
-        skipKeepEndMonth: z.optional(z.boolean()),
-        skipKeepStartMonth: z.optional(z.boolean()),
-        skipMinLength: z.optional(z.number()),
-      }),
-    ),
+    params: z.optional(z.object({ skipMinLength: z.optional(z.number()) })),
   }),
 );
 
 const skillItemSchema = matches<SkillItem>()(
   z.object({
     highlight: z.optional(z.boolean()),
-    image: z.string(),
     name: z.string(),
     score: z.number(),
-    shrinkText: z.optional(z.boolean()),
     tooltipText: z.optional(z.string()),
-    transformImageSize: z.optional(z.number()),
   }),
 );
 

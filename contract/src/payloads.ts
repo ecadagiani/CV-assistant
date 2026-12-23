@@ -35,9 +35,6 @@ export type ImageContent = {
 };
 
 export type EventSkill = {
-  color?: string | undefined;
-  icon: string;
-  iconOutlined?: string | undefined;
   id: string;
   name: string;
   text?: string | undefined;
@@ -52,12 +49,8 @@ export type EventKind = 'study' | 'work';
  */
 export type TimelineEvent<DateValue = string> = {
   captures?: string[] | undefined;
-  capturesOptions?: { width?: string | undefined } | undefined;
-  color?: string | undefined;
   /** Absent: the event is a point in time, not a period, unless it is `ongoing`. */
   end?: DateValue | undefined;
-  icon?: string | undefined;
-  iconAlt?: string | undefined;
   id: string;
   /** Studies, or work of any sort. Absent, as in the events stored before the API sent it: work. */
   kind?: EventKind | undefined;
@@ -73,30 +66,20 @@ export type TimelineEvent<DateValue = string> = {
   text: string;
   timelinePosition: number;
   title: string;
-  titleLine?: string | undefined;
   withEventDetail?: boolean | undefined;
   withSkillsDetails?: boolean | undefined;
 };
 
 export type TimelineContent<DateValue = string> = {
   events: TimelineEvent<DateValue>[];
-  params?:
-    | {
-        skipKeepEndMonth?: boolean | undefined;
-        skipKeepStartMonth?: boolean | undefined;
-        skipMinLength?: number | undefined;
-      }
-    | undefined;
+  params?: { skipMinLength?: number | undefined } | undefined;
 };
 
 export type SkillItem = {
   highlight?: boolean | undefined;
-  image: string;
   name: string;
   score: number;
-  shrinkText?: boolean | undefined;
   tooltipText?: string | undefined;
-  transformImageSize?: number | undefined;
 };
 
 export type SkillCategory = {

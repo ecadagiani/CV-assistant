@@ -17,7 +17,7 @@ const EVENT: TimelineEvent = {
 };
 const READ_MORE = 'Read more: Acme Robotics';
 
-const skill = (name: string, rest: Partial<EventSkill> = {}): EventSkill => ({ icon: '', id: name, name, ...rest });
+const skill = (name: string, rest: Partial<EventSkill> = {}): EventSkill => ({ id: name, name, ...rest });
 const captures = (count: number) => Array.from({ length: count }, (_, index) => `/capture-${index + 1}.png`);
 
 const readMore = () => screen.queryByRole('button', { name: READ_MORE });
