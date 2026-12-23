@@ -7,7 +7,7 @@ import type { FakeApi } from './fakeApi.ts';
 
 import { expectActivity, HEAD_TEST_TIMEOUT, HEAD_WAIT, needWebgl2 } from './headPage.ts';
 import { visibleLines } from './headSlot.ts';
-import { askAndWait, GREETING, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
+import { askAndWait, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 import { contrast, readPixels } from './pixels.ts';
 
 let api: FakeApi;
@@ -17,13 +17,6 @@ test.describe.configure(HEAD_TEST_TIMEOUT);
 test.beforeEach(async ({ browserName, page }) => {
   api = await startPageApi();
   await needWebgl2(page, browserName);
-  // the links of the privacy line have colors that do not follow the theme
-  api.handlers.init = (socket) => {
-    socket.sendResponses({
-      buttons: [{ text: { en: 'Skills', fr: 'Skills' } }],
-      responses: [{ content: GREETING, date: '2026-12-07T10:00:00.000Z', id: 'init', type: 'TEXT_RESPONSE' }],
-    });
-  };
 });
 
 test.afterEach(async () => {
