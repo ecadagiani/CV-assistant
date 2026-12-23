@@ -58,12 +58,10 @@ describe('Markdown', () => {
     expect(nested?.closest('li')?.textContent).toContain('Boats');
   });
 
-  it('gives the lines of code a name and the focus, to scroll them with the keyboard', () => {
+  it('tells the lines of code from the code in a line', () => {
     renderText('Run `npm test`:\n\n```\nconst boat = "red";\n```');
-    const block = screen.getByRole('group', { name: 'Code' });
-    expect(block.tabIndex).toBe(0);
-    expect(block.textContent).toBe('const boat = "red";\n');
-    expect(screen.getByText('npm test').tagName).toBe('CODE');
+    expect(screen.getByText('const boat = "red";').closest('pre')).not.toBeNull();
+    expect(screen.getByText('npm test').closest('pre')).toBeNull();
   });
 
   it('shows neither the HTML of a text nor its pictures, whose address could be anything', () => {

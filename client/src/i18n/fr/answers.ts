@@ -23,5 +23,6 @@ export default {
   speaker_assistant: 'Assistant :',
   speaker_visitor: 'Vous :',
   'Stop the animation': 'Arrêter',
+  Table: 'Tableau',
   'This message cannot be displayed': 'Ce message ne peut pas être affiché.',
 } satisfies Record<keyof typeof en, string>;

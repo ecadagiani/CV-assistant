@@ -16,7 +16,7 @@ function Scrolled() {
   const [ref, isOverflowing] = useOverflow();
   return (
     <div>
-      <p ref={ref}>{isOverflowing ? 'too high' : 'whole'}</p>
+      <p ref={ref}>{isOverflowing ? 'too large' : 'whole'}</p>
     </div>
   );
 }
@@ -31,9 +31,21 @@ describe('useOverflow', () => {
 
     scrollHeight.mockReturnValue(700);
     resize({});
-    expect(screen.getByText('too high')).toBeDefined();
+    expect(screen.getByText('too large')).toBeDefined();
 
     unmount();
     expect(allObserversDisconnected()).toBe(true);
+  });
+
+  it('tells whether the content is wider than the element that scrolls it', () => {
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(400);
+    const scrollWidth = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(401);
+    render(<Scrolled />);
+    resize({});
+    expect(screen.getByText('whole')).toBeDefined();
+
+    scrollWidth.mockReturnValue(480);
+    resize({});
+    expect(screen.getByText('too large')).toBeDefined();
   });
 });

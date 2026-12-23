@@ -8,8 +8,9 @@ import { localize } from 'src/utils/localize';
 
 import { rehypePlainText } from './rehypePlainText';
 import remarkOnlyIntentLinks from './remarkOnlyIntentLinks';
+import remarkTables from './remarkTables';
 
-const REMARK_PLUGINS = [remarkDirective, remarkOnlyIntentLinks];
+const REMARK_PLUGINS = [remarkTables, remarkDirective, remarkOnlyIntentLinks];
 const REHYPE_PLUGINS = [rehypePlainText];
 
 /** The words of a text in Markdown, without an element around them. */

@@ -18,7 +18,7 @@ const listStyle = css`
     position: relative;
     padding-inline-start: 2ch;
 
-    > :is(blockquote, ol, p:not(:first-child), pre, ul) {
+    > :is(blockquote, div, ol, p:not(:first-child), ul) {
       margin-top: 4px;
     }
 
@@ -146,11 +146,16 @@ export const Text = styled.div`
   }
 `;
 
-export const CodeBlock = styled.pre`
+export const CodeFrame = styled.div`
   overflow-x: auto;
-  padding: 12px 16px;
   border: 1px solid var(--rule);
   background: var(--panel);
+`;
+
+export const CodeLines = styled.pre`
+  width: fit-content;
+  min-width: 100%;
+  padding: 12px 16px;
   font: inherit;
   font-size: var(--t-ui);
   line-height: var(--t-ui-line);
@@ -159,6 +164,54 @@ export const CodeBlock = styled.pre`
     padding: 0;
     background: none;
     color: inherit;
+  }
+`;
+
+export const TableBox = styled.div`
+  overflow-x: auto;
+
+  /* room for the ring of a link in the first column, which the box would cut */
+  margin-inline-start: -4px;
+  padding-inline-start: 4px;
+`;
+
+export const Table = styled.table`
+  /* the columns share the width, whatever the rows hold: the ones that are read do not move when another one comes */
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-ui);
+  line-height: var(--t-ui-line);
+
+  thead {
+    border-bottom: 1px solid var(--ink-2);
+  }
+
+  tbody > tr + tr {
+    border-top: 1px solid var(--rule);
+  }
+
+  th,
+  td {
+    /* on the right, also the room of the cell that ends a text being written */
+    padding: 8px 2ch 8px 0;
+    text-align: start;
+    vertical-align: top;
+  }
+
+  /*
+    The least that a column takes: past it, the table is wider than its box. On a phone three of them fit, and a fourth
+    one starts in view, which tells that there is more.
+  */
+  th {
+    width: 14ch;
+    font-weight: 700;
+    vertical-align: bottom;
+
+    /* a sheet of paper does not scroll */
+    @media print {
+      width: auto;
+    }
   }
 `;
 

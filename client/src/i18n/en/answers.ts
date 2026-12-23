@@ -22,5 +22,6 @@ export default {
   speaker_assistant: 'Assistant:',
   speaker_visitor: 'You:',
   'Stop the animation': 'Stop',
+  Table: 'Table',
   'This message cannot be displayed': 'This message cannot be displayed.',
 };

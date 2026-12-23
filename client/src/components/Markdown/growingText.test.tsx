@@ -24,6 +24,11 @@ describe('a text that is being written', () => {
     ['Run `npm te`', 'P Run npm te'],
     ['```\nconst boat', 'CODE const boat'],
     ['The boats.\n\n---', 'HR '],
+    ['| Boat | Sails |\n|---|---|\n| red | tw', 'TD tw'],
+    // the cells of a row come before their words
+    ['| Boat | Sails |\n|---|---|\n| red', 'TD red'],
+    ['| Boat | Sails |\n|---|---|\n| red | two |\n|', 'TD two'],
+    ['| Boat | Sails |\n|---|---|\n|', 'TH Sails'],
   ])('ends its last line with a cell: %j', (text, expected) => {
     expect(lastLineOf(text)).toStrictEqual([expected]);
   });
@@ -32,6 +37,18 @@ describe('a text that is being written', () => {
     render(<Markdown isBeingWritten text={'```\nconst boat;\nsail(boat);\n```'} />);
 
     expect(screen.getByText(/const boat/).textContent).toBe('const boat;\nsail(boat);');
+  });
+
+  it('shows a table from its first row on, not the bars that start it', () => {
+    const table = '| Boat | Sails |\n|---|--:|\n| red | two |';
+    const { container, rerender } = render(<Markdown isBeingWritten text="" />);
+    const seen = new Set<string>();
+    for (let length = 1; length <= table.length; length += 1) {
+      rerender(<Markdown isBeingWritten text={`The boats:\n\n${table.slice(0, length)}`} />);
+      seen.add(container.textContent);
+    }
+
+    expect([...seen].slice(0, 3)).toStrictEqual(['The boats:', 'The boats:\nBoatSails', 'The boats:\nBoatSailsr']);
   });
 
   it('changes only the words of a line when the next one comes: Safari scrolls if one of its nodes leaves', () => {

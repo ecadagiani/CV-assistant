@@ -9,12 +9,15 @@ import type { LocalizedText } from '@cv-assistant/contract/payloads.ts';
 import { localize } from 'src/utils/localize';
 
 import CodeBlock from './CodeBlock';
+import { holdTableStart } from './holdTableStart';
 import IntentLink from './IntentLink';
 import { rehypeFrenchSpacing } from './rehypeFrenchSpacing';
 import { rehypeLastLine } from './rehypeLastLine';
 import { rehypeTitles } from './rehypeTitles';
 import remarkOnlyIntentLinks from './remarkOnlyIntentLinks';
+import remarkTables from './remarkTables';
 import * as Styled from './styles';
+import Table from './Table';
 import TextLink from './TextLink';
 
 type MarkdownProps = {
@@ -23,7 +26,7 @@ type MarkdownProps = {
   text: LocalizedText;
 };
 
-const REMARK_PLUGINS = [remarkDirective, remarkOnlyIntentLinks];
+const REMARK_PLUGINS = [remarkTables, remarkDirective, remarkOnlyIntentLinks];
 const REHYPE_PLUGINS = [rehypeTitles, rehypeFrenchSpacing];
 const GROWING_REHYPE_PLUGINS = [...REHYPE_PLUGINS, rehypeLastLine];
 
@@ -34,6 +37,7 @@ const COMPONENTS = {
   img: ({ alt }) => alt,
   'intent-link': IntentLink,
   pre: CodeBlock,
+  table: Table,
 } as Components;
 
 /**
@@ -42,6 +46,7 @@ const COMPONENTS = {
  */
 function Markdown({ isBeingWritten = false, text }: MarkdownProps) {
   const { i18n } = useTranslation();
+  const source = localize(text, i18n.language);
 
   return (
     <Styled.Text>
@@ -50,7 +55,7 @@ function Markdown({ isBeingWritten = false, text }: MarkdownProps) {
         rehypePlugins={isBeingWritten ? GROWING_REHYPE_PLUGINS : REHYPE_PLUGINS}
         remarkPlugins={REMARK_PLUGINS}
       >
-        {localize(text, i18n.language)}
+        {isBeingWritten ? holdTableStart(source) : source}
       </ReactMarkdown>
     </Styled.Text>
   );

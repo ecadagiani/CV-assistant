@@ -2,14 +2,19 @@ import type { HtmlNode } from './htmlNode';
 
 /** The elements that hold the last line of a text in one of their children, or are this line. */
 const BLOCKS = new Set(['blockquote', 'code', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'li', 'ol', 'p', 'pre', 'ul']);
+const TABLE_PARTS = new Set(['table', 'tbody', 'td', 'th', 'thead', 'tr']);
 
-const isBlank = ({ type, value }: HtmlNode) => type === 'text' && !value?.trim();
+const isTablePart = ({ tagName = '' }: HtmlNode) => TABLE_PARTS.has(tagName);
+
+/** A row has all its cells as soon as it starts: the ones whose words are still to come are blank. */
+const isBlank = (node: HtmlNode): boolean =>
+  isTablePart(node) ? !!node.children?.every(isBlank) : node.type === 'text' && !node.value?.trim();
 
 function findLastLine(node: HtmlNode): HtmlNode {
   const last = node.children?.findLast((child) => !isBlank(child));
   // a `code` is a block in a `pre` alone
-  const isBlock = !!last && BLOCKS.has(last.tagName ?? '') && (last.tagName !== 'code' || node.tagName === 'pre');
-  return isBlock ? findLastLine(last) : node;
+  const isBlock = BLOCKS.has(last?.tagName ?? '') && (last?.tagName !== 'code' || node.tagName === 'pre');
+  return last && (isBlock || isTablePart(last)) ? findLastLine(last) : node;
 }
 
 /**
