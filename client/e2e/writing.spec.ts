@@ -3,7 +3,7 @@ import type { Locator } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import { boxOf, chatInput, sendButton } from './chatPage.ts';
+import { boxOf, chatInput, pressTab, sendButton } from './chatPage.ts';
 import { openPage, startFormApi } from './formApi.ts';
 import { testWith } from './testWith.ts';
 
@@ -57,14 +57,10 @@ test('makes no line past the last character, and keeps those it has', async ({ p
   await expect(chatInput(page)).toHaveValue(text);
 });
 
-test('shows the focus on the button that sends in a red made for its ground, light or dark', async ({
-  browserName,
-  page,
-}) => {
+test('shows the focus on the button that sends in a red made for its ground, light or dark', async ({ page }) => {
   await openPage(page);
   await chatInput(page).fill('What does Alex do?');
-  // Safari goes to the buttons with Option and Tab
-  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await pressTab(page);
   await expect(sendButton(page)).toBeFocused();
 
   for (const colorScheme of ['light', 'dark'] as const) {

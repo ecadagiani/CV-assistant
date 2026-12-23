@@ -20,6 +20,12 @@ export async function ask(page: Page, question: string): Promise<void> {
   await chatInput(page).press('Enter');
 }
 
+/** Goes to the next control with the keyboard. On a Mac, Safari keeps the Tab key alone for the fields. */
+export function pressTab(page: Page): Promise<void> {
+  const isSafari = page.context().browser()?.browserType().name() === 'webkit' && process.platform === 'darwin';
+  return page.keyboard.press(isSafari ? 'Alt+Tab' : 'Tab');
+}
+
 /** Starts a new conversation from the menu. */
 export async function restart(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Menu' }).click();

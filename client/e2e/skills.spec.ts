@@ -2,6 +2,7 @@
 import { expect } from '@playwright/test';
 
 import { LONG_TEXT } from '../test/helpers/skillDeck.ts';
+import { pressTab } from './chatPage.ts';
 import { card, deck, expectFront, skill, startDeckApi } from './deck.ts';
 import { DESKTOP, expectNothingSideways, openAnswer, PAGES, PHONE } from './layoutApi.ts';
 import { testWith } from './testWith.ts';
@@ -69,17 +70,15 @@ test('keeps the height of the cards whatever the visitor picks', async ({ page }
   expect(await heightOf()).toBe(height);
 });
 
-test('turns the cards and picks a skill with the keyboard alone', async ({ browserName, page }) => {
-  // on a Mac, Safari keeps the Tab key for the fields
-  const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+test('turns the cards and picks a skill with the keyboard alone', async ({ page }) => {
   await openAnswer(page, DESKTOP);
   await deck(page).getByRole('button', { name: 'Next card: Wine' }).focus();
   // from the buttons of the deck to the first skill of the front card, by-passing the cards behind
-  await page.keyboard.press(tab);
+  await pressTab(page);
   await expect(skill(page, 'Cooking, 4 out of 5')).toBeFocused();
   await expect(deck(page).getByText('Cooking 4/5.')).toBeVisible();
 
-  await page.keyboard.press(tab);
+  await pressTab(page);
   await expect(skill(page, 'Bread, 4 out of 5. On the back: Sourdough')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(deck(page).getByText('Sourdough 2/5. On the back: Bread.')).toBeVisible();
@@ -93,8 +92,8 @@ test('turns the cards and picks a skill with the keyboard alone', async ({ brows
   await expect(skill(page, 'Garden, 3 out of 5')).toBeFocused();
 
   // the last skill of the front card is the last stop of the deck
-  await page.keyboard.press(tab);
-  await page.keyboard.press(tab);
+  await pressTab(page);
+  await pressTab(page);
   expect(await deck(page).evaluate((element) => element.contains(document.activeElement))).toBe(false);
 });
 

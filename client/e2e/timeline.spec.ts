@@ -5,6 +5,7 @@ import { expect } from '@playwright/test';
 
 import { DENSE_TIMELINE, DENSE_TIMELINE_NOW } from '../test/helpers/denseTimeline.ts';
 import { DATE } from '../test/helpers/textMessages.ts';
+import { pressTab } from './chatPage.ts';
 import {
   DESKTOP,
   expectNoDialog,
@@ -174,7 +175,7 @@ test('opens an event and a group with the keyboard, and gives the focus back', a
   }
 });
 
-test('goes through every card with the keyboard, from the top', async ({ browserName, page }) => {
+test('goes through every card with the keyboard, from the top', async ({ page }) => {
   await openAnswer(page, DESKTOP);
   await expectCardsInPlace(page, 1440);
   const [first, ...others] = await cards(page).getByRole('button').all();
@@ -182,7 +183,7 @@ test('goes through every card with the keyboard, from the top', async ({ browser
 
   await first?.focus();
   for (const button of others) {
-    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab'); // Safari goes to the buttons with Option
+    await pressTab(page);
     await expect(button).toBeFocused();
   }
 });
