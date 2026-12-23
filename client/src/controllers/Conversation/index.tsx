@@ -13,6 +13,7 @@ import MessageError from 'src/components/MessageError';
 import MessageUser from 'src/components/MessageUser';
 import Welcome from 'src/components/Welcome';
 import { RESUME_NAME } from 'src/constants';
+import { useOverflow } from 'src/hooks/useComponentSize';
 import { isArrivalState } from 'src/store/arrival';
 import { isChatLoaderVisibleState, showAllConversationsState } from 'src/store/chat';
 import { isOpeningState } from 'src/store/connection';
@@ -45,7 +46,7 @@ const keepOthers = (message: ChatMessage, content: ReactNode) => (
 
 /** The exchanges of the visitor and the assistant, under the title of the page until the first question. */
 function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const exchanges = useAtomValue(exchangesState);
   const headline = useAtomValue(headlineState);
   const isArrival = useAtomValue(isArrivalState);
@@ -54,10 +55,13 @@ function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
   const showAllConversations = useAtomValue(showAllConversationsState);
   const onIntentLink = useIntentLink();
   const currentExchange = exchanges.at(-1);
+  const [measureOverflow, isScrollable] = useOverflow();
+  // the keyboard scrolls what has the focus: without it, Tab goes past a conversation without a link
+  const scrollable = isScrollable && ({ 'aria-label': t('Conversation'), role: 'region', tabIndex: 0 } as const);
 
   return (
-    <Styled.Scroller id="message-list" ref={ref}>
-      <Styled.Flow $isArrival={isArrival} id="messages-container">
+    <Styled.Scroller id="message-list" ref={ref} {...scrollable}>
+      <Styled.Flow $isArrival={isArrival} id="messages-container" ref={measureOverflow}>
         {isArrival && (
           <>
             <Styled.WelcomeHeadSlot aria-hidden="true" id="welcome-head-slot" ref={slotRef} />

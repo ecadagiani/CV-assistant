@@ -1,10 +1,13 @@
 /** The chat follows an answer longer than the page to the start of its exchange, not to its end. */
-import { fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { notifyResize, stubResizeObserver } from '../../test/helpers/resizeObserver.ts';
 import { Chat } from '../../test/helpers/scrolledChat.tsx';
 import {
   end,
+  EXCHANGE_ID,
+  glideTo,
   layout,
   LIST_ID,
   message,
@@ -41,7 +44,10 @@ function readLongAnswer(): void {
   layout.chatScrolls = [];
 }
 
-beforeEach(stubLayout);
+beforeEach(() => {
+  stubLayout();
+  stubResizeObserver();
+});
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -69,9 +75,41 @@ describe('useCreateContextChatScroll, with an answer longer than the page', () =
     wheelTo(START + 300);
 
     showAnswer('Maps for', 3100);
-    fireEvent.click(screen.getByRole('button', { name: 'Show the replies' }));
+    notifyResize(screen.getByTestId(LIST_ID));
 
     expect(layout.chatScrolls).toStrictEqual([]);
+  });
+
+  it.each([
+    ['', START],
+    [', and leaves too little text under it for the position of the page', START - 190],
+  ])('goes back up with the question when the page gives the head more room%s', (_case, position) => {
+    readLongAnswer();
+
+    // a keyboard closes: the head comes back over the list, which is higher
+    layout.listHeight = 900;
+    list().style.scrollPaddingTop = `${String(ROOM_ABOVE + 200)}px`;
+    if (position !== START) {
+      layout.contentHeight = position + layout.listHeight;
+      glideTo(end());
+    }
+    notifyResize(screen.getByTestId(LIST_ID));
+
+    expect(layout.chatScrolls).toStrictEqual([{ behavior: 'auto', top: START - 200 }]);
+  });
+
+  it('leaves in place what a visitor reads, above the question or after it, when a new width gives it other lines', () => {
+    for (const position of [START - 700, START + 300]) {
+      readLongAnswer();
+      wheelTo(position);
+      layout.contentHeight += 500;
+      layout.exchangeTop += 120;
+
+      fireEvent(window, new Event('resize'));
+
+      expect(layout.chatScrolls).toStrictEqual([{ behavior: 'instant', top: position + 120 }]);
+      cleanup();
+    }
   });
 
   it('leaves a visitor who scrolls up above the question, until they are back at it', () => {
@@ -107,6 +145,69 @@ describe('useCreateContextChatScroll, with an answer longer than the page', () =
   });
 });
 
+describe('useCreateContextChatScroll, during its smooth scroll to a new question', () => {
+  /** Shows a question whose answer is longer than the page from its first lines. */
+  function askLongQuestion(): void {
+    streamAnswer();
+    list().style.scrollPaddingTop = `${String(ROOM_ABOVE)}px`;
+    showAnswer('Maps', 3000);
+    glideTo(1600, 1700);
+    layout.chatScrolls = [];
+  }
+
+  it('lets it land before it follows what came meanwhile', () => {
+    askLongQuestion();
+    layout.exchangeTop += 30; // a picture above it has loaded
+    show([QUESTION, ANSWER, NEXT_QUESTION, message('answer2', 'Maps for')], 3100);
+    expect(layout.chatScrolls).toStrictEqual([]);
+
+    moveTo(START);
+
+    expect(layout.chatScrolls).toStrictEqual([{ behavior: 'instant', top: START + 30 }]);
+  });
+
+  it('lets it land when the page changes its size meanwhile', () => {
+    askLongQuestion();
+    layout.exchangeTop += 100;
+
+    fireEvent(window, new Event('resize'));
+
+    expect(layout.chatScrolls).toStrictEqual([]);
+  });
+
+  it('follows the next chunk when a shorter content left it nowhere to go', () => {
+    streamAnswer();
+    show([QUESTION, ANSWER, NEXT_QUESTION], 2100);
+    // the browser scrolls nothing, and says nothing
+    layout.contentHeight = 2000;
+    notifyResize(screen.getByTestId(LIST_ID));
+
+    show([QUESTION, ANSWER, NEXT_QUESTION], 2024);
+
+    expect(layout.chatScrolls).toStrictEqual([{ behavior: 'instant', top: 2024 }]);
+  });
+
+  it('follows the next chunk after a message that a zoomed browser shows without a scroll', () => {
+    streamAnswer();
+    moveTo(end() - 1.67); // as near the end as Chromium can stop
+    show([QUESTION, ANSWER, message('next', 'And maps')], 2000);
+    expect(layout.chatScrolls).toStrictEqual([]);
+
+    show([QUESTION, ANSWER, message('next', 'And maps for')], 2024);
+
+    expect(layout.chatScrolls).toStrictEqual([{ behavior: 'instant', top: 2024 }]);
+  });
+
+  it('does not take for a visitor what goes past a target that has moved up', () => {
+    askLongQuestion();
+    layout.exchangeTop -= 300;
+    glideTo(1800);
+    moveTo(START);
+
+    expect(layout.chatScrolls).toStrictEqual([{ behavior: 'instant', top: START - 300 }]);
+  });
+});
+
 describe('useCreateContextChatScroll, on a page higher than the text', () => {
   it('starts on the last exchange, with the free room under it', () => {
     streamAnswer();
@@ -119,11 +220,18 @@ describe('useCreateContextChatScroll, on a page higher than the text', () => {
     expect(list().style.getPropertyValue('--free-room')).toBe('306px');
   });
 
-  it('stays at its top until the first question', () => {
+  it('starts on the oldest exchange that fits for a visitor who comes back, until they ask something', () => {
     renderWithStore(<Chat />);
+    list().style.scrollPaddingTop = `${String(ROOM_ABOVE)}px`;
+    // the exchange before the last one: the fake layout gives it the top of the conversation
+    screen.getByTestId(EXCHANGE_ID).before(document.createElement('section'));
+    layout.exchangeTop = 300;
+    const history = [QUESTION, ANSWER, NEXT_QUESTION].map((past) => ({ ...past, isPast: true }));
 
-    show([message('greeting', 'Hello')], 900);
+    show(history, 400);
+    expect(list().style.getPropertyValue('--free-room')).toBe('120px');
 
-    expect(layout.chatScrolls).toStrictEqual([]);
+    show([...history, question('question3', 'Where?')], 400);
+    expect(list().style.getPropertyValue('--free-room')).toBe('420px');
   });
 });

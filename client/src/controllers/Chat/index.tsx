@@ -12,7 +12,6 @@ import Notices from 'src/controllers/Notices';
 import Replies from 'src/controllers/Replies';
 import TopBar from 'src/controllers/TopBar';
 import WayDown from 'src/controllers/WayDown';
-import { useComponentHeight } from 'src/hooks/useComponentSize';
 import { useMediaQuery } from 'src/hooks/useMediaQuery';
 import { isArrivalState } from 'src/store/arrival';
 import { currentExchangeState, isLongExchange } from 'src/store/exchanges';
@@ -26,14 +25,12 @@ function Chat() {
   const slotRef = useRef<HTMLDivElement>(null);
   const welcomeSlotRef = useRef<HTMLDivElement>(null);
 
-  const [measureHeight, listHeight] = useComponentHeight();
-  const { currentExchangeRef, isFollowingRef, messageListRef, scrollChatContextValue } =
-    useCreateContextChatScroll(listHeight);
-  const { forgetDeparture, hasLeftEnd, hasUnseenAnswer, needsWayDown } = useConversationEnd(
-    messageListRef,
+  const { chatScroll, currentExchangeRef, messageListRef, modeRef } = useCreateContextChatScroll();
+  const { forgetDeparture, hasLeftEnd, hasUnseenAnswer, needsWayDown } = useConversationEnd({
     currentExchangeRef,
-    isFollowingRef,
-  );
+    listRef: messageListRef,
+    modeRef,
+  });
   const chatInputFocusContextValue = useCreateContextChatInputFocus();
 
   const isArrival = useAtomValue(isArrivalState);
@@ -41,24 +38,20 @@ function Chat() {
   // the head makes room for a layout, and for a visitor who reads far above the last answer
   const hasLayout = isLongExchange(useAtomValue(currentExchangeState));
   const isReading = hasLayout || hasLeftEnd;
+  const reading = hasLayout ? 'layout' : 'above';
 
   const goToLastAnswer = () => {
     forgetDeparture();
-    scrollChatContextValue();
-  };
-
-  const listRef = (list: HTMLDivElement | null) => {
-    messageListRef.current = list;
-    return measureHeight(list);
+    chatScroll.showCurrentExchange();
   };
 
   return (
     <ChatConnection>
-      <ScrollChatContext value={scrollChatContextValue}>
+      <ScrollChatContext value={chatScroll}>
         <ChatInputFocusContext value={chatInputFocusContextValue}>
           <Styled.Page
             data-arrival={isArrival || undefined}
-            data-reading={isReading ? (hasLayout ? 'layout' : 'above') : undefined}
+            data-reading={isReading ? reading : undefined}
             id="chat-container"
             ref={pageRef}
           >
@@ -73,7 +66,7 @@ function Chat() {
               <TopBar />
               <Styled.ConversationArea>
                 <Styled.HeadSlot aria-hidden="true" id="head-slot" ref={slotRef} />
-                <Conversation currentExchangeRef={currentExchangeRef} ref={listRef} slotRef={welcomeSlotRef} />
+                <Conversation currentExchangeRef={currentExchangeRef} ref={messageListRef} slotRef={welcomeSlotRef} />
               </Styled.ConversationArea>
               <Styled.Footer ref={footerRef}>
                 {needsWayDown && <WayDown hasUnseenAnswer={hasUnseenAnswer} onPress={goToLastAnswer} />}

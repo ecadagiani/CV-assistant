@@ -1,7 +1,7 @@
 import { useAtomValue } from 'jotai';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
-import { useScrollChatToBottom } from 'src/chat/scroll';
+import { useChatScroll } from 'src/chat/scroll';
 import { INPUT_TYPE } from 'src/constants';
 import FormContactSimple from 'src/controllers/FormContactSimple';
 import FormDefault from 'src/controllers/FormDefault';
@@ -14,13 +14,13 @@ function ChatForm() {
   const { type } = useAtomValue(inputTypeState);
   const isContact = type === INPUT_TYPE.CONTACT_SIMPLE;
   const shownType = useRef(type);
-  const scrollChatToBottom = useEffectEvent(useScrollChatToBottom());
+  const showCurrentExchange = useEffectEvent(useChatScroll().showCurrentExchange);
 
   useEffect(
     function showAnswerAboveNewForm() {
       if (shownType.current === type) return;
       shownType.current = type;
-      scrollChatToBottom();
+      showCurrentExchange();
     },
     [type],
   );

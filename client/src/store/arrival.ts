@@ -12,9 +12,12 @@ import { exchangesState } from './exchanges';
  * away a title that they had just seen.
  */
 export const isArrivalState = atom((get) => {
-  const hasQuestion = get(exchangesState).some(
+  const exchanges = get(exchangesState);
+  const hasQuestion = exchanges.some(
     ({ question }) => question !== null && question.content.type !== USER_MESSAGE_TYPE.INITIATE,
   );
-  const isComingBack = get(connectionPhaseState) === 'starting' && get(conversationIdState) !== null;
+  const phase = get(connectionPhaseState);
+  const isAnswered = exchanges.length > 0 || (phase !== 'starting' && phase !== 'failed');
+  const isComingBack = get(conversationIdState) !== null && !isAnswered;
   return !hasQuestion && !isComingBack;
 });

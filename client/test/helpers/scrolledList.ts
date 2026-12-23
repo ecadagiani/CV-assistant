@@ -14,7 +14,7 @@ import { setStoreValue } from './store.tsx';
 /** The data-testid of the list, and of the last exchange in it. */
 export const LIST_ID = 'list';
 export const EXCHANGE_ID = 'exchange';
-const SCREEN_HEIGHT = 600;
+const LIST_HEIGHT = 600;
 
 export const layout = {
   /** The scrolls that the chat asked for: none moves the list, the test does it with moveTo. */
@@ -22,16 +22,23 @@ export const layout = {
   contentHeight: 0,
   /** Where the last exchange starts in the content. Out of reach unless a test says so: it fits in the screen. */
   exchangeTop: Infinity,
+  listHeight: LIST_HEIGHT,
   scrollTop: 0,
 };
 
 /** The position of the list at its end. */
-export const end = () => layout.contentHeight - SCREEN_HEIGHT;
+export const end = () => Math.max(0, layout.contentHeight - layout.listHeight);
 
 /** Gives every element the size and the position of the layout, until vi.restoreAllMocks(). */
 export function stubLayout(): void {
-  Object.assign(layout, { chatScrolls: [], contentHeight: 0, exchangeTop: Infinity, scrollTop: 0 });
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(SCREEN_HEIGHT);
+  Object.assign(layout, {
+    chatScrolls: [],
+    contentHeight: 0,
+    exchangeTop: Infinity,
+    listHeight: LIST_HEIGHT,
+    scrollTop: 0,
+  });
+  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => layout.listHeight);
   vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(() => layout.contentHeight);
   vi.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(() => layout.scrollTop);
   vi.spyOn(Element.prototype, 'scrollTop', 'set').mockImplementation((top) => {
@@ -74,12 +81,18 @@ export function show(messages: ChatMessage[], height: number): void {
   setStoreValue(messagesState, messages);
 }
 
-/** Moves the list to each position in turn, with the scroll event of each, as a smooth scroll of the chat does. */
-export function moveTo(...positions: number[]): void {
+/** Moves the list to each position in turn, with the scroll event of each, as a smooth scroll that has not landed. */
+export function glideTo(...positions: number[]): void {
   for (const position of positions) {
     layout.scrollTop = position;
     fireEvent.scroll(screen.getByTestId(LIST_ID));
   }
+}
+
+/** Moves the list to each position in turn, then stops there. */
+export function moveTo(...positions: number[]): void {
+  glideTo(...positions);
+  fireEvent(screen.getByTestId(LIST_ID), new Event('scrollend'));
 }
 
 /** Moves the list to each position in turn, by the wheel of the visitor. */

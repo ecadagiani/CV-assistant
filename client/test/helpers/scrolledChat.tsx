@@ -1,42 +1,33 @@
 /** A chat with the real scroll of the conversation, around the list of scrolledList.ts. */
-import { useState } from 'react';
-
-import { ScrollChatContext, useCreateContextChatScroll, useScrollChatToBottom } from '../../src/chat/scroll.ts';
+import { ScrollChatContext, useChatScroll, useCreateContextChatScroll } from '../../src/chat/scroll.ts';
 import { EXCHANGE_ID, LIST_ID } from './scrolledList.ts';
 
-export function ScrollButton() {
-  const scrollChatToBottom = useScrollChatToBottom();
+export function ScrollButtons() {
+  const { focusCurrentExchange, showCurrentExchange } = useChatScroll();
   return (
-    <button
-      onClick={() => {
-        scrollChatToBottom();
-      }}
-      type="button"
-    >
-      Scroll
-    </button>
+    <>
+      <button onClick={showCurrentExchange} type="button">
+        Scroll
+      </button>
+      <button onClick={focusCurrentExchange} type="button">
+        Focus
+      </button>
+    </>
   );
 }
 
-/** The list with a picture, and what makes it scroll: the button above, and the replies that make it shorter. */
+/** The list with a picture, and the buttons above. */
 export function Chat() {
-  const [listHeight, setListHeight] = useState(600);
-  const { currentExchangeRef, messageListRef, scrollChatContextValue } = useCreateContextChatScroll(listHeight);
+  const { chatScroll, currentExchangeRef, messageListRef } = useCreateContextChatScroll();
   return (
-    <ScrollChatContext value={scrollChatContextValue}>
+    <ScrollChatContext value={chatScroll}>
       <div data-testid={LIST_ID} ref={messageListRef}>
         <img alt="A capture" src="capture.png" />
-        <section data-testid={EXCHANGE_ID} ref={currentExchangeRef} />
+        <div>
+          <section data-testid={EXCHANGE_ID} ref={currentExchangeRef} tabIndex={-1} />
+        </div>
       </div>
-      <ScrollButton />
-      <button
-        onClick={() => {
-          setListHeight(550);
-        }}
-        type="button"
-      >
-        Show the replies
-      </button>
+      <ScrollButtons />
     </ScrollChatContext>
   );
 }

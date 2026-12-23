@@ -94,6 +94,9 @@
   /* five cells, one lit at a time */
   --d-wait: 1000ms;
 
+  /* before the cells of a page that opens: a delay, which stays when the movements go */
+  --delay-opening: 1000ms;
+
   /* ---------------------------------------------------------------- layers */
   --z-scene: 0;
   --z-ground: 1;

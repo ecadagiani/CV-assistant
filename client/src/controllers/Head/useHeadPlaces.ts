@@ -17,9 +17,6 @@ export type HeadRefs = {
 
 const centerOf = ({ height, width, x, y }: Rect): Point => ({ x: x + width / 2, y: y + height / 2 });
 
-const isSamePlaces = (one: HeadPlaces | null, other: HeadPlaces): boolean =>
-  JSON.stringify(one) === JSON.stringify(other);
-
 /** Where the head stands and what it can look at, measured again when one of these elements changes its size. */
 export function useHeadPlaces({ footerRef, listRef, pageRef, slotRef }: HeadRefs): HeadPlaces | null {
   const [places, setPlaces] = useState<HeadPlaces | null>(null);
@@ -40,12 +37,11 @@ export function useHeadPlaces({ footerRef, listRef, pageRef, slotRef }: HeadRefs
       };
       const observer = new ResizeObserver(() => {
         const slotRect = rectOf(slot);
-        const next: HeadPlaces = {
+        setPlaces({
           caret: centerOf(rectOf(footer)),
           slot: slotRect.height > 0 && slotRect.width > 0 ? slotRect : null,
           text: centerOf(rectOf(list)),
-        };
-        setPlaces((previous) => (isSamePlaces(previous, next) ? previous : next));
+        });
       });
       for (const element of [footer, list, page, slot]) observer.observe(element);
       return () => {

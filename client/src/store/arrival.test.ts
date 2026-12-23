@@ -48,7 +48,18 @@ describe('isArrivalState', () => {
     store.set(conversationIdState, 'conversation-1');
     expect(store.get(isArrivalState)).toBe(false);
 
+    // they can try again: a title shown meanwhile would leave with their conversation
+    store.set(connectionPhaseState, 'failed');
+    expect(store.get(isArrivalState)).toBe(false);
+
     store.set(connectionPhaseState, 'joining');
+    expect(store.get(isArrivalState)).toBe(true);
+  });
+
+  it('keeps the title over a greeting whose connection the server closes', () => {
+    store.set(conversationIdState, 'conversation-1');
+    store.set(messagesState, [OPENING, GREETING]);
+    store.set(connectionPhaseState, 'failed');
     expect(store.get(isArrivalState)).toBe(true);
   });
 });

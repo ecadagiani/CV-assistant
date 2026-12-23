@@ -1,13 +1,13 @@
 import styled, { css } from 'styled-components';
 
-import { whenBandFits } from 'src/styles/band';
+import { BAND, NO_KEYBOARD, whenBandFits } from 'src/styles/band';
 import { MEDIA } from 'src/styles/breakpoints';
 
 /**
  * The page: the text beside the head or under it. The parts of the page read these properties:
  * --top-line, --inline-start, --inline-end: where the text can stand, between the edges and the notch of the screen.
- * --band-room: what the conversation keeps free above its first line. It depends on the width only: a room that followed
- *   the height would move the text when a keyboard opens.
+ * --band-room: what the conversation keeps free above its first line. It follows the layout alone, so the width, and the
+ *   height only where it crosses 30rem: a room that followed the height would move the text when a keyboard opens.
  * --text-bottom, --foot-gap: what stays free under the last line of the text, and between the replies and the input.
  */
 export const Page = styled.main`
@@ -89,14 +89,12 @@ export const Column = styled.div`
   }
 `;
 
-const NO_KEYBOARD = ':root:not([data-keyboard])';
-
 /**
  * The conversation and the room of the head, both measured from the height that the foot leaves. They read:
  * --band: the height of the head above the text.
  * --veil-rest: where the text starts to show at the last answer. The scroll of the chat stops under it.
- * --veil-end, --fade: where it starts to show, and over which height. The head comes and goes by the first alone: no
- *   line of text moves.
+ * --veil-end, --fade: where it starts to show, and over which height. For a visitor who reads far above, the head leaves
+ *   by the first alone: no line of text moves. For a layout, --veil-rest goes up too: its question starts at the top.
  */
 export const ConversationArea = styled.div`
   position: relative;
@@ -104,9 +102,17 @@ export const ConversationArea = styled.div`
   min-height: 0;
   container: list / size;
 
+  /* the ring of the conversation, which its own mask would hide */
+  &:has(> :focus-visible) {
+    outline: 2px solid var(--signal);
+    outline-offset: -2px;
+  }
+
   > * {
     --line-end: calc(var(--top-line) + var(--target));
-    --band: min(var(--page-height) * 0.3, 100cqh - 264px, var(--band-room) - 32px);
+
+    /* the room of the band also holds its fade and 4 px, so that nothing hides the first line of the conversation */
+    --band: min(${BAND.height}, var(--band-room) - var(--fade) - 4px);
     --veil-rest: var(--line-end);
     --veil-end: var(--veil-rest);
     --fade: 28px;
@@ -139,7 +145,7 @@ export const ConversationArea = styled.div`
 
     /* the welcome is as high as the page, unless it does not fit: the head then has its smallest height */
     ${NO_KEYBOARD} ${Page}[data-arrival] & > * {
-      --veil-rest: 150px;
+      --veil-rest: ${BAND.minHeight};
     }
   `)}
 `;
@@ -161,12 +167,12 @@ export const HeadSlot = styled.div`
 
   ${whenBandFits(css`
     ${NO_KEYBOARD} ${Page}:not([data-arrival], [data-reading], :has(dialog[open])) & {
-      --slot-top: max(28px, env(safe-area-inset-top));
+      --slot-top: max(${BAND.above}, env(safe-area-inset-top));
 
       display: block;
       inset: var(--slot-top) calc(var(--inline-end) + 8rem) auto calc(var(--inline-start) + 8rem);
       width: auto;
-      height: calc(var(--band) - var(--slot-top) - 6px);
+      height: calc(var(--band) - var(--slot-top) - ${BAND.under});
 
       /* between the name and the language */
       @media ${MEDIA.phone} {

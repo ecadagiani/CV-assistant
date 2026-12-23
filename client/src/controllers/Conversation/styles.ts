@@ -1,6 +1,6 @@
 import styled, { css, keyframes } from 'styled-components';
 
-import { whenBandFits } from 'src/styles/band';
+import { BAND, NO_KEYBOARD, whenBandFits } from 'src/styles/band';
 import { MEDIA } from 'src/styles/breakpoints';
 
 /** The one element of the page that scrolls. --veil-rest, --veil-end and --fade come from the area of the conversation (Chat). */
@@ -25,6 +25,11 @@ export const Scroller = styled.div`
   );
   transition: --veil var(--d-veil);
 
+  /* the area around it draws the ring (Chat) */
+  &:focus-visible {
+    outline: none;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     scroll-behavior: auto;
   }
@@ -40,12 +45,8 @@ const arrivalStyle = css`
   }
 
   @media ${MEDIA.stacked} {
-    gap: 1.75rem;
-    padding-block: 28px var(--text-bottom);
-  }
-
-  @media ${MEDIA.phone} {
     gap: 1.25rem;
+    padding-block: ${BAND.above} var(--text-bottom);
   }
 
   @media ${MEDIA.phone} and (height < 640px) {
@@ -81,20 +82,17 @@ export const WelcomeHeadSlot = styled.div`
   display: none;
 
   ${whenBandFits(css`
-    :root:not([data-keyboard]) & {
+    ${NO_KEYBOARD} & {
       position: sticky;
-      top: 28px;
+      top: ${BAND.above};
       display: block;
-      flex: 1 0 116px;
-      max-height: calc(var(--page-height) * 0.46 - 34px);
+      flex: 1 0 ${BAND.minHeadHeight};
+      max-height: calc(var(--page-height) * 0.46 - ${BAND.margins});
       width: auto;
-      margin: 0 calc(1.5 * var(--target) - 10px + 1ch) 6px; /* up to the letters of the language, on the right */
+      margin: 0 calc(1.5 * var(--target) - 10px + 1ch) 14px; /* up to the letters of the language, on the right */
       pointer-events: none;
 
       /* with the gap of the column, the name is 28 px under the band, and 4 px on a short phone */
-      @media ${MEDIA.phone} {
-        margin-bottom: 14px;
-      }
 
       @media ${MEDIA.phone} and (height < 640px) {
         margin-bottom: -2px;
@@ -115,14 +113,18 @@ export const Exchanges = styled.div<{ $isArrival: boolean }>`
       --gap-block: 0.75rem;
 
       align-content: start;
-      min-height: calc(3lh + var(--gap-block));
+      min-height: calc(4lh + var(--gap-block));
 
       @container list (width < 46rem) {
         min-height: calc(5lh + var(--gap-block));
       }
 
-      @media ${MEDIA.phone} {
+      @container list (width < 35.5rem) {
         min-height: calc(6lh + var(--gap-block));
+      }
+
+      @container list (width < 24rem) {
+        min-height: calc(7lh + var(--gap-block));
       }
     `}
 `;
@@ -135,7 +137,7 @@ const appear = keyframes`
 
 /** Around the cells while the page opens: most often, the answer comes before them. */
 export const Opening = styled.div`
-  animation: ${appear} var(--d-wait) steps(1, end);
+  animation: ${appear} var(--delay-opening) steps(1, end);
 `;
 
 const travel = keyframes`

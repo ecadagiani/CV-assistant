@@ -46,7 +46,7 @@ export const addMessageState = atom(null, (_get, set, message: ChatMessage) => {
   });
 });
 
-export const messageStateWithContent = atom((get) => {
+export const messageStateWithContent = atom((get): ChatMessage[] => {
   const messages = get(messagesState).filter((message) => 'content' in message && !!message.content);
   const waitingMessage = get(waitingMessageState);
   return waitingMessage ? [...messages, waitingMessage] : messages;

@@ -1,9 +1,11 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { notifyResize, stubResizeObserver } from '../../test/helpers/resizeObserver.ts';
 import {
   end,
   EXCHANGE_ID,
+  glideTo,
   layout,
   LIST_ID,
   message,
@@ -22,8 +24,12 @@ const QUESTION = question('q2', 'And then?');
 const answer = (text: string) => message('a2', text);
 
 function Page() {
-  const { currentExchangeRef, isFollowingRef, messageListRef } = useCreateContextChatScroll(600);
-  const { forgetDeparture, ...state } = useConversationEnd(messageListRef, currentExchangeRef, isFollowingRef);
+  const { currentExchangeRef, messageListRef, modeRef } = useCreateContextChatScroll();
+  const { forgetDeparture, ...state } = useConversationEnd({
+    currentExchangeRef,
+    listRef: messageListRef,
+    modeRef,
+  });
   return (
     <>
       <div data-testid={LIST_ID} ref={messageListRef}>
@@ -53,6 +59,7 @@ function answerWith(text: string, height: number): void {
 
 beforeEach(() => {
   stubLayout();
+  stubResizeObserver();
   renderWithStore(<Page />);
   answerWith('Maps', 200);
   moveTo(end());
@@ -63,18 +70,27 @@ afterEach(() => {
 });
 
 describe('useConversationEnd', () => {
-  it('tells a visitor who is more than half a screen above the end, until they are at it', () => {
-    expect(state()).toStrictEqual(AT_END);
-
+  it('tells the head that the visitor is more than half a screen above the end, until they are at it', () => {
     wheelTo(end() - 250);
-    expect(state()).toStrictEqual(AT_END);
+    expect(state().hasLeftEnd).toBe(false);
     wheelTo(end() - 400);
-    expect(state()).toStrictEqual(FAR);
+    expect(state().hasLeftEnd).toBe(true);
 
     wheelTo(end() - 20);
-    expect(state()).toStrictEqual(FAR);
+    expect(state().hasLeftEnd).toBe(true);
     wheelTo(end() - 8);
     expect(state()).toStrictEqual(AT_END);
+  });
+
+  it('needs a way down as long as the last question is under the visible part', () => {
+    // the exchange is 200 px high
+    wheelTo(end() - 190);
+    expect(state().needsWayDown).toBe(false);
+    wheelTo(end() - 200);
+    expect(state().needsWayDown).toBe(true);
+
+    wheelTo(end() - 700, end() - 190);
+    expect(state()).toStrictEqual({ hasLeftEnd: true, hasUnseenAnswer: false, needsWayDown: false });
   });
 
   it('does not take an answer that grows under the page for a visitor who leaves', () => {
@@ -84,14 +100,23 @@ describe('useConversationEnd', () => {
     expect(state()).toStrictEqual(AT_END);
   });
 
-  it('tells an answer that grew since the visitor scrolled up, even a little', () => {
-    wheelTo(end() - 100);
+  it('does not take the smooth scroll of the chat for a visitor who leaves', () => {
+    layout.exchangeTop = 2100;
+    show([...HISTORY, QUESTION, answer('Maps'), question('q3', 'Where?'), message('a3', 'A long text')], 5000);
+
+    glideTo(end() - 2900);
+
+    expect(state()).toStrictEqual(AT_END);
+  });
+
+  it.each([5, 100])('tells an answer that grew since the visitor scrolled up by %i px', (distance) => {
+    wheelTo(end() - distance);
     expect(state()).toStrictEqual(AT_END);
 
     answerWith('Maps for boats', 400);
     expect(state()).toStrictEqual({ hasLeftEnd: false, hasUnseenAnswer: true, needsWayDown: true });
 
-    wheelTo(end());
+    wheelTo(end() - 5);
     expect(state()).toStrictEqual(AT_END);
   });
 
@@ -108,6 +133,14 @@ describe('useConversationEnd', () => {
     expect(state()).toStrictEqual(AT_END);
   });
 
+  it('leaves the head to a visitor who is just above the question of a long answer', () => {
+    answerWith('Maps for boats', 3000);
+    moveTo(EXCHANGE_TOP);
+    wheelTo(EXCHANGE_TOP - 250);
+
+    expect(state()).toStrictEqual(AT_END);
+  });
+
   it('forgets that the visitor left when they ask something else', () => {
     wheelTo(end() - 400);
 
@@ -120,6 +153,30 @@ describe('useConversationEnd', () => {
     wheelTo(end() - 400);
 
     fireEvent.click(screen.getByRole('button', { name: 'Go to the last answer' }));
+
+    expect(state()).toStrictEqual(AT_END);
+  });
+
+  it('forgets it when the page becomes high enough for everything, without a scroll', () => {
+    wheelTo(0);
+    expect(state()).toStrictEqual(FAR);
+
+    layout.listHeight = 3000;
+    notifyResize(screen.getByTestId(LIST_ID));
+    expect(state()).toStrictEqual(AT_END);
+
+    // the chat follows the answer again, and has nothing to scroll
+    answerWith('Maps for boats', 300);
+    expect(state()).toStrictEqual(AT_END);
+  });
+
+  it('forgets it when a wider page makes the text short enough for everything', () => {
+    wheelTo(0);
+
+    layout.contentHeight = 500;
+    layout.exchangeTop = 300;
+    fireEvent(window, new Event('resize'));
+    notifyResize(screen.getByTestId(LIST_ID));
 
     expect(state()).toStrictEqual(AT_END);
   });

@@ -12,7 +12,7 @@ import type { FakeApi } from './fakeApi.ts';
 
 import { chat } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
-import { distanceToEnd, scrollTop, wheelUp } from './scroll.ts';
+import { distanceToEnd, scrollTop, wheel } from './scroll.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const WELCOME = 'Hello again, I am the assistant of Alex Martin.';
@@ -99,7 +99,7 @@ test('keeps the last message in view when the captures above it load late', asyn
 });
 
 test('leaves a visitor who scrolled up in place when the captures load late', async ({ page }) => {
-  const top = await wheelUp(page, 600);
+  const top = await wheel(page, -600);
   await loadCaptures(page);
 
   // a scroll of the chat would have moved the conversation by then

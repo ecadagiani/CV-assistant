@@ -5,8 +5,8 @@ import type { FakeApi } from './fakeApi.ts';
 
 import { chat } from './chatPage.ts';
 import { expectTextBesideHead, headSlot } from './headSlot.ts';
-import { askAndWait, LONG_QUESTION, NAME, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
-import { distanceToEnd, scrollTop } from './scroll.ts';
+import { askAndWait, GREETING, LONG_QUESTION, NAME, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
+import { distanceToEnd, readMask, scrollTop } from './scroll.ts';
 
 let api: FakeApi;
 
@@ -62,6 +62,28 @@ for (const [width, height, isSide] of [
   });
 }
 
+for (const [width, height] of [
+  [390, 844],
+  [768, 1024],
+] as const) {
+  test(`puts the greeting 20 px under the title at ${String(width)} × ${String(height)}, and the head above`, async ({
+    page,
+  }) => {
+    await openPage(page, width, height);
+
+    const title = page.getByRole('heading', { level: 1, name: NAME }).locator('..');
+    // the greeting slides up to its place
+    await expect(async () => {
+      const { height = NaN, y = NaN } = (await title.boundingBox()) ?? {};
+      const greeting = await chat(page).getByText(GREETING).boundingBox();
+      expect((greeting?.y ?? NaN) - y - height).toBeCloseTo(20, 0);
+    }).toPass({ timeout: 3000 });
+    // 28 px under the band of the head, which keeps 6 px of it under the head itself
+    const slot = await headSlot(page).boundingBox();
+    expect(((await title.boundingBox())?.y ?? NaN) - (slot?.y ?? NaN) - (slot?.height ?? NaN)).toBeCloseTo(34, 0);
+  });
+}
+
 test('stops at 1600 px and stays in the middle of a wide screen', async ({ page }) => {
   await openPage(page, 2560, 1440);
 
@@ -86,6 +108,36 @@ test('moves no line when the head leaves for a layout, then comes back', async (
   await askAndWait(page, SHORT_QUESTION);
   await expect(headSlot(page)).toBeVisible();
   expect((await placeInText()) + (await scrollTop(page))).toBeCloseTo(place, 0);
+});
+
+test('shows a visitor who comes back as many whole exchanges as fit under the head', async ({ page }) => {
+  const date = '2026-12-07T10:00:00.000Z';
+  api.handlers.start = () => ({
+    conversationId: 'conversation-1',
+    responses: ['Where?', 'When?', 'How?', 'Why?'].flatMap((question) => [
+      {
+        content: { content: { text: question }, type: 'DEFAULT' },
+        date,
+        id: question,
+        isUser: true,
+        type: 'USER_MESSAGE',
+      },
+      { content: `The answer to: ${question}`, date, id: `${question}-answer`, type: 'TEXT_RESPONSE' },
+    ]),
+    userId: 'user-1',
+  });
+
+  await openPage(page, 390, 844);
+  await page.waitForTimeout(700); // the end of the smooth scroll
+
+  const tops = await chat(page)
+    .locator('section')
+    .evaluateAll((exchanges) => exchanges.map((exchange) => exchange.getBoundingClientRect().top));
+  const { clear } = await readMask(page);
+  const first = tops.findIndex((top) => top >= clear);
+  expect(tops[first]).toBeCloseTo(clear + 4, 0);
+  expect(first).toBeLessThan(tops.length - 1);
+  expect(await distanceToEnd(page)).toBeLessThanOrEqual(1);
 });
 
 test('shows no head above the text on a low page', async ({ page }) => {

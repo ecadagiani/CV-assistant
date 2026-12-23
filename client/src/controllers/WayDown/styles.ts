@@ -13,8 +13,8 @@ export const WayDown = styled.div`
     pointer-events: auto;
   }
 
-  /* the text passes under it */
-  span {
+  /* the text of the conversation passes under the box of the button */
+  > button > span {
     background: var(--panel);
   }
 `;

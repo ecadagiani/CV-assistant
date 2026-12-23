@@ -1,0 +1,48 @@
+import type { ScrollPosition } from './listGeometry';
+
+/**
+ * Who moves the conversation. Its target is the place where the chat shows the last exchange: see
+ * scroll.ts.
+ * - following: the chat keeps the conversation at its target.
+ * - gliding: the smooth scroll of the chat is on its way to the target.
+ * - above: the visitor scrolled up to read, and the chat moves nothing.
+ * - under: the visitor reads the rest of an answer longer than the page, and the chat moves nothing.
+ */
+export type ScrollMode = 'above' | 'following' | 'gliding' | 'under';
+
+/** The browser rounds the position and the heights: 1 px is neither a move nor a distance to the target. */
+const POSITION_TOLERANCE = 1; // px
+/**
+ * How far from the target the browser can stop: a zoomed Chromium rests up to 1.67 px above the end.
+ * Not for a visitor who goes up: a slow scroll can move by 2 px at a time, and each chunk of a stream would undo it.
+ */
+export const AT_TARGET_TOLERANCE = 2; // px
+
+type Scroll = {
+  /** Where the conversation was the last time that this function counted a move, and where it is now. */
+  from: ScrollPosition;
+  /** Whether the visitor did something to the list since the last smooth scroll of the chat. */
+  hasVisitorInput: boolean;
+  target: number;
+  to: ScrollPosition;
+};
+
+/**
+ * Tells what a scroll changes, or null for a move too short to count: the short moves of a slow scroll add up.
+ * The distance to the target is not enough to tell that the visitor left it: an image that loads moves the target away.
+ * The browser also moves the content by itself, when an image loads or when the content gets shorter: only a visitor who
+ * did something to the list can leave the target, and not by a move that comes with a shorter content.
+ */
+export function readScroll(mode: ScrollMode, { from, hasVisitorInput, target, to }: Scroll): null | ScrollMode {
+  const distance = target - to.top;
+  const move = to.top - from.top;
+  const isAboveTarget = distance > (move > 0 ? AT_TARGET_TOLERANCE : POSITION_TOLERANCE);
+  if (isAboveTarget && to.end === from.end && Math.abs(move) <= POSITION_TOLERANCE) return null;
+  if (mode === 'gliding' && !hasVisitorInput) return mode;
+
+  const isContentShorter = to.end < from.end;
+  if (isAboveTarget) return move < -POSITION_TOLERANCE && !isContentShorter && hasVisitorInput ? 'above' : mode;
+  if (distance >= -POSITION_TOLERANCE) return 'following';
+  // a target that moves up leaves them under it too: the chat goes up with it for those who follow
+  return mode === 'above' || (move !== 0 && !isContentShorter) ? 'under' : mode;
+}

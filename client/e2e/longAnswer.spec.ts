@@ -12,7 +12,7 @@ import type { FakeApi } from './fakeApi.ts';
 
 import { ask, chat, reply } from './chatPage.ts';
 import { startFakeApi, streamAnswer } from './fakeApi.ts';
-import { distanceToEnd, scrollTop, wheelUp } from './scroll.ts';
+import { distanceToEnd, readMask, scrollTop, wheel } from './scroll.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
@@ -118,7 +118,9 @@ test('keeps a long answer on its question, and moves no line of it while it grow
   await askForSlowAnswer(page);
   const firstLine = chat(page).getByText('Step 1.', { exact: true });
   const place = await firstLine.boundingBox();
-  await expect(chat(page).getByText(QUESTION)).toBeInViewport();
+  // nothing hides the question at the top of the page
+  const question = await chat(page).getByText(QUESTION).boundingBox();
+  expect(question?.y).toBeGreaterThanOrEqual((await readMask(page)).clear);
 
   await expect(theEnd(page)).toBeAttached();
   expect(await firstLine.boundingBox()).toStrictEqual(place);
@@ -131,7 +133,10 @@ test('keeps a long answer on its question, and moves no line of it while it grow
 
 test('leaves the visitor who scrolls up while the answer streams where they read', async ({ page }) => {
   await askForSlowAnswer(page);
-  const top = await wheelUp(page, 100); // one notch
+  const followed = await scrollTop(page);
+  const top = await wheel(page, -100); // one notch
+  expect(top).toBeLessThan(followed);
+  await expect(theEnd(page)).toHaveCount(0);
 
   await expect(theEnd(page)).toBeAttached();
   finishAnswer();
@@ -142,7 +147,7 @@ test('leaves the visitor who scrolls up while the answer streams where they read
 test('leads the visitor who scrolled up back to the question of the answer that grew', async ({ page }) => {
   await askForSlowAnswer(page);
   const top = await scrollTop(page);
-  await wheelUp(page, 5000);
+  await wheel(page, -5000);
   const wayDown = page.getByRole('button', { name: 'New answer' });
   await expect(wayDown).toBeVisible();
 
@@ -162,7 +167,7 @@ test('names the way down after an answer that the visitor has already seen', asy
   finishAnswer();
   await expectReplies(page);
 
-  await wheelUp(page, 5000);
+  await wheel(page, -5000);
 
   await expect(page.getByRole('button', { name: 'Latest answer' })).toBeVisible();
 });

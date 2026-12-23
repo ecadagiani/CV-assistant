@@ -1,6 +1,7 @@
 /** What belongs to no part of the page. */
 export default {
   Close: 'Close',
+  Conversation: 'Conversation',
   enlarge_x: '{{alt}}, enlarge',
   Language: 'Language',
   'Next picture': 'Next picture',
