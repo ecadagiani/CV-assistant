@@ -1,6 +1,7 @@
 /** What the app adds to every answer, and gives to the routes: with fake ones, on the files of a temporary folder. */
 import type { RequestHandler } from 'express';
 
+import helmet from 'helmet';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -85,6 +86,16 @@ describe('the app', () => {
     const response = await request(file);
 
     expect(response.headers.get('Cross-Origin-Resource-Policy')).toBe('same-site');
+  });
+
+  // the browser tests of the client play the page under them (client/e2e/contentSecurityPolicy.spec.ts)
+  it('sends the directives of helmet as its Content-Security-Policy, with none of its own', async () => {
+    const response = await request('/');
+
+    const directives = Object.entries(helmet.contentSecurityPolicy.getDefaultDirectives());
+    expect(response.headers.get('Content-Security-Policy')?.split(';')).toStrictEqual(
+      directives.map(([name, sources]) => [name, ...sources].join(' ')),
+    );
   });
 
   it('gives the routes the JSON of a request', async () => {
