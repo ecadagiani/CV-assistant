@@ -52,8 +52,7 @@ function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
   const { boxProps, contentRef } = useScrollBox(t('Conversation'), 'region');
 
   return (
-    // the chat can focus it, also while it has nothing to scroll
-    <Styled.Scroller id="message-list" ref={ref} tabIndex={-1} {...boxProps}>
+    <Styled.Scroller id="message-list" ref={ref} {...boxProps}>
       <Styled.Flow $isArrival={isArrival} id="messages-container" ref={contentRef}>
         {isArrival && (
           <>

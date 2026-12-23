@@ -5,9 +5,9 @@ import { expect, test } from '@playwright/test';
 
 import type { FakeApi } from './fakeApi.ts';
 
-import { chat, chatInput, reply } from './chatPage.ts';
+import { ask, chat, chatInput, reply } from './chatPage.ts';
 import { pretendTouchScreen } from './formApi.ts';
-import { askLongQuestion, openPage, startPageApi } from './pageApi.ts';
+import { askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
 import { wheel } from './scroll.ts';
 
@@ -75,4 +75,18 @@ test('the way down gives the focus to the last question of a conversation that i
   await page.getByRole('button', { name: 'Latest answer' }).click();
 
   await expect(exchange(page, QUESTION)).toBeFocused();
+});
+
+test('a press beside a short conversation lets the input take the focus again, once the answer comes', async ({
+  page,
+}) => {
+  await openPage(page, 1440, 900);
+  const answer = holdAnswer(api);
+  await ask(page, SHORT_QUESTION);
+
+  await page.locator('#message-list').click({ position: { x: 10, y: 400 } });
+  await expect(chatInput(page)).not.toBeFocused();
+  await answer.finish(1);
+
+  await expect(chatInput(page)).toBeFocused();
 });

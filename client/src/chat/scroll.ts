@@ -234,7 +234,10 @@ export const useCreateContextChatScroll = () => {
 
   const chatScroll: ChatScroll = {
     focusCurrentExchange: () => {
-      (currentExchangeRef.current ?? messageListRef.current)?.focus({ preventScroll: true });
+      const target = currentExchangeRef.current ?? messageListRef.current;
+      // not before: a press beside the text of a list that does not scroll would keep the focus from the field
+      if (target && !target.hasAttribute('tabindex')) target.tabIndex = -1;
+      target?.focus({ preventScroll: true });
     },
     showCurrentExchange: () => {
       if (messageListRef.current) follow(messageListRef.current, { behavior: 'auto', isAsked: true });
