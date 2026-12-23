@@ -89,6 +89,15 @@ describe('opening the chat', () => {
 });
 
 describe('languages', () => {
+  it('greets in the language of the page, which the visitor can have changed since the last visit', async () => {
+    const visitor = await connectVisitor({ language: 'en' });
+
+    const greeting = await init(visitor, { language: 'fr' });
+
+    expect(greeting.language).toBe('fr');
+    expect(await Conversation.findById(visitor.conversationId).lean()).toMatchObject({ language: 'fr' });
+  });
+
   it('switches the conversation to French on the change language button', async () => {
     const visitor = await connectVisitor();
 

@@ -5,8 +5,8 @@ import { expect, test } from '@playwright/test';
 
 import type { FakeApi } from './fakeApi.ts';
 
-import { ask } from './chatPage.ts';
-import { botText, startFormApi } from './formApi.ts';
+import { ask, chat } from './chatPage.ts';
+import { botText, GREETING, startFormApi } from './formApi.ts';
 
 let api: FakeApi;
 
@@ -56,12 +56,18 @@ test('follows the order of the languages of the browser', async ({ page }) => {
 test.describe('a visitor who chose a language', () => {
   test.use({ locale: 'fr-FR' });
 
-  test('finds it again, whatever their browser asks for', async ({ page }) => {
+  test('finds it again, whatever their browser and their conversation speak', async ({ page }) => {
+    // the conversation keeps the language that it started in
+    api.handlers.init = (socket) => {
+      socket.sendResponses({ language: 'fr', responses: [botText(GREETING)] });
+    };
     await page.goto('/');
+    await expect(chat(page).getByText(GREETING)).toBeVisible();
     await page.getByRole('radio', { name: 'English' }).check();
     await expect(page.getByRole('textbox', { name: 'Your question' })).toBeVisible();
 
     await page.reload();
+    await expect(chat(page).getByText(GREETING)).toBeVisible();
 
     await expectLanguage(page, 'en');
   });

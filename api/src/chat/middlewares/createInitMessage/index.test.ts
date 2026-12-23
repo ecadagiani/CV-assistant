@@ -34,6 +34,21 @@ describe('createInitMessage middleware', () => {
     expect(conversation.save).toHaveBeenCalled();
   });
 
+  it.each([
+    ['fr', 'fr'],
+    ['de', 'en'], // not supported: the conversation keeps its language
+    [{ $ne: 'en' }, 'en'],
+    [undefined, 'en'],
+  ])('takes the language of the page when it is supported: %j', async (language, expected) => {
+    const create = mockMessageCreate();
+    const conversation = fakeConversation({ language: 'en' });
+
+    await runMiddleware(createInitMessageMiddleware, { language }, { conversation });
+
+    expect(conversation.language).toBe(expected);
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ language: expected }));
+  });
+
   it('creates nothing and stops the chain in incognito mode', async () => {
     const create = mockMessageCreate();
 

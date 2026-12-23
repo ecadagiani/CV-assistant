@@ -51,17 +51,19 @@ export async function showServerResponses(
   // the server was only slow: the rest of the answer is awaited again
   store.set(answerState, (answer) => (answer === 'missing' ? 'pending' : answer));
 
+  // the greeting comes before the conversation is open, and answers no question: it shows at once, and speaks the
+  // language that the page asked for, which the visitor may have changed since
+  const isGreeting = store.get(connectionPhaseState) !== 'open';
+
   // the start of a streamed answer already gave its language, and the visitor may have changed it since
-  if (language && !completesResponseId) {
+  if (language && !completesResponseId && !isGreeting) {
     store.set(setQuestionLanguageState, language);
     if (i18n.language !== language) void i18n.changeLanguage(language);
   }
 
-  // the greeting shows at once, before the conversation is open: nobody has asked anything yet
-  const hasPauses = store.get(connectionPhaseState) === 'open';
   let lastDate = messages.at(-1)?.date.getTime() ?? 0;
   for (const response of responses) {
-    if (hasPauses && !response.noDelay && !shownIds.has(response.id)) {
+    if (!isGreeting && !response.noDelay && !shownIds.has(response.id)) {
       // the clock of the server can be ahead
       await delay(Math.min(MESSAGE_PAUSE, Math.max(0, lastDate + MESSAGE_PAUSE - Date.now())));
     }
