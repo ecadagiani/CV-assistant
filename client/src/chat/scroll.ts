@@ -25,7 +25,7 @@ import type { ScrollPosition } from './listGeometry';
 import type { ScrollMode } from './scrollMode';
 
 import { getAnchor, restoreAnchor } from './anchor';
-import { getScrollPaddings, getScrollPosition, getTop, makeFreeRoom } from './listGeometry';
+import { getScrollPaddings, getScrollPosition, getTop, makeFreeSpace } from './listGeometry';
 import { AT_TARGET_TOLERANCE, readScroll } from './scrollMode';
 import { followTarget } from './scrollTarget';
 
@@ -67,7 +67,7 @@ export const useCreateContextChatScroll = () => {
   const getTarget = (list: HTMLElement, end: number): number => {
     if (isArrival) return 0;
     const exchangeTop = currentExchangeRef.current ? getTop(list, currentExchangeRef.current) : Infinity;
-    return followTarget({ end, exchangeTop, roomAbove: getScrollPaddings(list).top });
+    return followTarget({ end, exchangeTop, spaceAbove: getScrollPaddings(list).top });
   };
 
   const readPosition = (messageList: HTMLElement) => {
@@ -89,7 +89,7 @@ export const useCreateContextChatScroll = () => {
    * when the first interrupts the second.
    */
   const follow = (messageList: HTMLElement, behavior: ScrollBehavior, isAsked: boolean) => {
-    if (currentExchangeRef.current) makeFreeRoom(messageList, currentExchangeRef.current, isHistory);
+    if (currentExchangeRef.current) makeFreeSpace(messageList, currentExchangeRef.current, isHistory);
     // WebKit has not always sent the event of the last scroll of the visitor yet
     readPosition(messageList);
     if (isAsked) modeRef.current = 'following';
@@ -167,7 +167,7 @@ export const useCreateContextChatScroll = () => {
   }, []);
 
   // a picture that loads late, or a timeline that measures its cards before it places them: the text changes its height
-  // without a new message. Not the whole content of the list, whose height also changes with --free-room
+  // without a new message. Not the whole content of the list, whose height also changes with --free-space
   const hasExchanges = useAtomValue(currentExchangeState) !== undefined;
   useEffect(
     function followTextHeight() {

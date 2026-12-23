@@ -44,14 +44,14 @@ describe('useCreateContextChatScroll, when the content changes its height withou
     expect(layout.chatScrolls).toStrictEqual([{ behavior: 'instant', top: 2500 }]);
   });
 
-  it('gives back the free room that the content takes', () => {
+  it('gives back the free space that the content takes', () => {
     layout.exchangeTop = 1800;
     growTo(2000);
-    expect(screen.getByTestId(LIST_ID).style.getPropertyValue('--free-room')).toBe('400px');
+    expect(screen.getByTestId(LIST_ID).style.getPropertyValue('--free-space')).toBe('400px');
 
     growTo(2100);
 
-    expect(screen.getByTestId(LIST_ID).style.getPropertyValue('--free-room')).toBe('300px');
+    expect(screen.getByTestId(LIST_ID).style.getPropertyValue('--free-space')).toBe('300px');
   });
 
   it('leaves a visitor who scrolled up where they read', () => {

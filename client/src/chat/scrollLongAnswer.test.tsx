@@ -83,7 +83,7 @@ describe('useCreateContextChatScroll, with an answer longer than the page', () =
   it.each([
     ['', START],
     [', and leaves too little text under it for the position of the page', START - 190],
-  ])('goes back up with the question when the page gives the head more room%s', (_case, position) => {
+  ])('goes back up with the question when the page gives the head more space%s', (_case, position) => {
     readLongAnswer();
 
     // a keyboard closes: the head comes back over the list, which is higher
@@ -209,7 +209,7 @@ describe('useCreateContextChatScroll, during its smooth scroll to a new question
 });
 
 describe('useCreateContextChatScroll, on a page higher than the text', () => {
-  it('starts on the last exchange, with the free room under it', () => {
+  it('starts on the last exchange, with the free space under it', () => {
     streamAnswer();
     list().style.scrollPaddingTop = `${String(ROOM_ABOVE)}px`;
     list().style.scrollPaddingBottom = '34px';
@@ -217,7 +217,7 @@ describe('useCreateContextChatScroll, on a page higher than the text', () => {
     showAnswer('Maps', 2200);
 
     // 600 px of list, less what is covered above and free under, less the 180 px of the exchange
-    expect(list().style.getPropertyValue('--free-room')).toBe('306px');
+    expect(list().style.getPropertyValue('--free-space')).toBe('306px');
   });
 
   it('starts on the oldest exchange that fits for a visitor who comes back, until they ask something', () => {
@@ -229,9 +229,9 @@ describe('useCreateContextChatScroll, on a page higher than the text', () => {
     const history = [QUESTION, ANSWER, NEXT_QUESTION].map((past) => ({ ...past, isPast: true }));
 
     show(history, 400);
-    expect(list().style.getPropertyValue('--free-room')).toBe('120px');
+    expect(list().style.getPropertyValue('--free-space')).toBe('120px');
 
     show([...history, question('question3', 'Where?')], 400);
-    expect(list().style.getPropertyValue('--free-room')).toBe('420px');
+    expect(list().style.getPropertyValue('--free-space')).toBe('420px');
   });
 });

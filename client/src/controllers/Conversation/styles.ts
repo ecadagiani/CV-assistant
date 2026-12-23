@@ -78,7 +78,7 @@ export const Flow = styled.div<{ $isArrival: boolean }>`
 
   @media ${MEDIA.stacked} {
     justify-content: flex-start;
-    padding-bottom: calc(var(--text-bottom) + var(--free-room, 0px)); /* --free-room comes from src/chat/scroll.ts */
+    padding-bottom: calc(var(--text-bottom) + var(--free-space, 0px)); /* --free-space comes from src/chat/scroll.ts */
   }
 
   ${({ $isArrival }) => $isArrival && arrivalStyle}

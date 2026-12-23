@@ -29,7 +29,7 @@ type ConversationProps = {
   currentExchangeRef: Ref<HTMLElement>;
   /** The element that scrolls. */
   ref: Ref<HTMLDivElement>;
-  /** The room of the head above the welcome. */
+  /** The place of the head above the welcome. */
   slotRef: Ref<HTMLDivElement>;
 };
 

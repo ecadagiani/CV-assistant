@@ -1,5 +1,5 @@
-/** What the scroll of the conversation measures on the page, and the room that it gives to the text. */
-import { freeRoomUnder } from './scrollTarget';
+/** What the scroll of the conversation measures on the page, and the free space that it leaves under the text. */
+import { freeSpaceUnder } from './scrollTarget';
 
 export type ScrollPosition = {
   /** The position of the end: how far the content scrolls. */
@@ -32,16 +32,17 @@ export const getOffset = (list: HTMLElement, element: Element): number =>
 export const getTop = (list: HTMLElement, element: Element): number => getOffset(list, element) + list.scrollTop;
 
 /**
- * Gives the styles --free-room, which lets a short conversation start right under the head: see freeRoomUnder.
+ * Gives the styles --free-space, which lets a short conversation start right under the head: see freeSpaceUnder.
  * @param isHistory - Whether the visitor has asked nothing in this visit. Once they have, only the last exchange counts:
  *   the previous ones would leave the page in the middle of the answer that pushes them out, and move the line that the
  *   visitor reads.
  */
-export function makeFreeRoom(list: HTMLElement, currentExchange: HTMLElement, isHistory: boolean): void {
+export function makeFreeSpace(list: HTMLElement, currentExchange: HTMLElement, isHistory: boolean): void {
   const exchanges = isHistory ? getExchanges(currentExchange) : [currentExchange];
   const tops = exchanges.map((exchange) => getTop(list, exchange));
   const paddings = getScrollPaddings(list);
   const bottom = getTop(list, currentExchange) + currentExchange.getBoundingClientRect().height;
-  const freeRoom = freeRoomUnder({ bottom, room: list.clientHeight - paddings.top - paddings.bottom, tops });
-  list.style.setProperty('--free-room', `${String(Math.floor(freeRoom))}px`);
+  const readableHeight = list.clientHeight - paddings.top - paddings.bottom;
+  const freeSpace = freeSpaceUnder({ bottom, readableHeight, tops });
+  list.style.setProperty('--free-space', `${String(Math.floor(freeSpace))}px`);
 }
