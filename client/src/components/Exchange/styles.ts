@@ -13,6 +13,11 @@ export const Exchange = styled.section<{ $isOpening: boolean }>`
       --text-width: none;
     `}
 
+  /* the opening of the first conversation shown draws no line, and can have no answer */
+  &:empty + & {
+    margin-top: calc(-1 * var(--gap-exchange));
+  }
+
   &:not(:last-of-type) {
     --ink: var(--ink-2);
 

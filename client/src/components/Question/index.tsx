@@ -36,7 +36,7 @@ function getTitle({ content, type }: HistoryUserMessage, t: TFunction): string {
 
 /** What the visitor wrote, as the title of its answer: their text as they typed it, never as Markdown. */
 function Question({ message: { content, date }, showConversationStart, titleId }: QuestionProps) {
-  const { t } = useTranslation();
+  const { i18n, t } = useTranslation();
   const [isTapped, setIsTapped] = useState(false);
 
   if (content.type === USER_MESSAGE_TYPE.INITIATE) return showConversationStart && <ConversationStart date={date} />;
@@ -53,7 +53,8 @@ function Question({ message: { content, date }, showConversationStart, titleId }
           setIsTapped(!isTapped);
         }}
       >
-        <HiddenText>{t('speaker_visitor')} </HiddenText>
+        {/* in the language of the page, which can differ from the one of the question */}
+        <HiddenText lang={i18n.language}>{t('speaker_visitor')} </HiddenText>
         <span>{title}</span>
         <Styled.Time aria-hidden="true">
           <MessageTime date={date} />

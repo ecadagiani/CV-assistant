@@ -53,10 +53,18 @@ describe('AnswerText', () => {
     );
   });
 
-  it('gives its own language to a text that follows the one of the page', () => {
+  it('gives the language of the page to a text that follows it', () => {
     const { container } = render(<AnswerText text={{ en: 'A harbor.', fr: 'Un port.' }} />);
     expect(container.querySelector('[lang="en"]')?.textContent).toBe('Assistant: A harbor.');
-    expect(renderAnswer({}, 'Un port.').querySelector('[lang]')).toBeNull();
+  });
+
+  it('gives the language of the page to the words around a text, which has the one of its question', () => {
+    const container = renderAnswer({ aiOrigin: { date: DATE, isVerified: true } }, 'Un port.');
+    expect([...container.querySelectorAll('[lang="en"]')].map(({ textContent }) => textContent)).toStrictEqual([
+      'Assistant: ',
+      'Written by an AI, verified',
+      'Eden has checked this answer. Dec 7, 2025 at 10:30 AM',
+    ]);
   });
 
   it('speaks French', async () => {

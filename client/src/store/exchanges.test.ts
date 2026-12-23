@@ -5,7 +5,7 @@ import type { AnswerMessage, VisitorMessage } from './exchanges.ts';
 
 import { SERVER_MESSAGES } from '../../test/helpers/serverPayloads.ts';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
-import { currentExchangeState, exchangesState, groupExchanges, isLongExchange } from './exchanges.ts';
+import { currentExchangeState, exchangesState, groupExchanges, isAsked, isLongExchange } from './exchanges.ts';
 import { messagesState } from './messages.ts';
 
 const DATE = new Date('2026-12-07T10:00:00.000Z');
@@ -81,6 +81,17 @@ describe('the exchanges of the conversation', () => {
       last,
     ]);
     expect(store.get(currentExchangeState)).toStrictEqual(last);
+  });
+});
+
+describe('isAsked', () => {
+  it.each([
+    ['a question', question('q1'), true],
+    ['the opening of the page', question('q1', USER_MESSAGE_TYPE.INITIATE), false],
+    ['a message stored without what the visitor sent', { ...question('q1'), content: {} }, false],
+    ['no message', null, false],
+  ])('tells whether the visitor asked for what follows %s', (_label, message, expected) => {
+    expect(isAsked({ answers: [answer('a1')], id: 'q1', question: message })).toBe(expected);
   });
 });
 

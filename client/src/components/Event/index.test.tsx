@@ -54,6 +54,11 @@ describe('the card of an event', () => {
     expect(detail.getByText('robots').tagName).toBe('STRONG');
   });
 
+  it('keeps the French marks of its text with their word', () => {
+    render(<Event event={{ ...EVENT, text: 'Des **robots** : beaux !' }} />);
+    expect(screen.getByText('Des robots\u00A0: beaux\u00A0!', { normalizer: String })).toBeDefined();
+  });
+
   it('names the site of the project, which opens in another tab', () => {
     render(<Event event={{ ...EVENT, projectLink: 'https://www.acme.test/robots?from=cv' }} />);
     const link = screen.getByRole('link', { name: 'acme.test (new tab)' });

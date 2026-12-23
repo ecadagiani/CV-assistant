@@ -27,6 +27,8 @@ describe('Question', () => {
     renderQuestion(asked('Where is the harbor?'));
     const title = screen.getByRole('heading', { level: 2, name: 'You: Where is the harbor?' });
     expect(title.id).toBe('question');
+    // the exchange around it can be in the other language
+    expect(screen.getByText('You:').lang).toBe('en');
   });
 
   it('holds the time it was sent, without reading it aloud', () => {

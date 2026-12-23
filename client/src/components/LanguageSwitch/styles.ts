@@ -3,6 +3,7 @@ import styled from 'styled-components';
 /** The letters end on the edge of the text: their targets go 10 px past it. */
 export const Languages = styled.div`
   display: flex;
+  min-width: 0; /* with a large font on a phone, the targets share what the name leaves */
   margin-inline: auto -10px;
   font-size: var(--t-small);
   line-height: var(--t-small-line);

@@ -22,9 +22,14 @@ export type Exchange = {
 
 const isFromVisitor = (message: ShownMessage): message is VisitorMessage => message.type === RESPONSE_TYPE.USER_MESSAGE;
 
-/** Whether the visitor asked for the answers: not for the greeting, nor for what follows the opening of the page. */
-export const isAsked = ({ question }: Exchange): boolean =>
-  question !== null && question.content.type !== USER_MESSAGE_TYPE.INITIATE;
+/**
+ * Whether the visitor asked for the answers: not for the greeting, nor for what follows the opening of the page. An
+ * error of the server can leave an answer whose question was not stored, without a type: it has no title either.
+ */
+export const isAsked = ({ question }: Exchange): boolean => {
+  const type = question?.content.type;
+  return type !== undefined && type !== USER_MESSAGE_TYPE.INITIATE;
+};
 
 /**
  * Puts each answer under the message of the visitor that it follows. The history has an opening for each visit, which

@@ -43,6 +43,7 @@ export const Window = styled.span<{ $isLoading: boolean }>`
 export const Room = styled.span<{ $isLoaded: boolean }>`
   position: relative;
   display: block;
+  width: 100%; /* or the least height would widen a wide picture, by its ratio */
   min-height: 7.5rem;
   object-fit: contain;
   visibility: ${({ $isLoaded }) => ($isLoaded ? 'visible' : 'hidden')};

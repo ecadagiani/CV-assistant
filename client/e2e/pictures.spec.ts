@@ -140,6 +140,18 @@ test('fills its frame with the top of a picture that comes without its size', as
       expect(colorAt(Math.round(x), Math.round(y))).toStrictEqual([255, 0, 0]);
 });
 
+test('keeps a wide picture whole in its frame on a narrow page', async ({ page }) => {
+  await page.setViewportSize({ height: 640, width: 320 });
+  await page.route('http://pictures.test/**', (route) => route.fulfill({ body: SVG, contentType: 'image/svg+xml' }));
+  answers = [image({ ...BOAT, height: 300 }), AFTER];
+  await askForPicture(page);
+  await expectLoaded(page);
+
+  const frame = chat(page).getByRole('button', { name: 'A boat, enlarge' });
+  const picture = await frame.locator('img').boundingBox();
+  expect(picture?.width).toBe((await frame.boundingBox())?.width);
+});
+
 test('keeps an animated picture still until the visitor plays it', async ({ page }) => {
   await page.route('http://pictures.test/**', (route) => route.fulfill({ body: GIF, contentType: 'image/gif' }));
   answers = [image({ alt: 'A flag', height: 300, src: 'http://pictures.test/flag.gif', width: 400 })];

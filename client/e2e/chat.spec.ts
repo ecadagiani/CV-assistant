@@ -150,7 +150,7 @@ test('finds the conversation again after a reload', async ({ page }) => {
   );
   await page.reload();
 
-  await expect(reply(page, 'Contact')).toBeEnabled();
+  await expect(reply(page, 'Write to Eden')).toBeEnabled();
   await expect(chat(page).getByText('Alex works with TypeScript and React.')).toBeVisible();
   await expect(chat(page).getByText('Skills')).toBeVisible();
   expect(api.startRequests.at(-1)).toMatchObject({ conversationId: 'conversation-1', userId: 'user-1' });
