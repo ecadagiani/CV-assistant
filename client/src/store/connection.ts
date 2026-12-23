@@ -15,16 +15,16 @@ export const isOpeningSlowState = atom(false);
 /** What the page tells of the connection: opening and slow are the two phases of an opening, as long as it takes. */
 export type Connection = 'failed' | 'lost' | 'open' | 'opening' | 'slow';
 
-/** Whether the conversation is being opened, however long it takes. */
-export const isOpeningState = atom((get) => {
-  const phase = get(connectionPhaseState);
-  return phase === 'starting' || phase === 'joining';
-});
-
 export const connectionState: Atom<Connection> = atom((get) => {
   const phase = get(connectionPhaseState);
   if (phase !== 'starting' && phase !== 'joining') return phase;
   return get(isOpeningSlowState) ? 'slow' : 'opening';
+});
+
+/** Whether the conversation is being opened, however long it takes. */
+export const isOpeningState = atom((get) => {
+  const connection = get(connectionState);
+  return connection === 'opening' || connection === 'slow';
 });
 
 /** Whether nothing the visitor sends can reach the server for now. */

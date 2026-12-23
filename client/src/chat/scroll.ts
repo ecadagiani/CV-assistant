@@ -18,13 +18,14 @@ import type { ChatMessage } from 'src/store/messages';
 import { isArrivalState } from 'src/store/arrival';
 import { currentExchangeState } from 'src/store/exchanges';
 import { shownMessagesState } from 'src/store/messages';
+import { observeSizes } from 'src/utils/observeSizes';
 
 import type { Anchor } from './anchor';
 import type { ScrollPosition } from './listGeometry';
 import type { ScrollMode } from './scrollMode';
 
 import { getAnchor, restoreAnchor } from './anchor';
-import { getScrollPaddings, getScrollPosition, getTop, makeFreeRoom, observeSize } from './listGeometry';
+import { getScrollPaddings, getScrollPosition, getTop, makeFreeRoom } from './listGeometry';
 import { AT_TARGET_TOLERANCE, readScroll } from './scrollMode';
 import { followTarget } from './scrollTarget';
 
@@ -160,7 +161,7 @@ export const useCreateContextChatScroll = () => {
   useEffect(function followListHeight() {
     const messageList = messageListRef.current;
     if (!messageList) return undefined;
-    return observeSize(messageList, () => {
+    return observeSizes([messageList], () => {
       followChange(messageList, 'auto', false);
     });
   }, []);
@@ -173,7 +174,7 @@ export const useCreateContextChatScroll = () => {
       const messageList = messageListRef.current;
       const exchanges = currentExchangeRef.current?.parentElement;
       if (!messageList || !exchanges) return undefined;
-      return observeSize(exchanges, () => {
+      return observeSizes([exchanges], () => {
         followChange(messageList, 'instant', false);
       });
     },

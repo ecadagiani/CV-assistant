@@ -15,6 +15,7 @@ import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
 import i18n from '../../i18n/index.ts';
 import { postStart } from '../../services/api.ts';
 import { answerState } from '../../store/chat.ts';
+import { connectionState } from '../../store/connection.ts';
 import { contactDeliveryState } from '../../store/delivery.ts';
 import { inputTypeState, showInputState } from '../../store/input.ts';
 import { leaveConversation, openConversation } from './conversation.ts';
@@ -83,12 +84,12 @@ describe('useSocket', () => {
     expect(getStoreValue(inputTypeState)).toMatchObject({ type: INPUT_TYPE.DEFAULT });
   });
 
-  it('is connected once the conversation is open, on the second try after a failure', async () => {
+  it('opens the conversation on the second try, after a failure', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.mocked(postStart).mockRejectedValue(new Error('/api/start answered 500'));
     const { result } = renderSocket();
     await act(() => openConversation(getStore()));
-    expect(result.current.isConnected).toBe(false);
+    expect(getStoreValue(connectionState)).toBe('failed');
 
     serveConversation('conversation-1');
     await act(async () => {
@@ -98,6 +99,6 @@ describe('useSocket', () => {
     await beReady();
     await greet();
 
-    expect(result.current.isConnected).toBe(true);
+    expect(getStoreValue(connectionState)).toBe('open');
   });
 });

@@ -1,10 +1,9 @@
-import { useAtomValue, useStore } from 'jotai';
+import { useStore } from 'jotai';
 import { useTranslation } from 'react-i18next';
 
 import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
 
 import { USER_MESSAGE_TYPE } from 'src/constants';
-import { connectionState } from 'src/store/connection';
 
 import { openConversation } from './conversation';
 import { sendMessage } from './sendMessage';
@@ -16,7 +15,6 @@ type DistributiveOmit<Union, Key extends PropertyKey> = Union extends unknown ? 
 export function useSocket() {
   const store = useStore();
   const { i18n } = useTranslation();
-  const isConnected = useAtomValue(connectionState) === 'open';
 
   const send = (message: DistributiveOmit<UserMessage, 'language'>) => {
     sendMessage(store, { ...message, language: i18n.language });
@@ -39,5 +37,5 @@ export function useSocket() {
     void openConversation(store);
   };
 
-  return { isConnected, retryStart, sendCancelContactMessage, sendContactMessage, sendDefaultMessage };
+  return { retryStart, sendCancelContactMessage, sendContactMessage, sendDefaultMessage };
 }

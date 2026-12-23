@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
 
-import { useAtomValue } from 'jotai';
+import { useAtomValue, useSetAtom } from 'jotai';
 import { useTranslation } from 'react-i18next';
 
 import type { Notice } from 'src/store/notices';
 
-import { useSetInputType } from 'src/chat/input';
 import { useSocket } from 'src/chat/socket/useSocket';
 import Waiting from 'src/components/Waiting';
 import { DEFAULT_INPUT_MAX_LENGTH, INPUT_TYPE } from 'src/constants';
+import { chooseInputState } from 'src/store/input';
 import { CHARACTERS_LEFT_SHOWN, currentNoticeState } from 'src/store/notices';
 
 import ClearedNotice from './ClearedNotice';
@@ -21,7 +21,7 @@ const SPOKEN_COUNTS = new Set([0, 10, CHARACTERS_LEFT_SHOWN]);
 function NoticeContent({ notice }: { notice: Notice }): ReactNode {
   const { t } = useTranslation();
   const { retryStart } = useSocket();
-  const setInputType = useSetInputType();
+  const chooseInput = useSetAtom(chooseInputState);
 
   switch (notice.type) {
     case 'charactersLeft':
@@ -36,7 +36,7 @@ function NoticeContent({ notice }: { notice: Notice }): ReactNode {
           {t('Your draft is kept')}
           <NoticeButton
             onPress={() => {
-              setInputType(INPUT_TYPE.CONTACT_SIMPLE);
+              chooseInput(INPUT_TYPE.CONTACT_SIMPLE);
             }}
           >
             {t('Resume')}

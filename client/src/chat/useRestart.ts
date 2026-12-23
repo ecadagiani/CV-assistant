@@ -1,16 +1,9 @@
-import { useAtomValue, useStore } from 'jotai';
+import { useStore } from 'jotai';
 import { useEffect, useState } from 'react';
 
 import { holdUndo, restartConversation, undoRestart, undoTimeLeft } from 'src/chat/socket/conversation';
-import { undoableConversationState } from 'src/store/conversation';
 
 export type Restart = {
-  /**
-   * Whether the conversation that the last restart took away can still come back: for UNDO_DURATION ms, not counted
-   * while setUndoHeld holds them. It stays true when a second restart starts this time again: undoableConversationState
-   * changes with each one.
-   */
-  isUndoable: boolean;
   /** Whether this component holds the time left to undo: what shows this time stops with it. */
   isUndoHeld: boolean;
   /** Empties the page, then opens a new conversation of the same visitor. */
@@ -28,7 +21,6 @@ export type Restart = {
 
 export function useRestart(): Restart {
   const store = useStore();
-  const isUndoable = useAtomValue(undoableConversationState) !== null;
   const [isUndoHeld, setUndoHeld] = useState(false);
 
   useEffect(
@@ -39,7 +31,6 @@ export function useRestart(): Restart {
   );
 
   return {
-    isUndoable,
     isUndoHeld,
     restart: () => {
       restartConversation(store);

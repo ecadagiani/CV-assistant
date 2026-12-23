@@ -9,7 +9,7 @@ import { useRestart } from 'src/chat/useRestart';
 import { LANGUAGES } from 'src/constants/languages';
 import { PAYLOADS } from 'src/constants/payloads';
 import { THEME_PREFERENCES } from 'src/constants/theme';
-import { useMediaQuery } from 'src/hooks/useMediaQuery';
+import { useReducedMotion } from 'src/hooks/useReducedMotion';
 import { chooseLanguage } from 'src/i18n';
 import { incognitoState, isChatWaitingState } from 'src/store/chat';
 import { isOfflineState } from 'src/store/connection';
@@ -20,7 +20,7 @@ export function useCommands(): Command[] {
   const { i18n, t } = useTranslation();
   const [themePreference, setThemePreference] = useAtom(themePreferenceState);
   const [isFaceFrozen, setIsFaceFrozen] = useAtom(isFaceFrozenState);
-  const hasReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const hasReducedMotion = useReducedMotion();
   const isIncognito = useAtomValue(incognitoState);
   const isOffline = useAtomValue(isOfflineState);
   const isChatWaiting = useAtomValue(isChatWaitingState);

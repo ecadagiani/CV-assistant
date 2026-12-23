@@ -1,11 +1,10 @@
 import { useAtomValue, useSetAtom } from 'jotai';
 
-import { useSetInputType } from 'src/chat/input';
 import { useChatInputFocus } from 'src/chat/inputFocus';
 import { useSocket } from 'src/chat/socket/useSocket';
 import { INPUT_TYPE } from 'src/constants';
 import { incognitoState, isChatWaitingState } from 'src/store/chat';
-import { defaultInputValueState } from 'src/store/input';
+import { chooseInputState, defaultInputValueState } from 'src/store/input';
 
 /** The link that was clicked: the attributes of the `:intent-link[...]{...}` markdown directive. */
 type IntentLink = {
@@ -25,7 +24,7 @@ type IntentLink = {
  */
 function useIntentLink(): ((link: IntentLink) => void) | null {
   const setInput = useSetAtom(defaultInputValueState);
-  const setInputType = useSetInputType();
+  const chooseInput = useSetAtom(chooseInputState);
   const focusChatInput = useChatInputFocus();
   const { sendDefaultMessage } = useSocket();
   const isChatWaiting = useAtomValue(isChatWaitingState);
@@ -34,10 +33,10 @@ function useIntentLink(): ((link: IntentLink) => void) | null {
   if (isIncognito) return null;
 
   return ({ autoSend, input, payload }: IntentLink) => {
-    setInputType(INPUT_TYPE.DEFAULT);
+    chooseInput(INPUT_TYPE.DEFAULT);
     if (autoSend && !isChatWaiting) {
       sendDefaultMessage({ payload, text: input });
-      // If we send an message, reset the input to make like the form submit
+      // as the form does with the text that it sends
       setInput({ payload: '', value: '' });
     } else {
       setInput({ payload, value: input });

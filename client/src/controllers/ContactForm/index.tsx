@@ -1,12 +1,12 @@
+import type { ParseKeys } from 'i18next';
 import type { KeyboardEvent, SyntheticEvent } from 'react';
 
-import { useAtom, useAtomValue } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { ContactDelivery } from 'src/store/delivery';
 
-import { useSetInputType } from 'src/chat/input';
 import { useFocusAfterPress } from 'src/chat/inputFocus';
 import { useSocket } from 'src/chat/socket/useSocket';
 import Glyph from 'src/components/Glyph';
@@ -14,7 +14,7 @@ import Waiting from 'src/components/Waiting';
 import { CONTACT_BODY_MAX_LENGTH, CONTACT_INPUT_MAX_LENGTH, INPUT_TYPE } from 'src/constants';
 import { refusedAddressState } from 'src/store/contact';
 import { contactDeliveryState } from 'src/store/delivery';
-import { contactInputValueState, isContactEmptyState } from 'src/store/input';
+import { chooseInputState, contactInputValueState, isContactEmptyState } from 'src/store/input';
 import { isComposing } from 'src/utils/keyboard';
 
 import type { ContactErrors, ContactFieldName } from './validateContact';
@@ -27,7 +27,7 @@ import { validateContact } from './validateContact';
 /** From top to bottom: the first wrong one takes the focus. */
 const FIELDS: ContactFieldName[] = ['name', 'email', 'body'];
 
-const SEND_LABELS: Record<ContactDelivery, string> = {
+const SEND_LABELS: Record<ContactDelivery, ParseKeys> = {
   idle: 'Send',
   sending: 'Sending',
   unconfirmed: 'Send again',
@@ -42,7 +42,7 @@ function ContactForm() {
   const isEmpty = useAtomValue(isContactEmptyState);
   const delivery = useAtomValue(contactDeliveryState);
   const refusedAddress = useAtomValue(refusedAddressState);
-  const setInputType = useSetInputType();
+  const chooseInput = useSetAtom(chooseInputState);
   const { sendCancelContactMessage, sendContactMessage } = useSocket();
   const focusAfterPress = useFocusAfterPress();
   const [isAddressLeft, setIsAddressLeft] = useState(false);
@@ -74,7 +74,7 @@ function ContactForm() {
     if (isSending) return;
     focusAfterPress(() => {
       sendCancelContactMessage();
-      setInputType(INPUT_TYPE.DEFAULT);
+      chooseInput(INPUT_TYPE.DEFAULT);
     });
   };
 

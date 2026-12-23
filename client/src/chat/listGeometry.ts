@@ -45,12 +45,3 @@ export function makeFreeRoom(list: HTMLElement, currentExchange: HTMLElement, is
   const freeRoom = freeRoomUnder({ bottom, room: list.clientHeight - paddings.top - paddings.bottom, tops });
   list.style.setProperty('--free-room', `${String(Math.floor(freeRoom))}px`);
 }
-
-/** Calls onChange when the element changes its size, and once at first. Gives the function that stops it. */
-export function observeSize(element: Element, onChange: () => void): () => void {
-  const resizeObserver = new ResizeObserver(onChange);
-  resizeObserver.observe(element);
-  return () => {
-    resizeObserver.disconnect();
-  };
-}

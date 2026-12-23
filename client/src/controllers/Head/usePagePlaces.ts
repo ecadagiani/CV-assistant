@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 
 import type { Rect } from 'src/head/types';
 
+import { observeSizes } from 'src/utils/observeSizes';
+
 import type { TextField } from './headInput';
 
 type ElementRef = RefObject<HTMLElement | null>;
@@ -76,15 +78,14 @@ export function usePagePlaces({ footerRef, listRef, pageRef, slotRef }: PageRefs
           slot: shownRectIn(page, slot),
         });
       };
-      const sizeObserver = new ResizeObserver(measure);
-      for (const element of [footer, list, page, slot]) sizeObserver.observe(element);
+      const stopObserving = observeSizes([footer, list, page, slot], measure);
       // not the toggle event of the dialogs: Safari has it from its version 26 only
       const dialogObserver = new MutationObserver(measure);
       dialogObserver.observe(document.body, { attributeFilter: ['open'], subtree: true });
       footer.addEventListener('focusin', measure);
       footer.addEventListener('focusout', measure);
       return () => {
-        sizeObserver.disconnect();
+        stopObserving();
         dialogObserver.disconnect();
         footer.removeEventListener('focusin', measure);
         footer.removeEventListener('focusout', measure);

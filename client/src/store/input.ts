@@ -39,6 +39,11 @@ export const isContactEmptyState = atom((get) =>
   Object.values(get(contactInputValueState)).every((text) => text.trim() === ''),
 );
 
+/** Write-only: shows a form without a word of the server. What the visitor typed in both stays. */
+export const chooseInputState = atom(null, (_get, set, type: ChatInput['type']) => {
+  set(inputTypeState, { data: {}, type });
+});
+
 /** Shows the form the server asks for. */
 export const showInputState = atom(null, (get, set, input: ChatInput) => {
   const lastMessage = get(currentExchangeState)?.question?.content.type;

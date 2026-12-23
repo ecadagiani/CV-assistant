@@ -2,6 +2,8 @@ import type { RefObject } from 'react';
 
 import { useLayoutEffect, useRef, useState } from 'react';
 
+import { observeSizes } from 'src/utils/observeSizes';
+
 import type { CardSize } from './placeCards';
 
 const isSame = (a: ReadonlyMap<string, CardSize>, b: ReadonlyMap<string, CardSize>) =>
@@ -34,11 +36,7 @@ export function useCardSizes(cardsKey: string): [RefObject<HTMLOListElement | nu
         setSizes((current) => (isSame(current, measured) ? current : measured));
       };
       update();
-      const resizeObserver = new ResizeObserver(update);
-      for (const card of cards) resizeObserver.observe(card);
-      return () => {
-        resizeObserver.disconnect();
-      };
+      return observeSizes(cards, update);
     },
     [cardsKey],
   );

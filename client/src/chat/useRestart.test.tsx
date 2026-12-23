@@ -26,6 +26,7 @@ import { useRestart } from './useRestart.ts';
 
 vi.mock('../services/api.ts');
 
+const isUndoable = () => getStoreValue(undoableConversationState) !== null;
 const shownIds = () => (getStoreValue(messagesState) as { id: string }[]).map(({ id }) => id);
 
 const renderRestart = () =>
@@ -111,7 +112,7 @@ describe('undo', () => {
     const { result } = renderRestart();
     const left = getStore().get(conversationState);
     await restartAnswered(result.current);
-    expect(result.current.isUndoable).toBe(true);
+    expect(isUndoable()).toBe(true);
 
     await press(result.current.undo);
 
@@ -120,7 +121,7 @@ describe('undo', () => {
       // nothing announces them as new messages
       messages: left.messages.map((message) => ({ ...message, isPast: true })),
     });
-    expect(result.current.isUndoable).toBe(false);
+    expect(isUndoable()).toBe(false);
     expect(fakeSocket.auth).toStrictEqual({ conversationId: 'conversation-1', userId: 'user-1' });
 
     fakeSocket.emitted = [];
@@ -176,13 +177,13 @@ describe('the time to undo', () => {
     const { result } = renderRestart();
     await restartAnswered(result.current);
     await wait(UNDO_DURATION - 1);
-    expect(result.current.isUndoable).toBe(true);
+    expect(isUndoable()).toBe(true);
 
     serveConversation('conversation-3');
     await press(result.current.restart);
     expect(await measureTimeLeft()).toBe(UNDO_DURATION);
 
-    expect(result.current.isUndoable).toBe(false);
+    expect(isUndoable()).toBe(false);
     act(result.current.undo);
     expect(getStoreValue(conversationIdState)).toBe('conversation-3');
   });
@@ -195,7 +196,7 @@ describe('the time to undo', () => {
     hold(result.current, true);
     expect(result.current.isUndoHeld).toBe(true);
     await wait(UNDO_DURATION);
-    expect(result.current.isUndoable).toBe(true);
+    expect(isUndoable()).toBe(true);
 
     hold(result.current, false);
     expect(await measureTimeLeft()).toBe(UNDO_DURATION - 3000);

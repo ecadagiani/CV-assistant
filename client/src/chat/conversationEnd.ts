@@ -6,10 +6,11 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import type { AnswerMessage } from 'src/store/exchanges';
 
 import { currentExchangeState } from 'src/store/exchanges';
+import { observeSizes } from 'src/utils/observeSizes';
 
 import type { ScrollMode } from './scrollMode';
 
-import { getOffset, getScrollPosition, observeSize } from './listGeometry';
+import { getOffset, getScrollPosition } from './listGeometry';
 
 type ElementRef = RefObject<HTMLElement | null>;
 
@@ -98,7 +99,7 @@ export function useConversationEnd({ currentExchangeRef, listRef, modeRef }: Con
       };
       list.addEventListener('scroll', onChange, { passive: true });
       // a larger list can show everything, without a scroll
-      const stopObserving = observeSize(list, onChange);
+      const stopObserving = observeSizes([list], onChange);
       return () => {
         list.removeEventListener('scroll', onChange);
         stopObserving();
