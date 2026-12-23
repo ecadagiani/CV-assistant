@@ -104,7 +104,7 @@ describe('the tokens', () => {
       /<meta name="theme-color" content="(#\w+)" data-scheme="(\w+)" media="\(prefers-color-scheme: (\w+)\)"/g;
 
     expect([...html.matchAll(metas)].map(([, ...values]) => values)).toStrictEqual(
-      SCHEMES.map((scheme) => [colors.get('room')?.[scheme], scheme, scheme]),
+      SCHEMES.map((scheme) => [colors.get('ground')?.[scheme], scheme, scheme]),
     );
   });
 
@@ -115,19 +115,19 @@ describe('the tokens', () => {
 
 describe.each(SCHEMES)('the contrast in %s', (scheme) => {
   it.each([
-    ['ink-1', 'room'],
+    ['ink-1', 'ground'],
     ['ink-1', 'panel'],
     ['ink-1', 'active'],
-    ['ink-2', 'room'],
+    ['ink-2', 'ground'],
     ['ink-2', 'panel'],
     ['ink-2', 'active'],
-    ['signal', 'room'],
+    ['signal', 'ground'],
     ['signal', 'panel'],
   ])('lets %s be read on %s, and the other way round', (text, ground) => {
     expect(contrast(text, ground, scheme)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(['room', 'panel', 'active'])('lets the focus ring be seen on %s', (ground) => {
+  it.each(['ground', 'panel', 'active'])('lets the focus ring be seen on %s', (ground) => {
     expect(contrast('signal', ground, scheme)).toBeGreaterThanOrEqual(3);
   });
 });

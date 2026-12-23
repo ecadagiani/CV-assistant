@@ -68,7 +68,7 @@ export const Flow = styled.div<{ $isArrival: boolean }>`
   flex-direction: column;
   justify-content: flex-end;
   min-height: 100%;
-  padding: var(--band-room) var(--inline-end) var(--text-bottom) var(--inline-start);
+  padding: var(--band-space) var(--inline-end) var(--text-bottom) var(--inline-start);
 
   > * {
     flex: none;

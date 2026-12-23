@@ -15,7 +15,7 @@ export type PageRefs = {
   listRef: ElementRef;
   /** The page, which the canvas of the head covers. */
   pageRef: ElementRef;
-  /** The room that the layout gives to the head. */
+  /** The place that the layout gives to the head. */
   slotRef: ElementRef;
 };
 
@@ -27,7 +27,7 @@ type PagePlaces = {
   field: null | TextField;
   footer: Rect;
   list: Rect;
-  /** Null where the layout has no room for the head. */
+  /** Null where the layout gives the head no place. */
   slot: null | Rect;
 };
 

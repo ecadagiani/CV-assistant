@@ -8,7 +8,7 @@ export const underline = css`
 
 const inverted = css`
   background: var(--ink);
-  color: var(--room);
+  color: var(--ground);
   text-decoration-color: transparent;
 `;
 

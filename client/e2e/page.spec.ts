@@ -85,8 +85,8 @@ test('keeps the two values of each color, for a part of the page that has a sche
   await page.goto('/');
 
   // a build for older browsers would replace light-dark() with variables that follow the scheme of the root alone
-  const room = await page.locator('html').evaluate((html) => getComputedStyle(html).getPropertyValue('--room'));
-  expect(room).toContain('light-dark(');
+  const ground = await page.locator('html').evaluate((html) => getComputedStyle(html).getPropertyValue('--ground'));
+  expect(ground).toContain('light-dark(');
 });
 
 test('keeps the language that the visitor chose', async ({ page }) => {

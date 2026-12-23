@@ -121,7 +121,7 @@ const STATES: Record<string, { api: () => Promise<FakeApi>; open: (page: Page) =
  */
 const PLAIN_GROUND = `
   canvas { display: none !important; }
-  #chat-container { background: var(--room) !important; }
+  #chat-container { background: var(--ground) !important; }
   #chat-container > div::before { content: none !important; }
 `;
 

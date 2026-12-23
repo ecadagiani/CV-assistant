@@ -8,17 +8,17 @@ import { errorStyle, FIELD_ALONE } from './fieldStyles';
 
 /** Never as high as the page: it leaves the top line, and its fields scroll between its title and its keys. */
 export const Form = styled.form`
-  --notice-room: 0px;
+  --notice-space: 0px;
 
   display: flex;
   flex-direction: column;
-  max-height: calc(100cqh - var(--bar) - var(--foot-bottom) - var(--notice-room));
+  max-height: calc(100cqh - var(--bar) - var(--foot-bottom) - var(--notice-space));
   border: 1px solid var(--ink-1);
   background: var(--panel);
   color: var(--ink-1);
 
   [role='status']:not(:empty) ~ & {
-    --notice-room: var(--target);
+    --notice-space: var(--target);
   }
 
   ${FIELD_ALONE} {

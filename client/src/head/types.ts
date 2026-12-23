@@ -14,7 +14,7 @@ export type Speech = { id: string; text: string };
 export type HeadPlaces = {
   /** Where the visitor writes. */
   caret: Point;
-  /** The room given to the head; null when the layout gives it none, and the engine sleeps. */
+  /** The place given to the head; null when the layout gives it none, and the engine sleeps. */
   slot: null | Rect;
   /** The answer that the visitor reads. */
   text: Point;

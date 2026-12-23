@@ -6,8 +6,8 @@ import { MEDIA } from 'src/styles/breakpoints';
 /**
  * The page: the text beside the head or under it. The parts of the page read these properties:
  * --top-line, --inline-start, --inline-end: where the text can stand, between the edges and the notch of the screen.
- * --band-room: what the conversation keeps free above its first line. It follows the layout alone, so the width, and the
- *   height only where it crosses 30rem: a room that followed the height would move the text when a keyboard opens.
+ * --band-space: what the conversation keeps free above its first line. It follows the layout alone, so the width, and the
+ *   height only where it crosses 30rem: a space that followed the height would move the text when a keyboard opens.
  * --text-bottom, --foot-gap: what stays free under the last line of the text, and between the replies and the input.
  */
 export const Page = styled.main`
@@ -17,7 +17,7 @@ export const Page = styled.main`
   --top-line: max(24px, env(safe-area-inset-top) + 4px);
   --inline-start: max(var(--pad), env(safe-area-inset-left));
   --inline-end: var(--pad);
-  --band-room: 6.25rem;
+  --band-space: 6.25rem;
   --text-bottom: 34px;
   --foot-gap: 12px;
   --foot-bottom: max(36px, env(safe-area-inset-bottom) + 8px);
@@ -41,7 +41,7 @@ export const Page = styled.main`
     --side: 0px;
     --column: 100%;
     --inline-end: max(var(--pad), env(safe-area-inset-right));
-    --band-room: 22.5rem;
+    --band-space: 22.5rem;
     --text-bottom: 34px;
     --foot-gap: 12px;
     --foot-bottom: max(24px, env(safe-area-inset-bottom) + 8px);
@@ -49,7 +49,7 @@ export const Page = styled.main`
 
   @media ${MEDIA.phone} {
     --top-line: max(12px, env(safe-area-inset-top) + 4px);
-    --band-room: 17.5rem;
+    --band-space: 17.5rem;
     --foot-gap: 4px;
     --foot-bottom: max(20px, env(safe-area-inset-bottom) + 8px);
   }
@@ -83,13 +83,13 @@ export const Column = styled.div`
       z-index: var(--z-ground);
       background: linear-gradient(
         to right,
-        var(--room) 74%,
-        color-mix(in srgb, var(--room) 96%, transparent) 77%,
-        color-mix(in srgb, var(--room) 84%, transparent) 80.5%,
-        color-mix(in srgb, var(--room) 66%, transparent) 84%,
-        color-mix(in srgb, var(--room) 40%, transparent) 88.5%,
-        color-mix(in srgb, var(--room) 18%, transparent) 92.5%,
-        color-mix(in srgb, var(--room) 5%, transparent) 96.5%,
+        var(--ground) 74%,
+        color-mix(in srgb, var(--ground) 96%, transparent) 77%,
+        color-mix(in srgb, var(--ground) 84%, transparent) 80.5%,
+        color-mix(in srgb, var(--ground) 66%, transparent) 84%,
+        color-mix(in srgb, var(--ground) 40%, transparent) 88.5%,
+        color-mix(in srgb, var(--ground) 18%, transparent) 92.5%,
+        color-mix(in srgb, var(--ground) 5%, transparent) 96.5%,
         transparent
       );
       pointer-events: none;
@@ -108,7 +108,7 @@ export const Column = styled.div`
 `;
 
 /**
- * The conversation and the room of the head, both measured from the height that the foot leaves. They read:
+ * The conversation and the place of the head, both measured from the height that the foot leaves. They read:
  * --band: the height of the head above the text.
  * --veil-rest: where the text starts to show at the last answer. The scroll of the chat stops under it.
  * --veil-end, --fade: where it starts to show, and over which height. For a visitor who reads far above, the head leaves
@@ -130,8 +130,8 @@ export const ConversationArea = styled.div`
   > * {
     --line-end: calc(var(--top-line) + var(--target));
 
-    /* the room of the band also holds its fade and 4 px, so that nothing hides the first line of the conversation */
-    --band: min(${BAND.height}, var(--band-room) - var(--fade) - 4px);
+    /* the space of the band also holds its fade and 4 px, so that nothing hides the first line of the conversation */
+    --band: min(${BAND.height}, var(--band-space) - var(--fade) - 4px);
     --veil-rest: var(--line-end);
     --veil-end: var(--veil-rest);
     --fade: 28px;
@@ -183,7 +183,7 @@ export const ConversationArea = styled.div`
   }
 `;
 
-/** The room of the head: empty, it only gives the head its rectangle. On arrival, the welcome holds the one above it. */
+/** The place of the head: empty, it only gives the head its rectangle. On arrival, the welcome holds the one above it. */
 export const HeadSlot = styled.div`
   --margin: max(56px, var(--page-height) * 0.14);
 

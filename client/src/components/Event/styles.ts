@@ -189,7 +189,7 @@ export const LeftOut = styled.span`
   inset: 0;
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--room) 86%, transparent);
+  background: color-mix(in srgb, var(--ground) 86%, transparent);
   color: var(--ink-1);
   font-size: var(--t-body);
   font-weight: 700;

@@ -10,7 +10,7 @@
 }
 
 html {
-  background: var(--room);
+  background: var(--ground);
 
   /* a phone in landscape does not enlarge the text by itself */
   text-size-adjust: 100%;

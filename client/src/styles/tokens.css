@@ -17,7 +17,7 @@
   /* ---------------------------------------------------------------- colors */
 
   /* the page, behind the text */
-  --room: light-dark(#e4e5e7, #1f2022);
+  --ground: light-dark(#e4e5e7, #1f2022);
 
   /* the input, a card, a dialog */
   --panel: light-dark(#f4f5f6, #28292c);
@@ -44,7 +44,7 @@
   --active: color-mix(in srgb, var(--ink-1) 9%, var(--panel));
 
   /* behind a dialog */
-  --scrim: color-mix(in srgb, var(--room) 82%, transparent);
+  --scrim: color-mix(in srgb, var(--ground) 82%, transparent);
 
   /* over a picture of the page: a white one would be a lamp in the dark */
   --picture-shade: light-dark(#0000, #00000024);
@@ -161,7 +161,7 @@
   :root {
     color-scheme: light;
 
-    --room: #fff;
+    --ground: #fff;
     --panel: #fff;
     --ink-1: #000;
     --wall: #fff;
@@ -170,7 +170,7 @@
 
 @media (forced-colors: active) {
   :root {
-    --room: Canvas;
+    --ground: Canvas;
     --panel: Canvas;
     --ink-1: CanvasText;
     --ink-2: CanvasText;
