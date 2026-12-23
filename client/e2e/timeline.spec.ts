@@ -178,13 +178,15 @@ test('opens an event and a group with the keyboard, and gives the focus back', a
   }
 });
 
-test('follows the order of the page with the keyboard', async ({ page }) => {
+test('goes through every card with the keyboard, from the top', async ({ browserName, page }) => {
   await openAnswer(page, DESKTOP);
   await expectCardsInPlace(page, 1440);
-  const tops = await timeline(page)
-    .getByRole('button')
-    .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top));
+  const [first, ...others] = await cards(page).getByRole('button').all();
+  expect(others).toHaveLength(20);
 
-  expect(tops).toHaveLength(21);
-  expect(tops).toStrictEqual(tops.toSorted((a, b) => a - b));
+  await first?.focus();
+  for (const button of others) {
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab'); // Safari goes to the buttons with Option
+    await expect(button).toBeFocused();
+  }
 });
