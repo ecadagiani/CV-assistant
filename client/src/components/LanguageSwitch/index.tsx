@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { LANGUAGES } from 'src/constants/languages';
+import { chooseLanguage } from 'src/i18n';
 
 import * as Styled from './styles';
 
@@ -20,7 +21,7 @@ function LanguageSwitch() {
             lang={code}
             name={groupName}
             onChange={() => {
-              void i18n.changeLanguage(code);
+              chooseLanguage(code);
             }}
             type="radio"
             value={code}

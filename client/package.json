@@ -28,7 +28,6 @@
   "dependencies": {
     "@cv-assistant/contract": "*",
     "i18next": "27.2.9",
-    "i18next-browser-languagedetector": "8.3.1",
     "jotai": "3.0.2",
     "mdast-util-gfm-table": "2.0.1",
     "micromark-extension-gfm-table": "2.1.2",

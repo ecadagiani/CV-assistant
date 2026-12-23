@@ -10,6 +10,7 @@ import { LANGUAGES } from 'src/constants/languages';
 import { PAYLOADS } from 'src/constants/payloads';
 import { THEME_PREFERENCES } from 'src/constants/theme';
 import { useMediaQuery } from 'src/hooks/useMediaQuery';
+import { chooseLanguage } from 'src/i18n';
 import { incognitoState, isChatWaitingState } from 'src/store/chat';
 import { isOfflineState } from 'src/store/connection';
 import { isFaceFrozenState, themePreferenceState } from 'src/store/settings';
@@ -40,7 +41,7 @@ export function useCommands(): Command[] {
         isChecked: i18n.language === code,
         label: code.toUpperCase(),
         onChoose: () => {
-          void i18n.changeLanguage(code);
+          chooseLanguage(code);
         },
       })),
       id: 'language',

@@ -1,32 +1,44 @@
 import i18n from 'i18next';
-import LanguageDetector from 'i18next-browser-languagedetector';
 import { initReactI18next } from 'react-i18next';
 
+import type { Language } from 'src/constants/languages';
+
 import { LANGUAGES } from 'src/constants/languages';
+import { safeLocalStorage } from 'src/utils/safeLocalStorage';
 
 import en from './en';
 import fr from './fr';
 
-void i18n
-  .use(LanguageDetector) // detect user language: https://github.com/i18next/i18next-browser-languageDetector
-  .use(initReactI18next) // passes i18n down to react-i18next
-  .init({
-    defaultNS: 'common',
-    detection: {
-      // "fr-FR" asks for "fr": without this, i18next prefers any exact match after it, even the lang of index.html
-      convertDetectedLanguage: (code) => code.replace(/-.*/, ''),
-    },
-    fallbackLng: 'en',
-    interpolation: {
-      escapeValue: false, // react already safes from xss => https://www.i18next.com/translation-function/interpolation#unescape
-    },
-    ns: ['common', 'userMessage'],
-    resources: {
-      en,
-      fr,
-    },
+const CODES: readonly string[] = LANGUAGES.map(({ code }) => code);
+const DEFAULT_CODE = 'en';
+/** Where the browser keeps the language that the visitor chose. */
+const CHOICE_KEY = 'chosenLanguage';
 
-    supportedLngs: LANGUAGES.map(({ code }) => code),
-  });
+// a language that the site once detected and kept by itself: the visitor never chose it
+safeLocalStorage.removeItem('i18nextLng');
+
+/** The language that the visitor chose, or the first one of their browser that the page has: "fr" for "fr-CA". */
+function getFirstLanguage(): string {
+  const tags = [safeLocalStorage.getItem(CHOICE_KEY) ?? '', ...navigator.languages];
+  return tags.map((tag) => tag.replace(/-.*/, '')).find((code) => CODES.includes(code)) ?? DEFAULT_CODE;
+}
+
+void i18n.use(initReactI18next).init({
+  defaultNS: 'common',
+  fallbackLng: DEFAULT_CODE,
+  interpolation: {
+    escapeValue: false, // react already safes from xss => https://www.i18next.com/translation-function/interpolation#unescape
+  },
+  lng: getFirstLanguage(),
+  ns: ['common', 'userMessage'],
+  resources: { en, fr },
+  supportedLngs: CODES,
+});
+
+/** Gives the page the language that the visitor chose, in this visit and in the next ones. */
+export function chooseLanguage(code: Language): void {
+  safeLocalStorage.setItem(CHOICE_KEY, code);
+  void i18n.changeLanguage(code);
+}
 
 export default i18n;

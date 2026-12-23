@@ -5,7 +5,8 @@ import { expect, test } from '@playwright/test';
 
 import type { FakeApi } from './fakeApi.ts';
 
-import { startFormApi } from './formApi.ts';
+import { ask } from './chatPage.ts';
+import { botText, startFormApi } from './formApi.ts';
 
 let api: FakeApi;
 
@@ -63,5 +64,33 @@ test.describe('a visitor who chose a language', () => {
     await page.reload();
 
     await expectLanguage(page, 'en');
+  });
+});
+
+test('keeps no language that the visitor did not choose', async ({ page }) => {
+  await page.goto('/');
+  await expectLanguage(page, 'en');
+
+  // the server finds the language of a question, and the page follows it
+  api.handlers.userMessage = (_message, socket) => {
+    socket.sendResponses({ language: 'fr', responses: [botText('Alex habite dans un port.')] });
+  };
+  await ask(page, 'Où habite Alex ?');
+  await expect(page.getByRole('textbox', { name: 'Votre question' })).toBeVisible();
+
+  await page.reload();
+  await expectLanguage(page, 'en');
+});
+
+test.describe('a visitor whose language the site once detected', () => {
+  test.use({ locale: 'fr-FR' });
+
+  test('gets the one of their browser', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('i18nextLng', 'en');
+    });
+    await page.goto('/');
+    await expectLanguage(page, 'fr');
+    expect(await page.evaluate(() => localStorage.getItem('i18nextLng'))).toBeNull();
   });
 });
