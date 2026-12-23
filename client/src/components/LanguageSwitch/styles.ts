@@ -1,5 +1,7 @@
 import styled from 'styled-components';
 
+import { notOnPaper } from 'src/styles/print';
+
 /** The letters end on the edge of the text: their targets go 10 px past it. */
 export const Languages = styled.div`
   display: flex;
@@ -8,9 +10,7 @@ export const Languages = styled.div`
   font-size: var(--t-small);
   line-height: var(--t-small-line);
 
-  @media print {
-    display: none;
-  }
+  ${notOnPaper}
 `;
 
 export const Language = styled.label`

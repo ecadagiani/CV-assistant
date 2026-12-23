@@ -1,6 +1,7 @@
 import styled, { css } from 'styled-components';
 
 import { MEDIA } from 'src/styles/breakpoints';
+import { notOnPaper } from 'src/styles/print';
 
 /** A part of the detail that takes the whole width of the dialog, and not the one of a text. */
 export const Section = styled.section`
@@ -104,9 +105,7 @@ export const Sign = styled.span`
     display: none;
   }
 
-  @media print {
-    display: none;
-  }
+  ${notOnPaper}
 `;
 
 export const ShareText = styled.div`

@@ -6,6 +6,7 @@ import DialogFrame from 'src/components/Dialog/DialogFrame';
 import { wholeWindow } from 'src/components/Dialog/styles';
 import { appearLate } from 'src/components/Waiting/styles';
 import { MEDIA } from 'src/styles/breakpoints';
+import { notOnPaper } from 'src/styles/print';
 
 export const Frame = styled(DialogFrame)`
   ${wholeWindow}
@@ -42,9 +43,7 @@ export const Steps = styled.div`
   font-size: var(--t-ui);
   line-height: var(--t-ui-line);
 
-  @media print {
-    display: none;
-  }
+  ${notOnPaper}
 `;
 
 /** The room of the picture, which scrolls when the picture is higher. */

@@ -1,6 +1,7 @@
 import styled, { css } from 'styled-components';
 
 import { controlColors } from 'src/styles/controls';
+import { notOnPaper } from 'src/styles/print';
 
 type Playable = { $isPlaying: boolean };
 
@@ -26,9 +27,7 @@ export const barStyle = css`
   font-size: var(--t-ui);
   line-height: var(--t-ui-line);
 
-  @media print {
-    display: none;
-  }
+  ${notOnPaper}
 `;
 
 export const PlayButton = styled.button`

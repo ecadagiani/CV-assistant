@@ -3,6 +3,7 @@ import styled, { css } from 'styled-components';
 
 import { MEDIA } from 'src/styles/breakpoints';
 import { hoverColors } from 'src/styles/controls';
+import { notOnPaper } from 'src/styles/print';
 
 export const Header = styled.header`
   display: grid;
@@ -133,9 +134,7 @@ export const Readout = styled.div`
     color: var(--ink-1);
   }
 
-  @media print {
-    display: none;
-  }
+  ${notOnPaper}
 `;
 
 /** The room of a text that does not show. */

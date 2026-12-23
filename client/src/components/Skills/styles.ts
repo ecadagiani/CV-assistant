@@ -2,6 +2,7 @@ import styled, { css, keyframes } from 'styled-components';
 
 import GlyphButton from 'src/components/GlyphButton';
 import { MEDIA } from 'src/styles/breakpoints';
+import { notOnPaper } from 'src/styles/print';
 import { unselectable } from 'src/styles/unselectable';
 
 /** On the title line of the front card, over it: the buttons stay, with the focus, when the card leaves. */
@@ -15,9 +16,7 @@ export const Turns = styled.div`
   font-size: var(--t-ui);
   line-height: var(--t-ui-line);
 
-  @media print {
-    display: none;
-  }
+  ${notOnPaper}
 `;
 
 export const TurnButton = styled(GlyphButton)`

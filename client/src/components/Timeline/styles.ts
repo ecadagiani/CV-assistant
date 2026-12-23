@@ -1,6 +1,7 @@
 import styled from 'styled-components';
 
 import { MEDIA } from 'src/styles/breakpoints';
+import { notOnPaper } from 'src/styles/print';
 
 import type { MonthCell } from './timelineItems';
 
@@ -16,9 +17,7 @@ export const Legend = styled.p`
   font-size: var(--t-small);
   line-height: var(--t-small-line);
 
-  @media print {
-    display: none;
-  }
+  ${notOnPaper}
 `;
 
 export const LegendEntry = styled.span<{ $kind: MonthCell['kind'] }>`
@@ -53,9 +52,7 @@ export const Axis = styled.div`
     max-width: none;
   }
 
-  @media print {
-    display: none;
-  }
+  ${notOnPaper}
 `;
 
 export const Years = styled.div`

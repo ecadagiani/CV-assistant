@@ -2,6 +2,7 @@ import styled, { css } from 'styled-components';
 
 import { MEDIA } from 'src/styles/breakpoints';
 import { linkStyle } from 'src/styles/link';
+import { notOnPaper } from 'src/styles/print';
 
 const smallText = css`
   font-size: var(--t-small);
@@ -115,9 +116,7 @@ export const ReadMore = styled.button`
   ${linkStyle}
   flex: none;
 
-  @media print {
-    display: none;
-  }
+  ${notOnPaper}
 `;
 
 export const Captures = styled.div<{ $isAlone: boolean }>`

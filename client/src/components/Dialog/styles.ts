@@ -2,6 +2,7 @@ import styled, { css, keyframes } from 'styled-components';
 
 import GlyphButton from 'src/components/GlyphButton';
 import { MEDIA } from 'src/styles/breakpoints';
+import { notOnPaper } from 'src/styles/print';
 
 const drop = keyframes`
   from {
@@ -78,9 +79,7 @@ export const Header = styled.div`
 export const CloseButton = styled(GlyphButton)`
   width: var(--bar);
 
-  @media print {
-    display: none;
-  }
+  ${notOnPaper}
 `;
 
 export const Heading = styled.div`

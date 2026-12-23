@@ -3,6 +3,7 @@ import styled, { css } from 'styled-components';
 import { Notice } from 'src/controllers/Notices/styles';
 import { BAND, NO_KEYBOARD, whenBandFits } from 'src/styles/band';
 import { MEDIA } from 'src/styles/breakpoints';
+import { notOnPaper } from 'src/styles/print';
 
 /**
  * The page: the text beside the head or under it. The parts of the page read these properties:
@@ -237,7 +238,5 @@ export const Footer = styled.footer`
     max-width: 40rem;
   }
 
-  @media print {
-    display: none;
-  }
+  ${notOnPaper}
 `;
