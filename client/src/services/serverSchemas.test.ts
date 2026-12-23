@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ERROR_PAYLOAD, SERVER_MESSAGES, WAITING_PAYLOAD } from '../../test/helpers/serverPayloads.ts';
 import { INPUT_TYPE } from '../constants/index.ts';
-import { parseServerResponses, parseStartResponse, parseStreamChunk } from './serverSchemas.ts';
+import { parseRetryDelay, parseServerResponses, parseStartResponse, parseStreamChunk } from './serverSchemas.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const hello = { content: 'Hello', date: DATE, id: 'm1', type: 'TEXT_RESPONSE' };
@@ -150,4 +150,16 @@ describe('parseStreamChunk', () => {
       expect(consoleError).toHaveBeenCalledOnce();
     },
   );
+});
+
+describe('parseRetryDelay', () => {
+  it('gives the delay of the server', () => {
+    expect(parseRetryDelay({ 'retry-ms': 1000 })).toBe(1000);
+    expect(parseRetryDelay({ 'retry-ms': 0 })).toBe(0);
+  });
+
+  it.each([null, {}, { 'retry-ms': '1000' }])('rejects %j', (payload) => {
+    expect(parseRetryDelay(payload)).toBeNull();
+    expect(consoleError).toHaveBeenCalledOnce();
+  });
 });

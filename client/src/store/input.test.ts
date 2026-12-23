@@ -28,17 +28,18 @@ describe('showInputState', () => {
 
     store.set(showInputState, contact({ email: 'sam@example.test', name: '' }));
 
-    expect(store.get(contactInputValueState)).toStrictEqual({ body: 'Hello', email: 'sam@example.test', name: '' });
+    expect(store.get(contactInputValueState)).toStrictEqual({ body: 'Hello', email: 'sam@example.test', name: 'Sam' });
   });
 
-  it('keeps the typed fields when the server sends no field', () => {
+  it.each([{}, { body: '', email: '', name: '' }])('keeps the typed fields when the server sends %j', (data) => {
     const store = createStore();
+    const typed = { body: 'Hello', email: 'typed@example.test', name: 'Sam' };
     store.set(showInputState, contact({}));
-    store.set(contactInputValueState, { body: 'Hello', email: '', name: 'Sam' });
+    store.set(contactInputValueState, typed);
 
-    store.set(showInputState, contact({}));
+    store.set(showInputState, contact(data));
 
-    expect(store.get(contactInputValueState)).toStrictEqual({ body: 'Hello', email: '', name: 'Sam' });
+    expect(store.get(contactInputValueState)).toStrictEqual(typed);
   });
 
   it('shows the default form, and opens the contact form empty again afterwards', () => {

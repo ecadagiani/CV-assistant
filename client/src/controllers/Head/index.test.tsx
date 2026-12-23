@@ -7,7 +7,7 @@ import type { HeadInput } from '../../head/types.ts';
 import { matchQueries } from '../../../test/helpers/matchMedia.ts';
 import { resize, stubResizeObserver } from '../../../test/helpers/resizeObserver.ts';
 import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
-import { socketStatusState } from '../../store/connection.ts';
+import { connectionPhaseState } from '../../store/connection.ts';
 import { isFaceFrozenState } from '../../store/settings.ts';
 import { MEDIA } from '../../styles/breakpoints.ts';
 import { headPalette } from '../../styles/headPalettes.ts';
@@ -93,10 +93,10 @@ describe('Head', () => {
     resize({ height: 200, width: 100 });
     await lastInput();
 
-    setStoreValue(socketStatusState, 'down');
+    setStoreValue(connectionPhaseState, 'lost');
     expect(inputs.at(-1)?.activity).toBe('off');
 
-    setStoreValue(socketStatusState, 'up');
+    setStoreValue(connectionPhaseState, 'open');
     expect(inputs.at(-1)?.activity).toBe('reading');
   });
 

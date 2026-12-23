@@ -4,7 +4,7 @@ import type { HeadInput, PageActivity } from 'src/head/types';
 
 import { useColorScheme } from 'src/hooks/useColorScheme';
 import { useMediaQuery } from 'src/hooks/useMediaQuery';
-import { connectionState } from 'src/store/connection';
+import { isOfflineState } from 'src/store/connection';
 import { isFaceFrozenState, themePreferenceState } from 'src/store/settings';
 import { MEDIA } from 'src/styles/breakpoints';
 import { headPalette } from 'src/styles/headPalettes';
@@ -16,7 +16,7 @@ import { useHeadPlaces } from './useHeadPlaces';
 /** What the page tells the head, or null until the page is measured. */
 export function useHeadInput(refs: HeadRefs, isReading: boolean): HeadInput | null {
   const places = useHeadPlaces(refs);
-  const connection = useAtomValue(connectionState);
+  const isOffline = useAtomValue(isOfflineState);
   const isFaceFrozen = useAtomValue(isFaceFrozenState);
   const hasReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const isSide = useMediaQuery(MEDIA.side);
@@ -24,7 +24,7 @@ export function useHeadInput(refs: HeadRefs, isReading: boolean): HeadInput | nu
   if (!places) return null;
 
   let activity: PageActivity = isReading ? 'reading' : 'idle';
-  if (connection === 'failed' || connection === 'lost') activity = 'off';
+  if (isOffline) activity = 'off';
 
   return {
     activity,

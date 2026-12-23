@@ -1,31 +1,36 @@
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useAtomValue, useStore } from 'jotai';
 import { useEffect } from 'react';
 
+import { endWait } from 'src/chat/socket/conversation';
 import { DISABLED_INPUT_TIMEOUT } from 'src/constants';
-import { isAnswerPendingState, isServerSilentState } from 'src/store/chat';
+import { answerState } from 'src/store/chat';
+import { connectionState } from 'src/store/connection';
 import { lastMessageState } from 'src/store/messages';
 
 /**
  * Watches the silence of the server while it owes an answer: after DISABLED_INPUT_TIMEOUT ms without news, the chat
- * stops waiting, so that a lost answer does not block it. Each new message, and each new text of a streamed one, ends
- * the silence. Called once, by SocketProvider.
+ * stops waiting, so that a lost answer does not block it. Each new message, and each new text of a streamed one, starts
+ * the count again, and so does a connection that comes back: nothing can come without it. Called once, by
+ * ChatConnection.
  */
 export function useWatchServerSilence(): void {
-  const isAnswerPending = useAtomValue(isAnswerPendingState);
+  const store = useStore();
+  const answer = useAtomValue(answerState);
+  const isConnected = useAtomValue(connectionState) === 'open';
   const lastMessage = useAtomValue(lastMessageState);
-  const setServerSilent = useSetAtom(isServerSilentState);
 
   useEffect(
     function watchServerSilence() {
-      if (!isAnswerPending) return undefined;
+      if (answer !== 'pending' || !isConnected) return undefined;
+      const wait = new AbortController();
       const timer = setTimeout(() => {
-        setServerSilent(true);
+        void endWait(store, wait.signal);
       }, DISABLED_INPUT_TIMEOUT);
-      return function endSilence() {
+      return () => {
         clearTimeout(timer);
-        setServerSilent(false);
+        wait.abort();
       };
     },
-    [isAnswerPending, lastMessage, setServerSilent],
+    [answer, isConnected, lastMessage, store],
   );
 }

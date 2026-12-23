@@ -10,11 +10,11 @@ import { act, render } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
 
 import { ChatInputFocusContext } from '../../src/chat/inputFocus.ts';
-import { SocketContext } from '../../src/chat/socket/socketContext.ts';
 import { reportCaughtError } from '../../src/services/reportCaughtError.ts';
+import { connectionPhaseState } from '../../src/store/connection.ts';
 
 type RenderOptions = {
-  /** Whether the socket counts as connected, for the components that send messages. */
+  /** Whether the conversation is open, for the components that send messages; false once its connection is lost. */
   isConnected?: boolean;
 };
 
@@ -38,13 +38,13 @@ const chatInputFocus = {
   registerFocusCallback: () => undefined,
 };
 
-/** Renders children in a fresh store, a socket context and a chat input focus context. */
+/** Renders children in a fresh store, where the conversation is open, and a chat input focus context. */
 export function renderWithStore(children: ReactNode = null, { isConnected = true }: RenderOptions = {}): RenderResult {
+  resetStore();
+  store.set(connectionPhaseState, isConnected ? 'open' : 'lost');
   return render(
-    <Provider store={resetStore()}>
-      <SocketContext value={{ isConnected }}>
-        <ChatInputFocusContext value={chatInputFocus}>{children}</ChatInputFocusContext>
-      </SocketContext>
+    <Provider store={store}>
+      <ChatInputFocusContext value={chatInputFocus}>{children}</ChatInputFocusContext>
     </Provider>,
     { onCaughtError: reportCaughtError }, // as main.tsx
   );

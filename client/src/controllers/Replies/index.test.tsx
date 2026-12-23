@@ -6,7 +6,7 @@ import { getStoreValue, renderWithStore, setStoreValue } from '../../../test/hel
 import { INPUT_TYPE } from '../../constants/index.ts';
 import i18n from '../../i18n/index.ts';
 import { buttonsState } from '../../store/buttons.ts';
-import { incognitoState, isAnswerPendingState } from '../../store/chat.ts';
+import { answerState, incognitoState } from '../../store/chat.ts';
 import { inputTypeState } from '../../store/input.ts';
 import { messagesState } from '../../store/messages.ts';
 import Replies from './index.tsx';
@@ -18,7 +18,6 @@ const BUTTONS = [
 
 function renderButtons(options: { isConnected?: boolean } = {}) {
   renderWithStore(<Replies />, options);
-  setStoreValue(isAnswerPendingState, false);
   setStoreValue(buttonsState, BUTTONS);
 }
 
@@ -64,7 +63,7 @@ describe('Replies', () => {
     expect(screen.queryAllByRole('button')).toStrictEqual([]);
     expect(fakeSocket.emittedPayloads('send_userMessage')).toHaveLength(1);
 
-    setStoreValue(isAnswerPendingState, false);
+    setStoreValue(answerState, 'none');
     expect(screen.getAllByRole('button')).toHaveLength(2);
   });
 

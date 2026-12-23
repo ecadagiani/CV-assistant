@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { useConversationEnd } from 'src/chat/conversationEnd';
 import { ChatInputFocusContext, useCreateContextChatInputFocus } from 'src/chat/inputFocus';
 import { ScrollChatContext, useCreateContextChatScroll } from 'src/chat/scroll';
-import SocketProvider from 'src/chat/socket/SocketProvider';
+import ChatConnection from 'src/chat/socket/ChatConnection';
 import ChatForm from 'src/controllers/ChatForm';
 import Conversation from 'src/controllers/Conversation';
 import Head from 'src/controllers/Head';
@@ -53,7 +53,7 @@ function Chat() {
   };
 
   return (
-    <SocketProvider>
+    <ChatConnection>
       <ScrollChatContext value={scrollChatContextValue}>
         <ChatInputFocusContext value={chatInputFocusContextValue}>
           <Styled.Page
@@ -85,7 +85,7 @@ function Chat() {
           </Styled.Page>
         </ChatInputFocusContext>
       </ScrollChatContext>
-    </SocketProvider>
+    </ChatConnection>
   );
 }
 

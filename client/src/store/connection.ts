@@ -2,23 +2,33 @@ import type { Atom } from 'jotai';
 
 import { atom } from 'jotai';
 
-import { isServerSilentState } from './chat';
+/**
+ * Where the conversation is with the server. starting: /api/start has not answered; joining: the socket has its ids, and
+ * the server does not take the messages of the visitor yet; open: it does; lost: the socket is down, and connects again
+ * by itself; failed: /api/start or the server refused, and only another try can open the conversation.
+ */
+export const connectionPhaseState = atom<'failed' | 'joining' | 'lost' | 'open' | 'starting'>('starting');
 
-/** The last call of /api/start, which opens a conversation. */
-export const startStatusState = atom<'answered' | 'failed' | 'pending'>('pending');
+/** Whether the last opening has lasted more than DISABLED_INPUT_TIMEOUT ms. */
+export const isOpeningSlowState = atom(false);
 
-/** The socket: idle until its first connection succeeds or fails. */
-export const socketStatusState = atom<'down' | 'idle' | 'up'>('idle');
-
-/** opening: before the answer of /api/start; slow: after 8 s of it; failed: it answered an error; lost: the socket is down. */
+/** What the page tells of the connection: opening and slow are the two phases of an opening, as long as it takes. */
 export type Connection = 'failed' | 'lost' | 'open' | 'opening' | 'slow';
 
-/** Between the answer of /api/start and the first connection of the socket, a tenth of a second, it is still opening. */
+/** Whether the conversation is being opened, however long it takes. */
+export const isOpeningState = atom((get) => {
+  const phase = get(connectionPhaseState);
+  return phase === 'starting' || phase === 'joining';
+});
+
 export const connectionState: Atom<Connection> = atom((get) => {
-  const startStatus = get(startStatusState);
-  const socketStatus = get(socketStatusState);
-  if (startStatus === 'failed') return 'failed';
-  if (socketStatus === 'down') return 'lost';
-  if (startStatus === 'answered' && socketStatus === 'up') return 'open';
-  return get(isServerSilentState) ? 'slow' : 'opening';
+  const phase = get(connectionPhaseState);
+  if (phase !== 'starting' && phase !== 'joining') return phase;
+  return get(isOpeningSlowState) ? 'slow' : 'opening';
+});
+
+/** Whether nothing the visitor sends can reach the server for now. */
+export const isOfflineState = atom((get) => {
+  const connection = get(connectionState);
+  return connection === 'failed' || connection === 'lost';
 });

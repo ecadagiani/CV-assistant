@@ -1,0 +1,64 @@
+import type { StartResponse } from '@cv-assistant/contract/payloads.ts';
+import type { AppStore } from 'src/store/chat';
+
+import { ORIGIN_QUERY_PARAM } from 'src/constants';
+import i18n from 'src/i18n';
+import { postStart } from 'src/services/api';
+import { parseStartResponse } from 'src/services/serverSchemas';
+import { showButtonsState } from 'src/store/buttons';
+import { answerState, conversationIdState, showAllConversationsState, userIdState } from 'src/store/chat';
+import { headlineState } from 'src/store/headline';
+import { showInputState } from 'src/store/input';
+import { messagesState } from 'src/store/messages';
+
+import { toChatMessage } from './toChatMessage';
+
+/**
+ * Asks /api/start for the conversation of the visitor, a new one when they have none.
+ * Rejects when the API fails or answers without the ids, and when `signal` cancels the request.
+ */
+export async function fetchConversation(
+  store: AppStore,
+  allConversations: boolean,
+  signal: AbortSignal,
+): Promise<StartResponse> {
+  const answer = await postStart(
+    {
+      allConversations,
+      conversationId: store.get(conversationIdState),
+      language: i18n.language,
+      origin: new URLSearchParams(window.location.search).get(ORIGIN_QUERY_PARAM),
+      userId: store.get(userIdState),
+    },
+    signal,
+  );
+  signal.throwIfAborted();
+  const data = parseStartResponse(answer);
+  if (!data) throw new Error('Invalid answer of /api/start');
+  return data;
+}
+
+/**
+ * Fetches the conversation of the visitor, then fills the store with its ids, its old messages and the lines under the
+ * name. Rejects as fetchConversation does: the store then stays as it is.
+ */
+export async function startConversation(
+  store: AppStore,
+  signal: AbortSignal,
+): Promise<Pick<StartResponse, 'conversationId' | 'userId'>> {
+  const data = await fetchConversation(store, store.get(showAllConversationsState), signal);
+  const { buttons, conversationId, headline, input, responses, userId } = data;
+
+  store.set(headlineState, headline ?? null);
+  store.set(userIdState, userId);
+  store.set(conversationIdState, conversationId);
+  store.set(
+    messagesState,
+    responses.map((response) => ({ ...toChatMessage(response), isPast: true })),
+  );
+  // the history holds what an earlier connection owed
+  store.set(answerState, 'none');
+  if (buttons) store.set(showButtonsState, buttons);
+  if (input) store.set(showInputState, input);
+  return { conversationId, userId };
+}

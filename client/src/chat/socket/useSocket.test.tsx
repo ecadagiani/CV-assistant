@@ -1,136 +1,103 @@
-import type { ReactNode } from 'react';
-
 import { act, renderHook } from '@testing-library/react';
-import { createStore, Provider, useAtomValue } from 'jotai';
-import { describe, expect, it, vi } from 'vitest';
+import { Provider } from 'jotai';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
-import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
-import { incognitoState, isAnswerPendingState, isChatLoaderVisibleState } from '../../store/chat.ts';
-import { messagesState } from '../../store/messages.ts';
-import resetSocket from './resetSocket.ts';
-import { SocketContext } from './socketContext.ts';
-import startSocket from './startSocket.ts';
+import {
+  beReady,
+  greet,
+  openGreetedConversation,
+  serveConversation,
+  textPayload,
+} from '../../../test/helpers/openedConversation.ts';
+import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store.tsx';
+import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
+import i18n from '../../i18n/index.ts';
+import { postStart } from '../../services/api.ts';
+import { answerState } from '../../store/chat.ts';
+import { contactDeliveryState } from '../../store/delivery.ts';
+import { inputTypeState, showInputState } from '../../store/input.ts';
+import { leaveConversation, openConversation } from './conversation.ts';
 import { useSocket } from './useSocket.ts';
 
-vi.mock('./resetSocket.ts', () => ({ default: vi.fn() }));
-vi.mock('./startSocket.ts', () => ({ default: vi.fn() }));
+vi.mock('../../services/api.ts');
 
-function renderUseSocket(isConnected: boolean, store = createStore()) {
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <Provider store={store}>
-      <SocketContext value={{ isConnected }}>{children}</SocketContext>
-    </Provider>
-  );
-  return renderHook(
-    () => ({
-      loader: useAtomValue(isChatLoaderVisibleState),
-      messages: useAtomValue(messagesState),
-      socket: useSocket(),
-    }),
-    { wrapper },
-  );
-}
-
-describe('useSocket', () => {
-  it('sends a message, shows it as the visitor own message, and waits for the reply', () => {
-    const { result } = renderUseSocket(true);
-
-    act(() => {
-      result.current.socket.sendDefaultMessage({ payload: 'skills', text: 'Skills' });
-    });
-
-    const content = { payload: 'skills', text: 'Skills' };
-    expect(fakeSocket.emittedPayloads('send_userMessage')).toStrictEqual([
-      { content, language: 'en', type: USER_MESSAGE_TYPE.DEFAULT },
-    ]);
-    expect(result.current.messages).toMatchObject([
-      { content: { content, type: USER_MESSAGE_TYPE.DEFAULT }, isOwn: true, type: RESPONSE_TYPE.USER_MESSAGE },
-    ]);
-    expect(result.current.loader).toBe(true);
+const renderSocket = () =>
+  renderHook(() => useSocket(), {
+    wrapper: ({ children }) => <Provider store={getStore()}>{children}</Provider>,
   });
 
-  it('sends the contact form and its cancellation', () => {
-    const { result } = renderUseSocket(true);
+beforeEach(() => {
+  resetStore();
+});
+
+afterEach(leaveConversation);
+
+describe('useSocket', () => {
+  it('sends what each control asks, in the language of the page', async () => {
+    await openGreetedConversation(getStore());
+    const { result } = renderSocket();
     const contact = { body: 'Hello', email: 'visitor@example.test', name: 'Visitor' };
 
     act(() => {
-      result.current.socket.sendContactMessage(contact);
-      result.current.socket.sendCancelContactMessage();
+      result.current.sendDefaultMessage({ payload: 'skills', text: 'Skills' });
+      result.current.sendContactMessage(contact);
+    });
+    await act(() => i18n.changeLanguage('fr'));
+    act(() => {
+      result.current.sendCancelContactMessage();
     });
 
     expect(fakeSocket.emittedPayloads('send_userMessage')).toStrictEqual([
+      { content: { payload: 'skills', text: 'Skills' }, language: 'en', type: USER_MESSAGE_TYPE.DEFAULT },
       { content: contact, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND },
-      { content: {}, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL },
+      { content: {}, language: 'fr', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL },
     ]);
   });
 
-  it('drops the message while the socket is disconnected', () => {
-    const { result } = renderUseSocket(false);
+  it('closes the contact form with a confirmation that comes late, after a second try', async () => {
+    await openGreetedConversation(getStore());
+    const { result } = renderSocket();
+    const contact = { body: 'Hello', email: 'visitor@example.test', name: 'Visitor' };
+    const delivery = () => getStoreValue(contactDeliveryState);
+    setStoreValue(showInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
+    act(() => {
+      result.current.sendContactMessage(contact);
+    });
+    expect(delivery()).toBe('sending');
+    setStoreValue(answerState, 'missing');
+    expect(delivery()).toBe('unconfirmed');
 
     act(() => {
-      result.current.socket.sendDefaultMessage({ payload: '', text: 'Hello?' });
+      result.current.sendContactMessage(contact);
     });
-
-    expect(fakeSocket.emitted).toStrictEqual([]);
-    expect(result.current.messages).toStrictEqual([]);
-    expect(result.current.socket.isConnected).toBe(false);
-  });
-
-  it.each([
-    [false, 3],
-    [true, 0],
-  ])('in incognito mode %s, emits %i of the messages of every send function', (isIncognito, emittedCount) => {
-    const store = createStore();
-    store.set(incognitoState, isIncognito);
-    store.set(isAnswerPendingState, false);
-    const { result } = renderUseSocket(true, store);
-
-    act(() => {
-      result.current.socket.sendDefaultMessage({ payload: '', text: 'Hello' });
-      result.current.socket.sendContactMessage({ body: 'Hello', email: 'visitor@example.test', name: 'Visitor' });
-      result.current.socket.sendCancelContactMessage();
-    });
-
-    expect(fakeSocket.emittedPayloads('send_userMessage')).toHaveLength(emittedCount);
-    expect(result.current.messages).toHaveLength(emittedCount);
-    expect(store.get(isAnswerPendingState)).toBe(!isIncognito);
-  });
-
-  it('resets the conversation of its store', () => {
-    const store = createStore();
-    const { result } = renderUseSocket(true, store);
-
-    result.current.socket.reset();
-
-    expect(resetSocket).toHaveBeenCalledWith(store);
-  });
-
-  it.each([
-    ['connects the socket, when the page has none', false],
-    ['keeps the socket of the previous conversation, when a restart failed', true],
-  ])('starts again after a failure, and %s', async (_case, isConnected) => {
-    if (isConnected) fakeSocket.connect();
-    vi.mocked(startSocket).mockResolvedValue({ conversationId: 'conversation-2', responses: [], userId: 'user-1' });
-    const { result } = renderUseSocket(isConnected);
-
-    result.current.socket.retryStart();
-    await vi.waitFor(() => {
-      expect(fakeSocket.connected).toBe(true);
-    });
-    await fakeSocket.receive('ready');
-
-    await vi.waitFor(() => {
-      expect(fakeSocket.emittedPayloads('send_init')).toStrictEqual([
-        { conversationId: 'conversation-2', incognitoMode: false, language: 'en', userId: 'user-1' },
-      ]);
-    });
-  });
-
-  it('refuses to run outside SocketProvider', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined); // React logs the error it rethrows
-    expect(() => renderHook(() => useSocket(), { wrapper: Provider })).toThrow(
-      'useSocketContext must be used within SocketProvider',
+    expect(delivery()).toBe('sending');
+    await act(() =>
+      fakeSocket.receive('send_responses', {
+        ...textPayload('confirmation', 'Your message is on its way.'),
+        input: { data: {}, type: INPUT_TYPE.DEFAULT },
+      }),
     );
+
+    expect(delivery()).toBe('idle');
+    expect(getStoreValue(inputTypeState)).toMatchObject({ type: INPUT_TYPE.DEFAULT });
+  });
+
+  it('is connected once the conversation is open, on the second try after a failure', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.mocked(postStart).mockRejectedValue(new Error('/api/start answered 500'));
+    const { result } = renderSocket();
+    await act(() => openConversation(getStore()));
+    expect(result.current.isConnected).toBe(false);
+
+    serveConversation('conversation-1');
+    await act(async () => {
+      result.current.retryStart();
+      await Promise.resolve();
+    });
+    await beReady();
+    await greet();
+
+    expect(result.current.isConnected).toBe(true);
   });
 });

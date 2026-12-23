@@ -14,8 +14,8 @@ import MessageUser from 'src/components/MessageUser';
 import Welcome from 'src/components/Welcome';
 import { RESUME_NAME } from 'src/constants';
 import { isArrivalState } from 'src/store/arrival';
-import { showAllConversationsState } from 'src/store/chat';
-import { connectionState } from 'src/store/connection';
+import { isChatLoaderVisibleState, showAllConversationsState } from 'src/store/chat';
+import { isOpeningState } from 'src/store/connection';
 import { exchangesState } from 'src/store/exchanges';
 import { headlineState } from 'src/store/headline';
 import { localize } from 'src/utils/localize';
@@ -46,10 +46,11 @@ const keepOthers = (message: ChatMessage, content: ReactNode) => (
 /** The exchanges of the visitor and the assistant, under the title of the page until the first question. */
 function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
   const { i18n } = useTranslation();
-  const connection = useAtomValue(connectionState);
   const exchanges = useAtomValue(exchangesState);
   const headline = useAtomValue(headlineState);
   const isArrival = useAtomValue(isArrivalState);
+  const isAnswerAwaited = useAtomValue(isChatLoaderVisibleState);
+  const isOpening = useAtomValue(isOpeningState);
   const showAllConversations = useAtomValue(showAllConversationsState);
   const onIntentLink = useIntentLink();
   const currentExchange = exchanges.at(-1);
@@ -61,7 +62,7 @@ function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
           <>
             <Styled.WelcomeHeadSlot aria-hidden="true" id="welcome-head-slot" ref={slotRef} />
             <Welcome
-              isOpening={connection === 'opening' || connection === 'slow'}
+              isOpening={isOpening}
               lines={headline ? localize(headline, i18n.language).split('\n') : []}
               name={RESUME_NAME}
             />
@@ -74,7 +75,7 @@ function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
                 answers={
                   <>
                     {exchange.answers.map((answer) => keepOthers(answer, <AnswerContent message={answer} />))}
-                    {exchange === currentExchange && <Waiting />}
+                    {exchange === currentExchange && isAnswerAwaited && <Waiting />}
                   </>
                 }
                 key={exchange.id}
@@ -94,7 +95,7 @@ function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
               />
             ))}
           </IntentLinkContext>
-          {!currentExchange && (
+          {!currentExchange && isOpening && (
             <Styled.Opening>
               <Waiting />
             </Styled.Opening>

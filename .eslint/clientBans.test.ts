@@ -44,6 +44,14 @@ describe('the client chunks', () => {
     await expect(restrictedImports('client/src/store/other.ts', code)).resolves.toStrictEqual([code]);
   });
 
+  it.each(['client/src/services/other.ts', 'client/src/components/Other/other.test.tsx'])(
+    'bans the whole zod in %s, not zod/mini',
+    async (file) => {
+      const code = "import { z } from 'zod';\nimport * as mini from 'zod/mini';";
+      await expect(restrictedImports(file, code)).resolves.toStrictEqual(["import { z } from 'zod';"]);
+    },
+  );
+
   it.each(['api/src/other.ts', 'admin/src/other.ts'])('lets %s import the whole lodash', async (file) => {
     await expect(restrictedImports(file, "import _ from 'lodash';")).resolves.toStrictEqual([]);
   });

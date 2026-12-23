@@ -6,7 +6,7 @@ import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx'
 import { RESPONSE_TYPE, RESUME_NAME } from '../../constants/index.ts';
 import i18n from '../../i18n/index.ts';
 import { conversationIdState } from '../../store/chat.ts';
-import { startStatusState } from '../../store/connection.ts';
+import { connectionPhaseState } from '../../store/connection.ts';
 import { headlineState } from '../../store/headline.ts';
 import { messagesState } from '../../store/messages.ts';
 import TopBar from '../TopBar/index.tsx';
@@ -31,6 +31,7 @@ beforeEach(() => {
       <Conversation currentExchangeRef={null} ref={null} slotRef={null} />
     </>,
   );
+  setStoreValue(connectionPhaseState, 'starting');
 });
 
 describe('Conversation on arrival', () => {
@@ -59,7 +60,7 @@ describe('Conversation on arrival', () => {
     setStoreValue(conversationIdState, 'conversation-1');
     expect(titlePlace()).toBe('top line');
 
-    setStoreValue(startStatusState, 'answered');
+    setStoreValue(connectionPhaseState, 'joining');
     expect(titlePlace()).toBe('welcome');
   });
 });

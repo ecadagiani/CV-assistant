@@ -6,7 +6,7 @@ import type { ChatMessage } from './messages.ts';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
 import { isArrivalState } from './arrival.ts';
 import { conversationIdState } from './chat.ts';
-import { startStatusState } from './connection.ts';
+import { connectionPhaseState } from './connection.ts';
 import { messagesState } from './messages.ts';
 
 const DATE = new Date('2026-12-07T10:00:00.000Z');
@@ -48,7 +48,7 @@ describe('isArrivalState', () => {
     store.set(conversationIdState, 'conversation-1');
     expect(store.get(isArrivalState)).toBe(false);
 
-    store.set(startStatusState, 'answered');
+    store.set(connectionPhaseState, 'joining');
     expect(store.get(isArrivalState)).toBe(true);
   });
 });

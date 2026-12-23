@@ -1,18 +1,33 @@
 import { atom } from 'jotai';
-import { atomWithReset } from 'jotai/utils';
 
-import type { ResponseBody } from '@cv-assistant/contract/payloads.ts';
+import type { RESPONSE_TYPE } from '@cv-assistant/contract/constants.ts';
+import type { ResponseBody, UserMessage } from '@cv-assistant/contract/payloads.ts';
 
 /** A message of the conversation as the chat shows it: a reply of the bot, or a message of the visitor. */
 export type ChatMessage = {
   date: Date;
   id: string;
   isOwn: boolean;
-  /** The message comes from the history that /api/start sent: nothing announces it as a new one. */
+  /** The message comes back, from the history of /api/start or by an undo: nothing announces it as a new one. */
   isPast?: boolean | undefined;
 } & ResponseBody;
 
-export const messagesState = atomWithReset<ChatMessage[]>([]);
+export const messagesState = atom<ChatMessage[]>([]);
+
+/** A message of the visitor that is still to send: its content is what the socket sends. */
+export type OutgoingMessage = {
+  content: UserMessage;
+  date: Date;
+  id: string;
+  isOwn: true;
+  type: typeof RESPONSE_TYPE.USER_MESSAGE;
+};
+
+/**
+ * The message that waits for the conversation to open, or for the connection to come back. It is shown under all the
+ * others: the history and the greeting, which arrive after it, come before it.
+ */
+export const waitingMessageState = atom<null | OutgoingMessage>(null);
 
 /** Compares two messages as JSON: they come from the server, through one schema that sets the order of their keys. */
 const isSameMessage = (one: ChatMessage, other: ChatMessage): boolean => JSON.stringify(one) === JSON.stringify(other);
@@ -32,11 +47,9 @@ export const addMessageState = atom(null, (_get, set, message: ChatMessage) => {
 });
 
 export const messageStateWithContent = atom((get) => {
-  const messages = get(messagesState);
-  return messages.filter((message) => 'content' in message && !!message.content);
+  const messages = get(messagesState).filter((message) => 'content' in message && !!message.content);
+  const waitingMessage = get(waitingMessageState);
+  return waitingMessage ? [...messages, waitingMessage] : messages;
 });
 
-export const lastMessageState = atom((get) => {
-  const messages = get(messagesState);
-  return messages[messages.length - 1];
-});
+export const lastMessageState = atom((get) => get(waitingMessageState) ?? get(messagesState).at(-1));

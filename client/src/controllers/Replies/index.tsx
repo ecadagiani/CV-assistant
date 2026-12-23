@@ -7,6 +7,7 @@ import { useSocket } from 'src/chat/socket/useSocket';
 import { INPUT_TYPE } from 'src/constants';
 import { buttonsState } from 'src/store/buttons';
 import { incognitoState, isChatWaitingState } from 'src/store/chat';
+import { isOfflineState } from 'src/store/connection';
 import { inputTypeState } from 'src/store/input';
 import { localize } from 'src/utils/localize';
 
@@ -14,13 +15,14 @@ import * as Styled from './styles';
 
 function Reply({ payload, text }: Omit<StoredButton, 'id'>) {
   const { i18n } = useTranslation();
-  const { isConnected, sendDefaultMessage } = useSocket();
+  const { sendDefaultMessage } = useSocket();
   const isIncognito = useAtomValue(incognitoState);
+  const isOffline = useAtomValue(isOfflineState);
   const displayedText = localize(text, i18n.language);
 
   return (
     <Styled.Reply
-      disabled={!isConnected || isIncognito}
+      disabled={isOffline || isIncognito}
       onClick={() => {
         sendDefaultMessage({ payload, text: displayedText });
       }}

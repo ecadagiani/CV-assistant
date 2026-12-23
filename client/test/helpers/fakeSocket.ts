@@ -4,11 +4,6 @@
  */
 type Listener = (...args: unknown[]) => unknown;
 
-type Registration = {
-  listener: Listener;
-  once: boolean;
-};
-
 export type EmittedEvent = {
   event: string;
   payload: unknown;
@@ -18,7 +13,7 @@ class FakeSocket {
   auth: unknown = undefined;
   connected = false;
   emitted: EmittedEvent[] = [];
-  private registrations = new Map<string, Registration[]>();
+  private listeners = new Map<string, Listener[]>();
 
   connect(): this {
     this.connected = true;
@@ -26,10 +21,11 @@ class FakeSocket {
     return this;
   }
 
-  disconnect(): this {
+  /** The client closes the connection, or the test plays what cuts it, by the reason that Socket.IO gives. */
+  disconnect(reason = 'io client disconnect'): this {
     if (this.connected) {
       this.connected = false;
-      void this.receive('disconnect');
+      void this.receive('disconnect', reason);
     }
     return this;
   }
@@ -45,46 +41,30 @@ class FakeSocket {
   }
 
   listenerCount(event: string): number {
-    return this.registrations.get(event)?.length ?? 0;
+    return this.listeners.get(event)?.length ?? 0;
   }
 
-  off(event: string, listener?: Listener): this {
-    if (!listener) {
-      this.registrations.delete(event);
-      return this;
-    }
-    this.registrations.set(
-      event,
-      (this.registrations.get(event) ?? []).filter((registration) => registration.listener !== listener),
-    );
+  /** Removes every listener, as Socket.IO does without an event. */
+  off(): this {
+    this.listeners.clear();
     return this;
   }
 
   on(event: string, listener: Listener): this {
-    this.registrations.set(event, [...(this.registrations.get(event) ?? []), { listener, once: false }]);
-    return this;
-  }
-
-  once(event: string, listener: Listener): this {
-    this.registrations.set(event, [...(this.registrations.get(event) ?? []), { listener, once: true }]);
+    this.listeners.set(event, [...(this.listeners.get(event) ?? []), listener]);
     return this;
   }
 
   /** Plays an event sent by the server; resolves once every listener has finished. */
   async receive(event: string, ...args: unknown[]): Promise<void> {
-    const registrations = this.registrations.get(event) ?? [];
-    this.registrations.set(
-      event,
-      registrations.filter((registration) => !registration.once),
-    );
-    await Promise.all(registrations.map((registration) => registration.listener(...args)));
+    await Promise.all((this.listeners.get(event) ?? []).map((listener) => listener(...args)));
   }
 
   reset(): void {
     this.auth = undefined;
     this.connected = false;
     this.emitted = [];
-    this.registrations.clear();
+    this.listeners.clear();
   }
 }
 

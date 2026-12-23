@@ -14,8 +14,9 @@ import {
   stubLayout,
   wheelTo,
 } from '../../test/helpers/scrolledList.ts';
-import { renderWithStore } from '../../test/helpers/store.tsx';
+import { renderWithStore, setStoreValue } from '../../test/helpers/store.tsx';
 import { ANSWER, QUESTION, streamAnswer } from '../../test/helpers/streamedAnswer.tsx';
+import { waitingMessageState } from '../store/messages.ts';
 
 beforeEach(stubLayout);
 
@@ -45,6 +46,16 @@ describe('useCreateContextChatScroll', () => {
     expect(layout.chatScrolls).toStrictEqual([]);
     fireEvent.click(screen.getByRole('button', { name: 'Show the replies' }));
     expect(layout.chatScrolls).toStrictEqual([]);
+  });
+
+  it('shows a visitor who scrolled up the question they ask while the connection is lost, as any other', () => {
+    streamAnswer();
+    wheelTo(end() - 60);
+
+    layout.contentHeight = 2100;
+    setStoreValue(waitingMessageState, question('waiting', 'And before?'));
+
+    expect(layout.chatScrolls).toStrictEqual([{ behavior: 'auto', top: 2100 }]);
   });
 
   it('adds up the short moves of a slow scroll up', () => {

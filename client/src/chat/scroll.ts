@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useEffectEvent, useLayoutEffect, 
 import type { ChatMessage } from 'src/store/messages';
 
 import { isArrivalState } from 'src/store/arrival';
-import { messagesState } from 'src/store/messages';
+import { messageStateWithContent } from 'src/store/messages';
 
 import { followTarget, freeRoomUnder } from './scrollTarget';
 
@@ -69,7 +69,7 @@ function makeFreeRoom(list: HTMLElement, currentExchange: HTMLElement): void {
 export const useCreateContextChatScroll = (listHeight: number) => {
   const messageListRef = useRef<HTMLDivElement>(null);
   const currentExchangeRef = useRef<HTMLElement>(null);
-  const messages = useAtomValue(messagesState);
+  const messages = useAtomValue(messageStateWithContent);
   const isArrival = useAtomValue(isArrivalState);
   const shownMessages = useRef<ChatMessage[]>([]);
   const isFollowingRef = useRef(true);

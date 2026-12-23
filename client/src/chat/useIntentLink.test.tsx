@@ -6,25 +6,25 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { fakeSocket } from '../../test/helpers/fakeSocket.ts';
 import { INPUT_TYPE } from '../constants/index.ts';
-import { incognitoState, isAnswerPendingState } from '../store/chat.ts';
+import { incognitoState } from '../store/chat.ts';
+import { connectionPhaseState } from '../store/connection.ts';
 import { defaultInputValueState, inputTypeState } from '../store/input.ts';
+import { waitingMessageState } from '../store/messages.ts';
 import { ChatInputFocusContext } from './inputFocus.ts';
-import { SocketContext } from './socket/socketContext.ts';
+import { sendMessage } from './socket/sendMessage.ts';
 import useIntentLink from './useIntentLink.ts';
 
 function renderIntentLink({ isIncognito = false } = {}) {
   const store = createStore();
   store.set(incognitoState, isIncognito);
-  store.set(isAnswerPendingState, false);
+  store.set(connectionPhaseState, 'open');
   store.set(inputTypeState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
   const focusChatInput = vi.fn();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <Provider store={store}>
-      <SocketContext value={{ isConnected: true }}>
-        <ChatInputFocusContext value={{ focusChatInput, formShake: false, registerFocusCallback: vi.fn() }}>
-          {children}
-        </ChatInputFocusContext>
-      </SocketContext>
+      <ChatInputFocusContext value={{ focusChatInput, formShake: false, registerFocusCallback: vi.fn() }}>
+        {children}
+      </ChatInputFocusContext>
     </Provider>
   );
   const { result } = renderHook(() => useIntentLink(), { wrapper });
@@ -44,6 +44,22 @@ describe('useIntentLink', () => {
     ]);
     expect(store.get(inputTypeState).type).toBe(INPUT_TYPE.DEFAULT);
     expect(store.get(defaultInputValueState)).toStrictEqual({ payload: '', value: '' });
+  });
+
+  it('puts the input of an auto-send link in the chat input while the chat waits, and keeps the question', () => {
+    const { focusChatInput, result, store } = renderIntentLink();
+    act(() => {
+      store.set(connectionPhaseState, 'lost');
+      sendMessage(store, { content: { text: 'What does Alex do?' }, language: 'en', type: 'DEFAULT' });
+    });
+
+    act(() => {
+      result.current?.({ autoSend: true, input: 'Show skills', payload: 'skills' });
+    });
+
+    expect(store.get(waitingMessageState)?.content.content).toStrictEqual({ text: 'What does Alex do?' });
+    expect(store.get(defaultInputValueState)).toStrictEqual({ payload: 'skills', value: 'Show skills' });
+    expect(focusChatInput).toHaveBeenCalledOnce();
   });
 
   it('puts the input of a link that does not auto-send in the chat input, and focuses it', () => {

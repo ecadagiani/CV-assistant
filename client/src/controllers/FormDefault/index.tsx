@@ -16,14 +16,14 @@ import { Form, FormContainer, SubmitButton } from './styles';
 
 function FormDefault() {
   const { t } = useTranslation();
-  const { isConnected, sendDefaultMessage } = useSocket();
+  const { sendDefaultMessage } = useSocket();
   const [inputValue, setInputValue] = useAtom(defaultInputValueState); // { value: '', payload: ''}
   const isChatWaiting = useAtomValue(isChatWaitingState);
   const disabledForIncognito = useAtomValue(incognitoState);
   const { formShake } = useRegisterChatInputFocus();
 
   const hasNoValue = !inputValue.value.trim();
-  const cannotSend = hasNoValue || isChatWaiting || !isConnected || disabledForIncognito;
+  const cannotSend = hasNoValue || isChatWaiting || disabledForIncognito;
 
   const { payload = '', value } = inputValue;
 

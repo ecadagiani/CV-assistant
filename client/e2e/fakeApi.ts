@@ -16,6 +16,8 @@ import { FAKE_API_PORT } from './ports.ts';
 
 /** The server side of the chat socket, as the handlers of a test see it. */
 export type ChatSocket = {
+  /** The conversation that the client joined with this connection. */
+  conversationId: string;
   sendResponses: (responses: ServerResponses) => void;
   sendStream: (messageId: string, content: string, isDone: boolean) => void;
 };
@@ -48,19 +50,26 @@ export function streamAnswer(socket: ChatSocket, answer: ServerResponses, wordDe
 }
 
 type Handlers = {
+  /** How long the server refuses a new connection, in ms: it closes it at once. Without it, or with null, it takes it. */
+  block?: () => null | number;
   init: (socket: ChatSocket) => void;
-  start: (body: Record<string, unknown>) => StartResponse;
+  /** The answer of /api/start, at once or later, or the HTTP status that refuses the request. */
+  start: (body: Record<string, unknown>) => number | Promise<StartResponse> | StartResponse;
   userMessage: (message: UserMessage, socket: ChatSocket) => void;
 };
 
 export type FakeApi = {
   close: () => Promise<void>;
+  /** When each connection of the chat arrived, blocked or not, as Date.now() gives it, oldest first. */
+  connectionTimes: number[];
   handlers: Handlers;
   /**
    * Resolves once the client answers a heartbeat sent after this call. The answer travels on the socket behind
    * every message the client sent before it, so they have all arrived: a barrier for asserting that nothing came.
    */
   roundTrip: () => Promise<void>;
+  /** Cuts the chat, and refuses every new connection until it is set to false. */
+  setDown: (isDown: boolean) => void;
   /** Bodies of the POST /api/start requests, oldest first. */
   startRequests: Record<string, unknown>[];
   /** Messages the visitor sent on the socket, oldest first. */
@@ -82,6 +91,7 @@ function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {
 
 function toChatSocket(socket: Socket<Unvalidated<ClientToServerEvents>, ServerToClientEvents>): ChatSocket {
   return {
+    conversationId: (socket.handshake.auth as { conversationId: string }).conversationId,
     sendResponses: (responses) => {
       socket.emit('send_responses', responses);
     },
@@ -106,10 +116,13 @@ function roundTrip(connection: Socket['conn']): Promise<void> {
 }
 
 export async function startFakeApi(handlers: Handlers): Promise<FakeApi> {
+  let isDown = false;
   const fakeApi: FakeApi = {
     close: () => Promise.resolve(),
+    connectionTimes: [],
     handlers,
     roundTrip: () => Promise.reject(new Error('no client is connected')),
+    setDown: () => undefined,
     startRequests: [],
     userMessages: [],
   };
@@ -126,11 +139,11 @@ export async function startFakeApi(handlers: Handlers): Promise<FakeApi> {
       return;
     }
     readJson(request)
-      .then((body) => {
+      .then(async (body) => {
         fakeApi.startRequests.push(body);
-        response
-          .writeHead(200, { 'Content-Type': 'application/json' })
-          .end(JSON.stringify(fakeApi.handlers.start(body)));
+        const answer = await fakeApi.handlers.start(body);
+        if (typeof answer === 'number') response.writeHead(answer).end();
+        else response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(answer));
       })
       .catch(() => {
         response.writeHead(400).end();
@@ -139,10 +152,25 @@ export async function startFakeApi(handlers: Handlers): Promise<FakeApi> {
 
   // a short heartbeat, for roundTrip: the server sends the next ping only once the client answered the previous one
   const io = new Server<Unvalidated<ClientToServerEvents>, ServerToClientEvents>(server, {
+    allowRequest: (_request, decide) => {
+      decide(null, !isDown);
+    },
     cors: { origin: '*' },
     pingInterval: 100,
   });
+  fakeApi.setDown = (isDownFromNow) => {
+    isDown = isDownFromNow;
+    // as a network that fails: the client is not told, unlike with io.disconnectSockets()
+    if (isDown) for (const socket of io.sockets.sockets.values()) socket.conn.close();
+  };
   io.on('connection', (socket) => {
+    fakeApi.connectionTimes.push(Date.now());
+    const retryDelay = fakeApi.handlers.block?.() ?? null;
+    if (retryDelay !== null) {
+      socket.emit('blocked', { 'retry-ms': retryDelay });
+      socket.disconnect();
+      return;
+    }
     const chatSocket = toChatSocket(socket);
     fakeApi.roundTrip = () => roundTrip(socket.conn);
     socket.on('send_init', () => {

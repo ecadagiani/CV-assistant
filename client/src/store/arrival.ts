@@ -3,7 +3,7 @@ import { atom } from 'jotai';
 import { USER_MESSAGE_TYPE } from 'src/constants';
 
 import { conversationIdState } from './chat';
-import { startStatusState } from './connection';
+import { connectionPhaseState } from './connection';
 import { exchangesState } from './exchanges';
 
 /**
@@ -15,6 +15,6 @@ export const isArrivalState = atom((get) => {
   const hasQuestion = get(exchangesState).some(
     ({ question }) => question !== null && question.content.type !== USER_MESSAGE_TYPE.INITIATE,
   );
-  const isComingBack = get(startStatusState) === 'pending' && get(conversationIdState) !== null;
+  const isComingBack = get(connectionPhaseState) === 'starting' && get(conversationIdState) !== null;
   return !hasQuestion && !isComingBack;
 });

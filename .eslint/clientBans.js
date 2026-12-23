@@ -10,6 +10,11 @@ const BANNED_HEAD_CANVAS = {
 };
 // the CommonJS lodash is one module: `import { debounce } from 'lodash'` puts all of it in the chunk
 const BANNED_LODASH = { message: 'import each lodash function from its own module: lodash/<name>.', name: 'lodash' };
+// the schemas of zod carry every method they could need, 18 kB gzip that zod/mini leaves out
+const BANNED_ZOD = {
+  message: 'import zod/mini: its functions stay out of the chunk until they are used.',
+  name: 'zod',
+};
 const NO_UI = bannedReact('store, services, constants and utils hold no UI: no React.');
 
 const TOKEN_MESSAGE = 'take the colors, the font sizes and the z-index from src/styles/tokens.css, by var().';
@@ -17,14 +22,14 @@ const RAW_COLOR = String.raw`/#(?:[\da-f]{3,4}){1,2}\b|\b(?:color|hsla?|hwb|lab|
 
 // A redeclared rule replaces the previous one entirely: each block repeats the bans it keeps.
 export const clientBans = [
-  // Every file of src: React Compiler memoizes, lodash comes one function at a time, and the head stays out of the main
-  // chunk
+  // Every file of src: React Compiler memoizes, lodash comes one function at a time, zod by its small version, and the
+  // head stays out of the main chunk
   {
     files: ['client/src/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: [BANNED_MEMOIZATION, BANNED_LODASH], patterns: [BANNED_HEAD_CANVAS] },
+        { paths: [BANNED_MEMOIZATION, BANNED_LODASH, BANNED_ZOD], patterns: [BANNED_HEAD_CANVAS] },
       ],
     },
   },
@@ -35,7 +40,7 @@ export const clientBans = [
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: [...NO_UI.paths, BANNED_LODASH], patterns: [...NO_UI.patterns, BANNED_HEAD_CANVAS] },
+        { paths: [...NO_UI.paths, BANNED_LODASH, BANNED_ZOD], patterns: [...NO_UI.patterns, BANNED_HEAD_CANVAS] },
       ],
     },
   },

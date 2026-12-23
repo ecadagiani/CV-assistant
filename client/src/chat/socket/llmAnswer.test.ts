@@ -7,7 +7,8 @@ import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../tes
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants/index.ts';
 import i18n from '../../i18n/index.ts';
 import { buttonsState } from '../../store/buttons.ts';
-import { isAnswerPendingState, isChatLoaderVisibleState } from '../../store/chat.ts';
+import { answerState, isChatLoaderVisibleState } from '../../store/chat.ts';
+import { connectionPhaseState } from '../../store/connection.ts';
 import { contactInputValueState, inputTypeState, showInputState } from '../../store/input.ts';
 import { messagesState } from '../../store/messages.ts';
 import onSendResponseSocket from './onSendResponseSocket.ts';
@@ -26,9 +27,16 @@ const llmText = (text: string) => ({
   type: RESPONSE_TYPE.LLM_RESPONSE,
 });
 
+const handle = (payload: unknown) =>
+  onSendResponseSocket(getStore(), payload, {
+    reopen: vi.fn(),
+    restart: vi.fn(),
+    signal: new AbortController().signal,
+  });
+
 /** Plays an event of the server, and the pauses that the chat puts between its messages. */
 async function receive(payload: unknown) {
-  const done = onSendResponseSocket(getStore(), payload);
+  const done = handle(payload);
   await act(() => vi.runAllTimersAsync());
   await done;
 }
@@ -54,7 +62,7 @@ const complete = (parts: object) => ({
 /** What the visitor sees of the progress of the answer. */
 const progress = () => ({
   isLoaderVisible: getStoreValue(isChatLoaderVisibleState),
-  isPending: getStoreValue(isAnswerPendingState),
+  isPending: getStoreValue(answerState) === 'pending',
 });
 
 const shownMessages = () => (getStoreValue(messagesState) as { content: unknown; id: string }[]).slice(1);
@@ -72,6 +80,8 @@ beforeEach(() => {
     },
   ]);
   setStoreValue(buttonsState, [{ id: 'button-1', payload: 'skills', text: 'Skills' }]);
+  setStoreValue(answerState, 'pending');
+  setStoreValue(connectionPhaseState, 'open');
 });
 
 afterEach(() => {
@@ -84,12 +94,14 @@ describe('an answer of the LLM', () => {
     expect(progress()).toStrictEqual({ isLoaderVisible: true, isPending: true });
 
     await startStream();
-    expect(progress()).toStrictEqual({ isLoaderVisible: false, isPending: true });
+    expect(progress()).toStrictEqual({ isLoaderVisible: true, isPending: true });
     expect(getStoreValue(buttonsState)).toStrictEqual([]);
 
     stream('Alex', false);
-    stream('Alex worked <b>here', true);
     expect(progress()).toStrictEqual({ isLoaderVisible: false, isPending: true });
+    // the text is whole, its layouts are still to come
+    stream('Alex worked <b>here', true);
+    expect(progress()).toStrictEqual({ isLoaderVisible: true, isPending: true });
     expect(shownMessages()).toMatchObject([
       { id: WAITING_PAYLOAD.responses[0]?.id },
       { content: { text: 'Alex worked <b>here' } },
@@ -105,10 +117,33 @@ describe('an answer of the LLM', () => {
     expect(getStoreValue(buttonsState)).toMatchObject(REPLIES);
   });
 
+  it('brings its replies and its input back after its last layout, with the end of the wait', async () => {
+    await startStream();
+    stream('Alex worked here.', true);
+    const done = handle(
+      complete({
+        input: { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE },
+        responses: [llmText('Alex worked here.'), TIMELINE, { ...TIMELINE, id: 'q1_response2' }],
+      }),
+    );
+    const end = () => [
+      shownMessages().length,
+      getStoreValue(isChatLoaderVisibleState),
+      (getStoreValue(buttonsState) as unknown[]).length,
+      (getStoreValue(inputTypeState) as { type: string }).type,
+    ];
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(end()).toStrictEqual([2, true, 0, INPUT_TYPE.DEFAULT]);
+
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(end()).toStrictEqual([3, false, 1, INPUT_TYPE.CONTACT_SIMPLE]);
+    await done;
+  });
+
   it('ends as usual when the waiting message lands below its text', async () => {
     // held for the pause between two messages: its timer does not run before the text starts
     const [waiting] = WAITING_PAYLOAD.responses;
-    const done = onSendResponseSocket(getStore(), {
+    const done = handle({
       ...WAITING_PAYLOAD,
       responses: [{ ...waiting, noDelay: false }],
     });
@@ -136,7 +171,7 @@ describe('an answer of the LLM', () => {
     await receive(complete({ buttons: [], input, responses: [llmText('Write to Alex below.')] }));
 
     expect(getStoreValue(inputTypeState)).toStrictEqual(input);
-    expect(getStoreValue(isAnswerPendingState)).toBe(false);
+    expect(getStoreValue(answerState)).toBe('none');
   });
 
   it('keeps the text already shown when the stream fails, with the error below', async () => {
@@ -175,24 +210,10 @@ describe('an answer of the LLM', () => {
     const question = getStoreValue(messagesState) as object[];
     await receive({ responses: [llmText('Alex worked here.')] });
 
-    setStoreValue(isAnswerPendingState, true);
+    setStoreValue(answerState, 'pending');
     setStoreValue(messagesState, [...(getStoreValue(messagesState) as object[]), ...question]);
 
     expect(progress()).toStrictEqual({ isLoaderVisible: true, isPending: true });
-  });
-
-  it('adds nothing to the conversation that the visitor started during the stream', async () => {
-    await startStream();
-    stream('Alex worked', false);
-    // what the reset leaves while the new conversation starts
-    setStoreValue(messagesState, []);
-    setStoreValue(buttonsState, []);
-
-    await receive(complete({}));
-
-    expect(getStoreValue(messagesState)).toStrictEqual([]);
-    expect(getStoreValue(buttonsState)).toStrictEqual([]);
-    expect(getStoreValue(isAnswerPendingState)).toBe(true);
   });
 
   it('completes its text alone, above the contact form that the visitor opened and fills meanwhile', async () => {
@@ -210,7 +231,7 @@ describe('an answer of the LLM', () => {
     expect(getStoreValue(inputTypeState)).toMatchObject({ type: INPUT_TYPE.CONTACT_SIMPLE });
     expect(getStoreValue(contactInputValueState)).toStrictEqual(typed);
     expect(getStoreValue(buttonsState)).toStrictEqual([]);
-    expect(getStoreValue(isAnswerPendingState)).toBe(true);
+    expect(getStoreValue(answerState)).toBe('pending');
   });
 
   it('keeps the language that the visitor picks during the stream', async () => {

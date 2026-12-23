@@ -10,3 +10,6 @@ export const ORIGIN_QUERY_PARAM = 'o';
 export const ORIGIN_QUERY_MAX_LENGTH = 256;
 
 export const DISABLED_INPUT_TIMEOUT = 8000;
+
+/** How long the visitor can undo a restart, in ms. */
+export const UNDO_DURATION = 5000;

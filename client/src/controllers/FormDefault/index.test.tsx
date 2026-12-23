@@ -2,9 +2,10 @@ import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket.ts';
-import { renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
+import { getStoreValue, renderWithStore, setStoreValue } from '../../../test/helpers/store.tsx';
 import { DEFAULT_INPUT_MAX_LENGTH } from '../../constants/index.ts';
-import { incognitoState, isAnswerPendingState, isServerSilentState } from '../../store/chat.ts';
+import { answerState, incognitoState } from '../../store/chat.ts';
+import { waitingMessageState } from '../../store/messages.ts';
 import FormDefault from './index.tsx';
 
 const input = () => screen.getByRole('textbox', { name: 'Write a message to the chatbot' });
@@ -12,7 +13,6 @@ const sendButton = () => screen.getByRole('button', { name: 'Send a message to t
 
 function renderForm(options: { isConnected?: boolean } = {}) {
   renderWithStore(<FormDefault />, options);
-  setStoreValue(isAnswerPendingState, false);
 }
 
 describe('FormDefault', () => {
@@ -41,11 +41,11 @@ describe('FormDefault', () => {
 
   it('sends nothing while an answer is awaited, until the server is silent for too long', () => {
     renderForm();
-    setStoreValue(isAnswerPendingState, true);
+    setStoreValue(answerState, 'pending');
     fireEvent.change(input(), { target: { value: 'Hello' } });
     expect(sendButton()).toHaveProperty('disabled', true);
 
-    setStoreValue(isServerSilentState, true);
+    setStoreValue(answerState, 'missing');
     expect(sendButton()).toHaveProperty('disabled', false);
   });
 
@@ -68,13 +68,17 @@ describe('FormDefault', () => {
     expect(input()).toHaveProperty('value', 'a'.repeat(DEFAULT_INPUT_MAX_LENGTH));
   });
 
-  it('disables sending while disconnected', () => {
+  it('takes one question while the connection is missing, which leaves when it comes back', () => {
     renderForm({ isConnected: false });
-    fireEvent.change(input(), { target: { value: 'Hello' } });
-    expect(sendButton()).toHaveProperty('disabled', true);
-
+    fireEvent.change(input(), { target: { value: 'What does Alex do?' } });
     fireEvent.keyDown(input(), { key: 'Enter' });
+
+    expect(input()).toHaveProperty('value', '');
     expect(fakeSocket.emitted).toStrictEqual([]);
+    expect(getStoreValue(waitingMessageState)).toMatchObject({ content: { content: { text: 'What does Alex do?' } } });
+
+    fireEvent.change(input(), { target: { value: 'And before?' } });
+    expect(sendButton()).toHaveProperty('disabled', true);
   });
 
   it('sends nothing in incognito mode, with the button or Enter', () => {
