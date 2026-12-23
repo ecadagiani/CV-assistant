@@ -65,9 +65,9 @@
   --t-name: 2.5rem;
   --t-name-line: 2.75rem;
 
-  /* a character drawn as an icon: beside a text, alone in a key, and the menu sign, smaller than the others in its cell */
+  /* a character drawn as an icon: beside a text, alone in a button, and the menu sign, smaller than the others in its cell */
   --t-glyph: 1.375rem;
-  --t-glyph-key: 1.5rem;
+  --t-glyph-button: 1.5rem;
   --t-glyph-menu: 2rem;
 
   /* ---------------------------------------------------------------- spacing and sizes */

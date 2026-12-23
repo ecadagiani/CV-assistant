@@ -48,7 +48,7 @@ async function expectFull(control: Locator) {
   expect(colors.real).toStrictEqual(colors.expected);
 }
 
-test('shows the signs of the full keys of the input', async ({ page }) => {
+test('shows the signs of the full buttons of the input', async ({ page }) => {
   api = await startFormApi();
   await openPage(page);
   await chatInput(page).fill('What does Alex do?');
@@ -58,7 +58,7 @@ test('shows the signs of the full keys of the input', async ({ page }) => {
   await expectFull(page.locator('button[aria-expanded="true"]'));
 });
 
-test('shows the text of the key that sends the contact form', async ({ page }) => {
+test('shows the text of the button that sends the contact form', async ({ page }) => {
   api = await startFormApi();
   await openPage(page);
   await reply(page, 'Write to Eden').click();

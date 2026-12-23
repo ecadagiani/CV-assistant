@@ -50,7 +50,7 @@ test('stands whole in the 50 px that a phone in landscape leaves above its keybo
   await expectWhole();
 });
 
-test('keeps its last line beside its keys when the text is longer than the field', async ({ page }) => {
+test('keeps its last line beside its buttons when the text is longer than the field', async ({ page }) => {
   await page.setViewportSize(PHONE);
   await openPage(page);
   await chatInput(page).click();
@@ -71,7 +71,7 @@ for (const [name, height] of [
   ['the keyboard of a phone', 430],
   ['the keyboard of a small phone', 300],
 ] as const)
-  test(`keeps the keys of the contact form in sight above ${name}`, async ({ page }) => {
+  test(`keeps the buttons of the contact form in sight above ${name}`, async ({ page }) => {
     await page.setViewportSize(PHONE);
     await openPage(page);
     await reply(page, 'Write to Eden').click();
@@ -80,11 +80,11 @@ for (const [name, height] of [
     await expect(message).toBeInViewport({ ratio: 1 });
     await message.fill('Hello\nAre you available\nin January\nor in March?');
 
-    for (const key of ['Cancel', 'Send'])
-      await expect(page.getByRole('button', { exact: true, name: key })).toBeInViewport({ ratio: 1 });
+    for (const label of ['Cancel', 'Send'])
+      await expect(page.getByRole('button', { exact: true, name: label })).toBeInViewport({ ratio: 1 });
     expect((await boxOf(page.getByRole('form'))).y).toBeGreaterThanOrEqual(0);
 
-    // the fields scroll between the title and the keys
+    // the fields scroll between the title and the buttons
     const firstField = page.getByRole('textbox', { name: 'Name' });
     await firstField.focus();
     // WebKit is content with 32 px of a field: the line of text shows, not all the room around it

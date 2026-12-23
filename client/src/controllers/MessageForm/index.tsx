@@ -76,7 +76,7 @@ function MessageForm() {
         ref={fieldRef}
         value={value}
       />
-      <Styled.SendKey aria-disabled={!hasQuestion || isChatWaiting} glyph="send" label={t('Send')} type="submit" />
+      <Styled.SendButton aria-disabled={!hasQuestion || isChatWaiting} glyph="send" label={t('Send')} type="submit" />
     </Styled.Bar>
   );
 }

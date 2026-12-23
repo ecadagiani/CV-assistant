@@ -5,7 +5,7 @@ import { unselectable } from 'src/styles/unselectable';
 
 /** Made for a bar, whose height it takes: its ring stays inside, clear of the edges of the bar. */
 export const GlyphButton = styled.button`
-  --t-glyph: var(--t-glyph-key);
+  --t-glyph: var(--t-glyph-button);
 
   display: inline-grid;
   flex: none;

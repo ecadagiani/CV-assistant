@@ -1,4 +1,4 @@
-/** The skills, played against the real client: the room of the cards, and the way through them with the keys. */
+/** The skills, played against the real client: the room of the cards, and the way through them with the keyboard. */
 import { expect, test } from '@playwright/test';
 
 import type { FakeApi } from './fakeApi.ts';
@@ -83,7 +83,7 @@ test('turns the cards and picks a skill with the keyboard alone', async ({ brows
   const tab = browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
   await openAnswer(page, DESKTOP);
   await deck(page).getByRole('button', { name: 'Next card: Wine' }).focus();
-  // from the keys of the deck to the first skill of the front card, by-passing the cards behind
+  // from the buttons of the deck to the first skill of the front card, by-passing the cards behind
   await page.keyboard.press(tab);
   await expect(skill(page, 'Cooking, 4 out of 5')).toBeFocused();
   await expect(deck(page).getByText('Cooking 4/5.')).toBeVisible();
@@ -127,7 +127,7 @@ test('brings the previous card in one direction', async ({ page }) => {
   expect(places).toStrictEqual(places.toSorted((a, b) => a - b));
 });
 
-test('draws the front card over the others, and the keys over it', async ({ page }) => {
+test('draws the front card over the others, and the buttons over it', async ({ page }) => {
   await openAnswer(page, DESKTOP);
   /** The names of the cards from the top one to the bottom one, where all of them are. */
   const pile = () =>

@@ -7,7 +7,7 @@ import { ENABLED, fullColors } from 'src/styles/controls';
 type BarProps = { $isMenuOpen: boolean };
 
 /**
- * The frame, as high as one line of text and its keys, which stand inside its border.
+ * The frame, as high as one line of text and its buttons, which stand inside its border.
  * A phone in landscape with its keyboard open leaves 50 px to the page: the bar then takes them all but 2, which it
  * takes back from the foot of the page.
  */
@@ -15,8 +15,8 @@ const barStyle = css<BarProps>`
   --inside: calc(var(--bar) - 2px);
   --line-space: calc((var(--inside) - 1.5rem) / 2);
 
-  /* its share of the page at most: with a large font on a phone, the keys would leave no room to the text */
-  --key: min(var(--bar) - 1px, 17.5cqw);
+  /* its share of the page at most: with a large font on a phone, the buttons would leave no room to the text */
+  --button-width: min(var(--bar) - 1px, 17.5cqw);
 
   position: relative;
   display: grid;
@@ -33,7 +33,7 @@ const barStyle = css<BarProps>`
 
 export const Bar = styled.form<BarProps>`
   ${barStyle}
-  grid-template-columns: var(--key) auto minmax(0, 1fr) var(--key);
+  grid-template-columns: var(--button-width) auto minmax(0, 1fr) var(--button-width);
 
   @media (hover: hover) {
     &:hover {
@@ -51,7 +51,7 @@ export const Bar = styled.form<BarProps>`
     `}
 `;
 
-const keyStyle = css`
+const buttonStyle = css`
   min-width: 0;
   height: var(--inside);
 `;
@@ -59,12 +59,12 @@ const keyStyle = css`
 export const MenuButton = styled(GlyphButton)`
   --t-glyph: var(--t-glyph-menu);
 
-  ${keyStyle}
+  ${buttonStyle}
 
   font-weight: 700;
 
   &[aria-expanded='true'] {
-    --t-glyph: var(--t-glyph-key);
+    --t-glyph: var(--t-glyph-button);
 
     ${fullColors}
   }
@@ -85,7 +85,7 @@ export const Prompt = styled.span`
 `;
 
 /**
- * Six lines at most, or 40 % of the page, but one line in any case. The keys stay at the bottom, beside the last one:
+ * Six lines at most, or 40 % of the page, but one line in any case. The buttons stay at the bottom, beside the last one:
  * a longer text scrolls to its padding, 3 px under the caret, for its last line to stand there too.
  */
 export const Question = styled(TextArea)`
@@ -95,8 +95,8 @@ export const Question = styled(TextArea)`
   scroll-padding-block: calc(var(--line-space) + 3px);
 `;
 
-export const SendKey = styled(GlyphButton)`
-  ${keyStyle}
+export const SendButton = styled(GlyphButton)`
+  ${buttonStyle}
 
   &${ENABLED} {
     ${fullColors}
@@ -105,7 +105,7 @@ export const SendKey = styled(GlyphButton)`
 
 export const ReadOnlyBar = styled.div<BarProps>`
   ${barStyle}
-  grid-template-columns: var(--key) minmax(0, 1fr);
+  grid-template-columns: var(--button-width) minmax(0, 1fr);
   color: var(--ink-2);
   ${({ $isMenuOpen }) => !$isMenuOpen && 'border-color: var(--rule);'}
 `;

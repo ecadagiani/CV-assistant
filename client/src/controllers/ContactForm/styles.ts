@@ -7,7 +7,7 @@ import { underline } from 'src/styles/link';
 
 import { errorStyle, FIELD_ALONE } from './fieldStyles';
 
-/** Never as high as the page: it leaves the top line, and its fields scroll between its title and its keys. */
+/** Never as high as the page: it leaves the top line, and its fields scroll between its title and its buttons. */
 export const Form = styled.form`
   --notice-space: 0px;
 
@@ -74,7 +74,7 @@ export const Failure = styled.p`
   line-height: var(--t-small-line);
 `;
 
-export const Keys = styled.div`
+export const Buttons = styled.div`
   display: flex;
   flex: none;
   align-items: center;
@@ -90,7 +90,7 @@ export const Keys = styled.div`
   }
 `;
 
-const Key = styled.button`
+const Button = styled.button`
   min-height: calc(var(--bar) - 2px);
   padding: 0 20px;
   border: 0;
@@ -108,7 +108,7 @@ const Key = styled.button`
   }
 `;
 
-export const CancelKey = styled(Key)`
+export const CancelButton = styled(Button)`
   @media (hover: hover) {
     &${ENABLED}:hover {
       ${underline}
@@ -116,7 +116,7 @@ export const CancelKey = styled(Key)`
   }
 `;
 
-export const SendKey = styled(Key)`
+export const SendButton = styled(Button)`
   &${ENABLED} {
     ${fullColors}
   }

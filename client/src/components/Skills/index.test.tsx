@@ -51,7 +51,7 @@ describe('the cards', () => {
     expect(within(frontCard()).getByText('5 cells: mastery')).toBeDefined();
   });
 
-  it('turn with the keys, and go round', () => {
+  it('turn with the buttons, and go round', () => {
     render(<Skills categories={CATEGORIES} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Next card: Cellar' }));
@@ -69,7 +69,7 @@ describe('the cards', () => {
     render(<Skills categories={CATEGORIES} />);
     const next = screen.getByRole('button', { name: 'Next card: Cellar' });
 
-    // from the keys of the deck, the focus stays there
+    // from the buttons of the deck, the focus stays there
     next.focus();
     fireEvent.keyDown(next, { key: 'ArrowRight' });
     expect(frontTitle()).toBe('Cellar');
@@ -91,7 +91,7 @@ describe('the cards', () => {
     expect(frontTitle()).toBe('Cooking');
   });
 
-  it('have no key to turn a card that is alone', () => {
+  it('have no button to turn a card that is alone', () => {
     render(<Skills categories={[KITCHEN]} />);
 
     expect(screen.queryByRole('button', { name: /card/ })).toBeNull();

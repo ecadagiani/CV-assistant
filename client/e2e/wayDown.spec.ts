@@ -88,14 +88,14 @@ test('keeps its arrow under the pointer', async ({ page }) => {
 
   await wayDown.hover();
 
-  const [key, arrow] = await wayDown.evaluate((element) =>
+  const [button, arrow] = await wayDown.evaluate((element) =>
     [element, ...element.querySelectorAll('span')].map((part) => {
       const { backgroundColor, color } = getComputedStyle(part);
       return { background: backgroundColor, color };
     }),
   );
-  expect(arrow).toStrictEqual({ background: 'rgba(0, 0, 0, 0)', color: key?.color });
-  expect(key?.color).not.toBe(key?.background);
+  expect(arrow).toStrictEqual({ background: 'rgba(0, 0, 0, 0)', color: button?.color });
+  expect(button?.color).not.toBe(button?.background);
 });
 
 test('leaves when a higher window shows the whole conversation', async ({ page }) => {

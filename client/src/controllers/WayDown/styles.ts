@@ -17,7 +17,7 @@ export const WayDown = styled.div`
 `;
 
 /** Full, unlike the replies: the text passes under it. */
-export const Key = styled.button`
+export const Button = styled.button`
   display: flex;
   align-items: center;
   gap: 1ch;

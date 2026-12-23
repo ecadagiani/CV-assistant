@@ -23,7 +23,7 @@ function WayDown({ hasUnseenAnswer, onPress }: WayDownProps) {
 
   return (
     <Styled.WayDown>
-      <Styled.Key
+      <Styled.Button
         onClick={() => {
           focusAfterPress(onPress);
         }}
@@ -32,7 +32,7 @@ function WayDown({ hasUnseenAnswer, onPress }: WayDownProps) {
         {hasUnseenAnswer && <Styled.UnseenCell />}
         {t(hasUnseenAnswer ? 'New answer' : 'Latest answer')}
         <Glyph name="down" />
-      </Styled.Key>
+      </Styled.Button>
     </Styled.WayDown>
   );
 }

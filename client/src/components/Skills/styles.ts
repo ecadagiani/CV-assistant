@@ -4,7 +4,7 @@ import GlyphButton from 'src/components/GlyphButton';
 import { MEDIA } from 'src/styles/breakpoints';
 import { unselectable } from 'src/styles/unselectable';
 
-/** On the title line of the front card, over it: the keys stay, with the focus, when the card leaves. */
+/** On the title line of the front card, over it: the buttons stay, with the focus, when the card leaves. */
 export const Turns = styled.div`
   position: absolute;
   z-index: var(--z-line);

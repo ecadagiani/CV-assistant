@@ -1,4 +1,4 @@
-/** The field where the visitor writes: its lines, the room that they take, and the key that sends them. */
+/** The field where the visitor writes: its lines, the room that they take, and the button that sends them. */
 import type { Locator } from '@playwright/test';
 
 import { expect, test } from '@playwright/test';
@@ -66,7 +66,7 @@ test('makes no line past the last character, and keeps those it has', async ({ p
   await expect(chatInput(page)).toHaveValue(text);
 });
 
-test('shows the focus on the key that sends in a red made for its ground, light or dark', async ({
+test('shows the focus on the button that sends in a red made for its ground, light or dark', async ({
   browserName,
   page,
 }) => {
@@ -78,12 +78,12 @@ test('shows the focus on the key that sends in a red made for its ground, light 
 
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
-    const { outlineColor, red } = await sendButton(page).evaluate((key) => {
+    const { outlineColor, red } = await sendButton(page).evaluate((button) => {
       const probe = document.body.appendChild(document.createElement('i'));
       probe.style.color = 'var(--signal-inverted)';
       const { color } = getComputedStyle(probe);
       probe.remove();
-      return { outlineColor: getComputedStyle(key).outlineColor, red: color };
+      return { outlineColor: getComputedStyle(button).outlineColor, red: color };
     });
     expect(outlineColor).toBe(red);
   }
@@ -104,7 +104,7 @@ test('leaves room for the words on a phone whose font is twice as large', async 
   });
 
   expect(lettersInLine).toBeGreaterThanOrEqual(8);
-  // and no key stands over them
+  // and no button stands over them
   const field = await boxOf(chatInput(page));
   const menu = await boxOf(page.getByRole('button', { name: 'Menu' }));
   expect(menu.x + menu.width).toBeLessThanOrEqual(field.x);

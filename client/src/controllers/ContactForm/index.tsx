@@ -129,15 +129,15 @@ function ContactForm() {
           <Glyph name="close" /> {t('No confirmation of sending')}
         </Styled.Failure>
       )}
-      <Styled.Keys>
+      <Styled.Buttons>
         {isSending && <Waiting />}
-        <Styled.CancelKey aria-disabled={isSending} onClick={cancel} type="button">
+        <Styled.CancelButton aria-disabled={isSending} onClick={cancel} type="button">
           {t('Cancel')}
-        </Styled.CancelKey>
-        <Styled.SendKey aria-disabled={isSending} type="submit">
+        </Styled.CancelButton>
+        <Styled.SendButton aria-disabled={isSending} type="submit">
           {t(SEND_LABELS[delivery])}
-        </Styled.SendKey>
-      </Styled.Keys>
+        </Styled.SendButton>
+      </Styled.Buttons>
     </Styled.Form>
   );
 }
