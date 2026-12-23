@@ -1,6 +1,8 @@
 import styled, { css } from 'styled-components';
 
-import { DISABLED, disabledColors, ENABLED, hoverColors, pressedColors } from 'src/styles/controls';
+import AnimatedImage from 'src/components/AnimatedImage';
+import { barStyle } from 'src/components/AnimatedImage/styles';
+import { hoverColors } from 'src/styles/controls';
 import { underline } from 'src/styles/link';
 
 export const PictureButton = styled.button<{ $isFailed: boolean }>`
@@ -70,22 +72,12 @@ const pictureStyle = css`
   color-scheme: light;
 `;
 
-type Hideable = { $isHidden?: boolean };
-
-const hide = ({ $isHidden }: Hideable) =>
-  $isHidden &&
-  css`
-    visibility: hidden;
-  `;
-
-export const Picture = styled.img<Hideable>`
+export const Picture = styled.img`
   ${pictureStyle}
-  ${hide}
 `;
 
-export const Still = styled.canvas<Hideable>`
+export const AnimatedPicture = styled(AnimatedImage)`
   ${pictureStyle}
-  ${hide}
 `;
 
 /** What stands in the frame without the picture. */
@@ -107,22 +99,6 @@ export const Retry = styled.span`
   ${underline}
 `;
 
-const barStyle = css`
-  display: grid;
-  place-items: center start;
-  width: 100%;
-  min-height: var(--target);
-  padding: 0 16px;
-  border: 0;
-  border-top: 1px solid var(--rule);
-  background: var(--panel);
-  color: var(--ink-1);
-
-  @media print {
-    display: none;
-  }
-`;
-
 /** Over the bottom of the picture that it says to be cut: the frame has the same size without it. */
 export const CutBar = styled.span`
   ${barStyle}
@@ -133,29 +109,5 @@ export const CutBar = styled.span`
     ${PictureButton}:hover & {
       ${hoverColors}
     }
-  }
-`;
-
-export const PlayButton = styled.button`
-  ${barStyle}
-  cursor: pointer;
-
-  &:focus-visible {
-    outline-offset: -3px;
-  }
-
-  @media (hover: hover) {
-    &${ENABLED}:hover {
-      ${hoverColors}
-    }
-  }
-
-  &${ENABLED}:active {
-    ${pressedColors}
-  }
-
-  &${DISABLED} {
-    ${disabledColors}
-    cursor: default;
   }
 `;

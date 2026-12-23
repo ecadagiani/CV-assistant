@@ -1,5 +1,7 @@
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 
+import AnimatedImage from 'src/components/AnimatedImage';
+import AnimatedPlayButton from 'src/components/AnimatedImage/PlayButton';
 import DialogFrame from 'src/components/Dialog/DialogFrame';
 import { wholeWindow } from 'src/components/Dialog/styles';
 import { appearLate } from 'src/components/Waiting/styles';
@@ -49,6 +51,7 @@ export const Steps = styled.div`
 export const View = styled.div`
   container-type: size;
   display: grid;
+  grid-template-rows: 1fr auto;
   flex: 1;
   min-height: 0;
   padding: 1rem;
@@ -91,20 +94,42 @@ export const Failure = styled.div`
 `;
 
 /** Placed by its margins, not by its alignment: a centered picture that overflows would hide its top. */
-export const Picture = styled.img`
+const pictureStyle = css`
   --height: 1;
   --width: 1;
   --height-at-full-width: calc(min(var(--width) * 1px, 100cqw) * var(--height) / var(--width));
+  --free-height: 100cqh;
 
   grid-area: 1 / 1;
   margin: auto;
 
   /* The picture is whole in the window. One that would be more than twice as high as it keeps its width instead, and
      scrolls: the second value then goes far over the height of any picture, and limits nothing. */
-  max-height: max(100cqh, (var(--height-at-full-width) - 200cqh) * 1000);
+  max-height: max(var(--free-height), (var(--height-at-full-width) - 200cqh) * 1000);
 
   /* whole on the page, under the two lines of its title */
   @media print {
     max-height: 80vh;
+  }
+`;
+
+export const Picture = styled.img`
+  ${pictureStyle}
+`;
+
+export const AnimatedPicture = styled(AnimatedImage)`
+  ${pictureStyle}
+  --free-height: calc(100cqh - var(--target));
+`;
+
+/** Under the picture, from one side of the window to the other: it covers the padding of the room. */
+export const PlayButton = styled(AnimatedPlayButton)`
+  width: auto;
+  margin: 1rem -1rem -1rem;
+  padding-inline: 1.5rem;
+
+  @media ${MEDIA.phone} {
+    margin: 0;
+    padding-inline: 1rem;
   }
 `;

@@ -137,6 +137,32 @@ describe('PictureViewer', () => {
     expect(shownPicture()).toBe('Robot two');
   });
 
+  it('keeps an animated picture still, with its name, until the visitor plays it', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    renderViewer({ initialIndex: 0, pictures: [{ alt: 'A robot that dances', src: '/dance.gif' }] });
+    const picture = screen.getByRole('img', { name: 'A robot that dances' });
+    fireEvent.load(picture);
+    expect(getComputedStyle(picture).opacity).toBe('0');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(getComputedStyle(picture).opacity).not.toBe('0');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
+    expect(getComputedStyle(picture).opacity).toBe('0');
+  });
+
+  it('keeps the arrow keys when the button that plays a picture leaves with it', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    renderViewer({ initialIndex: 0, pictures: [{ alt: 'Robot zero', src: '/zero.gif' }, ...PICTURES] });
+    fireEvent.load(screen.getByRole('img'));
+    screen.getByRole('button', { name: 'Play' }).focus();
+
+    pressKey('ArrowRight');
+
+    expect(shownPicture()).toBe('Robot one');
+    expect(document.activeElement).toBe(screen.getByRole('img').parentElement);
+  });
+
   it('lets a finger move around a zoomed picture', () => {
     vi.stubGlobal('visualViewport', { scale: 2 });
     renderViewer();

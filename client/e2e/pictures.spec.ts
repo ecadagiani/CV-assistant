@@ -1,5 +1,5 @@
 /** The pictures of the answers, played against the real client: they come late, or not at all, and nothing moves. */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { expect, test } from '@playwright/test';
 
@@ -150,30 +150,41 @@ test('keeps a wide picture whole in its frame on a narrow page', async ({ page }
   expect(picture?.width).toBe((await frame.boundingBox())?.width);
 });
 
-test('keeps an animated picture still until the visitor plays it', async ({ page }) => {
+/** How many different pictures the visitor sees in a second. Never at the pace of the animation: it would look still. */
+async function countImages(picture: Locator) {
+  const images = new Set<string>();
+  for (let wait = 10; wait < 130; wait += 10) {
+    images.add((await picture.screenshot()).toString('base64'));
+    await picture.page().waitForTimeout(wait);
+  }
+  return images.size;
+}
+
+test('keeps an animated picture still until the visitor plays it, in the answer and over the page', async ({
+  page,
+}) => {
   await page.route('http://pictures.test/**', (route) => route.fulfill({ body: GIF, contentType: 'image/gif' }));
   answers = [image({ alt: 'A flag', height: 300, src: 'http://pictures.test/flag.gif', width: 400 })];
   await askForPicture(page);
-  const picture = chat(page).getByRole('button', { name: 'A flag, enlarge' });
-  /** How many different pictures the visitor sees in a second. Never at the pace of the animation: it would look still. */
-  const seen = async () => {
-    const shots = new Set<string>();
-    for (let wait = 10; wait < 130; wait += 10) {
-      shots.add((await picture.screenshot()).toString('base64'));
-      await page.waitForTimeout(wait);
-    }
-    return shots.size;
+
+  const expectPlayedOnDemand = async (frame: Locator, picture: Locator) => {
+    const play = frame.getByRole('button', { name: 'Play' });
+    await expect(play).toBeEnabled();
+    await play.hover();
+    expect(await countImages(picture)).toBe(1);
+
+    await play.click();
+    await expect(frame.getByRole('button', { name: 'Stop' })).toBeVisible();
+    expect(await countImages(picture)).toBeGreaterThan(1);
+
+    await frame.getByRole('button', { name: 'Stop' }).click();
+    expect(await countImages(picture)).toBe(1);
   };
 
-  const play = chat(page).getByRole('button', { name: 'Play' });
-  await expect(play).toBeEnabled();
-  await play.hover();
-  expect(await seen()).toBe(1);
+  const enlarge = chat(page).getByRole('button', { name: 'A flag, enlarge' });
+  await expectPlayedOnDemand(chat(page), enlarge);
 
-  await play.click();
-  await expect(chat(page).getByRole('button', { name: 'Stop' })).toBeVisible();
-  expect(await seen()).toBeGreaterThan(1);
-
-  await chat(page).getByRole('button', { name: 'Stop' }).click();
-  expect(await seen()).toBe(1);
+  await enlarge.click();
+  const viewer = page.getByRole('dialog', { name: 'A flag' });
+  await expectPlayedOnDemand(viewer, viewer.getByRole('img', { name: 'A flag' }));
 });

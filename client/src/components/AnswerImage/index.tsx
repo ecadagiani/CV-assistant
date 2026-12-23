@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next';
 
 import type { ImageContent } from '@cv-assistant/contract/payloads.ts';
 
+import { isAnimated } from 'src/components/AnimatedImage/isAnimated';
+import PlayButton from 'src/components/AnimatedImage/PlayButton';
 import PictureViewer from 'src/components/PictureViewer';
 import Waiting from 'src/components/Waiting';
 import { useOverflow } from 'src/hooks/useOverflow';
 
-import AnimatedImage from './AnimatedImage';
 import * as Styled from './styles';
 
 /**
@@ -21,13 +22,17 @@ function AnswerImage({ image: { alt, height, src, width } }: { image: ImageConte
   const [isEnlarged, setIsEnlarged] = useState(false);
   const [measureOverflow, isCut] = useOverflow();
 
-  const isAnimated = /\.gif(?:$|\?)/i.test(src);
+  const canPlay = isAnimated(src);
   const hasFailed = status === 'failed';
-  const onError = () => {
-    setStatus('failed');
-  };
-  const onLoad = () => {
-    setStatus('loaded');
+  const pictureProps = {
+    alt: '',
+    onError: () => {
+      setStatus('failed');
+    },
+    onLoad: () => {
+      setStatus('loaded');
+    },
+    src,
   };
 
   const handleClick = () => {
@@ -57,10 +62,10 @@ function AnswerImage({ image: { alt, height, src, width } }: { image: ImageConte
             }
           >
             {!hasFailed &&
-              (isAnimated ? (
-                <AnimatedImage isPlaying={isPlaying} onError={onError} onLoad={onLoad} src={src} />
+              (canPlay ? (
+                <Styled.AnimatedPicture {...pictureProps} isPlaying={isPlaying} />
               ) : (
-                <Styled.Picture alt="" onError={onError} onLoad={onLoad} src={src} />
+                <Styled.Picture {...pictureProps} />
               ))}
           </Styled.Room>
           {status === 'loading' && (
@@ -78,16 +83,14 @@ function AnswerImage({ image: { alt, height, src, width } }: { image: ImageConte
           {isCut && !hasFailed && <Styled.CutBar>{t('See the whole picture')}</Styled.CutBar>}
         </Styled.Window>
       </Styled.PictureButton>
-      {isAnimated && (
-        <Styled.PlayButton
+      {canPlay && (
+        <PlayButton
           disabled={status !== 'loaded'}
+          isPlaying={isPlaying}
           onClick={() => {
             setIsPlaying(!isPlaying);
           }}
-          type="button"
-        >
-          {t(isPlaying ? 'Stop the animation' : 'Play the animation')}
-        </Styled.PlayButton>
+        />
       )}
       {isEnlarged && (
         <PictureViewer

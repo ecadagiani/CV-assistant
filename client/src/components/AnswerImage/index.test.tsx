@@ -102,19 +102,20 @@ describe('AnswerImage, with an animated picture', () => {
     const { container } = render(<AnswerImage image={{ ...PHOTO, src: '/robot.GIF?v=2' }} />);
     const image = picture(container);
     const still = container.querySelector('canvas');
-    const visibility = () => [image, still].map((element) => element && getComputedStyle(element).visibility);
+    const isMoving = () => getComputedStyle(image).opacity !== '0';
+    const isStill = () => still !== null && getComputedStyle(still).visibility === 'visible';
 
     const play = screen.getByRole<HTMLButtonElement>('button', { name: 'Play' });
     expect(play.disabled).toBe(true);
     fireEvent.load(image);
     expect(drawImage).toHaveBeenCalledExactlyOnceWith(image, 0, 0);
-    expect(visibility()).toStrictEqual(['hidden', 'visible']);
+    expect([isMoving(), isStill()]).toStrictEqual([false, true]);
 
     fireEvent.click(play);
-    expect(visibility()).toStrictEqual(['visible', 'hidden']);
+    expect([isMoving(), isStill()]).toStrictEqual([true, false]);
 
     fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
-    expect(visibility()).toStrictEqual(['hidden', 'visible']);
+    expect([isMoving(), isStill()]).toStrictEqual([false, true]);
   });
 
   it('has nothing to play for the other pictures', () => {

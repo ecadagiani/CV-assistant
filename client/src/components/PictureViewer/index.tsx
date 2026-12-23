@@ -29,8 +29,12 @@ function PictureViewer({ initialIndex, onClose, pictures, title }: PictureViewer
   const step = (by: -1 | 1) => {
     if (!pictures[index + by]) return;
     setIndex(index + by);
+    const view = viewRef.current;
+    if (!view) return;
     // a high picture opens on its top, even after another one that the visitor scrolled
-    if (viewRef.current) viewRef.current.scrollTop = 0;
+    view.scrollTop = 0;
+    // the button that plays a picture leaves with it, and the arrow keys would leave with its focus
+    if (view.contains(document.activeElement)) view.focus();
   };
   const swipe = useSwipe(step);
   const handleKeyDown = ({ key }: KeyboardEvent) => {
