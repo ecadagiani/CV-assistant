@@ -1,33 +1,10 @@
-/** The rules of the client alone: its layers, and the folders that hold no UI. */
+/** The rules of the client alone: its layers. What its code never writes is in clientBans.js. */
 import { createNodeResolver } from 'eslint-plugin-import-x';
 import path from 'node:path';
 
-import { BANNED_MEMOIZATION, bannedReact } from './react.js';
 import { inFolder, ROOT } from './shared.js';
 
 const CLIENT = path.join(ROOT, 'client');
-
-// three.js comes through react-lava-lamp, which loads it with import(): one static import would put it in the main chunk
-const BANNED_THREE = [
-  {
-    group: ['three', 'three/*', '@react-three/*'],
-    message: 'three.js has a chunk of its own: only react-lava-lamp imports it, with import().',
-  },
-];
-// the CommonJS lodash is one module: `import { debounce } from 'lodash'` puts all of it in the chunk
-const BANNED_LODASH = { message: 'import each lodash function from its own module: lodash/<name>.', name: 'lodash' };
-// the head comes after the text, in a chunk of its own: one static import would put it in the main one
-const BANNED_HEAD_CANVAS = {
-  caseSensitive: true,
-  message: 'the head has a chunk of its own: load it with lazy(() => import()).',
-  regex: '(^|/)HeadCanvas(/|$)',
-};
-const BANNED_HEAD = {
-  caseSensitive: true,
-  message: 'only src/components/HeadCanvas imports the engine of the head: the others may import src/head/types.',
-  regex: String.raw`(^|/)head(/(?!types(\.ts)?$)|$)`,
-};
-const NO_UI = bannedReact('head, store, services, constants and utils hold no UI: no React.');
 
 export const client = [
   {
@@ -110,6 +87,12 @@ export const client = [
               target: './src/head',
             },
             {
+              except: ['./types.ts'],
+              from: './src/head',
+              message: 'only src/components/HeadCanvas runs the head: the others import src/head/types alone.',
+              target: ['./src/components/!(HeadCanvas)/**', './src/controllers'],
+            },
+            {
               except: ['./constants', './i18n', './utils'],
               from: './src',
               message: 'i18n imports only constants and utils.',
@@ -141,52 +124,5 @@ export const client = [
   {
     files: ['client/src/i18n/{en,fr}/*.ts'],
     rules: { '@typescript-eslint/naming-convention': 'off' },
-  },
-  // A redeclared no-restricted-imports replaces the previous one entirely: each block repeats the bans it keeps.
-  // Every file of src: React Compiler memoizes, lodash comes one function at a time, and three.js and the head stay out
-  // of the main chunk.
-  {
-    files: ['client/src/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [BANNED_MEMOIZATION, BANNED_LODASH],
-          patterns: [...BANNED_THREE, BANNED_HEAD, BANNED_HEAD_CANVAS],
-        },
-      ],
-    },
-  },
-  {
-    files: ['client/src/components/HeadCanvas/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { paths: [BANNED_MEMOIZATION, BANNED_LODASH], patterns: [...BANNED_THREE, BANNED_HEAD_CANVAS] },
-      ],
-    },
-  },
-  // store, services, constants and utils hold no UI: banning the whole of react keeps useMemo, useCallback and memo out
-  // their tests are not exempt
-  {
-    files: ['client/src/{constants,services,store,utils}/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [...NO_UI.paths, BANNED_LODASH],
-          patterns: [...NO_UI.patterns, ...BANNED_THREE, BANNED_HEAD, BANNED_HEAD_CANVAS],
-        },
-      ],
-    },
-  },
-  {
-    files: ['client/src/head/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { paths: [...NO_UI.paths, BANNED_LODASH], patterns: [...NO_UI.patterns, ...BANNED_THREE] },
-      ],
-    },
   },
 ];

@@ -16,6 +16,12 @@ export const BANNED_MEMOIZATION = {
   name: 'react',
 };
 
+/** The same, for no-restricted-syntax. */
+export const BANNED_REACT_MEMOIZATION = {
+  message: MEMOIZATION_MESSAGE,
+  selector: 'MemberExpression[object.name="React"][property.name=/^(memo|useMemo|useCallback)$/]',
+};
+
 /** The `paths` and `patterns` of no-restricted-imports that keep React out of the folders without UI. */
 export const bannedReact = (message) => ({
   paths: [
@@ -84,19 +90,13 @@ export const reactApps = [
     plugins: { 'react-compiler': reactCompiler },
     rules: { 'react-compiler/compiled': 'error' },
   },
-  // and it memoizes them: no manual memoization. client.js and admin.js add their own bans to this one:
-  // a redeclared no-restricted-imports replaces the previous one entirely, so each block repeats the bans it keeps.
+  // and it memoizes them: no manual memoization. clientBans.js and admin.js add their own bans to
+  // these: a redeclared rule replaces the previous one entirely, so each block repeats the bans it keeps.
   {
     files: ['{client,admin}/src/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', { paths: [BANNED_MEMOIZATION] }],
-      'no-restricted-syntax': [
-        'error',
-        {
-          message: MEMOIZATION_MESSAGE,
-          selector: 'MemberExpression[object.name="React"][property.name=/^(memo|useMemo|useCallback)$/]',
-        },
-      ],
+      'no-restricted-syntax': ['error', BANNED_REACT_MEMOIZATION],
     },
   },
 ];
