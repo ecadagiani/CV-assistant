@@ -26,9 +26,10 @@ test.afterEach(async () => {
   await api.close();
 });
 
+/** The media before the size: the page is never as narrow as a sheet on the screen. */
 const print = async (page: Page) => {
-  await page.setViewportSize(PAPER);
   await page.emulateMedia({ media: 'print' });
+  await page.setViewportSize(PAPER);
 };
 
 /** From the first to the last, each under the one before it, and all of them on the sheet. */
@@ -130,21 +131,25 @@ test('prints every card of the skills, one under the other', async ({ page }) =>
   await expect(deck(page).getByRole('button', { name: 'Next card' })).toBeHidden();
 });
 
-test('prints the cards of a career one under the other, with their whole text', async ({ page }) => {
+test('prints the cards of a career in the order of the screen, with their whole text', async ({ page }) => {
   await page.clock.setFixedTime(DENSE_TIMELINE_NOW);
   api = await startLayoutApi({ content: { events: DENSE_TIMELINE }, date: DATE, id: 'timeline', type: 'TIMELINE' });
   await openAnswer(page, { height: 900, width: 1440 });
   const career = page.getByRole('region', { name: 'Career, most recent first' });
+  const cards = career.locator('article');
+  const order = () => cards.getByRole('heading').allTextContents();
   await expect(career).toBeVisible();
+  const orderOnScreen = await order();
+  expect(orderOnScreen).toHaveLength(21);
   await print(page);
 
-  const cards = career.locator('article');
-  expect(await cards.count()).toBeGreaterThan(5);
   await expectOneUnderTheOther(cards);
   for (const text of await cards.locator('p').all()) {
     expect(await text.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
   }
   await expect(cards.getByRole('button', { name: /^Read more/ }).first()).toBeHidden();
+  // read last: a whole text makes its card higher, and the page learns it a moment after the change of media
+  expect(await order()).toStrictEqual(orderOnScreen);
 });
 
 test('prints the open detail of an event in place of the conversation, with everything unfolded', async ({ page }) => {

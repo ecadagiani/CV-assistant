@@ -22,7 +22,7 @@ function measure(card: HTMLElement): CardSize {
 
 /**
  * The sizes of the cards of a list, by the `data-id` of its children: known before the first paint, then kept up to date
- * while the page or its font changes. `cardsKey` changes with the cards.
+ * while the page or its font changes on the screen. `cardsKey` changes with the cards.
  */
 export function useCardSizes(cardsKey: string): [RefObject<HTMLOListElement | null>, ReadonlyMap<string, CardSize>] {
   const listRef = useRef<HTMLOListElement>(null);
@@ -32,6 +32,8 @@ export function useCardSizes(cardsKey: string): [RefObject<HTMLOListElement | nu
     function followCardSizes() {
       const cards = [...(listRef.current?.children ?? [])].filter((card) => card instanceof HTMLElement);
       const update = () => {
+        // on paper the cards follow each other without a place, and their order stays the one of the screen
+        if (window.matchMedia('print').matches) return;
         const measured = new Map(cards.map((card) => [card.dataset['id'] ?? '', measure(card)]));
         setSizes((current) => (isSame(current, measured) ? current : measured));
       };
