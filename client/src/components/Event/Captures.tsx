@@ -7,6 +7,7 @@ import PictureViewer from 'src/components/PictureViewer';
 
 import { NB_CARD_CAPTURES } from './eventContent';
 import * as Styled from './styles';
+import Thumbnail from './Thumbnail';
 
 type CapturesProps = {
   captures: readonly string[];
@@ -32,27 +33,24 @@ function Captures({ captures, onShowAll, title }: CapturesProps) {
     <>
       <Styled.Captures $isAlone={captures.length === 1}>
         {captures.slice(0, isShortened ? NB_CARD_CAPTURES - 1 : undefined).map((capture, index) => (
-          <Styled.Thumbnail
+          <Thumbnail
             aria-label={t('enlarge_capture_x', { position: index + 1, total: captures.length })}
             key={capture}
             onClick={(event) => {
               view(event, index);
             }}
-            type="button"
-          >
-            <img alt="" loading="lazy" src={capture} />
-          </Styled.Thumbnail>
+            src={capture}
+          />
         ))}
         {isShortened && (
-          <Styled.Thumbnail
+          <Thumbnail
             aria-haspopup="dialog"
             aria-label={t('see_x_captures', { total: captures.length })}
             onClick={onShowAll}
-            type="button"
+            src={captures[NB_CARD_CAPTURES - 1] ?? ''}
           >
-            <img alt="" loading="lazy" src={captures[NB_CARD_CAPTURES - 1]} />
             <Styled.LeftOut>+{nbLeftOut}</Styled.LeftOut>
-          </Styled.Thumbnail>
+          </Thumbnail>
         )}
       </Styled.Captures>
       {viewedIndex !== null && (

@@ -92,6 +92,18 @@ describe('the card of an event', () => {
     expect(screen.getAllByRole('button', { name: /^Enlarge capture \d of 9$/ })).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'See the 9 captures' }).textContent).toBe('+7');
   });
+
+  it('says which capture did not load, in its button', () => {
+    const { container } = render(<Event event={{ ...EVENT, captures: captures(9) }} />);
+    for (const image of container.querySelectorAll('img')) fireEvent.error(image);
+
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getAllByRole('button', { name: /capture/ }).map(({ textContent }) => textContent)).toStrictEqual([
+      'The picture could not be loaded.',
+      'The picture could not be loaded.',
+      '+7',
+    ]);
+  });
 });
 
 describe('the way to the detail of an event', () => {

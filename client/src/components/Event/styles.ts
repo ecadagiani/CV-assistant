@@ -170,6 +170,19 @@ export const Thumbnail = styled.button`
   }
 `;
 
+/** In the place of a capture that did not load: three short lines in the smallest thumbnail. */
+export const Failure = styled.span`
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 4px;
+  color: var(--ink-1);
+  font-size: var(--t-small);
+  line-height: 1rem;
+  text-wrap: balance;
+`;
+
 /** Over the last thumbnail: how many captures the card leaves out, that one included. */
 export const LeftOut = styled.span`
   position: absolute;
