@@ -8,10 +8,8 @@ import Question from './index.tsx';
 
 const DATE = new Date(2026, 11, 7, 10, 30);
 
-const renderQuestion = (content: HistoryUserMessage, showConversationStart = false) =>
-  render(
-    <Question message={{ content, date: DATE }} showConversationStart={showConversationStart} titleId="question" />,
-  ).container;
+const renderQuestion = (content: HistoryUserMessage) =>
+  render(<Question message={{ content, date: DATE }} titleId="question" />).container;
 
 const asked = (text: string): HistoryUserMessage => ({ content: { text }, type: USER_MESSAGE_TYPE.DEFAULT });
 
@@ -79,17 +77,5 @@ describe('Question, for the contact form', () => {
   it('says that the message was cancelled', () => {
     renderQuestion({ content: {}, type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL });
     expect(screen.getByRole('heading', { name: 'You: Cancel the message to Eden' })).toBeDefined();
-  });
-});
-
-describe('Question, at the start of a conversation', () => {
-  it('draws a line with its date between two conversations, and nothing in a single one', () => {
-    expect(renderQuestion({ type: USER_MESSAGE_TYPE.INITIATE }).textContent).toBe('');
-
-    renderQuestion({ type: USER_MESSAGE_TYPE.INITIATE }, true);
-    const separator = screen.getByRole('separator', { name: 'December 7, 2026, 10:30 AM' });
-    // the exchange around it can be in the other language
-    expect(separator.lang).toBe('en');
-    expect(screen.queryByRole('heading')).toBeNull();
   });
 });

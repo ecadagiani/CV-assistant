@@ -10,13 +10,10 @@ import MessageTime from 'src/components/MessageTime';
 import { USER_MESSAGE_TYPE } from 'src/constants';
 import { unescapeHtml } from 'src/utils/unescapeHtml';
 
-import ConversationStart from './ConversationStart';
 import * as Styled from './styles';
 
 type QuestionProps = {
   message: { content: HistoryUserMessage; date: Date };
-  /** Whether a message that starts a conversation shows its date, as a line between two conversations. */
-  showConversationStart: boolean;
   /** The id of the title, for the exchange to take its name. */
   titleId: string;
 };
@@ -35,11 +32,9 @@ function getTitle({ content, type }: HistoryUserMessage, t: TFunction): string {
 }
 
 /** What the visitor wrote, as the title of its answer: their text as they typed it, never as Markdown. */
-function Question({ message: { content, date }, showConversationStart, titleId }: QuestionProps) {
+function Question({ message: { content, date }, titleId }: QuestionProps) {
   const { i18n, t } = useTranslation();
   const [isTapped, setIsTapped] = useState(false);
-
-  if (content.type === USER_MESSAGE_TYPE.INITIATE) return showConversationStart && <ConversationStart date={date} />;
 
   const title = getTitle(content, t);
   if (!title) return null;

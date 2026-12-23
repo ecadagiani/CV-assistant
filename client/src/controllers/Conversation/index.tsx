@@ -5,12 +5,13 @@ import { useTranslation } from 'react-i18next';
 
 import { useIntentLink } from 'src/chat/useIntentLink';
 import AnswerNote from 'src/components/AnswerNote';
+import ConversationStart from 'src/components/ConversationStart';
 import Exchange from 'src/components/Exchange';
 import { IntentLinkContext } from 'src/components/Markdown/intentLinkContext';
 import Question from 'src/components/Question';
 import Waiting from 'src/components/Waiting';
 import Welcome from 'src/components/Welcome';
-import { RESUME_NAME } from 'src/constants';
+import { RESUME_NAME, USER_MESSAGE_TYPE } from 'src/constants';
 import { useScrollBox } from 'src/hooks/useScrollBox';
 import { useLanguage } from 'src/i18n';
 import { isArrivalState } from 'src/store/arrival';
@@ -69,6 +70,7 @@ function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
             {exchanges.map((exchange) => {
               const { answers, id, question } = exchange;
               const hasQuestion = isAsked(exchange);
+              const hasStartLine = showAllConversations && exchange !== exchanges[0];
               const isCurrent = exchange === currentExchange;
               const titleId = `question-${id}`;
               return (
@@ -89,11 +91,11 @@ function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
                   question={
                     question && (
                       <MessageBoundary message={question}>
-                        <Question
-                          message={question}
-                          showConversationStart={showAllConversations && exchange !== exchanges[0]}
-                          titleId={titleId}
-                        />
+                        {question.content.type === USER_MESSAGE_TYPE.INITIATE ? (
+                          hasStartLine && <ConversationStart date={question.date} />
+                        ) : (
+                          <Question message={question} titleId={titleId} />
+                        )}
                       </MessageBoundary>
                     )
                   }
