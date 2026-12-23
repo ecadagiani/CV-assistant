@@ -28,7 +28,7 @@
   font-weight: 400;
   font-display: swap;
   src: url('../assets/fonts/icons-400.woff2') format('woff2');
-  unicode-range: U+2190, U+2192-2193, U+2197, U+21B5, U+21BB, U+2261, U+22EE, U+2713;
+  unicode-range: U+2190, U+2192-2193, U+2197, U+21B5, U+21BB, U+2261, U+22EE;
 }
 
 @font-face {
@@ -36,7 +36,7 @@
   font-weight: 700;
   font-display: swap;
   src: url('../assets/fonts/icons-400.woff2') format('woff2');
-  unicode-range: U+2190, U+2192-2193, U+2197, U+21B5, U+21BB, U+2261, U+22EE, U+2713;
+  unicode-range: U+2190, U+2192-2193, U+2197, U+21B5, U+21BB, U+2261, U+22EE;
 }
 
 /*
