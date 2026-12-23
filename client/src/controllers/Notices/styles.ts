@@ -1,6 +1,6 @@
 import styled, { css, keyframes } from 'styled-components';
 
-import { hoverColors, pressedColors } from 'src/styles/controls';
+import { controlColors } from 'src/styles/controls';
 import { underline } from 'src/styles/link';
 
 const lineStyle = css`
@@ -47,15 +47,7 @@ export const Button = styled.button`
     outline-offset: -2px;
   }
 
-  @media (hover: hover) {
-    &:hover {
-      ${hoverColors}
-    }
-  }
-
-  &:active {
-    ${pressedColors}
-  }
+  ${controlColors}
 `;
 
 const goOut = keyframes`

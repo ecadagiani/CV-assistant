@@ -1,6 +1,6 @@
 import styled, { css } from 'styled-components';
 
-import { DISABLED, disabledColors, ENABLED, hoverColors, pressedColors } from 'src/styles/controls';
+import { controlColors } from 'src/styles/controls';
 
 type Playable = { $isPlaying: boolean };
 
@@ -38,18 +38,5 @@ export const PlayButton = styled.button`
     outline-offset: -3px;
   }
 
-  @media (hover: hover) {
-    &${ENABLED}:hover {
-      ${hoverColors}
-    }
-  }
-
-  &${ENABLED}:active {
-    ${pressedColors}
-  }
-
-  &${DISABLED} {
-    ${disabledColors}
-    cursor: default;
-  }
+  ${controlColors}
 `;

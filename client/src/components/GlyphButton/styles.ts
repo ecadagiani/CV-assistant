@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 
-import { DISABLED, disabledColors, ENABLED, hoverColors, pressedColors } from 'src/styles/controls';
+import { controlColors } from 'src/styles/controls';
 import { unselectable } from 'src/styles/unselectable';
 
 /** Made for a bar, whose height it takes: its ring stays inside, clear of the edges of the bar. */
@@ -19,18 +19,5 @@ export const GlyphButton = styled.button`
     outline-offset: -4px;
   }
 
-  @media (hover: hover) {
-    &${ENABLED}:hover {
-      ${hoverColors}
-    }
-  }
-
-  &${ENABLED}:active {
-    ${pressedColors}
-  }
-
-  &${DISABLED} {
-    ${disabledColors}
-    cursor: default;
-  }
+  ${controlColors}
 `;

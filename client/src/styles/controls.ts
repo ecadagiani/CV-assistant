@@ -67,3 +67,21 @@ export const disabledColors = css`
     color: GrayText;
   }
 `;
+
+/** All of them, for a control that carries its colors itself. */
+export const controlColors = css`
+  @media (hover: hover) {
+    &${ENABLED}:hover {
+      ${hoverColors}
+    }
+  }
+
+  &${ENABLED}:active {
+    ${pressedColors}
+  }
+
+  &${DISABLED} {
+    ${disabledColors}
+    cursor: default;
+  }
+`;
