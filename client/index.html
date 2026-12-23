@@ -2,33 +2,47 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="/favicon.ico" />
-
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-    <link rel="manifest" href="/site.webmanifest" />
-    <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#8a8a8a" />
-    <meta name="msapplication-TileColor" content="#ffffff" />
+    <!-- the size keeps Chromium on the drawing: it would take the file of the older browsers -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- the color of --room in styles/tokens.css; theme.js keeps the one of the theme that the visitor chose -->
     <meta name="theme-color" content="#e4e5e7" data-scheme="light" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#1f2022" data-scheme="dark" media="(prefers-color-scheme: dark)" />
     <script src="/theme.js"></script>
-    <meta
-      name="description"
-      content="Explore the interactive web resume of Eden CADAGIANI, a skilled freelance developer, enhanced with a Virtual Assistant. Speak to the AI to discover expertise, projects, and hire for your next tech solution!"
-    />
-
-    <!-- the letters of the first text, before the CSS asks for them -->
-    <link rel="preload" href="/src/assets/fonts/latin-400.woff2" as="font" type="font/woff2" crossorigin />
 
     <title>Eden Cadagiani</title>
+    <meta
+      name="description"
+      content="Eden Cadagiani, freelance web developer. Ask his assistant, an AI, about his experience and skills."
+    />
+
+    <!-- the card of a shared link: the sites that draw it only read a whole address -->
+    <meta property="og:title" content="Eden Cadagiani" />
+    <meta
+      property="og:description"
+      content="Eden Cadagiani, freelance web developer. Ask his assistant, an AI, about his experience and skills."
+    />
+    <meta property="og:image" content="https://ecadagiani.fr/share.png" />
+    <meta property="og:image:alt" content="The name of Eden Cadagiani beside a large gray head made of cubes" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- the letters of the first text, before the CSS asks for them. -->
+    <link rel="preload" href="/src/assets/fonts/latin-400.woff2" as="font" type="font/woff2" crossorigin />
   </head>
 
   <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <noscript>
+      <main class="app-error">
+        <h1>Eden Cadagiani</h1>
+        <div>
+          <p lang="fr">Ce site a besoin de JavaScript.</p>
+          <p lang="en">This site needs JavaScript.</p>
+        </div>
+      </main>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

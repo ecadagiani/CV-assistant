@@ -1,4 +1,7 @@
-/* The page that failed to render: no styled component draws it, since they may be what failed. */
+/*
+  The page that failed to render: no styled component draws it, since they may be what failed. Also the page of a browser
+  without JavaScript, in index.html.
+*/
 .app-error {
   display: grid;
   align-content: center;
