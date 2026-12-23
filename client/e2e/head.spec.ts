@@ -214,7 +214,9 @@ test('loads its code after the first text of the page', async ({ page }) => {
 
 test('is missing from a page that cannot load its code, and nothing else is', async ({ page }) => {
   await page.route('**/HeadCanvas-*.js', (route) => route.abort());
+  const failure = page.waitForEvent('requestfailed', (request) => request.url().includes('HeadCanvas'));
   await openPage(page, ...SIZE);
+  await failure;
   await expectAnswer(page);
 
   await expect(head(page)).not.toBeAttached();

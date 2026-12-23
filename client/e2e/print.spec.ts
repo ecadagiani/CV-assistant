@@ -10,6 +10,7 @@ import type { FakeApi } from './fakeApi.ts';
 import { DENSE_TIMELINE, DENSE_TIMELINE_NOW } from '../test/helpers/denseTimeline.ts';
 import { chat, chatInput, reply } from './chatPage.ts';
 import { deck, startDeckApi } from './deck.ts';
+import { head, HEAD_TEST_TIMEOUT, HEAD_WAIT } from './headPage.ts';
 import { DATE, openAnswer, startLayoutApi } from './layoutApi.ts';
 import { askAndWait, askLongQuestion, GREETING, NAME, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 
@@ -49,10 +50,12 @@ async function expectOneUnderTheOther(parts: Locator) {
 test('prints the conversation alone, in black on white, under the name and the address of the site', async ({
   page,
 }) => {
+  test.setTimeout(HEAD_TEST_TIMEOUT.timeout);
   api = await startPageApi();
   await openPage(page, 1440, 900);
   await askAndWait(page, SHORT_QUESTION);
   await askAndWait(page, 'And in winter?');
+  await expect(head(page)).toBeVisible(HEAD_WAIT);
   await print(page);
 
   const name = page.getByRole('heading', { level: 1, name: NAME });
@@ -63,7 +66,7 @@ test('prints the conversation alone, in black on white, under the name and the a
   await expect(chatInput(page)).toBeHidden();
   await expect(reply(page, 'Skills')).toBeHidden();
   await expect(page.getByRole('radio', { name: 'English' })).toBeHidden();
-  await expect(page.locator('[aria-hidden]:has(> canvas), [aria-hidden]:has(> img)').first()).toBeHidden();
+  await expect(head(page)).toBeHidden();
 
   await expect(page.locator('html')).toHaveCSS('background-color', WHITE);
   await expect(page.getByRole('main')).toHaveCSS('background-color', WHITE);
