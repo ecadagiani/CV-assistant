@@ -16,6 +16,10 @@ export default defineConfig({
     cssTarget: ['chrome123', 'edge123', 'firefox120', 'ios17.5', 'safari17.5'],
   },
   envDir: '../',
+  oxc: {
+    // the styles of styled-components ship without the comments and the spaces of their source
+    plugins: { styledComponents: { displayName: false, minify: true, ssr: false } },
+  },
   // @babel/core stays on 7.x: with Babel 8, babel-plugin-react-compiler 1.0.0 silently skips every function that has
   // a default value in its destructured props
   plugins: [react(), babel({ presets: [reactCompilerPreset()] })],

@@ -39,15 +39,14 @@ const CONVERSATION_START: ChatMessage = {
 };
 
 describe('Conversation', () => {
-  it('shows a message of each response type', () => {
+  it('shows a message of each response type', async () => {
     const { container } = renderWithStore(CONVERSATION);
     setStoreValue(messagesState, storedMessages());
 
+    // TIMELINE and EVENT
+    expect(await screen.findByRole('region', { name: 'Career, most recent first' })).toBeDefined();
     const text = container.textContent;
-
-    // EVENT and TIMELINE
     expect(text).toContain(SERVER_MESSAGES.EVENT.content.title);
-    expect(screen.getByRole('region', { name: 'Career, most recent first' })).toBeDefined();
     // FILE
     expect(text).toContain(SERVER_MESSAGES.FILE.content.name);
     // IMAGE and TEXT_WITH_IMAGE

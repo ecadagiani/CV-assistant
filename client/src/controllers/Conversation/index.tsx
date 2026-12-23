@@ -23,6 +23,7 @@ import { localize } from 'src/utils/localize';
 import AnswerContent from './AnswerContent';
 import MessageBoundary from './MessageBoundary';
 import * as Styled from './styles';
+import { useLayouts } from './useLayouts';
 
 type ConversationProps = {
   currentExchangeRef: Ref<HTMLElement>;
@@ -43,6 +44,7 @@ function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
   const isOpening = useAtomValue(isOpeningState);
   const showAllConversations = useAtomValue(showAllConversationsState);
   const onIntentLink = useIntentLink();
+  const layouts = useLayouts();
   const currentExchange = exchanges.at(-1);
   const [measureOverflow, isScrollable] = useOverflow();
   // the keyboard scrolls what has the focus: without it, Tab goes past a conversation without a link
@@ -75,7 +77,7 @@ function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
                     <>
                       {answers.map((answer, index) => (
                         <MessageBoundary key={answer.id} message={answer}>
-                          <AnswerContent isNote={!hasQuestion && index > 0} message={answer} />
+                          <AnswerContent isNote={!hasQuestion && index > 0} layouts={layouts} message={answer} />
                         </MessageBoundary>
                       ))}
                       {isCurrent && isAnswerAwaited && <Waiting />}
