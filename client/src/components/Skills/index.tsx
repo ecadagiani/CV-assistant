@@ -12,11 +12,18 @@ import SkillCard from './SkillCard';
 import * as Styled from './styles';
 import { useCardDrag } from './useCardDrag';
 
-/**
- * The front card, and how it came there: by the last step, from a card let go at some distance of its place. The step is 0
- * once the movement is over: a card that comes has no transition, and needs one again to go back after a short pull.
- */
-type Turn = { distance: number; index: number; step: -1 | 0 | 1 };
+/** The last time the deck turned. */
+type Turn = {
+  /** How far the card was pulled when the visitor let it go, in px: its movement starts there. 0 without a pull. */
+  distance: number;
+  /** The front card. */
+  index: number;
+  /**
+   * 1 to the next card, -1 to the previous one, and 0 once the movement is over: a card that comes has no transition, and
+   * gets it back then, to return from a short pull.
+   */
+  step: -1 | 0 | 1;
+};
 
 /** The name of a card: its main skill. */
 function getTitle({ skills }: SkillCategory): string {
