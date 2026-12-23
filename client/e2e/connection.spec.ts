@@ -19,7 +19,6 @@ import { testWith } from './testWith.ts';
 const GREETING = 'Hello, I am the assistant of Alex Martin.';
 const QUESTION = 'What does Alex do on weekends?';
 const ANSWER = 'Alex goes hiking.';
-
 const LOST = 'Connection lost';
 const FAILED = 'The conversation could not be opened.';
 /** The texts of the conversation, from top to bottom. */
