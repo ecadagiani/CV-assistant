@@ -51,9 +51,10 @@ jobs:
       - name: Unused dependencies of the root
         run: npm run knip
 
-  client:
-    name: Client
+  client-check:
+    name: Client check
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -73,11 +74,42 @@ jobs:
       - name: Build
         run: npm run build --workspace client
 
-      - name: Install the three browsers of the browser tests
-        run: npx playwright install --with-deps chromium firefox webkit
+  client-browser:
+    name: Client in ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install the browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Browser tests
-        run: npm run test:e2e --workspace client
+        run: npm run test:e2e --workspace client -- --project=${{ matrix.browser }}
+
+  # the check that the ruleset of main requires. It always runs: GitHub takes a job that is skipped for a success
+  client:
+    name: Client
+    needs: [client-check, client-browser]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job of the client has passed
+        run: test '${{ needs.client-check.result }} ${{ needs.client-browser.result }}' = 'success success'
 
   admin:
     name: Admin

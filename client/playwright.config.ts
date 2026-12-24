@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { CLIENT_PORT, FAKE_API_PORT } from './e2e/ports.ts';
+import { CLIENT_PORT, NB_WORKERS, portsOf } from './e2e/ports.ts';
 
 const isCi = Boolean(process.env['CI']);
 // a Chromium installed elsewhere than Playwright's cache, e.g. in a sandbox without download access
@@ -12,13 +12,15 @@ const chromiumPath = process.env['PLAYWRIGHT_CHROMIUM_PATH'];
  */
 const LETTER_WIDTHS = '--font-render-hinting=slight';
 
-const baseURL = `http://localhost:${String(CLIENT_PORT)}`;
+const urlOf = (port: number) => `http://localhost:${String(port)}`;
+const baseURL = urlOf(CLIENT_PORT);
 
 // Browser tests: the production build of the client in the three browser engines, against the scripted API of
 // e2e/fakeApi.ts.
 // Not the dev server: its StrictMode double mount sends two start requests per page load.
 export default defineConfig({
   forbidOnly: isCi,
+  fullyParallel: true,
   projects: [
     {
       name: 'chromium',
@@ -41,12 +43,16 @@ export default defineConfig({
       origins: [{ localStorage: [{ name: 'isFaceFrozen', value: 'true' }], origin: baseURL }],
     },
   },
-  webServer: {
-    command: `vite build --outDir e2e/dist --emptyOutDir && vite preview --outDir e2e/dist --port ${String(CLIENT_PORT)} --strictPort`,
-    env: { VITE_API_URL: `http://localhost:${String(FAKE_API_PORT)}` },
-    timeout: 120_000,
-    url: baseURL,
-  },
-  // one fake API on a fixed port: one test at a time
-  workers: 1,
+  // a build for each worker: the address of the API is written in it
+  webServer: Array.from({ length: NB_WORKERS }, (_worker, index) => {
+    const { api, client } = portsOf(index);
+    const outDir = `e2e/dist/${String(index)}`;
+    return {
+      command: `vite build --outDir ${outDir} --emptyOutDir && vite preview --outDir ${outDir} --port ${String(client)} --strictPort`,
+      env: { VITE_API_URL: urlOf(api) },
+      timeout: 120_000,
+      url: urlOf(client),
+    };
+  }),
+  workers: NB_WORKERS,
 });
