@@ -4,7 +4,7 @@ import n from 'eslint-plugin-n';
 import globals from 'globals';
 import path from 'node:path';
 
-import { ROOT } from './shared.js';
+import { inFolder, ROOT } from './shared.js';
 
 const TOOLS = ['*.config.{js,ts}', '.eslint/**/*.{js,ts}'];
 
@@ -68,12 +68,26 @@ export const contract = [
     rules: {
       'import-x/no-extraneous-dependencies': [
         'error',
-        { devDependencies: false, packageDir: [path.join(ROOT, 'contract'), ROOT] },
+        { devDependencies: inFolder('contract', '**/*.test.ts'), packageDir: [path.join(ROOT, 'contract'), ROOT] },
       ],
-      // the client and the admin bundle the contract as it is: it imports only its own files
-      'no-restricted-imports': [
+    },
+  },
+  {
+    files: ['contract/**/*.ts'],
+    ignores: ['contract/**/*.test.ts'],
+    rules: {
+      // the client and the admin bundle the contract as it is: a package would weigh on both, but its types do not
+      '@typescript-eslint/no-restricted-imports': [
         'error',
-        { patterns: [{ message: 'the contract imports only its own files.', regex: '^(?!\\./[^/]+$)' }] },
+        {
+          patterns: [
+            {
+              allowTypeImports: true,
+              message: 'the contract imports only its own files, and types.',
+              regex: '^(?!\\./[^/]+$)',
+            },
+          ],
+        },
       ],
     },
   },
