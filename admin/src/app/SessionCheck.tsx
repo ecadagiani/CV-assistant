@@ -9,11 +9,11 @@ import { errorMessage } from 'src/utils/errorMessage';
 
 /** Asks the API whether the browser holds a session. Its answer replaces this screen: a 401 signs the admin out. */
 function SessionCheck() {
+  const [attempt, setAttempt] = useState(1);
   const [error, setError] = useState<string>();
 
   useEffect(
     function checkSession() {
-      if (error !== undefined) return undefined; // until "Try again"
       const controller = new AbortController();
       const { signal } = controller;
       adminFetch('/session', noContentSchema, { signal }).then(
@@ -28,7 +28,7 @@ function SessionCheck() {
         controller.abort();
       };
     },
-    [error],
+    [attempt],
   );
 
   if (error === undefined) return <Loading label="Checking the session" />;
@@ -37,6 +37,7 @@ function SessionCheck() {
       message={error}
       onRetry={() => {
         setError(undefined);
+        setAttempt(attempt + 1);
       }}
       title="The admin cannot start"
     />

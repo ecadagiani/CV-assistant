@@ -53,6 +53,7 @@ export const node = [
     rules: {
       'check-file/filename-naming-convention': 'off',
       'n/no-unsupported-features/node-builtins': 'off', // dev tooling, run on the Node.js of CI
+      'security/detect-non-literal-fs-filename': 'off', // a tool reads the files of its own repository
     },
   },
   // The tools of the root are dev tools: the root package.json declares what they import

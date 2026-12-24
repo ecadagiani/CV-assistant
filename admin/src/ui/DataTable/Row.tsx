@@ -33,9 +33,9 @@ function Row<Item>({ actions, columns, id, index, item, selection }: RowProps<It
           />
         </Table.Td>
       )}
-      {columns.map(({ label, numeric, show }) => (
+      {columns.map(({ label, numeric, value }) => (
         <Table.Td key={label} {...(numeric && NUMERIC_CELL)}>
-          <Value value={show(item, index)} />
+          <Value value={value(item, index)} />
         </Table.Td>
       ))}
       {actions && (

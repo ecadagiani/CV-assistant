@@ -19,20 +19,20 @@ const TITLE_LENGTH = 60;
 const LIST_DESCRIPTION = 'A JSON array, which replaces the stored one.';
 
 const RESPONSE_COLUMNS: Column<AdminSemanticCacheResponse>[] = [
-  { label: 'Language', show: (response) => response.language },
-  { label: 'Response', show: (response) => <LongText text={response.response} /> },
-  { label: 'Tool calls', show: (response) => response.toolCalls },
+  { label: 'Language', value: (response) => response.language },
+  { label: 'Response', value: (response) => <LongText text={response.response} /> },
+  { label: 'Tool calls', value: (response) => response.toolCalls },
   {
     label: 'Searched knowledges',
-    show: (response) => <ReferenceLinks ids={response.searchedKnowledges} resource="knowledges" />,
+    value: (response) => <ReferenceLinks ids={response.searchedKnowledges} resource="knowledges" />,
   },
 ];
 
 const QUERY_COLUMNS: Column<AdminSemanticCacheQuery>[] = [
-  { label: 'Question', show: (query) => query.question },
-  { label: 'Distance', numeric: true, show: (query) => formatDistance(query.distance) },
-  { label: 'Used', show: (query) => query.wasUsed },
-  { label: 'Message', show: (query) => <ReferenceCell id={query.message} resource="messages" /> },
+  { label: 'Question', value: (query) => query.question },
+  { label: 'Distance', numeric: true, value: (query) => formatDistance(query.distance) },
+  { label: 'Used', value: (query) => query.wasUsed },
+  { label: 'Message', value: (query) => <ReferenceCell id={query.message} resource="messages" /> },
 ];
 
 /** The answers of the LLM that the chat gives again. Created by the chat. */
@@ -45,12 +45,11 @@ export const semanticCaches: ResourceDescriptor<'semantic-caches'> = {
         'Be careful: this re-embeds every semantic cache question, and costs some money (about $0.13 for 100,000 questions). Are you sure?',
     },
   ],
-  canDelete: true,
   columns: [
-    { label: 'Question', show: (cache) => <TextCell value={cache.question} />, sortBy: 'question' },
-    { label: 'Response example', show: (cache) => <TextCell value={cache.responses?.[0]?.response} /> },
-    { label: 'Verified', show: (cache) => cache.isVerified, sortBy: 'isVerified' },
-    { label: 'Use cache', show: (cache) => cache.shouldUseCache, sortBy: 'shouldUseCache' },
+    { label: 'Question', sortBy: 'question', value: (cache) => <TextCell value={cache.question} /> },
+    { label: 'Response example', value: (cache) => <TextCell value={cache.responses?.[0]?.response} /> },
+    { label: 'Verified', sortBy: 'isVerified', value: (cache) => cache.isVerified },
+    { label: 'Use cache', sortBy: 'shouldUseCache', value: (cache) => cache.shouldUseCache },
     ...TIMESTAMP_COLUMNS,
   ],
   filterLabels: {
@@ -79,34 +78,34 @@ export const semanticCaches: ResourceDescriptor<'semantic-caches'> = {
     {
       fields: [
         ...TIMESTAMP_FIELDS,
-        { label: 'Model', show: (cache) => cache.model, span: 3 },
-        { label: 'Model size', show: (cache) => cache.modelSize, span: 3 },
-        { label: 'Verified', show: (cache) => cache.isVerified, span: 3 },
-        { label: 'Use cache', show: (cache) => cache.shouldUseCache, span: 3 },
+        { label: 'Model', span: 3, value: (cache) => cache.model },
+        { label: 'Model size', span: 3, value: (cache) => cache.modelSize },
+        { label: 'Verified', span: 3, value: (cache) => cache.isVerified },
+        { label: 'Use cache', span: 3, value: (cache) => cache.shouldUseCache },
       ],
     },
     {
       fields: [
-        { label: 'Question', show: (cache) => cache.question, span: 12 },
+        { label: 'Question', span: 12, value: (cache) => cache.question },
         {
           label: 'Responses',
-          show: ({ responses = [] }) => <DataTable columns={RESPONSE_COLUMNS} empty="No response." rows={responses} />,
           span: 12,
+          value: ({ responses = [] }) => <DataTable columns={RESPONSE_COLUMNS} empty="No response." rows={responses} />,
         },
       ],
     },
-    { fields: [{ label: 'Prompt', show: (cache) => <LongText text={cache.prompt} />, span: 12 }] },
+    { fields: [{ label: 'Prompt', span: 12, value: (cache) => <LongText text={cache.prompt} /> }] },
     {
       fields: [
         {
           label: 'Queries',
-          show: ({ queries = [] }) => <DataTable columns={QUERY_COLUMNS} empty="No query." rows={queries} />,
           span: 12,
+          value: ({ queries = [] }) => <DataTable columns={QUERY_COLUMNS} empty="No query." rows={queries} />,
         },
       ],
     },
     {
-      fields: [{ label: 'Nearest semantic caches', show: (cache) => <NearestCaches id={cache._id} />, span: 12 }],
+      fields: [{ label: 'Nearest semantic caches', span: 12, value: (cache) => <NearestCaches id={cache._id} /> }],
     },
   ],
   singular: 'Semantic cache',

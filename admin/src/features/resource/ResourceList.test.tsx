@@ -63,7 +63,7 @@ describe('ResourceList', () => {
     expect(screen.queryByText('No bans yet.')).toBeNull();
   });
 
-  it('should forget the selected rows when another page shows', async () => {
+  it('should leave out the rows selected on another page', async () => {
     vi.mocked(adminFetch).mockResolvedValue({ items: [{ _id: '64b7f0', value: '10.0.0.1' }], total: 45 });
     const { rerender } = render(
       <Theme>

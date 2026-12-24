@@ -13,6 +13,6 @@ describe('settings', () => {
   ])('should show the value %j on its page as %j, for its type to be seen', (value, shown) => {
     const field = settings.sections[0]?.fields.find(({ label }) => label === 'Value');
 
-    expect(field?.show({ _id: '64b7f0', key: 'SAMPLE', value })).toStrictEqual(shown);
+    expect(field?.value({ _id: '64b7f0', key: 'SAMPLE', value })).toStrictEqual(shown);
   });
 });

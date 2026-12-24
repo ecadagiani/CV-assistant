@@ -23,7 +23,7 @@ const NO_SELECTION: ReadonlySet<string> = new Set();
 type ResourceListProps = { descriptor: AnyResourceDescriptor; query: URLSearchParams };
 
 function ResourceList({ descriptor, query }: ResourceListProps) {
-  const { canDelete, filterLabels, filterOptionLabels, label, name } = descriptor;
+  const { filterLabels, filterOptionLabels, label, name } = descriptor;
   const { filters } = useMeta();
   const path = listPath(name, query);
   const list = useAdminQuery(path, listSchema);
@@ -91,14 +91,12 @@ function ResourceList({ descriptor, query }: ResourceListProps) {
         descriptor={descriptor}
         list={list}
         query={query}
-        selection={
-          canDelete && {
-            onChange: (next) => {
-              setSelection({ path, selected: next });
-            },
-            selected,
-          }
-        }
+        selection={{
+          onChange: (next) => {
+            setSelection({ path, selected: next });
+          },
+          selected,
+        }}
       />
     </Page>
   );

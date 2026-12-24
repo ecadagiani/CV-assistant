@@ -8,19 +8,19 @@ import Stats from './Stats';
 
 /** The home screen: the figures and the charts of the chat. */
 function Dashboard() {
-  const answer = useAdminQuery('/stats', statsSchema);
+  const statsQuery = useAdminQuery('/stats', statsSchema);
   return (
     <Page
       actions={
-        answer.data && (
-          <Button isLoading={answer.isLoading} onClick={answer.reload}>
+        statsQuery.data && (
+          <Button isLoading={statsQuery.isLoading} onClick={statsQuery.reload}>
             Refresh
           </Button>
         )
       }
       title="Dashboard"
     >
-      <QueryView errorTitle="The statistics cannot load" loadingLabel="Loading the statistics" query={answer}>
+      <QueryView errorTitle="The statistics cannot load" loadingLabel="Loading the statistics" query={statsQuery}>
         {(stats) => <Stats stats={stats} />}
       </QueryView>
     </Page>

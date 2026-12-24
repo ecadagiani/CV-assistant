@@ -15,24 +15,23 @@ type MessageRow = NonNullable<AdminConversationShow['messages']>[number];
 
 const MESSAGE_COLUMNS: Column<MessageRow>[] = [
   ROW_NUMBER,
-  { label: 'Message', show: (message) => <ReferenceCell id={message._id} resource="messages" /> },
-  { label: 'Question ID', show: (message) => message.questionId },
-  { label: 'Response ID', show: (message) => message.responseId },
+  { label: 'Message', value: (message) => <ReferenceCell id={message._id} resource="messages" /> },
+  { label: 'Question ID', value: (message) => message.questionId },
+  { label: 'Response ID', value: (message) => message.responseId },
 ];
 
 /** Created by the chat. */
 export const conversations: ResourceDescriptor<'conversations'> = {
-  canDelete: true,
   columns: [
     {
       label: 'User',
-      show: (conversation) => <ReferenceCell id={conversation.user} resource="users" />,
       sortBy: 'user',
+      value: (conversation) => <ReferenceCell id={conversation.user} resource="users" />,
     },
-    { label: 'Language', show: (conversation) => conversation.language, sortBy: 'language' },
-    { label: 'Origin', show: (conversation) => <TextCell value={conversation.origin} />, sortBy: 'origin' },
-    { label: 'Country', show: (conversation) => conversation.ip?.country, sortBy: 'ip.country' },
-    { label: 'Messages', numeric: true, show: (conversation) => conversation.messages?.length },
+    { label: 'Language', sortBy: 'language', value: (conversation) => conversation.language },
+    { label: 'Origin', sortBy: 'origin', value: (conversation) => <TextCell value={conversation.origin} /> },
+    { label: 'Country', sortBy: 'ip.country', value: (conversation) => conversation.ip?.country },
+    { label: 'Messages', numeric: true, value: (conversation) => conversation.messages?.length },
     ...TIMESTAMP_COLUMNS,
   ],
   deletionNote: "Each conversation's messages are deleted too.",
@@ -42,28 +41,28 @@ export const conversations: ResourceDescriptor<'conversations'> = {
   sections: [
     {
       fields: [
-        { label: 'User', show: (conversation) => <ReferenceLink id={conversation.user} resource="users" />, span: 6 },
+        { label: 'User', span: 6, value: (conversation) => <ReferenceLink id={conversation.user} resource="users" /> },
         {
           label: 'Chat of the user',
-          show: (conversation) => <ChatLink id={conversation.user} parameter="userId" />,
           span: 6,
+          value: (conversation) => <ChatLink id={conversation.user} parameter="userId" />,
         },
         ...TIMESTAMP_FIELDS,
       ],
     },
     {
       fields: [
-        { label: 'Language', show: (conversation) => conversation.language },
-        { label: 'Origin', show: (conversation) => conversation.origin },
-        { label: 'User agent', show: (conversation) => conversation.userAgent },
+        { label: 'Language', value: (conversation) => conversation.language },
+        { label: 'Origin', value: (conversation) => conversation.origin },
+        { label: 'User agent', value: (conversation) => conversation.userAgent },
       ],
     },
     {
       fields: [
-        { label: 'IP address', show: (conversation) => conversation.ip?.address, span: 3 },
-        { label: 'Country', show: (conversation) => conversation.ip?.country, span: 3 },
-        { label: 'Region', show: (conversation) => conversation.ip?.region, span: 3 },
-        { label: 'City', show: (conversation) => conversation.ip?.city, span: 3 },
+        { label: 'IP address', span: 3, value: (conversation) => conversation.ip?.address },
+        { label: 'Country', span: 3, value: (conversation) => conversation.ip?.country },
+        { label: 'Region', span: 3, value: (conversation) => conversation.ip?.region },
+        { label: 'City', span: 3, value: (conversation) => conversation.ip?.city },
       ],
       title: 'IP',
     },
@@ -71,8 +70,8 @@ export const conversations: ResourceDescriptor<'conversations'> = {
       fields: [
         {
           label: 'Messages',
-          show: ({ messages = [] }) => <DataTable columns={MESSAGE_COLUMNS} empty="No message." rows={messages} />,
           span: 12,
+          value: ({ messages = [] }) => <DataTable columns={MESSAGE_COLUMNS} empty="No message." rows={messages} />,
         },
       ],
     },

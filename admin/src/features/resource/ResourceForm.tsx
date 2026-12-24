@@ -13,7 +13,7 @@ import Panel from 'src/ui/Panel';
 import type { Drafts } from './drafts';
 import type { FormErrors } from './saveDocument';
 
-import { newDrafts, parseDrafts } from './drafts';
+import { buildBody, newDrafts } from './drafts';
 import { saveDocument, toFormErrors } from './saveDocument';
 
 type ResourceFormProps = {
@@ -22,7 +22,7 @@ type ResourceFormProps = {
   /** Receives the id of the saved document. */
   onSaved: (id: string) => void;
   resource: AdminResourceName;
-  /** The document to edit. Without it, the form creates one. */
+  /** The document to edit, and the texts that its fields start from. Without it, the form creates one. */
   stored?: { drafts: Drafts; id: string };
 };
 
@@ -36,16 +36,16 @@ function ResourceForm({ cancelHref, fields, onSaved, resource, stored }: Resourc
 
   const submit = async (event: SubmitEvent) => {
     event.preventDefault();
-    const parsed = parseDrafts(fields, drafts, stored?.drafts);
-    if ('errors' in parsed) {
-      setRefusal({ drafts, errors: { fields: parsed.errors, messages: [] } });
+    const result = buildBody(fields, drafts, stored?.drafts);
+    if ('errors' in result) {
+      setRefusal({ drafts, errors: { fields: result.errors, messages: [] } });
       return;
     }
 
     setRefusal(undefined);
     setIsSaving(true);
     try {
-      onSaved(await saveDocument(resource, parsed.body, id));
+      onSaved(await saveDocument(resource, result.body, id));
     } catch (failure) {
       setRefusal({ drafts, errors: toFormErrors(failure, fields) });
       setIsSaving(false);

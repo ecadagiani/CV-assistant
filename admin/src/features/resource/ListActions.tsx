@@ -25,7 +25,7 @@ function ListActions({
   onToggleFilters,
   selectedCount,
 }: ListActionsProps) {
-  const { actions = [], canCreate, canDelete, deletionNote, label, name } = descriptor;
+  const { actions = [], canCreate, deletionNote, label, name } = descriptor;
   return (
     <>
       <Button onClick={onToggleFilters}>{withCount('Filters', filterCount)}</Button>
@@ -41,16 +41,14 @@ function ListActions({
           warning={action.warning}
         />
       ))}
-      {canDelete && (
-        <ConfirmButton
-          confirmLabel={`Delete ${selectedCount}`}
-          danger
-          disabled={selectedCount === 0}
-          label={withCount('Delete selection', selectedCount)}
-          onConfirm={onDeleteSelected}
-          warning={deleteWarning(`${selectedCount} selected ${label.toLowerCase()}`, deletionNote)}
-        />
-      )}
+      <ConfirmButton
+        confirmLabel={`Delete ${selectedCount}`}
+        danger
+        disabled={selectedCount === 0}
+        label={withCount('Delete selection', selectedCount)}
+        onConfirm={onDeleteSelected}
+        warning={deleteWarning(`${selectedCount} selected ${label.toLowerCase()}`, deletionNote)}
+      />
       {canCreate && (
         <Button href={routeHref({ page: 'new', resource: name })} variant="primary">
           New

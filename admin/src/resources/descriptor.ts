@@ -5,10 +5,10 @@ import type { FormInput } from 'src/utils/formValues';
 /** A field in a section of the page of a document. */
 export type SectionField<Doc> = {
   label: string;
-  /** A value of the document, or an element for one that needs more than its text. */
-  show: (doc: Doc) => unknown;
   /** Its width on a wide screen, in columns out of 12: 4 by default. */
   span?: number;
+  /** A value of the document, or an element for one that needs more than its text. */
+  value: (doc: Doc) => unknown;
 };
 
 /** A field of the form that creates or edits a document. */
@@ -36,15 +36,14 @@ export type ResourceAction = { label: string; run: () => Promise<unknown>; warni
 export type ResourceDescriptor<Name extends AdminResourceName> = {
   actions?: ResourceAction[];
   canCreate?: true;
-  canDelete?: true;
   columns: Column<AdminDocuments[Name]>[];
   /** What a deletion takes along: "Its messages are deleted too." */
   deletionNote?: string;
-  /** The labels of its own filters, by path: the list has those of the id and of the dates. */
+  /** The labels of the filters that the API declares, by path. The list has those of the id and of the dates. */
   filterLabels?: Record<string, string>;
   /** The labels of the values of a filter, by path, then by value. */
   filterOptionLabels?: Record<string, Readonly<Record<string, string>>>;
-  /** Without it, the collection is read-only. */
+  /** Without it, a document can be neither edited nor created. A creation also needs `canCreate`. */
   form?: FormField[];
   /** In the plural: "Bans". */
   label: string;

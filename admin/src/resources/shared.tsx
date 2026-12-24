@@ -9,14 +9,14 @@ import type { SectionField } from './descriptor';
 type Timestamped = { createdAt?: string | undefined; updatedAt?: string | undefined };
 
 /** The position of a row, for a list inside a page. */
-export const ROW_NUMBER: Column<unknown> = { label: '#', numeric: true, show: (_item, index) => index + 1 };
+export const ROW_NUMBER: Column<unknown> = { label: '#', numeric: true, value: (_item, index) => index + 1 };
 
 export const TIMESTAMP_COLUMNS: Column<Timestamped>[] = [
-  { label: 'Created at', show: (doc) => <DateCell value={doc.createdAt} />, sortBy: 'createdAt' },
-  { label: 'Updated at', show: (doc) => <DateCell value={doc.updatedAt} />, sortBy: 'updatedAt' },
+  { label: 'Created at', sortBy: 'createdAt', value: (doc) => <DateCell value={doc.createdAt} /> },
+  { label: 'Updated at', sortBy: 'updatedAt', value: (doc) => <DateCell value={doc.updatedAt} /> },
 ];
 
 export const TIMESTAMP_FIELDS: SectionField<Timestamped>[] = [
-  { label: 'Created at', show: (doc) => formatDate(doc.createdAt), span: 6 },
-  { label: 'Updated at', show: (doc) => formatDate(doc.updatedAt), span: 6 },
+  { label: 'Created at', span: 6, value: (doc) => formatDate(doc.createdAt) },
+  { label: 'Updated at', span: 6, value: (doc) => formatDate(doc.updatedAt) },
 ];

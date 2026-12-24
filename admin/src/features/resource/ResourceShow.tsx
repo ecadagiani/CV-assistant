@@ -31,9 +31,9 @@ function DocumentDetails({ descriptor, doc }: { descriptor: AnyResourceDescripto
     <>
       {descriptor.sections.map(({ fields, title }, index) => (
         <DetailsSection key={title ?? index} title={title}>
-          {fields.map(({ label, show, span }) => (
+          {fields.map(({ label, span, value }) => (
             <DetailsItem key={label} label={label} span={span}>
-              <Value value={show(doc)} />
+              <Value value={value(doc)} />
             </DetailsItem>
           ))}
         </DetailsSection>
@@ -46,9 +46,9 @@ function DocumentDetails({ descriptor, doc }: { descriptor: AnyResourceDescripto
 }
 
 function ResourceShow({ descriptor, id, listQuery }: ResourceShowProps) {
-  const { canDelete, deletionNote, form, label, name } = descriptor;
+  const { deletionNote, form, label, name } = descriptor;
   const path = documentPath(name, id);
-  const answer = useAdminQuery(path, showDocumentSchema);
+  const documentQuery = useAdminQuery(path, showDocumentSchema);
   const list = listRoute(name, listQuery);
 
   const deleteDocument = async () => {
@@ -59,17 +59,15 @@ function ResourceShow({ descriptor, id, listQuery }: ResourceShowProps) {
   return (
     <Page
       actions={
-        answer.data && (
+        documentQuery.data && (
           <>
-            {canDelete && (
-              <ConfirmButton
-                confirmLabel="Delete"
-                danger
-                label="Delete"
-                onConfirm={deleteDocument}
-                warning={deleteWarning('this document', deletionNote)}
-              />
-            )}
+            <ConfirmButton
+              confirmLabel="Delete"
+              danger
+              label="Delete"
+              onConfirm={deleteDocument}
+              warning={deleteWarning('this document', deletionNote)}
+            />
             {form && (
               <Button href={routeHref({ id, listQuery, page: 'edit', resource: name })} variant="primary">
                 Edit
@@ -79,14 +77,14 @@ function ResourceShow({ descriptor, id, listQuery }: ResourceShowProps) {
         )
       }
       back={{ href: routeHref(list), label }}
-      title={documentTitle(descriptor, id, answer.data)}
+      title={documentTitle(descriptor, id, documentQuery.data)}
     >
-      {answer.error?.status === 404 ? (
+      {documentQuery.error?.status === 404 ? (
         <Notice title="This document does not exist" tone="error">
-          {answer.error.message}
+          {documentQuery.error.message}
         </Notice>
       ) : (
-        <QueryView errorTitle="The document cannot load" query={answer}>
+        <QueryView errorTitle="The document cannot load" query={documentQuery}>
           {(doc) => <DocumentDetails descriptor={descriptor} doc={doc} />}
         </QueryView>
       )}

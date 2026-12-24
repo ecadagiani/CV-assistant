@@ -10,12 +10,11 @@ const typeLabel = (type = '') => TYPE_LABELS[type] ?? type;
 
 export const bans: ResourceDescriptor<'bans'> = {
   canCreate: true,
-  canDelete: true,
   columns: [
-    { label: 'Type', show: (ban) => typeLabel(ban.type), sortBy: 'type' },
-    { label: 'Value', show: (ban) => ban.value, sortBy: 'value' },
-    { label: 'Active', show: (ban) => ban.active, sortBy: 'active' },
-    { label: 'Created at', show: (ban) => <DateCell value={ban.createdAt} />, sortBy: 'createdAt' },
+    { label: 'Type', sortBy: 'type', value: (ban) => typeLabel(ban.type) },
+    { label: 'Value', sortBy: 'value', value: (ban) => ban.value },
+    { label: 'Active', sortBy: 'active', value: (ban) => ban.active },
+    { label: 'Created at', sortBy: 'createdAt', value: (ban) => <DateCell value={ban.createdAt} /> },
   ],
   filterLabels: { active: 'Active', type: 'Type', value: 'Value' },
   filterOptionLabels: { type: TYPE_LABELS },
@@ -30,13 +29,13 @@ export const bans: ResourceDescriptor<'bans'> = {
   sections: [
     {
       fields: [
-        { label: 'Type', show: (ban) => typeLabel(ban.type) },
-        { label: 'Value', show: (ban) => ban.value },
-        { label: 'Active', show: (ban) => ban.active },
-        { label: 'Reason', show: (ban) => ban.reason, span: 12 },
-        { label: 'Expires at', show: (ban) => (ban.expiresAt === null ? 'Never' : formatDate(ban.expiresAt)) },
-        { label: 'Created at', show: (ban) => formatDate(ban.createdAt) },
-        { label: 'Updated at', show: (ban) => formatDate(ban.updatedAt) },
+        { label: 'Type', value: (ban) => typeLabel(ban.type) },
+        { label: 'Value', value: (ban) => ban.value },
+        { label: 'Active', value: (ban) => ban.active },
+        { label: 'Reason', span: 12, value: (ban) => ban.reason },
+        { label: 'Expires at', value: (ban) => (ban.expiresAt === null ? 'Never' : formatDate(ban.expiresAt)) },
+        { label: 'Created at', value: (ban) => formatDate(ban.createdAt) },
+        { label: 'Updated at', value: (ban) => formatDate(ban.updatedAt) },
       ],
     },
   ],

@@ -10,7 +10,7 @@ import Page from 'src/ui/Page';
 import QueryView from 'src/ui/QueryView';
 
 import { documentTitle } from './documentTitle';
-import { storedDrafts } from './drafts';
+import { toDrafts } from './drafts';
 import ResourceForm from './ResourceForm';
 
 type ResourceEditProps = {
@@ -22,7 +22,7 @@ type ResourceEditProps = {
 
 function ResourceEdit({ descriptor, id, listQuery }: ResourceEditProps) {
   const { form, label, name } = descriptor;
-  const answer = useAdminQuery(documentPath(name, id), showDocumentSchema);
+  const documentQuery = useAdminQuery(documentPath(name, id), showDocumentSchema);
 
   if (!form) {
     return (
@@ -31,11 +31,11 @@ function ResourceEdit({ descriptor, id, listQuery }: ResourceEditProps) {
       </Page>
     );
   }
-  const title = documentTitle(descriptor, id, answer.data);
+  const title = documentTitle(descriptor, id, documentQuery.data);
   const documentPage: Route = { id, listQuery, page: 'show', resource: name };
   return (
     <Page back={{ href: routeHref(documentPage), label: title }} title={`Edit ${title}`}>
-      <QueryView errorTitle="The document cannot load" query={answer}>
+      <QueryView errorTitle="The document cannot load" query={documentQuery}>
         {(doc) => (
           <ResourceForm
             cancelHref={routeHref(documentPage)}
@@ -44,7 +44,7 @@ function ResourceEdit({ descriptor, id, listQuery }: ResourceEditProps) {
               navigate(documentPage);
             }}
             resource={name}
-            stored={{ drafts: storedDrafts(form, doc), id }}
+            stored={{ drafts: toDrafts(form, doc), id }}
           />
         )}
       </QueryView>

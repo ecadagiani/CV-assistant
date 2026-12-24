@@ -1,5 +1,6 @@
 /** The rules of the client alone: its layers. What its code never writes is in clientBans.js. */
 import { createNodeResolver } from 'eslint-plugin-import-x';
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
 import { inFolder, ROOT } from './shared.js';
@@ -52,7 +53,7 @@ export const client = [
               message: 'main.tsx imports only app, services, styles and i18n.',
               target: './src/main.tsx',
             },
-            ...['announcer', 'composer', 'conversation', 'head', 'notices'].map((feature) => ({
+            ...readdirSync(path.join(CLIENT, 'src/features')).map((feature) => ({
               except: [...FEATURE_IMPORTS, `./features/${feature}`, ...(feature === 'head' ? ['./headEngine'] : [])],
               from: './src',
               message: 'a feature imports no other feature: app puts them together.',

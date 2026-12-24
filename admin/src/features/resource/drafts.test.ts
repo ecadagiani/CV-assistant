@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { FormField } from 'src/resources/descriptor';
 
-import { newDrafts, parseDrafts, storedDrafts } from './drafts';
+import { buildBody, newDrafts, toDrafts } from './drafts';
 
 const FIELDS: FormField[] = [
   { input: 'text', label: 'Key', name: 'key', required: true },
@@ -21,9 +21,9 @@ describe('newDrafts', () => {
   });
 });
 
-describe('storedDrafts', () => {
+describe('toDrafts', () => {
   it('should start each field from the document, empty when it lacks one', () => {
-    expect(storedDrafts(FIELDS, { data: [1], key: 'SAMPLE' })).toStrictEqual({
+    expect(toDrafts(FIELDS, { data: [1], key: 'SAMPLE' })).toStrictEqual({
       data: '[\n  1\n]',
       key: 'SAMPLE',
       limit: '',
@@ -31,17 +31,17 @@ describe('storedDrafts', () => {
   });
 });
 
-describe('parseDrafts', () => {
+describe('buildBody', () => {
   it('should leave out the optional fields that a new document lacks', () => {
-    expect(parseDrafts(FIELDS, { data: '', key: 'SAMPLE', limit: '' })).toStrictEqual({ body: { key: 'SAMPLE' } });
+    expect(buildBody(FIELDS, { data: '', key: 'SAMPLE', limit: '' })).toStrictEqual({ body: { key: 'SAMPLE' } });
   });
 
   it('should refuse a new document when a required field is blank', () => {
-    expect(parseDrafts(FIELDS, { data: '', key: '  ', limit: '5' })).toStrictEqual({ errors: { key: 'Required' } });
+    expect(buildBody(FIELDS, { data: '', key: '  ', limit: '5' })).toStrictEqual({ errors: { key: 'Required' } });
   });
 
   it('should refuse a draft that cannot be read', () => {
-    expect(parseDrafts(FIELDS, { data: '{oops', key: 'SAMPLE', limit: '5' })).toStrictEqual({
+    expect(buildBody(FIELDS, { data: '{oops', key: 'SAMPLE', limit: '5' })).toStrictEqual({
       errors: { data: 'Invalid JSON' },
     });
   });
@@ -49,19 +49,19 @@ describe('parseDrafts', () => {
   it('should keep only the fields that changed when the document exists', () => {
     const stored = { data: '[]', key: 'SAMPLE', limit: '5' };
 
-    expect(parseDrafts(FIELDS, { ...stored, limit: '6' }, stored)).toStrictEqual({ body: { limit: 6 } });
+    expect(buildBody(FIELDS, { ...stored, limit: '6' }, stored)).toStrictEqual({ body: { limit: 6 } });
   });
 
   it('should accept a required field that an old document already lacked', () => {
     const stored = { data: '[]', key: '', limit: '5' };
 
-    expect(parseDrafts(FIELDS, { ...stored, limit: '6' }, stored)).toStrictEqual({ body: { limit: 6 } });
+    expect(buildBody(FIELDS, { ...stored, limit: '6' }, stored)).toStrictEqual({ body: { limit: 6 } });
   });
 
   it('should refuse to empty the fields of a stored document', () => {
     const stored = { data: '[]', key: 'SAMPLE', limit: '5' };
 
-    expect(parseDrafts(FIELDS, { data: '', key: '', limit: '' }, stored)).toStrictEqual({
+    expect(buildBody(FIELDS, { data: '', key: '', limit: '' }, stored)).toStrictEqual({
       errors: { data: 'Cannot be empty: type [] for an empty list', key: 'Required', limit: 'Required' },
     });
   });

@@ -1,4 +1,4 @@
-/** What the admin API answers. `matches` ties each schema to its type in the contract. */
+/** What the admin API answers. `matches` ties a schema to its type in the contract. Of a document, only the `_id` is checked. */
 import { z } from 'zod';
 
 import type {
@@ -57,8 +57,8 @@ export type AdminDocument = AdminDocuments[AdminResourceName];
 /** A document on its page: a user holds its conversations, a conversation its messages. */
 export type AdminShowDocument = AdminShowDocuments[AdminResourceName];
 
-// Only `_id` is checked: a document older than its model may lack a field, and must still show. The casts give it the
-// type of the contract, where every other field is optional
+// a document older than its model may lack a field, and must still show. The casts give it the type of the contract,
+// where every field but `_id` is optional
 const identifiedSchema = z.looseObject({ _id: z.string() });
 export const documentSchema = identifiedSchema as unknown as z.ZodType<AdminDocument>;
 export const showDocumentSchema = identifiedSchema as unknown as z.ZodType<AdminShowDocument>;

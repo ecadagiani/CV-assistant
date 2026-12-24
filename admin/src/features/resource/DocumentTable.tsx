@@ -16,7 +16,7 @@ type DocumentTableProps = {
   descriptor: AnyResourceDescriptor;
   list: AdminQuery<AdminListResponse<AdminDocument>>;
   query: URLSearchParams;
-  selection: Selection | undefined;
+  selection: Selection;
 };
 
 /** The rows of a list: its headers sort it, and each row links to the page and to the form of its document. */
@@ -28,7 +28,7 @@ function DocumentTable({ descriptor, list, query, selection }: DocumentTableProp
   const page = readPage(query);
   // the pager keeps its place while the list loads
   const pageCount = data ? countPages(data.total, query) : page;
-  const showPage = (next: number) => {
+  const goToPage = (next: number) => {
     navigate(listRoute(name, withPage(query, next)));
   };
 
@@ -40,7 +40,7 @@ function DocumentTable({ descriptor, list, query, selection }: DocumentTableProp
       onSort={(by) => {
         navigate(listRoute(name, withSort(query, by, defaultSort)));
       }}
-      pagination={list.error ? undefined : { onChange: showPage, page, pageCount }}
+      pagination={list.error ? undefined : { onChange: goToPage, page, pageCount }}
       rowActions={({ _id: id }) => (
         <>
           <Button href={routeHref({ id, listQuery: query, page: 'show', resource: name })} size="xs" variant="subtle">

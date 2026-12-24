@@ -5,7 +5,7 @@ import Theme from 'src/ui/Theme';
 
 import DataTable from '.';
 
-const COLUMNS = [{ label: 'Value', show: (ban: { value: string }) => ban.value }];
+const COLUMNS = [{ label: 'Value', value: (ban: { value: string }) => ban.value }];
 const BANS = [
   { _id: 'ban-1', value: '10.0.0.1' },
   { _id: 'ban-2', value: '10.0.0.2' },

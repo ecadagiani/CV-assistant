@@ -18,10 +18,9 @@ export const knowledges: ResourceDescriptor<'knowledges'> = {
     },
   ],
   canCreate: true,
-  canDelete: true,
   columns: [
-    { label: 'Key', show: (knowledge) => knowledge.key, sortBy: 'key' },
-    { label: 'Text', show: (knowledge) => <TextCell value={knowledge.text} />, sortBy: 'text' },
+    { label: 'Key', sortBy: 'key', value: (knowledge) => knowledge.key },
+    { label: 'Text', sortBy: 'text', value: (knowledge) => <TextCell value={knowledge.text} /> },
     ...TIMESTAMP_COLUMNS,
   ],
   filterLabels: { key: 'Key', text: 'Text' },
@@ -35,8 +34,8 @@ export const knowledges: ResourceDescriptor<'knowledges'> = {
     {
       fields: [
         ...TIMESTAMP_FIELDS,
-        { label: 'Key', show: (knowledge) => knowledge.key, span: 12 },
-        { label: 'Text', show: (knowledge) => <LongText text={knowledge.text} />, span: 12 },
+        { label: 'Key', span: 12, value: (knowledge) => knowledge.key },
+        { label: 'Text', span: 12, value: (knowledge) => <LongText text={knowledge.text} /> },
       ],
     },
   ],

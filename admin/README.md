@@ -6,12 +6,12 @@ The back-office of the chat: the figures of the dashboard, and the eight collect
 
 ## A collection is described as data
 
-No collection has a page of its own. Each one is a descriptor, in [src/resources/](src/resources): its columns, its filters, the fields of its form, the sections of its page. The generic screens of [src/features/resource/](src/features/resource) read it: the list, the page of a document, the forms that create and edit it.
+No collection has a page of its own. Each one is a descriptor, in [src/resources/](src/resources): its columns, the labels of its filters (the API declares the filters), the fields of its form, the sections of its page. The generic screens of [src/features/resource/](src/features/resource) read it: the list, the page of a document, the forms that create and edit it.
 
 ```tsx
 export const bans: ResourceDescriptor<'bans'> = {
   canCreate: true,
-  columns: [{ label: 'Value', show: (ban) => ban.value, sortBy: 'value' } /* … */],
+  columns: [{ label: 'Value', sortBy: 'value', value: (ban) => ban.value } /* … */],
   form: [{ input: 'text', label: 'Value', name: 'value', required: true } /* … */],
   name: 'bans',
   // …
@@ -31,8 +31,8 @@ To add a collection:
 main.tsx
 app/         the session, the menu and the choice of the screen
 features/    login, dashboard, resource: the screens
-resources/   the descriptors
-ui/          generic components, the only folder that imports Mantine
+resources/   the descriptors, and the elements that only they show
+ui/          the building blocks, the only folder that imports Mantine
 hooks/       the queries, the session, the route
 services/    the HTTP calls, the zod schemas of what they receive, the session and the route
 utils/

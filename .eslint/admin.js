@@ -1,5 +1,6 @@
 /** The rules of the admin alone: its layers, Mantine behind src/ui, and the folders that hold no UI. */
 import { createNodeResolver } from 'eslint-plugin-import-x';
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
 import { BANNED_MEMOIZATION, bannedReact } from './react.js';
@@ -46,7 +47,7 @@ export const admin = [
               message: 'main.tsx imports only app.',
               target: './src/main.tsx',
             },
-            ...['dashboard', 'login', 'resource'].map((feature) => ({
+            ...readdirSync(path.join(ADMIN, 'src/features')).map((feature) => ({
               except: [`./features/${feature}`, './hooks', './resources', './services', './ui', './utils'],
               from: './src',
               message: 'a feature imports no other feature: app chooses between them.',

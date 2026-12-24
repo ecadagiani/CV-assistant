@@ -17,15 +17,15 @@ import ReferenceCell from './ReferenceCell';
 
 const COLUMNS: Column<AdminNearestResponse['nearest'][number]>[] = [
   ROW_NUMBER,
-  { label: 'Semantic cache', show: (cache) => <ReferenceCell id={cache._id} resource="semantic-caches" /> },
-  { label: 'Distance', numeric: true, show: (cache) => formatDistance(cache.score) },
-  { label: 'Question', show: (cache) => cache.question },
+  { label: 'Semantic cache', value: (cache) => <ReferenceCell id={cache._id} resource="semantic-caches" /> },
+  { label: 'Distance', numeric: true, value: (cache) => formatDistance(cache.score) },
+  { label: 'Question', value: (cache) => cache.question },
 ];
 
 function NearestList({ id }: { id: string }) {
-  const answer = useAdminQuery(`${documentPath('semantic-caches', id)}/nearest`, nearestSchema);
+  const nearestQuery = useAdminQuery(`${documentPath('semantic-caches', id)}/nearest`, nearestSchema);
   return (
-    <QueryView errorTitle="No neighbours" loadingLabel="Loading the nearest semantic caches" query={answer}>
+    <QueryView errorTitle="No neighbours" loadingLabel="Loading the nearest semantic caches" query={nearestQuery}>
       {({ nearest, totalTokens }) => (
         <>
           <Caption>Embedding the question took {totalTokens} tokens.</Caption>

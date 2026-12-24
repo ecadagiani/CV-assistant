@@ -13,17 +13,16 @@ type ConversationRow = NonNullable<AdminUserShow['conversations']>[number];
 
 const CONVERSATION_COLUMNS: Column<ConversationRow>[] = [
   ROW_NUMBER,
-  { label: 'Conversation', show: (conversation) => <ReferenceCell id={conversation._id} resource="conversations" /> },
-  { label: 'Messages', numeric: true, show: (conversation) => conversation.messages?.length },
+  { label: 'Conversation', value: (conversation) => <ReferenceCell id={conversation._id} resource="conversations" /> },
+  { label: 'Messages', numeric: true, value: (conversation) => conversation.messages?.length },
   ...TIMESTAMP_COLUMNS,
 ];
 
 /** Created by the chat. */
 export const users: ResourceDescriptor<'users'> = {
-  canDelete: true,
   columns: [
-    { label: 'ID', show: (user) => <ReferenceCell id={user._id} resource="users" />, sortBy: '_id' },
-    { label: 'Conversations', numeric: true, show: (user) => user.conversations?.length },
+    { label: 'ID', sortBy: '_id', value: (user) => <ReferenceCell id={user._id} resource="users" /> },
+    { label: 'Conversations', numeric: true, value: (user) => user.conversations?.length },
     ...TIMESTAMP_COLUMNS,
   ],
   deletionNote: "Each user's conversations and their messages are deleted too.",
@@ -32,7 +31,7 @@ export const users: ResourceDescriptor<'users'> = {
   sections: [
     {
       fields: [
-        { label: 'Chat of the user', show: (user) => <ChatLink id={user._id} parameter="userId" />, span: 12 },
+        { label: 'Chat of the user', span: 12, value: (user) => <ChatLink id={user._id} parameter="userId" /> },
         ...TIMESTAMP_FIELDS,
       ],
     },
@@ -40,10 +39,10 @@ export const users: ResourceDescriptor<'users'> = {
       fields: [
         {
           label: 'Conversations',
-          show: ({ conversations = [] }) => (
+          span: 12,
+          value: ({ conversations = [] }) => (
             <DataTable columns={CONVERSATION_COLUMNS} empty="No conversation." rows={conversations} />
           ),
-          span: 12,
         },
       ],
     },

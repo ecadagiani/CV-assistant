@@ -10,18 +10,18 @@ export function newDrafts(fields: readonly FormField[]): Drafts {
   return Object.fromEntries(fields.map(({ defaultValue = '', name }) => [name, defaultValue]));
 }
 
-export function storedDrafts(fields: readonly FormField[], doc: Readonly<Record<string, unknown>>): Drafts {
+export function toDrafts(fields: readonly FormField[], doc: Readonly<Record<string, unknown>>): Drafts {
   return Object.fromEntries(fields.map(({ input, name }) => [name, toDraft(input, doc[name])]));
 }
 
 /** The body to send, or what is wrong with each field that cannot be sent. */
-type ParsedDrafts = { body: Record<string, unknown> } | { errors: Record<string, string> };
+type BodyOrErrors = { body: Record<string, unknown> } | { errors: Record<string, string> };
 
 /**
  * Reads the drafts of a new document, or only the ones that differ from the stored document: a text that did not change
  * is not embedded again, and an old document that lacks a required field can still be edited.
  */
-export function parseDrafts(fields: readonly FormField[], drafts: Drafts, stored?: Drafts): ParsedDrafts {
+export function buildBody(fields: readonly FormField[], drafts: Drafts, stored?: Drafts): BodyOrErrors {
   const body: Record<string, unknown> = {};
   const errors: Record<string, string> = {};
   fields.forEach(({ input, name, required }) => {

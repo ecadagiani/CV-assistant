@@ -11,11 +11,10 @@ const asTyped = (value: unknown) => (typeof value === 'object' && value !== null
 /** The configuration of the chat. */
 export const settings: ResourceDescriptor<'settings'> = {
   canCreate: true,
-  canDelete: true,
   columns: [
-    { label: 'Key', show: (setting) => setting.key, sortBy: 'key' },
-    { label: 'Value', show: (setting) => <TextCell value={asTyped(setting.value)} /> },
-    { label: 'Description', show: (setting) => <TextCell value={setting.description} />, sortBy: 'description' },
+    { label: 'Key', sortBy: 'key', value: (setting) => setting.key },
+    { label: 'Value', value: (setting) => <TextCell value={asTyped(setting.value)} /> },
+    { label: 'Description', sortBy: 'description', value: (setting) => <TextCell value={setting.description} /> },
   ],
   filterLabels: { description: 'Description', key: 'Key' },
   form: [
@@ -33,10 +32,10 @@ export const settings: ResourceDescriptor<'settings'> = {
   sections: [
     {
       fields: [
-        { label: 'Key', show: (setting) => setting.key, span: 12 },
+        { label: 'Key', span: 12, value: (setting) => setting.key },
         ...TIMESTAMP_FIELDS,
-        { label: 'Description', show: (setting) => setting.description, span: 12 },
-        { label: 'Value', show: (setting) => asTyped(setting.value), span: 12 },
+        { label: 'Description', span: 12, value: (setting) => setting.description },
+        { label: 'Value', span: 12, value: (setting) => asTyped(setting.value) },
       ],
     },
   ],

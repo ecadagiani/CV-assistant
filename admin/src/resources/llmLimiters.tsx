@@ -16,15 +16,14 @@ const COUNTERS = [
 
 /** Created by the chat, for each user or IP address. */
 export const llmLimiters: ResourceDescriptor<'llm-limiters'> = {
-  canDelete: true,
   columns: [
-    { label: 'User', show: (limiter) => <ReferenceCell id={limiter.user} resource="users" />, sortBy: 'user' },
-    { label: 'IP address', show: (limiter) => limiter.ipAddress, sortBy: 'ipAddress' },
+    { label: 'User', sortBy: 'user', value: (limiter) => <ReferenceCell id={limiter.user} resource="users" /> },
+    { label: 'IP address', sortBy: 'ipAddress', value: (limiter) => limiter.ipAddress },
     ...COUNTERS.map(({ label, name }) => ({
       label,
       numeric: true as const,
-      show: (limiter: AdminLlmLimiter) => limiter[name],
       sortBy: name,
+      value: (limiter: AdminLlmLimiter) => limiter[name],
     })),
     ...TIMESTAMP_COLUMNS,
   ],
@@ -40,11 +39,11 @@ export const llmLimiters: ResourceDescriptor<'llm-limiters'> = {
     {
       fields: [
         ...TIMESTAMP_FIELDS,
-        { label: 'User', show: (limiter) => <ReferenceLink id={limiter.user} resource="users" />, span: 6 },
-        { label: 'IP address', show: (limiter) => limiter.ipAddress, span: 6 },
+        { label: 'User', span: 6, value: (limiter) => <ReferenceLink id={limiter.user} resource="users" /> },
+        { label: 'IP address', span: 6, value: (limiter) => limiter.ipAddress },
       ],
     },
-    { fields: COUNTERS.map(({ label, name }) => ({ label, show: (limiter) => limiter[name], span: 6 })) },
+    { fields: COUNTERS.map(({ label, name }) => ({ label, span: 6, value: (limiter) => limiter[name] })) },
   ],
   singular: 'LLM limiter',
 };
