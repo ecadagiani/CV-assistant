@@ -79,6 +79,10 @@ export const useCreateContextChatScroll = () => {
     return followTarget({ end, exchangeTop, spaceAbove: getScrollPaddings(list).top });
   };
 
+  const fitFreeSpace = (messageList: HTMLElement) => {
+    if (currentExchangeRef.current) makeFreeSpace(messageList, currentExchangeRef.current, isHistory);
+  };
+
   const readPosition = (messageList: HTMLElement) => {
     const to = getScrollPosition(messageList);
     const mode = readScroll(modeRef.current, {
@@ -99,7 +103,7 @@ export const useCreateContextChatScroll = () => {
    * when the first interrupts the second.
    */
   const follow = (messageList: HTMLElement, { behavior, isAsked = false }: Follow) => {
-    if (currentExchangeRef.current) makeFreeSpace(messageList, currentExchangeRef.current, isHistory);
+    fitFreeSpace(messageList);
     // WebKit has not always sent the event of the last scroll of the visitor yet
     readPosition(messageList);
     if (isAsked) modeRef.current = 'following';
@@ -213,12 +217,12 @@ export const useCreateContextChatScroll = () => {
   const followResize = useEffectEvent(() => {
     const messageList = messageListRef.current;
     if (!messageList) return;
+    // first: the space left for the former width can be too short for the text to go back to its place
+    fitFreeSpace(messageList);
     const isReading = modeRef.current === 'above' || modeRef.current === 'under';
-    if (isReading && lastAnchor.current) {
-      restoreAnchor(messageList, lastAnchor.current);
-      // a move of the chat, not one of the visitor
-      lastPosition.current = getScrollPosition(messageList);
-    }
+    if (isReading && lastAnchor.current) restoreAnchor(messageList, lastAnchor.current);
+    // a move of the chat, or of the browser when the text got shorter: not one of the visitor
+    lastPosition.current = getScrollPosition(messageList);
     follow(messageList, { behavior: 'instant' });
   });
 

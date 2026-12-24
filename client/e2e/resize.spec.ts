@@ -1,22 +1,23 @@
 /** What the visitor reads stays on the page when the page changes its size, played against the real client. */
 import { expect } from '@playwright/test';
 
-import { ask, chat, chatInput, reply } from './chatPage.ts';
+import { ask, boxOf, chat, chatInput, exchangeOf, reply } from './chatPage.ts';
 import { headSlot } from './headSlot.ts';
 import { askAndWait, askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
-import { expectAtTop, wheel } from './scroll.ts';
+import { expectAtTop, restingPlace, wheel } from './scroll.ts';
 import { testWith } from './testWith.ts';
 
 const QUESTIONS = ['How does Alex draw a harbor?', 'With which compass?', 'And in the fog?'];
 const [FIRST = '', SECOND = '', LAST = ''] = QUESTIONS;
 
+/** A phone, straight then turned. */
+const PORTRAIT = { height: 844, width: 390 };
+const LANDSCAPE = { height: 390, width: 844 };
+
 const test = testWith(startPageApi);
 
 for (const [from, to] of [
-  [
-    { height: 390, width: 844 },
-    { height: 844, width: 390 },
-  ],
+  [LANDSCAPE, PORTRAIT],
   [
     { height: 700, width: 768 },
     { height: 1024, width: 768 },
@@ -88,8 +89,40 @@ test('keeps in place the exchange that a visitor reads above, whatever the width
   }
 });
 
+test('goes back to a short answer that the visitor has touched once their phone is straight again', async ({
+  page,
+}) => {
+  await openPage(page, PORTRAIT.width, PORTRAIT.height);
+  await askAndWait(page, SHORT_QUESTION);
+  const exchange = exchangeOf(page, SHORT_QUESTION);
+  const { y } = await boxOf(exchange);
+  // a press, as to open an event: the next moves of the page can be theirs
+  await exchange.click();
+
+  for (const size of [LANDSCAPE, PORTRAIT]) {
+    await page.setViewportSize(size);
+    await restingPlace(page);
+  }
+  expect(Math.abs((await boxOf(exchange)).y - y)).toBeLessThanOrEqual(1);
+});
+
+test('keeps in place what a visitor reads above a short answer while their phone turns', async ({ api, page }) => {
+  await openPage(page, PORTRAIT.width, PORTRAIT.height);
+  await askLongQuestion(page, api, FIRST);
+  await askAndWait(page, SHORT_QUESTION);
+  await wheel(page, -200);
+  const exchange = exchangeOf(page, FIRST);
+  const { y } = await boxOf(exchange);
+
+  for (const size of [LANDSCAPE, PORTRAIT]) {
+    await page.setViewportSize(size);
+    await restingPlace(page);
+    expect(Math.abs((await boxOf(exchange)).y - y)).toBeLessThanOrEqual(1);
+  }
+});
+
 test('does not take the turn of a phone for a visitor who leaves the answer that they read', async ({ api, page }) => {
-  await openPage(page, 390, 844);
+  await openPage(page, PORTRAIT.width, PORTRAIT.height);
   // little text above the question: the page moves up in landscape, where the head needs less room
   await askAndWait(page, SHORT_QUESTION);
   const answer = holdAnswer(api);
@@ -99,10 +132,7 @@ test('does not take the turn of a phone for a visitor who leaves the answer that
   await wheel(page, 60);
 
   let count = 40;
-  for (const size of [
-    { height: 390, width: 844 },
-    { height: 844, width: 390 },
-  ]) {
+  for (const size of [LANDSCAPE, PORTRAIT]) {
     await page.setViewportSize(size);
     count += 5;
     await answer.write(count);

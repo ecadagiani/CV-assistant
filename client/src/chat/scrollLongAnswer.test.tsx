@@ -112,6 +112,18 @@ describe('useCreateContextChatScroll, with an answer longer than the page', () =
     }
   });
 
+  it('goes back to the question that a new width leaves lower on the page, even if the visitor has touched the text', () => {
+    readLongAnswer();
+    fireEvent.pointerDown(list());
+    // the text got shorter, and the browser moved it, before the chat gave it the free space of the new width
+    layout.contentHeight += 100;
+    layout.scrollTop = START - 300;
+
+    fireEvent(window, new Event('resize'));
+
+    expect(layout.chatScrolls).toStrictEqual([{ behavior: 'instant', top: START }]);
+  });
+
   it('leaves a visitor who scrolls up above the question, until they are back at it', () => {
     readLongAnswer();
     wheelTo(START - 60);
