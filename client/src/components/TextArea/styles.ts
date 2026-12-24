@@ -1,5 +1,7 @@
 import styled from 'styled-components';
 
+import { stillBox } from 'src/styles/still';
+
 /** Its frame shows its focus: the ring of the page would cross the edges of what holds the field. */
 export const TextArea = styled.textarea`
   display: block;
@@ -17,6 +19,7 @@ export const TextArea = styled.textarea`
   field-sizing: content;
   resize: none;
   scrollbar-width: none;
+  ${stillBox()}
 
   &:focus-visible {
     outline: none;

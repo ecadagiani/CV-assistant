@@ -4,6 +4,7 @@ import { Notice } from 'src/controllers/Notices/styles';
 import { BAND, NO_KEYBOARD, whenBandFits } from 'src/styles/band';
 import { MEDIA } from 'src/styles/breakpoints';
 import { notOnPaper } from 'src/styles/print';
+import { stillPage } from 'src/styles/still';
 
 /**
  * The page: the text beside the head or under it. The parts of the page read these properties:
@@ -59,6 +60,8 @@ export const Page = styled.main`
   :root[data-keyboard] & {
     --foot-bottom: 8px;
   }
+
+  ${stillPage}
 
   /* on paper, a plain text as long as the conversation: its parts leave their places over each other */
   @media print {

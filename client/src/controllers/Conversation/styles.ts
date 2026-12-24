@@ -3,6 +3,7 @@ import styled, { css } from 'styled-components';
 import { appearLate } from 'src/components/Waiting/styles';
 import { BAND, NO_KEYBOARD, whenBandFits } from 'src/styles/band';
 import { MEDIA } from 'src/styles/breakpoints';
+import { stillBox } from 'src/styles/still';
 
 /**
  * The conversation scrolls here, not in the page itself. The area around it (Chat) gives --veil-target,
@@ -28,6 +29,7 @@ export const Scroller = styled.div`
     transparent calc(100% - var(--covered))
   );
   transition: --veil var(--d-veil);
+  ${stillBox()}
 
   /* the area around it draws the ring (Chat) */
   &:focus-visible {

@@ -57,6 +57,22 @@ test('sends with the key of a touch screen, even with Shift', async ({ api, page
   expect(api.userMessages.at(-1)).toMatchObject({ content: { text: 'Do you draw maps?' } });
 });
 
+// no engine here moves the page as Safari does on an iPhone: only the gestures that it reads can be checked
+test('leaves nothing to scroll to a finger over the keyboard, but a text longer than its field', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await openPage(page);
+  const field = chatInput(page);
+  await expect(field).toHaveCSS('touch-action', 'auto');
+  await openKeyboard(page, field, 430);
+
+  await expect(page.getByRole('main')).toHaveCSS('touch-action', 'pinch-zoom');
+  await expect(field).toHaveCSS('touch-action', 'pinch-zoom');
+
+  await field.fill(Array.from({ length: 9 }, (_, line) => `Line ${String(line)}`).join('\n'));
+  await expect(field).toHaveCSS('touch-action', 'auto');
+  await expect(field).toHaveCSS('overscroll-behavior-y', 'contain');
+});
+
 test('keeps its last line beside its buttons when the text is longer than the field', async ({ page }) => {
   await page.setViewportSize(PHONE);
   await openPage(page);
