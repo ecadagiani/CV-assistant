@@ -3,8 +3,6 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import type { FakeApi } from './fakeApi.ts';
-
 import { serverText } from '../test/helpers/textMessages.ts';
 import { chat } from './chatPage.ts';
 import { startFakeApi } from './fakeApi.ts';
@@ -15,21 +13,15 @@ const WELCOME = 'Hello, I am the assistant of Alex Martin.';
 const LIGHT = { color: 'rgb(228, 229, 231)', themeColor: '#e4e5e7' };
 const DARK = { color: 'rgb(31, 32, 34)', themeColor: '#1f2022' };
 
-const test = testWith(async () => {
-  const api: FakeApi = await startFakeApi({
+const test = testWith(() =>
+  startFakeApi({
     init: (socket) => {
-      socket.sendResponses({
-        input: { data: {}, type: 'DEFAULT' },
-        // the server sends back the language that the page asked for
-        language: String(api.startRequests.at(-1)?.['language']),
-        responses: [serverText('init', WELCOME)],
-      });
+      socket.sendResponses({ input: { data: {}, type: 'DEFAULT' }, responses: [serverText('init', WELCOME)] });
     },
     start: () => ({ conversationId: 'conversation-1', responses: [], userId: 'user-1' }),
     userMessage: () => undefined,
-  });
-  return api;
-});
+  }),
+);
 
 /** Checks the color of the page, and the one that the browser gives to its own bars. */
 async function expectTheme(page: Page, { color, themeColor }: typeof LIGHT): Promise<void> {
