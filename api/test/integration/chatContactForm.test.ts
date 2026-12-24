@@ -6,16 +6,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import type { Visitor } from '../helpers/chatClient.ts';
+import type { Visitor } from './helpers/chatClient.ts';
 
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { sendContactSimpleMail } from '../../src/controllers/emailController/index.ts';
 import { formatConversationToFront } from '../../src/controllers/formatController.ts';
-import Conversation from '../../src/models/conversation.ts';
-import Message from '../../src/models/message/index.ts';
+import { ConversationModel } from '../../src/models/conversation.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
 import { TooManyEmailsSendedAtTime } from '../../src/utils/errors.ts';
-import { ask, connectVisitor, contentOf, EVENT_TIMEOUT_MS, nextEvent, useChatServer } from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
+import { ask, connectVisitor, contentOf, EVENT_TIMEOUT_MS, nextEvent, useChatServer } from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
 useChatServer();
@@ -82,7 +82,7 @@ describe('a refused contact message', () => {
     await send(visitor, contact);
     const { conversationId } = visitor;
     await expect
-      .poll(() => Message.countDocuments({ conversation: conversationId, 'input.refusedField': 'email' }))
+      .poll(() => MessageModel.countDocuments({ conversation: conversationId, 'input.refusedField': 'email' }))
       .toBe(1);
 
     const welcome = nextEvent(visitor.socket);
@@ -133,11 +133,11 @@ describe('a refused contact message', () => {
     // the error middleware sends the answer, then saves it
     const { conversationId } = visitor;
     await expect
-      .poll(() => Message.countDocuments({ conversation: conversationId, responseId: RESPONSE_ID.R_ERROR }), {
+      .poll(() => MessageModel.countDocuments({ conversation: conversationId, responseId: RESPONSE_ID.R_ERROR }), {
         timeout: EVENT_TIMEOUT_MS,
       })
       .toBe(1);
-    const conversation = await Conversation.findByIdWithPopulate(conversationId);
+    const conversation = await ConversationModel.findByIdWithPopulate(conversationId);
     expect(conversation && formatConversationToFront(conversation).input).toBeNull();
 
     const welcome = nextEvent(visitor.socket);

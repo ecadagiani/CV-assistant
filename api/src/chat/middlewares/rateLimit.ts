@@ -2,7 +2,7 @@ import type { ReplyLimitRejection } from '../../infra/rateLimiters.ts';
 import type { ChatMiddleware } from '../types.ts';
 
 import { formatErrorResponseToFront } from '../../controllers/formatController.ts';
-import rateLimiters from '../../infra/rateLimiters.ts';
+import { rateLimiters } from '../../infra/rateLimiters.ts';
 
 export const rateLimitSocketMiddleware: ChatMiddleware<unknown> =
   (socket, conversation) => (next) => async (message) => {

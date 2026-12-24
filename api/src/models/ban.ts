@@ -71,6 +71,4 @@ BanSchema.index({ type: 1, value: 1 }, { unique: true });
 // Compound index for active bans
 BanSchema.index({ active: 1 });
 
-const BanModel = mongoose.model('Ban', BanSchema);
-
-export default BanModel;
+export const BanModel = mongoose.model('Ban', BanSchema);

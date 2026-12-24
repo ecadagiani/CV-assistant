@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ToolContext } from './types.ts';
 
 import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
-import Message from '../../../models/message/index.ts';
+import { MessageModel } from '../../../models/message/index.ts';
 import { getKnowledges } from '../knowledge.ts';
 import { searchKnowledge } from './searchKnowledge.ts';
 
@@ -32,7 +32,7 @@ function scriptFound(...ids: string[]) {
 
 function contextOf(tokens?: { embedding: number }): ToolContext {
   return {
-    message: new Message({ knowledges: [IN_QUESTION], tokens }),
+    message: new MessageModel({ knowledges: [IN_QUESTION], tokens }),
     previousKnowledgeIds: [IN_PREVIOUS],
     userId: 'user-id',
   };

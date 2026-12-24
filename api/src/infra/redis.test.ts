@@ -45,8 +45,8 @@ beforeEach(async () => {
 
 describe('getRedisClient', () => {
   it('connects once and shares the client', async () => {
-    const first: unknown = await redis.default();
-    const second: unknown = await redis.default();
+    const first: unknown = await redis.getRedisClient();
+    const second: unknown = await redis.getRedisClient();
 
     expect(first).toBe(fakeClient);
     expect(second).toBe(fakeClient);
@@ -56,14 +56,14 @@ describe('getRedisClient', () => {
   });
 
   it('speaks RESP2, whose FT.SEARCH, FT._LIST and JSON.GET replies the callers read', async () => {
-    await redis.default();
+    await redis.getRedisClient();
     const [options] = createClient.mock.calls[0] as unknown as [ClientOptions];
 
     expect(options.RESP).toBe(2);
   });
 
   it('retries every 500 ms more, up to 10 s, and never gives up', async () => {
-    await redis.default();
+    await redis.getRedisClient();
     const [options] = createClient.mock.calls[0] as unknown as [ClientOptions];
     const { reconnectStrategy } = options.socket;
 
@@ -75,7 +75,7 @@ describe('getRedisClient', () => {
   });
 
   it('logs an outage that lasts once, when the delay reaches its maximum', async () => {
-    await redis.default();
+    await redis.getRedisClient();
     const [options] = createClient.mock.calls[0] as unknown as [ClientOptions];
 
     for (let retries = 0; retries < 20; retries += 1) options.socket.reconnectStrategy(retries);

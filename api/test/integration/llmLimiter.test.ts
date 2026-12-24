@@ -14,10 +14,10 @@ import {
   getTokenConsumedForMonth,
   incrementModelCount,
 } from '../../src/controllers/llmController/limiter.ts';
-import Conversation from '../../src/models/conversation.ts';
-import LlmLimiter from '../../src/models/llmLimiter.ts';
-import User from '../../src/models/user.ts';
-import { useTestDatabase } from '../helpers/database.ts';
+import { ConversationModel } from '../../src/models/conversation.ts';
+import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
+import { UserModel } from '../../src/models/user.ts';
+import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
 
@@ -25,8 +25,8 @@ useTestDatabase();
 const NOW = new Date(2026, 2, 11, 12);
 
 async function createLimiters(count: number, fields: Record<string, number> = {}): Promise<void> {
-  const user = await User.create({});
-  await LlmLimiter.create(
+  const user = await UserModel.create({});
+  await LlmLimiterModel.create(
     Array.from({ length: count }, (_, index) => ({
       ipAddress: `10.40.0.${String(index)}`,
       largeModelLimit: 5,
@@ -40,7 +40,7 @@ async function createLimiters(count: number, fields: Record<string, number> = {}
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
-  await LlmLimiter.deleteMany({});
+  await LlmLimiterModel.deleteMany({});
 });
 
 afterEach(() => {
@@ -92,7 +92,7 @@ describe('getLlmUserLimit', () => {
 
   it('counts only the limiters updated this month', async () => {
     await createLimiters(14);
-    await LlmLimiter.collection.insertOne({
+    await LlmLimiterModel.collection.insertOne({
       largeModelCount: 5000,
       updatedAt: new Date(2026, 1, 27),
     });
@@ -103,8 +103,8 @@ describe('getLlmUserLimit', () => {
 
 describe('getLlmLimiterForConversation', () => {
   async function createConversation(ipAddress: string) {
-    const user = await User.create({});
-    return Conversation.create({ ip: { address: ipAddress }, user: user._id });
+    const user = await UserModel.create({});
+    return ConversationModel.create({ ip: { address: ipAddress }, user: user._id });
   }
 
   it('creates a limiter with the current user limits for a new visitor', async () => {
@@ -135,7 +135,7 @@ describe('getLlmLimiterForConversation', () => {
   it('resets the counts of a limiter last used in a previous month and more than 15 days ago', async () => {
     const conversation = await createConversation('10.41.0.3');
     const limiter = await getLlmLimiterForConversation(conversation);
-    await LlmLimiter.collection.updateOne(
+    await LlmLimiterModel.collection.updateOne(
       { _id: limiter._id },
       { $set: { largeModelCount: 5, largeModelLimit: 1, slimModelCount: 15, updatedAt: new Date(2026, 1, 20) } },
     );
@@ -148,7 +148,7 @@ describe('getLlmLimiterForConversation', () => {
   it('keeps the counts of a limiter used in the previous month but less than 15 days ago', async () => {
     const conversation = await createConversation('10.41.0.4');
     const limiter = await getLlmLimiterForConversation(conversation);
-    await LlmLimiter.collection.updateOne(
+    await LlmLimiterModel.collection.updateOne(
       { _id: limiter._id },
       { $set: { largeModelCount: 5, updatedAt: new Date(2026, 1, 27) } },
     );
@@ -168,7 +168,7 @@ describe('getModelFromLimiter', () => {
       { model: null, modelSize: null },
     ],
   ])('picks the model from the counts %o', async (counts, expected) => {
-    const limiter = new LlmLimiter({ largeModelLimit: 5, slimModelLimit: 15, ...counts });
+    const limiter = new LlmLimiterModel({ largeModelLimit: 5, slimModelLimit: 15, ...counts });
 
     expect(await getModelFromLimiter(limiter)).toStrictEqual(expected);
   });

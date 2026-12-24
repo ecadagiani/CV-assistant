@@ -1,15 +1,15 @@
 /**
  * The knowledges put in the prompt of the LLM fallback, over a real socket, with LLM_KNOWLEDGE_MAX_DISTANCE set. The
- * vector store is the deterministic fake of test/helpers/fakeVectorStore.ts: a question with the text of a knowledge
+ * vector store is the deterministic fake of test/integration/helpers/fakeVectorStore.ts: a question with the text of a knowledge
  * is at distance 0 from it, and a question of z letters only is far from every knowledge of the fixtures.
  */
 import { describe, expect, it } from 'vitest';
 
-import { askLlm } from '../helpers/askLlm.ts';
-import { connectVisitor, useChatServer } from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { lastLlmRequest } from '../helpers/fakeChatProvider.ts';
-import { withSetting } from '../helpers/liveSettings.ts';
+import { askLlm } from './helpers/askLlm.ts';
+import { connectVisitor, useChatServer } from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { lastLlmRequest } from './helpers/fakeChatProvider.ts';
+import { withSetting } from './helpers/liveSettings.ts';
 
 useTestDatabase();
 useChatServer();

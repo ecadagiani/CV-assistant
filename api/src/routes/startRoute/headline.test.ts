@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { withHeadline } from '../../../test/helpers/headline.ts';
-import initI18n from '../../infra/i18n.ts';
+import { initI18n } from '../../infra/i18n.ts';
 import { getHeadline } from './headline.ts';
 
 beforeAll(async () => {

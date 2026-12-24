@@ -1,9 +1,9 @@
 import dotenv from 'dotenv';
 import { createServer } from 'http';
 
-import createSocket from './src/chat/index.ts';
+import { attachChat } from './src/chat/index.ts';
 import { PORT } from './src/config.ts';
-import createApp from './src/startup/app.ts';
+import { createApp } from './src/startup/app.ts';
 import { startServices } from './src/startup/index.ts';
 import { logError, logInfo } from './src/utils/logger.ts';
 
@@ -13,7 +13,7 @@ dotenv.config({ quiet: true });
 
 async function main(): Promise<void> {
   const server = createServer(createApp());
-  createSocket(server);
+  attachChat(server);
 
   await startServices();
 

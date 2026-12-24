@@ -9,9 +9,9 @@ import type { HttpResponse } from '../../../test/helpers/httpServer.ts';
 
 import { useRouter } from '../../../test/helpers/httpServer.ts';
 import { isSessionLoginEnabled } from '../../controllers/adminController/auth.ts';
-import rateLimiters from '../../infra/rateLimiters.ts';
+import { rateLimiters } from '../../infra/rateLimiters.ts';
 import { logError } from '../../utils/logger.ts';
-import adminRouter from './index.ts';
+import { adminRouter } from './index.ts';
 
 vi.mock(import('../../controllers/adminController/auth.ts'), async (importOriginal) => ({
   ...(await importOriginal()),

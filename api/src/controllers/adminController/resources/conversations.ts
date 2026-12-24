@@ -1,6 +1,6 @@
 import type { AdminResource } from './types.ts';
 
-import ConversationModel from '../../../models/conversation.ts';
+import { ConversationModel } from '../../../models/conversation.ts';
 import { DATE_FILTERS } from './shared.ts';
 
 /** Read and removed only; a removal also removes the messages of the conversation. */

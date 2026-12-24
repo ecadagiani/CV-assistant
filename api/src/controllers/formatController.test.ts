@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants.ts';
-import initI18n from '../infra/i18n.ts';
+import { initI18n } from '../infra/i18n.ts';
 import * as format from './formatController.ts';
 
 type FrontResponse = {

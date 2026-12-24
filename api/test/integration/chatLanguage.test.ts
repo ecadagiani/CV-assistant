@@ -9,12 +9,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { INTENTS } from '#resources/constants/intents.ts';
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 
-import type { Visitor } from '../helpers/chatClient.ts';
+import type { Visitor } from './helpers/chatClient.ts';
 
 import { detectLanguageGT, DFdetectIntent } from '../../src/controllers/nluController.ts';
-import rateLimiters from '../../src/infra/rateLimiters.ts';
-import Conversation from '../../src/models/conversation.ts';
-import { askLlm, askLlmTurns } from '../helpers/askLlm.ts';
+import { rateLimiters } from '../../src/infra/rateLimiters.ts';
+import { ConversationModel } from '../../src/models/conversation.ts';
+import { askLlm, askLlmTurns } from './helpers/askLlm.ts';
 import {
   ask,
   connectVisitor,
@@ -24,9 +24,9 @@ import {
   scriptFallbackIntent,
   scriptIntent,
   useChatServer,
-} from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { streamChat } from '../helpers/fakeChatProvider.ts';
+} from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { streamChat } from './helpers/fakeChatProvider.ts';
 
 useTestDatabase();
 useChatServer();
@@ -37,7 +37,7 @@ const FRENCH_QUESTION = 'Quels sont les loisirs de Robin pendant le weekend ?';
 const languageOf = ({ language, languageSource }: ServerResponses) => ({ language, languageSource });
 
 const conversationLanguage = async ({ conversationId }: Visitor) =>
-  (await Conversation.findById(conversationId).lean())?.language;
+  (await ConversationModel.findById(conversationId).lean())?.language;
 
 /** The next text asks for a language in the chat: the one it names, if any. */
 function scriptLanguageRequest(name?: string): void {

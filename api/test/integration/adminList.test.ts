@@ -7,12 +7,12 @@ import type { AdminListResponse, AdminMeta, AdminWriteError } from '@cv-assistan
 import mongoose from 'mongoose';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import Ban from '../../src/models/ban.ts';
-import Conversation from '../../src/models/conversation.ts';
-import Message from '../../src/models/message/index.ts';
-import User from '../../src/models/user.ts';
-import { useAdminApi } from '../helpers/adminClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
+import { BanModel } from '../../src/models/ban.ts';
+import { ConversationModel } from '../../src/models/conversation.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { UserModel } from '../../src/models/user.ts';
+import { useAdminApi } from './helpers/adminClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
 const admin = useAdminApi();
@@ -69,8 +69,8 @@ beforeAll(async () => {
     const date = new Date(createdAt);
     return { _id: id, conversation: CONVERSATION, createdAt: date, responses: [], updatedAt: date, ...fields };
   });
-  await Message.collection.insertMany(documents);
-  await Ban.create([
+  await MessageModel.collection.insertMany(documents);
+  await BanModel.create([
     { active: true, reason: 'spam', type: 'IP', value: '10.0.0.1' },
     { active: false, reason: 'spam', type: 'IP_REGEX', value: String.raw`^10\.` },
     { active: true, reason: 'spam', type: 'COUNTRY', value: 'FR' },
@@ -185,10 +185,10 @@ describe('refused list queries', () => {
 
 describe('GET /api/admin/:resource/:id', () => {
   it('populates the conversations of a user and the messages of a conversation', async () => {
-    const user = await User.create({});
-    const message = await Message.create({ questionId: 'Q_HELLO', responseId: 'R_HELLO', responses: [] });
-    const conversation = await Conversation.create({ messages: [message._id], user: user._id });
-    await User.updateOne({ _id: user._id }, { conversations: [conversation._id] });
+    const user = await UserModel.create({});
+    const message = await MessageModel.create({ questionId: 'Q_HELLO', responseId: 'R_HELLO', responses: [] });
+    const conversation = await ConversationModel.create({ messages: [message._id], user: user._id });
+    await UserModel.updateOne({ _id: user._id }, { conversations: [conversation._id] });
 
     const shownUser = await admin.json<{ conversations: object[] }>(`/users/${user._id.toString()}`);
     const shown = await admin.json<{ messages: object[] }>(`/conversations/${conversation._id.toString()}`);
@@ -206,7 +206,7 @@ describe('GET /api/admin/:resource/:id', () => {
 
   it('gives the ids of the knowledges of a message', async () => {
     const knowledge = new mongoose.Types.ObjectId();
-    const message = await Message.create({ knowledges: [knowledge], responseId: 'R_LLM' });
+    const message = await MessageModel.create({ knowledges: [knowledge], responseId: 'R_LLM' });
 
     const { body } = await admin.json<Item>(`/messages/${message._id.toString()}`);
 
@@ -215,7 +215,7 @@ describe('GET /api/admin/:resource/:id', () => {
 
   it('gives the tools called for a message', async () => {
     const toolCalls = [{ input: { query: 'Robin' }, name: 'search_knowledge' }];
-    const message = await Message.create({ responseId: 'R_LLM', toolCalls });
+    const message = await MessageModel.create({ responseId: 'R_LLM', toolCalls });
 
     const { body } = await admin.json<Item>(`/messages/${message._id.toString()}`);
 

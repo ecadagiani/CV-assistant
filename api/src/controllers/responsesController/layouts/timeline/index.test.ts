@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { ChatResponse } from '../../types.ts';
 
 import { RESPONSE_TYPE } from '../../../../constants.ts';
-import initI18n from '../../../../infra/i18n.ts';
+import { initI18n } from '../../../../infra/i18n.ts';
 import { timeline } from './index.ts';
 
 beforeAll(async () => {

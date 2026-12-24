@@ -61,6 +61,4 @@ SemanticCache.post('findOneAndDelete', async (semanticCache: null | SemanticCach
   if (semanticCache) await deleteVectorDocuments('semanticCache', semanticCache._id.toString());
 });
 
-const SemanticCacheModel = mongoose.model('SemanticCache', SemanticCache);
-
-export default SemanticCacheModel;
+export const SemanticCacheModel = mongoose.model('SemanticCache', SemanticCache);

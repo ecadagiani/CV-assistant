@@ -21,6 +21,4 @@ Knowledge.post('findOneAndDelete', async (knowledge: KnowledgeDocument | null) =
   if (knowledge) await deleteVectorDocuments('knowledges', knowledge._id.toString());
 });
 
-const KnowledgeModel = mongoose.model('Knowledge', Knowledge);
-
-export default KnowledgeModel;
+export const KnowledgeModel = mongoose.model('Knowledge', Knowledge);

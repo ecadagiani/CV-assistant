@@ -8,11 +8,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeClientSocket, Handler } from '../../test/helpers/fakeSocketServer.ts';
 
 import { chains, clientSocket, FAKE_IDS } from '../../test/helpers/fakeSocketServer.ts';
-import allRateLimiters from '../infra/rateLimiters.ts';
-import Conversation from '../models/conversation.ts';
-import User from '../models/user.ts';
+import { rateLimiters } from '../infra/rateLimiters.ts';
+import { ConversationModel } from '../models/conversation.ts';
+import { UserModel } from '../models/user.ts';
 import { logError } from '../utils/logger.ts';
-import createSocket from './index.ts';
+import { attachChat } from './index.ts';
 
 vi.mock('socket.io', async () => ({ Server: (await import('../../test/helpers/fakeSocketServer.ts')).FakeServer }));
 vi.mock(import('./middlewareSystem.ts'), async () => ({
@@ -24,7 +24,7 @@ const OTHER_CONVERSATION_ID = '0000000000000000000000c2';
 /** Creates the server and connects a visitor, as Socket.IO would. */
 async function connectedSocket(): Promise<FakeClientSocket> {
   const socket = clientSocket();
-  const io = createSocket({} as unknown as HttpServer) as unknown as { handlers: Record<string, Handler> };
+  const io = attachChat({} as unknown as HttpServer) as unknown as { handlers: Record<string, Handler> };
   await io.handlers['connection']?.(socket);
   return socket;
 }
@@ -32,10 +32,10 @@ async function connectedSocket(): Promise<FakeClientSocket> {
 let findConversation: MockInstance;
 beforeEach(() => {
   chains.length = 0;
-  vi.spyOn(allRateLimiters.socketConnectionPerIp, 'consume').mockResolvedValue(new RateLimiterRes());
-  vi.spyOn(User, 'exists').mockResolvedValue({ _id: FAKE_IDS.userId } as never);
+  vi.spyOn(rateLimiters.socketConnectionPerIp, 'consume').mockResolvedValue(new RateLimiterRes());
+  vi.spyOn(UserModel, 'exists').mockResolvedValue({ _id: FAKE_IDS.userId } as never);
   findConversation = vi
-    .spyOn(Conversation, 'findByIdWithPopulate')
+    .spyOn(ConversationModel, 'findByIdWithPopulate')
     .mockResolvedValue({ _id: FAKE_IDS.conversationId } as never);
 });
 

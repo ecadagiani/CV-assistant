@@ -7,11 +7,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { removeDanglingIds } from '../../src/controllers/dbController/cleanDb/danglingIds.ts';
 import { cleanDb } from '../../src/controllers/dbController/cleanDb/index.ts';
-import Conversation from '../../src/models/conversation.ts';
-import Message from '../../src/models/message/index.ts';
-import User from '../../src/models/user.ts';
-import { useTestDatabase } from '../helpers/database.ts';
+import { ConversationModel } from '../../src/models/conversation.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { UserModel } from '../../src/models/user.ts';
 import { DAY } from '../helpers/time.ts';
+import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
 
@@ -28,21 +28,21 @@ async function insertMessages(conversation: mongoose.Types.ObjectId, ages: numbe
     createdAt: daysAgo(age),
     updatedAt: daysAgo(age),
   }));
-  if (messages.length > 0) await Message.collection.insertMany(messages);
+  if (messages.length > 0) await MessageModel.collection.insertMany(messages);
   return messages.map((message) => message._id);
 }
 
 async function insertConversation(messages: mongoose.Types.ObjectId[], updatedAt = daysAgo(10)) {
   const id = newId();
-  await Conversation.collection.insertOne({ _id: id, messages, updatedAt });
+  await ConversationModel.collection.insertOne({ _id: id, messages, updatedAt });
   return id;
 }
 
 beforeEach(async () => {
   await Promise.all([
-    User.deleteMany({}),
-    Conversation.deleteMany({}),
-    Message.deleteMany({}),
+    UserModel.deleteMany({}),
+    ConversationModel.deleteMany({}),
+    MessageModel.deleteMany({}),
     semanticCaches().deleteMany({}),
   ]);
 });
@@ -53,7 +53,7 @@ describe('removeDanglingIds', () => {
     const [first, second, third] = await insertMessages(conversationId, [3, 2, 1]);
     const goneMessages = [newId(), newId()];
     const updatedAt = daysAgo(10);
-    await Conversation.collection.insertOne({
+    await ConversationModel.collection.insertOne({
       _id: conversationId,
       messages: [goneMessages[0], first, second, goneMessages[1], third],
       updatedAt,
@@ -61,7 +61,7 @@ describe('removeDanglingIds', () => {
     const keptConversation = await insertConversation([]);
     const goneConversation = newId();
     const userId = newId();
-    await User.collection.insertOne({
+    await UserModel.collection.insertOne({
       _id: userId,
       conversations: [goneConversation, conversationId, keptConversation],
       updatedAt,
@@ -74,10 +74,10 @@ describe('removeDanglingIds', () => {
       removedDanglingConversationIds: 1,
       removedDanglingMessageIds: 2,
     });
-    const conversation = await Conversation.collection.findOne({ _id: conversationId });
+    const conversation = await ConversationModel.collection.findOne({ _id: conversationId });
     expect(conversation?.['messages']).toStrictEqual([first, second, third]);
     expect(conversation?.['updatedAt']).toStrictEqual(updatedAt);
-    const user = await User.collection.findOne({ _id: userId });
+    const user = await UserModel.collection.findOne({ _id: userId });
     expect(user?.['conversations']).toStrictEqual([conversationId, keptConversation]);
     expect(user?.['updatedAt']).toStrictEqual(updatedAt);
   });
@@ -86,14 +86,14 @@ describe('removeDanglingIds', () => {
     const conversationId = newId();
     const messages = await insertMessages(conversationId, [2, 1]);
     const updatedAt = daysAgo(10);
-    await Conversation.collection.insertMany([
+    await ConversationModel.collection.insertMany([
       { _id: conversationId, messages, updatedAt },
       { _id: newId(), updatedAt }, // an old conversation without messages array
     ]);
-    await User.collection.insertOne({ _id: newId(), conversations: [conversationId], updatedAt });
+    await UserModel.collection.insertOne({ _id: newId(), conversations: [conversationId], updatedAt });
     const before = {
-      conversations: await Conversation.collection.find().toArray(),
-      users: await User.collection.find().toArray(),
+      conversations: await ConversationModel.collection.find().toArray(),
+      users: await UserModel.collection.find().toArray(),
     };
 
     const result = await removeDanglingIds();
@@ -103,8 +103,8 @@ describe('removeDanglingIds', () => {
       removedDanglingConversationIds: 0,
       removedDanglingMessageIds: 0,
     });
-    expect(await Conversation.collection.find().toArray()).toStrictEqual(before.conversations);
-    expect(await User.collection.find().toArray()).toStrictEqual(before.users);
+    expect(await ConversationModel.collection.find().toArray()).toStrictEqual(before.conversations);
+    expect(await UserModel.collection.find().toArray()).toStrictEqual(before.users);
   });
 
   it('unsets the message of a cache query whose message no longer exists, keeping the query and updatedAt', async () => {
@@ -142,8 +142,8 @@ describe('cleanDb', () => {
     const conversationId = newId();
     const [oldest, old, recent] = await insertMessages(conversationId, [400, 380, 10]);
     const updatedAt = daysAgo(10);
-    await Conversation.collection.insertOne({ _id: conversationId, messages: [oldest, old, recent], updatedAt });
-    await User.collection.insertOne({ _id: newId(), conversations: [conversationId], updatedAt });
+    await ConversationModel.collection.insertOne({ _id: conversationId, messages: [oldest, old, recent], updatedAt });
+    await UserModel.collection.insertOne({ _id: newId(), conversations: [conversationId], updatedAt });
 
     const result = await cleanDb();
 
@@ -153,7 +153,7 @@ describe('cleanDb', () => {
       removedDanglingConversationIds: 0,
       removedDanglingMessageIds: 2,
     });
-    const conversation = await Conversation.collection.findOne({ _id: conversationId });
+    const conversation = await ConversationModel.collection.findOne({ _id: conversationId });
     expect(conversation?.['messages']).toStrictEqual([recent]);
     expect(conversation?.['updatedAt']).toStrictEqual(updatedAt);
   });
@@ -161,7 +161,11 @@ describe('cleanDb', () => {
   it('unsets in the same run the cache query of a message it deletes', async () => {
     const conversationId = newId();
     const [old, recent] = await insertMessages(conversationId, [400, 10]);
-    await Conversation.collection.insertOne({ _id: conversationId, messages: [old, recent], updatedAt: daysAgo(10) });
+    await ConversationModel.collection.insertOne({
+      _id: conversationId,
+      messages: [old, recent],
+      updatedAt: daysAgo(10),
+    });
     const cacheId = newId();
     await semanticCaches().insertOne({
       _id: cacheId,

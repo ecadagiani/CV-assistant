@@ -11,7 +11,7 @@ import { ADMIN_RESOURCES } from '../../controllers/adminController/resources/ind
 import { getStats } from '../../controllers/dbController/stats.ts';
 import { reindexEmbeddings } from '../../controllers/llmController/reindex.ts';
 import { getNearestSemanticCache, reEmbedAllSemanticCache } from '../../controllers/llmController/semanticCache.ts';
-import SemanticCacheModel from '../../models/semanticCache.ts';
+import { SemanticCacheModel } from '../../models/semanticCache.ts';
 import { idOf, sendNotFound } from './resourceRouter/params.ts';
 
 // the cache itself comes back first: one more than the 5 nearest shown
@@ -39,7 +39,7 @@ async function nearest(req: Request, res: Response): Promise<void> {
 }
 
 /** The fixed routes of the admin: mounted before the generic `/:resource` routes. */
-const actionsRouter = express.Router();
+export const actionsRouter = express.Router();
 
 actionsRouter.get('/meta', (_req, res) => {
   res.json({
@@ -65,5 +65,3 @@ actionsRouter.post('/semantic-caches/re-embed', (_req, res) => {
 });
 
 actionsRouter.get('/semantic-caches/:id/nearest', nearest);
-
-export default actionsRouter;

@@ -5,7 +5,7 @@
 /* eslint-disable @typescript-eslint/naming-convention -- the broker answers are snake_case */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import BanModel from '../models/ban.ts';
+import { BanModel } from '../models/ban.ts';
 import { logError } from '../utils/logger.ts';
 import { clearBanCache, getIpData, isCountryBanned, isIpBanned } from './ipController.ts';
 

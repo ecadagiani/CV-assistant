@@ -7,10 +7,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { getStats } from '../../src/controllers/dbController/stats.ts';
-import Conversation from '../../src/models/conversation.ts';
-import Message from '../../src/models/message/index.ts';
-import User from '../../src/models/user.ts';
-import { useTestDatabase } from '../helpers/database.ts';
+import { ConversationModel } from '../../src/models/conversation.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { UserModel } from '../../src/models/user.ts';
+import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
 
@@ -37,9 +37,9 @@ const SERIES: [keyof Stats, Window][] = [
 async function insertActivity(): Promise<void> {
   const now = new Date();
   const dates = { createdAt: now, receivedAt: now, repliedAt: now, updatedAt: now };
-  const conversation = await Conversation.collection.insertOne({ ...dates, messages: [], origin: 'linkedin' });
-  await User.collection.insertOne({ ...dates, conversations: [conversation.insertedId] });
-  await Message.collection.insertMany(
+  const conversation = await ConversationModel.collection.insertOne({ ...dates, messages: [], origin: 'linkedin' });
+  await UserModel.collection.insertOne({ ...dates, conversations: [conversation.insertedId] });
+  await MessageModel.collection.insertMany(
     [RESPONSE_ID.R_CONTACT_SIMPLE, RESPONSE_ID.R_LLM, RESPONSE_ID.R_FALLBACK].map((responseId) => ({
       ...dates,
       conversation: conversation.insertedId,

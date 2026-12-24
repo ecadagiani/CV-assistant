@@ -8,14 +8,14 @@ import { PAYLOADS } from '#resources/constants/payloads.ts';
 
 import { INPUT_TYPE, RESPONSE_TYPE } from '../../src/constants.ts';
 import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
-import Knowledge from '../../src/models/knowledge.ts';
-import SemanticCache from '../../src/models/semanticCache.ts';
-import { askLlm, askLlmTurns } from '../helpers/askLlm.ts';
-import { connectVisitor, useChatServer } from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { streamChat } from '../helpers/fakeChatProvider.ts';
-import { withSetting } from '../helpers/liveSettings.ts';
-import { newCache } from '../helpers/semanticCache.ts';
+import { KnowledgeModel } from '../../src/models/knowledge.ts';
+import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
+import { askLlm, askLlmTurns } from './helpers/askLlm.ts';
+import { connectVisitor, useChatServer } from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { streamChat } from './helpers/fakeChatProvider.ts';
+import { withSetting } from './helpers/liveSettings.ts';
+import { newCache } from './helpers/semanticCache.ts';
 
 useTestDatabase();
 useChatServer();
@@ -23,7 +23,7 @@ useChatServer();
 const HOBBIES = 'Robin Example enjoys fictional hiking and board games.';
 
 const makeUsable = (question: string) =>
-  SemanticCache.updateOne({ question }, { isVerified: true, shouldUseCache: true });
+  SemanticCacheModel.updateOne({ question }, { isVerified: true, shouldUseCache: true });
 
 describe('cached answer of the LLM', () => {
   beforeEach(async () => {
@@ -62,7 +62,7 @@ describe('cached answer of the LLM', () => {
         ],
       });
       expect(second.saved.toObject().toolCalls).toStrictEqual(first.saved.toObject().toolCalls);
-      const hobbies = await Knowledge.findOne({ key: 'hobbies' });
+      const hobbies = await KnowledgeModel.findOne({ key: 'hobbies' });
       expect(second.saved.knowledges.map(String)).toStrictEqual([String(hobbies?._id)]);
     });
   });
@@ -84,7 +84,7 @@ describe('cached answer of the LLM', () => {
     const question = 'Who owns zebu?';
     await askLlm(await connectVisitor({ language: 'fr' }), question, ['Robin en a un.']);
     await makeUsable(question);
-    const approved = await SemanticCache.findOne({ question }).lean();
+    const approved = await SemanticCacheModel.findOne({ question }).lean();
     streamChat.mockClear();
 
     for (const text of ['Robin does.', 'Still Robin.']) {
@@ -103,14 +103,14 @@ describe('cached answer of the LLM', () => {
 
     expect(streamChat).toHaveBeenCalledTimes(2);
     expect(approved?.responses).toMatchObject([{ language: 'fr', response: 'Robin en a un.' }]);
-    expect(await SemanticCache.findOne({ question }).lean()).toStrictEqual(approved);
+    expect(await SemanticCacheModel.findOne({ question }).lean()).toStrictEqual(approved);
   });
 
   it('answers from an entry saved before the layouts existed', async () => {
     const question = 'Is this entry an old one?';
     const cache = await newCache(question, 'It is.');
     // through the collection: the model would write the defaults of the new fields
-    await SemanticCache.collection.updateOne(
+    await SemanticCacheModel.collection.updateOne(
       { _id: cache._id },
       {
         $set: { shouldUseCache: true },

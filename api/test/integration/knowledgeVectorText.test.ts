@@ -1,15 +1,15 @@
 /**
  * The text that populateKnowledgeBase (src/controllers/llmController/knowledge.ts) embeds: the one MongoDB holds,
- * not the one of the list it receives. In MongoDB and in the fake vector store of test/helpers/fakeVectorStore.ts.
+ * not the one of the list it receives. In MongoDB and in the fake vector store of test/integration/helpers/fakeVectorStore.ts.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getEmbedding } from '../../src/controllers/llmController/embedding.ts';
 import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
 import { vectorStoreKeys } from '../../src/infra/redis.ts';
-import Knowledge from '../../src/models/knowledge.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { fakeRedisClient } from '../helpers/fakeVectorStore.ts';
+import { KnowledgeModel } from '../../src/models/knowledge.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { fakeRedisClient } from './helpers/fakeVectorStore.ts';
 
 useTestDatabase();
 
@@ -21,9 +21,9 @@ let redisKey: string;
 
 // MongoDB and Redis hold a text edited in the admin, which the file does not have
 beforeEach(async () => {
-  await Knowledge.deleteMany({ key: 'test_text' });
+  await KnowledgeModel.deleteMany({ key: 'test_text' });
   await populateKnowledgeBase([{ key: 'test_text', text: 'Edited text.' }]);
-  redisKey = `${KNOWLEDGES.keyPrefix}:${String((await Knowledge.findOne({ key: 'test_text' }))?._id)}`;
+  redisKey = `${KNOWLEDGES.keyPrefix}:${String((await KnowledgeModel.findOne({ key: 'test_text' }))?._id)}`;
   vi.mocked(getEmbedding).mockClear();
 });
 
@@ -53,7 +53,7 @@ describe('populateKnowledgeBase embeds the text of MongoDB', () => {
 
     expect(await populateKnowledgeBase(FILE, { updateIfTextChanged: true })).toMatchObject({ updated: 1 });
 
-    expect((await Knowledge.findOne({ key: 'test_text' }))?.text).toBe('Text of the file.');
+    expect((await KnowledgeModel.findOne({ key: 'test_text' }))?.text).toBe('Text of the file.');
     expect(await vectorText()).toBe('Text of the file.');
   });
 
@@ -79,7 +79,7 @@ describe('populateKnowledgeBase embeds the text of MongoDB', () => {
   });
 
   it('counts an error for a document without text, and leaves its vector as it is', async () => {
-    await Knowledge.updateOne({ key: 'test_text' }, { $unset: { text: 1 } });
+    await KnowledgeModel.updateOne({ key: 'test_text' }, { $unset: { text: 1 } });
 
     expect(await populateKnowledgeBase(FILE)).toMatchObject({ errors: 1 });
     expect(await vectorText()).toBe('Edited text.');

@@ -13,7 +13,7 @@ import {
 import { loginBody } from '../../controllers/adminController/requestSchemas/index.ts';
 import { logError } from '../../utils/logger.ts';
 import { attemptAdminLogin } from '../shared.ts';
-import actionsRouter from './actions.ts';
+import { actionsRouter } from './actions.ts';
 import {
   ADMIN_COOKIE_PATH,
   ADMIN_SESSION_COOKIE,
@@ -23,7 +23,7 @@ import {
   requireAdmin,
   sameOriginWrites,
 } from './middlewares.ts';
-import resourceRouter from './resourceRouter/index.ts';
+import { resourceRouter } from './resourceRouter/index.ts';
 
 const COOKIE_OPTIONS: CookieOptions = {
   httpOnly: true,
@@ -69,7 +69,7 @@ async function login(req: Request, res: Response): Promise<void> {
 }
 
 /** Mounted under /api/admin. Every response is `no-store`, and a cross-origin write is refused. */
-const adminRouter = express.Router();
+export const adminRouter = express.Router();
 adminRouter.use(noStore, sameOriginWrites);
 
 adminRouter.post('/session', login);
@@ -93,5 +93,3 @@ adminRouter.use(resourceRouter);
 
 // last: the error middleware of every route above
 adminRouter.use(handleAdminError);
-
-export default adminRouter;

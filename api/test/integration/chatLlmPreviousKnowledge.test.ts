@@ -1,21 +1,21 @@
 /**
  * The knowledges that the previous LLM answers of a conversation hand over to the prompt of the next one, over a real
  * socket. LLM_KNOWLEDGE_MAX_DISTANCE is set so that a question retrieves only the knowledge whose text it repeats, and
- * a question of z letters none (see test/helpers/fakeVectorStore.ts).
+ * a question of z letters none (see test/integration/helpers/fakeVectorStore.ts).
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { Visitor } from '../helpers/chatClient.ts';
+import type { Visitor } from './helpers/chatClient.ts';
 
 import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
-import Knowledge from '../../src/models/knowledge.ts';
-import Message from '../../src/models/message/index.ts';
-import { askLlm } from '../helpers/askLlm.ts';
-import { ask, connectVisitor, scriptFallbackIntent, useChatServer } from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { lastLlmRequest, streamChat } from '../helpers/fakeChatProvider.ts';
-import { withSetting } from '../helpers/liveSettings.ts';
-import { newCache } from '../helpers/semanticCache.ts';
+import { KnowledgeModel } from '../../src/models/knowledge.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { askLlm } from './helpers/askLlm.ts';
+import { ask, connectVisitor, scriptFallbackIntent, useChatServer } from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { lastLlmRequest, streamChat } from './helpers/fakeChatProvider.ts';
+import { withSetting } from './helpers/liveSettings.ts';
+import { newCache } from './helpers/semanticCache.ts';
 
 useTestDatabase();
 useChatServer();
@@ -65,8 +65,8 @@ describe('knowledges of the previous answers in the LLM prompt', () => {
       await promptFor(visitor, SKILLS);
       await promptFor(visitor, FOLLOW_UP);
 
-      const skills = await Knowledge.findOne({ key: 'skills' });
-      const messages = await Message.find({ conversation: visitor.conversationId }).sort({ createdAt: 'asc' });
+      const skills = await KnowledgeModel.findOne({ key: 'skills' });
+      const messages = await MessageModel.find({ conversation: visitor.conversationId }).sort({ createdAt: 'asc' });
       expect(messages.map(({ knowledges }) => knowledges.map(String))).toStrictEqual([[String(skills?._id)], []]);
     });
   });
@@ -119,7 +119,7 @@ describe('knowledges of the previous answers in the LLM prompt', () => {
     await withSetting('LLM_KNOWLEDGE_MAX_DISTANCE', 0.001, async () => {
       const visitor = await connectVisitor();
       await promptFor(visitor, SKILLS);
-      await Knowledge.findOneAndDelete({ key: 'skills' });
+      await KnowledgeModel.findOneAndDelete({ key: 'skills' });
 
       const prompt = await promptFor(visitor, FOLLOW_UP);
       expect(prompt).not.toContain(SKILLS);

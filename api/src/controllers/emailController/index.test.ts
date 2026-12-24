@@ -7,7 +7,7 @@ import { RateLimiterRes } from 'rate-limiter-flexible';
 import { describe, expect, it, vi } from 'vitest';
 
 import { EMAIL_ADDRESS } from '../../config.ts';
-import rateLimiters from '../../infra/rateLimiters.ts';
+import { rateLimiters } from '../../infra/rateLimiters.ts';
 import { TooManyEmailsSendedAtTime } from '../../utils/errors.ts';
 import { renderContactEmail } from './contactEmail.ts';
 import { createTransporter, sendContactSimpleMail, sendEmail, testMail } from './index.ts';

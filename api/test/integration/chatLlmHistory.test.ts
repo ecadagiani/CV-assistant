@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { makePayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import { askLlm, askLlmTurns } from '../helpers/askLlm.ts';
-import { ask, connectVisitor, useChatServer } from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { lastLlmRequest, streamChat } from '../helpers/fakeChatProvider.ts';
-import { withSetting } from '../helpers/liveSettings.ts';
+import { askLlm, askLlmTurns } from './helpers/askLlm.ts';
+import { ask, connectVisitor, useChatServer } from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { lastLlmRequest, streamChat } from './helpers/fakeChatProvider.ts';
+import { withSetting } from './helpers/liveSettings.ts';
 
 useTestDatabase();
 useChatServer();

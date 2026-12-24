@@ -10,8 +10,8 @@ import { PAYLOADS } from '#resources/constants/payloads.ts';
 
 import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { clearBanCache } from '../../src/controllers/ipController.ts';
-import Ban from '../../src/models/ban.ts';
-import Message from '../../src/models/message/index.ts';
+import { BanModel } from '../../src/models/ban.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
 import {
   ask,
   connectSocket,
@@ -24,8 +24,8 @@ import {
   openSocket,
   resetConnectionLimit,
   useChatServer,
-} from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
+} from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
 useChatServer();
@@ -40,40 +40,40 @@ beforeEach(() => {
 
 describe('banned visitors', () => {
   it('drops the messages of a banned IP without answering or saving them', async () => {
-    await Ban.create({ reason: 'test', type: 'IP', value: '10.0.0.66' });
+    await BanModel.create({ reason: 'test', type: 'IP', value: '10.0.0.66' });
     const { conversationId, socket } = await connectVisitor({ ipAddress: '10.0.0.66' });
 
     const received = eventsDuring(socket, SILENCE_MS);
     socket.emit('send_userMessage', SUMMARY);
 
     expect(await received).toStrictEqual([]);
-    expect(await Message.countDocuments({ conversation: conversationId })).toBe(0);
+    expect(await MessageModel.countDocuments({ conversation: conversationId })).toBe(0);
   });
 
   it('matches the IP against the IP_REGEX bans', async () => {
-    await Ban.create({ reason: 'test', type: 'IP_REGEX', value: '^10\\.1\\.' });
+    await BanModel.create({ reason: 'test', type: 'IP_REGEX', value: '^10\\.1\\.' });
     const { conversationId, socket } = await connectVisitor({ ipAddress: '10.1.2.3' });
 
     const received = eventsDuring(socket, SILENCE_MS);
     socket.emit('send_userMessage', SUMMARY);
 
     expect(await received).toStrictEqual([]);
-    expect(await Message.countDocuments({ conversation: conversationId })).toBe(0);
+    expect(await MessageModel.countDocuments({ conversation: conversationId })).toBe(0);
   });
 
   it('drops the messages of a banned country, whatever its case', async () => {
-    await Ban.create({ reason: 'test', type: 'COUNTRY', value: 'zz' });
+    await BanModel.create({ reason: 'test', type: 'COUNTRY', value: 'zz' });
     const { conversationId, socket } = await connectVisitor({ country: 'ZZ', ipAddress: '10.2.0.1' });
 
     const received = eventsDuring(socket, SILENCE_MS);
     socket.emit('send_userMessage', SUMMARY);
 
     expect(await received).toStrictEqual([]);
-    expect(await Message.countDocuments({ conversation: conversationId })).toBe(0);
+    expect(await MessageModel.countDocuments({ conversation: conversationId })).toBe(0);
   });
 
   it('ignores an inactive ban', async () => {
-    await Ban.create({ active: false, reason: 'test', type: 'IP', value: '10.3.0.1' });
+    await BanModel.create({ active: false, reason: 'test', type: 'IP', value: '10.3.0.1' });
     const visitor = await connectVisitor({ ipAddress: '10.3.0.1' });
 
     const answer = await ask(visitor, SUMMARY.content);
@@ -121,7 +121,7 @@ describe('invalid messages', () => {
 
     expect(contentOf(answer.responses[0])).toBe('An error occurred.');
     await expect
-      .poll(() => Message.countDocuments({ conversation: conversationId, responseId: 'R_ERROR' }), {
+      .poll(() => MessageModel.countDocuments({ conversation: conversationId, responseId: 'R_ERROR' }), {
         timeout: EVENT_TIMEOUT_MS,
       })
       .toBe(1);

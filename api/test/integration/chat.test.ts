@@ -14,8 +14,8 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
-import LlmLimiter from '../../src/models/llmLimiter.ts';
-import Message from '../../src/models/message/index.ts';
+import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
 import {
   ask,
   collectStream,
@@ -28,9 +28,9 @@ import {
   scriptIntent,
   useChatServer,
   waitForReplyLock,
-} from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { lastLlmRequest, scriptLlmStream, streamChat } from '../helpers/fakeChatProvider.ts';
+} from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { lastLlmRequest, scriptLlmStream, streamChat } from './helpers/fakeChatProvider.ts';
 
 useTestDatabase();
 useChatServer();
@@ -118,7 +118,10 @@ describe('chat over the socket', () => {
     // saved after it is sent
     await vi.waitFor(
       async () => {
-        const saved = await Message.findOne({ conversation: conversationId, responseId: RESPONSE_ID.R_LLM }).lean();
+        const saved = await MessageModel.findOne({
+          conversation: conversationId,
+          responseId: RESPONSE_ID.R_LLM,
+        }).lean();
         expect(saved?.responses[0]?.content).toStrictEqual({ isVerified: false, text: 'Robin works remotely.' });
         expect(saved?.tokens).toStrictEqual({ completion: 42, embedding: 7 });
       },
@@ -140,7 +143,7 @@ describe('chat over the socket', () => {
     expect(streamChat).toHaveBeenCalledOnce();
     await vi.waitFor(
       async () => {
-        const saved = await Message.findOne({
+        const saved = await MessageModel.findOne({
           conversation: visitor.conversationId,
           'userMessage.content.text': question,
         }).lean();
@@ -186,10 +189,10 @@ describe('chat over the socket', () => {
       expect(answer.responses.map((r) => r.type)).toStrictEqual([RESPONSE_TYPE.TEXT_RESPONSE]);
       expect(contentOf(answer.responses[0])).toBe('Sorry, I took too long to answer.');
       await waitForReplyLock(userId);
-      const saved = await Message.findOne({ conversation: conversationId, responseId: RESPONSE_ID.R_LLM_TIMEOUT });
+      const saved = await MessageModel.findOne({ conversation: conversationId, responseId: RESPONSE_ID.R_LLM_TIMEOUT });
       expect(saved).not.toBeNull();
       // a timeout consumes no LLM answer of the visitor
-      const limiter = await LlmLimiter.findOne({ user: userId }).lean();
+      const limiter = await LlmLimiterModel.findOne({ user: userId }).lean();
       expect(limiter).toMatchObject({ largeModelCount: 0, slimModelCount: 0 });
     } finally {
       settings.LLM_TIMEOUT = defaultTimeout;

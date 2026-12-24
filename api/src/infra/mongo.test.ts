@@ -6,7 +6,7 @@ import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } from '../config.ts';
-import connectToMongo from './mongo.ts';
+import { connectToMongo } from './mongo.ts';
 
 describe('connectToMongo', () => {
   function spyConnection() {

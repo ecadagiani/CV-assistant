@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { RESPONSE_TYPE } from '../../src/constants.ts';
-import Message from '../../src/models/message/index.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
 import {
   connectVisitor,
   disconnect,
@@ -12,9 +12,9 @@ import {
   nextEvent,
   scriptFallbackIntent,
   useChatServer,
-} from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { streamChat } from '../helpers/fakeChatProvider.ts';
+} from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { streamChat } from './helpers/fakeChatProvider.ts';
 
 useTestDatabase();
 useChatServer();
@@ -40,7 +40,7 @@ it('writes the answer to its end, and saves it whole', async () => {
   resumeStream();
 
   await expect
-    .poll(() => Message.findOne({ conversation: visitor.conversationId }).lean(), { timeout: EVENT_TIMEOUT_MS })
+    .poll(() => MessageModel.findOne({ conversation: visitor.conversationId }).lean(), { timeout: EVENT_TIMEOUT_MS })
     .toMatchObject({
       responseId: RESPONSE_ID.R_LLM,
       responses: [{ content: { text: 'Robin sails on Sundays.' }, type: RESPONSE_TYPE.LLM_RESPONSE }],

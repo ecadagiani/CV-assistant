@@ -6,9 +6,9 @@ import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getStats } from '../../src/controllers/dbController/stats.ts';
-import Ban from '../../src/models/ban.ts';
-import { ADMIN_LOGIN, useAdminApi } from '../helpers/adminClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
+import { BanModel } from '../../src/models/ban.ts';
+import { ADMIN_LOGIN, useAdminApi } from './helpers/adminClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
 
 vi.mock(import('../../src/controllers/dbController/stats.ts'), async (importOriginal) => {
   const original = await importOriginal();
@@ -88,7 +88,7 @@ describe('admin writes from another origin', () => {
     });
 
     expect(response.status).toBe(403);
-    expect(await Ban.exists({ value: BAN.value })).toBeNull();
+    expect(await BanModel.exists({ value: BAN.value })).toBeNull();
   });
 
   it('accepts a POST whose Origin is the host, as the dev server of the admin sends it behind its proxy', async () => {
@@ -98,7 +98,7 @@ describe('admin writes from another origin', () => {
     const response = await admin.call('/bans', { body: BAN, headers: { origin: `http://${host}` }, method: 'POST' });
 
     expect(response.status).toBe(201);
-    expect(await Ban.exists({ value: BAN.value })).not.toBeNull();
+    expect(await BanModel.exists({ value: BAN.value })).not.toBeNull();
   });
 });
 

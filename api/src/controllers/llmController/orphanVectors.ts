@@ -4,8 +4,8 @@ import { Types } from 'mongoose';
 import type { VectorCollection } from '../../infra/redis.ts';
 
 import { deleteVectorDocuments, listVectorDocumentIds } from '../../infra/redis.ts';
-import KnowledgeModel from '../../models/knowledge.ts';
-import SemanticCacheModel from '../../models/semanticCache.ts';
+import { KnowledgeModel } from '../../models/knowledge.ts';
+import { SemanticCacheModel } from '../../models/semanticCache.ts';
 import { logInfo } from '../../utils/logger.ts';
 
 const FIND_EXISTING_IDS: Record<VectorCollection, (ids: string[]) => Promise<unknown[]>> = {

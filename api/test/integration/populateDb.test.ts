@@ -12,12 +12,12 @@ import { MODEL_SIZE } from '../../src/constants.ts';
 import { getEmbedding } from '../../src/controllers/llmController/embedding.ts';
 import { getChatProvider } from '../../src/controllers/llmController/providers/index.ts';
 import { DFdetectIntent } from '../../src/controllers/nluController.ts';
-import getRedisClient from '../../src/infra/redis.ts';
-import Conversation from '../../src/models/conversation.ts';
-import LlmLimiter from '../../src/models/llmLimiter.ts';
-import Message from '../../src/models/message/index.ts';
-import SemanticCache from '../../src/models/semanticCache.ts';
-import { useTestDatabase } from '../helpers/database.ts';
+import { getRedisClient } from '../../src/infra/redis.ts';
+import { ConversationModel } from '../../src/models/conversation.ts';
+import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
+import { useTestDatabase } from './helpers/database.ts';
 
 const SEED_DATE = new Date('2026-06-10T10:00:00Z');
 const PREPARED_COUNT = 6;
@@ -27,10 +27,10 @@ useTestDatabase();
 
 beforeEach(async () => {
   await Promise.all([
-    Conversation.deleteMany({}),
-    LlmLimiter.deleteMany({}),
-    Message.deleteMany({}),
-    SemanticCache.deleteMany({}),
+    ConversationModel.deleteMany({}),
+    LlmLimiterModel.deleteMany({}),
+    MessageModel.deleteMany({}),
+    SemanticCacheModel.deleteMany({}),
   ]);
   vi.spyOn(_, 'random').mockImplementation((_min?: unknown, max?: unknown) => Number(max)); // the longest chat
   await createRandomChat(SEED_DATE);
@@ -38,8 +38,8 @@ beforeEach(async () => {
 
 describe('createRandomChat', () => {
   it('stores a whole chat, each message with its answer and its buttons in both languages', async () => {
-    const messages = await Message.find().lean();
-    const [conversation] = await Conversation.find().lean();
+    const messages = await MessageModel.find().lean();
+    const [conversation] = await ConversationModel.find().lean();
 
     expect(messages).toHaveLength(1 + PREPARED_COUNT + LLM_COUNT);
     expect(conversation?.messages).toHaveLength(messages.length);
@@ -56,8 +56,8 @@ describe('createRandomChat', () => {
   });
 
   it('stores each LLM answer in a semantic cache, with the size of its model', async () => {
-    const messages = await Message.find({ responseId: RESPONSE_ID.R_LLM }).lean();
-    const caches = await SemanticCache.find().lean();
+    const messages = await MessageModel.find({ responseId: RESPONSE_ID.R_LLM }).lean();
+    const caches = await SemanticCacheModel.find().lean();
 
     expect(_.countBy(messages, 'modelSize')).toStrictEqual({ [MODEL_SIZE.LARGE]: 5, [MODEL_SIZE.SLIM]: 15 });
     expect(caches).toHaveLength(LLM_COUNT);
@@ -73,7 +73,7 @@ describe('createRandomChat', () => {
   });
 
   it('counts the LLM answers in the month of the chat, not in the current one', async () => {
-    const [limiter] = await LlmLimiter.find().lean();
+    const [limiter] = await LlmLimiterModel.find().lean();
 
     expect(limiter).toMatchObject({ largeModelCount: 5, slimModelCount: 15 });
     expect(limiter?.createdAt.toISOString()).toMatch(/^2026-06-10/);

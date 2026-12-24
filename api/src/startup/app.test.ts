@@ -10,14 +10,14 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import apiManifest from '../../package.json' with { type: 'json' };
 import { useApp } from '../../test/helpers/httpServer.ts';
 import { readJson } from '../utils/files.ts';
-import createApp from './app.ts';
+import { createApp } from './app.ts';
 
 vi.mock('../routes/index.ts', () => {
   /** Says what the routes read of a request. */
   const router: RequestHandler = ({ body, ip }, res) => {
     res.json({ body: body as unknown, ip });
   };
-  return { default: router };
+  return { apiRouter: router };
 });
 
 const FRONT_URL = 'http://localhost:3000'; // set in vitest.config.ts

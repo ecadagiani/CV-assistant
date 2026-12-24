@@ -4,18 +4,18 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import Message from '../../src/models/message/index.ts';
-import routerLLM from '../../src/routes/llmRoute/index.ts';
-import { askLlm } from '../helpers/askLlm.ts';
-import { connectVisitor, useChatServer } from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { lastLlmRequest, scriptLlmTurns } from '../helpers/fakeChatProvider.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { llmRouter } from '../../src/routes/llmRoute/index.ts';
 import { ADMIN_AUTHORIZATION, useRouter } from '../helpers/httpServer.ts';
-import { withSetting } from '../helpers/liveSettings.ts';
+import { askLlm } from './helpers/askLlm.ts';
+import { connectVisitor, useChatServer } from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { lastLlmRequest, scriptLlmTurns } from './helpers/fakeChatProvider.ts';
+import { withSetting } from './helpers/liveSettings.ts';
 
 useTestDatabase();
 useChatServer();
-const request = useRouter(routerLLM, '/llm');
+const request = useRouter(llmRouter, '/llm');
 
 const SKILLS = 'Robin Example masters JavaScript and knows Python.';
 const HOBBIES = 'Robin Example enjoys fictional hiking and board games.';
@@ -38,7 +38,7 @@ describe('GET /llm/response', () => {
       await askLlm(visitor, SKILLS, ['Yes, both.']);
       await askLlm(visitor, FOLLOW_UP, ['Because.']);
       const fromChat = lastLlmRequest();
-      const savedCount = await Message.countDocuments();
+      const savedCount = await MessageModel.countDocuments();
 
       scriptLlmTurns([{ texts: ['Because.'] }], 10);
       const history = JSON.stringify([{ assistant: 'Yes, both.', user: SKILLS }]);
@@ -56,7 +56,7 @@ describe('GET /llm/response', () => {
         searchedKnowledges: [],
         toolCalls: [],
       });
-      expect(await Message.countDocuments()).toBe(savedCount);
+      expect(await MessageModel.countDocuments()).toBe(savedCount);
     });
   });
 

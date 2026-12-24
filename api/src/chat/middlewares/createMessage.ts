@@ -3,7 +3,7 @@ import type { ChatMessage, ChatMiddleware } from '../types.ts';
 import type { CleanedUserMessage } from './validateUserMessage.ts';
 
 import { isLanguage } from '../../constants.ts';
-import Message from '../../models/message/index.ts';
+import { MessageModel } from '../../models/message/index.ts';
 import { addMessage } from '../addMessage.ts';
 
 /** Turns the validated payload of `send_userMessage` into the message the rest of the chain fills. */
@@ -13,7 +13,7 @@ const createMessageMiddleware: ChatMiddleware<CleanedUserMessage, ChatMessage> =
 
     // the visitor can have changed the language of the page since the last message
     if (isLanguage(userMessage.language)) conversation.language = userMessage.language;
-    const message = await Message.create({
+    const message = await MessageModel.create({
       conversation: conversation._id,
       language: conversation.language,
       // its type is any string here: the enum of the schema refuses an unknown one when the message is saved

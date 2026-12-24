@@ -2,7 +2,7 @@ import _ from 'lodash';
 import mongoose from 'mongoose';
 
 import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } from '../src/config.ts';
-import initI18n from '../src/infra/i18n.ts';
+import { initI18n } from '../src/infra/i18n.ts';
 import { createRandomChat } from './populateDb/chat.ts';
 
 // Connect to the database

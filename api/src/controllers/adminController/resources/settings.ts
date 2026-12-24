@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import type { AdminDocument, AdminResource } from './types.ts';
 
-import SettingModel from '../../../models/setting.ts';
+import { SettingModel } from '../../../models/setting.ts';
 import { reindexEmbeddings } from '../../llmController/reindex.ts';
 import { clearSettingsCache } from '../../settingController/index.ts';
 import { runInBackground } from '../background.ts';

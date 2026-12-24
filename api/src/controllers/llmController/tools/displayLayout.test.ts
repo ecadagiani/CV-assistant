@@ -5,7 +5,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { fakeContext } from '../../../../test/helpers/fakeTools.ts';
 import { RESPONSE_TYPE } from '../../../constants.ts';
-import initI18n from '../../../infra/i18n.ts';
+import { initI18n } from '../../../infra/i18n.ts';
 import { logError } from '../../../utils/logger.ts';
 import { LAYOUTS } from '../../responsesController/layouts/registry.ts';
 import { buildDisplayedLayouts, DISPLAY_TOOLS, getDisplayedLayouts } from './displayLayout.ts';

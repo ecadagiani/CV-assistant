@@ -7,16 +7,16 @@ import { describe, expect, it } from 'vitest';
 import { QUESTION_ID } from '#resources/constants/questionId.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import type { Visitor } from '../helpers/chatClient.ts';
+import type { Visitor } from './helpers/chatClient.ts';
 
 import { RESPONSE_TYPE } from '../../src/constants.ts';
 import { DFdetectIntent } from '../../src/controllers/nluController.ts';
-import Message from '../../src/models/message/index.ts';
-import { askLlmTurns } from '../helpers/askLlm.ts';
-import { ask, connectVisitor, eventsAfter, scriptIntent, useChatServer } from '../helpers/chatClient.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
 import { stringParameter } from '../helpers/chatFakes.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { lastLlmRequest, scriptLlmStream } from '../helpers/fakeChatProvider.ts';
+import { askLlmTurns } from './helpers/askLlm.ts';
+import { ask, connectVisitor, eventsAfter, scriptIntent, useChatServer } from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { lastLlmRequest, scriptLlmStream } from './helpers/fakeChatProvider.ts';
 
 useTestDatabase();
 useChatServer();
@@ -49,7 +49,7 @@ describe('questions of the removed intents', () => {
     expect(answer?.responses).toMatchObject([LLM_ANSWER]);
     expect(lastLlmRequest().messages.at(-1)).toStrictEqual({ content: question, role: 'user' });
     await expect
-      .poll(() => Message.findOne({ conversation: visitor.conversationId }).lean())
+      .poll(() => MessageModel.findOne({ conversation: visitor.conversationId }).lean())
       .toMatchObject(SAVED_BY_LLM);
   });
 
@@ -67,7 +67,7 @@ describe('questions of the removed intents', () => {
     expect(DFdetectIntent).not.toHaveBeenCalled();
     expect(lastLlmRequest().messages.at(-1)).toStrictEqual({ content: text, role: 'user' });
     await expect
-      .poll(() => Message.findOne({ conversation: visitor.conversationId }).lean())
+      .poll(() => MessageModel.findOne({ conversation: visitor.conversationId }).lean())
       .toMatchObject(SAVED_BY_LLM);
   });
 

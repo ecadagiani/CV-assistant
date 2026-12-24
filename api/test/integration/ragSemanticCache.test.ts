@@ -1,6 +1,6 @@
 /**
  * The semantic cache (src/controllers/llmController/semanticCache.ts), in MongoDB and in the fake vector store
- * of test/helpers/fakeVectorStore.ts. Default setting: LLM_SEMANTIC_CACHE_MAX_DISTANCE = 0.19, compared with
+ * of test/integration/helpers/fakeVectorStore.ts. Default setting: LLM_SEMANTIC_CACHE_MAX_DISTANCE = 0.19, compared with
  * the score of Redis, the squared L2 distance.
  */
 import mongoose from 'mongoose';
@@ -13,10 +13,10 @@ import {
   getNearestSemanticCache,
 } from '../../src/controllers/llmController/semanticCache.ts';
 import { querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis.ts';
-import SemanticCache from '../../src/models/semanticCache.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { fakeEmbedding, fakeRedisClient, storedKeys } from '../helpers/fakeVectorStore.ts';
-import { newCache } from '../helpers/semanticCache.ts';
+import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { fakeEmbedding, fakeRedisClient, storedKeys } from './helpers/fakeVectorStore.ts';
+import { newCache } from './helpers/semanticCache.ts';
 
 useTestDatabase();
 
@@ -86,13 +86,13 @@ describe('semantic cache', () => {
     'records a new close question in the queries of the entry, with the message: $language, usable $shouldUseCache, used $wasUsed',
     async ({ cachedQuestion, language, shouldUseCache, wasUsed }) => {
       const cache = await newCache(cachedQuestion);
-      await SemanticCache.updateOne({ _id: cache._id }, { shouldUseCache });
+      await SemanticCacheModel.updateOne({ _id: cache._id }, { shouldUseCache });
       const messageId = new mongoose.Types.ObjectId();
       scriptKnnResult(0.1, cache._id);
 
       await checkSemanticCache('Where does Robin live?', language, messageId);
 
-      const saved = await SemanticCache.findById(cache._id).lean();
+      const saved = await SemanticCacheModel.findById(cache._id).lean();
       expect(saved?.queries[1]).toMatchObject({
         distance: 0.1,
         message: messageId,
@@ -104,7 +104,7 @@ describe('semantic cache', () => {
 
   it('removes from the store a vector whose MongoDB entry was deleted', async () => {
     const cache = await newCache('An orphan question?');
-    await SemanticCache.deleteOne({ _id: cache._id }); // deleteOne skips the findOneAndDelete hook
+    await SemanticCacheModel.deleteOne({ _id: cache._id }); // deleteOne skips the findOneAndDelete hook
 
     const { semanticCache } = await checkSemanticCache('An orphan question?', 'en');
 
@@ -115,7 +115,7 @@ describe('semantic cache', () => {
   it('removes the vector when the entry is deleted with findOneAndDelete, as the admin does', async () => {
     const cache = await newCache('A deleted question?');
 
-    await SemanticCache.findOneAndDelete({ _id: cache._id });
+    await SemanticCacheModel.findOneAndDelete({ _id: cache._id });
 
     expect(storedKeys()).not.toContain(`${SEMANTIC_CACHE.keyPrefix}:${String(cache._id)}`);
   });

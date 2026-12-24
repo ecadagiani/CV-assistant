@@ -3,7 +3,7 @@ import RESPONSE_DATA from '#resources/constants/responsesData.ts';
 import type { AnsweredMessage, ChatResponse } from './types.ts';
 
 import { RESPONSE_TYPE } from '../../constants.ts';
-import getCompanyExperienceResponse from './companyExperience.ts';
+import { getCompanyExperienceResponse } from './companyExperience.ts';
 import { getMessageTranslation } from './messageTranslation.ts';
 import { getTemplateLayout, isLayoutTemplate } from './templateLayout.ts';
 
@@ -59,5 +59,3 @@ export function getResponse(key: string): (message: AnsweredMessage) => ChatResp
       }
     });
 }
-
-export default getResponse;

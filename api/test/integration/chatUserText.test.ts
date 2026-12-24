@@ -10,10 +10,10 @@ import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { sendContactSimpleMail } from '../../src/controllers/emailController/index.ts';
 import { DFdetectIntent } from '../../src/controllers/nluController.ts';
 import { getSetting } from '../../src/controllers/settingController/index.ts';
-import Message from '../../src/models/message/index.ts';
-import { ask, collectStream, connectVisitor, scriptFallbackIntent, useChatServer } from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { lastLlmRequest, scriptLlmStream } from '../helpers/fakeChatProvider.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { ask, collectStream, connectVisitor, scriptFallbackIntent, useChatServer } from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { lastLlmRequest, scriptLlmStream } from './helpers/fakeChatProvider.ts';
 
 const { sendMail } = vi.hoisted(() => ({ sendMail: vi.fn() }));
 vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail }) } }));
@@ -40,7 +40,7 @@ describe('the text of the visitor', () => {
 
     expect(vi.mocked(DFdetectIntent)).toHaveBeenCalledExactlyOnceWith(expect.anything(), 'fr', text);
     expect(lastLlmRequest().messages.at(-1)).toStrictEqual({ content: text, role: 'user' });
-    const saved = await Message.findOne({ conversation: visitor.conversationId }).lean();
+    const saved = await MessageModel.findOne({ conversation: visitor.conversationId }).lean();
     expect(saved?.userMessage?.content?.text).toBe(text);
   });
 

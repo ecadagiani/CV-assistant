@@ -11,10 +11,11 @@ import { INTENTS } from '#resources/constants/intents.ts';
 import { makePayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import type { Visitor } from '../helpers/chatClient.ts';
+import type { Visitor } from './helpers/chatClient.ts';
 
 import { DFdetectIntent } from '../../src/controllers/nluController.ts';
-import Message from '../../src/models/message/index.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { HOUR } from '../helpers/time.ts';
 import {
   ask,
   connectSocket,
@@ -25,9 +26,8 @@ import {
   nextEvent,
   scriptIntent,
   useChatServer,
-} from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { HOUR } from '../helpers/time.ts';
+} from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
 useChatServer();
@@ -46,7 +46,7 @@ describe('opening the chat', () => {
     visitor.socket.emit('send_init', { conversationId: visitor.conversationId, incognitoMode: true });
 
     expect(await received).toStrictEqual([]);
-    expect(await Message.countDocuments({ conversation: visitor.conversationId })).toBe(0);
+    expect(await MessageModel.countDocuments({ conversation: visitor.conversationId })).toBe(0);
   });
 
   it('sends no text but the previous buttons when the visitor reloads the page', async () => {
@@ -61,7 +61,8 @@ describe('opening the chat', () => {
     // even when two messages share their createdAt millisecond
     await expect
       .poll(
-        async () => (await Message.findOne({ conversation: visitor.conversationId }).sort({ _id: -1 }))?.responseId,
+        async () =>
+          (await MessageModel.findOne({ conversation: visitor.conversationId }).sort({ _id: -1 }))?.responseId,
         {
           timeout: EVENT_TIMEOUT_MS,
         },
@@ -72,7 +73,7 @@ describe('opening the chat', () => {
   it('welcomes back a visitor whose previous message is older than NO_SEE_DURATION (12 h)', async () => {
     const visitor = await connectVisitor();
     await init(visitor);
-    await Message.collection.updateMany(
+    await MessageModel.collection.updateMany(
       { conversation: new mongoose.Types.ObjectId(visitor.conversationId) },
       { $set: { createdAt: new Date(Date.now() - 13 * HOUR) } },
     );

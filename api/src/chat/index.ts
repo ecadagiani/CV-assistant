@@ -7,9 +7,9 @@ import { Server } from 'socket.io';
 
 import type { ChatSocket } from './types.ts';
 
-import rateLimiters from '../infra/rateLimiters.ts';
-import Conversation from '../models/conversation.ts';
-import User from '../models/user.ts';
+import { rateLimiters } from '../infra/rateLimiters.ts';
+import { ConversationModel } from '../models/conversation.ts';
+import { UserModel } from '../models/user.ts';
 import { logError, logInfo } from '../utils/logger.ts';
 import { validObjectId } from '../utils/objectId.ts';
 import changeLanguageMiddleware from './middlewares/changeLanguage.ts';
@@ -68,8 +68,8 @@ async function onConnection(socket: VisitorSocket): Promise<void> {
     socket.disconnect();
     return;
   }
-  const userExist = await User.exists({ _id: userId });
-  const conversation = await Conversation.findByIdWithPopulate(conversationId);
+  const userExist = await UserModel.exists({ _id: userId });
+  const conversation = await ConversationModel.findByIdWithPopulate(conversationId);
   if (!userExist || !conversation) {
     socket.disconnect();
     return;
@@ -128,7 +128,7 @@ async function onConnection(socket: VisitorSocket): Promise<void> {
     void logInfo({ conversationId: initConversationId, userId }, 'send_init');
     // Socket.IO does not catch the rejection of a listener: one left here would end the process
     try {
-      const newConversation = initConversationId && (await Conversation.findByIdWithPopulate(initConversationId));
+      const newConversation = initConversationId && (await ConversationModel.findByIdWithPopulate(initConversationId));
       if (!newConversation) {
         void logError({ conversationId: initConversationId, userId }, 'send_init - conversation not found');
         socket.disconnect();
@@ -153,7 +153,7 @@ async function onConnection(socket: VisitorSocket): Promise<void> {
 }
 
 /** Attaches the chat to the HTTP server: each connection of a visitor gets its two middleware chains. */
-function createSocket(server: HttpServer): Server {
+export function attachChat(server: HttpServer): Server {
   const io = new Server(server, {
     cors: {
       methods: ['GET', 'POST'],
@@ -169,5 +169,3 @@ function createSocket(server: HttpServer): Server {
   });
   return io;
 }
-
-export default createSocket;

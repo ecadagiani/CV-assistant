@@ -9,7 +9,7 @@ import type {
   ChatProvider,
   ChatRequest,
   ToolCall,
-} from '../../src/controllers/llmController/providers/types.ts';
+} from '../../../src/controllers/llmController/providers/types.ts';
 
 /** Scripted by the functions below, or by a test with mockImplementation. */
 export const streamChat = vi.fn<ChatProvider['streamChat']>();

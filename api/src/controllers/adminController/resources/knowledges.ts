@@ -6,7 +6,7 @@ import { z } from 'zod';
 import type { AdminDocument, AdminResource } from './types.ts';
 
 import { deleteVectorDocuments } from '../../../infra/redis.ts';
-import KnowledgeModel from '../../../models/knowledge.ts';
+import { KnowledgeModel } from '../../../models/knowledge.ts';
 import { logInfo } from '../../../utils/logger.ts';
 import { updateKnowledgeEmbedding } from '../../llmController/knowledge.ts';
 import { matches } from '../requestSchemas/index.ts';

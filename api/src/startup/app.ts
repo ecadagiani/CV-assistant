@@ -3,10 +3,10 @@ import express from 'express';
 import helmet from 'helmet';
 
 import { FRONT_URL, IS_PRODUCTION, RESOURCES_DIR } from '../config.ts';
-import router from '../routes/index.ts';
+import { apiRouter } from '../routes/index.ts';
 
 /** The Express app: the routes under /api, the files of the resources, and the builds of the admin and the client. */
-function createApp() {
+export function createApp() {
   // file deepcode ignore UseCsurfForExpress: the admin session cookie is SameSite=Strict, and the admin routes refuse a cross-origin write (src/routes/adminRoute)
   const app = express();
 
@@ -29,7 +29,7 @@ function createApp() {
 
   app.use(express.json());
 
-  app.use('/api', router);
+  app.use('/api', apiRouter);
 
   app.use('/images', express.static(`${RESOURCES_DIR}/images`));
   app.use('/documents', express.static(`${RESOURCES_DIR}/documents`));
@@ -39,5 +39,3 @@ function createApp() {
 
   return app;
 }
-
-export default createApp;

@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest';
 
 import { INPUT_TYPE, RESPONSE_TYPE } from '../../src/constants.ts';
 import { formatConversationToFront } from '../../src/controllers/formatController.ts';
-import Conversation from '../../src/models/conversation.ts';
-import Message from '../../src/models/message/index.ts';
-import { askLlmTurns } from '../helpers/askLlm.ts';
-import { connectVisitor, useChatServer } from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { lastLlmRequest } from '../helpers/fakeChatProvider.ts';
+import { ConversationModel } from '../../src/models/conversation.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { askLlmTurns } from './helpers/askLlm.ts';
+import { connectVisitor, useChatServer } from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { lastLlmRequest } from './helpers/fakeChatProvider.ts';
 
 useTestDatabase();
 useChatServer();
@@ -67,7 +67,7 @@ describe('layouts of an LLM answer', () => {
       tokens: { completion: 10 },
       toolCalls: calls,
     });
-    const conversation = await Conversation.findByIdWithPopulate(visitor.conversationId);
+    const conversation = await ConversationModel.findByIdWithPopulate(visitor.conversationId);
     if (!conversation) throw new Error('The conversation is not saved');
     const history = JSON.parse(JSON.stringify(formatConversationToFront(conversation))) as typeof answer;
     expect(history.responses.slice(1).map(({ id, type }) => [id, type])).toStrictEqual(
@@ -153,6 +153,6 @@ describe('layouts of an LLM answer', () => {
 
     expect(answer.responses).toMatchObject([{ content: 'An error occurred.' }]);
     expect(saved.responses).toHaveLength(1);
-    expect(await Message.countDocuments({ conversation: visitor.conversationId })).toBe(1);
+    expect(await MessageModel.countDocuments({ conversation: visitor.conversationId })).toBe(1);
   });
 });

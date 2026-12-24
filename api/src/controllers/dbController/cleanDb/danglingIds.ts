@@ -2,9 +2,9 @@ import type { Collection, mongo, Types } from 'mongoose';
 
 import mongoose from 'mongoose';
 
-import Conversation from '../../../models/conversation.ts';
-import Message, { unsetSemanticCacheMessages } from '../../../models/message/index.ts';
-import User from '../../../models/user.ts';
+import { ConversationModel } from '../../../models/conversation.ts';
+import { MessageModel, unsetSemanticCacheMessages } from '../../../models/message/index.ts';
+import { UserModel } from '../../../models/user.ts';
 
 export type RemovedDanglingIds = {
   removedDanglingCacheMessageIds: number;
@@ -64,7 +64,7 @@ async function unsetDanglingCacheMessages(): Promise<number> {
       { $match: { 'queries.message': { $exists: true } } },
       {
         $lookup: {
-          from: Message.collection.name,
+          from: MessageModel.collection.name,
           localField: 'queries.message',
           foreignField: '_id',
           pipeline: [{ $project: { _id: 1 } }],
@@ -97,11 +97,15 @@ async function unsetDanglingCacheMessages(): Promise<number> {
  * single delete.
  */
 export async function removeDanglingIds(): Promise<RemovedDanglingIds> {
-  const removedDanglingMessageIds = await pullDanglingIds(Conversation.collection, 'messages', Message.collection.name);
+  const removedDanglingMessageIds = await pullDanglingIds(
+    ConversationModel.collection,
+    'messages',
+    MessageModel.collection.name,
+  );
   const removedDanglingConversationIds = await pullDanglingIds(
-    User.collection,
+    UserModel.collection,
     'conversations',
-    Conversation.collection.name,
+    ConversationModel.collection.name,
   );
   const removedDanglingCacheMessageIds = await unsetDanglingCacheMessages();
   return { removedDanglingCacheMessageIds, removedDanglingConversationIds, removedDanglingMessageIds };

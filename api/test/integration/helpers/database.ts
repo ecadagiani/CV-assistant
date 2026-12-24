@@ -2,7 +2,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import { afterAll, beforeAll } from 'vitest';
 
-import { startServices } from '../../src/startup/index.ts';
+import { startServices } from '../../../src/startup/index.ts';
 
 /**
  * Starts an in-memory MongoDB for the test file, initialized as at server startup: indexes,

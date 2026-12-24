@@ -7,7 +7,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 import type { MessageDocument } from './message/index.ts';
 import type { UserDocument } from './user.ts';
 
-import Message, { unsetSemanticCacheMessages } from './message/index.ts';
+import { MessageModel, unsetSemanticCacheMessages } from './message/index.ts';
 
 const { Schema } = mongoose;
 
@@ -101,7 +101,7 @@ async function findLastMessageNotEmpty(
   this._cache ??= {};
 
   if (this._cache.messagesLength !== this.messages.length) {
-    const messages = await Message.find({
+    const messages = await MessageModel.find({
       conversation: this._id,
       _id: { $ne: currentMessageId },
       responseId: { $ne: RESPONSE_ID.R_EMPTY },
@@ -123,7 +123,7 @@ async function findPreviousMessagesNotEmpty(
   this._cache ??= {};
 
   if (this._cache.messagesLength !== this.messages.length) {
-    const messages = await Message.find({
+    const messages = await MessageModel.find({
       conversation: this._id,
       _id: { $ne: currentMessageId },
       responseId: { $ne: RESPONSE_ID.R_EMPTY },
@@ -140,7 +140,7 @@ Conversation.methods.findPreviousMessagesNotEmpty = findPreviousMessagesNotEmpty
 Conversation.post('findOneAndDelete', async (conversation: ConversationDocument | null) => {
   if (!conversation) return;
   if (conversation.messages.length > 0) {
-    await Message.deleteMany({ _id: { $in: conversation.messages } });
+    await MessageModel.deleteMany({ _id: { $in: conversation.messages } });
     await unsetSemanticCacheMessages(conversation.messages);
   }
   // by its name: the User model reaches this one through its own hook. Without timestamps, as for a message
@@ -164,7 +164,7 @@ async function populateAll(this: ConversationDocument): Promise<void> {
 
 Conversation.methods.populateAll = populateAll;
 
-const ConversationModel = mongoose.model<Conversation, ConversationModel>('Conversation', Conversation);
+export const ConversationModel = mongoose.model<Conversation, ConversationModel>('Conversation', Conversation);
 
 const POPULATED_PATHS = [
   { path: 'messages', options: { sort: { createdAt: 'asc' } } },
@@ -179,5 +179,3 @@ ConversationModel.findWithPopulate = async (filter) =>
 
 ConversationModel.findOneWithPopulate = async (filter) =>
   ConversationModel.findOne(filter).populate<PopulatedPaths>(POPULATED_PATHS).exec();
-
-export default ConversationModel;

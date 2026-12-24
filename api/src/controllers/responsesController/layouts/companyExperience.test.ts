@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { RESPONSE_TYPE } from '../../../constants.ts';
-import initI18n from '../../../infra/i18n.ts';
+import { initI18n } from '../../../infra/i18n.ts';
 import { companyExperience } from './companyExperience.ts';
 
 beforeAll(async () => {

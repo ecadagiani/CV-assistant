@@ -1,5 +1,5 @@
 /**
- * The tools of the LLM over a real socket: the provider is scripted to call them (test/helpers/fakeChatProvider.ts).
+ * The tools of the LLM over a real socket: the provider is scripted to call them (test/integration/helpers/fakeChatProvider.ts).
  * LLM_KNOWLEDGE_MAX_DISTANCE is set so that a text finds only the knowledge it repeats, and a question of z letters none.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,10 +7,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
-import Knowledge from '../../src/models/knowledge.ts';
-import LlmLimiter from '../../src/models/llmLimiter.ts';
-import Message from '../../src/models/message/index.ts';
-import { askLlm } from '../helpers/askLlm.ts';
+import { KnowledgeModel } from '../../src/models/knowledge.ts';
+import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { askLlm } from './helpers/askLlm.ts';
 import {
   ask,
   collectStream,
@@ -18,10 +18,10 @@ import {
   EVENT_TIMEOUT_MS,
   scriptFallbackIntent,
   useChatServer,
-} from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { lastLlmRequest, scriptLlmTurns, streamChat } from '../helpers/fakeChatProvider.ts';
-import { withSetting } from '../helpers/liveSettings.ts';
+} from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { lastLlmRequest, scriptLlmTurns, streamChat } from './helpers/fakeChatProvider.ts';
+import { withSetting } from './helpers/liveSettings.ts';
 
 useTestDatabase();
 useChatServer();
@@ -30,7 +30,7 @@ const HOBBIES = 'Robin Example enjoys fictional hiking and board games.';
 const SEARCH = { calls: [{ input: { query: HOBBIES }, name: 'search_knowledge' }] };
 
 async function hobbiesId(): Promise<string> {
-  return String((await Knowledge.findOne({ key: 'hobbies' }))?._id);
+  return String((await KnowledgeModel.findOne({ key: 'hobbies' }))?._id);
 }
 
 describe('search_knowledge', () => {
@@ -57,7 +57,7 @@ describe('search_knowledge', () => {
 
       await vi.waitFor(
         async () => {
-          const saved = await Message.findOne({ 'userMessage.content.text': question }).lean();
+          const saved = await MessageModel.findOne({ 'userMessage.content.text': question }).lean();
           expect(saved?.responses[0]?.content).toStrictEqual({ isVerified: false, text: 'Robin hikes.' });
           expect(saved?.toolCalls).toStrictEqual([{ input: { query: HOBBIES }, name: 'search_knowledge' }]);
           expect(saved?.knowledges.map(String)).toStrictEqual([await hobbiesId()]);
@@ -67,7 +67,7 @@ describe('search_knowledge', () => {
         { timeout: EVENT_TIMEOUT_MS },
       );
       // one answer, whatever the number of requests
-      expect(await LlmLimiter.findOne({ user: visitor.userId }).lean()).toMatchObject({ largeModelCount: 1 });
+      expect(await LlmLimiterModel.findOne({ user: visitor.userId }).lean()).toMatchObject({ largeModelCount: 1 });
 
       await askLlm(visitor, 'zzzz zzz');
       expect(lastLlmRequest().system).toContain(HOBBIES);
@@ -84,7 +84,7 @@ describe('search_knowledge', () => {
 
     await vi.waitFor(
       async () => {
-        const saved = await Message.findOne({ 'userMessage.content.text': question }).lean();
+        const saved = await MessageModel.findOne({ 'userMessage.content.text': question }).lean();
         expect(saved?.responses[0]?.content).toStrictEqual({ isVerified: false, text: 'No.' });
         expect(saved?.toolCalls).toStrictEqual([]);
       },
@@ -106,11 +106,11 @@ describe('search_knowledge', () => {
     expect(streamChat).toHaveBeenCalledTimes(2);
     await vi.waitFor(
       async () => {
-        const saved = await Message.findOne({ 'userMessage.content.text': 'Is Robin slow after a search?' });
+        const saved = await MessageModel.findOne({ 'userMessage.content.text': 'Is Robin slow after a search?' });
         expect(saved?.responseId).toBe(RESPONSE_ID.R_LLM_TIMEOUT);
       },
       { timeout: EVENT_TIMEOUT_MS },
     );
-    expect(await LlmLimiter.findOne({ largeModelCount: { $gt: 0 }, user: visitor.userId })).toBeNull();
+    expect(await LlmLimiterModel.findOne({ largeModelCount: { $gt: 0 }, user: visitor.userId })).toBeNull();
   });
 });

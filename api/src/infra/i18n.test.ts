@@ -2,7 +2,7 @@
 import i18next from 'i18next';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import initI18n from './i18n.ts';
+import { initI18n } from './i18n.ts';
 
 beforeAll(async () => {
   await initI18n();

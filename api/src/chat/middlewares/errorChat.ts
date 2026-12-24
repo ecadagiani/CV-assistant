@@ -9,8 +9,8 @@ import type { StoredButton } from '../../models/message/index.ts';
 import type { ChatErrorMiddleware, ChatSocket } from '../types.ts';
 
 import { formatErrorResponseToFront, getLanguageSource } from '../../controllers/formatController.ts';
-import Conversation from '../../models/conversation.ts';
-import Message from '../../models/message/index.ts';
+import { ConversationModel } from '../../models/conversation.ts';
+import { MessageModel } from '../../models/message/index.ts';
 import { logError } from '../../utils/logger.ts';
 import { addMessage } from '../addMessage.ts';
 
@@ -43,7 +43,7 @@ export const handleError = async (
         args,
       });
       // the message that was being answered, when it was created before the error
-      const message = args?.[0] instanceof Message ? args[0] : undefined;
+      const message = args?.[0] instanceof MessageModel ? args[0] : undefined;
       const errorResponse = formatErrorResponseToFront({
         completesResponseId,
         // the visitor can have changed the language of the conversation during the stream of the answer
@@ -68,11 +68,11 @@ export const handleError = async (
         } catch (saveMessageError) {
           void logError(logContext(conversation), 'chatMiddleware error on saveMessageError', saveMessageError);
         }
-      } else if (conversation instanceof Conversation) {
+      } else if (conversation instanceof ConversationModel) {
         // if message does not exist in args (not created yet)
         // try to save the error in the conversation
         try {
-          const errorMessage = new Message({
+          const errorMessage = new MessageModel({
             conversation: conversation._id,
             error: serializeError(error),
             language: conversation.language,

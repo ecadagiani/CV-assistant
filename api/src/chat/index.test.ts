@@ -12,11 +12,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeClientSocket, Handler } from '../../test/helpers/fakeSocketServer.ts';
 
 import { chains, clientSocket, FAKE_IDS, FakeServer as Server } from '../../test/helpers/fakeSocketServer.ts';
-import allRateLimiters from '../infra/rateLimiters.ts';
-import Conversation from '../models/conversation.ts';
-import User from '../models/user.ts';
+import { rateLimiters } from '../infra/rateLimiters.ts';
+import { ConversationModel } from '../models/conversation.ts';
+import { UserModel } from '../models/user.ts';
 import { logError } from '../utils/logger.ts';
-import createSocket from './index.ts';
+import { attachChat } from './index.ts';
 import changeLanguageMiddleware from './middlewares/changeLanguage.ts';
 import checkBanIpSocketMiddleware from './middlewares/checkBanIp.ts';
 import checkUserMessageMiddleware from './middlewares/checkUserMessage.ts';
@@ -43,13 +43,13 @@ vi.mock(import('./middlewareSystem.ts'), async () => ({
   default: (await import('../../test/helpers/fakeSocketServer.ts')).FakeMiddlewareSystem as never,
 }));
 
-const connectionLimiter = allRateLimiters.socketConnectionPerIp;
+const connectionLimiter = rateLimiters.socketConnectionPerIp;
 
 const conversation = { _id: FAKE_IDS.conversationId };
 
 /** Creates the server and connects the socket, as Socket.IO would. */
 async function connect(socket: FakeClientSocket): Promise<void> {
-  const io = createSocket({} as unknown as HttpServer) as unknown as { handlers: Record<string, Handler> };
+  const io = attachChat({} as unknown as HttpServer) as unknown as { handlers: Record<string, Handler> };
   await io.handlers['connection']?.(socket);
 }
 
@@ -59,13 +59,13 @@ let userExists: MockInstance;
 beforeEach(() => {
   chains.length = 0;
   consume = vi.spyOn(connectionLimiter, 'consume').mockResolvedValue(new RateLimiterRes());
-  userExists = vi.spyOn(User, 'exists').mockResolvedValue({ _id: 'u1' } as never);
-  findConversation = vi.spyOn(Conversation, 'findByIdWithPopulate').mockResolvedValue(conversation as never);
+  userExists = vi.spyOn(UserModel, 'exists').mockResolvedValue({ _id: 'u1' } as never);
+  findConversation = vi.spyOn(ConversationModel, 'findByIdWithPopulate').mockResolvedValue(conversation as never);
 });
 
 describe('createSocket', () => {
   it('accepts the methods and the origin of the front', () => {
-    createSocket({ server: true } as unknown as HttpServer);
+    attachChat({ server: true } as unknown as HttpServer);
 
     expect(Server).toHaveBeenCalledWith(
       { server: true },

@@ -11,13 +11,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { getEmbedding } from '../../src/controllers/llmController/embedding.ts';
 import { reindexEmbeddings } from '../../src/controllers/llmController/reindex.ts';
 import { clearSettingsCache, getAllSettings, getSetting } from '../../src/controllers/settingController/index.ts';
-import Ban from '../../src/models/ban.ts';
-import Knowledge from '../../src/models/knowledge.ts';
-import LlmLimiter from '../../src/models/llmLimiter.ts';
-import Setting from '../../src/models/setting.ts';
-import { useAdminApi } from '../helpers/adminClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { storedKeys } from '../helpers/fakeVectorStore.ts';
+import { BanModel } from '../../src/models/ban.ts';
+import { KnowledgeModel } from '../../src/models/knowledge.ts';
+import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
+import { SettingModel } from '../../src/models/setting.ts';
+import { useAdminApi } from './helpers/adminClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { storedKeys } from './helpers/fakeVectorStore.ts';
 
 vi.mock(import('../../src/controllers/llmController/reindex.ts'), () => ({
   reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),
@@ -29,12 +29,12 @@ const admin = useAdminApi();
 type Saved = { _id: string } & Record<string, unknown>;
 
 async function settingId(key: string): Promise<string> {
-  return String((await Setting.findOne({ key }, { _id: 1 }).lean())?._id);
+  return String((await SettingModel.findOne({ key }, { _id: 1 }).lean())?._id);
 }
 
 /** Sets a setting back to its value, wherever the test left it. */
 async function restore(key: string, value: unknown): Promise<void> {
-  await Setting.updateOne({ key }, { value });
+  await SettingModel.updateOne({ key }, { value });
   clearSettingsCache();
 }
 
@@ -119,11 +119,11 @@ describe('knowledges', () => {
     const response = await admin.call('/knowledges', { body: { key: 'admin_failed', text: 'Lost' }, method: 'POST' });
 
     expect(response.status).toBe(500);
-    expect(await Knowledge.exists({ key: 'admin_failed' })).toBeNull();
+    expect(await KnowledgeModel.exists({ key: 'admin_failed' })).toBeNull();
   });
 
   it('embeds again only when the text changes, and keeps the old text when that embedding fails', async () => {
-    const knowledge = await Knowledge.create({ key: 'admin_edit', text: 'Old text' });
+    const knowledge = await KnowledgeModel.create({ key: 'admin_edit', text: 'Old text' });
     const path = `/knowledges/${knowledge._id.toString()}`;
 
     await admin.call(path, { body: { text: 'Old text' }, method: 'PATCH' });
@@ -131,12 +131,12 @@ describe('knowledges', () => {
 
     vi.mocked(getEmbedding).mockRejectedValueOnce(new Error('Embedding API down'));
     expect((await admin.call(path, { body: { text: 'New text' }, method: 'PATCH' })).status).toBe(500);
-    expect((await Knowledge.findById(knowledge._id).lean())?.text).toBe('Old text');
+    expect((await KnowledgeModel.findById(knowledge._id).lean())?.text).toBe('Old text');
   });
 
   it('removes the vector of a new knowledge when its save fails after the embedding', async () => {
     const keysBefore = storedKeys();
-    vi.spyOn(Knowledge.prototype, 'save').mockRejectedValueOnce(new Error('MongoDB down'));
+    vi.spyOn(KnowledgeModel.prototype, 'save').mockRejectedValueOnce(new Error('MongoDB down'));
 
     const response = await admin.call('/knowledges', { body: { key: 'admin_unsaved', text: 'Lost' }, method: 'POST' });
 
@@ -146,7 +146,7 @@ describe('knowledges', () => {
   });
 
   it('refuses a duplicate key before paying for its embedding', async () => {
-    await Knowledge.create({ key: 'admin_taken', text: 'First' });
+    await KnowledgeModel.create({ key: 'admin_taken', text: 'First' });
 
     const { body, status } = await admin.json<AdminWriteError>('/knowledges', {
       body: { key: 'admin_taken', text: 'Second' },
@@ -193,11 +193,11 @@ describe('bans and limiters', () => {
     const ip = await admin.json<Saved>('/bans', { body: { ...ban, type: 'IP' }, method: 'POST' });
     const retyped = await admin.json(`/bans/${ip.body._id}`, { body: { type: 'IP_REGEX' }, method: 'PATCH' });
     expect(retyped).toStrictEqual({ body: invalid, status: 400 });
-    expect(await Ban.findById(ip.body._id).lean()).toMatchObject({ type: 'IP', value: '(' });
+    expect(await BanModel.findById(ip.body._id).lean()).toMatchObject({ type: 'IP', value: '(' });
   });
 
   it('updates the counts of a limiter, and refuses any other field', async () => {
-    const limiter = await LlmLimiter.create({
+    const limiter = await LlmLimiterModel.create({
       ipAddress: '::1',
       largeModelLimit: 5,
       slimModelLimit: 20,
@@ -207,7 +207,7 @@ describe('bans and limiters', () => {
 
     expect((await admin.call(path, { body: { user: null }, method: 'PATCH' })).status).toBe(400);
     expect((await admin.call(path, { body: { largeModelCount: 4 }, method: 'PATCH' })).status).toBe(200);
-    expect((await LlmLimiter.findById(limiter._id).lean())?.largeModelCount).toBe(4);
+    expect((await LlmLimiterModel.findById(limiter._id).lean())?.largeModelCount).toBe(4);
   });
 });
 

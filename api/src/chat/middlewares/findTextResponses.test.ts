@@ -9,7 +9,7 @@ import type { FakeMessage } from '../../../test/helpers/chatFakes.ts';
 
 import { payloadMessage, runMiddleware, stringParameter, textMessage } from '../../../test/helpers/chatFakes.ts';
 import { RESPONSE_TYPE } from '../../constants.ts';
-import initI18n from '../../infra/i18n.ts';
+import { initI18n } from '../../infra/i18n.ts';
 import findTextResponsesMiddleware from './findTextResponses.ts';
 
 type Response = {

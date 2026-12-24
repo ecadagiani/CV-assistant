@@ -6,10 +6,10 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { RESPONSE_TYPE } from '../../src/constants.ts';
 import { TEXT_MISSING } from '../../src/controllers/llmController/tools/index.ts';
-import { askLlmTurns } from '../helpers/askLlm.ts';
-import { ask, connectVisitor, scriptIntent, useChatServer } from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { lastLlmRequest, streamChat } from '../helpers/fakeChatProvider.ts';
+import { askLlmTurns } from './helpers/askLlm.ts';
+import { ask, connectVisitor, scriptIntent, useChatServer } from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { lastLlmRequest, streamChat } from './helpers/fakeChatProvider.ts';
 
 useTestDatabase();
 useChatServer();

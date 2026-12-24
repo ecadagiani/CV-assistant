@@ -7,7 +7,7 @@ import type { PreviousExchange } from './chat.ts';
 import type { KnowledgeEntry } from './knowledge.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants.ts';
-import Message from '../../models/message/index.ts';
+import { MessageModel } from '../../models/message/index.ts';
 import { startAnswer } from './answer.ts';
 import { findKnowledges, retrieveKnowledges } from './knowledge.ts';
 
@@ -42,7 +42,7 @@ export async function answerTestQuestion(
 
   const previousMessages: MessageDocument[] = [];
   for (const { assistant, user } of history) {
-    const previousMessage = new Message({
+    const previousMessage = new MessageModel({
       responseId: RESPONSE_ID.R_LLM,
       responses: [{ content: { text: assistant }, type: RESPONSE_TYPE.LLM_RESPONSE }],
       userMessage: { content: { text: user }, type: USER_MESSAGE_TYPE.DEFAULT },
@@ -52,7 +52,7 @@ export async function answerTestQuestion(
   }
   const conversation = { findPreviousMessagesNotEmpty: () => Promise.resolve(previousMessages) };
 
-  const message = new Message({
+  const message = new MessageModel({
     responseId: RESPONSE_ID.R_LLM,
     userMessage: { content: { text: question }, type: USER_MESSAGE_TYPE.DEFAULT },
   });

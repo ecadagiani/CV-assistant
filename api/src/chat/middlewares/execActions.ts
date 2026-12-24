@@ -4,7 +4,7 @@ import type { ChatMiddleware } from '../types.ts';
 
 import { ERROR_CODES, USER_MESSAGE_TYPE } from '../../constants.ts';
 import { sendContactSimpleMail } from '../../controllers/emailController/index.ts';
-import rateLimiters from '../../infra/rateLimiters.ts';
+import { rateLimiters } from '../../infra/rateLimiters.ts';
 import { TooManySimpleContactByUser } from '../../utils/errors.ts';
 
 const execActionsMiddleware: ChatMiddleware = (_socket, conversation) => (next) => async (message) => {

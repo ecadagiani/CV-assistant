@@ -1,7 +1,7 @@
 /**
  * Changes a setting of the API under test, for the integration tests: they run on the real setting controller.
  */
-import { getAllSettings } from '../../src/controllers/settingController/index.ts';
+import { getAllSettings } from '../../../src/controllers/settingController/index.ts';
 
 /**
  * Runs the callback with another value for one setting, then restores it. getAllSettings() returns the live cache

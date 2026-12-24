@@ -1,7 +1,7 @@
 import type { RequestHandler } from 'express';
 
 import { checkCredentials } from '../controllers/adminController/auth.ts';
-import rateLimiters from '../infra/rateLimiters.ts';
+import { rateLimiters } from '../infra/rateLimiters.ts';
 import { logError, logInfo } from '../utils/logger.ts';
 
 type Credentials = { password: string; username: string };

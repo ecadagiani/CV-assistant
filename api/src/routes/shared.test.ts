@@ -6,7 +6,7 @@ import express from 'express';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { ADMIN_AUTHORIZATION, useRouter } from '../../test/helpers/httpServer.ts';
-import rateLimiters from '../infra/rateLimiters.ts';
+import { rateLimiters } from '../infra/rateLimiters.ts';
 import { logError, logInfo } from '../utils/logger.ts';
 import { adminAuth, attemptAdminLogin } from './shared.ts';
 

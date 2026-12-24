@@ -16,9 +16,9 @@ import {
   getModelFromLimiter,
   incrementModelCount,
 } from '../../src/controllers/llmController/limiter.ts';
-import LlmLimiterModel from '../../src/models/llmLimiter.ts';
-import Message from '../../src/models/message/index.ts';
-import SemanticCache from '../../src/models/semanticCache.ts';
+import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
 
 export async function createMessage({
   conversation,
@@ -40,7 +40,7 @@ export async function createMessage({
   userTextFr: string;
 }) {
   const computeTime = _.random(20, 100);
-  const message = new Message({
+  const message = new MessageModel({
     buttons: translateButtons(selectRandomButtons(3, {})),
     conversation: conversation._id,
     input: {
@@ -103,7 +103,7 @@ export async function createLLMMessage({
   const { model, modelSize } = await getModelFromLimiter(llmLimiter);
   if (!model) return;
 
-  const semanticCache = new SemanticCache({
+  const semanticCache = new SemanticCacheModel({
     model,
     modelSize,
     question: userText,
@@ -116,7 +116,7 @@ export async function createLLMMessage({
   await semanticCache.save();
 
   const computeTime = _.random(800, 5000);
-  const message = new Message({
+  const message = new MessageModel({
     buttons: translateButtons(selectRandomButtons(3, {})),
     conversation: conversation._id,
     detectedLanguage: conversation.language,

@@ -6,7 +6,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 import type { AdminResource } from '../types.ts';
 
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../../../constants.ts';
-import MessageModel from '../../../../models/message/index.ts';
+import { MessageModel } from '../../../../models/message/index.ts';
 import { DATE_FILTERS, enumOf } from '../shared.ts';
 import { MESSAGE_COMPUTED_FILTERS } from './computedFilters.ts';
 

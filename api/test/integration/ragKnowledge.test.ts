@@ -1,16 +1,16 @@
 /**
  * The knowledge base (src/controllers/llmController/knowledge.ts), in MongoDB and in the fake vector store of
- * test/helpers/fakeVectorStore.ts. The reindex of every embedding is in reindexEmbeddings.test.ts.
+ * test/integration/helpers/fakeVectorStore.ts. The reindex of every embedding is in reindexEmbeddings.test.ts.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getEmbedding } from '../../src/controllers/llmController/embedding.ts';
 import { getKnowledges, populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
 import { deleteVectorDocuments, querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis.ts';
-import Knowledge from '../../src/models/knowledge.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { fakeGetEmbedding, fakeRedisClient, storedKeys } from '../helpers/fakeVectorStore.ts';
-import { withSetting } from '../helpers/liveSettings.ts';
+import { KnowledgeModel } from '../../src/models/knowledge.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { fakeGetEmbedding, fakeRedisClient, storedKeys } from './helpers/fakeVectorStore.ts';
+import { withSetting } from './helpers/liveSettings.ts';
 
 useTestDatabase();
 
@@ -19,16 +19,16 @@ const { knowledges: KNOWLEDGES } = vectorStoreKeys('openai:text-embedding-3-larg
 
 /** Removes the knowledges the tests added, so that each test starts from the five of the fixtures. */
 async function removeTestKnowledges(): Promise<void> {
-  const added = await Knowledge.find({ key: /^test_/ });
+  const added = await KnowledgeModel.find({ key: /^test_/ });
   await Promise.all(added.map((knowledge) => fakeRedisClient.del(`${KNOWLEDGES.keyPrefix}:${String(knowledge._id)}`)));
-  await Knowledge.deleteMany({ key: /^test_/ });
+  await KnowledgeModel.deleteMany({ key: /^test_/ });
 }
 
 describe('knowledge base', () => {
   beforeEach(removeTestKnowledges);
 
   it('holds the five knowledges of the fixtures after startup', async () => {
-    expect(await Knowledge.countDocuments()).toBe(5);
+    expect(await KnowledgeModel.countDocuments()).toBe(5);
     expect(storedKeys().filter((key) => key.startsWith(`${KNOWLEDGES.keyPrefix}:`))).toHaveLength(5);
   });
 
@@ -44,7 +44,7 @@ describe('knowledge base', () => {
       totalTokens: 5,
       updated: 0,
     });
-    const knowledge = await Knowledge.findOne({ key: 'test_new' });
+    const knowledge = await KnowledgeModel.findOne({ key: 'test_new' });
     expect(await fakeRedisClient.json.get(`${KNOWLEDGES.keyPrefix}:${String(knowledge?._id)}`)).toMatchObject({
       knowledgeKey: 'test_new',
       knowledgeText: 'Robin owns a fictional cat.',
@@ -64,12 +64,12 @@ describe('knowledge base', () => {
       totalTokens: 0,
       updated: 0,
     });
-    expect((await Knowledge.findOne({ key: 'test_edit' }))?.text).toBe('Old text.');
+    expect((await KnowledgeModel.findOne({ key: 'test_edit' }))?.text).toBe('Old text.');
 
     const updated = await populateKnowledgeBase([{ key: 'test_edit', text: 'New text.' }], {
       updateIfTextChanged: true,
     });
-    const knowledge = await Knowledge.findOne({ key: 'test_edit' });
+    const knowledge = await KnowledgeModel.findOne({ key: 'test_edit' });
     expect(updated).toStrictEqual({
       created: 0,
       deleted: 0,
@@ -90,14 +90,14 @@ describe('knowledge base', () => {
       { key: 'test_kept', text: 'Kept.' },
       { key: 'test_removed', text: 'Removed.' },
     ]);
-    const removed = await Knowledge.findOne({ key: 'test_removed' });
+    const removed = await KnowledgeModel.findOne({ key: 'test_removed' });
     const removedVector = `${KNOWLEDGES.keyPrefix}:${String(removed?._id)}`;
-    const fixtures = await Knowledge.find({ key: { $not: /^test_/ } });
+    const fixtures = await KnowledgeModel.find({ key: { $not: /^test_/ } });
     const list = [...fixtures.map(({ key, text }) => ({ key, text: text ?? '' })), { key: 'test_kept', text: 'Kept.' }];
 
     expect((await populateKnowledgeBase(list)).deleted).toBe(0);
     expect((await populateKnowledgeBase(list, { deleteMissing: false })).deleted).toBe(0);
-    expect(await Knowledge.exists({ key: 'test_removed' })).not.toBeNull();
+    expect(await KnowledgeModel.exists({ key: 'test_removed' })).not.toBeNull();
     expect(storedKeys()).toContain(removedVector);
 
     const result = await populateKnowledgeBase(list, { deleteMissing: true });
@@ -111,15 +111,15 @@ describe('knowledge base', () => {
       totalTokens: 0,
       updated: 0,
     });
-    expect(await Knowledge.exists({ key: 'test_removed' })).toBeNull();
+    expect(await KnowledgeModel.exists({ key: 'test_removed' })).toBeNull();
     expect(storedKeys()).not.toContain(removedVector);
     expect(deleteVectorDocuments).toHaveBeenCalledExactlyOnceWith('knowledges', String(removed?._id));
-    expect(await Knowledge.countDocuments()).toBe(6); // the five of the fixtures and test_kept
+    expect(await KnowledgeModel.countDocuments()).toBe(6); // the five of the fixtures and test_kept
   });
 
   it('deletes nothing when an entry of the request fails, and says that the deletes were skipped', async () => {
     await populateKnowledgeBase([{ key: 'test_old', text: 'Renamed fact.' }]);
-    const fixtures = await Knowledge.find({ key: { $not: /^test_/ } });
+    const fixtures = await KnowledgeModel.find({ key: { $not: /^test_/ } });
     const list = [
       ...fixtures.map(({ key, text }) => ({ key, text: text ?? '' })),
       { key: 'test_new', text: 'Failed.' },
@@ -140,13 +140,13 @@ describe('knowledge base', () => {
       totalTokens: 0,
       updated: 0,
     });
-    expect(await Knowledge.exists({ key: 'test_old' })).not.toBeNull();
+    expect(await KnowledgeModel.exists({ key: 'test_old' })).not.toBeNull();
     expect(deleteVectorDocuments).not.toHaveBeenCalled();
   });
 
   it('embeds again a knowledge missing from the store, or every knowledge with forceEmbedding', async () => {
     await populateKnowledgeBase([{ key: 'test_embed', text: 'Embedded text.' }]);
-    const knowledge = await Knowledge.findOne({ key: 'test_embed' });
+    const knowledge = await KnowledgeModel.findOne({ key: 'test_embed' });
     await fakeRedisClient.del(`${KNOWLEDGES.keyPrefix}:${String(knowledge?._id)}`);
 
     expect((await populateKnowledgeBase([{ key: 'test_embed', text: 'Embedded text.' }])).totalTokens).toBe(2);
@@ -167,7 +167,7 @@ describe('knowledge base', () => {
     // characterization: the call rejects, but the valid knowledge finishes in the background
     await vi.waitFor(
       async () => {
-        const knowledge = await Knowledge.findOne({ key: 'test_valid' });
+        const knowledge = await KnowledgeModel.findOne({ key: 'test_valid' });
         expect(storedKeys()).toContain(`${KNOWLEDGES.keyPrefix}:${String(knowledge?._id)}`);
       },
       { timeout: 5000 },
@@ -225,9 +225,9 @@ describe('knowledge base', () => {
 
   it('removes the vector when a knowledge is deleted with findOneAndDelete', async () => {
     await populateKnowledgeBase([{ key: 'test_delete', text: 'To delete.' }]);
-    const knowledge = await Knowledge.findOne({ key: 'test_delete' });
+    const knowledge = await KnowledgeModel.findOne({ key: 'test_delete' });
 
-    await Knowledge.findOneAndDelete({ key: 'test_delete' });
+    await KnowledgeModel.findOneAndDelete({ key: 'test_delete' });
 
     expect(storedKeys()).not.toContain(`${KNOWLEDGES.keyPrefix}:${String(knowledge?._id)}`);
   });

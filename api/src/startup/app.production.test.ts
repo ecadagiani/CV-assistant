@@ -4,7 +4,7 @@ import type { RequestHandler } from 'express';
 import { expect, it, vi } from 'vitest';
 
 import { useApp } from '../../test/helpers/httpServer.ts';
-import createApp from './app.ts';
+import { createApp } from './app.ts';
 
 vi.mock(import('../config.ts'), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -14,7 +14,7 @@ vi.mock('../routes/index.ts', () => {
   const router: RequestHandler = ({ ip }, res) => {
     res.json({ ip });
   };
-  return { default: router };
+  return { apiRouter: router };
 });
 
 const request = useApp(createApp);

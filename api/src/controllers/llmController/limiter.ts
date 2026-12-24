@@ -4,7 +4,7 @@ import type { ModelSize } from '../../constants.ts';
 import type { LlmLimiter, LlmLimiterDocument } from '../../models/llmLimiter.ts';
 
 import { MODEL_SIZE } from '../../constants.ts';
-import LlmLimiterModel from '../../models/llmLimiter.ts';
+import { LlmLimiterModel } from '../../models/llmLimiter.ts';
 import { getDaysUntilEndOfMonth } from '../../utils/date.ts';
 import { getSetting, getSettings } from '../settingController/index.ts';
 

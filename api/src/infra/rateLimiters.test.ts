@@ -6,7 +6,7 @@
 import { RateLimiterRes } from 'rate-limiter-flexible';
 import { describe, expect, it } from 'vitest';
 
-import rateLimiters from './rateLimiters.ts';
+import { rateLimiters } from './rateLimiters.ts';
 
 // the limits set in src/infra/rateLimiters.ts
 const START_BLOCK_MS = 5000;

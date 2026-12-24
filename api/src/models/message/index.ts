@@ -239,6 +239,4 @@ Message.post('findOneAndDelete', async (message: MessageDocument | null) => {
   await unsetSemanticCacheMessages([message._id]);
 });
 
-const MessageModel = mongoose.model('Message', Message);
-
-export default MessageModel;
+export const MessageModel = mongoose.model('Message', Message);

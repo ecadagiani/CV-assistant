@@ -33,6 +33,4 @@ User.post('findOneAndDelete', async (user: null | UserDocument) => {
   }
 });
 
-const UserModel = mongoose.model('User', User);
-
-export default UserModel;
+export const UserModel = mongoose.model('User', User);

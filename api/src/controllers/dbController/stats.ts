@@ -2,9 +2,9 @@
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { MODEL_SIZE } from '../../constants.ts';
-import Conversation from '../../models/conversation.ts';
-import Message from '../../models/message/index.ts';
-import User from '../../models/user.ts';
+import { ConversationModel } from '../../models/conversation.ts';
+import { MessageModel } from '../../models/message/index.ts';
+import { UserModel } from '../../models/user.ts';
 import { getTokenConsumedForMonth } from '../llmController/limiter.ts';
 import { getSettings } from '../settingController/index.ts';
 
@@ -35,7 +35,7 @@ export async function getStats() {
   const oneMonthPastDate = utcMidnight(0, 1);
 
   // get average number of messages per conversation; an old conversation without `messages` counts 0
-  const promiseAverageConversationLength = Conversation.aggregate<{ average: null | number }>([
+  const promiseAverageConversationLength = ConversationModel.aggregate<{ average: null | number }>([
     {
       $project: {
         length: { $size: { $ifNull: ['$messages', []] } },
@@ -56,7 +56,7 @@ export async function getStats() {
   ]);
 
   // get evolution of average number of messages per conversation
-  const promiseAverageConversationLengthPerDayEvolution = Conversation.aggregate([
+  const promiseAverageConversationLengthPerDayEvolution = ConversationModel.aggregate([
     {
       $match: { updatedAt: { $gte: oneYearPastDate } },
     },
@@ -99,7 +99,7 @@ export async function getStats() {
   ]);
 
   // get repartition of ip country
-  const promiseIpCountryRepartition = Conversation.aggregate([
+  const promiseIpCountryRepartition = ConversationModel.aggregate([
     {
       $group: {
         _id: '$ip.country',
@@ -119,7 +119,7 @@ export async function getStats() {
   ]);
 
   // get repartition of origin
-  const promiseOriginRepartition = Conversation.aggregate([
+  const promiseOriginRepartition = ConversationModel.aggregate([
     {
       $group: {
         _id: '$origin',
@@ -146,7 +146,7 @@ export async function getStats() {
       ...
     ]
    */
-  const promiseOriginPerDayEvolution = Conversation.aggregate([
+  const promiseOriginPerDayEvolution = ConversationModel.aggregate([
     {
       $match: { createdAt: { $gte: threeMonthPastDate } },
     },
@@ -203,7 +203,7 @@ export async function getStats() {
     },
   ]);
 
-  const promiseNbFallbackNErrorPerDayEvolution = Message.aggregate([
+  const promiseNbFallbackNErrorPerDayEvolution = MessageModel.aggregate([
     {
       $match: { createdAt: { $gte: oneMonthPastDate } },
     },
@@ -257,13 +257,13 @@ export async function getStats() {
     },
   ]);
 
-  const promiseNbUserAskContactPerDayEvolution = Message.aggregate([
+  const promiseNbUserAskContactPerDayEvolution = MessageModel.aggregate([
     {
       $match: { createdAt: { $gte: threeMonthPastDate }, responseId: RESPONSE_ID.R_CONTACT_SIMPLE },
     },
     {
       $lookup: {
-        from: Conversation.collection.name,
+        from: ConversationModel.collection.name,
         localField: 'conversation',
         foreignField: '_id',
         pipeline: [{ $project: { user: 1 } }],
@@ -317,7 +317,7 @@ export async function getStats() {
     },
   ]);
 
-  const promiseNbNewUserPerDayEvolution = User.aggregate([
+  const promiseNbNewUserPerDayEvolution = UserModel.aggregate([
     {
       $match: { createdAt: { $gte: oneYearPastDate } },
     },
@@ -362,7 +362,7 @@ export async function getStats() {
   // each day, number of conversations having at least one message during the day
   // group messages per conversation and createdAt
   const getNbLiveConversationPerDayEvolution = (pastBound = oneYearPastDate) =>
-    Message.aggregate([
+    MessageModel.aggregate([
       {
         $match: { createdAt: { $gte: pastBound } },
       },
@@ -418,7 +418,7 @@ export async function getStats() {
       ...
     ]
    */
-  const promiseNbQuestionIdPerDayEvolution = Message.aggregate([
+  const promiseNbQuestionIdPerDayEvolution = MessageModel.aggregate([
     {
       $match: {
         createdAt: { $gte: threeMonthPastDate },
@@ -472,7 +472,7 @@ export async function getStats() {
   ]);
 
   // nb of each responseId per day
-  const promiseNbResponseIdPerDayEvolution = Message.aggregate([
+  const promiseNbResponseIdPerDayEvolution = MessageModel.aggregate([
     {
       $match: {
         createdAt: { $gte: threeMonthPastDate },
@@ -526,7 +526,7 @@ export async function getStats() {
   ]);
 
   // nb of each responseId per day
-  const promiseNbLlmResponsePerDayEvolution = Message.aggregate([
+  const promiseNbLlmResponsePerDayEvolution = MessageModel.aggregate([
     {
       $match: {
         createdAt: { $gte: threeMonthPastDate },
@@ -582,7 +582,7 @@ export async function getStats() {
     },
   ]);
 
-  const promiseMessageProcessDurationPerDayEvolution = Message.aggregate([
+  const promiseMessageProcessDurationPerDayEvolution = MessageModel.aggregate([
     {
       $match: {
         createdAt: { $gte: oneMonthPastDate },
@@ -639,7 +639,7 @@ export async function getStats() {
       $sort: { date: 1 },
     },
   ]);
-  const promisePricePerDayEvolution = Message.aggregate([
+  const promisePricePerDayEvolution = MessageModel.aggregate([
     {
       $match: {
         createdAt: { $gte: oneMonthPastDate },
@@ -734,9 +734,9 @@ export async function getStats() {
     nbLlmResponsePerDayEvolution,
     pricePerDayEvolution,
   ] = await Promise.all([
-    User.countDocuments(),
-    Conversation.countDocuments(),
-    Message.countDocuments(),
+    UserModel.countDocuments(),
+    ConversationModel.countDocuments(),
+    MessageModel.countDocuments(),
     promiseAverageConversationLength,
     promiseAverageConversationLengthPerDayEvolution,
     promiseIpCountryRepartition,

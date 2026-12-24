@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import type { AdminResource } from './types.ts';
 
-import BanModel from '../../../models/ban.ts';
+import { BanModel } from '../../../models/ban.ts';
 import { clearBanCache } from '../../ipController.ts';
 import { matches } from '../requestSchemas/index.ts';
 

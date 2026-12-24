@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import type { AdminResource } from './types.ts';
 
-import LlmLimiterModel from '../../../models/llmLimiter.ts';
+import { LlmLimiterModel } from '../../../models/llmLimiter.ts';
 import { matches } from '../requestSchemas/index.ts';
 import { DATE_FILTERS } from './shared.ts';
 

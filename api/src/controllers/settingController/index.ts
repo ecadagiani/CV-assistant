@@ -1,6 +1,6 @@
 import type { SettingKey, SettingValue } from './defaults.ts';
 
-import SettingModel from '../../models/setting.ts';
+import { SettingModel } from '../../models/setting.ts';
 import { logError } from '../../utils/logger.ts';
 
 /** Every setting of the database by its key: the defaults, and any key added since. */

@@ -4,7 +4,7 @@ import Backend from 'i18next-fs-backend';
 import { DEFAULT_LANGUAGE, NODE_APP_PATH, RESOURCES_DIR } from '../config.ts';
 import { SUPPORTED_LANGUAGES } from '../constants.ts';
 
-async function initI18n() {
+export async function initI18n() {
   return i18next.use(Backend).init({
     backend: {
       loadPath: `${NODE_APP_PATH ?? ''}/${RESOURCES_DIR}/locales/{{lng}}/{{ns}}.json`,
@@ -18,5 +18,3 @@ async function initI18n() {
     returnEmptyString: true,
   });
 }
-
-export default initI18n;

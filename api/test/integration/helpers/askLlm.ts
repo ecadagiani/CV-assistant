@@ -1,13 +1,13 @@
 import type { ServerResponses, StreamChunk } from '@cv-assistant/contract/payloads.ts';
 
-/** Asks the questions that the LLM answers, over the socket of test/helpers/chatClient.ts. */
+/** Asks the questions that the LLM answers, over the socket of test/integration/helpers/chatClient.ts. */
 import { vi } from 'vitest';
 
-import type { MessageDocument } from '../../src/models/message/index.ts';
+import type { MessageDocument } from '../../../src/models/message/index.ts';
 import type { Visitor } from './chatClient.ts';
 import type { Turn } from './fakeChatProvider.ts';
 
-import Message from '../../src/models/message/index.ts';
+import { MessageModel } from '../../../src/models/message/index.ts';
 import { EVENT_TIMEOUT_MS, scriptFallbackIntent, waitForReplyLock } from './chatClient.ts';
 import { scriptLlmTurns } from './fakeChatProvider.ts';
 
@@ -47,9 +47,11 @@ export async function askLlmTurns(visitor: Visitor, question: string, turns: Tur
   const saved = await vi.waitFor(
     async () => {
       // the latest message, not the one with this text: a conversation can ask the same question twice
-      const message: MessageDocument | null = await Message.findOne({ conversation: visitor.conversationId }).sort({
-        createdAt: 'desc',
-      });
+      const message: MessageDocument | null = await MessageModel.findOne({ conversation: visitor.conversationId }).sort(
+        {
+          createdAt: 'desc',
+        },
+      );
       if (!message?.responseId) throw new Error('The answer is not saved');
       return message;
     },

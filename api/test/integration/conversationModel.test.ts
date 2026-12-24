@@ -3,18 +3,18 @@ import { describe, expect, it } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import Conversation from '../../src/models/conversation.ts';
-import Message from '../../src/models/message/index.ts';
-import User from '../../src/models/user.ts';
-import { useTestDatabase } from '../helpers/database.ts';
+import { ConversationModel } from '../../src/models/conversation.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { UserModel } from '../../src/models/user.ts';
+import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
 
 async function createConversationWithMessages(responseIds: string[]) {
-  const user = await User.create({});
-  const conversation = await Conversation.create({ ip: { address: '10.50.0.1' }, user: user._id });
+  const user = await UserModel.create({});
+  const conversation = await ConversationModel.create({ ip: { address: '10.50.0.1' }, user: user._id });
   for (const [index, responseId] of responseIds.entries()) {
-    const message = await Message.create({
+    const message = await MessageModel.create({
       conversation: conversation._id,
       createdAt: new Date(2026, 0, 1, 0, index),
       responseId,
@@ -61,7 +61,7 @@ describe('Conversation', () => {
     const { conversation } = await createConversationWithMessages([RESPONSE_ID.R_SUMMARY]);
     expect((await conversation.findLastMessageNotEmpty(null))?.responseId).toBe(RESPONSE_ID.R_SUMMARY);
 
-    const added = await Message.create({ conversation: conversation._id, responseId: RESPONSE_ID.R_HOBBIES });
+    const added = await MessageModel.create({ conversation: conversation._id, responseId: RESPONSE_ID.R_HOBBIES });
     expect((await conversation.findLastMessageNotEmpty(null))?.responseId).toBe(RESPONSE_ID.R_SUMMARY);
 
     conversation.messages.push(added._id);
@@ -81,9 +81,9 @@ describe('Conversation', () => {
   it('deletes the messages with the conversation', async () => {
     const { conversation } = await createConversationWithMessages([RESPONSE_ID.R_SUMMARY, RESPONSE_ID.R_HOBBIES]);
 
-    await Conversation.findOneAndDelete({ _id: conversation._id });
+    await ConversationModel.findOneAndDelete({ _id: conversation._id });
 
-    expect(await Message.countDocuments({ conversation: conversation._id })).toBe(0);
+    expect(await MessageModel.countDocuments({ conversation: conversation._id })).toBe(0);
   });
 });
 
@@ -91,9 +91,9 @@ describe('User', () => {
   it('deletes the conversations and their messages with the user', async () => {
     const { conversation, user } = await createConversationWithMessages([RESPONSE_ID.R_SUMMARY]);
 
-    await User.findOneAndDelete({ _id: user._id });
+    await UserModel.findOneAndDelete({ _id: user._id });
 
-    expect(await Conversation.exists({ _id: conversation._id })).toBeNull();
-    expect(await Message.countDocuments({ conversation: conversation._id })).toBe(0);
+    expect(await ConversationModel.exists({ _id: conversation._id })).toBeNull();
+    expect(await MessageModel.countDocuments({ conversation: conversation._id })).toBe(0);
   });
 });

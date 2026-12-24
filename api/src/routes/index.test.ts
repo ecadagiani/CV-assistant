@@ -7,17 +7,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_AUTHORIZATION, useRouter } from '../../test/helpers/httpServer.ts';
 import { cleanDb } from '../controllers/dbController/cleanDb/index.ts';
 import { testMail } from '../controllers/emailController/index.ts';
-import rateLimiters from '../infra/rateLimiters.ts';
-import router from './index.ts';
+import { rateLimiters } from '../infra/rateLimiters.ts';
+import { apiRouter } from './index.ts';
 
 vi.mock(import('../controllers/dbController/cleanDb/index.ts'), () => ({ cleanDb: vi.fn() }));
 vi.mock(import('../controllers/emailController/index.ts'), () => ({ testMail: vi.fn() }));
 vi.mock('./startRoute/index.ts', () => ({
-  default: (_request: unknown, response: { json: (body: unknown) => void }) => {
+  startRoute: (_request: unknown, response: { json: (body: unknown) => void }) => {
     response.json({ route: 'start' });
   },
 }));
-const request = useRouter(router);
+const request = useRouter(apiRouter);
 const asAdmin = { headers: { authorization: ADMIN_AUTHORIZATION } };
 
 // every request comes from 127.0.0.1: the wrong credentials of a test must not block the next one

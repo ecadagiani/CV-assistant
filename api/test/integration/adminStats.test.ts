@@ -10,11 +10,11 @@ import { describe, expect, it } from 'vitest';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
-import Conversation from '../../src/models/conversation.ts';
-import Message from '../../src/models/message/index.ts';
-import User from '../../src/models/user.ts';
-import { useAdminApi } from '../helpers/adminClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
+import { ConversationModel } from '../../src/models/conversation.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { UserModel } from '../../src/models/user.ts';
+import { useAdminApi } from './helpers/adminClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
 const admin = useAdminApi();
@@ -26,7 +26,7 @@ const dayOf = (date: Date) => date.toISOString().slice(0, 10);
 
 describe('GET /api/admin/stats', () => {
   it('answers the figures of the dashboard', async () => {
-    await User.create({});
+    await UserModel.create({});
 
     const { body, status } = await admin.json<AdminStats>('/stats');
 
@@ -38,7 +38,7 @@ describe('GET /api/admin/stats', () => {
   it('answers null durations for a day whose only message has no repliedAt', async () => {
     const createdAt = new Date(Date.now() - 3 * DAY_MS);
     // written past Mongoose, as an old document that the chat left incomplete
-    await Message.collection.insertOne({
+    await MessageModel.collection.insertOne({
       createdAt,
       receivedAt: createdAt,
       responseId: 'R_GREETING',
@@ -59,8 +59,8 @@ describe('GET /api/admin/stats', () => {
 
   it('counts a conversation without messages array as empty, and a user without conversations array', async () => {
     const now = new Date();
-    await Conversation.collection.insertOne({ createdAt: now, updatedAt: now });
-    await User.collection.insertOne({ createdAt: now, updatedAt: now });
+    await ConversationModel.collection.insertOne({ createdAt: now, updatedAt: now });
+    await UserModel.collection.insertOne({ createdAt: now, updatedAt: now });
 
     const { body, status } = await admin.json<AdminStats>('/stats');
 
@@ -79,14 +79,14 @@ describe('GET /api/admin/stats', () => {
     const oneMonthAgo = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, now.getUTCDate()));
     // the fields that the other conditions of the pipelines match on, so that only the date leaves them out
     const fields = { intent: { displayName: 'greeting' }, questionId: 'Q_GREETING' };
-    await Message.collection.insertMany(
+    await MessageModel.collection.insertMany(
       [RESPONSE_ID.R_CONTACT_SIMPLE, RESPONSE_ID.R_LLM].flatMap((responseId) => [
         { ...fields, createdAt: twoYearsAgo, responseId, updatedAt: twoYearsAgo },
         { ...fields, responseId },
       ]),
     );
-    await Conversation.collection.insertMany([{ createdAt: twoYearsAgo, updatedAt: twoYearsAgo }, {}]);
-    await User.collection.insertMany([{ createdAt: twoYearsAgo, updatedAt: twoYearsAgo }, {}]);
+    await ConversationModel.collection.insertMany([{ createdAt: twoYearsAgo, updatedAt: twoYearsAgo }, {}]);
+    await UserModel.collection.insertMany([{ createdAt: twoYearsAgo, updatedAt: twoYearsAgo }, {}]);
 
     const { body, status } = await admin.json<AdminStats>('/stats');
 
@@ -114,7 +114,7 @@ describe('GET /api/admin/stats', () => {
 
   it('counts as fallbacks of a day the answers of a spent LLM quota and the old fallback answers', async () => {
     const createdAt = new Date(Date.now() - 5 * DAY_MS);
-    await Message.collection.insertMany(
+    await MessageModel.collection.insertMany(
       [RESPONSE_ID.R_LLM_QUOTA, RESPONSE_ID.R_FALLBACK, RESPONSE_ID.R_LLM_TIMEOUT, RESPONSE_ID.R_LLM].map(
         (responseId) => ({ createdAt, responseId, updatedAt: createdAt }),
       ),
@@ -131,11 +131,11 @@ describe('GET /api/admin/stats', () => {
   });
 
   it('counts the distinct users who asked for contact each day', async () => {
-    await Message.deleteMany({ responseId: RESPONSE_ID.R_CONTACT_SIMPLE }); // left by the tests above
+    await MessageModel.deleteMany({ responseId: RESPONSE_ID.R_CONTACT_SIMPLE }); // left by the tests above
     const today = new Date();
     const yesterday = new Date(today.getTime() - DAY_MS);
-    const [first, second] = await User.create([{}, {}]);
-    const [firstConversation, secondConversation] = await Conversation.create([
+    const [first, second] = await UserModel.create([{}, {}]);
+    const [firstConversation, secondConversation] = await ConversationModel.create([
       { user: first?._id },
       { user: second?._id },
     ]);
@@ -146,7 +146,7 @@ describe('GET /api/admin/stats', () => {
       responseId: RESPONSE_ID.R_CONTACT_SIMPLE,
       updatedAt: createdAt,
     });
-    await Message.collection.insertMany([
+    await MessageModel.collection.insertMany([
       // today: two users, the first one twice
       contact(firstConversation?._id, today),
       contact(firstConversation?._id, today),

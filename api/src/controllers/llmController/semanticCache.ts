@@ -6,8 +6,8 @@ import type { ModelSize } from '../../constants.ts';
 import type { Message } from '../../models/message/index.ts';
 import type { SemanticCacheDocument } from '../../models/semanticCache.ts';
 
-import getRedisClient, { querySimilarVectorByKNN } from '../../infra/redis.ts';
-import SemanticCacheModel from '../../models/semanticCache.ts';
+import { getRedisClient, querySimilarVectorByKNN } from '../../infra/redis.ts';
+import { SemanticCacheModel } from '../../models/semanticCache.ts';
 import { mapAsync } from '../../utils/promise.ts';
 import { getSetting } from '../settingController/index.ts';
 import { getEmbedding, getVectorStore } from './embedding.ts';

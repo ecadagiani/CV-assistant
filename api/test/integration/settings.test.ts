@@ -14,10 +14,10 @@ import {
   getSettings,
   saveNewSetting,
 } from '../../src/controllers/settingController/index.ts';
-import Setting from '../../src/models/setting.ts';
+import { SettingModel } from '../../src/models/setting.ts';
 import { initDatabase } from '../../src/startup/index.ts';
-import { useTestDatabase } from '../helpers/database.ts';
 import { HOUR } from '../helpers/time.ts';
+import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
 
@@ -40,21 +40,21 @@ describe('settings', () => {
     });
     expect(await getSetting('LLM_PROMPT')).toContain('{{knowledges}}');
     const keys = DEFAULT_SETTINGS.map(({ key }) => key);
-    expect(await Setting.countDocuments({ key: { $in: keys } })).toBe(keys.length);
+    expect(await SettingModel.countDocuments({ key: { $in: keys } })).toBe(keys.length);
   });
 
   it('keeps a value edited in the database when the server starts again', async () => {
-    await Setting.updateOne({ key: 'WAITING_MESSAGE_TIMEOUT' }, { value: 1234 });
+    await SettingModel.updateOne({ key: 'WAITING_MESSAGE_TIMEOUT' }, { value: 1234 });
 
     await initDatabase();
 
-    expect((await Setting.findOne({ key: 'WAITING_MESSAGE_TIMEOUT' }).lean())?.value).toBe(1234);
+    expect((await SettingModel.findOne({ key: 'WAITING_MESSAGE_TIMEOUT' }).lean())?.value).toBe(1234);
   });
 
   it('serves a value edited in the database only after the one-hour cache expires', async () => {
     vi.useFakeTimers({ now: Date.now(), toFake: ['Date'] });
     await getAllSettings(); // fills the cache
-    await Setting.updateOne({ key: 'DETECT_LANGUAGE_MAX_CHAR' }, { value: 99 });
+    await SettingModel.updateOne({ key: 'DETECT_LANGUAGE_MAX_CHAR' }, { value: 99 });
 
     expect(await getSetting('DETECT_LANGUAGE_MAX_CHAR')).toBe(40);
 
@@ -64,7 +64,7 @@ describe('settings', () => {
 
   it('serves a value edited in the database at once after clearSettingsCache, as the admin calls it', async () => {
     await getAllSettings(); // fills the cache
-    await Setting.updateOne({ key: 'DETECT_LANGUAGE_TIMEOUT' }, { value: 1500 });
+    await SettingModel.updateOne({ key: 'DETECT_LANGUAGE_TIMEOUT' }, { value: 1500 });
 
     clearSettingsCache();
 
@@ -72,8 +72,8 @@ describe('settings', () => {
   });
 
   it('renames the OPENAI_* settings of a former database to LLM_*, keeping their values', async () => {
-    await Setting.deleteMany({ key: { $in: ['LLM_SLIM_MODEL', 'LLM_EMBEDDING_SIZE'] } });
-    await Setting.create([
+    await SettingModel.deleteMany({ key: { $in: ['LLM_SLIM_MODEL', 'LLM_EMBEDDING_SIZE'] } });
+    await SettingModel.create([
       { description: 'OpenAI slim model to use', key: 'OPENAI_SLIM_MODEL', value: 'gpt-edited' },
       { description: 'Size of OpenAI embeddings', key: 'OPENAI_EMBEDDING_SIZE', value: 1536 },
       // LLM_LARGE_MODEL exists: its legacy key stays as it is
@@ -87,11 +87,11 @@ describe('settings', () => {
       LLM_LARGE_MODEL: 'openai:gpt-6.2-sol',
       LLM_SLIM_MODEL: 'openai:gpt-edited',
     });
-    expect(await Setting.findOne({ key: 'LLM_SLIM_MODEL' }).lean()).toMatchObject({
+    expect(await SettingModel.findOne({ key: 'LLM_SLIM_MODEL' }).lean()).toMatchObject({
       description: DEFAULT_SETTINGS.find(({ key }) => key === 'LLM_SLIM_MODEL')?.description,
     });
-    expect(await Setting.exists({ key: { $in: ['OPENAI_SLIM_MODEL', 'OPENAI_EMBEDDING_SIZE'] } })).toBeNull();
-    expect(await Setting.exists({ key: 'OPENAI_LARGE_MODEL' })).not.toBeNull();
+    expect(await SettingModel.exists({ key: { $in: ['OPENAI_SLIM_MODEL', 'OPENAI_EMBEDDING_SIZE'] } })).toBeNull();
+    expect(await SettingModel.exists({ key: 'OPENAI_LARGE_MODEL' })).not.toBeNull();
   });
 
   it('throws on an unknown key', async () => {
@@ -104,7 +104,7 @@ describe('settings', () => {
     expect(await saveNewSetting('TEST_SETTING', 'second')).toBe(false);
 
     expect(await getSetting('TEST_SETTING' as SettingKey)).toBe('first');
-    expect(await Setting.findOne({ key: 'TEST_SETTING' }).lean()).toMatchObject({
+    expect(await SettingModel.findOne({ key: 'TEST_SETTING' }).lean()).toMatchObject({
       description: 'A test setting',
       value: 'first',
     });

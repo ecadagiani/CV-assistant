@@ -3,9 +3,9 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { fakeConversation, fakeSocket } from '../../../test/helpers/chatFakes.ts';
-import initI18n from '../../infra/i18n.ts';
-import Conversation from '../../models/conversation.ts';
-import Message from '../../models/message/index.ts';
+import { initI18n } from '../../infra/i18n.ts';
+import { ConversationModel } from '../../models/conversation.ts';
+import { MessageModel } from '../../models/message/index.ts';
 import typedErrorChatMiddleware, { handleError as typedHandleError } from './errorChat.ts';
 
 // Called by hand with fakes, which hold only what the handler reads
@@ -41,7 +41,7 @@ describe('handleError', () => {
   });
 
   it('saves the error and the error response on the message being answered, without the input it had', async () => {
-    const message = new Message({ input: { data: {}, type: 'CONTACT_SIMPLE' }, language: 'en' });
+    const message = new MessageModel({ input: { data: {}, type: 'CONTACT_SIMPLE' }, language: 'en' });
     const save = vi.spyOn(message, 'save').mockResolvedValue(message);
 
     await handleError(new Error('boom'), [message], fakeSocket(), fakeConversation());
@@ -57,7 +57,7 @@ describe('handleError', () => {
   });
 
   it('speaks the language of the message being answered, which the conversation can have left during its stream', async () => {
-    const message = new Message({ language: 'fr', languageSource: 'detection' });
+    const message = new MessageModel({ language: 'fr', languageSource: 'detection' });
     vi.spyOn(message, 'save').mockResolvedValue(message);
     const socket = fakeSocket();
 
@@ -86,9 +86,9 @@ describe('handleError', () => {
   });
 
   it('creates an error message in the conversation when no message exists yet', async () => {
-    const conversation = new Conversation({ language: 'en' });
+    const conversation = new ConversationModel({ language: 'en' });
     const saveConversation = vi.spyOn(conversation, 'save').mockResolvedValue(conversation);
-    const saveMessage = vi.spyOn(Message.prototype, 'save').mockImplementation(function save(this: unknown) {
+    const saveMessage = vi.spyOn(MessageModel.prototype, 'save').mockImplementation(function save(this: unknown) {
       return Promise.resolve(this);
     } as never);
 

@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 
 /**
  * Fakes every external service for the integration tests: no network, no secret, no Docker.
- * Real: MongoDB (in memory, see test/helpers/database.ts), the socket server, the middlewares, i18n.
+ * Real: MongoDB (in memory, see test/integration/helpers/database.ts), the socket server, the middlewares, i18n.
  *
  * The fakes are vi.fn: a test scripts them with vi.mocked(...), and mockReset (vitest.config.ts)
  * restores the default behavior below after each test.
@@ -18,20 +18,20 @@ vi.mock(import('../../src/controllers/nluController.ts'), async (importOriginal)
 
 // Embedding API and Redis Stack: a deterministic in-memory vector store
 vi.mock(import('../../src/controllers/llmController/embedding.ts'), async (importOriginal) => {
-  const { fakeGetEmbedding } = await import('../helpers/fakeVectorStore.ts');
+  const { fakeGetEmbedding } = await import('./helpers/fakeVectorStore.ts');
   return { ...(await importOriginal()), getEmbedding: vi.fn(fakeGetEmbedding) };
 });
 // the string form: the fake client holds only the commands the code calls
 vi.mock('../../src/infra/redis.ts', async (importOriginal) => {
   const { fakeDeleteVectorDocuments, fakeListVectorDocumentIds, fakeQuerySimilarVectorByKNN, fakeRedisClient } =
-    await import('../helpers/fakeVectorStore.ts');
+    await import('./helpers/fakeVectorStore.ts');
   const original = await importOriginal<typeof RedisModule>();
   return {
     ...original,
-    default: vi.fn(() => Promise.resolve(fakeRedisClient)),
-    // the functions of the module call its real client, not the mocked default export
+    // the functions of the module call its real client, not the mocked getRedisClient
     deleteVectorDocuments: vi.fn(fakeDeleteVectorDocuments),
     ensureVectorIndexes: vi.fn(() => Promise.resolve({ created: false })),
+    getRedisClient: vi.fn(() => Promise.resolve(fakeRedisClient)),
     initRedis: vi.fn(() => Promise.resolve({ created: false })),
     listVectorDocumentIds: vi.fn(fakeListVectorDocumentIds),
     querySimilarVectorByKNN: vi.fn(fakeQuerySimilarVectorByKNN),
@@ -40,7 +40,7 @@ vi.mock('../../src/infra/redis.ts', async (importOriginal) => {
 
 // LLM: each test scripts what the provider streams
 vi.mock(import('../../src/controllers/llmController/providers/index.ts'), async (importOriginal) => {
-  const { streamChat } = await import('../helpers/fakeChatProvider.ts');
+  const { streamChat } = await import('./helpers/fakeChatProvider.ts');
   return { ...(await importOriginal()), getChatProvider: vi.fn(() => ({ streamChat })) };
 });
 

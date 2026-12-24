@@ -155,8 +155,6 @@ export async function log(
   }
 }
 
-export default log;
-
 export async function logInfo(config: LogContext, message: string, ...rest: unknown[]): Promise<void> {
   return log({ ...config, level: LEVELS.INFO }, message, ...rest);
 }

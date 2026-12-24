@@ -13,6 +13,4 @@ const Setting = new Schema(
 
 // Setting.index not needed because key is already set as unique, so index is created automatically
 
-const SettingModel = mongoose.model('Setting', Setting);
-
-export default SettingModel;
+export const SettingModel = mongoose.model('Setting', Setting);

@@ -97,6 +97,4 @@ LlmLimiter.methods.whichModelToUse = whichModelToUse;
 LlmLimiter.methods.incrementModelCount = incrementModelCount;
 LlmLimiter.methods.isTooOld = isTooOld;
 
-const LlmLimiterModel = mongoose.model('LlmLimiter', LlmLimiter);
-
-export default LlmLimiterModel;
+export const LlmLimiterModel = mongoose.model('LlmLimiter', LlmLimiter);

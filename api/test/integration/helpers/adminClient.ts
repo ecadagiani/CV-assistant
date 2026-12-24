@@ -4,11 +4,11 @@
  */
 import { beforeAll, beforeEach } from 'vitest';
 
-import type { HttpResponse } from './httpServer.ts';
+import type { HttpResponse } from '../../helpers/httpServer.ts';
 
-import rateLimiters from '../../src/infra/rateLimiters.ts';
-import adminRouter from '../../src/routes/adminRoute/index.ts';
-import { useRouter } from './httpServer.ts';
+import { rateLimiters } from '../../../src/infra/rateLimiters.ts';
+import { adminRouter } from '../../../src/routes/adminRoute/index.ts';
+import { useRouter } from '../../helpers/httpServer.ts';
 
 export const ADMIN_LOGIN = { password: 'test-admin-password', username: 'test-admin' };
 

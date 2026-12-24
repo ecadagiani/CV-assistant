@@ -8,7 +8,7 @@ import { logError, logInfo } from '../utils/logger.ts';
  *
  * @param uri - MongoDB connection string, built from the DB_* environment variables by default.
  */
-async function connectToMongo(
+export async function connectToMongo(
   uri = `mongodb://${DB_USERNAME ?? ''}:${DB_PASSWORD ?? ''}@${DB_HOST ?? ''}:${DB_PORT ?? ''}/${DB_NAME ?? ''}`,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -24,5 +24,3 @@ async function connectToMongo(
     });
   });
 }
-
-export default connectToMongo;

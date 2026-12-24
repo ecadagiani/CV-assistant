@@ -12,7 +12,7 @@ const MAX_RECONNECT_DELAY = 10_000;
 
 let redisClient: null | RedisClient = null;
 
-const getRedisClient = async (): Promise<RedisClient> => {
+export const getRedisClient = async (): Promise<RedisClient> => {
   if (!redisClient) {
     redisClient = createClient({
       ...(REDIS_PASSWORD === undefined ? {} : { password: REDIS_PASSWORD }),
@@ -46,8 +46,6 @@ const getRedisClient = async (): Promise<RedisClient> => {
   }
   return redisClient;
 };
-
-export default getRedisClient;
 
 /**
  * Redis names of the vectors of one embedding model and size: the vectors of two models never share an index, and

@@ -7,9 +7,9 @@ import { adminAuth, errorMessage } from '../shared.ts';
 import { parseHistory } from './historyQuery.ts';
 import { parseKnowledgeQuery } from './knowledgeQuery.ts';
 
-const routerLLM = express.Router();
+export const llmRouter = express.Router();
 
-routerLLM.post('/populate_knowledges', adminAuth(), async (req, res) => {
+llmRouter.post('/populate_knowledges', adminAuth(), async (req, res) => {
   try {
     // The body as the admin sends it. Express 5 leaves it undefined for a request without a JSON body
     const body = (req.body ?? {}) as {
@@ -78,7 +78,7 @@ routerLLM.post('/populate_knowledges', adminAuth(), async (req, res) => {
  * - `prompt` and `model`: in place of the LLM_PROMPT and LLM_SLIM_MODEL settings;
  * - `knowledgeCount` and `knowledgeMaxDistance`: see parseKnowledgeQuery.
  */
-routerLLM.get('/response', adminAuth(), async (req, res) => {
+llmRouter.get('/response', adminAuth(), async (req, res) => {
   const { LLM_PROMPT, LLM_SLIM_MODEL } = await getSettings('LLM_SLIM_MODEL', 'LLM_PROMPT');
 
   try {
@@ -127,5 +127,3 @@ routerLLM.get('/response', adminAuth(), async (req, res) => {
     });
   }
 });
-
-export default routerLLM;

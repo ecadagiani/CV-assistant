@@ -21,7 +21,7 @@ function noCompanyResponse(language: string | undefined): ChatResponse[] {
   ];
 }
 
-function getCompanyExperienceResponse(message: AnsweredMessage): ChatResponse[] {
+export function getCompanyExperienceResponse(message: AnsweredMessage): ChatResponse[] {
   let company: string | undefined;
   const payload = message.userMessage?.content?.payload;
   if (payload?.startsWith(PAYLOADS.COMPANY_EXPERIENCE)) {
@@ -64,5 +64,3 @@ function getCompanyExperienceResponse(message: AnsweredMessage): ChatResponse[] 
     },
   ];
 }
-
-export default getCompanyExperienceResponse;

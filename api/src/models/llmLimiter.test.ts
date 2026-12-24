@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { ModelSize } from '../constants.ts';
 
 import { MODEL_SIZE } from '../constants.ts';
-import LlmLimiterModel from './llmLimiter.ts';
+import { LlmLimiterModel } from './llmLimiter.ts';
 
 const limiter = (fields: Record<string, unknown> = {}) =>
   new LlmLimiterModel({

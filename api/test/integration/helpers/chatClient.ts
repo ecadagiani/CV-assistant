@@ -11,12 +11,12 @@ import { createServer } from 'node:http';
 import { io as connectClient } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 
-import createSocket from '../../src/chat/index.ts';
-import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
-import { DFdetectIntent } from '../../src/controllers/nluController.ts';
-import rateLimiters from '../../src/infra/rateLimiters.ts';
-import Conversation from '../../src/models/conversation.ts';
-import User from '../../src/models/user.ts';
+import { attachChat } from '../../../src/chat/index.ts';
+import { USER_MESSAGE_TYPE } from '../../../src/constants.ts';
+import { DFdetectIntent } from '../../../src/controllers/nluController.ts';
+import { rateLimiters } from '../../../src/infra/rateLimiters.ts';
+import { ConversationModel } from '../../../src/models/conversation.ts';
+import { UserModel } from '../../../src/models/user.ts';
 
 export type Visitor = {
   conversationId: string;
@@ -33,7 +33,7 @@ type VisitorOptions = {
 /** How long a test waits for the server: an event, a saved document. */
 export const EVENT_TIMEOUT_MS = 5000;
 
-let socketServer: ReturnType<typeof createSocket> | undefined;
+let socketServer: ReturnType<typeof attachChat> | undefined;
 let serverUrl = '';
 const openSockets: ClientSocket[] = [];
 
@@ -41,7 +41,7 @@ const openSockets: ClientSocket[] = [];
 export function useChatServer(): void {
   beforeAll(async () => {
     const server = createServer();
-    socketServer = createSocket(server);
+    socketServer = attachChat(server);
     await new Promise<void>((resolve) => {
       server.listen(0, resolve);
     });
@@ -138,8 +138,8 @@ export async function createVisitor({
   ipAddress = nextVisitorIp(),
   language = 'en',
 }: VisitorOptions = {}): Promise<{ conversationId: string; userId: string }> {
-  const user = await User.create({});
-  const conversation = await Conversation.create({
+  const user = await UserModel.create({});
+  const conversation = await ConversationModel.create({
     ip: { address: ipAddress, country },
     language,
     user: user._id,

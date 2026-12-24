@@ -1,7 +1,7 @@
 /** startAnswer, with what it assembles mocked. */
 import { describe, expect, it, vi } from 'vitest';
 
-import Message from '../../models/message/index.ts';
+import { MessageModel } from '../../models/message/index.ts';
 import { startAnswer } from './answer.ts';
 import { streamLlmResponse } from './chat.ts';
 import { parsePreviousMessagesForLLM } from './parsePreviousMessage.ts';
@@ -19,7 +19,7 @@ describe('startAnswer', () => {
     vi.mocked(getPreviousKnowledges).mockResolvedValue([PREVIOUS]);
     vi.mocked(parsePreviousMessagesForLLM).mockResolvedValue(HISTORY);
     const conversation = { findPreviousMessagesNotEmpty: () => Promise.resolve([]) };
-    const message = new Message();
+    const message = new MessageModel();
     const { signal } = new AbortController();
 
     const { previousKnowledges, prompt } = await startAnswer(conversation, message, {

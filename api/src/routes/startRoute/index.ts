@@ -9,9 +9,9 @@ import type { PopulatedConversation } from '../../models/conversation.ts';
 import { formatConversationToFront } from '../../controllers/formatController.ts';
 import { getIpData, isCountryBanned, isIpBanned } from '../../controllers/ipController.ts';
 import { getSetting } from '../../controllers/settingController/index.ts';
-import rateLimiters from '../../infra/rateLimiters.ts';
-import Conversation from '../../models/conversation.ts';
-import User from '../../models/user.ts';
+import { rateLimiters } from '../../infra/rateLimiters.ts';
+import { ConversationModel } from '../../models/conversation.ts';
+import { UserModel } from '../../models/user.ts';
 import { logError, logInfo } from '../../utils/logger.ts';
 import { validObjectId } from '../../utils/objectId.ts';
 import { getHeadline } from './headline.ts';
@@ -23,7 +23,7 @@ const USER_CONVERSATIONS = {
 
 /** A user with every conversation and its messages loaded. */
 function findUserWithConversations(userId: unknown) {
-  return User.findById(userId).populate<{ conversations: PopulatedConversation[] }>(USER_CONVERSATIONS);
+  return UserModel.findById(userId).populate<{ conversations: PopulatedConversation[] }>(USER_CONVERSATIONS);
 }
 
 type UserWithConversations = NonNullable<Awaited<ReturnType<typeof findUserWithConversations>>>;
@@ -34,7 +34,7 @@ type StartConversation = Pick<PopulatedConversation, '_id' | 'ip' | 'messages' |
  * POST /api/start: finds or creates the user and the conversation of a visitor, and answers with the
  * messages to show.
  */
-async function start(req: Request, res: Response): Promise<Response> {
+export async function startRoute(req: Request, res: Response): Promise<Response> {
   // The body as the client sends it: nothing checks its fields. Express 5 leaves it undefined for a request
   // without a JSON body
   const body = (req.body ?? {}) as Partial<StartRequest>;
@@ -74,12 +74,12 @@ async function start(req: Request, res: Response): Promise<Response> {
     if (userId) {
       user = await findUserWithConversations(userId);
       if (conversationId && user) {
-        conversation = await Conversation.findOneWithPopulate({ _id: conversationId, user: userId });
+        conversation = await ConversationModel.findOneWithPopulate({ _id: conversationId, user: userId });
       } else if (user && allConversations) {
         conversation = _.last(user.conversations);
       }
     } else if (conversationId) {
-      conversation = await Conversation.findByIdWithPopulate(conversationId);
+      conversation = await ConversationModel.findByIdWithPopulate(conversationId);
       if (conversation) {
         user = await findUserWithConversations(conversation.user);
       }
@@ -114,7 +114,7 @@ async function start(req: Request, res: Response): Promise<Response> {
     // CREATE USER
     if (!user) {
       // a new user has no conversation: its empty array is also the loaded one
-      user = (await User.create({})) as unknown as UserWithConversations;
+      user = (await UserModel.create({})) as unknown as UserWithConversations;
       void logInfo({ userId: user._id }, 'start - user created');
     }
 
@@ -122,7 +122,7 @@ async function start(req: Request, res: Response): Promise<Response> {
     if (!conversation) {
       const ORIGIN_QUERY_MAX_LENGTH = await getSetting('ORIGIN_QUERY_MAX_LENGTH');
       const origin = typeof body.origin === 'string' ? body.origin : '';
-      const created = await Conversation.create({
+      const created = await ConversationModel.create({
         ip: {
           address: req.ip,
           city: ipData?.city,
@@ -169,5 +169,3 @@ async function start(req: Request, res: Response): Promise<Response> {
     return res.status(500).json(String(error));
   }
 }
-
-export default start;

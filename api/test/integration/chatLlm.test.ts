@@ -1,21 +1,21 @@
 /**
  * The LLM fallback over a real socket: the semantic cache, the per-user quota, the history sent
  * to the LLM, and the errors of the stream. The vector store is the deterministic fake of
- * test/helpers/fakeVectorStore.ts: the same question gives the same embedding.
+ * test/integration/helpers/fakeVectorStore.ts: the same question gives the same embedding.
  */
 import { describe, expect, it, vi } from 'vitest';
 
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import type { Visitor } from '../helpers/chatClient.ts';
+import type { Visitor } from './helpers/chatClient.ts';
 
 import { MODEL_SIZE, RESPONSE_TYPE } from '../../src/constants.ts';
 import { DFdetectIntent } from '../../src/controllers/nluController.ts';
-import LlmLimiter from '../../src/models/llmLimiter.ts';
-import Message from '../../src/models/message/index.ts';
-import SemanticCache from '../../src/models/semanticCache.ts';
-import { askLlm, askLlmTurns } from '../helpers/askLlm.ts';
+import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
+import { askLlm, askLlmTurns } from './helpers/askLlm.ts';
 import {
   ask,
   connectVisitor,
@@ -25,21 +25,21 @@ import {
   scriptFallbackIntent,
   scriptIntent,
   useChatServer,
-} from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { lastLlmRequest, streamChat } from '../helpers/fakeChatProvider.ts';
+} from './helpers/chatClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { lastLlmRequest, streamChat } from './helpers/fakeChatProvider.ts';
 
 useTestDatabase();
 useChatServer();
 
 function savedMessage(visitor: Visitor, text: string) {
-  return Message.findOne({ conversation: visitor.conversationId, 'userMessage.content.text': text }).lean();
+  return MessageModel.findOne({ conversation: visitor.conversationId, 'userMessage.content.text': text }).lean();
 }
 
 /** Creates the cache entry of a question through a first visitor, usable or not. */
 async function seedCacheEntry(question: string, { usable = false } = {}): Promise<void> {
   await askLlm(await connectVisitor(), question, ['Robin ', 'loves them.']);
-  if (usable) await SemanticCache.updateOne({ question }, { isVerified: true, shouldUseCache: true });
+  if (usable) await SemanticCacheModel.updateOne({ question }, { isVerified: true, shouldUseCache: true });
   streamChat.mockClear();
 }
 
@@ -50,7 +50,7 @@ describe('semantic cache', () => {
 
     await askLlm(visitor, question, ['Robin ', 'loves them.']);
 
-    const cache = await SemanticCache.findOne({ question }).lean();
+    const cache = await SemanticCacheModel.findOne({ question }).lean();
     expect(cache).toMatchObject({
       isVerified: false,
       model: 'openai:gpt-6.2-sol',
@@ -72,7 +72,7 @@ describe('semantic cache', () => {
 
     await askLlm(visitor, question, ['Robin ', 'still loves them.']);
 
-    const cache = await SemanticCache.findOne({ question }).lean();
+    const cache = await SemanticCacheModel.findOne({ question }).lean();
     expect(streamChat).toHaveBeenCalledOnce();
     // not usable: the cached answer is kept, the new one is not stored
     expect(cache?.responses).toMatchObject([{ language: 'en', response: 'Robin loves them.' }]);
@@ -118,7 +118,7 @@ describe('semantic cache', () => {
     expect(contentOf(answer.responses[0])).toStrictEqual({ isVerified: false, text });
     const saved = await savedMessage(visitor, question);
     expect(saved?.responses[0]?.content).toStrictEqual({ isVerified: false, text });
-    const cache = await SemanticCache.findOne({ question }).lean();
+    const cache = await SemanticCacheModel.findOne({ question }).lean();
     expect(cache?.responses[0]?.response).toBe(text);
   });
 });
@@ -126,7 +126,7 @@ describe('semantic cache', () => {
 describe('LLM quota', () => {
   it('uses the slim model once the large model quota is spent', async () => {
     const visitor = await connectVisitor();
-    await LlmLimiter.create({
+    await LlmLimiterModel.create({
       ipAddress: '10.20.0.99',
       largeModelCount: 5,
       largeModelLimit: 5,
@@ -136,17 +136,17 @@ describe('LLM quota', () => {
 
     await askLlm(visitor, 'Which slim model answers me?', ['The slim one.']);
 
-    expect(await SemanticCache.findOne({ question: 'Which slim model answers me?' }).lean()).toMatchObject({
+    expect(await SemanticCacheModel.findOne({ question: 'Which slim model answers me?' }).lean()).toMatchObject({
       model: 'openai:gpt-6-luna',
       modelSize: MODEL_SIZE.SLIM,
     });
-    const limiter = await LlmLimiter.findOne({ user: visitor.userId }).lean();
+    const limiter = await LlmLimiterModel.findOne({ user: visitor.userId }).lean();
     expect(limiter).toMatchObject({ largeModelCount: 5, slimModelCount: 1 });
   });
 
   it('answers with the quota text, the contact and the menu buttons once both quotas are spent', async () => {
     const visitor = await connectVisitor();
-    await LlmLimiter.create({
+    await LlmLimiterModel.create({
       ipAddress: '10.20.0.98',
       largeModelCount: 5,
       largeModelLimit: 5,
@@ -197,8 +197,8 @@ describe('history and errors', () => {
       error: { message: 'The LLM answered without text' },
       responseId: RESPONSE_ID.R_ERROR,
     });
-    expect(await SemanticCache.findOne({ question })).toBeNull();
-    expect(await LlmLimiter.findOne({ user: visitor.userId }).lean()).toMatchObject({ largeModelCount: 1 });
+    expect(await SemanticCacheModel.findOne({ question })).toBeNull();
+    expect(await LlmLimiterModel.findOne({ user: visitor.userId }).lean()).toMatchObject({ largeModelCount: 1 });
   });
 
   it('sends the error response below the text already shown when the stream fails midway', async () => {

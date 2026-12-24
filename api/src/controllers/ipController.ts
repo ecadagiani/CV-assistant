@@ -5,7 +5,7 @@ import net from 'net';
 import type { BanDocument } from '../models/ban.ts';
 
 import { IPDATA_API_KEY } from '../config.ts';
-import BanModel from '../models/ban.ts';
+import { BanModel } from '../models/ban.ts';
 import { logError, logInfo } from '../utils/logger.ts';
 import { withTimeout } from '../utils/promise.ts';
 

@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { fakeConversation, runMiddleware } from '../../../test/helpers/chatFakes.ts';
 import { USER_MESSAGE_TYPE } from '../../constants.ts';
-import Message from '../../models/message/index.ts';
+import { MessageModel } from '../../models/message/index.ts';
 import createInitMessageMiddleware from './createInitMessage.ts';
 
 function mockMessageCreate() {
   return vi
-    .spyOn(Message, 'create')
+    .spyOn(MessageModel, 'create')
     .mockImplementation((fields) => Promise.resolve({ _id: 'new-message', ...(fields as object) } as never));
 }
 

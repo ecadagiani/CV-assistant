@@ -8,7 +8,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 import type { MessageDocument } from '../../models/message/index.ts';
 
 import { TEST_SETTINGS } from '../../../test/helpers/fakeSettings.ts';
-import KnowledgeModel from '../../models/knowledge.ts';
+import { KnowledgeModel } from '../../models/knowledge.ts';
 import { getPreviousKnowledges } from './previousKnowledges.ts';
 
 /** Twenty entries, whose texts are 'K0' to 'K19'. */

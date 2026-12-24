@@ -8,14 +8,14 @@ import type { Request, Response } from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { clearBanCache, getIpData } from '../../src/controllers/ipController.ts';
-import rateLimiters from '../../src/infra/rateLimiters.ts';
-import Ban from '../../src/models/ban.ts';
-import Conversation from '../../src/models/conversation.ts';
-import Message from '../../src/models/message/index.ts';
-import User from '../../src/models/user.ts';
-import startRoute from '../../src/routes/startRoute/index.ts';
-import { useTestDatabase } from '../helpers/database.ts';
+import { rateLimiters } from '../../src/infra/rateLimiters.ts';
+import { BanModel } from '../../src/models/ban.ts';
+import { ConversationModel } from '../../src/models/conversation.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { UserModel } from '../../src/models/user.ts';
+import { startRoute } from '../../src/routes/startRoute/index.ts';
 import { withHeadline } from '../helpers/headline.ts';
+import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
 
@@ -62,14 +62,14 @@ async function startOk(body: Record<string, unknown>): Promise<StartResponse> {
 
 /** Saves a question and its answer in a conversation, as the chat does for a French one asked on the English page. */
 async function saveExchange(conversationId: string): Promise<void> {
-  const message = await Message.create({
+  const message = await MessageModel.create({
     conversation: conversationId,
     language: 'fr',
     languageSource: 'detection',
     responses: [{ content: 'Saved answer.', type: 'TEXT_RESPONSE' }],
     userMessage: { content: { text: 'Saved question' }, language: 'en', type: 'DEFAULT' },
   });
-  await Conversation.updateOne({ _id: conversationId }, { $push: { messages: message._id } });
+  await ConversationModel.updateOne({ _id: conversationId }, { $push: { messages: message._id } });
 }
 
 /** What the route sends back for the exchange of saveExchange: its question has the language of its answer. */
@@ -89,7 +89,7 @@ describe('POST /api/start', () => {
     const json = await startOk({ language: 'fr', origin: `  linkedin${'x'.repeat(300)}` });
 
     expect(json).toMatchObject({ buttons: [], input: null, responses: [] });
-    const conversation = await Conversation.findById(json.conversationId).lean();
+    const conversation = await ConversationModel.findById(json.conversationId).lean();
     expect(conversation).toMatchObject({
       ip: { city: 'Testville', country: 'FR', region: 'Test' },
       language: 'fr',
@@ -120,7 +120,7 @@ describe('POST /api/start', () => {
     expect(json.userId).toBe(other.userId);
     expect(json.conversationId).not.toBe(owner.conversationId);
     expect(json.conversationId).not.toBe(other.conversationId);
-    expect((await User.findById(other.userId).lean())?.conversations).toHaveLength(2);
+    expect((await UserModel.findById(other.userId).lean())?.conversations).toHaveLength(2);
   });
 
   it('sends the messages of the former conversations with a new conversation, when asked for all of them', async () => {
@@ -138,7 +138,7 @@ describe('POST /api/start', () => {
 
     expect(json.conversationId).not.toBe(first.conversationId);
     expect(exchangesOf(json)).toStrictEqual(SAVED_EXCHANGE);
-    expect((await User.findById(first.userId).lean())?.conversations).toHaveLength(2);
+    expect((await UserModel.findById(first.userId).lean())?.conversations).toHaveLength(2);
   });
 
   it('sends the headline to a new visitor, a returning one, and one who asks for all the conversations', async () => {
@@ -176,7 +176,7 @@ describe('POST /api/start', () => {
 
     for (const ids of [{ userId }, { conversationId }, { conversationId, userId }]) {
       await rateLimiters.startPerIp.rateLimiter.delete(IP);
-      const existingUsers = (await User.distinct('_id')).map(String);
+      const existingUsers = (await UserModel.distinct('_id')).map(String);
       const json = await startOk({ allConversations: true, language: 'en', ...ids });
 
       // a new visitor, never one already saved
@@ -194,21 +194,21 @@ describe('POST /api/start', () => {
   });
 
   it('refuses a banned IP', async () => {
-    await Ban.create({ reason: 'test', type: 'IP_REGEX', value: '^10\\.60\\.' });
+    await BanModel.create({ reason: 'test', type: 'IP_REGEX', value: '^10\\.60\\.' });
     try {
       expect(await start({ language: 'en' })).toStrictEqual({ body: 'Forbidden', status: 403 });
     } finally {
-      await Ban.deleteMany({});
+      await BanModel.deleteMany({});
     }
   });
 
   it('refuses a new visitor from a banned country', async () => {
-    await Ban.create({ reason: 'test', type: 'COUNTRY', value: 'ZZ' });
+    await BanModel.create({ reason: 'test', type: 'COUNTRY', value: 'ZZ' });
     vi.mocked(getIpData).mockResolvedValueOnce({ city: null, country: 'zz', region: null });
     try {
       expect(await start({ language: 'en' })).toStrictEqual({ body: 'Forbidden', status: 403 });
     } finally {
-      await Ban.deleteMany({});
+      await BanModel.deleteMany({});
     }
   });
 

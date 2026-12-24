@@ -4,8 +4,8 @@ import { Types } from 'mongoose';
 import type { KnowledgeDocument } from '../../models/knowledge.ts';
 import type { MessageDocument } from '../../models/message/index.ts';
 
-import getRedisClient, { querySimilarVectorByKNN } from '../../infra/redis.ts';
-import KnowledgeModel from '../../models/knowledge.ts';
+import { getRedisClient, querySimilarVectorByKNN } from '../../infra/redis.ts';
+import { KnowledgeModel } from '../../models/knowledge.ts';
 import { logError, logInfo } from '../../utils/logger.ts';
 import { mapAsync } from '../../utils/promise.ts';
 import { getSetting } from '../settingController/index.ts';

@@ -9,10 +9,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { reindexEmbeddings } from '../../src/controllers/llmController/reindex.ts';
 import { createSemanticCache, reEmbedAllSemanticCache } from '../../src/controllers/llmController/semanticCache.ts';
-import SemanticCache from '../../src/models/semanticCache.ts';
-import { useAdminApi } from '../helpers/adminClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { fakeEmbedding } from '../helpers/fakeVectorStore.ts';
+import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
+import { useAdminApi } from './helpers/adminClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { fakeEmbedding } from './helpers/fakeVectorStore.ts';
 
 vi.mock(import('../../src/controllers/llmController/reindex.ts'), () => ({
   reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),
@@ -74,7 +74,7 @@ describe('GET /api/admin/semantic-caches/:id/nearest', () => {
 
   it('answers 404 to an absent cache, and 400 to one without question', async () => {
     const absent = new mongoose.Types.ObjectId().toString();
-    const noQuestion = await SemanticCache.create({ responses: [] });
+    const noQuestion = await SemanticCacheModel.create({ responses: [] });
 
     expect((await admin.call(`/semantic-caches/${absent}/nearest`)).status).toBe(404);
     expect((await admin.call(`/semantic-caches/${noQuestion._id.toString()}/nearest`)).status).toBe(400);

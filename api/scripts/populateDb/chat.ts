@@ -10,13 +10,13 @@ import { selectRandomButtons, translateButtons } from '../../src/chat/middleware
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { getResponse } from '../../src/controllers/responsesController/responses.ts';
 import { getSettings } from '../../src/controllers/settingController/index.ts';
-import Conversation from '../../src/models/conversation.ts';
-import Message from '../../src/models/message/index.ts';
-import User from '../../src/models/user.ts';
+import { ConversationModel } from '../../src/models/conversation.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { UserModel } from '../../src/models/user.ts';
 import { createLLMMessage, createMessage } from './messages.ts';
 
 async function createRandomUser(date: Date) {
-  const user = new User();
+  const user = new UserModel();
   user.createdAt = date;
   user.updatedAt = date;
   await user.save();
@@ -24,7 +24,7 @@ async function createRandomUser(date: Date) {
 }
 
 async function createRandomConversation(user: UserDocument, date: Date) {
-  const conversation = new Conversation({
+  const conversation = new ConversationModel({
     ip: {
       address: _.times(4, () => Math.floor(Math.random() * 256)).join('.'),
       city: 'Paris',
@@ -53,7 +53,7 @@ export async function createRandomChat(date: Date) {
   const user = await createRandomUser(date);
   const conversation = await createRandomConversation(user, date);
 
-  const initiateMessage = new Message({
+  const initiateMessage = new MessageModel({
     buttons: translateButtons(selectRandomButtons(3, {})),
     conversation: conversation._id,
     input: {

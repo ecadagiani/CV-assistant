@@ -158,7 +158,7 @@ class RateLimiterAdminLoginPerIp {
 
 void logInfo({}, 'Creating rate limiters');
 
-const rateLimiters = {
+export const rateLimiters = {
   adminLoginPerIp: new RateLimiterAdminLoginPerIp(),
   oneReplyAtTimePerUser: new RateLimiterOneReplyAtTimePerUser(),
   replyPerUser: new RateLimiterReplyPerUser(),
@@ -167,5 +167,3 @@ const rateLimiters = {
   socketConnectionPerIp: new RateLimiterSocketConnectionPerIp(),
   startPerIp: new RateLimiterStartPerIp(),
 };
-
-export default rateLimiters;

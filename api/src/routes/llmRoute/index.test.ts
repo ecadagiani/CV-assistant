@@ -11,7 +11,7 @@ import { ADMIN_AUTHORIZATION, useRouter } from '../../../test/helpers/httpServer
 import { answerTestQuestion, populateKnowledgeBase } from '../../controllers/llmController/index.ts';
 import * as settingController from '../../controllers/settingController/index.ts';
 import { logError } from '../../utils/logger.ts';
-import routerLLM from './index.ts';
+import { llmRouter } from './index.ts';
 
 const { ANSWER } = vi.hoisted(() => ({
   ANSWER: {
@@ -29,7 +29,7 @@ vi.mock('../../controllers/llmController/index.ts', () => ({
   populateKnowledgeBase: vi.fn(() => Promise.resolve({ created: 1 })),
 }));
 
-const request = useRouter(routerLLM, '/llm');
+const request = useRouter(llmRouter, '/llm');
 const auth = { authorization: ADMIN_AUTHORIZATION };
 
 function post(path: string, body?: unknown): Promise<HttpResponse> {

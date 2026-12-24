@@ -9,7 +9,7 @@ import { bulkDelete, createDocument, deleteDocument, updateDocument } from './wr
  * Avoid passing req.body or req.query to Mongoose: 6 schemas of 8 are `strict: false`, so any unknown
  * field would be written and any operator run. Each handler reads them through a zod schema.
  */
-const resourceRouter = express.Router();
+export const resourceRouter = express.Router();
 
 resourceRouter.get('/:resource', listDocuments);
 resourceRouter.post('/:resource', createDocument);
@@ -17,5 +17,3 @@ resourceRouter.post('/:resource/bulk-delete', bulkDelete);
 resourceRouter.get('/:resource/:id', showDocument);
 resourceRouter.patch('/:resource/:id', updateDocument);
 resourceRouter.delete('/:resource/:id', deleteDocument);
-
-export default resourceRouter;
