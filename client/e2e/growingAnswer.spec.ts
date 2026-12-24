@@ -83,7 +83,9 @@ test('jumps to a new question, then follows its answer, for a visitor who asks f
   expect(await places()).toHaveLength(2);
 
   await answer.write(10);
-  await expect(chat(page).getByText('Buoy 10.', { exact: true }).last()).toBeAttached();
+  // the previous answer has the same line
+  const exchange = chat(page).getByRole('group', { name: QUESTION });
+  await expect(exchange.getByText('Buoy 10.', { exact: true })).toBeAttached();
   await expect.poll(() => distanceToEnd(page)).toBeLessThanOrEqual(1);
 });
 
