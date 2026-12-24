@@ -17,7 +17,6 @@ const ONE_DECIMAL = new Intl.NumberFormat('en', { maximumFractionDigits: 1, mini
 /** A null means that the limit is not a number: a 0 would mislead. */
 const formatRemaining = (count: null | number) => (count === null ? EMPTY : INTEGER.format(count));
 
-/** The figures at the top of the dashboard. */
 export function getFigures(stats: AdminStats): Figure[] {
   return [
     { resource: 'users', span: 'quarter', title: 'Number of users', value: INTEGER.format(stats.nbUsers) },

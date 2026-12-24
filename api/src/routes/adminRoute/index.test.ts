@@ -104,7 +104,7 @@ describe('POST /admin/session', () => {
 
     expect(logError).toHaveBeenCalledWith(
       {},
-      'Admin login unavailable from IP 127.0.0.1: ADMIN_PASSWORD has fewer than 16 characters',
+      'Admin login disabled, asked from IP 127.0.0.1: ADMIN_PASSWORD must have at least 16 characters in production',
     );
   });
 

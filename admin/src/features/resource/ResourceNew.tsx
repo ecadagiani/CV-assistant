@@ -6,7 +6,6 @@ import Page from 'src/ui/Page';
 
 import ResourceForm from './ResourceForm';
 
-/** The form that creates a document. */
 function ResourceNew({ descriptor }: { descriptor: AnyResourceDescriptor }) {
   const { canCreate, form, label, name } = descriptor;
   const listHref = routeHref(listRoute(name));

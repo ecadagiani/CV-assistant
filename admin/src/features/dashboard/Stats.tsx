@@ -11,7 +11,6 @@ import StatCard from 'src/ui/StatCard';
 import { getCharts } from './charts';
 import { getFigures } from './figures';
 
-/** The figures, then the charts. */
 function Stats({ stats }: { stats: AdminStats }) {
   return (
     <>

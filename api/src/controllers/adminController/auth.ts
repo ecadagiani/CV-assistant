@@ -3,7 +3,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { ADMIN_PASSWORD, ADMIN_USER, IS_PRODUCTION } from '../../config.ts';
 
 export const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
-const MIN_PRODUCTION_PASSWORD_LENGTH = 16;
+export const MIN_PRODUCTION_PASSWORD_LENGTH = 16;
 
 /** When each session expires, by the hash of its token. In memory: a restart signs the admin out. */
 const sessions = new Map<string, number>();

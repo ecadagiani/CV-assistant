@@ -10,7 +10,6 @@ import { timeline } from './layouts/timeline/index.ts';
 
 const LAYOUT_TYPES = [RESPONSE_TYPE.FILE, RESPONSE_TYPE.SKILLS, RESPONSE_TYPE.TIMELINE] as const;
 
-/** The template of a response that shows a layout. */
 export type LayoutTemplate = Extract<ResponseTemplate, { type: (typeof LAYOUT_TYPES)[number] }>;
 
 export function isLayoutTemplate(template: ResponseTemplate): template is LayoutTemplate {

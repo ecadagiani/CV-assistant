@@ -18,7 +18,6 @@ export type ToolDefinition = {
   name: string;
 };
 
-/** A tool that the model asks to run. */
 export type ToolCall = {
   /** Given by the provider: the result names it. */
   id: string;

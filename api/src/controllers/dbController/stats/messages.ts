@@ -2,6 +2,7 @@ import _ from 'lodash';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
+import { FALLBACK_RESPONSE_IDS } from '../../../models/message/fallbackResponseIds.ts';
 import { MessageModel } from '../../../models/message/index.ts';
 import { countIf, perDay } from './perDay.ts';
 
@@ -21,8 +22,7 @@ export function countFailuresPerDay(since: Date) {
     emptyDay: { isError: 0, isFallback: 0, isLlmTimeout: 0 },
     group: {
       isError: countIf({ $eq: ['$responseId', RESPONSE_ID.R_ERROR] }),
-      // the quota of the LLM was spent: this answer was R_FALLBACK before it had its own id
-      isFallback: countIf({ $in: ['$responseId', [RESPONSE_ID.R_LLM_QUOTA, RESPONSE_ID.R_FALLBACK]] }),
+      isFallback: countIf({ $in: ['$responseId', FALLBACK_RESPONSE_IDS] }),
       isLlmTimeout: countIf({ $eq: ['$responseId', RESPONSE_ID.R_LLM_TIMEOUT] }),
     },
     since,

@@ -1,6 +1,3 @@
-/**
- * The `test` of every journey: a new fake API for each test, so that no test sees what another one changed.
- */
 import type { Page } from '@playwright/test';
 
 import { test as base } from '@playwright/test';
@@ -11,15 +8,16 @@ import { SESSION_COOKIE, startFakeApi } from './fakeApi.ts';
 
 export { expect } from '@playwright/test';
 
+/** Each test has its own fake API, so that none sees what another one changed. */
 export const test = base.extend<{ api: FakeApi }>({
-  // auto: started for every test, even one that does not read it
   api: [
-    // eslint-disable-next-line no-empty-pattern -- Playwright reads from this pattern the fixtures a fixture needs: none
+    // eslint-disable-next-line no-empty-pattern -- Playwright reads in this pattern the fixtures that this one needs
     async ({}, use) => {
-      const api = await startFakeApi();
+      const { api, close } = await startFakeApi();
       await use(api);
-      await api.close();
+      await close();
     },
+    // started even for a test that does not read it
     { auto: true },
   ],
 });

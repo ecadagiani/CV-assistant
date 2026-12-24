@@ -1,6 +1,4 @@
-/**
- * The types of a ban show their labels in the list, the filter, the form and the title, and their values go to the API.
- */
+/** The type of a ban: the pages show its label, and the API receives its value. */
 import { fakeId } from './helpers/fakeData.ts';
 import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
@@ -37,5 +35,8 @@ test('creates a ban from the label of a type, titled by its type and value', asy
   await page.getByRole('link', { name: 'Edit' }).click();
   await expect(page.getByRole('heading', { name: 'Edit IP regex ^10\\.' })).toBeVisible();
   await expect(page.getByRole('combobox', { name: /^Type/ })).toHaveValue('IP regex');
-  await expect(page.getByRole('link', { name: '← IP regex ^10\\.' })).toHaveAttribute('href', `#/bans/${fakeId(9, 3)}`);
+  await expect(page.getByRole('link', { name: '← IP regex ^10\\.' })).toHaveAttribute(
+    'href',
+    `#/bans/${fakeId('bans', 3)}`,
+  );
 });

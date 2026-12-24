@@ -45,7 +45,6 @@ function DocumentDetails({ descriptor, doc }: { descriptor: AnyResourceDescripto
   );
 }
 
-/** The page of a document. */
 function ResourceShow({ descriptor, id, listQuery }: ResourceShowProps) {
   const { canDelete, deletionNote, form, label, name } = descriptor;
   const path = documentPath(name, id);

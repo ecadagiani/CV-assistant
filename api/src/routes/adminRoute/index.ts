@@ -7,6 +7,7 @@ import {
   createSession,
   destroySession,
   isSessionLoginEnabled,
+  MIN_PRODUCTION_PASSWORD_LENGTH,
   SESSION_DURATION_MS,
 } from '../../controllers/adminController/auth.ts';
 import { loginBody } from '../../controllers/adminController/requestSchemas/index.ts';
@@ -31,7 +32,6 @@ const COOKIE_OPTIONS: CookieOptions = {
   secure: IS_PRODUCTION,
 };
 
-/** The routes under /api/admin. */
 export const adminRouter = express.Router();
 
 adminRouter.use(preventCaching, refuseCrossOriginWrites);
@@ -58,8 +58,9 @@ adminRouter.use(handleAdminError);
 async function login(req: Request, res: Response): Promise<void> {
   const ip = req.ip ?? 'undefined';
   if (!isSessionLoginEnabled()) {
-    logError({}, `Admin login unavailable from IP ${ip}: ADMIN_PASSWORD has fewer than 16 characters`);
-    sendError(res, 503, 'Login disabled: ADMIN_PASSWORD must have at least 16 characters in production');
+    const rule = `ADMIN_PASSWORD must have at least ${String(MIN_PRODUCTION_PASSWORD_LENGTH)} characters in production`;
+    logError({}, `Admin login disabled, asked from IP ${ip}: ${rule}`);
+    sendError(res, 503, `Login disabled: ${rule}. Set a longer one in the .env of the server, then restart the API.`);
     return;
   }
   const outcome = await attemptAdminLogin(ip, loginBody.safeParse(req.body).data, 'session');

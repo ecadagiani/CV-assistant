@@ -5,6 +5,7 @@ import { RESPONSE_DATA } from '#resources/constants/responsesData.ts';
 import type { Message, StoredResponse } from '../../models/message/index.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants.ts';
+import { FALLBACK_RESPONSE_IDS } from '../../models/message/fallbackResponseIds.ts';
 import { sliceAddEllipsis } from '../../utils/string.ts';
 import { photo } from '../responsesController/layouts/photo.ts';
 import { getTemplateLayout, isLayoutTemplate } from '../responsesController/templateLayout.ts';
@@ -17,11 +18,7 @@ export type PreviousExchange = { assistant: string; user: string };
 export type PreviousMessage = Pick<Message, 'knowledges' | 'responseId' | 'responses' | 'toolCalls' | 'userMessage'>;
 
 /** The questions that got these have no answer: read as words of the assistant, the texts would mislead the LLM. */
-const NO_ANSWERS: readonly (string | undefined)[] = [
-  RESPONSE_ID.R_FALLBACK, // what a spent quota gave before R_LLM_QUOTA existed
-  RESPONSE_ID.R_LLM_QUOTA,
-  RESPONSE_ID.R_LLM_TIMEOUT,
-];
+const NO_ANSWERS: (string | undefined)[] = [...FALLBACK_RESPONSE_IDS, RESPONSE_ID.R_LLM_TIMEOUT];
 
 /** What stands for the prepared answers that are too long to repeat. */
 const ANSWER_MARKERS: Partial<Record<string, string>> = {

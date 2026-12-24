@@ -17,7 +17,6 @@ type ListActionsProps = {
 
 const withCount = (label: string, count: number) => (count > 0 ? `${label} (${count})` : label);
 
-/** The buttons above a list. */
 function ListActions({
   descriptor,
   filterCount,

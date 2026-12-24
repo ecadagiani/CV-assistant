@@ -22,7 +22,6 @@ const NO_SELECTION: ReadonlySet<string> = new Set();
 
 type ResourceListProps = { descriptor: AnyResourceDescriptor; query: URLSearchParams };
 
-/** The list of a collection. */
 function ResourceList({ descriptor, query }: ResourceListProps) {
   const { canDelete, filterLabels, filterOptionLabels, label, name } = descriptor;
   const { filters } = useMeta();

@@ -20,7 +20,6 @@ type ResourceEditProps = {
   listQuery: undefined | URLSearchParams;
 };
 
-/** The form that edits a document. */
 function ResourceEdit({ descriptor, id, listQuery }: ResourceEditProps) {
   const { form, label, name } = descriptor;
   const answer = useAdminQuery(documentPath(name, id), showDocumentSchema);

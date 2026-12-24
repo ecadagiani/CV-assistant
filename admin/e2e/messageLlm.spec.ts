@@ -1,16 +1,14 @@
-/**
- * The page of a message that the LLM answered: the knowledges of its question, and the tools the LLM called.
- */
+/** The page of a message that the LLM answered. */
 import { fakeId, FALLBACK_COUNT } from './helpers/fakeData.ts';
 import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
 // the first message after the fallbacks
-const LLM_MESSAGE = `#/messages/${fakeId(3, FALLBACK_COUNT)}`;
+const LLM_MESSAGE = `#/messages/${fakeId('messages', FALLBACK_COUNT)}`;
 
-test('links an LLM message to the knowledges retrieved for its question', async ({ page }) => {
+test('links the knowledges retrieved for the question', async ({ page }) => {
   await openSignedIn(page, LLM_MESSAGE);
 
-  for (const id of [fakeId(4, 0), fakeId(4, 1)]) {
+  for (const id of [fakeId('knowledges', 0), fakeId('knowledges', 1)]) {
     await expect(page.getByRole('link', { exact: true, name: id })).toHaveAttribute('href', `#/knowledges/${id}`);
   }
 });

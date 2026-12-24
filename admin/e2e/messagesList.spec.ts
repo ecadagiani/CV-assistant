@@ -1,11 +1,8 @@
-/**
- * The list of messages filtered and paged: its state lives in the hash, so a reload keeps it and the browser back
- * button walks back through it.
- */
+/** The list of messages. Its filters, page and sort live in the hash: a reload and the back button follow them. */
 import { FALLBACK_COUNT, MESSAGE_COUNT } from './helpers/fakeData.ts';
 import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
-test('filters and pages the messages, the hash keeping the state', async ({ api, page }) => {
+test('keeps the filter and the page through a reload and the back button', async ({ api, page }) => {
   await openSignedIn(page, '#/messages');
   await expect(page.getByText(`${String(MESSAGE_COUNT)} in total`)).toBeVisible();
   const rows = page.locator('tbody tr');
@@ -45,7 +42,7 @@ test('filters and pages the messages, the hash keeping the state', async ({ api,
   await expect(page.getByText(`${String(MESSAGE_COUNT)} in total`)).toBeVisible();
 });
 
-test('shows the default sort on its header, the newest first, and flips it at the first click', async ({ page }) => {
+test('shows the newest first, then the oldest first after a click on the header', async ({ page }) => {
   await openSignedIn(page, '#/messages');
   const firstRow = page.locator('tbody tr').first();
   const header = page.getByRole('columnheader', { name: /^Created at/ });

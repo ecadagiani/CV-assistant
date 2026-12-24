@@ -11,7 +11,6 @@ const SESSION_PATH = '/session';
 
 type ErrorDetails = { fields?: Record<string, string> | undefined; retryAfter?: number | undefined };
 
-/** A call that failed. */
 export class AdminApiError extends Error {
   /** What is wrong with each refused field, by path. */
   readonly fields: Readonly<Record<string, string>>;

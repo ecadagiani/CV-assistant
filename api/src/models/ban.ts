@@ -2,9 +2,11 @@ import type { HydratedDocument, InferSchemaType } from 'mongoose';
 
 import mongoose from 'mongoose';
 
+export const BAN_TYPES = ['COUNTRY', 'IP', 'IP_REGEX'] as const;
+
 const banSchema = new mongoose.Schema(
   {
-    type: { type: String, enum: ['IP', 'IP_REGEX', 'COUNTRY'], required: true },
+    type: { type: String, enum: BAN_TYPES, required: true },
     value: { type: String, required: true },
     reason: { type: String, required: true },
     expiresAt: { type: Date, default: null },

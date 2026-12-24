@@ -1,13 +1,11 @@
-/**
- * From the list of conversations to one of them, to one of its messages, and back by the links between them.
- */
+/** The links between a conversation and its messages. */
 import { fakeId } from './helpers/fakeData.ts';
 import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
-// the newest conversation comes first; its messages are the 3rd, the 6th... of the database
-const CONVERSATION_ID = fakeId(2, 2);
-const MESSAGE_ID = fakeId(3, 2);
-// a page without a natural name is titled by its singular and the end of its id
+// the newest conversation comes first in the list, and holds every third message
+const CONVERSATION_ID = fakeId('conversations', 2);
+const MESSAGE_ID = fakeId('messages', 2);
+// a document without a name is titled by the end of its id
 const CONVERSATION_TITLE = `Conversation …${CONVERSATION_ID.slice(-8)}`;
 const MESSAGE_TITLE = `Message …${MESSAGE_ID.slice(-8)}`;
 

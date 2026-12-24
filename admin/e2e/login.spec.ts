@@ -1,7 +1,4 @@
-/**
- * Signing in: the login shows without a session, a wrong password is refused, then the right one opens the admin;
- * the 429 of too many failures and the 503 of a disabled login are explained.
- */
+/** Signing in, and the three ways to be refused. */
 import type { Page } from '@playwright/test';
 
 import { FAKE_LOGIN } from './helpers/fakeApi.ts';
@@ -33,7 +30,7 @@ test('refuses a wrong password, then opens the dashboard with the right one', as
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 });
 
-test('gives the delay to wait after too many failed logins', async ({ api, page }) => {
+test('says how long to wait after too many failed logins', async ({ api, page }) => {
   api.loginMode = { retryAfter: 840, type: 'blocked' };
   await page.goto('/admin/');
 
@@ -42,7 +39,7 @@ test('gives the delay to wait after too many failed logins', async ({ api, page 
   await expect(page.getByRole('alert')).toHaveText('Too many failed attempts from this IP. Try again in 14 minutes.');
 });
 
-test('explains a login disabled by a short password in production', async ({ api, page }) => {
+test('explains that a short password disables the login in production', async ({ api, page }) => {
   api.loginMode = { type: 'disabled' };
   await page.goto('/admin/');
 

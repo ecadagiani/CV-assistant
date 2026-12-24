@@ -1,3 +1,4 @@
+import { chatLink } from '@cv-assistant/contract/chatLink.ts';
 import { useMeta } from 'src/hooks/useMeta';
 import Link from 'src/ui/Link';
 import { EMPTY } from 'src/utils/format';
@@ -12,8 +13,7 @@ type ChatLinkProps = {
 function ChatLink({ id, parameter }: ChatLinkProps) {
   const { frontUrl } = useMeta();
   if (!id) return EMPTY;
-  // the chat reads each parameter as JSON, hence the quotes. In incognito mode, it stores nothing and takes no message
-  const href = `${frontUrl}?${parameter}="${id}"&allConversations=true&incognito=true`;
+  const href = chatLink(frontUrl, parameter, id);
   return (
     <Link external href={href}>
       {href}

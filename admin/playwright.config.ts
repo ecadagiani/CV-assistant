@@ -6,9 +6,8 @@ const isCi = Boolean(process.env['CI']);
 // a Chromium installed elsewhere than Playwright's cache, e.g. in a sandbox without download access
 const chromiumPath = process.env['PLAYWRIGHT_CHROMIUM_PATH'];
 
-// Browser tests: the production build of the admin in Chromium, served by vite preview under /admin/, its proxy
-// relaying /api to the scripted API of e2e/helpers/fakeApi.ts. Not the dev server: its StrictMode double mount sends
-// every request twice.
+// The browser tests open the production build, not the dev server, whose StrictMode sends every request twice. The proxy
+// of vite preview relays /api to the fake API of e2e/helpers.
 export default defineConfig({
   forbidOnly: isCi,
   reporter: isCi ? 'github' : 'list',

@@ -1,3 +1,4 @@
+import { chatLink } from '@cv-assistant/contract/chatLink.ts';
 import _ from 'lodash';
 import { readFileSync } from 'node:fs';
 
@@ -15,7 +16,7 @@ export function renderContactEmail({ body, email, name, userId }: ContactMessage
   const values: Record<string, string> = {
     // an email client ignores the line breaks of a text
     body: _.escape(body).replaceAll('\n', '<br />'),
-    conversationsLink: _.escape(`${FRONT_URL}?userId="${userId}"&allConversations=true&incognito=true`),
+    conversationsLink: _.escape(chatLink(FRONT_URL, 'userId', userId)),
     email: _.escape(email),
     name: _.escape(name),
   };

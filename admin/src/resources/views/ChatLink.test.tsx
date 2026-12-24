@@ -9,8 +9,8 @@ import ChatLink from './ChatLink';
 
 describe('ChatLink', () => {
   it.each([
-    ['userId', 'https://chat.example?userId="64b7f0"&allConversations=true&incognito=true'],
-    ['conversationId', 'https://chat.example?conversationId="64b7f0"&allConversations=true&incognito=true'],
+    ['userId', 'https://chat.example?userId=64b7f0&allConversations=true&incognito=true'],
+    ['conversationId', 'https://chat.example?conversationId=64b7f0&allConversations=true&incognito=true'],
   ] as const)('should open the chat of a %s in a new tab', (parameter, href) => {
     render(
       <Theme>

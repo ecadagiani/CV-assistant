@@ -1,13 +1,10 @@
-/**
- * Editing a setting: the field error of the API shows under its field and keeps the drafts, then a corrected save
- * sends the value with the type it reads as.
- */
+/** Editing a setting: a refused save keeps the drafts, and a value is sent with the type that it reads as. */
 import { fakeId } from './helpers/fakeData.ts';
 import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
-const SETTING_ID = fakeId(8, 0);
+const SETTING_ID = fakeId('settings', 0);
 
-test('shows the field error of the API, then saves the value as a number', async ({ api, page }) => {
+test('shows the error of the API under its field, then saves the value as a number', async ({ api, page }) => {
   await openSignedIn(page, '#/settings?filters.key=SAMPLE');
   await expect(page.locator('tbody tr')).toHaveCount(1);
   await page.getByRole('link', { name: 'Edit' }).click();

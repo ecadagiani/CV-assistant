@@ -7,7 +7,6 @@ import { pieChart } from './pieChart';
 
 const LIVE_CONVERSATIONS = 'Conversations with at least one message that day';
 
-/** The charts of the dashboard, in order. */
 export function getCharts(stats: AdminStats): ChartData[] {
   return [
     dailyChart({

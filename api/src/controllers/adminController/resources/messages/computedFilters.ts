@@ -3,6 +3,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 import type { ComputedFilter, MongoFilter } from '../types.ts';
 
 import { USER_MESSAGE_TYPE } from '../../../../constants.ts';
+import { FALLBACK_RESPONSE_IDS } from '../../../../models/message/fallbackResponseIds.ts';
 
 /** How the LLM answered. */
 const LLM_QUERIES: Record<string, MongoFilter> = {
@@ -16,8 +17,7 @@ export const MESSAGE_COMPUTED_FILTERS: Record<string, ComputedFilter> = {
   // the visitor sent the contact form
   isContact: yesOrNo({ responseId: RESPONSE_ID.R_SEND_CONTACT_SIMPLE }),
   isError: yesOrNo({ responseId: RESPONSE_ID.R_ERROR }),
-  // the quota of the LLM was spent: this answer was R_FALLBACK before it had its own id
-  isFallback: yesOrNo({ responseId: { $in: [RESPONSE_ID.R_FALLBACK, RESPONSE_ID.R_LLM_QUOTA] } }),
+  isFallback: yesOrNo({ responseId: { $in: FALLBACK_RESPONSE_IDS } }),
   // typed by the visitor, not sent by a button: such a message has an empty payload
   isFreeText: yesOrNo({
     'userMessage.content.payload': { $in: [null, ''] },

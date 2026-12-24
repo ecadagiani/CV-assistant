@@ -51,7 +51,6 @@ function searchOf(query = new URLSearchParams()): string {
   return search && `?${search}`;
 }
 
-/** The hash of a route, for a link. */
 export function routeHref(route: Route): string {
   switch (route.page) {
     case 'dashboard':

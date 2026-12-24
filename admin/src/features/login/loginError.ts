@@ -19,8 +19,6 @@ export function loginError(error: unknown): string {
       return error.retryAfter === undefined
         ? 'Too many failed attempts from this IP. Try again later.'
         : `Too many failed attempts from this IP. Try again in ${formatDelay(error.retryAfter)}.`;
-    case 503:
-      return 'Sign-in is disabled: in production, ADMIN_PASSWORD must have at least 16 characters. Set a longer one in the .env of the server, then restart the API.';
     default:
       return error.message;
   }

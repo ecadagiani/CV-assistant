@@ -5,11 +5,11 @@
 import type { AdminBulkDeleteInput, AdminLoginInput } from '@cv-assistant/contract/admin.ts';
 
 import { matches } from '@cv-assistant/contract/schema.ts';
-import mongoose from 'mongoose';
 import { z } from 'zod';
 
-/** A MongoDB id, as its 24 hexadecimal characters. */
-export const objectId = z.string().refine((value) => mongoose.isObjectIdOrHexString(value), 'Invalid id');
+import { OBJECT_ID_PATTERN } from '../../../utils/objectId.ts';
+
+export const objectId = z.string().regex(OBJECT_ID_PATTERN, 'Invalid id');
 
 export const loginBody = matches<AdminLoginInput>()(z.strictObject({ password: z.string(), username: z.string() }));
 
