@@ -1,78 +1,85 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { LineChartData } from 'src/utils/chartData';
 
-import type * as Config from './config';
+import Theme from 'src/ui/Theme';
 
 import Chart from '.';
-import { renderWithTheme } from '../../../test/renderWithTheme';
+import Plot from './Plot';
 
-const instances = vi.hoisted(() => [] as { destroyed: boolean; hidden: number[] }[]);
+// jsdom has no canvas: the browser tests check the drawing
+vi.mock('./Plot', () => ({ default: vi.fn(() => null) }));
 
-// jsdom has no canvas: a fake chart.js records what the component asks of it
-vi.mock('./config', async (importOriginal) => ({
-  ...(await importOriginal<typeof Config>()),
-  ChartJs: class {
-    record = { destroyed: false, hidden: [] as number[] };
-    constructor() {
-      instances.push(this.record);
-    }
-    destroy() {
-      this.record.destroyed = true;
-    }
-    setDatasetVisibility(index: number, visible: boolean) {
-      if (!visible) this.record.hidden.push(index);
-    }
-    toggleDataVisibility = vi.fn();
-    update = vi.fn();
-  },
-}));
-
-const LINES: LineChartData = {
-  datasets: [
-    { data: [1, 2], label: 'a' },
-    { data: [3, 4], hidden: true, label: 'b' },
-  ],
+const CHART: LineChartData = {
   labels: ['2026-11-01', '2026-11-02'],
+  lines: [
+    { label: 'Large', values: [4, 2] },
+    { hidden: true, label: 'Slim', values: [1, 5] },
+  ],
+  title: 'LLM answers',
   type: 'line',
 };
 
 describe('Chart', () => {
-  it('starts with the hidden series off, and toggles a series from its legend button', () => {
-    instances.length = 0;
-    renderWithTheme(<Chart chart={LINES} empty="Nothing" label="Lines" />);
+  it('should leave out a line that starts hidden', () => {
+    render(
+      <Theme>
+        <Chart chart={CHART} empty="Nothing yet" />
+      </Theme>,
+    );
 
-    expect(screen.getByRole('button', { name: 'b' }).getAttribute('aria-pressed')).toBe('false');
-    expect(instances.at(-1)?.hidden).toStrictEqual([1]);
-
-    fireEvent.click(screen.getByRole('button', { name: 'a' }));
-
-    expect(screen.getByRole('button', { name: 'a' }).getAttribute('aria-pressed')).toBe('false');
-    expect(instances.at(-1)?.hidden).toStrictEqual([1, 0]);
-    expect(instances.slice(0, -1).every((instance) => instance.destroyed)).toBe(true);
+    expect(vi.mocked(Plot).mock.lastCall?.[0].hidden).toStrictEqual(new Set([1]));
+    expect(screen.getByRole('button', { name: 'Slim', pressed: false })).toBeDefined();
   });
 
-  it('starts over from the hidden series of new data', () => {
-    const { rerender } = renderWithTheme(<Chart chart={LINES} empty="Nothing" label="Lines" />);
-    fireEvent.click(screen.getByRole('button', { name: 'b' }));
+  it('should hide a line when its legend is clicked', () => {
+    render(
+      <Theme>
+        <Chart chart={CHART} empty="Nothing yet" />
+      </Theme>,
+    );
 
-    expect(screen.getByRole('button', { name: 'b' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Large' }));
 
-    rerender(<Chart chart={{ ...LINES }} empty="Nothing" label="Lines" />);
-
-    expect(screen.getByRole('button', { name: 'b' }).getAttribute('aria-pressed')).toBe('false');
+    expect(vi.mocked(Plot).mock.lastCall?.[0].hidden).toStrictEqual(new Set([0, 1]));
+    expect(screen.getByRole('button', { name: 'Large', pressed: false })).toBeDefined();
   });
 
-  it('shows the empty state and no canvas when there is nothing to draw', () => {
-    renderWithTheme(<Chart chart={{ data: [0], labels: ['a'], type: 'pie' }} empty="Nothing yet" label="Pie" />);
+  it('should hide the line again when new data arrive', () => {
+    const { rerender } = render(
+      <Theme>
+        <Chart chart={CHART} empty="Nothing yet" />
+      </Theme>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Slim' }));
+
+    rerender(
+      <Theme>
+        <Chart chart={{ ...CHART }} empty="Nothing yet" />
+      </Theme>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Slim', pressed: false })).toBeDefined();
+  });
+
+  it('should show the empty text when there is nothing to draw', () => {
+    render(
+      <Theme>
+        <Chart chart={{ labels: ['FR'], title: 'Countries', type: 'pie', values: [0] }} empty="Nothing yet" />
+      </Theme>,
+    );
 
     expect(screen.getByText('Nothing yet')).toBeDefined();
-    expect(screen.queryByRole('img')).toBeNull();
+    expect(Plot).not.toHaveBeenCalled();
   });
 
-  it('shows no legend for a lone series', () => {
-    renderWithTheme(<Chart chart={{ ...LINES, datasets: [{ data: [1, 2], label: 'a' }] }} empty="" label="One" />);
+  it('should have no legend when it has a single line', () => {
+    render(
+      <Theme>
+        <Chart chart={{ ...CHART, lines: [{ label: 'Large', values: [4, 2] }] }} empty="Nothing yet" />
+      </Theme>,
+    );
 
     expect(screen.queryByRole('button')).toBeNull();
   });

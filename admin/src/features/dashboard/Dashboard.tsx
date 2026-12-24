@@ -1,44 +1,28 @@
-import useAdminQuery from 'src/hooks/useAdminQuery';
-import { statsSchema } from 'src/services/schemas';
+import { useAdminQuery } from 'src/hooks/useAdminQuery';
+import { statsSchema } from 'src/services/statsSchema';
 import Button from 'src/ui/Button';
-import Loading from 'src/ui/Loading';
-import Notice from 'src/ui/Notice';
 import Page from 'src/ui/Page';
+import QueryView from 'src/ui/QueryView';
 
 import Stats from './Stats';
 
-/**
- * The home screen: the figures and charts of the conversations, the messages and the LLM.
- */
+/** The home screen: the figures and the charts of the chat. */
 function Dashboard() {
-  const stats = useAdminQuery('/stats', statsSchema);
-
-  const content = () => {
-    if (stats.data) return <Stats stats={stats.data} />;
-    if (!stats.error) return <Loading label="Loading the statistics" />;
-    return (
-      <Notice
-        actions={<Button onClick={stats.reload}>Try again</Button>}
-        title="The statistics cannot load"
-        tone="error"
-      >
-        {stats.error.message}
-      </Notice>
-    );
-  };
-
+  const answer = useAdminQuery('/stats', statsSchema);
   return (
     <Page
       actions={
-        stats.data && (
-          <Button isLoading={stats.isLoading} onClick={stats.reload}>
+        answer.data && (
+          <Button isLoading={answer.isLoading} onClick={answer.reload}>
             Refresh
           </Button>
         )
       }
       title="Dashboard"
     >
-      {content()}
+      <QueryView errorTitle="The statistics cannot load" loadingLabel="Loading the statistics" query={answer}>
+        {(stats) => <Stats stats={stats} />}
+      </QueryView>
     </Page>
   );
 }

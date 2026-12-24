@@ -2,9 +2,7 @@ import type { ReactNode } from 'react';
 
 import { Text } from '@mantine/core';
 
-/**
- * A secondary line of text, such as a count or the cost of a request.
- */
+/** A secondary line of text, such as a count. */
 function Caption({ children }: { children: ReactNode }) {
   return (
     <Text c="dimmed" size="sm">

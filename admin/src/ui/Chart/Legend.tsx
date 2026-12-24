@@ -1,17 +1,16 @@
 import { Group, Text, UnstyledButton } from '@mantine/core';
 
-type Item = { color: string; dash: readonly number[]; label: string };
+import type { MarkStyle } from './markStyle';
 
-type Props = {
+type LegendProps = {
   /** The positions of the hidden items. */
   hidden: ReadonlySet<number>;
-  items: readonly Item[];
+  items: readonly ({ label: string } & MarkStyle)[];
   onToggle: (index: number) => void;
-  /** A line sample for line series, a square for slices. */
   shape: 'line' | 'square';
 };
 
-function Swatch({ color, dash, shape }: { color: string; dash: readonly number[]; shape: Props['shape'] }) {
+function Swatch({ color, dash, shape }: { shape: LegendProps['shape'] } & MarkStyle) {
   if (shape === 'square') {
     return (
       <svg aria-hidden height={12} width={12}>
@@ -26,16 +25,15 @@ function Swatch({ color, dash, shape }: { color: string; dash: readonly number[]
   );
 }
 
-/**
- * The legend of a chart: one toggle button per series or slice, wrapping on as many rows as it needs.
- */
-function Legend({ hidden, items, onToggle, shape }: Props) {
+/** A button per line or slice, which hides it or shows it. In HTML, it wraps on a phone and works with the keyboard. */
+function Legend({ hidden, items, onToggle, shape }: LegendProps) {
   return (
     <Group component="ul" gap={4} justify="center" m={0} p={0} style={{ listStyle: 'none' }}>
-      {items.map((item, index) => {
+      {items.map(({ color, dash, label }, index) => {
         const isHidden = hidden.has(index);
         return (
-          <li key={item.label}>
+          // not the label as the key: a country can be named "Other", as the slice of the smallest ones
+          <li key={index}>
             <UnstyledButton
               aria-pressed={!isHidden}
               mih={24}
@@ -44,11 +42,11 @@ function Legend({ hidden, items, onToggle, shape }: Props) {
               }}
               px={6}
               style={{ alignItems: 'center', borderRadius: 'var(--mantine-radius-sm)', display: 'flex', gap: 6 }}
-              title={isHidden ? `Show ${item.label}` : `Hide ${item.label}`}
+              title={isHidden ? `Show ${label}` : `Hide ${label}`}
             >
-              <Swatch color={isHidden ? '#c2c2c2' : item.color} dash={item.dash} shape={shape} />
+              <Swatch color={isHidden ? '#c2c2c2' : color} dash={dash} shape={shape} />
               <Text c={isHidden ? 'dimmed' : 'gray.8'} size="xs" td={isHidden ? 'line-through' : undefined}>
-                {item.label}
+                {label}
               </Text>
             </UnstyledButton>
           </li>

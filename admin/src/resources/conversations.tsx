@@ -1,66 +1,69 @@
-import { formatValue } from 'src/utils/format';
+import type { AdminConversationShow } from '@cv-assistant/contract/admin.ts';
+import type { Column } from 'src/ui/DataTable/types';
 
-import type { ResourceDescriptor } from './types';
+import DataTable from 'src/ui/DataTable';
+import TextCell from 'src/ui/TextCell';
 
-import ChatLink from './chatLink';
-import MessagesList from './messagesList';
-import {
-  cellText,
-  COMMON_FILTER_LABELS,
-  countOf,
-  referenceCell,
-  referenceLink,
-  TIMESTAMP_COLUMNS,
-  timestampFields,
-} from './render';
+import type { ResourceDescriptor } from './descriptor';
 
-/** Created by the chat: read and removed only, a removal removes the messages too. */
-const conversations: ResourceDescriptor<'conversations'> = {
-  canRemove: true,
+import { ROW_NUMBER, TIMESTAMP_COLUMNS, TIMESTAMP_FIELDS } from './shared';
+import ChatLink from './views/ChatLink';
+import ReferenceCell from './views/ReferenceCell';
+import ReferenceLink from './views/ReferenceLink';
+
+type MessageRow = NonNullable<AdminConversationShow['messages']>[number];
+
+const MESSAGE_COLUMNS: Column<MessageRow>[] = [
+  ROW_NUMBER,
+  { label: 'Message', show: (message) => <ReferenceCell id={message._id} resource="messages" /> },
+  { label: 'Question ID', show: (message) => message.questionId },
+  { label: 'Response ID', show: (message) => message.responseId },
+];
+
+/** Created by the chat. */
+export const conversations: ResourceDescriptor<'conversations'> = {
+  canDelete: true,
   columns: [
-    { header: 'User', render: (conversation) => referenceCell('users', conversation.user), sortBy: 'user' },
-    { header: 'Language', render: (conversation) => formatValue(conversation.language), sortBy: 'language' },
-    { header: 'Origin', render: (conversation) => cellText(conversation.origin), sortBy: 'origin' },
-    { header: 'Country', render: (conversation) => formatValue(conversation.ip?.country), sortBy: 'ip.country' },
-    { header: 'Messages', numeric: true, render: (conversation) => countOf(conversation.messages) },
+    {
+      label: 'User',
+      show: (conversation) => <ReferenceCell id={conversation.user} resource="users" />,
+      sortBy: 'user',
+    },
+    { label: 'Language', show: (conversation) => conversation.language, sortBy: 'language' },
+    { label: 'Origin', show: (conversation) => <TextCell value={conversation.origin} />, sortBy: 'origin' },
+    { label: 'Country', show: (conversation) => conversation.ip?.country, sortBy: 'ip.country' },
+    { label: 'Messages', numeric: true, show: (conversation) => conversation.messages?.length },
     ...TIMESTAMP_COLUMNS,
   ],
-  filterLabels: {
-    ...COMMON_FILTER_LABELS,
-    'ip.country': 'Country',
-    language: 'Language',
-    origin: 'Origin',
-    user: 'User ID',
-  },
-  group: 'data',
+  deletionNote: "Each conversation's messages are deleted too.",
+  filterLabels: { 'ip.country': 'Country', language: 'Language', origin: 'Origin', user: 'User ID' },
   label: 'Conversations',
   name: 'conversations',
-  removeNote: "Each conversation's messages are deleted too.",
   sections: [
     {
       fields: [
-        { label: 'User', render: (conversation) => referenceLink('users', conversation.user), span: 6 },
+        { label: 'User', show: (conversation) => <ReferenceLink id={conversation.user} resource="users" />, span: 6 },
         {
           label: 'Chat of the user',
-          render: (conversation) => <ChatLink id={conversation.user} queryKey="userId" />,
+          show: (conversation) => <ChatLink id={conversation.user} parameter="userId" />,
           span: 6,
         },
-        ...timestampFields(6),
+        ...TIMESTAMP_FIELDS,
       ],
     },
     {
       fields: [
-        { label: 'Language', render: (conversation) => formatValue(conversation.language) },
-        { label: 'Origin', render: (conversation) => formatValue(conversation.origin) },
-        { label: 'User agent', render: (conversation) => formatValue(conversation.userAgent) },
+        { label: 'Language', show: (conversation) => conversation.language },
+        { label: 'Origin', show: (conversation) => conversation.origin },
+        { label: 'User agent', show: (conversation) => conversation.userAgent },
       ],
     },
     {
       fields: [
-        { label: 'IP address', render: (conversation) => formatValue(conversation.ip?.address), span: 3 },
-        { label: 'Country', render: (conversation) => formatValue(conversation.ip?.country), span: 3 },
-        { label: 'Region', render: (conversation) => formatValue(conversation.ip?.region), span: 3 },
-        { label: 'City', render: (conversation) => formatValue(conversation.ip?.city), span: 3 },
+        { label: 'IP address', show: (conversation) => conversation.ip?.address, span: 3 },
+        { label: 'Country', show: (conversation) => conversation.ip?.country, span: 3 },
+        { label: 'Region', show: (conversation) => conversation.ip?.region, span: 3 },
+        { label: 'City', show: (conversation) => conversation.ip?.city, span: 3 },
       ],
       title: 'IP',
     },
@@ -68,7 +71,7 @@ const conversations: ResourceDescriptor<'conversations'> = {
       fields: [
         {
           label: 'Messages',
-          render: (conversation) => <MessagesList messages={conversation.messages} />,
+          show: ({ messages = [] }) => <DataTable columns={MESSAGE_COLUMNS} empty="No message." rows={messages} />,
           span: 12,
         },
       ],
@@ -76,5 +79,3 @@ const conversations: ResourceDescriptor<'conversations'> = {
   ],
   singular: 'Conversation',
 };
-
-export default conversations;

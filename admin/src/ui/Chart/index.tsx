@@ -1,93 +1,54 @@
-import type { ReactNode } from 'react';
-
-import { Box, Center, Stack, Text } from '@mantine/core';
-import { useEffect, useRef, useState } from 'react';
+import { Center, Stack } from '@mantine/core';
+import { useState } from 'react';
 
 import type { ChartData } from 'src/utils/chartData';
 
+import Caption from 'src/ui/Caption';
 import { isChartEmpty } from 'src/utils/chartData';
+import { withToggled } from 'src/utils/withToggled';
 
-import { ChartJs, markStyle, toConfig } from './config';
 import Legend from './Legend';
+import { markStyle } from './markStyle';
+import Plot from './Plot';
 
-type Props = {
-  /** A line of help above the chart. */
-  caption?: string | undefined;
-  /** Give a new object to draw new data: the chart is rebuilt, and its legend starts over from the `hidden` series. */
+type ChartProps = {
   chart: ChartData;
-  /** Shown in place of the chart when it would draw nothing. */
-  empty: ReactNode;
-  /** Names the chart for screen readers: its title. */
-  label: string;
+  /** Takes the place of a chart that has nothing to draw. */
+  empty: string;
 };
 
-/** The height of the plot and its axes; the legend sits under it. */
-const HEIGHT = { line: 280, pie: 240 };
-/** A new database empties every chart: short placeholders keep the page scannable. */
-const EMPTY_HEIGHT = 96;
-
-function initiallyHidden(chart: ChartData): ReadonlySet<number> {
+/** The positions of the lines that wait for a click on the legend. */
+function hiddenAtFirst(chart: ChartData): ReadonlySet<number> {
   if (chart.type === 'pie') return new Set();
-  return new Set(chart.datasets.flatMap((series, index) => (series.hidden ? [index] : [])));
+  return new Set(chart.lines.flatMap((line, index) => (line.hidden ? [index] : [])));
 }
 
-/**
- * A line or pie chart drawn by chart.js on a canvas, with a legend whose buttons hide or show a series or a slice.
- */
-function Chart({ caption, chart, empty, label }: Props) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  // the hidden items belong to one chart: new data starts over from what it hides
-  const [visibility, setVisibility] = useState(() => ({ chart, hidden: initiallyHidden(chart) }));
-  const hidden = visibility.chart === chart ? visibility.hidden : initiallyHidden(chart);
-  const isEmpty = isChartEmpty(chart);
-  const labels = chart.type === 'pie' ? chart.labels : chart.datasets.map((series) => series.label);
+/** A line or pie chart, whose legend hides and shows its lines or its slices. */
+function Chart({ chart, empty }: ChartProps) {
+  // kept with its chart: new data start over from their own hidden lines
+  const [visibility, setVisibility] = useState({ chart, hidden: hiddenAtFirst(chart) });
+  const hidden = visibility.chart === chart ? visibility.hidden : hiddenAtFirst(chart);
 
-  useEffect(() => {
-    if (!canvasRef.current || isEmpty) return;
-    // rebuilt on each toggle: without animation, drawing a few hundred points again costs nothing
-    const instance = new ChartJs(canvasRef.current, toConfig(chart));
-    hidden.forEach((index) => {
-      if (chart.type === 'pie') instance.toggleDataVisibility(index);
-      else instance.setDatasetVisibility(index, false);
-    });
-    instance.update();
-    return () => {
-      instance.destroy();
-    };
-  }, [chart, hidden, isEmpty]);
-
-  if (isEmpty) {
+  if (isChartEmpty(chart)) {
     return (
-      <Center bg="gray.0" h={EMPTY_HEIGHT} style={{ borderRadius: 'var(--mantine-radius-sm)' }}>
-        <Text c="dimmed" size="sm">
-          {empty}
-        </Text>
+      <Center bg="gray.0" h={96} style={{ borderRadius: 'var(--mantine-radius-sm)' }}>
+        <Caption>{empty}</Caption>
       </Center>
     );
   }
 
-  const toggle = (index: number) => {
-    const next = new Set(hidden);
-    if (!next.delete(index)) next.add(index);
-    setVisibility({ chart, hidden: next });
-  };
-
+  const labels = chart.type === 'pie' ? chart.labels : chart.lines.map((line) => line.label);
   return (
     <Stack gap="xs">
-      {caption && (
-        <Text c="dimmed" size="sm">
-          {caption}
-        </Text>
-      )}
-      {/* chart.js sizes the canvas to this box, which must hold nothing else */}
-      <Box h={HEIGHT[chart.type]} pos="relative">
-        <canvas aria-label={label} ref={canvasRef} role="img" />
-      </Box>
+      {chart.type === 'line' && chart.caption && <Caption>{chart.caption}</Caption>}
+      <Plot chart={chart} hidden={hidden} />
       {labels.length > 1 && (
         <Legend
           hidden={hidden}
-          items={labels.map((itemLabel, index) => ({ ...markStyle(chart, index), label: itemLabel }))}
-          onToggle={toggle}
+          items={labels.map((label, index) => ({ label, ...markStyle(chart, index) }))}
+          onToggle={(index) => {
+            setVisibility({ chart, hidden: withToggled(hidden, index) });
+          }}
           shape={chart.type === 'pie' ? 'square' : 'line'}
         />
       )}

@@ -1,37 +1,35 @@
 import type { SubmitEvent } from 'react';
 
-import { Button, SimpleGrid } from '@mantine/core';
+import { SimpleGrid } from '@mantine/core';
 import { useState } from 'react';
 
 import type { AdminFilterType } from '@cv-assistant/contract/admin.ts';
 
+import Button from 'src/ui/Button';
 import Panel from 'src/ui/Panel';
-import { isObjectId, readFilterValues, withFilters } from 'src/utils/listQuery';
+import { isObjectId, readFilters, withFilters } from 'src/utils/listQuery';
 
 import FilterInput from './FilterInput';
 
-type Props = {
-  /** The filters of the resource, from GET /api/admin/meta, keyed by path. */
+type FiltersProps = {
   filters: Record<string, AdminFilterType>;
-  /** The label of a filter, keyed by path: "Response ID" for responseId. A filter without one shows its path. */
+  /** By path, like the filters. A filter without a label shows its path. */
   labels?: Record<string, string> | undefined;
-  /** Called with the list parameters of the new filters, back on the first page. */
+  /** Receives the query of the filtered list, back on its first page. */
   onApply: (query: URLSearchParams) => void;
-  /** The labels of the values of an enum filter, keyed by path then value: { type: { IP: 'IP address' } }. */
+  /** The labels of the values of a filter, by path, then by value. */
   optionLabels?: Record<string, Readonly<Record<string, string>>> | undefined;
-  /** The current list parameters. The draft starts from them: give a new `key` when they change. */
+  /** The query of the list. The form starts from its filters. */
   query: URLSearchParams;
 };
 
-/**
- * The filter form of a list: one field per filter of the resource, applied together on submit.
- */
-function Filters({ filters, labels = {}, onApply, optionLabels = {}, query }: Props) {
-  const [values, setValues] = useState(() => readFilterValues(query));
+/** The form that filters a list. */
+function Filters({ filters, labels = {}, onApply, optionLabels = {}, query }: FiltersProps) {
+  const [values, setValues] = useState(() => readFilters(query));
   const [hasSubmitted, setHasSubmitted] = useState(false);
 
-  const invalidIds = Object.entries(filters)
-    .filter(([path, type]) => type === 'id' && values[path] && !isObjectId(values[path]))
+  const invalidIds = Object.entries(values)
+    .filter(([path, value]) => filters[path] === 'id' && value !== '' && !isObjectId(value))
     .map(([path]) => path);
 
   const submit = (event: SubmitEvent) => {
@@ -53,7 +51,9 @@ function Filters({ filters, labels = {}, onApply, optionLabels = {}, query }: Pr
             >
               Clear
             </Button>
-            <Button type="submit">Apply filters</Button>
+            <Button type="submit" variant="primary">
+              Apply filters
+            </Button>
           </>
         }
       >

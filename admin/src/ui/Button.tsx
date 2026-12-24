@@ -4,43 +4,37 @@ import { Button as MantineButton } from '@mantine/core';
 
 const VARIANTS = { primary: 'filled', secondary: 'default', subtle: 'subtle' } as const;
 
-type Props = {
+type ButtonProps = {
   children: ReactNode;
-  disabled?: boolean;
-  /** Renders a link that looks like a button. */
+  /** Makes it a link that looks like a button. */
   href?: string;
-  /** Shows a spinner and refuses clicks. */
+  /** Shows a spinner and refuses the clicks. */
   isLoading?: boolean;
   onClick?: () => void;
   size?: 'sm' | 'xs';
   type?: 'button' | 'submit';
-  /** primary: the one main action of a view; secondary: outlined; subtle: text only, for row actions. */
+  /** `primary` for the main action of a screen, `subtle` for the ones that repeat. */
   variant?: keyof typeof VARIANTS;
 };
 
-/**
- * A button, or a link styled as one.
- */
 function Button({
   children,
-  disabled = false,
   href,
   isLoading = false,
   onClick,
   size = 'sm',
   type = 'button',
   variant = 'secondary',
-}: Props) {
-  const common = { size, variant: VARIANTS[variant] };
+}: ButtonProps) {
   if (href !== undefined) {
     return (
-      <MantineButton component="a" href={href} {...common}>
+      <MantineButton component="a" href={href} size={size} variant={VARIANTS[variant]}>
         {children}
       </MantineButton>
     );
   }
   return (
-    <MantineButton disabled={disabled} loading={isLoading} onClick={onClick} type={type} {...common}>
+    <MantineButton loading={isLoading} onClick={onClick} size={size} type={type} variant={VARIANTS[variant]}>
       {children}
     </MantineButton>
   );

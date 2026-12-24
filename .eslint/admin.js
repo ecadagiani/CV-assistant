@@ -92,9 +92,9 @@ export const admin = [
       ],
     },
   },
-  // a resource is a camelCase file, or a camelCase folder of camelCase files, whatever its extension
+  // a descriptor is data, not a component: its file is in camelCase, even with JSX
   {
-    files: ['admin/src/resources/**/*.{ts,tsx}'],
+    files: ['admin/src/resources/*.{ts,tsx}'],
     rules: {
       'check-file/filename-naming-convention': [
         'error',

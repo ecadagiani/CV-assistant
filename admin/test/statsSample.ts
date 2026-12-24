@@ -1,7 +1,4 @@
-/**
- * GET /api/admin/stats answers for the tests: 3 days of invented activity, and a new database.
- * STATS_SAMPLE holds the nulls the API answers for a day without durations.
- */
+/** Statistics as the API gives them: 3 days of invented activity, one of them with the nulls of a quiet day. */
 import type { AdminStats } from '@cv-assistant/contract/admin.ts';
 
 const DAYS = ['2026-11-01', '2026-11-02', '2026-11-03'] as const;
@@ -26,7 +23,7 @@ export const STATS_SAMPLE: AdminStats = {
       processDurationMin: 35,
       processDurationPercentile: [180, 320, 900],
     },
-    // a day whose messages have no repliedAt: MongoDB averages nothing to null
+    // no answer that day: MongoDB gives null for the average of nothing
     {
       date: DAYS[1],
       processDurationAvg: null,
@@ -114,7 +111,7 @@ export const STATS_SAMPLE: AdminStats = {
   ],
 };
 
-/** A new database: every count is 0, every series empty, and the optional series are missing. */
+/** Those of a new database, without the optional series. */
 export const STATS_EMPTY: AdminStats = {
   averageConversationLength: 0,
   averageConversationLengthPerDayEvolution: [],

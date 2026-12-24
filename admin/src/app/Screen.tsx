@@ -1,42 +1,26 @@
-import type { Route } from 'src/hooks/useRoute';
+import type { Route } from 'src/services/route';
 
 import Dashboard from 'src/features/dashboard/Dashboard';
-import ResourceForm from 'src/features/resource/ResourceForm';
+import ResourceEdit from 'src/features/resource/ResourceEdit';
 import ResourceList from 'src/features/resource/ResourceList';
+import ResourceNew from 'src/features/resource/ResourceNew';
 import ResourceShow from 'src/features/resource/ResourceShow';
 import { getDescriptor } from 'src/resources';
 
-/**
- * The screen of a route. Each screen is keyed by what it shows, so its local state starts over on another document.
- */
+/** The screen of a route. Its key gives it a new state for another collection or another document. */
 function Screen({ route }: { route: Route }) {
   if (route.page === 'dashboard') return <Dashboard />;
 
   const descriptor = getDescriptor(route.resource);
-
   switch (route.page) {
     case 'edit':
-      return (
-        <ResourceForm
-          descriptor={descriptor}
-          id={route.id}
-          key={`edit/${route.resource}/${route.id}`}
-          listQuery={route.listQuery}
-        />
-      );
+      return <ResourceEdit descriptor={descriptor} id={route.id} key={route.id} listQuery={route.listQuery} />;
     case 'list':
-      return <ResourceList descriptor={descriptor} key={`list/${route.resource}`} query={route.query} />;
+      return <ResourceList descriptor={descriptor} key={route.resource} query={route.query} />;
     case 'new':
-      return <ResourceForm descriptor={descriptor} key={`new/${route.resource}`} />;
+      return <ResourceNew descriptor={descriptor} key={route.resource} />;
     case 'show':
-      return (
-        <ResourceShow
-          descriptor={descriptor}
-          id={route.id}
-          key={`show/${route.resource}/${route.id}`}
-          listQuery={route.listQuery}
-        />
-      );
+      return <ResourceShow descriptor={descriptor} id={route.id} key={route.id} listQuery={route.listQuery} />;
   }
 }
 

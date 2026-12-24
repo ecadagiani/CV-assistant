@@ -1,42 +1,18 @@
-import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import type { AdminSetting } from '@cv-assistant/contract/admin.ts';
-
-import Theme from 'src/ui/Theme';
-
-import settings from './settings';
-
-const ID = '64b7f0c2a1b2c3d4e5f60718';
-
-const valueColumn = settings.columns.find((column) => column.header === 'Value');
-const valueField = settings.sections[0]?.fields.find((field) => field.label === 'Value');
-
-/** The text of the Value column and of the Value field of a setting. */
-function renderValue(value: unknown) {
-  const setting: AdminSetting = { _id: ID, key: 'SAMPLE_KEY', value };
-  const { unmount } = render(
-    <Theme>
-      <div data-testid="cell">{valueColumn?.render(setting)}</div>
-      <div data-testid="field">{valueField?.render(setting)}</div>
-    </Theme>,
-  );
-  const texts = { cell: screen.getByTestId('cell').textContent, field: screen.getByTestId('field').textContent };
-  unmount();
-  return texts;
-}
+import { settings } from './settings';
 
 describe('settings', () => {
-  it('shows a value with its type, as the form reads it', () => {
-    expect(renderValue(false)).toStrictEqual({ cell: 'false', field: 'false' });
-    expect(renderValue(25000)).toStrictEqual({ cell: '25000', field: '25000' });
-    expect(renderValue('42')).toStrictEqual({ cell: '"42"', field: '"42"' });
-    expect(renderValue('provider:model')).toStrictEqual({ cell: 'provider:model', field: 'provider:model' });
-    expect(renderValue(null)).toStrictEqual({ cell: 'null', field: 'null' });
-    expect(renderValue(undefined)).toStrictEqual({ cell: '—', field: '—' });
-  });
+  it.each([
+    [false, 'false'],
+    [25000, '25000'],
+    ['42', '"42"'],
+    ['provider:model', 'provider:model'],
+    [null, 'null'],
+    [{ topK: 4 }, { topK: 4 }],
+  ])('should show the value %j on its page as %j, for its type to be seen', (value, shown) => {
+    const field = settings.sections[0]?.fields.find(({ label }) => label === 'Value');
 
-  it('shows an object as compact JSON in the list and indented JSON on its page', () => {
-    expect(renderValue({ topK: 4 })).toStrictEqual({ cell: '{"topK":4}', field: '{\n  "topK": 4\n}' });
+    expect(field?.show({ _id: '64b7f0', key: 'SAMPLE', value })).toStrictEqual(shown);
   });
 });

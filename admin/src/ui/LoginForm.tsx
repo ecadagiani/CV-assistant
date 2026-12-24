@@ -1,19 +1,16 @@
-import type { ReactNode, SubmitEvent } from 'react';
+import type { SubmitEvent } from 'react';
 
 import { Alert, Button, Center, Paper, PasswordInput, Stack, TextInput, Title } from '@mantine/core';
 import { useState } from 'react';
 
-type Props = {
-  /** Why the last attempt failed, or why the session ended, shown above the button. */
-  error?: ReactNode;
+type LoginFormProps = {
+  /** Why the visitor has to sign in again. */
+  error: string | undefined;
   isSubmitting: boolean;
   onSubmit: (credentials: { password: string; username: string }) => void;
 };
 
-/**
- * The sign-in card, centered on the page. It keeps what was typed after a failed attempt.
- */
-function LoginForm({ error, isSubmitting, onSubmit }: Props) {
+function LoginForm({ error, isSubmitting, onSubmit }: LoginFormProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
 

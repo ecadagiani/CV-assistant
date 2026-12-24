@@ -1,13 +1,12 @@
 /**
- * GET /api/admin/stats: the figures and daily series of the dashboard, checked against the contract. Objects are
- * not strict: an extra key of an aggregation is dropped instead of failing the whole dashboard. Every value that
- * MongoDB can answer as null is nullable: one day without durations must not fail it either.
+ * What the dashboard receives. One odd day must not take it all down: an extra key is left out, and every value that
+ * MongoDB can answer as null accepts it.
  */
 import { z } from 'zod';
 
 import type { AdminStats } from '@cv-assistant/contract/admin.ts';
 
-import { matches } from 'src/utils/schema';
+import { matches } from '@cv-assistant/contract/schema.ts';
 
 const dayCountSchema = z.object({ count: z.number().optional(), date: z.string() });
 const dayIdsSchema = z.object({ date: z.string(), ids: z.record(z.string(), z.number()).optional() });

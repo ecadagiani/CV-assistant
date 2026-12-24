@@ -2,57 +2,53 @@ import type { z } from 'zod';
 
 import { useEffect, useState } from 'react';
 
-import { AdminApiError, adminFetch } from 'src/services/api';
+import type { AdminApiError } from 'src/services/api';
+
+import { adminFetch } from 'src/services/api';
 
 type Result<Data> = { data?: Data; error?: AdminApiError; path: string; reloads: number };
 
 export type AdminQuery<Data> = {
-  data?: Data;
-  error?: AdminApiError;
+  data: Data | undefined;
+  error: AdminApiError | undefined;
   isLoading: boolean;
-  /** Calls the API again; the data already shown stays until the new answer. */
+  /** Calls the API again. The former answer stays until the new one. */
   reload: () => void;
 };
 
-/**
- * GETs `/api/admin<path>` and parses the answer with `schema`, which must be a constant. A new path or an unmount
- * aborts the call in flight, so a late answer never replaces the one of the current path.
- */
-function useAdminQuery<Data>(path: string, schema: z.ZodType<Data>): AdminQuery<Data> {
+/** Reads `/api/admin<path>`. Declare `schema` outside the component: a new one calls the API again. */
+export function useAdminQuery<Data>(path: string, schema: z.ZodType<Data>): AdminQuery<Data> {
   const [reloads, setReloads] = useState(0);
-  const [result, setResult] = useState<Result<Data> | undefined>();
+  const [result, setResult] = useState<Result<Data>>();
 
-  useEffect(() => {
-    const controller = new AbortController();
-    adminFetch(path, schema, { signal: controller.signal }).then(
-      (data) => {
-        // an answer that arrives after the abort, once fetch had already resolved, is dropped too
-        if (!controller.signal.aborted) setResult({ data, path, reloads });
-      },
-      (error: unknown) => {
-        if (controller.signal.aborted) return;
-        setResult({
-          error: error instanceof AdminApiError ? error : new AdminApiError(0, { error: String(error) }),
-          path,
-          reloads,
-        });
-      },
-    );
-    return () => {
-      controller.abort();
-    };
-  }, [path, schema, reloads]);
+  useEffect(
+    function loadPath() {
+      const controller = new AbortController();
+      const { signal } = controller;
+      adminFetch(path, schema, { signal }).then(
+        (data) => {
+          if (!signal.aborted) setResult({ data, path, reloads });
+        },
+        (error: unknown) => {
+          // adminFetch rejects with nothing else
+          if (!signal.aborted) setResult({ error: error as AdminApiError, path, reloads });
+        },
+      );
+      return () => {
+        controller.abort();
+      };
+    },
+    [path, schema, reloads],
+  );
 
-  // the result of another path is never shown; the one of a previous reload stays until the new one
+  // the answer of another path is never shown
   const current = result?.path === path ? result : undefined;
   return {
-    ...(current?.data !== undefined && { data: current.data }),
-    ...(current?.error && { error: current.error }),
+    data: current?.data,
+    error: current?.error,
     isLoading: current?.reloads !== reloads,
     reload: () => {
       setReloads((count) => count + 1);
     },
   };
 }
-
-export default useAdminQuery;

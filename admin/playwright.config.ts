@@ -7,8 +7,8 @@ const isCi = Boolean(process.env['CI']);
 const chromiumPath = process.env['PLAYWRIGHT_CHROMIUM_PATH'];
 
 // Browser tests: the production build of the admin in Chromium, served by vite preview under /admin/, its proxy
-// relaying /api to the scripted API of e2e/helpers/fakeApi.ts. Not the dev server: its StrictMode double mount sends every
-// request twice.
+// relaying /api to the scripted API of e2e/helpers/fakeApi.ts. Not the dev server: its StrictMode double mount sends
+// every request twice.
 export default defineConfig({
   forbidOnly: isCi,
   reporter: isCi ? 'github' : 'list',

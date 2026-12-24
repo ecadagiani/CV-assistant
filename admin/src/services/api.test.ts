@@ -1,115 +1,109 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { AdminApiError, adminFetch } from './api';
+import { adminFetch, documentPath } from './api';
 import { getSessionStatus, setSessionStatus } from './session';
 
-/** Replaces fetch with one that answers `body` as JSON with `status`. */
-function answer(status: number, body?: unknown, headers: Record<string, string> = {}) {
-  const fetchMock = vi.fn(() =>
-    Promise.resolve(new Response(body === undefined ? null : JSON.stringify(body), { headers, status })),
-  );
-  vi.stubGlobal('fetch', fetchMock);
-  return fetchMock;
-}
+const deletedSchema = z.strictObject({ deleted: z.number() });
 
-const okSchema = z.strictObject({ deleted: z.number() });
-
-afterEach(() => {
-  vi.unstubAllGlobals();
+beforeEach(() => {
   setSessionStatus('checking');
 });
 
 describe('adminFetch', () => {
-  it('calls the admin API with a JSON body and returns the parsed answer', async () => {
-    const fetchMock = answer(200, { deleted: 2 });
+  it('should send the body as JSON', async () => {
+    const { signal } = new AbortController();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"deleted":1}')));
 
-    await expect(
-      adminFetch('/bans/bulk-delete', okSchema, { body: { ids: ['a'] }, method: 'POST' }),
-    ).resolves.toStrictEqual({ deleted: 2 });
-    expect(fetchMock).toHaveBeenCalledWith('/api/admin/bans/bulk-delete', {
+    await adminFetch('/bans/bulk-delete', deletedSchema, { body: { ids: ['a'] }, method: 'POST', signal });
+
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/admin/bans/bulk-delete', {
       body: '{"ids":["a"]}',
       headers: { 'Content-Type': 'application/json' },
       method: 'POST',
+      signal,
     });
   });
 
-  it('returns undefined for an empty answer', async () => {
-    answer(204);
+  it('should give the answer of the API', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"deleted":2}')));
+
+    await expect(adminFetch('/bans/bulk-delete', deletedSchema)).resolves.toStrictEqual({ deleted: 2 });
+  });
+
+  it('should give undefined when the answer has no body', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 204 })));
 
     await expect(adminFetch('/session', z.undefined())).resolves.toBeUndefined();
   });
 
-  it('rejects an answer outside its schema', async () => {
-    answer(200, { deleted: 'two' });
+  it('should fail when the answer does not match its schema', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"deleted":"two"}')));
 
-    const error: unknown = await adminFetch('/bans/bulk-delete', okSchema).catch((rejection: unknown) => rejection);
-
-    expect(error).toBeInstanceOf(AdminApiError);
-    expect((error as AdminApiError).message).toContain('unexpected shape');
+    await expect(adminFetch('/bans/bulk-delete', deletedSchema)).rejects.toThrow(
+      '/bans/bulk-delete answered an unexpected shape',
+    );
   });
 
-  it('rejects an error status with the error body of the API', async () => {
-    answer(400, { error: 'Validation failed', fields: { value: 'Required' } });
+  it('should fail when the answer is not JSON', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html></html>')));
 
-    await expect(adminFetch('/bans', okSchema, { body: {}, method: 'POST' })).rejects.toMatchObject({
-      body: { error: 'Validation failed', fields: { value: 'Required' } },
+    await expect(adminFetch('/meta', deletedSchema)).rejects.toThrow('/meta answered a body that is not JSON');
+  });
+
+  it('should give what is wrong with each field when the API refuses a document', async () => {
+    const refusal = '{"error":"Validation failed","fields":{"value":"Required"}}';
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(refusal, { status: 400 })));
+
+    await expect(adminFetch('/bans', deletedSchema, { body: {}, method: 'POST' })).rejects.toMatchObject({
+      fields: { value: 'Required' },
+      message: 'Validation failed',
       status: 400,
     });
   });
 
-  it('expires a signed-in session on a 401 of any request but a write to the session', async () => {
-    setSessionStatus('signedIn');
-    answer(401, { error: 'Unauthorized' });
+  it('should give the status when an error comes without its reason', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html></html>', { status: 502 })));
 
-    await expect(adminFetch('/bans', okSchema)).rejects.toMatchObject({ status: 401 });
-    expect(getSessionStatus()).toBe('expired');
-
-    // a later 401 of a request already in flight keeps the reason
-    answer(401, { error: 'Unauthorized' });
-    await expect(adminFetch('/meta', okSchema)).rejects.toMatchObject({ status: 401 });
-    expect(getSessionStatus()).toBe('expired');
+    await expect(adminFetch('/bans', deletedSchema)).rejects.toThrow('The admin API answered 502');
   });
 
-  it('signs the app out on a 401 of the first session check', async () => {
-    answer(401, { error: 'Unauthorized' });
+  it('should give the delay to wait when the API blocks the login', async () => {
+    const blocked = new Response('{"error":"Too many"}', { headers: { 'Retry-After': '840' }, status: 429 });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(blocked));
 
-    await expect(adminFetch('/session', okSchema)).rejects.toMatchObject({ status: 401 });
-    expect(getSessionStatus()).toBe('signedOut');
+    await expect(adminFetch('/session', deletedSchema, { method: 'POST' })).rejects.toMatchObject({ retryAfter: 840 });
   });
 
-  it('leaves the session alone on a 401 of the login', async () => {
-    answer(401, { error: 'Wrong username or password' });
+  it('should fail with the status 0 when the API cannot be reached', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
 
-    await expect(adminFetch('/session', z.undefined(), { body: {}, method: 'POST' })).rejects.toMatchObject({
-      status: 401,
-    });
-    expect(getSessionStatus()).toBe('checking');
+    await expect(adminFetch('/meta', deletedSchema)).rejects.toMatchObject({ status: 0 });
   });
 
-  it('leaves a signed-in session alone on a 401 of the logout', async () => {
-    setSessionStatus('signedIn');
-    answer(401, { error: 'Unauthorized' });
+  it.each([
+    { after: 'signedOut', before: 'checking', method: 'GET', path: '/session' },
+    { after: 'expired', before: 'signedIn', method: 'GET', path: '/bans' },
+    { after: 'expired', before: 'expired', method: 'GET', path: '/meta' },
+    // a wrong password
+    { after: 'checking', before: 'checking', method: 'POST', path: '/session' },
+    // the sign-out of a session that is already over
+    { after: 'signedIn', before: 'signedIn', method: 'DELETE', path: '/session' },
+  ] as const)(
+    'should leave the session "$after" when $method $path answers 401 while it is "$before"',
+    async ({ after, before, method, path }) => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{"error":"Unauthorized"}', { status: 401 })));
+      setSessionStatus(before);
 
-    await expect(adminFetch('/session', z.undefined(), { method: 'DELETE' })).rejects.toMatchObject({ status: 401 });
-    expect(getSessionStatus()).toBe('signedIn');
-  });
+      await expect(adminFetch(path, deletedSchema, { method })).rejects.toThrow('Unauthorized');
 
-  it('reads the delay of a 429', async () => {
-    answer(429, { error: 'Too many failed logins' }, { 'Retry-After': '840' });
+      expect(getSessionStatus()).toBe(after);
+    },
+  );
+});
 
-    await expect(adminFetch('/session', z.undefined(), { method: 'POST' })).rejects.toMatchObject({
-      retryAfter: 840,
-      status: 429,
-    });
-  });
-
-  it('rejects with status 0 when the API cannot be reached', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
-    );
-
-    await expect(adminFetch('/meta', okSchema)).rejects.toMatchObject({ status: 0 });
+describe('documentPath', () => {
+  it('should encode the id, which comes from the URL', () => {
+    expect(documentPath('bans', 'a/b')).toBe('/bans/a%2Fb');
   });
 });

@@ -1,141 +1,102 @@
-/**
- * The chart.js configuration of a line or pie chart. Only what these two charts use is registered, so the bundle
- * leaves the rest of chart.js out.
- */
-import type { ChartConfiguration, ChartDataset, TooltipItem } from 'chart.js';
-
-import {
-  ArcElement,
-  CategoryScale,
-  Chart,
-  LinearScale,
-  LineController,
-  LineElement,
-  LogarithmicScale,
-  PieController,
-  PointElement,
-  Tooltip,
-} from 'chart.js';
+/** Turns our charts into the configuration of chart.js. */
+import type { ChartConfiguration } from 'chart.js';
 
 import type { ChartData, LineChartData, PieChartData } from 'src/utils/chartData';
 
-// no Legend plugin: the legend is HTML under the canvas, so it wraps on a phone and works with the keyboard
-Chart.register(
-  ArcElement,
-  CategoryScale,
-  LinearScale,
-  LineController,
-  LineElement,
-  LogarithmicScale,
-  PieController,
-  PointElement,
-  Tooltip,
-);
+import { markStyle } from './markStyle';
 
-// the system sans of Mantine, and recessive inks for ticks, grid and axes
-Chart.defaults.font.family =
-  '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji"';
-Chart.defaults.color = '#666666';
-Chart.defaults.borderColor = '#e7e7e7';
+const NUMBER = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
+const DOLLARS = new Intl.NumberFormat('en', { currency: 'USD', maximumFractionDigits: 4, style: 'currency' });
+const COMMON_OPTIONS = { animation: false, locale: 'en', maintainAspectRatio: false, responsive: true } as const;
 
-/** Categorical hues in a fixed order, checked for color-vision deficiencies as adjacent pairs. */
-const CATEGORICAL = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'] as const;
-/** Past the 8 hues, the next series reuse them with a dash: the hue is never generated. */
-const DASHES = [[], [6, 4], [2, 3], [10, 3, 2, 3]] as const;
-/** One blue ramp, light to dark, for ordered series: the lightest step still stands out from white. */
-const ORDINAL = ['#84b9f3', '#519ced', '#2370cd', '#1757ac', '#0e3d7e'] as const;
-const OTHER_COLOR = '#a3a3a3';
-const SURFACE = '#ffffff';
-
-const number = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
-const dollar = new Intl.NumberFormat('en', { currency: 'USD', maximumFractionDigits: 4, style: 'currency' });
-
-/** The color and dash of the series at this position. */
-function seriesStyle(index: number, ordinal: boolean): { color: string; dash: number[] } {
-  if (ordinal) return { color: ORDINAL[Math.min(index, ORDINAL.length - 1)] ?? ORDINAL[0], dash: [] };
-  const color = CATEGORICAL[index % CATEGORICAL.length] ?? CATEGORICAL[0];
-  const dash = DASHES[Math.floor(index / CATEGORICAL.length) % DASHES.length] ?? [];
-  return { color, dash: [...dash] };
+export function chartConfig(chart: ChartData): ChartConfiguration<'line'> | ChartConfiguration<'pie'> {
+  return chart.type === 'pie' ? pieConfig(chart) : lineConfig(chart);
 }
 
-/** The style of a line or a slice, shared by the canvas and the legend. */
-export function markStyle(chart: ChartData, index: number): { color: string; dash: number[] } {
-  if (chart.type === 'pie') {
-    const isOther = chart.lastIsOther && index === chart.data.length - 1;
-    return isOther ? { color: OTHER_COLOR, dash: [] } : seriesStyle(index, false);
-  }
-  const style = seriesStyle(index, chart.ordinal ?? false);
-  // a series on the right axis is dashed, so it reads apart from the left-axis ones
-  return chart.datasets[index]?.rightAxis ? { ...style, dash: [6, 4] } : style;
-}
-
-/** On a logarithmic axis, labels only 1, 3, 10, 30… so that the ticks never overlap. */
-function logTick(value: number | string): string | undefined {
-  const tick = Number(value);
-  return /^[13]0*$/.test(String(tick)) ? number.format(tick) : undefined;
-}
-
-function lineDatasets(chart: LineChartData): ChartDataset<'line'>[] {
-  return chart.datasets.map((series, index) => {
-    const { color, dash } = markStyle(chart, index);
-    return {
-      backgroundColor: color,
-      borderColor: color,
-      borderDash: dash,
-      borderWidth: 2,
-      data: [...series.data],
-      label: series.label,
-      pointHitRadius: 12,
-      pointHoverRadius: 4,
-      pointRadius: 0,
-      yAxisID: series.rightAxis ? 'right' : 'y',
-    };
-  });
-}
-
-function lineConfig(chart: LineChartData): ChartConfiguration<'line'> {
-  const formatRight = (value: number) =>
-    chart.rightAxis?.unit === 'dollar' ? dollar.format(value) : number.format(value);
-  const title = (text: string | undefined) => ({ display: text !== undefined, text: text ?? '' });
+function pieConfig(chart: PieChartData): ChartConfiguration<'pie'> {
+  const total = chart.values.reduce((sum, value) => sum + value, 0);
   return {
-    data: { datasets: lineDatasets(chart), labels: [...chart.labels] },
+    data: {
+      datasets: [
+        {
+          backgroundColor: chart.values.map((_, index) => markStyle(chart, index).color),
+          borderColor: '#ffffff', // the color of the page, for a gap between the slices
+          borderWidth: 2,
+          data: [...chart.values],
+        },
+      ],
+      labels: [...chart.labels],
+    },
     options: {
-      animation: false,
-      interaction: { intersect: false, mode: 'index' },
-      locale: 'en',
-      maintainAspectRatio: false,
+      ...COMMON_OPTIONS,
+      cutout: '40%',
       plugins: {
         tooltip: {
           callbacks: {
-            label: (item: TooltipItem<'line'>) => {
-              const value =
-                item.dataset.yAxisID === 'right' ? formatRight(item.parsed.y ?? 0) : number.format(item.parsed.y ?? 0);
-              return `${item.dataset.label ?? ''}: ${value}`;
+            label: ({ label, parsed }) =>
+              `${label}: ${NUMBER.format(parsed)} (${NUMBER.format((parsed / total) * 100)}%)`,
+          },
+        },
+      },
+    },
+    type: 'pie',
+  };
+}
+
+function lineConfig(chart: LineChartData): ChartConfiguration<'line'> {
+  const { leftAxis, rightAxis } = chart;
+  const rightFormat = rightAxis?.unit === 'dollar' ? DOLLARS : NUMBER;
+  return {
+    data: {
+      datasets: chart.lines.map((line, index) => {
+        const { color, dash } = markStyle(chart, index);
+        return {
+          backgroundColor: color,
+          borderColor: color,
+          borderDash: [...dash],
+          borderWidth: 2,
+          data: [...line.values],
+          label: line.label,
+          pointHitRadius: 12,
+          pointHoverRadius: 4,
+          pointRadius: 0,
+          yAxisID: line.axis ?? 'y',
+        };
+      }),
+      labels: [...chart.labels],
+    },
+    options: {
+      ...COMMON_OPTIONS,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label: ({ dataset, parsed }) => {
+              const format = dataset.yAxisID === 'right' ? rightFormat : NUMBER;
+              return `${dataset.label ?? ''}: ${format.format(parsed.y ?? 0)}`;
             },
           },
           itemSort: (a, b) => (b.parsed.y ?? 0) - (a.parsed.y ?? 0),
         },
       },
-      responsive: true,
       scales: {
         x: { grid: { display: false }, ticks: { autoSkipPadding: 16, maxRotation: 0 } },
         y: {
           beginAtZero: true,
           ticks: {
-            ...(chart.yScale === 'logarithmic' && { callback: logTick }),
-            // a count has no tick between two whole numbers
-            ...(chart.yCounts && { precision: 0 }),
+            ...(leftAxis?.scale === 'logarithmic' && { callback: logarithmicTick }),
+            ...(leftAxis?.wholeNumbers && { precision: 0 }),
           },
-          title: title(chart.yTitle),
-          type: chart.yScale ?? 'linear',
+          title: axisTitle(leftAxis?.title),
+          type: leftAxis?.scale ?? 'linear',
         },
-        ...(chart.rightAxis && {
+        ...(rightAxis && {
           right: {
             beginAtZero: true,
             grid: { drawOnChartArea: false },
             position: 'right',
-            ticks: { callback: (value) => formatRight(Number(value)) },
-            title: title(chart.rightAxis.title),
+            ticks: { callback: (value) => rightFormat.format(Number(value)) },
+            title: axisTitle(rightAxis.title),
             type: 'linear',
           },
         }),
@@ -145,42 +106,9 @@ function lineConfig(chart: LineChartData): ChartConfiguration<'line'> {
   };
 }
 
-function pieConfig(chart: PieChartData): ChartConfiguration<'pie'> {
-  const total = chart.data.reduce((sum, value) => sum + value, 0);
-  return {
-    data: {
-      datasets: [
-        {
-          backgroundColor: chart.data.map((_, index) => markStyle(chart, index).color),
-          // a gap of the surface between slices instead of a border
-          borderColor: SURFACE,
-          borderWidth: 2,
-          data: [...chart.data],
-        },
-      ],
-      labels: [...chart.labels],
-    },
-    options: {
-      animation: false,
-      cutout: '40%',
-      locale: 'en',
-      maintainAspectRatio: false,
-      plugins: {
-        tooltip: {
-          callbacks: {
-            label: (item: TooltipItem<'pie'>) =>
-              `${item.label}: ${number.format(item.parsed)} (${number.format((item.parsed / total) * 100)}%)`,
-          },
-        },
-      },
-      responsive: true,
-    },
-    type: 'pie',
-  };
-}
+const axisTitle = (text = '') => ({ display: text !== '', text });
 
-export function toConfig(chart: ChartData): ChartConfiguration<'line'> | ChartConfiguration<'pie'> {
-  return chart.type === 'pie' ? pieConfig(chart) : lineConfig(chart);
+/** Only 1, 3, 10, 30… have a label: more would overlap. */
+function logarithmicTick(value: number | string): string | undefined {
+  return /^[13]0*$/.test(String(value)) ? NUMBER.format(Number(value)) : undefined;
 }
-
-export { Chart as ChartJs };

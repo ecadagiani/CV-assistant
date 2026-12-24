@@ -1,34 +1,48 @@
-import type { ResourceDescriptor } from './types';
+import type { AdminUserShow } from '@cv-assistant/contract/admin.ts';
+import type { Column } from 'src/ui/DataTable/types';
 
-import ChatLink from './chatLink';
-import ConversationList from './conversationList';
-import { COMMON_FILTER_LABELS, countOf, referenceCell, TIMESTAMP_COLUMNS, timestampFields } from './render';
+import DataTable from 'src/ui/DataTable';
 
-/** Created by the chat: read and removed only, a removal removes the conversations and their messages too. */
-const users: ResourceDescriptor<'users'> = {
-  canRemove: true,
+import type { ResourceDescriptor } from './descriptor';
+
+import { ROW_NUMBER, TIMESTAMP_COLUMNS, TIMESTAMP_FIELDS } from './shared';
+import ChatLink from './views/ChatLink';
+import ReferenceCell from './views/ReferenceCell';
+
+type ConversationRow = NonNullable<AdminUserShow['conversations']>[number];
+
+const CONVERSATION_COLUMNS: Column<ConversationRow>[] = [
+  ROW_NUMBER,
+  { label: 'Conversation', show: (conversation) => <ReferenceCell id={conversation._id} resource="conversations" /> },
+  { label: 'Messages', numeric: true, show: (conversation) => conversation.messages?.length },
+  ...TIMESTAMP_COLUMNS,
+];
+
+/** Created by the chat. */
+export const users: ResourceDescriptor<'users'> = {
+  canDelete: true,
   columns: [
-    { header: 'ID', render: (user) => referenceCell('users', user._id), sortBy: '_id' },
-    { header: 'Conversations', numeric: true, render: (user) => countOf(user.conversations) },
+    { label: 'ID', show: (user) => <ReferenceCell id={user._id} resource="users" />, sortBy: '_id' },
+    { label: 'Conversations', numeric: true, show: (user) => user.conversations?.length },
     ...TIMESTAMP_COLUMNS,
   ],
-  filterLabels: COMMON_FILTER_LABELS,
-  group: 'data',
+  deletionNote: "Each user's conversations and their messages are deleted too.",
   label: 'Users',
   name: 'users',
-  removeNote: "Each user's conversations and their messages are deleted too.",
   sections: [
     {
       fields: [
-        { label: 'Chat of the user', render: (user) => <ChatLink id={user._id} queryKey="userId" />, span: 12 },
-        ...timestampFields(6),
+        { label: 'Chat of the user', show: (user) => <ChatLink id={user._id} parameter="userId" />, span: 12 },
+        ...TIMESTAMP_FIELDS,
       ],
     },
     {
       fields: [
         {
           label: 'Conversations',
-          render: (user) => <ConversationList conversations={user.conversations} />,
+          show: ({ conversations = [] }) => (
+            <DataTable columns={CONVERSATION_COLUMNS} empty="No conversation." rows={conversations} />
+          ),
           span: 12,
         },
       ],
@@ -36,5 +50,3 @@ const users: ResourceDescriptor<'users'> = {
   ],
   singular: 'User',
 };
-
-export default users;

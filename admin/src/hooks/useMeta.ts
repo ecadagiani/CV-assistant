@@ -2,15 +2,11 @@ import { createContext, useContext } from 'react';
 
 import type { AdminMeta } from '@cv-assistant/contract/admin.ts';
 
-/** GET /api/admin/meta, loaded once after the login and provided to the screens by the app shell. */
 export const MetaContext = createContext<AdminMeta | null>(null);
 
-/** The filters of each resource and the URL of the chat. */
-function useMeta(): AdminMeta {
-  // useContext rather than use: React Compiler recognizes a hook by its use<Name> name
+/** What the API says of the collections (their filters, their default sorts), and the URL of the chat. */
+export function useMeta(): AdminMeta {
   const meta = useContext(MetaContext);
-  if (meta === null) throw new Error('useMeta must be used within a MetaContext provider');
+  if (!meta) throw new Error('useMeta must be used within MetaContext');
   return meta;
 }
-
-export default useMeta;

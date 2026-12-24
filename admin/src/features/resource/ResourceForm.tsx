@@ -1,98 +1,99 @@
-import type { AnyResourceDescriptor, FormField } from 'src/resources';
+import type { SubmitEvent } from 'react';
 
-import useAdminQuery from 'src/hooks/useAdminQuery';
-import { routeHref } from 'src/hooks/useRoute';
-import { documentTitle } from 'src/resources';
-import { showDocumentSchema } from 'src/services/schemas';
+import { useState } from 'react';
+
+import type { AdminResourceName } from '@cv-assistant/contract/admin.ts';
+import type { FormField } from 'src/resources/descriptor';
+
 import Button from 'src/ui/Button';
-import Loading from 'src/ui/Loading';
+import Field from 'src/ui/Field';
 import Notice from 'src/ui/Notice';
-import Page from 'src/ui/Page';
-import { readPath } from 'src/utils/format';
-import { toDraft } from 'src/utils/formValues';
+import Panel from 'src/ui/Panel';
 
-import FormEditor from './FormEditor';
+import type { Drafts } from './drafts';
+import type { FormErrors } from './saveDocument';
 
-type Props = {
-  descriptor: AnyResourceDescriptor;
-  id?: string;
-  /** The query of the list the document was opened from, kept on the way back to its page. */
-  listQuery?: undefined | URLSearchParams;
+import { newDrafts, parseDrafts } from './drafts';
+import { saveDocument, toFormErrors } from './saveDocument';
+
+type ResourceFormProps = {
+  cancelHref: string;
+  fields: readonly FormField[];
+  /** Receives the id of the saved document. */
+  onSaved: (id: string) => void;
+  resource: AdminResourceName;
+  /** The document to edit. Without it, the form creates one. */
+  stored?: { drafts: Drafts; id: string };
 };
-type EditProps = {
-  descriptor: AnyResourceDescriptor;
-  form: FormField[];
-  id: string;
-  listQuery?: undefined | URLSearchParams;
-};
 
-/** The drafts of a form, from a stored document or from the defaults of a new one. */
-const draftsOf = (form: readonly FormField[], doc?: unknown): Record<string, string> =>
-  Object.fromEntries(
-    form.map((field) => [
-      field.name,
-      doc === undefined ? (field.defaultValue ?? '') : toDraft(field.input, readPath(doc, field.name)),
-    ]),
-  );
+/** The fields of a document. A refused save says what to correct, under each field or above them all. */
+function ResourceForm({ cancelHref, fields, onSaved, resource, stored }: ResourceFormProps) {
+  const [drafts, setDrafts] = useState(stored?.drafts ?? newDrafts(fields));
+  const [isSaving, setIsSaving] = useState(false);
+  // kept with the drafts it was about: the error of a field shows until the field changes
+  const [refusal, setRefusal] = useState<{ drafts: Drafts; errors: FormErrors }>();
+  const id = stored?.id;
 
-/**
- * Loads the document to edit, then shows its form with the stored values.
- */
-function EditForm({ descriptor, form, id, listQuery }: EditProps) {
-  const doc = useAdminQuery(`/${descriptor.name}/${encodeURIComponent(id)}`, showDocumentSchema);
-  const name = documentTitle(descriptor, id, doc.data);
-  const back = { href: routeHref({ id, listQuery, page: 'show', resource: descriptor.name }), label: name };
+  const submit = async (event: SubmitEvent) => {
+    event.preventDefault();
+    const parsed = parseDrafts(fields, drafts, stored?.drafts);
+    if ('errors' in parsed) {
+      setRefusal({ drafts, errors: { fields: parsed.errors, messages: [] } });
+      return;
+    }
 
-  if (doc.data)
-    return (
-      <FormEditor
-        back={back}
-        descriptor={descriptor}
-        form={form}
-        id={id}
-        initial={draftsOf(form, doc.data)}
-        listQuery={listQuery}
-        title={`Edit ${name}`}
-      />
-    );
-  return (
-    <Page back={back} title={`Edit ${name}`}>
-      {doc.error ? (
-        <Notice actions={<Button onClick={doc.reload}>Try again</Button>} title="The document cannot load" tone="error">
-          {doc.error.message}
-        </Notice>
-      ) : (
-        <Loading />
-      )}
-    </Page>
-  );
-}
-
-/**
- * The create or edit form of a document, with the fields of its descriptor.
- */
-function ResourceForm({ descriptor, id, listQuery }: Props) {
-  const { form } = descriptor;
-  if (!form) {
-    return (
-      <Page title={descriptor.label}>
-        <Notice tone="error">This collection cannot be edited.</Notice>
-      </Page>
-    );
-  }
-  if (id !== undefined) return <EditForm descriptor={descriptor} form={form} id={id} listQuery={listQuery} />;
-  if (!descriptor.canCreate) {
-    return (
-      <Page title={descriptor.label}>
-        <Notice tone="error">A document of this collection cannot be created here.</Notice>
-      </Page>
-    );
-  }
-  const back = {
-    href: routeHref({ page: 'list', query: new URLSearchParams(), resource: descriptor.name }),
-    label: descriptor.label,
+    setRefusal(undefined);
+    setIsSaving(true);
+    try {
+      onSaved(await saveDocument(resource, parsed.body, id));
+    } catch (failure) {
+      setRefusal({ drafts, errors: toFormErrors(failure, fields) });
+      setIsSaving(false);
+    }
   };
-  return <FormEditor back={back} descriptor={descriptor} form={form} initial={draftsOf(form)} title="New" />;
+
+  const messages = refusal?.errors.messages ?? [];
+  const fieldError = (name: string) =>
+    refusal?.drafts[name] === drafts[name] ? refusal?.errors.fields[name] : undefined;
+
+  return (
+    <form noValidate onSubmit={(event) => void submit(event)}>
+      <Panel
+        footer={
+          <>
+            <Button href={cancelHref}>Cancel</Button>
+            <Button isLoading={isSaving} type="submit" variant="primary">
+              {stored ? 'Save' : 'Create'}
+            </Button>
+          </>
+        }
+        narrow
+      >
+        {messages.length > 0 && (
+          <Notice title="Not saved" tone="error">
+            {messages.map((message) => (
+              <div key={message}>{message}</div>
+            ))}
+          </Notice>
+        )}
+        {fields.map(({ description, input, label, name, options, required }) => (
+          <Field
+            description={description}
+            error={fieldError(name)}
+            input={input}
+            key={name}
+            label={label}
+            onChange={(value) => {
+              setDrafts({ ...drafts, [name]: value });
+            }}
+            options={options}
+            required={required}
+            value={drafts[name] ?? ''}
+          />
+        ))}
+      </Panel>
+    </form>
+  );
 }
 
 export default ResourceForm;

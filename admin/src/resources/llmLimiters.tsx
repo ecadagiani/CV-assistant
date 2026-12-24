@@ -1,12 +1,12 @@
 import type { AdminLlmLimiter } from '@cv-assistant/contract/admin.ts';
 
-import { formatValue } from 'src/utils/format';
+import type { ResourceDescriptor } from './descriptor';
 
-import type { ResourceDescriptor } from './types';
+import { TIMESTAMP_COLUMNS, TIMESTAMP_FIELDS } from './shared';
+import ReferenceCell from './views/ReferenceCell';
+import ReferenceLink from './views/ReferenceLink';
 
-import { COMMON_FILTER_LABELS, referenceCell, referenceLink, TIMESTAMP_COLUMNS, timestampFields } from './render';
-
-/** The counters and their limits, in the order of the list and of the form. */
+/** The numbers of a limiter: each is a column, a filter, a field of the page and a field of the form. */
 const COUNTERS = [
   { label: 'Large model count', name: 'largeModelCount' },
   { label: 'Slim model count', name: 'slimModelCount' },
@@ -14,43 +14,37 @@ const COUNTERS = [
   { label: 'Slim model limit', name: 'slimModelLimit' },
 ] as const;
 
-/** Created by the chat for each user or IP: the admin edits its counts and limits. */
-const llmLimiters: ResourceDescriptor<'llm-limiters'> = {
-  canRemove: true,
+/** Created by the chat, for each user or IP address. */
+export const llmLimiters: ResourceDescriptor<'llm-limiters'> = {
+  canDelete: true,
   columns: [
-    { header: 'User', render: (limiter) => referenceCell('users', limiter.user), sortBy: 'user' },
-    { header: 'IP address', render: (limiter) => formatValue(limiter.ipAddress), sortBy: 'ipAddress' },
+    { label: 'User', show: (limiter) => <ReferenceCell id={limiter.user} resource="users" />, sortBy: 'user' },
+    { label: 'IP address', show: (limiter) => limiter.ipAddress, sortBy: 'ipAddress' },
     ...COUNTERS.map(({ label, name }) => ({
-      header: label,
+      label,
       numeric: true as const,
-      render: (limiter: AdminLlmLimiter) => formatValue(limiter[name]),
+      show: (limiter: AdminLlmLimiter) => limiter[name],
       sortBy: name,
     })),
     ...TIMESTAMP_COLUMNS,
   ],
   filterLabels: {
-    ...COMMON_FILTER_LABELS,
     ...Object.fromEntries(COUNTERS.map(({ label, name }) => [name, label])),
     ipAddress: 'IP address',
     user: 'User ID',
   },
   form: COUNTERS.map(({ label, name }) => ({ input: 'number', label, name, required: true })),
-  group: 'llm',
   label: 'LLM limiters',
   name: 'llm-limiters',
   sections: [
     {
       fields: [
-        ...timestampFields(6),
-        { label: 'User', render: (limiter) => referenceLink('users', limiter.user), span: 6 },
-        { label: 'IP address', render: (limiter) => formatValue(limiter.ipAddress), span: 6 },
+        ...TIMESTAMP_FIELDS,
+        { label: 'User', show: (limiter) => <ReferenceLink id={limiter.user} resource="users" />, span: 6 },
+        { label: 'IP address', show: (limiter) => limiter.ipAddress, span: 6 },
       ],
     },
-    {
-      fields: COUNTERS.map(({ label, name }) => ({ label, render: (limiter) => formatValue(limiter[name]), span: 6 })),
-    },
+    { fields: COUNTERS.map(({ label, name }) => ({ label, show: (limiter) => limiter[name], span: 6 })) },
   ],
   singular: 'LLM limiter',
 };
-
-export default llmLimiters;

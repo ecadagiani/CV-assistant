@@ -1,13 +1,13 @@
 import { AdminApiError } from 'src/services/api';
 
-/** "45 seconds", "15 minutes": the delay of a Retry-After header, rounded up to the minute past one minute. */
-export function formatDelay(seconds: number): string {
-  if (seconds < 60) return `${String(Math.max(1, Math.ceil(seconds)))} second${seconds > 1 ? 's' : ''}`;
-  const minutes = Math.ceil(seconds / 60);
-  return `${String(minutes)} minute${minutes > 1 ? 's' : ''}`;
+/** A delay in words: seconds under a minute, else the next whole minute. */
+function formatDelay(seconds: number): string {
+  const [count, unit] =
+    seconds < 60 ? [Math.max(1, Math.ceil(seconds)), 'second'] : [Math.ceil(seconds / 60), 'minute'];
+  return `${count} ${unit}${count > 1 ? 's' : ''}`;
 }
 
-/** Why a login failed, and what to do about it. */
+/** Why the login failed, and what to do about it. */
 export function loginError(error: unknown): string {
   if (!(error instanceof AdminApiError)) return String(error);
   switch (error.status) {

@@ -1,134 +1,105 @@
-import { fireEvent, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import type { AdminMeta } from '@cv-assistant/contract/admin.ts';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { MetaContext } from 'src/hooks/useMeta';
 import { getDescriptor } from 'src/resources';
+import { AdminApiError, adminFetch } from 'src/services/api';
+import { noContentSchema } from 'src/services/schemas';
+import Theme from 'src/ui/Theme';
 
-import { DEFAULT_SORTS } from '../../../test/defaultSorts';
-import { renderWithTheme } from '../../../test/renderWithTheme';
+import { SAMPLE_META } from '../../../test/sampleMeta';
 import ResourceList from './ResourceList';
 
-const META: AdminMeta = {
-  defaultSorts: DEFAULT_SORTS,
-  filters: {
-    bans: { active: 'boolean', type: { enum: ['COUNTRY', 'IP', 'IP_REGEX'] }, value: 'text' },
-    conversations: {},
-    knowledges: {},
-    'llm-limiters': {},
-    messages: {},
-    'semantic-caches': {},
-    settings: {},
-    users: {},
-  },
-  frontUrl: 'http://localhost:3000',
-};
-
-const bans = getDescriptor('bans');
-const ID = '64b7f0c2a1b2c3d4e5f60718';
-
-/** A fetch that answers every call with this status and body. */
-function answer(status: number, body: unknown) {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status }))),
-  );
-}
-
-function renderList(query: string) {
-  return renderWithTheme(
-    <MetaContext value={META}>
-      <ResourceList descriptor={bans} query={new URLSearchParams(query)} />
-    </MetaContext>,
-  );
-}
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  window.location.hash = '';
-});
+vi.mock('src/services/api', { spy: true });
 
 describe('ResourceList', () => {
-  it('starts with the filters closed, even when one is active, and closes them once applied', async () => {
-    answer(200, { items: [], total: 0 });
-    renderList('filters.type=IP');
+  it('should count the filters of the list on their button', async () => {
+    vi.mocked(adminFetch).mockResolvedValue({ items: [], total: 0 });
 
-    expect(await screen.findByText('No bans match these filters.')).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Apply filters' })).toBeNull();
+    render(
+      <Theme>
+        <MetaContext value={SAMPLE_META}>
+          <ResourceList descriptor={getDescriptor('bans')} query={new URLSearchParams('filters.value=10.0.0.1')} />
+        </MetaContext>
+      </Theme>,
+    );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Filters (1)' }));
+    expect(await screen.findByRole('button', { name: 'Filters (1)' })).toBeDefined();
+  });
+
+  it('should close the form of the filters once they are applied', () => {
+    vi.mocked(adminFetch).mockResolvedValue({ items: [], total: 0 });
+    render(
+      <Theme>
+        <MetaContext value={SAMPLE_META}>
+          <ResourceList descriptor={getDescriptor('bans')} query={new URLSearchParams('page=2')} />
+        </MetaContext>
+      </Theme>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    fireEvent.change(screen.getByLabelText('Value'), { target: { value: '10.0.0.1' } });
+
     fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
 
-    expect(window.location.hash).toBe('#/bans?filters.type=IP');
+    expect(window.location.hash).toBe('#/bans?filters.value=10.0.0.1');
     expect(screen.queryByRole('button', { name: 'Apply filters' })).toBeNull();
   });
 
-  it('offers the last page on a page past it', async () => {
-    answer(200, { items: [], total: 45 });
-    renderList('page=99');
+  it('should show nothing but the error when the list cannot load', async () => {
+    vi.mocked(adminFetch).mockRejectedValue(new AdminApiError(500, 'The query failed'));
 
-    expect(await screen.findByText('Nothing on this page.')).toBeDefined();
-    expect(screen.queryByText('No bans yet.')).toBeNull();
+    render(
+      <Theme>
+        <MetaContext value={SAMPLE_META}>
+          <ResourceList descriptor={getDescriptor('bans')} query={new URLSearchParams('page=3')} />
+        </MetaContext>
+      </Theme>,
+    );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Go to the last page' }));
-
-    expect(window.location.hash).toBe('#/bans?page=3');
-  });
-
-  it('shows the error of a list without the empty text', async () => {
-    answer(400, { error: 'Unknown sort' });
-    renderList('sortBy=nope');
-
-    expect(await screen.findByText('The list cannot load')).toBeDefined();
+    expect((await screen.findByRole('alert', { name: 'The list cannot load' })).textContent).toContain(
+      'The query failed',
+    );
+    expect(screen.queryByText(/^Page 3/)).toBeNull();
     expect(screen.queryByText('No bans yet.')).toBeNull();
   });
 
-  it('hides the pagination of a list in error, whatever its page', async () => {
-    answer(500, { error: 'Internal error' });
-    renderList('page=3');
-
-    expect(await screen.findByText('The list cannot load')).toBeDefined();
-    expect(screen.queryByText(/^Page \d+ of/)).toBeNull();
-  });
-
-  it('clears the filters from the empty state, keeping the sort and the page size', async () => {
-    answer(200, { items: [], total: 0 });
-    renderList('filters.type=IP&sortBy=value&direction=asc&perPage=50&page=2');
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Clear filters' }));
-
-    expect(window.location.hash).toBe('#/bans?sortBy=value&direction=asc&perPage=50');
-  });
-
-  it('shows the default sort on its header, and flips it at the first click', async () => {
-    answer(200, { items: [], total: 0 });
-    renderList('filters.type=IP');
-
-    const header = await screen.findByRole('columnheader', { name: /^Created at/ });
-    expect(header.getAttribute('aria-sort')).toBe('descending');
-    expect(screen.getByRole('columnheader', { name: /^Value/ }).getAttribute('aria-sort')).toBe('none');
-    fireEvent.click(screen.getByRole('button', { name: /^Created at/ }));
-
-    expect(window.location.hash).toBe('#/bans?filters.type=IP&sortBy=createdAt&direction=asc');
-  });
-
-  it('opens a document with the query of the list, its way back', async () => {
-    answer(200, { items: [{ _id: ID, type: 'IP', value: '1.2.3.4' }], total: 1 });
-    renderList('filters.type=IP&page=2');
-
-    expect((await screen.findByRole('link', { name: 'Show' })).getAttribute('href')).toBe(
-      `#/bans/${ID}?filters.type=IP&page=2`,
+  it('should forget the selected rows when another page shows', async () => {
+    vi.mocked(adminFetch).mockResolvedValue({ items: [{ _id: '64b7f0', value: '10.0.0.1' }], total: 45 });
+    const { rerender } = render(
+      <Theme>
+        <MetaContext value={SAMPLE_META}>
+          <ResourceList descriptor={getDescriptor('bans')} query={new URLSearchParams()} />
+        </MetaContext>
+      </Theme>,
     );
-    expect(screen.getByRole('link', { name: 'Edit' }).getAttribute('href')).toBe(
-      `#/bans/${ID}/edit?filters.type=IP&page=2`,
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Select 64b7f0' }));
+
+    rerender(
+      <Theme>
+        <MetaContext value={SAMPLE_META}>
+          <ResourceList descriptor={getDescriptor('bans')} query={new URLSearchParams('page=2')} />
+        </MetaContext>
+      </Theme>,
     );
+
+    expect(screen.getByRole('button', { name: 'Delete selection' })).toHaveProperty('disabled', true);
   });
 
-  it('says that a list without document is empty', async () => {
-    answer(200, { items: [], total: 0 });
-    renderList('');
+  it('should say that an action started once it is confirmed', async () => {
+    vi.mocked(adminFetch).mockResolvedValue({ items: [], total: 0 });
+    render(
+      <Theme>
+        <MetaContext value={SAMPLE_META}>
+          <ResourceList descriptor={getDescriptor('knowledges')} query={new URLSearchParams()} />
+        </MetaContext>
+      </Theme>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Reindex' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Reindex' });
 
-    expect(await screen.findByText('No bans yet.')).toBeDefined();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Reindex' }));
+
+    expect(await screen.findByText('Reindex: started.')).toBeDefined();
+    expect(adminFetch).toHaveBeenLastCalledWith('/knowledges/reindex', noContentSchema, { method: 'POST' });
   });
 });

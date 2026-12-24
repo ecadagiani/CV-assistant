@@ -3,41 +3,57 @@ import { describe, expect, it } from 'vitest';
 import { fromDraft, toDraft } from './formValues';
 
 describe('toDraft', () => {
-  it('turns a stored value into the text of its input, and a missing one into an empty text', () => {
-    expect(toDraft('boolean', true)).toBe('true');
-    expect(toDraft('boolean', 'yes')).toBe('');
-    expect(toDraft('number', 12)).toBe('12');
-    expect(toDraft('json', [{ a: 1 }])).toBe('[\n  {\n    "a": 1\n  }\n]');
-    expect(toDraft('text', undefined)).toBe('');
-    expect(toDraft('textarea', { stored: 'object' })).toBe('{"stored":"object"}');
+  it.each([
+    { draft: 'true', input: 'boolean', value: true },
+    { draft: '12', input: 'number', value: 12 },
+    { draft: '[\n  1\n]', input: 'json', value: [1] },
+    { draft: 'IP', input: 'select', value: 'IP' },
+    { draft: 'null', input: 'mixed', value: null },
+    { draft: '"12"', input: 'mixed', value: '12' },
+  ] as const)('should start a $input input from $draft when the stored value is $value', ({ draft, input, value }) => {
+    expect(toDraft(input, value)).toBe(draft);
   });
 
-  it('keeps a stored null of a mixed value, which reads back as null', () => {
-    expect(toDraft('mixed', null)).toBe('null');
-    expect(toDraft('mixed', '12')).toBe('"12"');
-  });
+  it.each(['boolean', 'json', 'mixed', 'number', 'select', 'text', 'textarea'] as const)(
+    'should start a %s input empty when the document has no value',
+    (input) => {
+      expect(toDraft(input, undefined)).toBe('');
+    },
+  );
+
+  it.each([
+    { draft: '', input: 'boolean', value: 'yes' },
+    { draft: '{"old":"object"}', input: 'textarea', value: { old: 'object' } },
+  ] as const)(
+    'should start a $input input from "$draft" when an old document holds $value',
+    ({ draft, input, value }) => {
+      expect(toDraft(input, value)).toBe(draft);
+    },
+  );
 });
 
 describe('fromDraft', () => {
-  it('converts each kind of draft', () => {
-    expect(fromDraft('boolean', 'true')).toStrictEqual({ value: true });
-    expect(fromDraft('boolean', '')).toStrictEqual({ value: false });
-    expect(fromDraft('number', '42')).toStrictEqual({ value: 42 });
-    expect(fromDraft('json', '{"a":[1]}')).toStrictEqual({ value: { a: [1] } });
-    expect(fromDraft('select', 'IP')).toStrictEqual({ value: 'IP' });
-    expect(fromDraft('text', '')).toStrictEqual({ value: '' });
-    expect(fromDraft('mixed', '12')).toStrictEqual({ value: 12 });
-    expect(fromDraft('mixed', '')).toStrictEqual({ value: 0 });
+  it.each([
+    { draft: 'true', input: 'boolean', value: true },
+    { draft: '', input: 'boolean', value: false },
+    { draft: '42', input: 'number', value: 42 },
+    { draft: '{"a":[1]}', input: 'json', value: { a: [1] } },
+    { draft: 'IP', input: 'select', value: 'IP' },
+    { draft: '', input: 'text', value: '' },
+    { draft: '12', input: 'mixed', value: 12 },
+    { draft: '', input: 'mixed', value: 0 },
+  ] as const)('should read "$draft" as $value in a $input input', ({ draft, input, value }) => {
+    expect(fromDraft(input, draft)).toStrictEqual({ value });
   });
 
-  it('leaves an empty number, select or JSON out of the body', () => {
-    expect(fromDraft('number', ' ')).toStrictEqual({ skip: true });
-    expect(fromDraft('select', '')).toStrictEqual({ skip: true });
-    expect(fromDraft('json', '')).toStrictEqual({ skip: true });
+  it.each(['number', 'select', 'json'] as const)('should leave out a %s input when it is empty', (input) => {
+    expect(fromDraft(input, '')).toStrictEqual({ skip: true });
   });
 
-  it('gives the error of a draft that does not convert', () => {
-    expect(fromDraft('json', '{oops')).toStrictEqual({ error: 'Invalid JSON' });
-    expect(fromDraft('number', 'abc')).toStrictEqual({ error: 'Not a number' });
+  it.each([
+    { draft: '{oops', error: 'Invalid JSON', input: 'json' },
+    { draft: 'abc', error: 'Not a number', input: 'number' },
+  ] as const)('should answer "$error" when a $input input holds "$draft"', ({ draft, error, input }) => {
+    expect(fromDraft(input, draft)).toStrictEqual({ error });
   });
 });

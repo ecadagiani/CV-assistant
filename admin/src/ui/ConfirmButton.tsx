@@ -1,31 +1,34 @@
 import { Button, Group, Modal, Stack, Text } from '@mantine/core';
 import { useState } from 'react';
 
-type Props = {
-  /** The warning shown before running the action. */
-  confirm: string;
-  /** The label of the button that runs the action, specific: "Delete 3 bans". */
+import { errorMessage } from 'src/utils/errorMessage';
+
+type ConfirmButtonProps = {
+  /** The button that runs the action: "Delete 3". */
   confirmLabel: string;
-  /** Red buttons: the action deletes. */
+  /** Red, for an action that deletes. */
   danger?: boolean;
   disabled?: boolean;
   label: string;
-  /** Runs once confirmed; the dialog closes when it resolves and shows its error when it rejects. */
+  /** The dialog closes once it resolves, and shows why when it rejects. */
   onConfirm: () => Promise<unknown>;
+  /** What the dialog says before the action runs. */
+  warning: string;
 };
 
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-/**
- * A button that asks for confirmation in a dialog before running an action that cannot be undone.
- */
-function ConfirmButton({ confirm, confirmLabel, danger = false, disabled = false, label, onConfirm }: Props) {
+/** A button whose action runs once it is confirmed in a dialog. */
+function ConfirmButton({
+  confirmLabel,
+  danger = false,
+  disabled = false,
+  label,
+  onConfirm,
+  warning,
+}: ConfirmButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
-  const [error, setError] = useState<string | undefined>();
-  const color = danger ? 'red' : undefined;
+  const [error, setError] = useState<string>();
+  const color = danger && { color: 'red' };
 
   const close = () => {
     setIsOpen(false);
@@ -38,8 +41,8 @@ function ConfirmButton({ confirm, confirmLabel, danger = false, disabled = false
     try {
       await onConfirm();
       setIsOpen(false);
-    } catch (runError) {
-      setError(errorMessage(runError));
+    } catch (failure) {
+      setError(errorMessage(failure));
     }
     setIsRunning(false);
   };
@@ -53,13 +56,13 @@ function ConfirmButton({ confirm, confirmLabel, danger = false, disabled = false
         }}
         size="sm"
         variant={danger ? 'light' : 'default'}
-        {...(color && { color })}
+        {...color}
       >
         {label}
       </Button>
       <Modal centered onClose={close} opened={isOpen} title={label}>
         <Stack gap="md">
-          <Text size="sm">{confirm}</Text>
+          <Text size="sm">{warning}</Text>
           {error && (
             <Text c="red" role="alert" size="sm">
               {error}
@@ -69,7 +72,7 @@ function ConfirmButton({ confirm, confirmLabel, danger = false, disabled = false
             <Button disabled={isRunning} onClick={close} variant="default">
               Cancel
             </Button>
-            <Button loading={isRunning} onClick={() => void run()} {...(color && { color })}>
+            <Button loading={isRunning} onClick={() => void run()} {...color}>
               {confirmLabel}
             </Button>
           </Group>

@@ -4,20 +4,18 @@ import { Alert, Box } from '@mantine/core';
 
 const COLORS = { error: 'red', info: 'blue', success: 'teal' } as const;
 
-type Props = {
-  /** Buttons under the message, such as a retry. */
+type NoticeProps = {
+  /** The buttons under the message. */
   actions?: ReactNode;
   children: ReactNode;
-  /** Shows a close button that calls it. */
+  /** Adds a button that closes the notice. */
   onClose?: () => void;
   title?: string;
   tone?: keyof typeof COLORS;
 };
 
-/**
- * A message box: an error of the API, the result of an action, a placeholder.
- */
-function Notice({ actions, children, onClose, title, tone = 'info' }: Props) {
+/** A message that stands out from the page. */
+function Notice({ actions, children, onClose, title, tone = 'info' }: NoticeProps) {
   return (
     <Alert
       color={COLORS[tone]}

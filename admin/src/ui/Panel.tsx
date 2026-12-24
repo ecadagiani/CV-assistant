@@ -3,19 +3,18 @@ import type { ReactNode } from 'react';
 import { Group, Paper, Stack, Title } from '@mantine/core';
 import { useId } from 'react';
 
-type Props = {
+type PanelProps = {
   children: ReactNode;
-  /** Buttons at the bottom right, such as the submit button of a form. */
+  /** The buttons at the bottom right. */
   footer?: ReactNode;
-  /** Limits the width to a comfortable form or text column. */
+  /** As wide as a form, on a wide screen. */
   narrow?: boolean;
+  /** Names it for a screen reader too. */
   title?: string | undefined;
 };
 
-/**
- * A bordered card that stacks its children: a section of a page, a form. With a title, it is a region named by it.
- */
-function Panel({ children, footer, narrow = false, title }: Props) {
+/** A bordered part of a page. */
+function Panel({ children, footer, narrow = false, title }: PanelProps) {
   const titleId = useId();
   return (
     <Paper
