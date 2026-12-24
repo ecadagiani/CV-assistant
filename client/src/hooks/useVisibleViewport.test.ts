@@ -103,6 +103,49 @@ describe('useVisibleViewport', () => {
     expect(state()).toStrictEqual(NOTHING);
   });
 
+  it('keeps a button under the finger that presses it, until the keyboard closes', () => {
+    const button = document.body.appendChild(document.createElement('button'));
+    renderHook(useVisibleViewport);
+    field.focus();
+    show({ height: 384, offsetTop: 110 });
+
+    button.focus();
+    expect(state()).toStrictEqual({ height: '384px', isKeyboardOpen: false, top: '110px' });
+
+    show({ height: FULL, offsetTop: 0 });
+    expect(state()).toStrictEqual(NOTHING);
+    button.remove();
+  });
+
+  it('gives the page its whole height as soon as the phone turns, which the visual viewport tells later', () => {
+    renderHook(useVisibleViewport);
+    field.focus();
+    show({ height: 388, offsetTop: 314 });
+    field.blur();
+
+    vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(338);
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    expect(state()).toStrictEqual(NOTHING);
+  });
+
+  // the events of Safari 27.3 on an iPhone that goes back to portrait right after its keyboard closed
+  it('keeps the page whole when the browser still counts a keyboard that closed', () => {
+    renderHook(useVisibleViewport);
+    field.focus();
+    show({ height: 50, offsetTop: 251 }, { innerHeight: 87, pageHeight: 338 });
+    expect(state()).toStrictEqual({ height: '50px', isKeyboardOpen: true, top: '251px' });
+
+    field.blur();
+    show({ height: 338, offsetTop: 0 }, { innerHeight: 338, pageHeight: 338 });
+    show({ height: FULL });
+    show({ height: 340 });
+
+    expect(state()).toStrictEqual(NOTHING);
+  });
+
   it('starts from the new width after a rotation', () => {
     const width = vi.spyOn(root, 'clientWidth', 'get').mockReturnValue(390);
     renderHook(useVisibleViewport);

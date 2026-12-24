@@ -19,6 +19,8 @@ function opensKeyboard(element: Element | null): boolean {
  * Sets --app-height and --app-top while the keyboard covers the page and the page is not zoomed. The root element keeps
  * the height of the page then, unlike window.innerHeight, which Safari shrinks with the visual viewport. Where the whole
  * window gets shorter, nothing is covered: only its tallest height tells that a keyboard is open.
+ * Only a field that has the focus makes the page shorter: on a phone that turns right after its keyboard closed, the
+ * last height that Safari 27.3 gives is the one above a keyboard.
  * index.html does not ask for `interactive-widget=resizes-content`: Safari 27.3 takes the height of its bars off twice.
  */
 export function useVisibleViewport(): void {
@@ -28,27 +30,35 @@ export function useVisibleViewport(): void {
     const root = document.documentElement;
     const tallest = { height: 0, width: 0 };
 
-    const update = () => {
-      const isZoomed = isPageZoomed();
-      const visibleHeight = viewport.height * viewport.scale;
+    const isWriting = () => opensKeyboard(document.activeElement);
+    const visibleHeight = () => viewport.height * viewport.scale;
+
+    const updateStates = () => {
       const { clientHeight: pageHeight, clientWidth: width } = root;
       if (width !== tallest.width) Object.assign(tallest, { height: 0, width });
       tallest.height = Math.max(tallest.height, pageHeight);
 
       const isKeyboardOpen =
-        opensKeyboard(document.activeElement) &&
+        isWriting() &&
         window.matchMedia('(pointer: coarse)').matches &&
-        visibleHeight < KEYBOARD_RATIO * tallest.height;
+        visibleHeight() < KEYBOARD_RATIO * tallest.height;
       root.toggleAttribute('data-keyboard', isKeyboardOpen);
-      root.toggleAttribute('data-zoomed', isZoomed);
+      root.toggleAttribute('data-zoomed', isPageZoomed());
+    };
 
-      if (!isZoomed && pageHeight - visibleHeight > COVERED_TOLERANCE) {
-        root.style.setProperty('--app-height', `${String(visibleHeight)}px`);
+    const fitPage = () => {
+      if (isWriting() && !isPageZoomed() && root.clientHeight - visibleHeight() > COVERED_TOLERANCE) {
+        root.style.setProperty('--app-height', `${String(visibleHeight())}px`);
         root.style.setProperty('--app-top', `${String(viewport.offsetTop)}px`);
       } else {
         root.style.removeProperty('--app-height');
         root.style.removeProperty('--app-top');
       }
+    };
+
+    const update = () => {
+      updateStates();
+      fitPage();
     };
 
     /** The browser shows the field that opens the keyboard before the page gets shorter, which can cover it again. */
@@ -57,12 +67,23 @@ export function useVisibleViewport(): void {
       if (root.hasAttribute('data-keyboard')) document.activeElement?.scrollIntoView({ block: 'nearest' });
     };
 
+    /**
+     * A press on a button takes the focus from the field before the click, and the keyboard closes after it: the page keeps
+     * its height until then, or the button would leave the finger.
+     */
+    const onFocusChange = () => {
+      updateStates();
+      if (isWriting()) fitPage();
+    };
+
     const listeners = new AbortController();
     const { signal } = listeners;
     viewport.addEventListener('resize', onResize, { signal });
     viewport.addEventListener('scroll', update, { signal });
-    document.addEventListener('focusin', update, { signal });
-    document.addEventListener('focusout', update, { signal });
+    // a phone that turns: Safari resizes the visual viewport up to half a second after the window
+    window.addEventListener('resize', update, { signal });
+    document.addEventListener('focusin', onFocusChange, { signal });
+    document.addEventListener('focusout', onFocusChange, { signal });
     update();
     return () => {
       listeners.abort();
