@@ -4,13 +4,14 @@
 */
 .app-error {
   display: grid;
-  align-content: center;
+  align-content: safe center;
   justify-items: start;
   gap: 1.75rem;
   max-width: 40rem;
-  min-height: 100dvh;
+  height: 100dvh;
   margin-inline: auto;
   padding: 2rem 1rem;
+  overflow: auto; /* the window, #root, does not scroll */
 }
 
 .app-error h1 {

@@ -24,7 +24,7 @@ export const Page = styled.main`
   --foot-gap: 12px;
   --foot-bottom: max(36px, env(safe-area-inset-bottom) + 8px);
 
-  position: fixed;
+  position: absolute; /* in #root: fixed and shorter than the window, over a keyboard, it would color the bars of Safari */
   inset: var(--app-top, 0) 0 auto;
   height: var(--page-height);
   overflow: clip; /* not hidden, which lets a script or the focus scroll it: its parts are placed from its corner */

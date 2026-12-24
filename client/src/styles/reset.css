@@ -71,13 +71,25 @@ h6 {
   outline-offset: 2px;
 }
 
+/*
+  The window, which the page fills. Since version 26, Safari gives its bars the color of a fixed element that touches
+  them, and does not read it again when the theme changes. Since 26.2, it leaves out an element as large as the window
+  under the zero layer: the bars then follow the background of html.
+*/
 #root {
-  isolation: isolate;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-window);
+  isolation: isolate; /* on paper too, where it is not fixed */
 }
 
 /* The cells are grounds, which a browser leaves out of a printed page. */
 @media print {
   html {
     print-color-adjust: exact;
+  }
+
+  #root {
+    position: static;
   }
 }
