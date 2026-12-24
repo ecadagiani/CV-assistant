@@ -9,9 +9,12 @@ import { css, keyframes } from 'styled-components';
  */
 const HELD_PAGE = ':root[data-keyboard]:not([data-zoomed])';
 
+/** All but up and down. Sideways, a finger moves the caret of a field in Chrome on Android. */
+const STILL = 'pan-x pinch-zoom';
+
 export const stillPage = css`
   ${HELD_PAGE} & {
-    touch-action: pinch-zoom;
+    touch-action: ${STILL};
   }
 `;
 
@@ -31,7 +34,7 @@ const freeFinger = keyframes`
 const stillUnlessScrolls = (scroller: 'nearest' | 'self') => css`
   @supports (animation-timeline: scroll()) {
     ${HELD_PAGE} & {
-      touch-action: var(--touch-action, pinch-zoom);
+      touch-action: var(--touch-action, ${STILL});
       animation: ${freeFinger} linear;
       animation-timeline: scroll(${scroller});
     }

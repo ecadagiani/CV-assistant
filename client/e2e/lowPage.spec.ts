@@ -68,8 +68,8 @@ test('leaves nothing to scroll to a finger over the keyboard, but a text longer 
   await expect(field).toHaveCSS('touch-action', 'auto');
   await openKeyboard(page, field, 430);
 
-  await expect(page.getByRole('main')).toHaveCSS('touch-action', 'pinch-zoom');
-  await expect(field).toHaveCSS('touch-action', 'pinch-zoom');
+  await expect(page.getByRole('main')).toHaveCSS('touch-action', 'pan-x pinch-zoom');
+  await expect(field).toHaveCSS('touch-action', 'pan-x pinch-zoom');
 
   await field.fill(NINE_LINES);
   await expect(field).toHaveCSS('touch-action', 'auto');
