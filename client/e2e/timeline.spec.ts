@@ -39,7 +39,7 @@ async function measure(page: Page) {
     const drawing = section.querySelector('svg')?.getBoundingClientRect() ?? new DOMRect();
     const boxes = [...section.querySelectorAll('[data-id]')].map((item) => {
       const { bottom, left, right, top } = item.getBoundingClientRect();
-      const date = item.querySelector('p, [data-date]');
+      const date = item.querySelector('[data-date]');
       const line = date ? parseFloat(getComputedStyle(date).lineHeight) : NaN;
       const dateY = (date?.getBoundingClientRect().top ?? NaN) + line / 2 - drawing.top;
       return { bottom: bottom - drawing.top, dateY, left, right, top: top - drawing.top };
@@ -181,4 +181,34 @@ test('goes through every period and step with the keyboard, from the top', async
     await pressTab(page);
     await expect(button).toBeFocused();
   }
+});
+
+/** What tells the squares apart, for each number of events: one look for all the squares of the same number. */
+async function expectOneLookByLevel(page: Page, property: 'backgroundColor' | 'backgroundImage') {
+  await openAnswer(page, DESKTOP);
+  await expect(items(page).first()).toBeVisible();
+  const looks = await timeline(page)
+    .locator('[data-level]')
+    .evaluateAll(
+      (squares, name) => squares.map((square) => [square.getAttribute('data-level'), getComputedStyle(square)[name]]),
+      property,
+    );
+  const lookOf = new Map(looks.map(([level, look]) => [level, look]));
+
+  expect([...lookOf.keys()].sort()).toStrictEqual(['0', '1', '2', '3', 'now']);
+  expect(new Set(lookOf.values()).size).toBe(5);
+  expect(looks.filter(([level, look]) => lookOf.get(level) !== look)).toStrictEqual([]);
+}
+
+test('gives a month a shade for its number of events', async ({ page }) => {
+  await expectOneLookByLevel(page, 'backgroundColor');
+});
+
+test.describe('in the colors of the visitor', () => {
+  test.use({ contextOptions: { forcedColors: 'active' } });
+  test.skip(({ browserName }) => browserName === 'webkit', 'WebKit has no forced colors');
+
+  test('fills a month up with its number of events', async ({ page }) => {
+    await expectOneLookByLevel(page, 'backgroundImage');
+  });
 });

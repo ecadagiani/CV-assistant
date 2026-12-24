@@ -24,7 +24,7 @@ export const MAX_CELL_SIZE = Math.max(...PITCHES) - CELL_GAP;
 /** The smaller squares over the current month of an event that goes on. */
 export const FADING_CELLS = [6, 4, 2];
 const SKIP_HEIGHT = 32;
-/** The longest way from the last month of an item down to its date that still reads as "in front of". */
+/** The longest way from the oldest month of an item down to its date that still reads as "in front of". */
 const MAX_DETOUR = 48;
 
 export type TimelineLayout = {
@@ -41,7 +41,7 @@ export type TimelineLayout = {
 };
 
 type Career = {
-  /** Its first month goes on: smaller squares stand over it. */
+  /** Its most recent month goes on: smaller squares stand over it. */
   isGoingOn: boolean;
   items: readonly TimelineItem[];
   sizes: ReadonlyMap<string, ItemSize>;

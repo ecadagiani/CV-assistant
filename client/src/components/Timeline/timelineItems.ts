@@ -53,7 +53,7 @@ export function toStretches(datedEvents: readonly DatedEvent[], skipMinLength = 
     const stretch = stretches.at(-1);
     const nbEmptyMonths = (stretch?.at(-1) ?? Infinity) - month - 1;
     if (stretch && nbEmptyMonths < skipMinLength)
-      stretch.push(...Array.from({ length: nbEmptyMonths + 1 }, (_, index) => month + nbEmptyMonths - index));
+      stretch.push(...toMonths({ first: month, last: month + nbEmptyMonths }));
     else stretches.push([month]);
   }
   return stretches;

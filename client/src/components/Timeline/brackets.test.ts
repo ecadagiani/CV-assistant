@@ -62,6 +62,21 @@ describe('the brackets of any career', () => {
     expect(careersWithout(isSettled)).toStrictEqual([]);
   });
 
+  it('keep their usual distance with cards of the usual height', () => {
+    const { columnGap } = BRACKET_SIZES.phone;
+    const isSpaced = ({ items, layout }: ReturnType<typeof layOut>) => {
+      const columns = toColumns(layout.items);
+      const places = toBrackets(items, layout, BRACKET_SIZES.phone).paths.map(({ id, path }) => ({
+        column: columns.get(id) ?? NaN,
+        x: linesOf(path).verticals[0]?.at ?? linesOf(path).horizontals[0]?.to ?? NaN,
+      }));
+      const [first] = places;
+      return places.every(({ column, x }) => x - (first?.x ?? NaN) === (column - (first?.column ?? NaN)) * columnGap);
+    };
+
+    expect(careersWithout(isSpaced)).toStrictEqual([]);
+  });
+
   it('are drawn closer when the page has no room for them all', () => {
     const { end } = BRACKET_SIZES.phone;
     const isInside = (career: ReturnType<typeof layOut>) => {
@@ -108,7 +123,7 @@ describe('toBrackets', () => {
     expect(lines.get('0+40')?.verticals[0]?.at).toBeLessThan(lines.get('27+13')?.verticals[0]?.at ?? NaN);
   });
 
-  it('gives a list one tick for each month of its steps, and one line for all of them', () => {
+  it('gives a list one tick for each step, and one line for all of them', () => {
     const { lines, width } = draw([months(0, 1), months(2, 1), months(5, 1)]);
     const [list] = lines.values();
     expect(list?.horizontals).toHaveLength(4);
@@ -123,9 +138,13 @@ describe('toBrackets', () => {
   });
 
   it('ends at its last tick when that one joins the line to the date', () => {
-    const { lines } = draw([months(0, 2), months(2, 3)]);
-    for (const { horizontals, verticals } of lines.values())
-      expect(Math.max(...verticals.map(({ to }) => to))).toBe(Math.max(...horizontals.map(({ at }) => at)));
+    const { layout, lines } = draw([months(0, 3), months(4, 1)]);
+    const joined = layout.items.find(({ id }) => id === '0+3');
+    const ends = lines.get('0+3')?.horizontals.map(({ at }) => at - 0.5) ?? [];
+    // its line and its oldest month are apart, but in front of the same square
+    expect(joined?.lineY).not.toBe(joined?.oldestY);
+    expect(ends).toStrictEqual([joined?.newestY, joined?.lineY, joined?.lineY]);
+    expect(lines.get('0+3')?.verticals.map(({ to }) => to - 0.5)).toStrictEqual([joined?.lineY]);
   });
 
   it('cuts a bracket around the line that has to go through it', () => {

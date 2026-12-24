@@ -34,6 +34,13 @@ describe('the layout of any career', () => {
     expect(careersWithout(isClear)).toStrictEqual([]);
   });
 
+  it('is as high as its squares', () => {
+    const isWhole = ({ layout: { cellSize, height, monthTops } }: ReturnType<typeof layOut>) =>
+      Math.max(...monthTops.values()) + cellSize <= height;
+
+    expect(careersWithout(isWhole)).toStrictEqual([]);
+  });
+
   it('gives every month the same height, one under the other, except around a skipped time', () => {
     const isRegular = ({ layout: { monthTops, pitch, skipTops } }: ReturnType<typeof layOut>) => {
       const tops = [...monthTops.values()];

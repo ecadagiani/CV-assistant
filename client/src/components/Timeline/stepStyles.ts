@@ -22,7 +22,8 @@ export const StepList = styled.ol`
     grid-column: 1 / -1;
   }
 
-  /* "Dec 2020 –" and "Jan 2021" take two lines there, and leave the width to the titles: one date holds in 11ch */
+  /* "Dec 2020 –" and "Jan 2021" take two lines there, and leave the width to the titles. One date holds in 11ch: the rest
+     is half of the gap, and the padding of the line */
   @media ${MEDIA.phone} {
     grid-template-columns: fit-content(calc(12ch + 0.75rem)) minmax(0, 1fr);
   }

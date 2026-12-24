@@ -51,7 +51,7 @@ const LAST_STEPS = [
   event('labels', ['2020-12', '2021-01'], 'Labels of the public gardens', side),
 ];
 
-/** Four lists of short steps, of 1, 6, 8 and 2 steps from the oldest one, 16 periods, and a long time skipped. */
+/** Four lists of short steps, of 1, 6, 8 and 2 steps from the oldest one, 16 periods, and two times skipped. */
 export const DENSE_TIMELINE: TimelineEvent[] = [
   event('herbarium', ['2006-03', '2006-04'], 'A herbarium of the school yard'),
   event('orchard', ['2008-12', '2009-06'], 'Acme Orchards, a season of grafts'),

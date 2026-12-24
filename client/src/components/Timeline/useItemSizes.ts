@@ -13,9 +13,9 @@ const isSame = (a: ReadonlyMap<string, ItemSize>, b: ReadonlyMap<string, ItemSiz
     return other?.height === height && other.dateMiddle === dateMiddle;
   });
 
-/** The date of a card is its first line, and the one of a list stands in its first step. */
+/** The first date of a list is the one of its first step. */
 function measure(item: HTMLElement): ItemSize {
-  const date = item.querySelector('p, [data-date]');
+  const date = item.querySelector('[data-date]');
   if (!date) return { dateMiddle: 0, height: item.offsetHeight };
   const lineHeight = parseFloat(getComputedStyle(date).lineHeight) || 0;
   const dateTop = date.getBoundingClientRect().top - item.getBoundingClientRect().top;

@@ -54,7 +54,7 @@ function EventCard({ captures = [], detail, hasMore, period, projectLink, skills
   return (
     <>
       <Styled.Card $canOpen={canOpen} onClick={canOpen ? openFromCard : undefined}>
-        <Styled.Period>{period}</Styled.Period>
+        <Styled.Period data-date>{period}</Styled.Period>
         <Styled.Title>{title}</Styled.Title>
         <Styled.Text ref={textRef}>{text}</Styled.Text>
         {projectLink && (

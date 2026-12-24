@@ -189,6 +189,11 @@ describe('the shades of the squares', () => {
     expect(legend()).toStrictEqual(['1 cell = 1 month', '1', '2 activities in the month']);
   });
 
+  it('are explained without "or more" when the busiest month holds exactly three', () => {
+    render(<Timeline content={{ events: together(3) }} />);
+    expect(legend()).toStrictEqual(['1 cell = 1 month', '1', '3 activities in the month']);
+  });
+
   it('are the same from three events, and the legend says it', () => {
     const { container } = render(<Timeline content={{ events: together(4) }} />);
     expect(levels(container)).toStrictEqual(['1', '3']);

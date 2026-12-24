@@ -63,7 +63,7 @@ function placeHigh(items: readonly WaitingItem[], start: number, reach: number):
   return placed;
 }
 
-/** How low each item can go while it stays in front of its months, pushes no other one, and keeps over `bottom`. */
+/** How low each item can go while it stays in front of its months, and leaves the next ones the room to do so over `bottom`. */
 function toLowestTops(items: readonly PlacedItem[], bottom: number): number[] {
   const tops: number[] = [];
   let limit = bottom;

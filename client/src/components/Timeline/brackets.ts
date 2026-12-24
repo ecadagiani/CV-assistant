@@ -78,7 +78,7 @@ export type Brackets = {
   width: number;
 };
 
-/** A bracket has a tick at both ends of a period, or at each of the steps of a list. */
+/** A bracket has a tick at both ends, and at each step of a list. */
 export function toBrackets(items: readonly TimelineItem[], layout: TimelineLayout, size: BracketSize): Brackets {
   const columns = toColumns(layout.items);
   const columnOf = ({ id }: PlacedItem) => columns.get(id) ?? 0;
