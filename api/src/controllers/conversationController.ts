@@ -1,8 +1,7 @@
 import type { Language } from '@cv-assistant/contract/constants.ts';
 import type { Types } from 'mongoose';
 
-import type { PopulatedConversation } from '../models/conversation.ts';
-import type { IpData } from './ipController.ts';
+import type { Conversation, PopulatedConversation } from '../models/conversation.ts';
 
 import { ConversationModel } from '../models/conversation.ts';
 import { UserModel } from '../models/user.ts';
@@ -20,7 +19,7 @@ type KnownVisitor = { conversation?: LoadedConversation | undefined; user?: Load
 type ConversationDetails = {
   ip: string | undefined;
   language: Language;
-  location: Partial<IpData> | undefined;
+  location: Conversation['ip'];
   /** The `o` query parameter of the page. */
   origin: string;
   userAgent: string | undefined;

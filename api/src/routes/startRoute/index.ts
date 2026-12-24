@@ -60,7 +60,7 @@ export async function startRoute(req: Request, res: Response): Promise<Response>
     } satisfies StartResponse<Date | string>);
   } catch (error) {
     logError({ conversationId, userId }, 'start route error', error);
-    return res.status(500).json(String(error));
+    return res.status(500).json('Internal Server Error');
   }
 }
 

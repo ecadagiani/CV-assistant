@@ -1,13 +1,21 @@
 import type { SettingKey, SettingValue } from './defaults.ts';
 
 import { SettingModel } from '../../models/setting.ts';
+import { cacheRead } from '../../utils/cache.ts';
 
 /** Every setting of the database by its key: the defaults, and any key added since. */
 type Settings = Record<string, unknown>;
 
-const CACHE_DURATION_MS = 3_600_000;
+const settingsCache = cacheRead(readAllSettings, 3_600_000);
 
-let cache: { expiresAt: number; settings: Settings } | undefined;
+/** Makes the next read fetch the settings from the database. To call after each write. */
+export const clearSettingsCache = settingsCache.clear;
+export const getAllSettings = settingsCache.get;
+
+async function readAllSettings(): Promise<Settings> {
+  const settings = await SettingModel.find();
+  return Object.fromEntries(settings.map(({ key, value }) => [key, value]));
+}
 
 /** Inserts a setting, unless its key exists: a value edited in the admin stays. Tells whether it was inserted. */
 export async function saveNewSetting(key: string, value: unknown, description = ''): Promise<boolean> {
@@ -16,22 +24,6 @@ export async function saveNewSetting(key: string, value: unknown, description = 
   await SettingModel.create({ description, key, value });
   clearSettingsCache();
   return true;
-}
-
-/** Makes the next read fetch the settings from the database. To call after each write. */
-export function clearSettingsCache(): void {
-  cache = undefined;
-}
-
-export async function getAllSettings(): Promise<Settings> {
-  if (!cache || Date.now() > cache.expiresAt) {
-    const settings = await SettingModel.find();
-    cache = {
-      expiresAt: Date.now() + CACHE_DURATION_MS,
-      settings: Object.fromEntries(settings.map(({ key, value }) => [key, value])),
-    };
-  }
-  return cache.settings;
 }
 
 /** @throws When the setting is not in the database. */

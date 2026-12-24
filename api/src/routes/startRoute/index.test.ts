@@ -103,11 +103,12 @@ describe('startRoute', () => {
     expect(await response.json()).toMatchObject({ responses: [] });
   });
 
-  it('should answer 500 when the conversation cannot be opened', async () => {
+  it('should answer 500 without the reason when the conversation cannot be opened', async () => {
     vi.mocked(openConversation).mockRejectedValue(new Error('Mongo down'));
 
     const response = await request('/start', { ...POST, body: '{"language":"fr"}' });
 
     expect(response.status).toBe(500);
+    expect(await response.json()).toBe('Internal Server Error');
   });
 });

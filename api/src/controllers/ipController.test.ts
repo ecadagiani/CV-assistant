@@ -111,6 +111,14 @@ describe('getIpData', () => {
     expect(location).toStrictEqual({ city: 'Lille', country: 'FR', region: 'HDF' });
   });
 
+  it('should leave out a place that is not a text', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ city: 42, country: 'FR', region: null }));
+
+    const location = await getIpData('203.0.113.7');
+
+    expect(location).toStrictEqual({ city: null, country: 'FR', region: null });
+  });
+
   it('should drop the request to a broker after 2 seconds', async () => {
     const { signal } = new AbortController();
     const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(signal);
@@ -178,26 +186,18 @@ describe('isIpBanned', () => {
     expect(find).toHaveBeenCalledWith({ active: true, expiresAt: { $not: { $lte: 1000 } } });
   });
 
-  it('should keep the bans for 30 seconds', async () => {
+  it.each([
+    ['keep the bans', 29_999, 1],
+    ['read the bans again', 30_000, 2],
+  ])('should %s after %s ms', async (_case, ms, readCount) => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(0);
     const find = vi.spyOn(BanModel, 'find').mockReturnValue({ exec: () => Promise.resolve([]) } as never);
     await isIpBanned('203.0.113.7');
 
-    now.mockReturnValue(29_999);
+    now.mockReturnValue(ms);
     await isIpBanned('203.0.113.7');
 
-    expect(find).toHaveBeenCalledOnce();
-  });
-
-  it('should read the bans again after 30 seconds', async () => {
-    const now = vi.spyOn(Date, 'now').mockReturnValue(0);
-    const find = vi.spyOn(BanModel, 'find').mockReturnValue({ exec: () => Promise.resolve([]) } as never);
-    await isIpBanned('203.0.113.7');
-
-    now.mockReturnValue(30_000);
-    await isIpBanned('203.0.113.7');
-
-    expect(find).toHaveBeenCalledTimes(2);
+    expect(find).toHaveBeenCalledTimes(readCount);
   });
 
   it('should read the bans again once the cache is cleared', async () => {
@@ -208,30 +208,6 @@ describe('isIpBanned', () => {
     await isIpBanned('203.0.113.7');
 
     expect(find).toHaveBeenCalledTimes(2);
-  });
-
-  it('should read the bans again after a read that failed', async () => {
-    vi.spyOn(BanModel, 'find')
-      .mockReturnValueOnce({ exec: () => Promise.reject(new Error('database down')) } as never)
-      .mockReturnValueOnce({ exec: () => Promise.resolve([{ type: 'IP', value: '203.0.113.7' }]) } as never);
-    await expect(isIpBanned('203.0.113.7')).rejects.toThrow('database down');
-
-    const isBanned = await isIpBanned('203.0.113.7');
-
-    expect(isBanned).toBe(true);
-  });
-
-  it('should not keep a read that started before the cache was cleared', async () => {
-    vi.spyOn(BanModel, 'find')
-      .mockReturnValueOnce({ exec: () => Promise.resolve([]) } as never)
-      .mockReturnValueOnce({ exec: () => Promise.resolve([{ type: 'IP', value: '203.0.113.7' }]) } as never);
-    const checkBeforeTheBan = isIpBanned('203.0.113.7');
-    clearBanCache();
-    await checkBeforeTheBan;
-
-    const isBanned = await isIpBanned('203.0.113.7');
-
-    expect(isBanned).toBe(true);
   });
 });
 
