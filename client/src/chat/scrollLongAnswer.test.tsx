@@ -77,6 +77,16 @@ describe('useCreateContextChatScroll, with an answer longer than the page', () =
     expect(layout.chatScrolls).toStrictEqual([]);
   });
 
+  it('takes for the visitor a move that no input announced, as with a search in the page, while the answer grows', () => {
+    readLongAnswer();
+    // the next chunk comes before the scroll event
+    layout.scrollTop = START + 300;
+
+    showAnswer('Maps for', 3100);
+
+    expect(layout.chatScrolls).toStrictEqual([]);
+  });
+
   it.each([
     ['', START],
     [', and leaves too little text under it for the position of the page', START - 190],

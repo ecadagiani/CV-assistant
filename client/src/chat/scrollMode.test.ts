@@ -7,13 +7,25 @@ import { readScroll } from './scrollMode.ts';
 const TARGET = 1000;
 const END = 3000;
 
+type Changes = {
+  /** How much longer the content gets. */
+  endMove?: number;
+  hasVisitorInput?: boolean;
+  /** How far the target moves: as much as the end unless the test gives it, as when a text above both changes. */
+  targetMove?: number;
+};
+
 /** Moves the conversation between two distances to its target, negative under it. */
-function scroll(mode: ScrollMode, from: number, to: number, { endMove = 0, hasVisitorInput = true } = {}) {
+function scroll(
+  mode: ScrollMode,
+  from: number,
+  to: number,
+  { endMove = 0, hasVisitorInput = true, targetMove = endMove }: Changes = {},
+) {
   return readScroll(mode, {
-    from: { end: END, top: TARGET - from },
+    from: { end: END, target: TARGET - targetMove, top: TARGET - from },
     hasVisitorInput,
-    target: TARGET,
-    to: { end: END + endMove, top: TARGET - to },
+    to: { end: END + endMove, target: TARGET, top: TARGET - to },
   });
 }
 
@@ -34,7 +46,7 @@ describe('readScroll', () => {
     expect(scroll(mode, from, to)).toBe(expected);
   });
 
-  it.each<[string, ScrollMode, number, number, { endMove?: number; hasVisitorInput?: boolean }]>([
+  it.each<[string, ScrollMode, number, number, Changes]>([
     ['a smooth scroll on its way', 'gliding', 500, 300, { hasVisitorInput: false }],
     ['a smooth scroll past a target that moved up', 'gliding', 10, -300, { hasVisitorInput: false }],
     ['a move up of the browser', 'following', 0, 60, { hasVisitorInput: false }],
@@ -46,6 +58,13 @@ describe('readScroll', () => {
       -40,
       { endMove: 3780, hasVisitorInput: false },
     ],
+    [
+      'a move down of the browser with a target that moves alone',
+      'following',
+      0,
+      -40,
+      { hasVisitorInput: false, targetMove: 40 },
+    ],
     ['a longer content under a page that does not move', 'following', 60, 60, { endMove: 500 }],
     ['a target that moves up', 'following', -300, -300, {}],
     ['a target that moves up with a shorter content', 'following', -300, -250, { endMove: -100 }],
@@ -53,9 +72,13 @@ describe('readScroll', () => {
     expect(scroll(mode, from, to, options)).toBe(mode);
   });
 
-  it.each([
+  it.each<[string, Changes]>([
     ['whose moves send no event, as with a screen reader', { hasVisitorInput: false }],
     ['while the content gets longer', { endMove: 500 }],
+    [
+      'without an event, while the answer grows under the page',
+      { endMove: 500, hasVisitorInput: false, targetMove: 0 },
+    ],
   ])('knows a visitor who reads down from the target, %s', (_case, options) => {
     expect(scroll('following', 0, -300, options)).toBe('under');
   });

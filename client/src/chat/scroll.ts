@@ -23,8 +23,7 @@ import { shownMessagesState } from 'src/store/messages';
 import { observeSizes } from 'src/utils/observeSizes';
 
 import type { Anchor } from './anchor';
-import type { ScrollPosition } from './listGeometry';
-import type { ScrollMode } from './scrollMode';
+import type { ScrollMode, TargetedPosition } from './scrollMode';
 
 import { getAnchor, restoreAnchor } from './anchor';
 import { getScrollPaddings, getScrollPosition, getTop, makeFreeSpace } from './listGeometry';
@@ -72,7 +71,7 @@ export const useCreateContextChatScroll = () => {
   const modeRef = useRef<ScrollMode>('following');
   /** The visitor did something to the list since the chat last glided, or was asked for its target: a move can be theirs. */
   const hasVisitorInput = useRef(false);
-  const lastPosition = useRef<ScrollPosition>({ end: 0, top: 0 });
+  const lastPosition = useRef<TargetedPosition>({ end: 0, target: 0, top: 0 });
   const lastAnchor = useRef<Anchor | null>(null);
 
   const getTarget = (list: HTMLElement, end: number): number => {
@@ -81,18 +80,19 @@ export const useCreateContextChatScroll = () => {
     return followTarget({ end, exchangeTop, spaceAbove: getScrollPaddings(list).top });
   };
 
+  const getPosition = (list: HTMLElement): TargetedPosition => {
+    const position = getScrollPosition(list);
+    return { ...position, target: getTarget(list, position.end) };
+  };
+
   const fitFreeSpace = (messageList: HTMLElement) => {
     if (currentExchangeRef.current) makeFreeSpace(messageList, currentExchangeRef.current, isHistory);
   };
 
   const readPosition = (messageList: HTMLElement) => {
-    const to = getScrollPosition(messageList);
-    const mode = readScroll(modeRef.current, {
-      from: lastPosition.current,
-      hasVisitorInput: hasVisitorInput.current,
-      target: getTarget(messageList, to.end),
-      to,
-    });
+    const from = lastPosition.current;
+    const to = getPosition(messageList);
+    const mode = readScroll(modeRef.current, { from, hasVisitorInput: hasVisitorInput.current, to });
     if (mode === null) return;
     lastPosition.current = to;
     modeRef.current = mode;
@@ -114,8 +114,8 @@ export const useCreateContextChatScroll = () => {
     }
     if (modeRef.current === 'above' || modeRef.current === 'under') return;
 
-    const { end, top } = getScrollPosition(messageList);
-    if (Math.abs(getTarget(messageList, end) - top) <= AT_TARGET_TOLERANCE) {
+    const { target, top } = getPosition(messageList);
+    if (Math.abs(target - top) <= AT_TARGET_TOLERANCE) {
       // a smooth scroll with nowhere to go sends no event: the chat would wait for its end, and follow nothing
       modeRef.current = 'following';
       return;
@@ -227,13 +227,12 @@ export const useCreateContextChatScroll = () => {
     const isReading = modeRef.current === 'above' || modeRef.current === 'under';
     if (isReading && lastAnchor.current) restoreAnchor(messageList, lastAnchor.current);
     // a move of the chat, or of the browser when the text got shorter: not one of the visitor
-    lastPosition.current = getScrollPosition(messageList);
+    lastPosition.current = getPosition(messageList);
     // the text starts higher beside the head than under it: the same place on the page can be above the question for a
     // visitor who had started to read down from it, and even leave it under the page of a phone that turns.
     // Not at the same width: a keyboard that makes the window shorter takes the head away until it closes
-    const { end, top } = lastPosition.current;
-    const isAboveQuestion = top < getTarget(messageList, end);
-    if (isNewWidth && modeRef.current === 'under' && isAboveQuestion) modeRef.current = 'following';
+    const { target, top } = lastPosition.current;
+    if (isNewWidth && modeRef.current === 'under' && top < target) modeRef.current = 'following';
     follow(messageList, { behavior: 'instant' });
   });
 

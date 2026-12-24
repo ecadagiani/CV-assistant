@@ -18,13 +18,15 @@ const POSITION_TOLERANCE = 1; // px
  */
 export const AT_TARGET_TOLERANCE = 2; // px
 
+/** Where the conversation is scrolled, and where its target is at that time. */
+export type TargetedPosition = { target: number } & ScrollPosition;
+
 type Scroll = {
   /** Where the conversation was the last time that this function counted a move, and where it is now. */
-  from: ScrollPosition;
+  from: TargetedPosition;
   /** Whether the visitor did something to the list since the chat last glided, or was asked for its target. */
   hasVisitorInput: boolean;
-  target: number;
-  to: ScrollPosition;
+  to: TargetedPosition;
 };
 
 /**
@@ -32,17 +34,19 @@ type Scroll = {
  * The distance to the target is not enough to tell that the visitor left it: an image that loads moves the target away.
  * The browser also moves the content by itself: when it gets shorter, and when the text above changes its height, to hold
  * in place what shows. Safari can miss that place by 40 px. So a move that comes with a shorter content is never one of
- * the visitor, and one that comes with a longer content is theirs only if they did something to the list. Without a sign
- * of them, a move down can still be theirs, as with a screen reader, but not a move up.
+ * the visitor, and one that comes with another target is theirs only if they did something to the list: the text above
+ * moves the target, and an answer that grows under the page leaves it where it was. Without a sign of them, a move down
+ * can still be theirs, as with a screen reader or a search in the page, but not a move up.
  */
-export function readScroll(mode: ScrollMode, { from, hasVisitorInput, target, to }: Scroll): null | ScrollMode {
-  const distance = target - to.top;
+export function readScroll(mode: ScrollMode, { from, hasVisitorInput, to }: Scroll): null | ScrollMode {
+  const distance = to.target - to.top;
   const move = to.top - from.top;
   const isAboveTarget = distance > (move > 0 ? AT_TARGET_TOLERANCE : POSITION_TOLERANCE);
   if (isAboveTarget && to.end === from.end && Math.abs(move) <= POSITION_TOLERANCE) return null;
   if (mode === 'gliding' && !hasVisitorInput) return mode;
 
-  const canBeVisitor = hasVisitorInput ? to.end >= from.end : to.end === from.end;
+  const isSameTarget = Math.abs(to.target - from.target) <= POSITION_TOLERANCE;
+  const canBeVisitor = to.end >= from.end && (hasVisitorInput || isSameTarget);
   if (isAboveTarget) return move < -POSITION_TOLERANCE && canBeVisitor && hasVisitorInput ? 'above' : mode;
   if (distance >= -POSITION_TOLERANCE) return 'following';
   // a target that moves up leaves them under it too: the chat goes up with it for those who follow
