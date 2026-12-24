@@ -6,6 +6,9 @@ import { css, keyframes } from 'styled-components';
  * would make the page as much shorter, over an empty band.
  * Not on a zoomed page, which one finger moves around. Not in JavaScript either: once a touchmove is canceled, Safari
  * gives no click to a finger that trembles on a button.
+ *
+ * pointer-events changes with touch-action, between two values that mean the same in HTML: Safari reads the touch-action
+ * of a text again only when it draws the text again, which a change of this inherited property makes it do.
  */
 const HELD_PAGE = ':root[data-keyboard]:not([data-zoomed])';
 
@@ -14,6 +17,7 @@ const STILL = 'pan-x pinch-zoom';
 
 export const stillPage = css`
   ${HELD_PAGE} & {
+    pointer-events: visiblepainted;
     touch-action: ${STILL};
   }
 `;
@@ -22,6 +26,8 @@ const freeFinger = keyframes`
   from,
   to {
     --touch-action: auto;
+
+    pointer-events: auto;
   }
 `;
 

@@ -69,10 +69,12 @@ test('leaves nothing to scroll to a finger over the keyboard, but a text longer 
   await openKeyboard(page, field, 430);
 
   await expect(page.getByRole('main')).toHaveCSS('touch-action', 'pan-x pinch-zoom');
+  await expect(page.getByRole('main')).toHaveCSS('pointer-events', /^visiblePainted$/i);
   await expect(field).toHaveCSS('touch-action', 'pan-x pinch-zoom');
 
   await field.fill(NINE_LINES);
   await expect(field).toHaveCSS('touch-action', 'auto');
+  await expect(field).toHaveCSS('pointer-events', 'auto');
   await expect(field).toHaveCSS('overscroll-behavior-y', 'contain');
 });
 
