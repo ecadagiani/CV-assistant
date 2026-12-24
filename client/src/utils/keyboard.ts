@@ -8,3 +8,6 @@ const COMPOSITION_KEY_CODE = 229;
 export const isComposing = (event: KeyboardEvent): boolean =>
   // eslint-disable-next-line @typescript-eslint/no-deprecated -- the only sign that Safari gives
   event.isComposing || event.keyCode === COMPOSITION_KEY_CODE;
+
+/** Whether the keyboard of a touch screen is open, as useVisibleViewport sees it. */
+export const isScreenKeyboardOpen = (): boolean => document.documentElement.hasAttribute('data-keyboard');

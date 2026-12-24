@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import TextArea from './index.tsx';
 
@@ -20,6 +20,10 @@ function Field({ onEnter }: { onEnter?: () => void }) {
 
 const field = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Text' });
 
+afterEach(() => {
+  document.documentElement.removeAttribute('data-keyboard');
+});
+
 describe('TextArea', () => {
   it('calls onEnter for Enter alone, and leaves Shift+Enter to the browser, which makes a line', () => {
     const onEnter = vi.fn();
@@ -29,6 +33,17 @@ describe('TextArea', () => {
     expect(onEnter).not.toHaveBeenCalled();
 
     expect(fireEvent.keyDown(field(), { key: 'Enter' })).toBe(false);
+    expect(onEnter).toHaveBeenCalledOnce();
+  });
+
+  // what the send key of an iPhone gives after a sentence, whether its Shift came on by itself or was pressed
+  it('calls onEnter for the key of a touch screen, even with Shift', () => {
+    const onEnter = vi.fn();
+    render(<Field onEnter={onEnter} />);
+    document.documentElement.toggleAttribute('data-keyboard', true);
+
+    expect(fireEvent.keyDown(field(), { code: 'Enter', key: 'Enter', keyCode: 13, shiftKey: true })).toBe(false);
+
     expect(onEnter).toHaveBeenCalledOnce();
   });
 

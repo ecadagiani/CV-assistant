@@ -44,6 +44,19 @@ test('stands whole in the 50 px that a phone in landscape leaves above its keybo
   await expectWhole();
 });
 
+// an iPhone turns the Shift of its screen on by itself after a sentence
+test('sends with the key of a touch screen, even with Shift', async ({ api, page }) => {
+  await page.setViewportSize(PHONE);
+  await openPage(page);
+  await openKeyboard(page, chatInput(page), 430);
+  await chatInput(page).fill('Do you draw maps?');
+
+  await page.keyboard.press('Shift+Enter');
+
+  await expect(chatInput(page)).toHaveValue('');
+  expect(api.userMessages.at(-1)).toMatchObject({ content: { text: 'Do you draw maps?' } });
+});
+
 test('keeps its last line beside its buttons when the text is longer than the field', async ({ page }) => {
   await page.setViewportSize(PHONE);
   await openPage(page);

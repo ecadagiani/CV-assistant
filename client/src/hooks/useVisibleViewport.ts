@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import { isScreenKeyboardOpen } from 'src/utils/keyboard';
 import { isPageZoomed } from 'src/utils/pageZoom';
 
 /** Shorter than this share of the tallest page seen at the same width, the page has a keyboard under it. */
@@ -64,7 +65,7 @@ export function useVisibleViewport(): void {
     /** The browser shows the field that opens the keyboard before the page gets shorter, which can cover it again. */
     const onResize = () => {
       update();
-      if (root.hasAttribute('data-keyboard')) document.activeElement?.scrollIntoView({ block: 'nearest' });
+      if (isScreenKeyboardOpen()) document.activeElement?.scrollIntoView({ block: 'nearest' });
     };
 
     /**
