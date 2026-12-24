@@ -17,16 +17,16 @@ function Legend({ hasMore, levels }: LegendProps) {
   const { t } = useTranslation();
   const counts = COUNT_LEVELS.filter((level) => levels.has(level));
   const highest = counts.at(-1) ?? 0;
-  const unit = highest > 1 ? t('activities in the month') : t('activity in the month');
+  const highestText = hasMore
+    ? t('x_or_more_activities_in_month', { count: highest })
+    : t('x_activities_in_month', { count: highest });
 
   return (
     <Styled.Legend aria-hidden="true">
       <span>{t('1 cell = 1 month')}</span>
       {counts.map((level) => (
         <Styled.LegendEntry $level={level} key={level}>
-          {[level, hasMore && level === highest && t('or more'), level === highest && unit]
-            .filter((part) => part !== false)
-            .join(' ')}
+          {level === highest ? highestText : level}
         </Styled.LegendEntry>
       ))}
       {levels.has('now') && <Styled.LegendEntry $level="now">{t('this month')}</Styled.LegendEntry>}

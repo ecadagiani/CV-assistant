@@ -19,6 +19,8 @@ import { ITEM_GAP, longestDetour, placeItems } from './placeItems';
 /** The heights that a month can have, with the space under its square. All the months have the same one. */
 const PITCHES = [14, 15, 16, 17, 18];
 const CELL_GAP = 2;
+/** The side of the squares of the highest months. */
+export const MAX_CELL_SIZE = Math.max(...PITCHES) - CELL_GAP;
 /** The smaller squares over the current month of an event that goes on. */
 export const FADING_CELLS = [6, 4, 2];
 const SKIP_HEIGHT = 32;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { careersWithout, layOut, months } from '../../../test/helpers/careers.ts';
 import { BRACKET_SIZES, toBrackets, toColumns } from './brackets.ts';
-import { layoutTimeline } from './layoutTimeline.ts';
+import { layoutTimeline, MAX_CELL_SIZE } from './layoutTimeline.ts';
 import { isBeside } from './placeItems.ts';
 
 type Line = { from: number; to: number };
@@ -45,15 +45,33 @@ describe('the brackets of any career', () => {
     expect(careersWithout(isApart)).toStrictEqual([]);
   });
 
-  it('take a width that follows the months, not the heights of the items, which follow it', () => {
-    const isSettled = ({ items, layout }: ReturnType<typeof layOut>) => {
-      const sizes = new Map(items.map(({ id }) => [id, { dateMiddle: 23, height: 400 }]));
-      const higher = layoutTimeline({ isGoingOn: false, items, sizes, stretches: [[...layout.monthTops.keys()]] });
-      const widths = [layout, higher].map((each) => toBrackets(items, each, BRACKET_SIZES.phone).width);
+  /** The same career with much higher items: higher months, and more brackets side by side. */
+  const withHighItems = ({ items, layout }: ReturnType<typeof layOut>) => {
+    const sizes = new Map(items.map(({ id }) => [id, { dateMiddle: 23, height: 400 }]));
+    return layoutTimeline({ isGoingOn: false, items, sizes, stretches: [[...layout.monthTops.keys()]] });
+  };
+
+  it('take a width that, with the squares, follows the months and not the heights of the items, which follow it', () => {
+    const isSettled = (career: ReturnType<typeof layOut>) => {
+      const widths = [career.layout, withHighItems(career)].map(
+        (layout) => layout.cellSize + toBrackets(career.items, layout, BRACKET_SIZES.phone).width,
+      );
       return new Set(widths).size === 1;
     };
 
     expect(careersWithout(isSettled)).toStrictEqual([]);
+  });
+
+  it('are drawn closer when the page has no room for them all', () => {
+    const { end } = BRACKET_SIZES.phone;
+    const isInside = (career: ReturnType<typeof layOut>) => {
+      const layout = withHighItems(career);
+      const { paths, width } = toBrackets(career.items, layout, BRACKET_SIZES.phone);
+      const lastX = width - end - (MAX_CELL_SIZE - layout.cellSize) + 0.5;
+      return paths.every(({ path }) => linesOf(path).verticals.every(({ at }) => at <= lastX));
+    };
+
+    expect(careersWithout(isInside)).toStrictEqual([]);
   });
 
   it('share a column only when one ends over the other', () => {
@@ -80,8 +98,8 @@ describe('toBrackets', () => {
   it('draws a lone bracket against the squares, with a tick at both ends and a line to the date', () => {
     const { items, layout } = layOut([months(0, 3)]);
     expect(toBrackets(items, layout, BRACKET_SIZES.wide)).toStrictEqual({
-      paths: [{ id: '0+3', path: 'M6.5 23.5V51.5M2.5 23.5H6.5M2.5 51.5H6.5M6.5 23.5H18' }],
-      width: 18,
+      paths: [{ id: '0+3', path: 'M6.5 23.5V51.5M2.5 23.5H6.5M2.5 51.5H6.5M6.5 23.5H22' }],
+      width: 22, // 18, and the 4 px that the squares can still take
     });
   });
 
@@ -102,6 +120,12 @@ describe('toBrackets', () => {
     const lower = layout.items.at(-1);
     expect(lower?.lineY).toBeGreaterThan(lower?.oldestY ?? NaN);
     expect(lines.get('0+3')?.verticals.at(-1)?.to).toBe((lower?.lineY ?? NaN) + 0.5);
+  });
+
+  it('ends at its last tick when that one joins the line to the date', () => {
+    const { lines } = draw([months(0, 2), months(2, 3)]);
+    for (const { horizontals, verticals } of lines.values())
+      expect(Math.max(...verticals.map(({ to }) => to))).toBe(Math.max(...horizontals.map(({ at }) => at)));
   });
 
   it('cuts a bracket around the line that has to go through it', () => {

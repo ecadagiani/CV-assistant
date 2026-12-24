@@ -27,18 +27,26 @@ const colors = new Map(
     { dark, light },
   ]),
 );
-const activeShare =
-  Number(/--active: color-mix\(in srgb, var\(--ink-1\) (\d+)%, var\(--panel\)\)/.exec(tokens)?.[1]) / 100;
+/** How much ink the colors mixed over another one take. */
+const inkShares = new Map(
+  [...tokens.matchAll(/--([\w-]+): color-mix\(in srgb, var\(--ink-1\) (\d+)%/g)].map(([, name, percentage]) => [
+    name,
+    Number(percentage) / 100,
+  ]),
+);
 
 function rgbOf(color: string, scheme: Scheme): Rgb {
-  if (color === 'active') {
-    const ink = rgbOf('ink-1', scheme);
-    return rgbOf('panel', scheme).map((channel, i) => channel * (1 - activeShare) + (ink[i] ?? 0) * activeShare) as Rgb;
-  }
+  if (color === 'active') return mixWithInk(color, 'panel', scheme);
   const digits = colors.get(color)?.[scheme]?.slice(1) ?? '';
   const hex = digits.length === 3 ? digits.replaceAll(/./g, '$&$&') : digits;
   if (hex.length !== 6) throw new Error(`--${color} is not a light-dark() of two opaque colors`);
   return [0, 2, 4].map((start) => parseInt(hex.slice(start, start + 2), 16)) as Rgb;
+}
+
+function mixWithInk(color: string, ground: string, scheme: Scheme): Rgb {
+  const share = inkShares.get(color) ?? NaN;
+  const ink = rgbOf('ink-1', scheme);
+  return rgbOf(ground, scheme).map((channel, i) => channel * (1 - share) + (ink[i] ?? 0) * share) as Rgb;
 }
 
 /** The relative luminance of WCAG. */
@@ -50,8 +58,10 @@ function luminance(rgb: Rgb): number {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-function contrast(first: string, second: string, scheme: Scheme): number {
-  const luminances = [first, second].map((color) => luminance(rgbOf(color, scheme)));
+function contrast(first: Rgb | string, second: string, scheme: Scheme): number {
+  const luminances = [first, second].map((color) =>
+    luminance(typeof color === 'string' ? rgbOf(color, scheme) : color),
+  );
   return (Math.max(...luminances) + 0.05) / (Math.min(...luminances) + 0.05);
 }
 
@@ -129,5 +139,10 @@ describe.each(SCHEMES)('the contrast in %s', (scheme) => {
 
   it.each(['ground', 'panel', 'active'])('lets the focus ring be seen on %s', (ground) => {
     expect(contrast('signal', ground, scheme)).toBeGreaterThanOrEqual(3);
+  });
+
+  // behind the text of the conversation: the page beside the head, the wall under it
+  it.each(['ground', 'wall'])('lets a month with one event be seen on %s', (ground) => {
+    expect(contrast(mixWithInk('level-1', ground, scheme), ground, scheme)).toBeGreaterThanOrEqual(3);
   });
 });

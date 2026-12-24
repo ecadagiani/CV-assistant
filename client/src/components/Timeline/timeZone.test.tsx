@@ -26,7 +26,7 @@ const MISSION = {
 };
 
 /** How many months are drawn. */
-const nbMonths = (container: HTMLElement) => container.querySelectorAll('[data-month]').length;
+const nbMonths = (container: HTMLElement) => container.querySelectorAll('[data-level]').length;
 
 describe.each([
   {

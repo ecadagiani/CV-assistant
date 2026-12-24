@@ -31,7 +31,7 @@ const event = (
 const side = { timelinePosition: 0 };
 const study = { kind: 'study' } as const;
 
-/** Four steps or more, each less than a year from the next one. */
+/** Two lists of short steps, each less than a year from the next one. */
 const FIRST_STEPS = [
   event('bonsai', ['2011-05'], 'A bonsai for the town hall', side),
   event('latin', ['2011-12', '2012-01'], 'Latin of the plants', { ...study, timelinePosition: 2 }),
@@ -51,7 +51,7 @@ const LAST_STEPS = [
   event('labels', ['2020-12', '2021-01'], 'Labels of the public gardens', side),
 ];
 
-/** In the order of the page: two groups of 6 and 8 steps, 3 steps alone in 2006, 2022 and 2023, and a long time skipped. */
+/** Four lists of short steps, of 1, 6, 8 and 2 steps from the oldest one, 16 periods, and a long time skipped. */
 export const DENSE_TIMELINE: TimelineEvent[] = [
   event('herbarium', ['2006-03', '2006-04'], 'A herbarium of the school yard'),
   event('orchard', ['2008-12', '2009-06'], 'Acme Orchards, a season of grafts'),

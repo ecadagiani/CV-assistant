@@ -3,11 +3,10 @@ import { useTranslation } from 'react-i18next';
 import EventCard from 'src/components/Event/EventCard';
 import { hasMoreThanCard, toCardSkills } from 'src/components/Event/eventContent';
 import EventDetail from 'src/components/Event/EventDetail';
+import { usePeriodText } from 'src/components/Event/usePeriodText';
 import PlainMarkdown from 'src/components/Markdown/PlainMarkdown';
 
 import type { DatedEvent } from './timelineItems';
-
-import { usePeriodText } from './usePeriodText';
 
 type PeriodCardProps = {
   dated: DatedEvent;
@@ -18,8 +17,9 @@ type PeriodCardProps = {
 /** An event of some months. Its card leaves out the site and the captures, to stay as high as the others. */
 function PeriodCard({ dated, isParallel }: PeriodCardProps) {
   const { t } = useTranslation();
-  const { event } = dated;
-  const periodText = usePeriodText()(dated);
+  const toPeriodText = usePeriodText();
+  const { event, period } = dated;
+  const periodText = toPeriodText(event, period);
 
   return (
     <EventCard

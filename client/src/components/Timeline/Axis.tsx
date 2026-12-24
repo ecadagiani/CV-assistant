@@ -28,6 +28,7 @@ function Axis({ items, layout, levels, lit, size }: AxisProps) {
   const { cellSize, height, monthTops, pitch, skipTops } = layout;
   const { paths, width } = toBrackets(items, layout, size);
   const [[currentMonth, firstLevel] = []] = levels;
+  const isFaded = (month: Month) => lit !== undefined && !lit.months.includes(month);
 
   return (
     <Styled.Axis aria-hidden="true">
@@ -50,13 +51,19 @@ function Axis({ items, layout, levels, lit, size }: AxisProps) {
           FADING_CELLS.map((side, index) => {
             const margin = (cellSize - side) / 2;
             const top = (monthTops.get(currentMonth) ?? 0) - (index + 1) * pitch + margin;
-            return <Styled.FadingMonth key={side} style={{ height: side, left: margin, top, width: side }} />;
+            return (
+              <Styled.FadingMonth
+                $isFaded={isFaded(currentMonth)}
+                key={side}
+                style={{ height: side, left: margin, top, width: side }}
+              />
+            );
           })}
         {[...levels].map(([month, level]) => (
           <Styled.Month
-            $isFaded={lit !== undefined && !lit.months.includes(month)}
+            $isFaded={isFaded(month)}
             $level={level}
-            data-month={level}
+            data-level={level}
             key={month}
             style={{ height: cellSize, top: monthTops.get(month), width: cellSize }}
           />

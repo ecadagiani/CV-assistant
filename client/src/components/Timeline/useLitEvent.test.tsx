@@ -16,7 +16,7 @@ const JOB: TimelineEvent = {
 };
 
 const cardOf = (title: string) => screen.getByRole('heading', { name: title }).closest('li') ?? document.body;
-const squares = (container: HTMLElement) => [...container.querySelectorAll('[data-month]')];
+const squares = (container: HTMLElement) => [...container.querySelectorAll('[data-level]')];
 
 describe('the squares of the other cards', () => {
   /** Two events, each with a detail: 14 squares for the first one, 6 for the other one. */
@@ -28,6 +28,8 @@ describe('the squares of the other cards', () => {
     return {
       button: within(card).getByRole('button'),
       card,
+      fadedBrackets: () =>
+        [...container.querySelectorAll('path')].map((bracket) => getComputedStyle(bracket).opacity !== '1'),
       nbFaded: () => squares(container).filter((square) => getComputedStyle(square).opacity !== '1').length,
     };
   }
@@ -43,6 +45,24 @@ describe('the squares of the other cards', () => {
 
     fireEvent.pointerOver(card, { pointerType: 'touch' });
     expect(nbFaded()).toBe(0);
+  });
+
+  it('fade with their bracket', () => {
+    const { card, fadedBrackets } = renderTwoCards();
+    expect(fadedBrackets()).toStrictEqual([false, false]);
+
+    fireEvent.pointerOver(card, { pointerType: 'mouse' });
+    expect(fadedBrackets()).toStrictEqual([true, false]);
+  });
+
+  it('fade with the smaller ones over the current month', () => {
+    const goesOn = { ...JOB, end: undefined, id: 'goes on', ongoing: true };
+    const { container } = render(<Timeline content={{ events: [goesOn, { ...JOB, id: 'other', title: 'Other' }] }} />);
+    const fading = () => [...container.querySelectorAll('i:not([data-level])')].map((i) => getComputedStyle(i).opacity);
+    expect(fading()).toStrictEqual(['1', '1', '1']);
+
+    fireEvent.pointerOver(cardOf('Other'), { pointerType: 'mouse' });
+    expect(fading()).toStrictEqual(['0.3', '0.3', '0.3']);
   });
 
   it('fade while a card holds the focus, unless a mouse is over another one', () => {

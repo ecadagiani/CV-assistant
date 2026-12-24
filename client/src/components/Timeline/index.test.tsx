@@ -22,7 +22,7 @@ const JOB: TimelineEvent = {
 const cardOf = (title: string) => screen.getByRole('heading', { name: title }).closest('li') ?? document.body;
 /** The line of a step, by its date and its title. */
 const stepLine = (name: string) => screen.getByRole('button', { name });
-const squares = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('[data-month]')];
+const squares = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('[data-level]')];
 
 describe('Timeline', () => {
   // the timeline reads the clock for its ongoing events: a fixed day keeps the tests away from a month change
@@ -38,6 +38,33 @@ describe('Timeline', () => {
 
     expect(within(cardOf('Acme Robotics')).getByText('Feb 2012 – Mar 2013 · 1 year and 2 months')).toBeDefined();
     expect(squares(container)).toHaveLength(14);
+  });
+
+  it('puts the squares one under the other, and three smaller ones over the current month of an event that goes on', () => {
+    const tops = (event: TimelineEvent) => {
+      const { container, unmount } = render(<Timeline content={{ events: [event] }} />);
+      const topsOf = (selector: string) =>
+        [...container.querySelectorAll<HTMLElement>(selector)].map(({ style }) => style.top);
+      const all = { fading: topsOf('i:not([data-level])'), months: topsOf('i[data-level]') };
+      unmount();
+      return all;
+    };
+
+    const threeMonths = { end: '2012-04-01T00:00:00.000Z', start: '2012-02-01T00:00:00.000Z' };
+    expect(tops({ ...JOB, ...threeMonths })).toStrictEqual({ fading: [], months: ['0px', '14px', '28px'] });
+    expect(tops({ ...JOB, end: undefined, ongoing: true, start: '2024-10-01T00:00:00.000Z' })).toStrictEqual({
+      fading: ['31px', '18px', '5px'],
+      months: ['42px', '56px'],
+    });
+  });
+
+  it('keeps no room for the smaller squares when an event ends after the current month', () => {
+    const later = { ...JOB, end: '2025-03-01T00:00:00.000Z', id: 'later', start: '2024-09-01T00:00:00.000Z' };
+    const goesOn = { ...JOB, end: undefined, ongoing: true, start: '2024-10-01T00:00:00.000Z' };
+    const { container } = render(<Timeline content={{ events: [later, goesOn] }} />);
+
+    expect(squares(container)[0]?.style.top).toBe('0px');
+    expect(container.querySelectorAll('i:not([data-level])')).toHaveLength(0);
   });
 
   it('says it in the language of the page', async () => {
@@ -152,7 +179,7 @@ describe('the shades of the squares', () => {
       id: String(index),
       start: date('2012-01'),
     }));
-  const levels = (container: HTMLElement) => squares(container).map((square) => square.dataset['month']);
+  const levels = (container: HTMLElement) => squares(container).map((square) => square.dataset['level']);
   const legend = () =>
     [...(screen.getByText('1 cell = 1 month').parentElement?.children ?? [])].map((entry) => entry.textContent);
 
@@ -166,6 +193,16 @@ describe('the shades of the squares', () => {
     const { container } = render(<Timeline content={{ events: together(4) }} />);
     expect(levels(container)).toStrictEqual(['1', '3']);
     expect(legend()).toStrictEqual(['1 cell = 1 month', '1', '3 or more activities in the month']);
+  });
+
+  it('leave the current month out of what the legend counts', () => {
+    vi.useFakeTimers({ now: new Date(2012, 0, 15), toFake: ['Date'] });
+    const goesOn = { ...JOB, end: undefined, id: 'goes on', ongoing: true, start: date('2011-12') };
+    const thisMonth = [1, 2, 3].map((id) => ({ ...JOB, end: undefined, id: String(id), start: date('2012-01') }));
+    const { container } = render(<Timeline content={{ events: [goesOn, ...thisMonth] }} />);
+    vi.useRealTimers();
+    expect(levels(container)).toStrictEqual(['now', '1']);
+    expect(legend()).toStrictEqual(['1 cell = 1 month', '1 activity in the month', 'this month']);
   });
 
   it('tell the current month of an event that goes on', () => {

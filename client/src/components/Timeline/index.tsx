@@ -12,14 +12,13 @@ import Axis from './Axis';
 import { BRACKET_SIZES } from './brackets';
 import { layoutTimeline } from './layoutTimeline';
 import Legend from './Legend';
-import { nbEventsIn, toLevel } from './monthLevels';
+import { HIGHEST_LEVEL, nbEventsIn, toLevel } from './monthLevels';
 import PeriodCard from './PeriodCard';
-import StepLine from './StepLine';
-import { StepList } from './stepStyles';
+import StepList from './StepList';
 import * as Styled from './styles';
 import { toDatedEvents, toMonths, toStretches, toTimelineItems } from './timelineItems';
 import { useItemSizes } from './useItemSizes';
-import { useLitItem } from './useLitItem';
+import { useLitEvent } from './useLitEvent';
 
 /**
  * A career, the most recent first: one square for each month, darker when more happened in it, and beside the squares a
@@ -29,7 +28,7 @@ function Timeline({ content: { events, params } }: { content: TimelineContent })
   const { t } = useTranslation();
   const isPhone = useMediaQuery(MEDIA.phone);
   const [now] = useState(() => new Date());
-  const { litId, toHandlers } = useLitItem();
+  const { litId, toHandlers } = useLitEvent();
 
   const datedEvents = toDatedEvents(events, now);
   const stretches = toStretches(datedEvents, params?.skipMinLength);
@@ -37,8 +36,10 @@ function Timeline({ content: { events, params } }: { content: TimelineContent })
   const levels = new Map(months.map((month) => [month, toLevel(datedEvents, month)]));
   const items = toTimelineItems(datedEvents, stretches);
   const [listRef, sizes] = useItemSizes(items.map(({ id }) => id).join(' '));
-  const isGoingOn = datedEvents.some(({ period }) => period.isOngoing);
-  const layout = layoutTimeline({ isGoingOn, items, sizes, stretches });
+  const layout = layoutTimeline({ isGoingOn: [...levels.values()][0] === 'now', items, sizes, stretches });
+  const hasMore = [...levels].some(
+    ([month, level]) => level === HIGHEST_LEVEL && nbEventsIn(datedEvents, month) > HIGHEST_LEVEL,
+  );
 
   const eventsOf = (item: TimelineItem) => (item.type === 'steps' ? item.steps : [item.dated]);
   const [lit] = items.flatMap((item) =>
@@ -49,7 +50,7 @@ function Timeline({ content: { events, params } }: { content: TimelineContent })
 
   return (
     <section aria-label={t('Career, most recent first')}>
-      <Legend hasMore={months.some((month) => nbEventsIn(datedEvents, month) > 3)} levels={new Set(levels.values())} />
+      <Legend hasMore={hasMore} levels={new Set(levels.values())} />
       <Styled.Board>
         <Axis
           items={items}
@@ -61,23 +62,17 @@ function Timeline({ content: { events, params } }: { content: TimelineContent })
         <Styled.Items ref={listRef} style={{ height: layout.height }}>
           {layout.items.map(({ id, top }) => {
             const item = items.find((other) => other.id === id);
-            if (item?.type === 'period')
-              return (
-                <Styled.Place {...toHandlers(id)} data-id={id} key={id} style={{ top }}>
-                  {/* a phone has no room for the words of a parallel period */}
-                  <PeriodCard dated={item.dated} isParallel={item.isParallel && !isPhone} />
-                </Styled.Place>
-              );
             return (
-              <Styled.Place data-id={id} key={id} style={{ top }}>
-                <StepList>
-                  {item?.steps.map((step) => (
-                    <li {...toHandlers(step.event.id)} key={step.event.id}>
-                      <StepLine dated={step} />
-                    </li>
-                  ))}
-                </StepList>
-              </Styled.Place>
+              item && (
+                <Styled.Place {...(item.type === 'period' && toHandlers(id))} data-id={id} key={id} style={{ top }}>
+                  {item.type === 'period' ? (
+                    // a phone has no room for the words of a parallel period
+                    <PeriodCard dated={item.dated} isParallel={item.isParallel && !isPhone} />
+                  ) : (
+                    <StepList steps={item.steps} toHandlers={toHandlers} />
+                  )}
+                </Styled.Place>
+              )
             );
           })}
         </Styled.Items>

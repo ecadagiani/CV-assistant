@@ -1,4 +1,4 @@
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 
 import { MEDIA } from 'src/styles/breakpoints';
 import { noteStyle } from 'src/styles/note';
@@ -85,22 +85,29 @@ export const Months = styled.div`
   position: relative;
 `;
 
+/** Behind what the visitor is on. By the opacity, which also shows in the colors that the visitor forces. */
+const fadedStyle = css<{ $isFaded: boolean }>`
+  opacity: ${({ $isFaded }) => ($isFaded ? 0.3 : 1)};
+`;
+
 export const Month = styled.i<{ $isFaded: boolean; $level: Level }>`
   position: absolute;
-  opacity: ${({ $isFaded }) => ($isFaded ? 0.3 : 1)};
+  ${fadedStyle}
   ${levelStyle}
 `;
 
 /** Over the current month of an event that goes on. */
-export const FadingMonth = styled.i`
+export const FadingMonth = styled.i<{ $isFaded: boolean }>`
   position: absolute;
+  ${fadedStyle}
   background: var(--ink-1);
   forced-color-adjust: none;
 `;
 
 export const Bracket = styled.path<{ $isFaded: boolean }>`
+  ${fadedStyle}
   fill: none;
-  stroke: ${({ $isFaded }) => ($isFaded ? 'var(--rule)' : 'var(--ink-2)')};
+  stroke: var(--ink-2);
 `;
 
 export const Items = styled.ol`

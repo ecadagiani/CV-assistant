@@ -56,9 +56,9 @@
   --behind-text: var(--ground);
 
   /* a month of the timeline, by how much happened in it: each shade is told from its neighbors, on both grounds */
-  --level-0: color-mix(in oklab, var(--ink-1) 13%, var(--behind-text));
-  --level-1: color-mix(in oklab, var(--ink-1) 46%, var(--behind-text));
-  --level-2: color-mix(in oklab, var(--ink-1) 70%, var(--behind-text));
+  --level-0: color-mix(in srgb, var(--ink-1) 13%, var(--behind-text));
+  --level-1: color-mix(in srgb, var(--ink-1) 48%, var(--behind-text));
+  --level-2: color-mix(in srgb, var(--ink-1) 72%, var(--behind-text));
 
   /* ---------------------------------------------------------------- type: each size with its line height */
   --font: 'Iosevka Charon Mono', 'Narrow Consolas', 'Narrow Menlo', ui-monospace, monospace;

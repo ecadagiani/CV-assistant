@@ -39,9 +39,13 @@ export const StepButton = styled.button`
   column-gap: 2ch;
   align-content: center;
   align-items: baseline;
-  min-height: 1.75rem;
+  min-height: var(--target);
   padding: 0.125rem 1rem;
   text-align: start;
+
+  @media ${MEDIA.fine} {
+    min-height: 1.75rem;
+  }
 
   &:focus-visible {
     outline-offset: -2px;

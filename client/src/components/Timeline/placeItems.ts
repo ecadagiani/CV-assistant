@@ -34,7 +34,7 @@ export const isBeside = (a: PlacedItem, b: PlacedItem): boolean =>
 export const isCrossing = (lineY: number, bracket: PlacedItem): boolean =>
   bracket.newestY - CLEARANCE < lineY && lineY < bracketEnd(bracket) + CLEARANCE;
 
-/** The longest brackets first: they stand the nearest to the squares, and the short ones between them and the cards. */
+/** The longest brackets first: they choose their column first, so most of them stand the nearest to the squares. */
 export const byLength = (a: PlacedItem, b: PlacedItem): number =>
   bracketLength(b) - bracketLength(a) || (a.id < b.id ? -1 : 1);
 
@@ -75,7 +75,10 @@ function toLowestTops(items: readonly PlacedItem[], bottom: number): number[] {
   return tops;
 }
 
-/** Moves an item down along its months when its line then goes through fewer brackets. */
+/**
+ * Moves an item down along its months when its line should then go through fewer brackets. The columns are not known yet:
+ * it counts the shorter brackets, as most of them stand between its own and the cards.
+ */
 function avoidCrossings(items: readonly PlacedItem[], bottom: number): PlacedItem[] {
   const lowestTops = toLowestTops(items, bottom);
   const moved: PlacedItem[] = [];

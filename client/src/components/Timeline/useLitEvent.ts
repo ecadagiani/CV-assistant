@@ -5,16 +5,16 @@ import { useState } from 'react';
 const isInDialog = (element: EventTarget | null) => element instanceof Element && element.closest('dialog') !== null;
 
 /**
- * Whether the focus goes from a card to its detail, moves there or comes back: the card stays as it was before. Safari
+ * Whether the focus goes from a card or a line to its detail, moves there or comes back: the card stays as it was before. Safari
  * makes the focus that comes back visible even for a finger, and the card would stay lit until the next tap.
  */
 const isAboutDetail = ({ relatedTarget, target }: FocusEvent) => isInDialog(target) || isInDialog(relatedTarget);
 
 /**
- * The item whose squares stand out: the one under the mouse, else the one that holds the focus of the keyboard.
- * @returns its id, and the handlers of the card of an item
+ * The event whose squares stand out: the one under the mouse, else the one that holds the focus of the keyboard.
+ * @returns its id, and the handlers of the card or the line of an event
  */
-export function useLitItem() {
+export function useLitEvent() {
   const [focusedId, setFocusedId] = useState<null | string>(null);
   const [pointedId, setPointedId] = useState<null | string>(null);
 

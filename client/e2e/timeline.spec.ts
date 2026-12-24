@@ -92,19 +92,20 @@ test('places the items again when the page changes its size', async ({ page }) =
 const testOrder = testWith(() => startTimelineApi(DENSE_TIMELINE.filter(({ id }) => id !== 'latin')));
 
 testOrder('keeps a detail over the page when a new size changes the order of the items', async ({ page }) => {
-  const title = 'Evening classes of botany';
+  const title = 'A bonsai for the town hall';
+  /** Of the list that goes down: React takes this one out of the page and puts it back, and leaves the card where it is. */
   const position = () =>
-    items(page).evaluateAll((all) => all.findIndex((item) => item.getAttribute('data-id') === 'evening'));
+    items(page).evaluateAll((all, text) => all.findIndex((item) => item.textContent.includes(text)), title);
   await page.clock.setFixedTime(DENSE_TIMELINE_NOW);
   await openAnswer(page, PHONE);
-  const opener = page.getByRole('button', { name: `Read more: ${title}` });
+  const opener = page.getByRole('button', { name: title });
   await opener.click();
   const dialog = page.getByRole('dialog', { name: title });
   await expect(dialog).toBeVisible();
   const before = await position();
 
   await page.setViewportSize(DESKTOP);
-  await expect.poll(position).toBe(before - 1);
+  await expect.poll(position).toBe(before + 1);
   expect(await dialog.evaluate((element) => element.matches(':modal'))).toBe(true);
   await expect(dialog).toBeInViewport({ ratio: 1 });
 
@@ -117,7 +118,7 @@ testOrder('keeps a detail over the page when a new size changes the order of the
 const nbDimmed = (page: Page) =>
   timeline(page).evaluate(
     (section) =>
-      [...section.querySelectorAll('[data-month]')].filter((square) => getComputedStyle(square).opacity !== '1').length,
+      [...section.querySelectorAll('[data-level]')].filter((square) => getComputedStyle(square).opacity !== '1').length,
   );
 
 test('dims the squares of the others while a card is pointed at, until its detail closes', async ({ page }) => {
