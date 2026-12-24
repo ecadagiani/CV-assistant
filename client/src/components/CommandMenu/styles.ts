@@ -1,7 +1,7 @@
 import styled, { css, keyframes } from 'styled-components';
 
 import { DISABLED, disabledColors, invertedColors } from 'src/styles/controls';
-import { stillBox } from 'src/styles/still';
+import { stillContent } from 'src/styles/still';
 import { unselectable } from 'src/styles/unselectable';
 
 const unroll = keyframes`
@@ -32,7 +32,7 @@ export const Panel = styled.div`
 
 /** Its active row shows the focus. */
 export const Menu = styled.div`
-  ${stillBox('nearest')}
+  ${stillContent}
 
   &:focus-visible {
     outline: none;

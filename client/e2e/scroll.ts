@@ -1,5 +1,5 @@
 /** The scroll of the conversation, as the browser tests read it and as the visitor moves it. */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
@@ -11,19 +11,23 @@ export const scrollTop = (page: Page) => page.locator('#message-list').evaluate(
 export const distanceToEnd = (page: Page) =>
   page.locator('#message-list').evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop);
 
-/** Waits until neither the conversation nor the veil over its lines moves, for ten images, and returns its position. */
-export const restingPlace = (page: Page): Promise<number> =>
-  page.locator('#message-list').evaluate(async (list) => {
+/** Waits until neither the scroll of a box nor its own animations move, for ten images, and returns where it is scrolled. */
+export const restingPlaceOf = (scroller: Locator): Promise<number> =>
+  scroller.evaluate(async (box) => {
     let top = NaN;
     let nbStillImages = 0;
     while (nbStillImages < 10) {
       await new Promise(requestAnimationFrame);
-      const isStill = list.scrollTop === top && list.getAnimations().length === 0;
+      // over a keyboard, it also has an animation on the timeline of its scroll (still.ts), which never ends
+      const isMoving = box.getAnimations().some(({ timeline }) => timeline instanceof DocumentTimeline);
+      const isStill = box.scrollTop === top && !isMoving;
       nbStillImages = isStill ? nbStillImages + 1 : 0;
-      top = list.scrollTop;
+      top = box.scrollTop;
     }
     return top;
   });
+/** The same for the conversation, whose animation is the veil over its lines. */
+export const restingPlace = (page: Page): Promise<number> => restingPlaceOf(page.locator('#message-list'));
 
 /** Scrolls by the wheel of the visitor, up when deltaY is negative, and returns the position where it stops. */
 export async function wheel(page: Page, deltaY: number): Promise<number> {

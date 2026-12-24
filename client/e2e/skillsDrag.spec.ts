@@ -5,6 +5,7 @@ import { expect } from '@playwright/test';
 
 import { boxOf } from './chatPage.ts';
 import { card, deck, expectFront, middleOf, skill, startDeckApi } from './deck.ts';
+import { slideFinger } from './finger.ts';
 import { DESKTOP, openAnswer, PHONE } from './layoutApi.ts';
 import { scrollTop } from './scroll.ts';
 import { testWith } from './testWith.ts';
@@ -88,22 +89,13 @@ test.describe('on a touch screen', () => {
     test.skip(browserName !== 'chromium', 'Playwright moves a finger only in Chromium');
     await openAnswer(page, PHONE);
     await expectFront(page, 'Cooking');
-    const session = await page.context().newCDPSession(page);
-    const slide = async (across: number, down: number) => {
-      const { x, y } = await middleOf(page, /^Bread,/);
-      const at = (part: number) => [{ x: x + across * part, y: y + down * part }];
-      await session.send('Input.dispatchTouchEvent', { touchPoints: at(0), type: 'touchStart' });
-      for (const part of [0.2, 0.4, 0.6, 0.8, 1])
-        await session.send('Input.dispatchTouchEvent', { touchPoints: at(part), type: 'touchMove' });
-      await session.send('Input.dispatchTouchEvent', { touchPoints: [], type: 'touchEnd' });
-    };
 
     const top = await scrollTop(page);
-    await slide(20, 120);
+    await slideFinger(page, await middleOf(page, /^Bread,/), { across: 20, down: 120 });
     await expect.poll(() => scrollTop(page)).toBeLessThan(top - 50);
     await expectFront(page, 'Cooking');
 
-    await slide(-80, 10);
+    await slideFinger(page, await middleOf(page, /^Bread,/), { across: -80, down: 10 });
     await expectFront(page, 'Wine');
   });
 });

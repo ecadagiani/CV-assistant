@@ -11,12 +11,6 @@
   initial-value: 0;
 }
 
-/* Where a finger stops at the end of a box that scrolls (still.ts). Registered, so that the boxes inside do not get it. */
-@property --finger-end {
-  syntax: '*';
-  inherits: false;
-}
-
 :root {
   color-scheme: light dark;
 

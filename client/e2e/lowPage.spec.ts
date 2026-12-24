@@ -3,12 +3,15 @@ import type { Locator, Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import { boxOf, chatInput, reply, sendButton } from './chatPage.ts';
+import { ask, boxOf, chat, chatInput, reply, sendButton } from './chatPage.ts';
+import { slideFinger } from './finger.ts';
 import { openPage, pretendTouchScreen, startFormApi } from './formApi.ts';
+import { restingPlaceOf } from './scroll.ts';
 import { testWith } from './testWith.ts';
 
 const PHONE = { height: 844, width: 390 };
 const LANDSCAPE = { height: 402, width: 874 };
+const NINE_LINES = Array.from({ length: 9 }, (_, line) => `Line ${String(line)}`).join('\n');
 
 const test = testWith(startFormApi);
 
@@ -68,9 +71,60 @@ test('leaves nothing to scroll to a finger over the keyboard, but a text longer 
   await expect(page.getByRole('main')).toHaveCSS('touch-action', 'pinch-zoom');
   await expect(field).toHaveCSS('touch-action', 'pinch-zoom');
 
-  await field.fill(Array.from({ length: 9 }, (_, line) => `Line ${String(line)}`).join('\n'));
+  await field.fill(NINE_LINES);
   await expect(field).toHaveCSS('touch-action', 'auto');
   await expect(field).toHaveCSS('overscroll-behavior-y', 'contain');
+});
+
+test.describe('under a finger', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Playwright moves a finger only in Chromium');
+  test.use({ hasTouch: true });
+
+  test('scrolls over the keyboard whatever is larger than its room', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await openPage(page);
+    await openKeyboard(page, chatInput(page), 256);
+    /** Slides a finger down from the top of an element, which must scroll the box around it back up. */
+    const expectScroll = async (box: Locator, element: Locator) => {
+      const start = await restingPlaceOf(box);
+      expect(start).toBeGreaterThan(10);
+      const { width, x, y } = await boxOf(element);
+      await slideFinger(page, { x: x + width / 2, y: y + 10 }, { across: 0, down: 60 });
+      await expect.poll(() => box.evaluate(({ scrollTop }) => scrollTop)).toBeLessThan(start - 5);
+    };
+
+    await test.step('the conversation', async () => {
+      await ask(page, 'Do you draw maps?');
+      const answer = chat(page).getByText('An answer to');
+      await expect(answer).toBeVisible();
+      await expectScroll(page.locator('#message-list'), answer);
+    });
+
+    await test.step('the menu', async () => {
+      await chatInput(page).fill('/');
+      const menu = page.getByRole('menu');
+      const item = menu.getByRole('menuitem', { name: 'Write to Eden' });
+      await expect(item).toBeInViewport({ ratio: 1 });
+      await expectScroll(menu.locator('..'), item);
+      await item.click();
+    });
+
+    const message = page.getByRole('textbox', { name: 'Message' });
+    const fields = page.getByRole('form').locator('> div', { has: message });
+    await test.step('the contact form', async () => {
+      await message.click();
+      await expect(page.locator('html')).toHaveAttribute('data-keyboard');
+      await expectScroll(fields, message);
+    });
+
+    await test.step('the contact form, from a message longer than its field that has no more to scroll', async () => {
+      await message.fill(NINE_LINES);
+      await message.evaluate((field) => {
+        field.scrollTop = 0;
+      });
+      await expectScroll(fields, message);
+    });
+  });
 });
 
 test('keeps its last line beside its buttons when the text is longer than the field', async ({ page }) => {

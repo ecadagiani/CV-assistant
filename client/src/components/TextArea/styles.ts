@@ -19,7 +19,7 @@ export const TextArea = styled.textarea`
   field-sizing: content;
   resize: none;
   scrollbar-width: none;
-  ${stillBox()}
+  ${stillBox}
 
   &:focus-visible {
     outline: none;

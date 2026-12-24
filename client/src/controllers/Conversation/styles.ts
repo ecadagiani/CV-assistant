@@ -29,7 +29,7 @@ export const Scroller = styled.div`
     transparent calc(100% - var(--covered))
   );
   transition: --veil var(--d-veil);
-  ${stillBox()}
+  ${stillBox}
 
   /* the area around it draws the ring (Chat) */
   &:focus-visible {

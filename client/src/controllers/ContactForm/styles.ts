@@ -57,7 +57,7 @@ export const Fields = styled.div`
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  ${stillBox()}
+  ${stillBox}
 
   @media ${MEDIA.phone} {
     grid-template-columns: minmax(0, 1fr);

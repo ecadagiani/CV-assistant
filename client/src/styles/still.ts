@@ -1,9 +1,9 @@
 import { css, keyframes } from 'styled-components';
 
 /**
- * Over the keyboard of a touch screen, a finger that scrolls nothing leaves the page in its place. Safari 27.3 would move
- * it up to 98 px past its end, where nothing is drawn, and take them off the visual viewport: useVisibleViewport would
- * make the page as much shorter, over an empty band.
+ * While the keyboard of a touch screen is open, a finger that scrolls nothing leaves the page in its place. Safari 27.3
+ * would move it up to 98 px past its end, where nothing is drawn, and take them off the visual viewport: useVisibleViewport
+ * would make the page as much shorter, over an empty band.
  * Not on a zoomed page, which one finger moves around. Not in JavaScript either: once a touchmove is canceled, Safari
  * gives no click to a finger that trembles on a button.
  */
@@ -15,28 +15,31 @@ export const stillPage = css`
   }
 `;
 
-const scrolls = keyframes`
+const freeFinger = keyframes`
   from,
   to {
-    --gestures: auto;
-    --finger-end: contain;
+    --touch-action: auto;
   }
 `;
 
 /**
- * The same for a box that scrolls once its content is larger than it: the gestures of the page stop at such a box, even
- * when it has nothing to scroll. The timeline of its scroll tells it: without anything to scroll, the animation does not
- * run. A box inside one that scrolls inherits its --gestures, and leaves it the finger. A browser without these timelines
- * keeps its gestures in the boxes.
- * @param scroller - whose scroll it is: the box itself, or the nearest one around it, for a box with another animation
+ * A box that can scroll does not take the touch-action of the page around it: it needs its own, and only while it has
+ * nothing to scroll. CSS tells it by an animation on the timeline of a scroll, which runs only if there is something to
+ * scroll: it then frees the finger, for the box and for all that it holds.
+ * Without these timelines, a browser leaves the finger free in every box.
  */
-export const stillBox = (scroller: 'nearest' | 'self' = 'self') => css`
+const stillUnlessScrolls = (scroller: 'nearest' | 'self') => css`
   @supports (animation-timeline: scroll()) {
     ${HELD_PAGE} & {
-      overscroll-behavior: var(--finger-end, auto);
-      touch-action: var(--gestures, pinch-zoom);
-      animation: ${scrolls} linear;
+      touch-action: var(--touch-action, pinch-zoom);
+      animation: ${freeFinger} linear;
       animation-timeline: scroll(${scroller});
     }
   }
 `;
+
+/** For a box that can scroll, and that has no other animation. */
+export const stillBox = stillUnlessScrolls('self');
+
+/** For the content of a box that can scroll and that has an animation of its own. */
+export const stillContent = stillUnlessScrolls('nearest');
