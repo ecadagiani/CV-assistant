@@ -33,7 +33,7 @@ export const restingPlace = (page: Page): Promise<number> => restingPlaceOf(page
 export async function wheel(page: Page, deltaY: number): Promise<number> {
   await page.locator('#message-list').hover();
   const isPast = (start: number, top: number) => (top - start) * Math.sign(deltaY) > 0;
-  let start = await scrollTop(page);
+  let start = NaN; // no wheel yet
   // a smooth scroll of the chat, or a chunk that comes just after the wheel, can cancel it: try again
   await expect(async () => {
     const top = await scrollTop(page);
