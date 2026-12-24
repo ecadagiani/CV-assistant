@@ -201,8 +201,15 @@ async function looksOfLevels(page: Page, property: 'backgroundColor' | 'backgrou
   return lookOf;
 }
 
-test('gives a month a shade for its number of events', async ({ page }) => {
-  await looksOfLevels(page, 'backgroundColor');
+test('gives a month a darker shade for each of its events', async ({ page }) => {
+  const looks = await looksOfLevels(page, 'backgroundColor');
+  // the red of color(srgb 0.79 0.79 0.8), and the darkest shade, --ink-1, which is an rgb()
+  const [none = NaN, one = NaN, two = NaN] = ['0', '1', '2'].map((level) =>
+    Number(/srgb ([\d.]+)/.exec(looks.get(level) ?? '')?.[1]),
+  );
+  expect(none).toBeGreaterThan(one);
+  expect(one).toBeGreaterThan(two);
+  expect(looks.get('3')).toBe('rgb(17, 17, 17)');
 });
 
 test('cuts the text of a card after two lines, which keeps the cards near their months', async ({ page }) => {

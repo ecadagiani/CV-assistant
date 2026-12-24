@@ -69,16 +69,11 @@ describe('layoutTimeline', () => {
   });
 
   it.each([
-    ['takes months that leave an item 44 px under its own', [months(0, 4), months(4, 4)], 16, 44],
-    [
-      'takes months that leave an item 46 px under its own',
-      [0, 1, 2, 3, 4].map((index) => months(index * 7, 7)),
-      17,
-      46,
-    ],
-    // with a height of 15, the second item of the first career would be 51 px under its months
-  ])('%s, and not 51 px', (_, events, pitch, detour) => {
-    const { layout } = layOut(events);
+    ['takes months that leave an item 48 px under its own', 4, 5, 15, 48],
+    ['takes higher months rather than leave an item 49 px under its own', 6, 4, 18, 6],
+  ])('%s', (_, nbEvents, nbFirstMonths, pitch, detour) => {
+    const others = Array.from({ length: nbEvents - 1 }, (_event, index) => months((index + 1) * 8, 8));
+    const { layout } = layOut([months(8 - nbFirstMonths, nbFirstMonths), ...others]);
     expect(layout.pitch).toBe(pitch);
     expect(longestDetour(layout.items)).toBe(detour);
   });

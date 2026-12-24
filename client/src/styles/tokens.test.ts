@@ -44,7 +44,8 @@ function rgbOf(color: string, scheme: Scheme): Rgb {
 }
 
 function mixWithInk(color: string, ground: string, scheme: Scheme): Rgb {
-  const share = inkShares.get(color) ?? NaN;
+  const share = inkShares.get(color);
+  if (share === undefined) throw new Error(`--${color} is not a color-mix() of a whole percentage of --ink-1`);
   const ink = rgbOf('ink-1', scheme);
   return rgbOf(ground, scheme).map((channel, i) => channel * (1 - share) + (ink[i] ?? 0) * share) as Rgb;
 }
