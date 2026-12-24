@@ -91,6 +91,7 @@ export function createFace(random: () => number): Face {
   let parts: null | ReturnType<typeof createParts> = null;
   let arrival = 1;
   let angleLeft: null | number = null;
+  let isNodding = false;
   let time = 0;
   let settling = 0;
 
@@ -104,7 +105,8 @@ export function createFace(random: () => number): Face {
     }
     time += dt;
 
-    const said = voice.step(dt, { angleLeft, canSpeak: !isAway && !isOff, isBuilt: arrival === 0, speech });
+    const isReady = arrival === 0 && !isNodding;
+    const said = voice.step(dt, { angleLeft, canSpeak: !isAway && !isOff, isReady, speech });
     const occupation = said.isSpeaking ? 'speaking' : isOff ? null : activity;
     const isThinking = occupation === 'thinking';
 
@@ -125,6 +127,7 @@ export function createFace(random: () => number): Face {
       time,
       voiceNod: mouth.nod,
     });
+    isNodding = posture.isNodding;
     const filter = parts.filter.step(dt, { arrival, focus, pointer: isFilterReactive(occupation) ? place : null });
     const fade = parts.fade.step(dt, palette);
 
@@ -155,6 +158,7 @@ export function createFace(random: () => number): Face {
       voice.skip(stage.input.speech); // the visitor reads it: said later, it would be late
       arrival = 0;
       angleLeft = null;
+      isNodding = false;
       parts = null;
       return stillFrame(stage.input);
     },

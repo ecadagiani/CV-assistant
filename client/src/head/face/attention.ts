@@ -4,10 +4,11 @@ import type { Focus } from '../placement';
 import type { HeadPlaces, Point } from '../types';
 import type { Look, Occupation, Range } from './looks';
 
-import { atRest, clamp, follow } from '../math';
+import { clamp } from '../math';
 import { VISITOR } from '../viewpoint';
 import { FIRST_LOOKS, NEXT_LOOKS, NOWHERE, POINTER_LOOK } from './looks';
 import { createMouseWatch } from './mouseWatch';
+import { createNeck } from './neck';
 
 type Direction = Omit<Angles, 'roll'>;
 
@@ -40,13 +41,12 @@ const NECK_LIMITS = { down: 0.42, side: 0.6, up: 0.32 };
 const DEPTH = 1.4;
 /** It tilts while it listens, and when it turns. */
 const TILT = { listening: 0.05, turning: -0.1 };
-const TILT_STIFFNESS = 3;
 /** The probability to look back at the visitor after any other look. */
 const BACK_TO_VISITOR = 0.72;
 
 /** A mouse that moves is followed: each move makes the look last this much longer, until the look is this old. */
 const MOUSE_LOOK = { afterMove: 0.7, lastMoveAt: 3.5 };
-/** Then the head has better to do for a while. */
+/** Then the head has better to do for a while, as when something new happens in the conversation. */
 const MOUSE_REST: Range = [1.2, 2.2];
 
 function stiffnessOf(occupation: null | Occupation, { subject }: Look): number {
@@ -90,10 +90,8 @@ export function createAttention(random: () => number) {
   let time = 0;
   let occupation: Occupation = 'idle';
   let gaze = FACING_THE_VISITOR;
-  let yaw = atRest(VISITOR.yaw);
-  let pitch = atRest(VISITOR.pitch);
-  let roll = atRest(0);
-  let goal: Angles = { ...VISITOR, roll: 0 };
+  const turnNeck = createNeck();
+  let goal = { ...VISITOR, roll: 0, stiffness: stiffnessOf(occupation, gaze.look) };
 
   const between = ([low, high]: Range): number => low + random() * (high - low);
 
@@ -111,7 +109,6 @@ export function createAttention(random: () => number) {
       ? { pitch: between(range.pitch), yaw: between(range.yaw) * (random() < 0.5 ? -1 : 1) }
       : { pitch: 0, yaw: 0 };
     gaze = { lean, look, nowhere, since: time, turnsAt, until: time + stay };
-    goal = { pitch: pitch.value, roll: roll.value, yaw: yaw.value }; // it holds still until it turns
   }
 
   function nextLook(current: Occupation): Look {
@@ -132,6 +129,7 @@ export function createAttention(random: () => number) {
     }
     if (next !== occupation) {
       occupation = next;
+      mouse.leave(time + between(MOUSE_REST));
       lookAt(FIRST_LOOKS[next]);
       return;
     }
@@ -165,22 +163,21 @@ export function createAttention(random: () => number) {
 
       const { lean, look, turnsAt } = gaze;
       const isTurning = time >= turnsAt;
+      // until then, the neck ends the turn that it had started
       if (isTurning) {
         const to = direction(places, focus);
         goal = {
           pitch: VISITOR.pitch + clamp(to.pitch * look.turn, -NECK_LIMITS.up, NECK_LIMITS.down) + lean.pitch,
           roll: lean.roll + (next === 'listening' ? TILT.listening : 0) + TILT.turning * to.yaw * look.turn,
+          stiffness: stiffnessOf(next, look),
           yaw: VISITOR.yaw + clamp(to.yaw * look.turn, -NECK_LIMITS.side, NECK_LIMITS.side) + lean.yaw,
         };
       }
-      const stiffness = stiffnessOf(next, look);
-      yaw = follow(yaw, goal.yaw, stiffness, dt);
-      pitch = follow(pitch, goal.pitch, stiffness, dt);
-      roll = follow(roll, goal.roll, TILT_STIFFNESS, dt);
+      const neck = turnNeck(dt, goal);
 
       return {
-        angleLeft: next === 'speaking' && isTurning ? Math.hypot(yaw.value - goal.yaw, pitch.value - goal.pitch) : null,
-        neck: { pitch: pitch.value, roll: roll.value, yaw: yaw.value },
+        angleLeft: next === 'speaking' && isTurning ? Math.hypot(neck.yaw - goal.yaw, neck.pitch - goal.pitch) : null,
+        neck,
       };
     },
   };

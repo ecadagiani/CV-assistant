@@ -10,6 +10,8 @@ export type Pose = {
 
 type Posture = {
   isMoving: boolean;
+  /** It nods to a question. */
+  isNodding: boolean;
   pose: Pose;
   /** The share of the cells that switch on in the accent color. */
   sparkle: number;
@@ -50,9 +52,12 @@ export function createPosture() {
 
   return {
     step: (dt: number, { absence, isThinking, neck, talking, time, voiceNod }: PostureStage): Posture => {
-      nodTime = isThinking && !wasThinking ? dt : nodTime + dt;
+      nodTime += dt;
+      if (isThinking && !wasThinking && nodTime >= NOD.time) nodTime = dt;
       wasThinking = isThinking;
-      const nod = nodTime < NOD.time ? NOD.angle * Math.sin((Math.PI * nodTime) / NOD.time) : 0;
+      const isNodding = nodTime < NOD.time;
+      // squared, it starts and ends without a jolt
+      const nod = isNodding ? NOD.angle * Math.sin((Math.PI * nodTime) / NOD.time) ** 2 : 0;
       const presence = 1 - absence;
       const pose = {
         lift: presence * wave(0.034, 0.71, time) + absence * HANGING.lift,
@@ -74,6 +79,7 @@ export function createPosture() {
       speed = follow(speed, clamp(turned / dt / SPARKLE.fullSpeed, 0, 1), SPARKLE.stiffness, dt);
       return {
         isMoving: turned / dt > STANDSTILL,
+        isNodding,
         pose,
         sparkle: SPARKLE.most * smooth((speed.value - SPARKLE.from) / (1 - SPARKLE.from)),
       };

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { LocalizedText } from '@cv-assistant/contract/payloads.ts';
 
-import type { AnswerMessage } from '../../store/exchanges.ts';
+import type { AnswerMessage, Exchange } from '../../store/exchanges.ts';
 
 import { RESPONSE_TYPE } from '../../constants/index.ts';
 import { caretPoint, centerOf, pageActivity, speechOf } from './headInput.ts';
@@ -46,6 +46,14 @@ const streamed: AnswerMessage = {
 };
 const announced: AnswerMessage = { ...streamed, content: { isVerified: false, text: '' } };
 
+const question = (type: 'DEFAULT' | 'INITIATE'): Exchange['question'] => ({
+  content: type === 'DEFAULT' ? { content: { text: 'Who is Alex?' }, type } : { type },
+  date: DATE,
+  id: 'question',
+  isOwn: true,
+  type: RESPONSE_TYPE.USER_MESSAGE,
+});
+
 describe('speechOf', () => {
   const picture: AnswerMessage = {
     ...said,
@@ -55,7 +63,7 @@ describe('speechOf', () => {
   };
   const skills: AnswerMessage = { ...said, content: [], id: 'skills', type: RESPONSE_TYPE.SKILLS };
   const say = (answers: AnswerMessage[], isWhole: boolean) =>
-    speechOf({ answers, id: 'exchange', question: null }, { isWhole, language: 'fr' });
+    speechOf({ answers, id: 'exchange', question: question('DEFAULT') }, { isWhole, language: 'fr' });
   const speech = (...answers: AnswerMessage[]) => say(answers, true);
   const speechMeanwhile = (...answers: AnswerMessage[]) => say(answers, false);
 
@@ -65,11 +73,26 @@ describe('speechOf', () => {
     ['a text that streams', streamed, { id: 'streamed', text: 'Alex builds' }],
     ['the text of a picture', picture, { id: 'picture', text: 'Un robot' }],
   ])('says %s', (_name, answer, expected) => {
-    expect(speech(answer)).toStrictEqual(expected);
+    expect(speech(answer)).toStrictEqual({ ...expected, isGreeting: false });
+  });
+
+  it.each([
+    ['when the page opens', null],
+    ['when the conversation starts', question('INITIATE')],
+  ])('greets the visitor %s', (_name, opening) => {
+    const exchange = { answers: [text('a', 'Bonjour')], id: 'exchange', question: opening };
+
+    expect(speechOf(exchange, { isWhole: true, language: 'fr' })).toMatchObject({ id: 'a', isGreeting: true });
+  });
+
+  it('says the links without the addresses that the page does not show', () => {
+    const links = 'Voir [ses robots](https://example.com/robots) ou :intent-link[lui écrire]{payload=contact}.';
+
+    expect(speech(text('a', links))?.text).toBe('Voir [ses robots] ou :intent-link[lui écrire].');
   });
 
   it('says the last text, and none of the layouts that follow it', () => {
-    expect(speech(text('a', 'Bonjour'), text('b', 'Voici'), skills)).toStrictEqual({ id: 'b', text: 'Voici' });
+    expect(speech(text('a', 'Bonjour'), text('b', 'Voici'), skills)).toMatchObject({ id: 'b', text: 'Voici' });
   });
 
   it('says nothing without a text', () => {
@@ -85,8 +108,8 @@ describe('speechOf', () => {
 
     expect(speechMeanwhile(wait)).toBeNull();
     expect(speechMeanwhile(wait, announced)).toBeNull();
-    expect(speechMeanwhile(wait, streamed, text('b', 'Voici'))).toStrictEqual({ id: 'streamed', text: 'Alex builds' });
-    expect(speech(wait, streamed, text('b', 'Voici'))).toStrictEqual({ id: 'b', text: 'Voici' });
+    expect(speechMeanwhile(wait, streamed, text('b', 'Voici'))).toMatchObject({ id: 'streamed', text: 'Alex builds' });
+    expect(speech(wait, streamed, text('b', 'Voici'))).toMatchObject({ id: 'b', text: 'Voici' });
   });
 
   it('does not repeat the answers of a conversation that the visitor finds when the page opens', () => {

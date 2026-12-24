@@ -42,7 +42,12 @@ describe('the updates', () => {
     stage.frames.play(3);
     live.draw.mockClear();
     for (let i = 0; i < 60; i++) {
-      stage.head.update({ ...HEAD_INPUT, ...input, activity: 'reading', speech: { id: 'a', text: 'a'.repeat(i) } });
+      stage.head.update({
+        ...HEAD_INPUT,
+        ...input,
+        activity: 'reading',
+        speech: { id: 'a', isGreeting: false, text: 'a'.repeat(i) },
+      });
       stage.frames.play(1 / 60);
     }
 
@@ -95,7 +100,11 @@ describe('the updates', () => {
   it('say when the head speaks', async () => {
     await stage.start({ isCalm: false });
     stage.frames.play(3);
-    stage.head.update({ ...HEAD_INPUT, activity: 'reading', speech: { id: 'a', text: 'A few words to say.' } });
+    stage.head.update({
+      ...HEAD_INPUT,
+      activity: 'reading',
+      speech: { id: 'a', isGreeting: false, text: 'A few words to say.' },
+    });
     stage.frames.play(0.2);
 
     expect(stage.host.dataset['activity']).toBe('speaking');

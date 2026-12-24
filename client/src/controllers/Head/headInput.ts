@@ -4,6 +4,7 @@ import type { PageActivity, Point, Rect, Speech } from 'src/head/types';
 import type { AnswerMessage, Exchange } from 'src/store/exchanges';
 
 import { RESPONSE_TYPE, UNREADABLE } from 'src/constants';
+import { isAsked } from 'src/store/exchanges';
 import { localize } from 'src/utils/localize';
 
 type Situation = {
@@ -25,6 +26,9 @@ export function pageActivity({ isOffline, isReading, isReadOnly, isTyping, isWai
   if (isTyping && !isReadOnly) return 'listening';
   return isReading ? 'reading' : 'idle';
 }
+
+/** Where a link leads, in Markdown: the page does not show it. */
+const LINK_TARGETS = /(?<=\])(?:\([^)]*\)|\{[^}]*\})/g;
 
 /** The text of an answer, empty when it has none to say. */
 function textOf(answer: AnswerMessage, language: Language): string {
@@ -55,7 +59,9 @@ export function speechOf(
   const answer = exchange?.answers.findLast(
     (one) => !one.isPast && (isWhole || one.type === RESPONSE_TYPE.LLM_RESPONSE) && textOf(one, language).trim() !== '',
   );
-  return answer ? { id: answer.id, text: textOf(answer, language) } : null;
+  if (!exchange || !answer) return null;
+  const text = textOf(answer, language).replaceAll(LINK_TARGETS, '');
+  return { id: answer.id, isGreeting: !isAsked(exchange), text };
 }
 
 export const centerOf = ({ height, width, x, y }: Rect): Point => ({ x: x + width / 2, y: y + height / 2 });

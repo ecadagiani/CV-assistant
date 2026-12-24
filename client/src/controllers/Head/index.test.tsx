@@ -96,10 +96,10 @@ describe('Head', () => {
 
   it('says the greeting in the language of the page, and nothing to a visitor who only reads', async () => {
     await openPage();
-    expect(lastInput()?.speech).toStrictEqual({ id: 'greeting', text: 'Hello' });
+    expect(lastInput()?.speech).toStrictEqual({ id: 'greeting', isGreeting: true, text: 'Hello' });
 
     await act(() => i18n.changeLanguage('fr'));
-    expect(lastInput()?.speech).toStrictEqual({ id: 'greeting', text: 'Bonjour' });
+    expect(lastInput()?.speech).toStrictEqual({ id: 'greeting', isGreeting: true, text: 'Bonjour' });
 
     setStoreValue(incognitoState, true);
     expect(lastInput()?.speech).toBeNull();

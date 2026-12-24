@@ -8,7 +8,13 @@ export type Rect = { height: number; width: number } & Point;
 export type PageActivity = 'idle' | 'listening' | 'off' | 'reading' | 'thinking';
 
 /** A text to say. A streamed answer keeps its id while its text grows: the engine goes on with the new letters. */
-export type Speech = { id: string; text: string };
+export type Speech = {
+  id: string;
+  /** The text that welcomes the visitor: the head says hello in its place. */
+  isGreeting: boolean;
+  /** As the visitor reads it. */
+  text: string;
+};
 
 /**
  * The place that the page gives to the head, and the width of the canvas that it belongs to. The page measures it again a

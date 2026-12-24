@@ -64,6 +64,30 @@ describe.each([1, 2, 3])('the attention, with the random numbers of seed %i', (s
     expect(highest).toBeLessThan(VISITOR.pitch - 0.12);
   });
 
+  it('keeps looking at the visitor for the time that most answers take', () => {
+    const attention = start();
+    play(attention, 1, { occupation: 'speaking' });
+
+    expect(play(attention, 2.5, { occupation: 'thinking' }).every(({ neck }) => angleToVisitor(neck) < 0.1)).toBe(true);
+  });
+
+  it('changes its mind in the middle of a turn without a jolt', () => {
+    const attention = start();
+    const yaws = [
+      ...play(attention, 1),
+      ...play(attention, 0.35, { occupation: 'reading' }),
+      ...play(attention, 0.35, { occupation: 'speaking' }),
+      ...play(attention, 0.35, { occupation: 'listening' }),
+      ...play(attention, 1, { occupation: 'speaking' }),
+    ].map(({ neck }) => neck.yaw);
+    const speeds = yaws.slice(1).map((yaw, i) => (yaw - (yaws[i] ?? NaN)) / FRAME);
+    const changes = speeds.slice(1).map((speed, i) => Math.abs(speed - (speeds[i] ?? NaN)));
+
+    expect(Math.max(...speeds.map(Math.abs))).toBeGreaterThan(0.5);
+    // in one frame, the speed never changes by more than a tenth of the fastest turn
+    expect(Math.max(...changes)).toBeLessThan(0.12);
+  });
+
   it('turns to the visitor to speak, and stays there', () => {
     const attention = start();
     play(attention, 3, { occupation: 'reading' });
@@ -108,6 +132,16 @@ describe.each([1, 2, 3])('the attention, with the random numbers of seed %i', (s
 
     expect(move('idle').yaw).toBeGreaterThan(VISITOR.yaw + 0.1);
     expect(angleToVisitor(move('speaking'))).toBeLessThan(0.05);
+  });
+
+  it('leaves a mouse alone for a while after it has spoken', () => {
+    const attention = start();
+    play(attention, 2, { occupation: 'speaking' });
+    const seen = Array.from({ length: 60 }, (_, i) =>
+      attention.step(FRAME, { ...STAGE, pointer: { x: 2000 + 5 * i, y: 420 } }),
+    );
+
+    expect(seen.every(({ neck }) => angleToVisitor(neck) < 0.1)).toBe(true);
   });
 
   it('gets tired of a mouse that never stops', () => {

@@ -17,7 +17,8 @@ export const FIRST_LOOKS: Record<Occupation, Look> = {
   listening: look('caret', 0.85, 1.4, 2.4),
   reading: look('text', 0.9, 2, 4),
   speaking: look('visitor', 1, 5, 5),
-  thinking: look('visitor', 1, 0.55, 0.55),
+  // a prepared answer takes a second, and the LLM two: the head would turn away only to come back at once
+  thinking: look('visitor', 1, 2.6, 3.2),
 };
 
 /** The looks that follow, each with its weight in the draw. */

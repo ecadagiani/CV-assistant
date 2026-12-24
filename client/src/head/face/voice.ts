@@ -1,10 +1,10 @@
 import type { Speech } from '../types';
 import type { MouthMark } from './speech';
 
-import { mouthMarks } from './speech';
+import { mouthMarks, speakingTime } from './speech';
 
-/** An answer is read much faster than it is said: past this time, in seconds, the head lets the visitor read. */
-const LONGEST_SPEECH = 4;
+/** Two words, whatever the page says to welcome the visitor, and the time that they take in seconds. */
+const HELLO = mouthMarks('Bonjour à vous', 1);
 
 /** The first word starts when this share of the turn is left... */
 const TURN_LEFT = 0.15;
@@ -21,8 +21,8 @@ type VoiceStage = {
    * that comes while the page is hidden is said when the visitor is back, however long it takes: they have not read it.
    */
   canSpeak: boolean;
-  /** The head is whole: while it is being built, the text waits. */
-  isBuilt: boolean;
+  /** The head is whole, and has nodded to the question: until then, the text waits. */
+  isReady: boolean;
   speech: null | Speech;
 };
 
@@ -40,10 +40,10 @@ export function createVoice() {
   const heard = new Set<string>();
   let current: null | Speech = null;
   let marks: MouthMark[] = [];
+  let elapsed = 0;
   let isTalking = false;
   let waited = 0;
   let widestAngle = 0;
-  let elapsed = 0;
 
   /** It will not be said, even if it comes again. */
   function skip(speech: null | Speech) {
@@ -57,30 +57,33 @@ export function createVoice() {
       skip(speech);
       return;
     }
-    if (speech.text !== current?.text) marks = mouthMarks(speech.text, LONGEST_SPEECH);
+    if (isNew || speech.text !== current?.text) {
+      marks = speech.isGreeting ? HELLO : mouthMarks(speech.text, speakingTime(speech.text));
+    }
     heard.add(speech.id);
     current = speech;
     if (isNew) {
+      elapsed = 0;
       isTalking = false;
       waited = 0;
       widestAngle = 0;
-      elapsed = 0;
     }
   }
 
   return {
     skip,
-    step: (dt: number, { angleLeft, canSpeak, isBuilt, speech }: VoiceStage): Voice => {
+    step: (dt: number, { angleLeft, canSpeak, isReady, speech }: VoiceStage): Voice => {
       if (speech && canSpeak) listenTo(speech);
       else skip(speech);
-      const isSpeaking = current !== null && elapsed < (marks.at(-1)?.at ?? 0);
+      // once it has let the visitor read, it does not start again for the end of a text that still grows
+      if (elapsed >= (marks.at(-1)?.at ?? 0)) current = null;
+      const isSpeaking = current !== null;
       if (isSpeaking && !isTalking) {
         widestAngle = Math.max(widestAngle, angleLeft ?? 0);
         const hasTurned = angleLeft !== null && angleLeft < Math.max(FACING, TURN_LEFT * widestAngle);
-        isTalking = isBuilt && (hasTurned || waited > LONGEST_TURN);
-        waited = isBuilt ? waited + dt : 0;
+        isTalking = isReady && (hasTurned || waited > LONGEST_TURN);
+        waited = isReady ? waited + dt : 0;
       }
-      // the time also runs while a streamed text makes it wait: the end does not move
       if (isTalking) elapsed += dt;
       return {
         isSpeaking,

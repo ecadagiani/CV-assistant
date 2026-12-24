@@ -1,37 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { HeadInput } from '../types.ts';
-import type { Face, FaceFrame, FaceStage } from './index.ts';
-
 import { HEAD_INPUT, plainPalette } from '../../../test/helpers/headInput.ts';
-import { seededRandom } from '../../../test/helpers/seededRandom.ts';
+import { arrived, FRAME, last, ON_THE_BROW, play, SPEECH, STAGE, start } from '../../../test/helpers/playedFace.ts';
 import { VISITOR } from '../viewpoint.ts';
-import { createFace } from './index.ts';
-
-const FRAME = 1 / 60;
-const SPEECH = { id: 'a', text: 'A long answer that takes some time to say, from the first word to the last one.' };
-const STAGE: FaceStage = { focus: { center: { x: 1100, y: 420 }, size: 500 }, input: HEAD_INPUT, pointer: null };
-const ON_THE_BROW = { isTouch: false, place: { x: 1100, y: 300 } };
-
-function play(face: Face, seconds: number, input: Partial<HeadInput> = {}, pointer: FaceStage['pointer'] = null) {
-  const seen: FaceFrame[] = [];
-  for (let frame = 0; frame < Math.max(1, Math.round(seconds / FRAME)); frame++) {
-    seen.push(face.step(FRAME, { ...STAGE, input: { ...HEAD_INPUT, ...input }, pointer }));
-  }
-  return seen;
-}
-const start = () => createFace(seededRandom(1));
-/** A face that has already arrived. */
-function arrived() {
-  const face = start();
-  face.skipArrival();
-  return face;
-}
-const last = (frames: readonly FaceFrame[]) => {
-  const frame = frames.at(-1);
-  if (!frame) throw new Error('no frame was played');
-  return frame;
-};
 
 describe('the arrival', () => {
   it('builds the head in 2.2 seconds, once', () => {
@@ -63,62 +34,6 @@ describe('the arrival', () => {
 
     expect(firstWord * FRAME).toBeGreaterThan(2.2);
     expect(frames[0]?.activity).toBe('speaking');
-  });
-});
-
-describe('the speech', () => {
-  it('wins over what the page does, and gives way when it ends', () => {
-    const face = arrived();
-
-    expect(last(play(face, 1, { activity: 'thinking' }))).toMatchObject({
-      activity: 'thinking',
-      talking: 0,
-      thinking: 1,
-    });
-
-    const words = play(face, 2, { activity: 'reading', speech: SPEECH }).slice(-30);
-
-    expect(words.every(({ activity, talking }) => activity === 'speaking' && talking === 1)).toBe(true);
-    expect(last(words).thinking).toBe(0);
-    expect(last(play(face, 4, { activity: 'reading', speech: SPEECH })).activity).toBe('reading');
-  });
-
-  it('shows a mouth that talks as soon as it moves', () => {
-    const frames = play(arrived(), 2, { speech: SPEECH });
-    const firstMove = frames.find(({ jaw }) => jaw > 0.1);
-
-    expect(firstMove?.talking).toBeGreaterThan(0.5);
-  });
-
-  it('moves the jaw, then closes it', () => {
-    const face = arrived();
-    const widest = Math.max(...play(face, 2, { speech: SPEECH }).map(({ jaw }) => jaw));
-
-    expect(widest).toBeGreaterThan(0.25);
-    expect(widest).toBeLessThanOrEqual(0.62);
-    expect(last(play(face, 1)).jaw).toBeLessThan(0.02);
-  });
-
-  it('waits for the head to turn, even if a calm moment stopped the one before', () => {
-    const face = arrived();
-    play(face, 2, { speech: SPEECH });
-    play(face, FRAME, { isCalm: true });
-    const frames = play(face, 0.15, { activity: 'reading', speech: { ...SPEECH, id: 'b' } });
-
-    expect(frames.every(({ activity, talking }) => activity === 'speaking' && talking === 0)).toBe(true);
-  });
-
-  it('does not open a head without a connection', () => {
-    const frames = play(arrived(), 2, { activity: 'off', speech: SPEECH });
-
-    expect(frames.every(({ activity, jaw }) => activity === 'off' && jaw === 0)).toBe(true);
-  });
-
-  it('is lost for a head that has no place on the page', () => {
-    const face = arrived();
-    play(face, 0.1, { places: { ...HEAD_INPUT.places, slot: null }, speech: SPEECH });
-
-    expect(play(face, 1, { speech: SPEECH }).every(({ activity }) => activity === 'idle')).toBe(true);
   });
 });
 
@@ -174,16 +89,6 @@ describe('the gaze', () => {
     });
 
     expect(mouse - finger).toBeGreaterThan(0.2);
-  });
-});
-
-describe('a question', () => {
-  it('makes the head nod', () => {
-    const [idle, thinking] = [arrived(), arrived()].map((face, i) =>
-      play(face, 0.3, { activity: i ? 'thinking' : 'idle' }),
-    );
-
-    expect((thinking?.at(-1)?.pose.pitch ?? 0) - (idle?.at(-1)?.pose.pitch ?? 0)).toBeGreaterThan(0.05);
   });
 });
 
