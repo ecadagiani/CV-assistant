@@ -35,6 +35,8 @@ export default defineConfig({
   reporter: isCi ? 'github' : 'list',
   retries: isCi ? 1 : 0,
   testDir: 'e2e',
+  // they draw the head in 3D, too slow without a graphics card: `npm run test_head` plays them on a computer
+  testIgnore: isCi ? '**/head*.spec.ts' : [],
   use: {
     baseURL,
     // the setting of a visitor who froze the face: a browser without a GPU draws it with the processor, and slowly
