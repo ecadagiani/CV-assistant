@@ -7,7 +7,7 @@ One family, [Iosevka Charon Mono](https://github.com/be5invis/Iosevka), under th
 | `latin-400.woff2`, `latin-700.woff2` | the Latin subsets of the package, untouched                                                    |
 | `icons-400.woff2`                    | the signs that the interface draws in one weight: `← → ↓ ↗ ↵ ↻ ⋮ ≡`. The menu sign `≡` is bold |
 
-`src/styles/fonts.css` declares them, and `src/components/Glyph` names the signs. Latin has `↓` too, thicker in bold: its declared range leaves it out, so that the arrows keep the same line.
+`src/styles/fonts.css` declares them, and `src/ui/Glyph` names the signs. Latin has `↓` too, thicker in bold: its declared range leaves it out, so that the arrows keep the same line.
 
 ## Add a sign
 

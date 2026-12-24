@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import { MetaContext } from 'src/hooks/useMeta';
 
-import { DEFAULT_SORTS } from '../../test/defaultSorts.ts';
-import { renderWithTheme } from '../../test/renderWithTheme.tsx';
-import ChatLink from './chatLink.tsx';
+import { DEFAULT_SORTS } from '../../test/defaultSorts';
+import { renderWithTheme } from '../../test/renderWithTheme';
+import ChatLink from './chatLink';
 
 const ID = '64b7f0c2a1b2c3d4e5f60718';
 const META = {

@@ -3,19 +3,19 @@
  */
 import type { AdminResourceName } from '@cv-assistant/contract/admin.ts';
 
-import type { AnyResourceDescriptor, ResourceDescriptor, ResourceGroup } from './types.ts';
+import type { AnyResourceDescriptor, ResourceDescriptor, ResourceGroup } from './types';
 
-import bans from './bans.tsx';
-import conversations from './conversations.tsx';
-import knowledges from './knowledges.tsx';
-import llmLimiters from './llmLimiters.tsx';
-import messages from './messages/index.tsx';
-import semanticCaches from './semanticCaches.tsx';
-import settings from './settings.tsx';
-import users from './users.tsx';
+import bans from './bans';
+import conversations from './conversations';
+import knowledges from './knowledges';
+import llmLimiters from './llmLimiters';
+import messages from './messages';
+import semanticCaches from './semanticCaches';
+import settings from './settings';
+import users from './users';
 
-export { documentTitle } from './title.ts';
-export type { AnyResourceDescriptor, FormField, ResourceGroup } from './types.ts';
+export { documentTitle } from './title';
+export type { AnyResourceDescriptor, FormField, ResourceGroup } from './types';
 
 /** The groups of the menu, in their order. */
 export const RESOURCE_GROUPS: readonly { group: ResourceGroup; label: string }[] = [

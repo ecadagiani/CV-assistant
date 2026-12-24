@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import html from '../../index.html?raw';
-import { MEDIA } from './breakpoints.ts';
+import { MEDIA } from './breakpoints';
 import tokens from './tokens.css?raw';
 
 type Rgb = [number, number, number];

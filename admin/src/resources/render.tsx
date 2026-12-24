@@ -2,15 +2,15 @@
  * Renders shared by the descriptors. Every field of a document may be missing: each render shows a dash for it.
  */
 import type { AdminResourceName } from '@cv-assistant/contract/admin.ts';
-import type { Column } from 'src/components/DataTable';
+import type { Column } from 'src/ui/DataTable';
 
-import CellDate from 'src/components/CellDate';
-import CellText from 'src/components/CellText';
-import IdLink from 'src/components/IdLink';
-import JsonBlock from 'src/components/JsonBlock';
-import Link from 'src/components/Link';
-import LongText from 'src/components/LongText';
 import { routeHref } from 'src/hooks/useRoute';
+import CellDate from 'src/ui/CellDate';
+import CellText from 'src/ui/CellText';
+import IdLink from 'src/ui/IdLink';
+import JsonBlock from 'src/ui/JsonBlock';
+import Link from 'src/ui/Link';
+import LongText from 'src/ui/LongText';
 import { EMPTY, formatDate, formatValue } from 'src/utils/format';
 
 type Timestamped = { createdAt?: string | undefined; updatedAt?: string | undefined };

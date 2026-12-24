@@ -8,13 +8,13 @@ import { expect } from '@playwright/test';
 
 import type { StartResponse, UserMessage } from '@cv-assistant/contract/payloads.ts';
 
-import type { ChatSocket } from './fakeApi.ts';
+import type { ChatSocket } from './helpers/fakeApi.ts';
 
 import { serverLlmText, serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, chatInput, notice, reply, restart, sendButton } from './chatPage.ts';
-import { holdNextMessage, startFakeApi } from './fakeApi.ts';
-import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat, chatInput, notice, reply, restart, sendButton } from './helpers/chatPage.ts';
+import { holdNextMessage, startFakeApi } from './helpers/fakeApi.ts';
+import { pastMessages, pastText, serveHistory } from './helpers/pastConversation.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const GREETING = 'Hello, I am the assistant of Alex Martin.';
 const QUESTION = 'What does Alex do on weekends?';

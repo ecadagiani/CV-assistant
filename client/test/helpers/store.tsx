@@ -9,9 +9,9 @@ import type { ReactNode } from 'react';
 import { act, render } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
 
-import { reportCaughtError } from '../../src/services/reportCaughtError.ts';
-import { connectionPhaseState } from '../../src/store/connection.ts';
-import WithChatContexts from './chatContexts.tsx';
+import { reportCaughtError } from '../../src/services/reportCaughtError';
+import { connectionPhaseState } from '../../src/store/connection';
+import WithChatContexts from './chatContexts';
 
 type RenderOptions = {
   /** Whether the conversation is open, for the components that send messages; false once its connection is lost. */

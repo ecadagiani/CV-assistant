@@ -3,15 +3,15 @@ import type { Locator, Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import type { FakeApi } from './fakeApi.ts';
+import type { FakeApi } from './helpers/fakeApi.ts';
 
-import { chatInput, reply, sendButton } from './chatPage.ts';
-import { skill, startDeckApi } from './deck.ts';
-import { openPage, startFormApi } from './formApi.ts';
-import { DESKTOP, openAnswer } from './layoutApi.ts';
-import { askLongQuestion, openPage as openLongPage, startPageApi } from './pageApi.ts';
-import { wheel } from './scroll.ts';
-import { test } from './test.ts';
+import { chatInput, reply, sendButton } from './helpers/chatPage.ts';
+import { skill, startDeckApi } from './helpers/deck.ts';
+import { openPage, startFormApi } from './helpers/formApi.ts';
+import { DESKTOP, openAnswer } from './helpers/layoutApi.ts';
+import { askLongQuestion, openPage as openLongPage, startPageApi } from './helpers/pageApi.ts';
+import { wheel } from './helpers/scroll.ts';
+import { test } from './helpers/test.ts';
 
 let api: FakeApi;
 

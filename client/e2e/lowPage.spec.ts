@@ -3,11 +3,11 @@ import type { Locator } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import { ask, boxOf, chat, chatInput, reply, sendButton } from './chatPage.ts';
-import { slideFinger } from './finger.ts';
-import { openKeyboard, openPage, pretendTouchScreen, startFormApi } from './formApi.ts';
-import { restingPlaceOf } from './scroll.ts';
-import { testWith } from './testWith.ts';
+import { ask, boxOf, chat, chatInput, reply, sendButton } from './helpers/chatPage.ts';
+import { slideFinger } from './helpers/finger.ts';
+import { openKeyboard, openPage, pretendTouchScreen, startFormApi } from './helpers/formApi.ts';
+import { restingPlaceOf } from './helpers/scroll.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const PHONE = { height: 844, width: 390 };
 const LANDSCAPE = { height: 402, width: 874 };

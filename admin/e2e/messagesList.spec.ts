@@ -2,8 +2,8 @@
  * The list of messages filtered and paged: its state lives in the hash, so a reload keeps it and the browser back
  * button walks back through it.
  */
-import { FALLBACK_COUNT, MESSAGE_COUNT } from './fakeData.ts';
-import { expect, openSignedIn, test } from './fixtures.ts';
+import { FALLBACK_COUNT, MESSAGE_COUNT } from './helpers/fakeData.ts';
+import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
 test('filters and pages the messages, the hash keeping the state', async ({ api, page }) => {
   await openSignedIn(page, '#/messages');

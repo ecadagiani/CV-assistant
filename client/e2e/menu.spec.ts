@@ -3,9 +3,9 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import { chatInput } from './chatPage.ts';
-import { openPage, startFormApi } from './formApi.ts';
-import { testWith } from './testWith.ts';
+import { chatInput } from './helpers/chatPage.ts';
+import { openPage, startFormApi } from './helpers/formApi.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const test = testWith(startFormApi);
 

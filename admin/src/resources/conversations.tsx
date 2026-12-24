@@ -1,9 +1,9 @@
 import { formatValue } from 'src/utils/format';
 
-import type { ResourceDescriptor } from './types.ts';
+import type { ResourceDescriptor } from './types';
 
-import ChatLink from './chatLink.tsx';
-import MessagesList from './messagesList.tsx';
+import ChatLink from './chatLink';
+import MessagesList from './messagesList';
 import {
   cellText,
   COMMON_FILTER_LABELS,
@@ -12,7 +12,7 @@ import {
   referenceLink,
   TIMESTAMP_COLUMNS,
   timestampFields,
-} from './render.tsx';
+} from './render';
 
 /** Created by the chat: read and removed only, a removal removes the messages too. */
 const conversations: ResourceDescriptor<'conversations'> = {

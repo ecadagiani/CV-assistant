@@ -2,7 +2,7 @@ import type { AdminShowDocument } from 'src/services/schemas';
 
 import { shortId } from 'src/utils/format';
 
-import type { AnyResourceDescriptor } from './types.ts';
+import type { AnyResourceDescriptor } from './types';
 
 /**
  * The title of a document's page and form: what names it for a human, else its singular and the end of its id, as

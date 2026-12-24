@@ -1,12 +1,12 @@
 /** What the visitor reads stays on the page when the page changes its size, played against the real client. */
 import { expect } from '@playwright/test';
 
-import { ask, boxOf, chat, chatInput, exchangeOf, reply } from './chatPage.ts';
-import { pretendTouchScreen } from './formApi.ts';
-import { headSlot } from './headSlot.ts';
-import { askAndWait, askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
-import { expectAtTop, restingPlace, wheel } from './scroll.ts';
-import { testWith } from './testWith.ts';
+import { ask, boxOf, chat, chatInput, exchangeOf, reply } from './helpers/chatPage.ts';
+import { pretendTouchScreen } from './helpers/formApi.ts';
+import { headSlot } from './helpers/headSlot.ts';
+import { askAndWait, askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './helpers/pageApi.ts';
+import { expectAtTop, restingPlace, wheel } from './helpers/scroll.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const QUESTIONS = ['How does Alex draw a harbor?', 'With which compass?', 'And in the fog?'];
 const [FIRST = '', SECOND = '', LAST = ''] = QUESTIONS;

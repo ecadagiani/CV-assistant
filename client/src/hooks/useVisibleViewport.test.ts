@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { matchQueries } from '../../test/helpers/matchMedia.ts';
-import { useVisibleViewport } from './useVisibleViewport.ts';
+import { matchQueries } from '../../test/helpers/matchMedia';
+import { useVisibleViewport } from './useVisibleViewport';
 
 const FULL = 714;
 const root = document.documentElement;

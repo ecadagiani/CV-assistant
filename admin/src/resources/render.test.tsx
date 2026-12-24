@@ -1,8 +1,8 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { renderWithTheme } from '../../test/renderWithTheme.tsx';
-import { jsonValue, referenceLinks } from './render.tsx';
+import { renderWithTheme } from '../../test/renderWithTheme';
+import { jsonValue, referenceLinks } from './render';
 
 const IDS = ['64b7f0c2a1b2c3d4e5f60718', '64b7f0c2a1b2c3d4e5f60719'];
 

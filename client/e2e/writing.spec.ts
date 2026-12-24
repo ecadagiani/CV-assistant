@@ -3,9 +3,9 @@ import type { Locator } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import { boxOf, chatInput, pressTab, sendButton } from './chatPage.ts';
-import { openPage, startFormApi } from './formApi.ts';
-import { testWith } from './testWith.ts';
+import { boxOf, chatInput, pressTab, sendButton } from './helpers/chatPage.ts';
+import { openPage, startFormApi } from './helpers/formApi.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const LINE = 24;
 

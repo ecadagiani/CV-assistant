@@ -1,8 +1,8 @@
 /**
  * From the list of conversations to one of them, to one of its messages, and back by the links between them.
  */
-import { fakeId } from './fakeData.ts';
-import { expect, openSignedIn, test } from './fixtures.ts';
+import { fakeId } from './helpers/fakeData.ts';
+import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
 // the newest conversation comes first; its messages are the 3rd, the 6th... of the database
 const CONVERSATION_ID = fakeId(2, 2);

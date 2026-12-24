@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { frenchSpacing } from './frenchSpacing.ts';
+import { frenchSpacing } from './frenchSpacing';
 
 /** Shows a no-break space as `~`, to see it in the tests. */
 const spacing = (text: string) => frenchSpacing(text).replaceAll('\u00A0', '~');

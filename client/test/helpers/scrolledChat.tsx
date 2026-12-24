@@ -1,6 +1,6 @@
 /** A chat with the real scroll of the conversation, around the list of scrolledList.ts. */
-import { ScrollChatContext, useChatScroll, useCreateContextChatScroll } from '../../src/chat/scroll.ts';
-import { EXCHANGE_ID, LIST_ID } from './scrolledList.ts';
+import { ScrollChatContext, useChatScroll, useCreateContextChatScroll } from '../../src/chat/scroll/scroll';
+import { EXCHANGE_ID, LIST_ID } from './scrolledList';
 
 export function ScrollButtons() {
   const { focusCurrentExchange, showCurrentExchange } = useChatScroll();

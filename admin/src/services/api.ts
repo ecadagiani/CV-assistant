@@ -6,8 +6,8 @@ import { z } from 'zod';
 
 import type { AdminWriteError } from '@cv-assistant/contract/admin.ts';
 
-import { writeErrorSchema } from './schemas.ts';
-import { endSession } from './session.ts';
+import { writeErrorSchema } from './schemas';
+import { endSession } from './session';
 
 const API_ROOT = '/api/admin';
 // a write to it (the login POST, the logout DELETE) answers 401 for wrong credentials or a session already gone:

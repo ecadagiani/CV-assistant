@@ -1,10 +1,10 @@
 /** A face that a test plays frame after frame, without a clock nor an image. */
-import type { Face, FaceFrame, FaceStage } from '../../src/head/face/index.ts';
-import type { HeadInput } from '../../src/head/types.ts';
+import type { Face, FaceFrame, FaceStage } from '../../src/headEngine/face';
+import type { HeadInput } from '../../src/headEngine/types';
 
-import { createFace } from '../../src/head/face/index.ts';
-import { HEAD_INPUT } from './headInput.ts';
-import { seededRandom } from './seededRandom.ts';
+import { createFace } from '../../src/headEngine/face';
+import { HEAD_INPUT } from './headInput';
+import { seededRandom } from './seededRandom';
 
 export const FRAME = 1 / 60;
 export const SPEECH = {

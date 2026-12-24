@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseValue, toValueText } from './parseValue.ts';
+import { parseValue, toValueText } from './parseValue';
 
 describe('parseValue', () => {
   it('reads JSON first', () => {

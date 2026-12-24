@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
-import { reportCaughtError } from './reportCaughtError.ts';
+import { reportCaughtError } from './reportCaughtError';
 
 it('reports the first error of each boundary', () => {
   const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);

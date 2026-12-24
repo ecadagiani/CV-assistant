@@ -2,11 +2,11 @@
 import { expect } from '@playwright/test';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { ask, chat, exchangeOf } from './chatPage.ts';
-import { headSlot } from './headSlot.ts';
-import { askAndWait, askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
-import { distanceToEnd, expectAtTop, restingPlace, scrollTop, wheel } from './scroll.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat, exchangeOf } from './helpers/chatPage.ts';
+import { headSlot } from './helpers/headSlot.ts';
+import { askAndWait, askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './helpers/pageApi.ts';
+import { distanceToEnd, expectAtTop, restingPlace, scrollTop, wheel } from './helpers/scroll.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const QUESTIONS = ['How does Alex draw a harbor?', 'With which compass?', 'And in the fog?'];
 const [FIRST = '', QUESTION = ''] = QUESTIONS;

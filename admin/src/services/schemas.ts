@@ -19,7 +19,7 @@ import type {
 import { matches } from 'src/utils/schema';
 
 // the dashboard reads it from here, like every other schema of a response
-export { statsSchema } from './statsSchema.ts';
+export { statsSchema } from './statsSchema';
 
 /** A list item, a write response: the document of any resource, holding only `_id` for sure. */
 export type AdminDocument = AdminDocuments[AdminResourceName];

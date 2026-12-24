@@ -3,15 +3,15 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import type { FakeApi } from './fakeApi.ts';
-import type { Color } from './pixels.ts';
+import type { FakeApi } from './helpers/fakeApi.ts';
+import type { Color } from './helpers/pixels.ts';
 
 import { serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, reply } from './chatPage.ts';
-import { openPage, startPageApi } from './pageApi.ts';
-import { contrast, readPixels } from './pixels.ts';
-import { restingPlace, wheel } from './scroll.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat, reply } from './helpers/chatPage.ts';
+import { openPage, startPageApi } from './helpers/pageApi.ts';
+import { contrast, readPixels } from './helpers/pixels.ts';
+import { restingPlace, wheel } from './helpers/scroll.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const QUESTION = 'What are the rules?';
 const BUTTONS = [{ text: { en: 'Skills', fr: 'Compétences' } }];

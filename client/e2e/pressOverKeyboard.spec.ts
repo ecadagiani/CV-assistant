@@ -1,11 +1,11 @@
 /** The buttons that a visitor presses over the keyboard of their phone: the press takes the focus from the field. */
 import { expect } from '@playwright/test';
 
-import { boxOf, chatInput, exchangeOf, reply, sendButton } from './chatPage.ts';
-import { openKeyboard, pretendTouchScreen } from './formApi.ts';
-import { askLongQuestion, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
-import { expectAtTop, wheel } from './scroll.ts';
-import { testWith } from './testWith.ts';
+import { boxOf, chatInput, exchangeOf, reply, sendButton } from './helpers/chatPage.ts';
+import { openKeyboard, pretendTouchScreen } from './helpers/formApi.ts';
+import { askLongQuestion, openPage, SHORT_QUESTION, startPageApi } from './helpers/pageApi.ts';
+import { expectAtTop, wheel } from './helpers/scroll.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const PHONE = { height: 844, width: 390 };
 const OVER_KEYBOARD = 430;

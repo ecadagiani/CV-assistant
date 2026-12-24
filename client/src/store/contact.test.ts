@@ -1,11 +1,12 @@
 import { createStore } from 'jotai';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
-import { answerState, incognitoState } from './chat.ts';
-import { isContactFormOpenState, refusedAddressState } from './contact.ts';
-import { showInputState } from './input.ts';
-import { addMessageState } from './messages.ts';
+import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
+
+import { answerState, incognitoState } from './chat';
+import { isContactFormOpenState, refusedAddressState } from './contact';
+import { showInputState } from './input';
+import { addMessageState } from './messages';
 
 const SENT = { body: 'Hello', email: 'sam@example.test', name: 'Sam' };
 

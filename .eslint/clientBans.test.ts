@@ -6,23 +6,22 @@ const restrictedImports = (file: string, code: string) => reportedLines('no-rest
 
 describe('the client chunks', () => {
   it('lets the head be loaded with import() only', async () => {
-    const code = [
-      "import HeadCanvas from 'src/components/HeadCanvas';",
-      "const Lazy = lazy(() => import('src/components/HeadCanvas'));",
-    ].join('\n');
-    await expect(restrictedImports('client/src/controllers/Head/index.tsx', code)).resolves.toStrictEqual([
-      "import HeadCanvas from 'src/components/HeadCanvas';",
+    const code = ["import HeadCanvas from './HeadCanvas';", "const Lazy = lazy(() => import('./HeadCanvas'));"].join(
+      '\n',
+    );
+    await expect(restrictedImports('client/src/features/head/Head.tsx', code)).resolves.toStrictEqual([
+      "import HeadCanvas from './HeadCanvas';",
     ]);
   });
 
   it('keeps every package out of the engine of the head, not its own files', async () => {
     const packages = ["import { atom } from 'jotai';", "import { css } from 'styled-components';", "import 'react';"];
-    const own = ["import { mix } from '../math.ts';", "import { createLoop } from 'src/head/loop.ts';"];
+    const own = ["import { mix } from '../math.ts';", "import { createLoop } from 'src/headEngine/loop.ts';"];
     const code = [...packages, ...own].join('\n');
-    await expect(restrictedImports('client/src/head/face/index.ts', code)).resolves.toStrictEqual(packages);
+    await expect(restrictedImports('client/src/headEngine/face/index.ts', code)).resolves.toStrictEqual(packages);
   });
 
-  it.each(['client/src/controllers/Other/index.tsx', 'client/src/components/Other/other.test.tsx'])(
+  it.each(['client/src/features/other/Other.tsx', 'client/src/ui/Other.test.tsx'])(
     'bans the memoization of React in %s, not its other hooks',
     async (file) => {
       const code = "import { useMemo } from 'react';\nimport { useState } from 'react';";
@@ -35,7 +34,7 @@ describe('the client chunks', () => {
     await expect(restrictedImports('client/src/store/other.ts', code)).resolves.toStrictEqual([code]);
   });
 
-  it.each(['client/src/services/other.ts', 'client/src/components/Other/other.test.tsx'])(
+  it.each(['client/src/services/other.ts', 'client/src/ui/Other.test.tsx'])(
     'bans the whole zod in %s, not zod/mini',
     async (file) => {
       const code = "import { z } from 'zod';\nimport * as mini from 'zod/mini';";

@@ -1,6 +1,6 @@
 /** The page of a semantic cache: what each answer holds beside its text. */
-import { fakeId } from './fakeData.ts';
-import { expect, openSignedIn, test } from './fixtures.ts';
+import { fakeId } from './helpers/fakeData.ts';
+import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
 test('shows the tools that the LLM called for a cached answer, and links the knowledges it searched for', async ({
   page,

@@ -2,12 +2,12 @@
 import { expect } from '@playwright/test';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { boxOf, chat, chatInput, notice, reply, restart } from './chatPage.ts';
-import { head, HEAD_WAIT } from './headPage.ts';
-import { expectTextBesideHead, headSlot, pageHeadSlot } from './headSlot.ts';
-import { askLongQuestion, GREETING, JOB, LAST_LINK, NAME, openPage, startPageApi } from './pageApi.ts';
-import { scrollTop, wheel } from './scroll.ts';
-import { testWith } from './testWith.ts';
+import { boxOf, chat, chatInput, notice, reply, restart } from './helpers/chatPage.ts';
+import { head, HEAD_WAIT } from './helpers/headPage.ts';
+import { expectTextBesideHead, headSlot, pageHeadSlot } from './helpers/headSlot.ts';
+import { askLongQuestion, GREETING, JOB, LAST_LINK, NAME, openPage, startPageApi } from './helpers/pageApi.ts';
+import { scrollTop, wheel } from './helpers/scroll.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const test = testWith(startPageApi);
 

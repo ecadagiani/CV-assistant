@@ -1,6 +1,6 @@
 /** A head that draws nothing, for a test to read what the page tells it: the test file mocks src/head with it. */
-import type { createHead } from '../../src/head/index.ts';
-import type { HeadInput } from '../../src/head/types.ts';
+import type { createHead } from '../../src/headEngine';
+import type { HeadInput } from '../../src/headEngine/types';
 
 let input: HeadInput | null = null;
 

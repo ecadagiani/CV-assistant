@@ -1,5 +1,5 @@
 import type { ColorScheme } from 'src/constants/theme';
-import type { HeadPalette } from 'src/head/types';
+import type { HeadPalette } from 'src/headEngine/types';
 
 type Scene = Pick<HeadPalette, 'room' | 'roomShade'>;
 type Drawing = Omit<HeadPalette, keyof Scene>;

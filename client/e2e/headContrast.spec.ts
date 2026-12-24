@@ -3,11 +3,11 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import { expectActivity, HEAD_TEST_TIMEOUT, HEAD_WAIT, needWebgl2 } from './headPage.ts';
-import { visibleLines } from './headSlot.ts';
-import { askAndWait, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
-import { contrast, readPixels } from './pixels.ts';
-import { testWith } from './testWith.ts';
+import { expectActivity, HEAD_TEST_TIMEOUT, HEAD_WAIT, needWebgl2 } from './helpers/headPage.ts';
+import { visibleLines } from './helpers/headSlot.ts';
+import { askAndWait, openPage, SHORT_QUESTION, startPageApi } from './helpers/pageApi.ts';
+import { contrast, readPixels } from './helpers/pixels.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const test = testWith(startPageApi);
 

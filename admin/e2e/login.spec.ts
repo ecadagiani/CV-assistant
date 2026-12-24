@@ -4,8 +4,8 @@
  */
 import type { Page } from '@playwright/test';
 
-import { FAKE_LOGIN } from './fakeApi.ts';
-import { expect, test } from './fixtures.ts';
+import { FAKE_LOGIN } from './helpers/fakeApi.ts';
+import { expect, test } from './helpers/fixtures.ts';
 
 async function signIn(page: Page, password: string) {
   await page.getByLabel('Username').fill(FAKE_LOGIN.username);

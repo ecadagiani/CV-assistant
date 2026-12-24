@@ -4,10 +4,10 @@ import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 import { serverText } from '../test/helpers/textMessages.ts';
-import { chat } from './chatPage.ts';
-import { startFakeApi } from './fakeApi.ts';
-import { CLIENT_PORT, FAKE_API_PORT } from './ports.ts';
-import { testWith } from './testWith.ts';
+import { chat } from './helpers/chatPage.ts';
+import { startFakeApi } from './helpers/fakeApi.ts';
+import { CLIENT_PORT, FAKE_API_PORT } from './helpers/ports.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
 const LIGHT = { color: 'rgb(228, 229, 231)', themeColor: '#e4e5e7' };

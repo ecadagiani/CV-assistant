@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { getDescriptor } from './index.ts';
-import { documentTitle } from './title.ts';
+import { getDescriptor } from '.';
+import { documentTitle } from './title';
 
 const ID = '64b7f0c2a1b2c3d4e5f60718';
 

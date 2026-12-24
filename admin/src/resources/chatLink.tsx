@@ -1,5 +1,5 @@
-import Link from 'src/components/Link';
 import useMeta from 'src/hooks/useMeta';
+import Link from 'src/ui/Link';
 import { EMPTY } from 'src/utils/format';
 
 type Props = {

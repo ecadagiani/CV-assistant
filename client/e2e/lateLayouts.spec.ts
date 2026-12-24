@@ -5,11 +5,11 @@ import type { StartResponse } from '@cv-assistant/contract/payloads.ts';
 
 import { SKILL_DECK } from '../test/helpers/skillDeck.ts';
 import { DATE } from '../test/helpers/textMessages.ts';
-import { chat } from './chatPage.ts';
-import { expectFront, startDeckApi } from './deck.ts';
-import { DESKTOP, openAnswer } from './layoutApi.ts';
-import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
-import { testWith } from './testWith.ts';
+import { chat } from './helpers/chatPage.ts';
+import { expectFront, startDeckApi } from './helpers/deck.ts';
+import { DESKTOP, openAnswer } from './helpers/layoutApi.ts';
+import { pastMessages, pastText, serveHistory } from './helpers/pastConversation.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const LAYOUTS = '**/assets/layouts-*.js';
 const ERROR = 'This message cannot be displayed.';

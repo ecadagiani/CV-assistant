@@ -1,7 +1,7 @@
 /** The head in a small page, with the parts that it can look at. */
 import { useRef } from 'react';
 
-import Head from '../../src/controllers/Head/index.tsx';
+import Head from '../../src/features/head/Head';
 
 export function HeadPage({ isReading = false }) {
   const footerRef = useRef<HTMLElement>(null);

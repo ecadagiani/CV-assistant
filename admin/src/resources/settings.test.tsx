@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import type { AdminSetting } from '@cv-assistant/contract/admin.ts';
 
-import Theme from 'src/components/Theme';
+import Theme from 'src/ui/Theme';
 
-import settings from './settings.tsx';
+import settings from './settings';
 
 const ID = '64b7f0c2a1b2c3d4e5f60718';
 

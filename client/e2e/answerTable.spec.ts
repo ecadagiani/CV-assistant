@@ -3,11 +3,11 @@ import type { Locator, Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import type { FakeApi } from './fakeApi.ts';
+import type { FakeApi } from './helpers/fakeApi.ts';
 
-import { ask, chat, reply } from './chatPage.ts';
-import { holdAnswer, openPage, startPageApi } from './pageApi.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat, reply } from './helpers/chatPage.ts';
+import { holdAnswer, openPage, startPageApi } from './helpers/pageApi.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const QUESTION = 'Which boats are in the harbor?';
 const LONG_WORD = 'averylongharbor'.repeat(4);

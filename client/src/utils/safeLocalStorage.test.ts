@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { safeLocalStorage } from './safeLocalStorage.ts';
+import { safeLocalStorage } from './safeLocalStorage';
 
 function refuse(): never {
   throw new DOMException('Access is denied for this document.', 'SecurityError');

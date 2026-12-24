@@ -3,7 +3,7 @@
  * database.
  */
 import { STATS_EMPTY, STATS_SAMPLE } from '../test/statsSample.ts';
-import { expect, openSignedIn, test } from './fixtures.ts';
+import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
 const CHART_COUNT = 14;
 

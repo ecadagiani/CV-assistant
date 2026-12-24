@@ -6,15 +6,15 @@ import { expect } from '@playwright/test';
 
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
-import type { FakeApi } from './fakeApi.ts';
+import type { FakeApi } from './helpers/fakeApi.ts';
 
 import { DENSE_TIMELINE, DENSE_TIMELINE_NOW } from '../test/helpers/denseTimeline.ts';
 import { DATE, serverLlmText } from '../test/helpers/textMessages.ts';
-import { chat, reply } from './chatPage.ts';
-import { expectFront, startDeckApi } from './deck.ts';
-import { openPage, startFormApi } from './formApi.ts';
-import { DESKTOP, openAnswer, startLayoutApi } from './layoutApi.ts';
-import { test } from './test.ts';
+import { chat, reply } from './helpers/chatPage.ts';
+import { expectFront, startDeckApi } from './helpers/deck.ts';
+import { openPage, startFormApi } from './helpers/formApi.ts';
+import { DESKTOP, openAnswer, startLayoutApi } from './helpers/layoutApi.ts';
+import { test } from './helpers/test.ts';
 
 const TITLE = 'Acme Robotics';
 const EVENT: TimelineEvent = {

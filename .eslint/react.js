@@ -44,18 +44,25 @@ export const reactApps = [
     languageOptions: { globals: { ...globals.browser } },
     plugins: { 'react-refresh': reactRefresh },
     rules: {
-      // Files and folders: a component or a controller is a PascalCase folder with index.tsx
+      // A component is a PascalCase file, or a PascalCase folder with an index when it needs several files.
+      // A feature is a camelCase folder of components.
       'check-file/filename-naming-convention': [
         'error',
-        { '**/!(index).tsx': 'PASCAL_CASE', '**/*.ts': 'CAMEL_CASE' },
+        {
+          '**/!(answers|ui)/*.ts': 'CAMEL_CASE',
+          '**/!(index).tsx': 'PASCAL_CASE',
+          '**/src/{answers,ui}/*.ts': 'PASCAL_CASE',
+        },
         { ignoreMiddleExtensions: true },
       ],
       'check-file/folder-naming-convention': [
         'error',
         {
-          'src/!(components|controllers)/**/': 'CAMEL_CASE',
-          'src/components/*/': 'PASCAL_CASE',
-          'src/controllers/*/': 'PASCAL_CASE',
+          'src/!(answers|app|features|ui)/**/': 'CAMEL_CASE',
+          'src/answers/*/': 'PASCAL_CASE',
+          'src/app/*/': 'PASCAL_CASE',
+          'src/features/*/': 'CAMEL_CASE',
+          'src/ui/*/': 'PASCAL_CASE',
         },
       ],
       // Sorting: imports, named imports and exports, object keys, types, JSX props
@@ -107,15 +114,11 @@ export const reactExceptions = [
     files: ['{client,admin}/src/main.tsx'],
     rules: { 'check-file/filename-naming-convention': 'off', 'check-file/folder-match-with-fex': 'off' },
   },
-  // Tests and their helpers: camelCase files, JSX outside the component folders
+  // A test has the name of what it tests, and its JSX lives outside the component folders
   {
     files: ['{client,admin}/**/*.test.{ts,tsx}', '{client,admin}/test/**/*.{ts,tsx}'],
     rules: {
-      'check-file/filename-naming-convention': [
-        'error',
-        { '**/*.{ts,tsx}': 'CAMEL_CASE' },
-        { ignoreMiddleExtensions: true },
-      ],
+      'check-file/filename-naming-convention': 'off',
       'check-file/folder-match-with-fex': [
         'error',
         { '*.{ts,tsx}': '**/{src,test}/**/', '*.test.{ts,tsx}': '**/src/**/' },

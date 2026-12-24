@@ -6,8 +6,8 @@ import { expect } from '@playwright/test';
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
 import { DATE } from '../test/helpers/textMessages.ts';
-import { boxOf } from './chatPage.ts';
-import { headSlot } from './headSlot.ts';
+import { boxOf } from './helpers/chatPage.ts';
+import { headSlot } from './helpers/headSlot.ts';
 import {
   DESKTOP,
   expectNoDialog,
@@ -16,8 +16,8 @@ import {
   PAGES,
   PHONE,
   startLayoutApi,
-} from './layoutApi.ts';
-import { testWith } from './testWith.ts';
+} from './helpers/layoutApi.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const TITLE = 'Acme Robotics';
 

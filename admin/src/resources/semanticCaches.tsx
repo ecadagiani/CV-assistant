@@ -1,13 +1,13 @@
 import type { AdminSemanticCacheQuery, AdminSemanticCacheResponse } from '@cv-assistant/contract/admin.ts';
-import type { Column } from 'src/components/DataTable';
+import type { Column } from 'src/ui/DataTable';
 
-import BooleanBadge from 'src/components/BooleanBadge';
-import DataTable from 'src/components/DataTable';
 import { adminFetch } from 'src/services/api';
 import { noContentSchema } from 'src/services/schemas';
+import BooleanBadge from 'src/ui/BooleanBadge';
+import DataTable from 'src/ui/DataTable';
 import { formatDistance, formatValue, shortText } from 'src/utils/format';
 
-import type { ResourceDescriptor } from './types.ts';
+import type { ResourceDescriptor } from './types';
 
 import {
   cellText,
@@ -18,8 +18,8 @@ import {
   referenceLinks,
   TIMESTAMP_COLUMNS,
   timestampFields,
-} from './render.tsx';
-import SemanticCacheNearest from './semanticCacheNearest.tsx';
+} from './render';
+import SemanticCacheNearest from './semanticCacheNearest';
 
 // a question is a sentence of a visitor: the title keeps its start
 const TITLE_LENGTH = 60;

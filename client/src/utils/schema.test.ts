@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod/mini';
 
-import { matches } from './schema.ts';
+import { matches } from './schema';
 
 type Vehicle = { nbWheel: number; type: 'car' } | { type: 'human' };
 

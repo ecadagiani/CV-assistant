@@ -2,10 +2,10 @@
 import { expect } from '@playwright/test';
 import helmet from 'helmet';
 
-import { ask, chat } from './chatPage.ts';
-import { LONG_QUESTION, openPage, startPageApi } from './pageApi.ts';
-import { FAKE_API_PORT } from './ports.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat } from './helpers/chatPage.ts';
+import { LONG_QUESTION, openPage, startPageApi } from './helpers/pageApi.ts';
+import { FAKE_API_PORT } from './helpers/ports.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const API = `localhost:${String(FAKE_API_PORT)}`;
 /**

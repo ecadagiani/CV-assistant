@@ -7,13 +7,13 @@ import { expect } from '@playwright/test';
 
 import type { ChatInput, StartResponse } from '@cv-assistant/contract/payloads.ts';
 
-import type { ChatSocket } from './fakeApi.ts';
+import type { ChatSocket } from './helpers/fakeApi.ts';
 
 import { DATE, serverLlmText, serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, reply, sendButton } from './chatPage.ts';
-import { startFakeApi, streamAnswer } from './fakeApi.ts';
-import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat, reply, sendButton } from './helpers/chatPage.ts';
+import { startFakeApi, streamAnswer } from './helpers/fakeApi.ts';
+import { pastMessages, pastText, serveHistory } from './helpers/pastConversation.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const SKILLS_BUTTON = { payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } };
 const CONTACT_BUTTON = { payload: 'contact_simple', text: { en: 'Contact', fr: 'Contact' } };

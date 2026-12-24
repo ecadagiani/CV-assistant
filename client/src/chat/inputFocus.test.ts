@@ -5,17 +5,18 @@ import { Provider } from 'jotai';
 import { createElement, useEffect, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { matchQueries } from '../../test/helpers/matchMedia.ts';
-import { getStore, resetStore, setStoreValue } from '../../test/helpers/store.tsx';
-import { incognitoState } from '../store/chat.ts';
-import { MEDIA } from '../styles/breakpoints.ts';
+import { incognitoState } from 'src/store/chat';
+import { MEDIA } from 'src/styles/breakpoints';
+
+import { matchQueries } from '../../test/helpers/matchMedia';
+import { getStore, resetStore, setStoreValue } from '../../test/helpers/store';
 import {
   ChatInputFocusContext,
   useChatInputFocus,
   useCreateContextChatInputFocus,
   useFocusAfterPress,
-} from './inputFocus.ts';
-import { ScrollChatContext } from './scroll.ts';
+} from './inputFocus';
+import { ScrollChatContext } from './scroll/scroll';
 
 describe('useChatInputFocus', () => {
   it('refuses to run outside the chat input focus context', () => {

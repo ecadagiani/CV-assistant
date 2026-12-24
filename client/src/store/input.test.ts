@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
 
-import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
-import { contactInputValueState, inputTypeState, showInputState } from './input.ts';
-import { addMessageState } from './messages.ts';
+import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
+
+import { contactInputValueState, inputTypeState, showInputState } from './input';
+import { addMessageState } from './messages';
 
 const contact = (data: { body?: string; email?: string; name?: string }) => ({
   data,

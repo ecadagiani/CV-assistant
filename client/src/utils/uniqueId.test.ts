@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { uniqueId } from './uniqueId.ts';
+import { uniqueId } from './uniqueId';
 
 it('gives ids that differ, even between two prefixes', () => {
   const ids = [uniqueId('button-'), uniqueId('button-'), uniqueId('question-')];

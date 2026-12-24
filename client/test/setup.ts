@@ -4,14 +4,14 @@
 import { cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 
-import i18n from '../src/i18n/index.ts';
-import { installModalDialogs } from './helpers/dialog.ts';
-import { fakeSocket } from './helpers/fakeSocket.ts';
-import { FakeIntersectionObserver } from './helpers/intersectionObserver.ts';
-import { fakeMatchMedia, matchQueries } from './helpers/matchMedia.ts';
+import i18n from '../src/i18n';
+import { installModalDialogs } from './helpers/dialog';
+import { fakeSocket } from './helpers/fakeSocket';
+import { FakeIntersectionObserver } from './helpers/intersectionObserver';
+import { fakeMatchMedia, matchQueries } from './helpers/matchMedia';
 
 // src/services/socket.ts creates its socket on import: every test gets the fake one
-vi.mock('socket.io-client', async () => ({ default: (await import('./helpers/fakeSocket.ts')).fakeIo }));
+vi.mock('socket.io-client', async () => ({ default: (await import('./helpers/fakeSocket')).fakeIo }));
 
 // jsdom has no layout: the hooks that observe a size only need the observer to exist
 class NoopResizeObserver {

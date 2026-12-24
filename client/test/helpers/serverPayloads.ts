@@ -3,7 +3,7 @@
  * fictional resources (`api/resources.fixtures`), with the keys the client does not read (`entityCompany`,
  * `categories`).
  */
-import { SKILLS_MESSAGE, TIMELINE_MESSAGE } from './timelinePayloads.ts';
+import { SKILLS_MESSAGE, TIMELINE_MESSAGE } from './timelinePayloads';
 
 export const SERVER_MESSAGES = {
   EVENT: {

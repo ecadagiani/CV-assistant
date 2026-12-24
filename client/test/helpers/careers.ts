@@ -1,13 +1,13 @@
 /** Careers for the tests of the layout of the timeline, whose months are counted from 2000-01. */
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
-import type { ItemSize } from '../../src/components/Timeline/placeItems.ts';
-import type { TimelineItem } from '../../src/components/Timeline/timelineItems.ts';
+import type { ItemSize } from '../../src/answers/Timeline/placeItems';
+import type { TimelineItem } from '../../src/answers/Timeline/timelineItems';
 
-import { layoutTimeline } from '../../src/components/Timeline/layoutTimeline.ts';
-import { toDatedEvents, toStretches, toTimelineItems } from '../../src/components/Timeline/timelineItems.ts';
-import { DENSE_TIMELINE, DENSE_TIMELINE_NOW } from './denseTimeline.ts';
-import { seededRandom } from './seededRandom.ts';
+import { layoutTimeline } from '../../src/answers/Timeline/layoutTimeline';
+import { toDatedEvents, toStretches, toTimelineItems } from '../../src/answers/Timeline/timelineItems';
+import { DENSE_TIMELINE, DENSE_TIMELINE_NOW } from './denseTimeline';
+import { seededRandom } from './seededRandom';
 
 const dateOf = (month: number) => new Date(Date.UTC(2000, month)).toISOString();
 

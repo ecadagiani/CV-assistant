@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import type { AdminDocuments, AdminResourceName, AdminShowDocuments } from '@cv-assistant/contract/admin.ts';
-import type { Column } from 'src/components/DataTable';
+import type { Column } from 'src/ui/DataTable';
 import type { FormInput } from 'src/utils/formValues';
 
 export type ResourceGroup = 'configuration' | 'data' | 'llm';

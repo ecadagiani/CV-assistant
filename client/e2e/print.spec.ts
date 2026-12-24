@@ -5,16 +5,24 @@ import { expect } from '@playwright/test';
 
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
-import type { FakeApi } from './fakeApi.ts';
+import type { FakeApi } from './helpers/fakeApi.ts';
 
 import { DENSE_TIMELINE, DENSE_TIMELINE_NOW } from '../test/helpers/denseTimeline.ts';
 import { DATE, serverText } from '../test/helpers/textMessages.ts';
-import { chat, chatInput, reply } from './chatPage.ts';
-import { deck, startDeckApi } from './deck.ts';
-import { head, HEAD_WAIT } from './headPage.ts';
-import { openAnswer, startLayoutApi } from './layoutApi.ts';
-import { askAndWait, askLongQuestion, GREETING, NAME, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
-import { test } from './test.ts';
+import { chat, chatInput, reply } from './helpers/chatPage.ts';
+import { deck, startDeckApi } from './helpers/deck.ts';
+import { head, HEAD_WAIT } from './helpers/headPage.ts';
+import { openAnswer, startLayoutApi } from './helpers/layoutApi.ts';
+import {
+  askAndWait,
+  askLongQuestion,
+  GREETING,
+  NAME,
+  openPage,
+  SHORT_QUESTION,
+  startPageApi,
+} from './helpers/pageApi.ts';
+import { test } from './helpers/test.ts';
 
 /** A sheet of A4 between its margins. */
 const PAPER = { height: 1000, width: 718 };

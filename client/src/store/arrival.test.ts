@@ -1,14 +1,15 @@
 import { createStore } from 'jotai';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { ChatMessage } from './messages.ts';
+import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 
-import { storedText } from '../../test/helpers/textMessages.ts';
-import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
-import { isArrivalState } from './arrival.ts';
-import { conversationIdState } from './chat.ts';
-import { connectionPhaseState } from './connection.ts';
-import { messagesState } from './messages.ts';
+import type { ChatMessage } from './messages';
+
+import { storedText } from '../../test/helpers/textMessages';
+import { isArrivalState } from './arrival';
+import { conversationIdState } from './chat';
+import { connectionPhaseState } from './connection';
+import { messagesState } from './messages';
 
 const DATE = new Date('2026-12-07T10:00:00.000Z');
 const OPENING: ChatMessage = {

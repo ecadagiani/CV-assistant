@@ -4,10 +4,10 @@ import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { ask, chat, exchangeOf } from './chatPage.ts';
-import { askAndWait, askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
-import { distanceToEnd, expectAtTop, restingPlace, scrollTop, wheel } from './scroll.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat, exchangeOf } from './helpers/chatPage.ts';
+import { askAndWait, askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './helpers/pageApi.ts';
+import { distanceToEnd, expectAtTop, restingPlace, scrollTop, wheel } from './helpers/scroll.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const QUESTION = 'How does Alex draw a harbor?';
 

@@ -9,9 +9,9 @@ import { expect } from '@playwright/test';
 import type { ServerMessage, ServerResponses } from '@cv-assistant/contract/payloads.ts';
 
 import { DATE, serverLlmText, serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, chatInput, reply, restart, sendButton } from './chatPage.ts';
-import { startFakeApi, streamAnswer } from './fakeApi.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat, chatInput, reply, restart, sendButton } from './helpers/chatPage.ts';
+import { startFakeApi, streamAnswer } from './helpers/fakeApi.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
 const QUESTION = 'What is the career of Alex?';

@@ -1,18 +1,18 @@
 import { useState } from 'react';
 
 import type { AdminNearestResponse } from '@cv-assistant/contract/admin.ts';
-import type { Column } from 'src/components/DataTable';
+import type { Column } from 'src/ui/DataTable';
 
-import Button from 'src/components/Button';
-import Caption from 'src/components/Caption';
-import DataTable from 'src/components/DataTable';
-import Loading from 'src/components/Loading';
-import Notice from 'src/components/Notice';
 import useAdminQuery from 'src/hooks/useAdminQuery';
 import { nearestSchema } from 'src/services/schemas';
+import Button from 'src/ui/Button';
+import Caption from 'src/ui/Caption';
+import DataTable from 'src/ui/DataTable';
+import Loading from 'src/ui/Loading';
+import Notice from 'src/ui/Notice';
 import { formatDistance } from 'src/utils/format';
 
-import { referenceCell } from './render.tsx';
+import { referenceCell } from './render';
 
 type Neighbour = { position: number } & AdminNearestResponse['nearest'][number];
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { startPausableTimeout } from './pausableTimeout.ts';
+import { startPausableTimeout } from './pausableTimeout';
 
 beforeEach(() => {
   vi.useFakeTimers();

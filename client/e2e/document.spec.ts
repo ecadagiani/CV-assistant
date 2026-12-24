@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import { test } from './test.ts';
+import { test } from './helpers/test.ts';
 
 /** The type of a file of the site. A missing file would answer too, with the page itself. */
 async function typeOf(page: Page, path: string): Promise<string | undefined> {

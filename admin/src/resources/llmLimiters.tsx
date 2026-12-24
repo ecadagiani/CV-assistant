@@ -2,9 +2,9 @@ import type { AdminLlmLimiter } from '@cv-assistant/contract/admin.ts';
 
 import { formatValue } from 'src/utils/format';
 
-import type { ResourceDescriptor } from './types.ts';
+import type { ResourceDescriptor } from './types';
 
-import { COMMON_FILTER_LABELS, referenceCell, referenceLink, TIMESTAMP_COLUMNS, timestampFields } from './render.tsx';
+import { COMMON_FILTER_LABELS, referenceCell, referenceLink, TIMESTAMP_COLUMNS, timestampFields } from './render';
 
 /** The counters and their limits, in the order of the list and of the form. */
 const COUNTERS = [

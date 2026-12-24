@@ -3,13 +3,14 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
 
-import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
-import { answerState } from './chat.ts';
-import { connectionPhaseState } from './connection.ts';
-import { EMPTY_CONVERSATION, undoableConversationState } from './conversation.ts';
-import { contactInputValueState, defaultInputValueState, inputTypeState } from './input.ts';
-import { addMessageState } from './messages.ts';
-import { currentNotice, currentNoticeState, keepTextState } from './notices.ts';
+import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
+
+import { answerState } from './chat';
+import { connectionPhaseState } from './connection';
+import { EMPTY_CONVERSATION, undoableConversationState } from './conversation';
+import { contactInputValueState, defaultInputValueState, inputTypeState } from './input';
+import { addMessageState } from './messages';
+import { currentNotice, currentNoticeState, keepTextState } from './notices';
 
 const QUIET = {
   charactersLeft: 256,

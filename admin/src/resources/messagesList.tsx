@@ -1,10 +1,10 @@
 import type { AdminConversationShow } from '@cv-assistant/contract/admin.ts';
-import type { Column } from 'src/components/DataTable';
+import type { Column } from 'src/ui/DataTable';
 
-import DataTable from 'src/components/DataTable';
+import DataTable from 'src/ui/DataTable';
 import { formatValue } from 'src/utils/format';
 
-import { referenceCell } from './render.tsx';
+import { referenceCell } from './render';
 
 type Message = { position: number } & NonNullable<AdminConversationShow['messages']>[number];
 

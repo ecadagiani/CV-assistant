@@ -2,9 +2,10 @@ import type { MockInstance } from 'vitest';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ERROR_PAYLOAD, SERVER_MESSAGES, WAITING_PAYLOAD } from '../../test/helpers/serverPayloads.ts';
-import { INPUT_TYPE, UNREADABLE } from '../constants/index.ts';
-import { parseRetryDelay, parseServerResponses, parseStartResponse, parseStreamChunk } from './serverSchemas.ts';
+import { INPUT_TYPE, UNREADABLE } from 'src/constants';
+
+import { ERROR_PAYLOAD, SERVER_MESSAGES, WAITING_PAYLOAD } from '../../test/helpers/serverPayloads';
+import { parseRetryDelay, parseServerResponses, parseStartResponse, parseStreamChunk } from './serverSchemas';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const hello = { content: 'Hello', date: DATE, id: 'm1', type: 'TEXT_RESPONSE' };

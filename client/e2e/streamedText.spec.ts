@@ -1,9 +1,9 @@
 /** The text of an answer while the AI writes it, played against the real client: nothing that is read moves. */
 import { expect } from '@playwright/test';
 
-import { ask, chat, exchangeOf, reply } from './chatPage.ts';
-import { holdAnswer, openPage, startPageApi } from './pageApi.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat, exchangeOf, reply } from './helpers/chatPage.ts';
+import { holdAnswer, openPage, startPageApi } from './helpers/pageApi.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const QUESTION = 'What are the rules?';
 

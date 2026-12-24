@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { CLIENT_PORT, NB_WORKERS, portsOf } from './e2e/ports.ts';
+import { CLIENT_PORT, NB_WORKERS, portsOf } from './e2e/helpers/ports.ts';
 
 const isCi = Boolean(process.env['CI']);
 // a Chromium installed elsewhere than Playwright's cache, e.g. in a sandbox without download access
@@ -16,7 +16,7 @@ const urlOf = (port: number) => `http://localhost:${String(port)}`;
 const baseURL = urlOf(CLIENT_PORT);
 
 // Browser tests: the production build of the client in the three browser engines, against the scripted API of
-// e2e/fakeApi.ts.
+// e2e/helpers/fakeApi.ts.
 // Not the dev server: its StrictMode double mount sends two start requests per page load.
 export default defineConfig({
   forbidOnly: isCi,

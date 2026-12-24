@@ -3,15 +3,15 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import type { Point } from '../src/head/types.ts';
+import type { Point } from '../src/headEngine/types.ts';
 
 import { serverText } from '../test/helpers/textMessages.ts';
-import { ask, boxOf } from './chatPage.ts';
-import { expectActivity, HEAD_TEST_TIMEOUT, HEAD_WAIT, needWebgl2, setEvenFrames } from './headPage.ts';
-import { readImage } from './headPixels.ts';
-import { headSlot } from './headSlot.ts';
-import { openPage, SHORT_QUESTION, startPageApi, TIMELINE } from './pageApi.ts';
-import { testWith } from './testWith.ts';
+import { ask, boxOf } from './helpers/chatPage.ts';
+import { expectActivity, HEAD_TEST_TIMEOUT, HEAD_WAIT, needWebgl2, setEvenFrames } from './helpers/headPage.ts';
+import { readImage } from './helpers/headPixels.ts';
+import { headSlot } from './helpers/headSlot.ts';
+import { openPage, SHORT_QUESTION, startPageApi, TIMELINE } from './helpers/pageApi.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const test = testWith(startPageApi);
 

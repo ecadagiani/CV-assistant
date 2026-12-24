@@ -1,8 +1,8 @@
 /**
  * The types of a ban show their labels in the list, the filter, the form and the title, and their values go to the API.
  */
-import { fakeId } from './fakeData.ts';
-import { expect, openSignedIn, test } from './fixtures.ts';
+import { fakeId } from './helpers/fakeData.ts';
+import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
 const LABELS = ['Country', 'IP address', 'IP regex'];
 

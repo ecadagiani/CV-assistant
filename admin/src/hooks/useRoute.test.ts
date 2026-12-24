@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import type { Route } from './useRoute.ts';
+import type { Route } from './useRoute';
 
-import useRoute, { listRouteOf, navigate, parseHash, routeHref } from './useRoute.ts';
+import useRoute, { listRouteOf, navigate, parseHash, routeHref } from './useRoute';
 
 const ID = '64b7f0c2a1b2c3d4e5f60718';
 

@@ -1,4 +1,4 @@
-/** The rules of the admin alone: its layers, Mantine behind src/components, and the folders that hold no UI. */
+/** The rules of the admin alone: its layers, Mantine behind src/ui, and the folders that hold no UI. */
 import { createNodeResolver } from 'eslint-plugin-import-x';
 import path from 'node:path';
 
@@ -6,10 +6,10 @@ import { BANNED_MEMOIZATION, bannedReact } from './react.js';
 import { inFolder, ROOT } from './shared.js';
 
 const ADMIN = path.join(ROOT, 'admin');
-// Mantine stays behind our components: replacing the design system means rewriting src/components only
+// Mantine stays behind our components: replacing the design system means rewriting src/ui only
 const BANNED_MANTINE = {
   group: ['@mantine/*'],
-  message: 'Only src/components imports Mantine: use or write a component of src/components.',
+  message: 'only src/ui imports Mantine: use or write a component of src/ui.',
 };
 const NO_UI = bannedReact('services and utils hold no UI: no React.');
 
@@ -17,8 +17,7 @@ export const admin = [
   {
     files: ['admin/**/*.{js,jsx,mjs,cjs,ts,tsx}'],
     rules: {
-      // a .tsx file lives in src/components, src/controllers or src/resources
-      'check-file/folder-match-with-fex': ['error', { '*.tsx': '**/src/{components,controllers,resources}/**/' }],
+      'check-file/folder-match-with-fex': ['error', { '*.tsx': '**/src/{app,features,resources,ui}/**/' }],
       // the dev tools are declared once, in the package.json of the root: only the tests and the configs import them
       'import-x/no-extraneous-dependencies': [
         'error',
@@ -27,9 +26,9 @@ export const admin = [
           packageDir: [ADMIN, ROOT],
         },
       ],
-      // The admin shares the contract with the API, and nothing else. In src, controllers are the screens,
-      // resources describe each collection, components are driven by their props and alone see Mantine, hooks
-      // and services talk to the API, and utils know no UI.
+      // The admin shares the contract with the API, and nothing else. In src, from top to bottom: app chooses the screen,
+      // features are the screens, resources describe each collection, ui holds the generic components and alone sees
+      // Mantine, hooks and services talk to the API, and utils know no UI.
       // Each zone lists what a layer may import, so a new folder is forbidden until a zone allows it.
       'import-x/no-restricted-paths': [
         'error',
@@ -42,28 +41,28 @@ export const admin = [
               target: '.',
             },
             {
-              except: ['./controllers'],
+              except: ['./app'],
               from: './src',
-              message: 'main.tsx imports only controllers.',
+              message: 'main.tsx imports only app.',
               target: './src/main.tsx',
             },
-            {
-              except: ['./components', './controllers', './hooks', './resources', './services', './utils'],
+            ...['dashboard', 'login', 'resource'].map((feature) => ({
+              except: [`./features/${feature}`, './hooks', './resources', './services', './ui', './utils'],
               from: './src',
-              message: 'controllers import components, hooks, resources, services and utils.',
-              target: './src/controllers',
-            },
+              message: 'a feature imports no other feature: app chooses between them.',
+              target: `./src/features/${feature}`,
+            })),
             {
-              except: ['./components', './hooks', './resources', './services', './utils'],
+              except: ['./hooks', './resources', './services', './ui', './utils'],
               from: './src',
-              message: 'resources describe the collections: they import neither controllers nor main.tsx.',
+              message: 'resources describe the collections: they know no screen.',
               target: './src/resources',
             },
             {
-              except: ['./components', './hooks', './utils'],
+              except: ['./hooks', './ui', './utils'],
               from: './src',
-              message: 'components are driven by their props: a controller connects them to the API.',
-              target: './src/components',
+              message: 'ui is driven by its props: a feature connects it to the API.',
+              target: './src/ui',
             },
             {
               except: ['./hooks', './services', './utils'],
@@ -104,10 +103,10 @@ export const admin = [
       ],
     },
   },
-  // Outside src/components, no Mantine
+  // Outside src/ui, no Mantine
   {
     files: ['admin/src/**/*.{ts,tsx}'],
-    ignores: ['admin/src/components/**'],
+    ignores: ['admin/src/ui/**'],
     rules: { 'no-restricted-imports': ['error', { paths: [BANNED_MEMOIZATION], patterns: [BANNED_MANTINE] }] },
   },
   // services and utils hold no UI: banning the whole of react keeps useMemo, useCallback and memo out

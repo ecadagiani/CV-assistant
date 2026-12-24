@@ -6,7 +6,7 @@ import { useMediaQuery } from 'src/hooks/useMediaQuery';
 import { incognitoState } from 'src/store/chat';
 import { MEDIA } from 'src/styles/breakpoints';
 
-import { useChatScroll } from './scroll';
+import { useChatScroll } from './scroll/scroll';
 
 type ChatInputFocus = {
   focusChatInput: () => void;

@@ -1,12 +1,12 @@
 import type { AdminMessage } from '@cv-assistant/contract/admin.ts';
 
-import BooleanBadge from 'src/components/BooleanBadge';
+import BooleanBadge from 'src/ui/BooleanBadge';
 import { formatDate, formatValue } from 'src/utils/format';
 
-import type { ResourceDescriptor } from '../types.ts';
+import type { ResourceDescriptor } from '../types';
 
-import ChatLink from '../chatLink.tsx';
-import { jsonValue, longText, referenceLink, referenceLinks, timestampFields } from '../render.tsx';
+import ChatLink from '../chatLink';
+import { jsonValue, longText, referenceLink, referenceLinks, timestampFields } from '../render';
 
 type Sections = ResourceDescriptor<'messages'>['sections'];
 

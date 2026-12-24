@@ -5,13 +5,25 @@ import path from 'node:path';
 import { inFolder, ROOT } from './shared.js';
 
 const CLIENT = path.join(ROOT, 'client');
+/** What a feature may import, besides itself. */
+const FEATURE_IMPORTS = [
+  './answers',
+  './chat',
+  './constants',
+  './hooks',
+  './i18n',
+  './services',
+  './store',
+  './styles',
+  './ui',
+  './utils',
+];
 
 export const client = [
   {
     files: ['client/**/*.{js,jsx,mjs,cjs,ts,tsx}'],
     rules: {
-      // a .tsx file lives in src/chat, src/components or src/controllers
-      'check-file/folder-match-with-fex': ['error', { '*.tsx': '**/src/{chat,components,controllers}/**/' }],
+      'check-file/folder-match-with-fex': ['error', { '*.tsx': '**/src/{answers,app,chat,features,ui}/**/' }],
       // the dev tools are declared once, in the package.json of the root: only the tests and the configs import them
       'import-x/no-extraneous-dependencies': [
         'error',
@@ -20,8 +32,9 @@ export const client = [
           packageDir: [CLIENT, ROOT],
         },
       ],
-      // The client shares the contract with the API, and nothing else. In src, controllers connect the views to
-      // the chat, chat holds the chat logic, components are driven by their props, and the layers below know no UI.
+      // The client shares the contract with the API, and nothing else. In src, from top to bottom: app puts the features
+      // together, a feature connects the views to the chat, answers are the views of what the assistant sends, ui holds
+      // the generic components, chat is the logic of the chat without UI, and the layers below know neither.
       // Each zone lists what a layer may import, so a new folder is forbidden until a zone allows it.
       'import-x/no-restricted-paths': [
         'error',
@@ -34,27 +47,39 @@ export const client = [
               target: '.',
             },
             {
-              except: ['./assets', './constants', './controllers', './i18n', './services', './styles', './utils'],
+              except: ['./app', './i18n', './services', './styles'],
               from: './src',
-              message: 'main.tsx imports only controllers, services, styles, i18n, constants and utils.',
+              message: 'main.tsx imports only app, services, styles and i18n.',
               target: './src/main.tsx',
+            },
+            ...['announcer', 'composer', 'conversation', 'head', 'notices'].map((feature) => ({
+              except: [...FEATURE_IMPORTS, `./features/${feature}`, ...(feature === 'head' ? ['./headEngine'] : [])],
+              from: './src',
+              message: 'a feature imports no other feature: app puts them together.',
+              target: `./src/features/${feature}`,
+            })),
+            {
+              except: ['./answers', './constants', './hooks', './i18n', './styles', './ui', './utils'],
+              from: './src',
+              message: 'answers are driven by their props: a feature connects them to the chat.',
+              target: './src/answers',
+            },
+            {
+              except: ['./constants', './hooks', './i18n', './styles', './ui', './utils'],
+              from: './src',
+              message: 'ui is generic: it knows neither the chat nor its answers.',
+              target: './src/ui',
             },
             {
               except: ['./chat', './constants', './hooks', './i18n', './services', './store', './styles', './utils'],
               from: './src',
-              message: 'chat holds the chat logic without UI: it imports neither controllers nor components.',
+              message: 'chat holds the logic of the chat without UI.',
               target: './src/chat',
             },
             {
-              except: ['./assets', './components', './constants', './head', './hooks', './i18n', './styles', './utils'],
-              from: './src',
-              message: 'components are driven by their props: a controller connects them to the chat.',
-              target: './src/components',
-            },
-            {
               from: './test/helpers/store.tsx',
-              message: 'components and hooks know no store: their tests render them without one.',
-              target: ['./src/components', './src/hooks'],
+              message: 'answers, ui and hooks know no store: their tests render them without one.',
+              target: ['./src/answers', './src/ui', './src/hooks'],
             },
             {
               except: ['./constants', './hooks', './i18n', './styles', './utils'],
@@ -75,22 +100,22 @@ export const client = [
               target: './src/services',
             },
             {
-              except: ['./constants', './head/types.ts', './styles', './utils'],
+              except: ['./constants', './headEngine/types.ts', './styles', './utils'],
               from: './src',
               message: 'styles import only constants, utils and the types of the head.',
               target: './src/styles',
             },
             {
-              except: ['./head'],
+              except: ['./headEngine'],
               from: './src',
-              message: 'the head is an engine that knows nothing of the chat: it imports only itself.',
-              target: './src/head',
+              message: 'the engine of the head knows nothing of the chat: it imports only itself.',
+              target: './src/headEngine',
             },
             {
               except: ['./types.ts'],
-              from: './src/head',
-              message: 'only src/components/HeadCanvas runs the head: the others import src/head/types alone.',
-              target: ['./src/components/!(HeadCanvas)/**', './src/controllers'],
+              from: './src/headEngine',
+              message: 'only HeadCanvas runs the engine of the head: the others import its types alone.',
+              target: ['./src/styles', './src/features/head/*'],
             },
             {
               except: ['./constants', './i18n', './utils'],

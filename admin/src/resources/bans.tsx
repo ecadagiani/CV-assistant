@@ -1,9 +1,9 @@
-import BooleanBadge from 'src/components/BooleanBadge';
+import BooleanBadge from 'src/ui/BooleanBadge';
 import { formatDate, formatValue } from 'src/utils/format';
 
-import type { ResourceDescriptor } from './types.ts';
+import type { ResourceDescriptor } from './types';
 
-import { COMMON_FILTER_LABELS, dateCell } from './render.tsx';
+import { COMMON_FILTER_LABELS, dateCell } from './render';
 
 // the one source of the labels of the types: the list, the page, the filter, the form and the title read it
 const TYPE_LABELS: Record<string, string> = { COUNTRY: 'Country', IP: 'IP address', IP_REGEX: 'IP regex' };

@@ -3,9 +3,9 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import { ask, chat, chatInput, reply } from './chatPage.ts';
-import { botText, GREETING, startFormApi } from './formApi.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat, chatInput, reply } from './helpers/chatPage.ts';
+import { botText, GREETING, startFormApi } from './helpers/formApi.ts';
+import { testWith } from './helpers/testWith.ts';
 
 /** Two rows of them at 1440 px. */
 const REPLIES = [

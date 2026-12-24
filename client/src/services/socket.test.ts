@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { fakeSocket } from '../../test/helpers/fakeSocket.ts';
-import { connect, emitInitializeConversation, emitSendUserMessage } from './socket.ts';
+import { fakeSocket } from '../../test/helpers/fakeSocket';
+import { connect, emitInitializeConversation, emitSendUserMessage } from './socket';
 
 describe('socket service', () => {
   it('connects with the ids in the handshake', () => {

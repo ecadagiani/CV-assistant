@@ -1,13 +1,14 @@
 import { createStore } from 'jotai';
 import { describe, expect, it } from 'vitest';
 
-import type { AnswerMessage, VisitorMessage } from './exchanges.ts';
+import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 
-import { SERVER_MESSAGES } from '../../test/helpers/serverPayloads.ts';
-import { storedText } from '../../test/helpers/textMessages.ts';
-import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
-import { currentExchangeState, exchangesState, groupExchanges, hasLayoutAnswer, isAsked } from './exchanges.ts';
-import { messagesState } from './messages.ts';
+import type { AnswerMessage, VisitorMessage } from './exchanges';
+
+import { SERVER_MESSAGES } from '../../test/helpers/serverPayloads';
+import { storedText } from '../../test/helpers/textMessages';
+import { currentExchangeState, exchangesState, groupExchanges, hasLayoutAnswer, isAsked } from './exchanges';
+import { messagesState } from './messages';
 
 const DATE = new Date('2026-12-07T10:00:00.000Z');
 

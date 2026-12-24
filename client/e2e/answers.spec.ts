@@ -3,12 +3,12 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import type { ChatSocket, FakeApi } from './fakeApi.ts';
+import type { ChatSocket, FakeApi } from './helpers/fakeApi.ts';
 
 import { DATE, serverLlmText, serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, exchangeOf, reply } from './chatPage.ts';
-import { holdNextMessage, startFakeApi } from './fakeApi.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat, exchangeOf, reply } from './helpers/chatPage.ts';
+import { holdNextMessage, startFakeApi } from './helpers/fakeApi.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
 const QUESTION = 'What did Alex draw?';

@@ -1,7 +1,7 @@
 /**
  * The values of a form, kept as text while edited and converted on submit, by the kind of input of each field.
  */
-import { parseValue, toValueText } from './parseValue.ts';
+import { parseValue, toValueText } from './parseValue';
 
 /** `mixed`: a value of any type, typed as text and read by `parseValue` (the value of a setting). */
 export type FormInput = 'boolean' | 'json' | 'mixed' | 'number' | 'select' | 'text' | 'textarea';

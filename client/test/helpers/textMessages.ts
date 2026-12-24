@@ -4,7 +4,7 @@
  */
 import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
-import type { AnswerMessage } from '../../src/store/exchanges.ts';
+import type { AnswerMessage } from '../../src/store/exchanges';
 
 export const DATE = '2026-12-07T10:00:00.000Z';
 

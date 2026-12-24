@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { AdminApiError, adminFetch } from './api.ts';
-import { getSessionStatus, setSessionStatus } from './session.ts';
+import { AdminApiError, adminFetch } from './api';
+import { getSessionStatus, setSessionStatus } from './session';
 
 /** Replaces fetch with one that answers `body` as JSON with `status`. */
 function answer(status: number, body?: unknown, headers: Record<string, string> = {}) {

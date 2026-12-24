@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { EMPTY, formatDate, formatDistance, shortDateParts, shortId, shortText } from './format.ts';
+import { EMPTY, formatDate, formatDistance, shortDateParts, shortId, shortText } from './format';
 
 const DATE = '2026-12-09T01:56:00.000Z';
 

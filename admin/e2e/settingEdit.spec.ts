@@ -2,8 +2,8 @@
  * Editing a setting: the field error of the API shows under its field and keeps the drafts, then a corrected save
  * sends the value with the type it reads as.
  */
-import { fakeId } from './fakeData.ts';
-import { expect, openSignedIn, test } from './fixtures.ts';
+import { fakeId } from './helpers/fakeData.ts';
+import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
 const SETTING_ID = fakeId(8, 0);
 

@@ -3,14 +3,15 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
 
-import type { OutgoingMessage } from './messages.ts';
+import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 
-import { storedLlmText } from '../../test/helpers/textMessages.ts';
-import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
-import { answerState } from './chat.ts';
-import { connectionPhaseState } from './connection.ts';
-import { contactDeliveryState, isAnswerMissingState } from './delivery.ts';
-import { addMessageState, waitingMessageState } from './messages.ts';
+import type { OutgoingMessage } from './messages';
+
+import { storedLlmText } from '../../test/helpers/textMessages';
+import { answerState } from './chat';
+import { connectionPhaseState } from './connection';
+import { contactDeliveryState, isAnswerMissingState } from './delivery';
+import { addMessageState, waitingMessageState } from './messages';
 
 const toMessage = (content: UserMessage): OutgoingMessage => ({
   content,

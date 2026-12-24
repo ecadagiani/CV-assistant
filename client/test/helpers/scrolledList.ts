@@ -5,12 +5,12 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import type { ChatMessage } from '../../src/store/messages.ts';
+import type { ChatMessage } from '../../src/store/messages';
 
-import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants/index.ts';
-import { messagesState } from '../../src/store/messages.ts';
-import { setStoreValue } from './store.tsx';
-import { DATE, storedText } from './textMessages.ts';
+import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants';
+import { messagesState } from '../../src/store/messages';
+import { setStoreValue } from './store';
+import { DATE, storedText } from './textMessages';
 
 /** The data-testid of the list, and of the last exchange in it. */
 export const LIST_ID = 'list';

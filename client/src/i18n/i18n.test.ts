@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import en from './en/index.ts';
-import fr from './fr/index.ts';
+import en from './en';
+import fr from './fr';
 
 describe('the texts of the page', () => {
   it('lose none when the files of a language are merged: no key is in two of them', () => {

@@ -2,7 +2,7 @@
 import { expect } from '@playwright/test';
 
 import { DATE } from '../test/helpers/textMessages.ts';
-import { ask, chatInput } from './chatPage.ts';
+import { ask, chatInput } from './helpers/chatPage.ts';
 import {
   collectErrors,
   countFrames,
@@ -11,12 +11,12 @@ import {
   HEAD_WAIT,
   needWebgl2,
   setEvenFrames,
-} from './headPage.ts';
-import { readImage } from './headPixels.ts';
-import { askAndWait, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
-import { wheel } from './scroll.ts';
-import { removeWebgl2 } from './test.ts';
-import { testWith } from './testWith.ts';
+} from './helpers/headPage.ts';
+import { readImage } from './helpers/headPixels.ts';
+import { askAndWait, openPage, SHORT_QUESTION, startPageApi } from './helpers/pageApi.ts';
+import { wheel } from './helpers/scroll.ts';
+import { removeWebgl2 } from './helpers/test.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const SIZE = [620, 340] as const;
 

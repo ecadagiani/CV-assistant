@@ -1,9 +1,9 @@
 import { formatValue } from 'src/utils/format';
 import { toValueText } from 'src/utils/parseValue';
 
-import type { ResourceDescriptor } from './types.ts';
+import type { ResourceDescriptor } from './types';
 
-import { cellText, jsonValue, timestampFields } from './render.tsx';
+import { cellText, jsonValue, timestampFields } from './render';
 
 /**
  * A value as it is typed in the form, so that its type shows: `false` rather than "No", "42" quoted when it is a

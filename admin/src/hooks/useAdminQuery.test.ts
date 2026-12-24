@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import useAdminQuery from './useAdminQuery.ts';
+import useAdminQuery from './useAdminQuery';
 
 const schema = z.strictObject({ name: z.string() });
 

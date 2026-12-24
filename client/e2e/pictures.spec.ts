@@ -6,11 +6,11 @@ import { expect } from '@playwright/test';
 import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
 import { DATE, serverText } from '../test/helpers/textMessages.ts';
-import { ask, boxOf, chat, reply } from './chatPage.ts';
-import { startFakeApi } from './fakeApi.ts';
-import { readPixels } from './pixels.ts';
-import { restingPlace } from './scroll.ts';
-import { testWith } from './testWith.ts';
+import { ask, boxOf, chat, reply } from './helpers/chatPage.ts';
+import { startFakeApi } from './helpers/fakeApi.ts';
+import { readPixels } from './helpers/pixels.ts';
+import { restingPlace } from './helpers/scroll.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const BOAT = { alt: 'A boat', height: 600, src: 'http://pictures.test/boat.svg', width: 800 };
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600"/></svg>';

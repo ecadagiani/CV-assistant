@@ -2,10 +2,10 @@
 import { expect } from '@playwright/test';
 
 import { LONG_TEXT } from '../test/helpers/skillDeck.ts';
-import { pressTab } from './chatPage.ts';
-import { card, deck, expectFront, skill, startDeckApi } from './deck.ts';
-import { DESKTOP, expectNothingSideways, openAnswer, PAGES, PHONE } from './layoutApi.ts';
-import { testWith } from './testWith.ts';
+import { pressTab } from './helpers/chatPage.ts';
+import { card, deck, expectFront, skill, startDeckApi } from './helpers/deck.ts';
+import { DESKTOP, expectNothingSideways, openAnswer, PAGES, PHONE } from './helpers/layoutApi.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const test = testWith(startDeckApi);
 

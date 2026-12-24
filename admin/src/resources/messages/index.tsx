@@ -1,8 +1,8 @@
-import type { ResourceDescriptor } from '../types.ts';
+import type { ResourceDescriptor } from '../types';
 
-import { COMMON_FILTER_LABELS } from '../render.tsx';
-import { MESSAGE_COLUMNS } from './columns.tsx';
-import { MESSAGE_SECTIONS } from './sections.tsx';
+import { COMMON_FILTER_LABELS } from '../render';
+import { MESSAGE_COLUMNS } from './columns';
+import { MESSAGE_SECTIONS } from './sections';
 
 /** Created by the chat: read and removed only. */
 const messages: ResourceDescriptor<'messages'> = {

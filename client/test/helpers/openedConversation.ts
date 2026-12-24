@@ -5,16 +5,16 @@
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import type { AppStore } from '../../src/store/chat.ts';
+import type { AppStore } from '../../src/store/chat';
 
-import { openConversation } from '../../src/chat/socket/conversation.ts';
-import { sendMessage } from '../../src/chat/socket/sendMessage.ts';
-import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants/index.ts';
-import { postStart } from '../../src/services/api.ts';
-import { messagesState } from '../../src/store/messages.ts';
-import { fakeSocket } from './fakeSocket.ts';
-import { getStore } from './store.tsx';
-import { DATE, serverLlmText, serverText } from './textMessages.ts';
+import { openConversation } from '../../src/chat/connection/conversation';
+import { sendMessage } from '../../src/chat/connection/sendMessage';
+import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants';
+import { postStart } from '../../src/services/api';
+import { messagesState } from '../../src/store/messages';
+import { fakeSocket } from './fakeSocket';
+import { getStore } from './store';
+import { DATE, serverLlmText, serverText } from './textMessages';
 
 /** /api/start answers with this conversation from now on, and its history. */
 export function serveConversation(conversationId: string, history: object[] = []): void {

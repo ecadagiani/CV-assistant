@@ -3,17 +3,18 @@ import type { Atom } from 'jotai';
 import { createStore } from 'jotai';
 import { describe, expect, it } from 'vitest';
 
-import type { ChatMessage } from './messages.ts';
+import { RESPONSE_TYPE, UNREADABLE, USER_MESSAGE_TYPE } from 'src/constants';
 
-import { storedLlmText, storedText } from '../../test/helpers/textMessages.ts';
-import { RESPONSE_TYPE, UNREADABLE, USER_MESSAGE_TYPE } from '../constants/index.ts';
+import type { ChatMessage } from './messages';
+
+import { storedLlmText, storedText } from '../../test/helpers/textMessages';
 import {
   addMessageState as addMessage,
   lastMessageState,
   messagesState as messages,
   setQuestionLanguageState as setQuestionLanguage,
   shownMessagesState,
-} from './messages.ts';
+} from './messages';
 
 const DATE = new Date('2026-12-07T10:00:00.000Z');
 

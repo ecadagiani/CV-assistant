@@ -1,9 +1,9 @@
 /** The conversation read with the keyboard alone, played against the real client. */
 import { expect } from '@playwright/test';
 
-import { askLongQuestion, openPage, startPageApi } from './pageApi.ts';
-import { scrollTop } from './scroll.ts';
-import { testWith } from './testWith.ts';
+import { askLongQuestion, openPage, startPageApi } from './helpers/pageApi.ts';
+import { scrollTop } from './helpers/scroll.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const test = testWith(startPageApi);
 

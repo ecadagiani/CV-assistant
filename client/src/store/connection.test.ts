@@ -7,7 +7,7 @@ import {
   isOfflineState,
   isOpeningSlowState,
   isOpeningState,
-} from './connection.ts';
+} from './connection';
 
 describe('connectionState', () => {
   it.each([

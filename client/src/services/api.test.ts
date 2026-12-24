@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { StartRequest } from '@cv-assistant/contract/payloads.ts';
 
-import { ORIGIN_QUERY_MAX_LENGTH } from '../constants/index.ts';
-import { postStart } from './api.ts';
+import { ORIGIN_QUERY_MAX_LENGTH } from 'src/constants';
+
+import { postStart } from './api';
 
 const BODY: StartRequest = {
   allConversations: false,

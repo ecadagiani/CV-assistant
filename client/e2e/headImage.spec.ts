@@ -1,10 +1,10 @@
 /** The image of the head, drawn by the real shaders in the real page: where it is, its light and its colors. */
 import { expect } from '@playwright/test';
 
-import { boxOf } from './chatPage.ts';
-import { expectActivity, HEAD_TEST_TIMEOUT, HEAD_WAIT, needWebgl2 } from './headPage.ts';
-import { boundsOf, largestChange, meanLight, readImage } from './headPixels.ts';
-import { headSlot } from './headSlot.ts';
+import { boxOf } from './helpers/chatPage.ts';
+import { expectActivity, HEAD_TEST_TIMEOUT, HEAD_WAIT, needWebgl2 } from './helpers/headPage.ts';
+import { boundsOf, largestChange, meanLight, readImage } from './helpers/headPixels.ts';
+import { headSlot } from './helpers/headSlot.ts';
 import {
   askAndWait,
   BUTTONS,
@@ -15,9 +15,9 @@ import {
   SHORT_QUESTION,
   startPageApi,
   TIMELINE,
-} from './pageApi.ts';
-import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
-import { testWith } from './testWith.ts';
+} from './helpers/pageApi.ts';
+import { pastMessages, pastText, serveHistory } from './helpers/pastConversation.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const test = testWith(startPageApi);
 

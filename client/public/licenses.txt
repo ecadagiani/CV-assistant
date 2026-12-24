@@ -107,7 +107,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 2. The shaders
 ================================================================================
 
-Five functions, in client/src/head/rendering/shaders/ of https://github.com/ecadagiani/resume-assistant, follow this
+Five functions, in client/src/headEngine/rendering/shaders/ of https://github.com/ecadagiani/CV-assistant, follow this
 code:
 
 - hash() in cells.frag.glsl, after "Hash without Sine", Copyright (c)2014 David Hoskins

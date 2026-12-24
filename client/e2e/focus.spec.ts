@@ -3,14 +3,14 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import type { FakeApi } from './fakeApi.ts';
+import type { FakeApi } from './helpers/fakeApi.ts';
 
-import { ask, chat, chatInput, exchangeOf, reply } from './chatPage.ts';
-import { pretendTouchScreen } from './formApi.ts';
-import { askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
-import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
-import { wheel } from './scroll.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat, chatInput, exchangeOf, reply } from './helpers/chatPage.ts';
+import { pretendTouchScreen } from './helpers/formApi.ts';
+import { askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './helpers/pageApi.ts';
+import { pastMessages, pastText, serveHistory } from './helpers/pastConversation.ts';
+import { wheel } from './helpers/scroll.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const QUESTIONS = ['How does Alex draw a harbor?', 'With which compass?'];
 const [, QUESTION = ''] = QUESTIONS;

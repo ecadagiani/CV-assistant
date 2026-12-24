@@ -7,7 +7,7 @@ import {
   incognitoState as incognito,
   showAllConversationsState as showAllConversations,
   userIdState as userId,
-} from './chat.ts';
+} from './chat';
 
 function visit(search: string): void {
   window.history.replaceState(null, '', `/${search}`);

@@ -8,13 +8,13 @@ import { expect } from '@playwright/test';
 
 import type { ServerResponses } from '@cv-assistant/contract/payloads.ts';
 
-import type { FakeApi } from './fakeApi.ts';
+import type { FakeApi } from './helpers/fakeApi.ts';
 
 import { serverLlmText, serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, reply } from './chatPage.ts';
-import { startFakeApi, streamAnswer } from './fakeApi.ts';
-import { distanceToEnd, readMask, scrollTop, wheel } from './scroll.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat, reply } from './helpers/chatPage.ts';
+import { startFakeApi, streamAnswer } from './helpers/fakeApi.ts';
+import { distanceToEnd, readMask, scrollTop, wheel } from './helpers/scroll.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
 const FIRST_QUESTION = 'What is the career of Alex?';

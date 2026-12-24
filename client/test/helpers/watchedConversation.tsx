@@ -3,10 +3,10 @@ import { act, renderHook } from '@testing-library/react';
 import { Provider } from 'jotai';
 import { vi } from 'vitest';
 
-import { leaveConversation } from '../../src/chat/socket/conversation.ts';
-import { useWatchServerSilence } from '../../src/chat/useWatchServerSilence.ts';
-import { openGreetedConversation } from './openedConversation.ts';
-import { getStore, resetStore } from './store.tsx';
+import { leaveConversation } from '../../src/chat/connection/conversation';
+import { useWatchServerSilence } from '../../src/chat/connection/useWatchServerSilence';
+import { openGreetedConversation } from './openedConversation';
+import { getStore, resetStore } from './store';
 
 /** For beforeEach: the visitor has been greeted. */
 export async function openWatchedConversation(): Promise<void> {

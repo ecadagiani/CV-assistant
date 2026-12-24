@@ -1,0 +1,67 @@
+import type { MouseEvent } from 'react';
+
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { focusOpener } from 'src/ui/Dialog/focusOpener';
+import PictureViewer from 'src/ui/PictureViewer';
+
+import { NB_CARD_CAPTURES } from './eventContent';
+import * as Styled from './styles';
+import Thumbnail from './Thumbnail';
+
+type CapturesProps = {
+  captures: readonly string[];
+  /** Given, the thumbnails stay on one row, and the last one opens all of them this way when some are left out. */
+  onShowAll?: ((event: MouseEvent<HTMLElement>) => void) | undefined;
+  /** The title of the event. */
+  title: string;
+};
+
+/** The captures of an event: thumbnails that open a viewer. */
+function Captures({ captures, onShowAll, title }: CapturesProps) {
+  const { t } = useTranslation();
+  const [viewedIndex, setViewedIndex] = useState<null | number>(null);
+  const isShortened = !!onShowAll && captures.length > NB_CARD_CAPTURES;
+  const nbLeftOut = captures.length - NB_CARD_CAPTURES + 1;
+
+  return (
+    <>
+      <Styled.Captures $isAlone={captures.length === 1}>
+        {captures.slice(0, isShortened ? NB_CARD_CAPTURES - 1 : undefined).map((capture, index) => (
+          <Thumbnail
+            aria-label={t('enlarge_capture_x', { position: index + 1, total: captures.length })}
+            key={capture}
+            onClick={({ currentTarget }) => {
+              focusOpener(currentTarget);
+              setViewedIndex(index);
+            }}
+            src={capture}
+          />
+        ))}
+        {isShortened && (
+          <Thumbnail
+            aria-haspopup="dialog"
+            aria-label={t('see_x_captures', { total: captures.length })}
+            onClick={onShowAll}
+            src={captures[NB_CARD_CAPTURES - 1] ?? ''}
+          >
+            <Styled.LeftOut>+{nbLeftOut}</Styled.LeftOut>
+          </Thumbnail>
+        )}
+      </Styled.Captures>
+      {viewedIndex !== null && (
+        <PictureViewer
+          initialIndex={viewedIndex}
+          onClose={() => {
+            setViewedIndex(null);
+          }}
+          pictures={captures.map((src) => ({ alt: title, src }))}
+          title={t('captures_of_x', { event: title })}
+        />
+      )}
+    </>
+  );
+}
+
+export default Captures;

@@ -5,15 +5,15 @@
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import type { Renderer, Scene } from '../../src/head/rendering/renderer.ts';
-import type { HeadInput } from '../../src/head/types.ts';
+import type { Renderer, Scene } from '../../src/headEngine/rendering/renderer';
+import type { HeadInput } from '../../src/headEngine/types';
 
-import { createHead } from '../../src/head/index.ts';
-import { createFlatRenderer } from '../../src/head/rendering/flatRenderer.ts';
-import { createWebglRenderer } from '../../src/head/rendering/webglRenderer.ts';
-import { stubAnimationFrames } from './animationFrames.ts';
-import { HEAD_INPUT } from './headInput.ts';
-import { stubResizeObserver } from './resizeObserver.ts';
+import { createHead } from '../../src/headEngine';
+import { createFlatRenderer } from '../../src/headEngine/rendering/flatRenderer';
+import { createWebglRenderer } from '../../src/headEngine/rendering/webglRenderer';
+import { stubAnimationFrames } from './animationFrames';
+import { HEAD_INPUT } from './headInput';
+import { stubResizeObserver } from './resizeObserver';
 
 const fakeRenderer = () => ({ dispose: vi.fn<Renderer['dispose']>(), draw: vi.fn<Renderer['draw']>() });
 export const live = fakeRenderer();

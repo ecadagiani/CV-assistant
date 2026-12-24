@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { allObserversDisconnected, resize, stubResizeObserver } from '../../test/helpers/resizeObserver.ts';
-import { useOverflow } from './useOverflow.ts';
+import { allObserversDisconnected, resize, stubResizeObserver } from '../../test/helpers/resizeObserver';
+import { useOverflow } from './useOverflow';
 
 beforeEach(() => {
   stubResizeObserver();

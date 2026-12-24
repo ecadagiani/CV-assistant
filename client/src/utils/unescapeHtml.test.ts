@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { unescapeHtml } from './unescapeHtml.ts';
+import { unescapeHtml } from './unescapeHtml';
 
 it.each([
   ['Is &lt;b&gt;O&#39;Neil&lt;/b&gt; &amp; co &quot;here&quot;?', 'Is <b>O\'Neil</b> & co "here"?'],

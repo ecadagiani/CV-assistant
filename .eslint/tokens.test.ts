@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { reportedLines, ROOT } from './reportedLines.ts';
 
-const NEW_COMPONENT = 'client/src/components/Other/index.tsx';
+const NEW_COMPONENT = 'client/src/ui/Other.tsx';
 const refusedSyntax = (file: string, lines: string[]) => reportedLines('no-restricted-syntax', file, lines.join('\n'));
 
 describe('the tokens in the code', () => {
@@ -28,7 +28,7 @@ describe('the tokens in the code', () => {
     'const line = <Label fontSize="var(--t-small)" width={13} />;',
   ];
 
-  it.each([NEW_COMPONENT, 'client/src/controllers/Other/styles.ts', 'client/src/styles/other.ts'])(
+  it.each([NEW_COMPONENT, 'client/src/features/other/styles.ts', 'client/src/styles/other.ts'])(
     'are the only colors and sizes of %s',
     async (file) => {
       await expect(refusedSyntax(file, [...raw, ...tokens])).resolves.toStrictEqual(raw);
@@ -40,16 +40,13 @@ describe('the tokens in the code', () => {
   });
 
   it('are not asked of a test', async () => {
-    await expect(refusedSyntax('client/src/components/Other/index.test.tsx', raw)).resolves.toStrictEqual([]);
+    await expect(refusedSyntax('client/src/ui/Other.test.tsx', raw)).resolves.toStrictEqual([]);
   });
 
-  it.each([NEW_COMPONENT, 'admin/src/components/Other/index.tsx'])(
-    'leave the ban of React.useMemo in %s',
-    async (file) => {
-      const code = 'const value = React.useMemo(compute);';
-      await expect(refusedSyntax(file, [code])).resolves.toStrictEqual([code]);
-    },
-  );
+  it.each([NEW_COMPONENT, 'admin/src/ui/Other.tsx'])('leave the ban of React.useMemo in %s', async (file) => {
+    const code = 'const value = React.useMemo(compute);';
+    await expect(refusedSyntax(file, [code])).resolves.toStrictEqual([code]);
+  });
 });
 
 describe('the tokens in the CSS', () => {
@@ -78,9 +75,9 @@ describe('the tokens in the CSS', () => {
   }
 
   it.each([
-    'client/src/components/Other/other.css',
-    'client/src/components/Other/styles.ts',
-    'client/src/controllers/Other/styles.ts',
+    'client/src/ui/Other/other.css',
+    'client/src/answers/Other/styles.ts',
+    'client/src/features/other/styles.ts',
     'client/src/styles/other.css',
     'client/src/styles/other.ts',
   ])('are the only colors, sizes, layers and durations of %s', async (file) => {

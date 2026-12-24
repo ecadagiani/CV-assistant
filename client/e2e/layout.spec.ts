@@ -1,13 +1,21 @@
 /** The layout of the page, played against the real client: the text beside the head or under it, at every size. */
 import { expect } from '@playwright/test';
 
-import { boxOf, chat, reply } from './chatPage.ts';
-import { head, HEAD_WAIT } from './headPage.ts';
-import { expectTextBesideHead, headSlot } from './headSlot.ts';
-import { askAndWait, GREETING, LONG_QUESTION, NAME, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
-import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
-import { distanceToEnd, readMask, restingPlace, scrollTop } from './scroll.ts';
-import { testWith } from './testWith.ts';
+import { boxOf, chat, reply } from './helpers/chatPage.ts';
+import { head, HEAD_WAIT } from './helpers/headPage.ts';
+import { expectTextBesideHead, headSlot } from './helpers/headSlot.ts';
+import {
+  askAndWait,
+  GREETING,
+  LONG_QUESTION,
+  NAME,
+  openPage,
+  SHORT_QUESTION,
+  startPageApi,
+} from './helpers/pageApi.ts';
+import { pastMessages, pastText, serveHistory } from './helpers/pastConversation.ts';
+import { distanceToEnd, readMask, restingPlace, scrollTop } from './helpers/scroll.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const test = testWith(startPageApi);
 

@@ -7,11 +7,11 @@ import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
 import { DENSE_TIMELINE } from '../test/helpers/denseTimeline.ts';
 import { DATE } from '../test/helpers/textMessages.ts';
-import { chat, reply } from './chatPage.ts';
-import { GREETING, openPage, startPageApi } from './pageApi.ts';
-import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
-import { expectAtTop, restingPlace } from './scroll.ts';
-import { testWith } from './testWith.ts';
+import { chat, reply } from './helpers/chatPage.ts';
+import { GREETING, openPage, startPageApi } from './helpers/pageApi.ts';
+import { pastMessages, pastText, serveHistory } from './helpers/pastConversation.ts';
+import { expectAtTop, restingPlace } from './helpers/scroll.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const FIRST_VISIT = Array.from({ length: 20 }, (_exchange, index) => ({
   answers: [pastText(`answer-${String(index)}`, 'It floats in front of the harbor. '.repeat(8))],

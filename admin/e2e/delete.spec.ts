@@ -1,8 +1,8 @@
 /**
  * Deleting: one document from its page, then several from the list, each after its confirmation.
  */
-import { fakeId } from './fakeData.ts';
-import { expect, openSignedIn, test } from './fixtures.ts';
+import { fakeId } from './helpers/fakeData.ts';
+import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
 test('deletes a ban from its page once confirmed', async ({ api, page }) => {
   const banId = fakeId(7, 0);

@@ -1,10 +1,10 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import type { ThemePreference } from '../constants/theme.ts';
+import type { ThemePreference } from 'src/constants/theme';
 
-import { matchQueries } from '../../test/helpers/matchMedia.ts';
-import { useColorScheme } from './useColorScheme.ts';
+import { matchQueries } from '../../test/helpers/matchMedia';
+import { useColorScheme } from './useColorScheme';
 
 const DARK = '(prefers-color-scheme: dark)';
 

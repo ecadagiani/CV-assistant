@@ -7,7 +7,7 @@ import {
   getMonthRangeText,
   getShortRangeText,
   yearOf,
-} from './eventPeriod.ts';
+} from './eventPeriod';
 
 const date = (month: string) => `${month}-01T00:00:00.000Z`;
 /** A month as the module counts them. */

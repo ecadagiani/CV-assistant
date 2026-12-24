@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { fromDraft, toDraft } from './formValues.ts';
+import { fromDraft, toDraft } from './formValues';
 
 describe('toDraft', () => {
   it('turns a stored value into the text of its input, and a missing one into an empty text', () => {

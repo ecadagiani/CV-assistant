@@ -3,11 +3,11 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import type { FakeApi } from './fakeApi.ts';
+import type { FakeApi } from './helpers/fakeApi.ts';
 
-import { ask, chat } from './chatPage.ts';
-import { botText, GREETING, startFormApi } from './formApi.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat } from './helpers/chatPage.ts';
+import { botText, GREETING, startFormApi } from './helpers/formApi.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const test = testWith(startFormApi);
 

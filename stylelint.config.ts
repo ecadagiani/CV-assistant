@@ -34,7 +34,7 @@ export default {
     },
     {
       files: [
-        'client/src/{components,controllers}/**/*.{css,ts,tsx}',
+        'client/src/{answers,app,features,ui}/**/*.{css,ts,tsx}',
         'client/src/styles/!(fonts|headPalettes|tokens).{css,ts}',
       ],
       rules: TOKENS_ONLY,

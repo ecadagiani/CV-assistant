@@ -7,7 +7,7 @@ import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
 import { DENSE_TIMELINE, DENSE_TIMELINE_NOW } from '../test/helpers/denseTimeline.ts';
 import { DATE } from '../test/helpers/textMessages.ts';
-import { pressTab } from './chatPage.ts';
+import { pressTab } from './helpers/chatPage.ts';
 import {
   DESKTOP,
   expectNoDialog,
@@ -16,8 +16,8 @@ import {
   PAGES,
   PHONE,
   startLayoutApi,
-} from './layoutApi.ts';
-import { testWith } from './testWith.ts';
+} from './helpers/layoutApi.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const startTimelineApi = (events: TimelineEvent[]) =>
   startLayoutApi({ content: { events }, date: DATE, id: 'timeline', type: 'TIMELINE' });

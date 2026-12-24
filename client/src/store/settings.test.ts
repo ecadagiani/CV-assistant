@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 /** The atoms as a page that opens gets them: they read the storage when their file loads. */
 async function openPage() {
   vi.resetModules();
-  return { ...(await import('./settings.ts')), store: createStore() };
+  return { ...(await import('./settings')), store: createStore() };
 }
 
 // before the setup of the tests clears the storage

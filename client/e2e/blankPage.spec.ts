@@ -6,12 +6,12 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import type { ChatSocket } from './fakeApi.ts';
+import type { ChatSocket } from './helpers/fakeApi.ts';
 
 import { serverLlmText, serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, restart } from './chatPage.ts';
-import { startFakeApi, streamAnswer } from './fakeApi.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat, restart } from './helpers/chatPage.ts';
+import { startFakeApi, streamAnswer } from './helpers/fakeApi.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const WELCOME = 'Hello, I am the assistant of Alex Martin.';
 const ANSWER = 'Alex goes hiking in the Alps.';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { headPalette } from './headPalettes.ts';
+import { headPalette } from './headPalettes';
 import tokens from './tokens.css?raw';
 
 /** The wall of the page as tokens.css writes it: for every page, then for the stacked ones. */

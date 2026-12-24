@@ -1,8 +1,8 @@
 /**
  * The page of a message that the LLM answered: the knowledges of its question, and the tools the LLM called.
  */
-import { fakeId, FALLBACK_COUNT } from './fakeData.ts';
-import { expect, openSignedIn, test } from './fixtures.ts';
+import { fakeId, FALLBACK_COUNT } from './helpers/fakeData.ts';
+import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
 // the first message after the fallbacks
 const LLM_MESSAGE = `#/messages/${fakeId(3, FALLBACK_COUNT)}`;

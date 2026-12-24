@@ -3,12 +3,12 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import type { FakeApi } from './fakeApi.ts';
+import type { FakeApi } from './helpers/fakeApi.ts';
 
-import { chat, chatInput, reply } from './chatPage.ts';
-import { holdNextMessage } from './fakeApi.ts';
-import { botText, confirm, openPage, SENT_ANSWER, startFormApi } from './formApi.ts';
-import { testWith } from './testWith.ts';
+import { chat, chatInput, reply } from './helpers/chatPage.ts';
+import { holdNextMessage } from './helpers/fakeApi.ts';
+import { botText, confirm, openPage, SENT_ANSWER, startFormApi } from './helpers/formApi.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const VALUES = { body: 'Are you available\nin January?', email: 'sam@example.test', name: 'Sam Visitor' };
 

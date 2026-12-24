@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isChartEmpty } from './chartData.ts';
+import { isChartEmpty } from './chartData';
 
 describe('isChartEmpty', () => {
   it('is empty without days, without series, or with only missing values', () => {

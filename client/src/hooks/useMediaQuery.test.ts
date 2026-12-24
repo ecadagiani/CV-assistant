@@ -1,8 +1,8 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { matchQueries } from '../../test/helpers/matchMedia.ts';
-import { useMediaQuery } from './useMediaQuery.ts';
+import { matchQueries } from '../../test/helpers/matchMedia';
+import { useMediaQuery } from './useMediaQuery';
 
 describe('useMediaQuery', () => {
   it('tells whether the query matches, and follows it', () => {

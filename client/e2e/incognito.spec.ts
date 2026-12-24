@@ -4,9 +4,9 @@
  */
 import { expect } from '@playwright/test';
 
-import { ask, chat, chatInput, reply } from './chatPage.ts';
-import { GREETING, openPage, startFormApi } from './formApi.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat, chatInput, reply } from './helpers/chatPage.ts';
+import { GREETING, openPage, startFormApi } from './helpers/formApi.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const QUESTION = 'What does Alex do on weekends?';
 

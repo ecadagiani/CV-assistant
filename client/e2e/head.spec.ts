@@ -4,8 +4,8 @@ import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 import { serverLlmText, serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, chatInput, restart } from './chatPage.ts';
-import { holdNextMessage } from './fakeApi.ts';
+import { ask, chat, chatInput, restart } from './helpers/chatPage.ts';
+import { holdNextMessage } from './helpers/fakeApi.ts';
 import {
   collectErrors,
   countFrames,
@@ -16,9 +16,9 @@ import {
   needWebgl2,
   setEvenFrames,
   setHidden,
-} from './headPage.ts';
-import { GREETING, LONG_QUESTION, NAME, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
-import { testWith } from './testWith.ts';
+} from './helpers/headPage.ts';
+import { GREETING, LONG_QUESTION, NAME, openPage, SHORT_QUESTION, startPageApi } from './helpers/pageApi.ts';
+import { testWith } from './helpers/testWith.ts';
 
 // a small page: a computer without a graphics card draws every image with its processor
 const SIZE = [620, 340] as const;

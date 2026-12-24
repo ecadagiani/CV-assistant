@@ -1,5 +1,5 @@
 /** What the page says to the head, for the tests that only change a part of it. */
-import type { HeadInput, HeadPalette } from '../../src/head/types.ts';
+import type { HeadInput, HeadPalette } from '../../src/headEngine/types';
 
 /** The same color everywhere: a test reads it on any part of the scene. */
 export const plainPalette = (color: `#${string}`): HeadPalette => ({

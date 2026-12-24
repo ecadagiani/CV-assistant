@@ -9,7 +9,7 @@ import {
   withFilters,
   withPage,
   withSort,
-} from './listQuery.ts';
+} from './listQuery';
 
 const query = (search: string) => new URLSearchParams(search);
 const BY_DATE = { by: 'createdAt', direction: 'desc' } as const;

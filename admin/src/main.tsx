@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 
-import App from './controllers/App';
+import App from './app/App';
 
 const root = document.getElementById('root');
 if (!root) throw new TypeError('index.html has no #root element');

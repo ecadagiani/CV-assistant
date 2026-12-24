@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isComposing } from './keyboard.ts';
+import { isComposing } from './keyboard';
 
 describe('isComposing', () => {
   it('knows a key of a composition, in Safari too, which says that it is over with its last Enter', () => {

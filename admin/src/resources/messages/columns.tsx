@@ -1,9 +1,9 @@
 import type { AdminMessage } from '@cv-assistant/contract/admin.ts';
-import type { Column } from 'src/components/DataTable';
+import type { Column } from 'src/ui/DataTable';
 
 import { formatValue } from 'src/utils/format';
 
-import { cellText, referenceCell, TIMESTAMP_COLUMNS } from '../render.tsx';
+import { cellText, referenceCell, TIMESTAMP_COLUMNS } from '../render';
 
 /** The columns of the list of messages: what the visitor sent, and how the chat understood it. */
 export const MESSAGE_COLUMNS: Column<AdminMessage>[] = [

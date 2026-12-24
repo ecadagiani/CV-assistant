@@ -2,9 +2,9 @@ import { adminFetch } from 'src/services/api';
 import { noContentSchema } from 'src/services/schemas';
 import { formatValue } from 'src/utils/format';
 
-import type { ResourceDescriptor } from './types.ts';
+import type { ResourceDescriptor } from './types';
 
-import { cellText, COMMON_FILTER_LABELS, longText, TIMESTAMP_COLUMNS, timestampFields } from './render.tsx';
+import { cellText, COMMON_FILTER_LABELS, longText, TIMESTAMP_COLUMNS, timestampFields } from './render';
 
 /** The knowledge base of the LLM: each save embeds the key and the text, and a failed embedding cancels it. */
 const knowledges: ResourceDescriptor<'knowledges'> = {

@@ -3,12 +3,12 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import { boxOf } from './chatPage.ts';
-import { card, deck, expectFront, middleOf, skill, startDeckApi } from './deck.ts';
-import { slideFinger } from './finger.ts';
-import { DESKTOP, openAnswer, PHONE } from './layoutApi.ts';
-import { scrollTop } from './scroll.ts';
-import { testWith } from './testWith.ts';
+import { boxOf } from './helpers/chatPage.ts';
+import { card, deck, expectFront, middleOf, skill, startDeckApi } from './helpers/deck.ts';
+import { slideFinger } from './helpers/finger.ts';
+import { DESKTOP, openAnswer, PHONE } from './helpers/layoutApi.ts';
+import { scrollTop } from './helpers/scroll.ts';
+import { testWith } from './helpers/testWith.ts';
 
 const test = testWith(startDeckApi);
 

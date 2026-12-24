@@ -1,8 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { renderWithTheme } from '../../test/renderWithTheme.tsx';
-import SemanticCacheNearest from './semanticCacheNearest.tsx';
+import { renderWithTheme } from '../../test/renderWithTheme';
+import SemanticCacheNearest from './semanticCacheNearest';
 
 const ID = '64b7f0c2a1b2c3d4e5f60718';
 const NEIGHBOUR_ID = '64b7f0c2a1b2c3d4e5f60719';

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { delay } from './delay.ts';
+import { delay } from './delay';
 
 afterEach(() => {
   vi.useRealTimers();

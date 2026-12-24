@@ -1,9 +1,9 @@
 import type { AdminUserShow } from '@cv-assistant/contract/admin.ts';
-import type { Column } from 'src/components/DataTable';
+import type { Column } from 'src/ui/DataTable';
 
-import DataTable from 'src/components/DataTable';
+import DataTable from 'src/ui/DataTable';
 
-import { countOf, dateCell, referenceCell } from './render.tsx';
+import { countOf, dateCell, referenceCell } from './render';
 
 type Conversation = { position: number } & NonNullable<AdminUserShow['conversations']>[number];
 

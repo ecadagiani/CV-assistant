@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { localize } from './localize.ts';
+import { localize } from './localize';
 
 describe('localize', () => {
   it.each([
