@@ -20,7 +20,7 @@ export const node = [
     },
     settings: {
       'import-x/resolver-next': [createNodeResolver({ conditionNames: ['fixtures', 'node', 'import', 'default'] })],
-      node: { version: '>=20.19.0' },
+      node: { version: '>=24.0.0' },
     },
   },
   // Files and folders

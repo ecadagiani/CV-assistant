@@ -1,88 +1,75 @@
 import _ from 'lodash';
+import { Types } from 'mongoose';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import type { MessageDocument } from '../../models/message/index.ts';
-import type { PreviousExchange } from './chat.ts';
-import type { KnowledgeEntry } from './knowledge.ts';
+import type { PreviousExchange, PreviousMessage } from './history.ts';
+import type { KnowledgeEntry, KnowledgeLimits } from './knowledgeSearch.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants.ts';
-import { MessageModel } from '../../models/message/index.ts';
+import { mapAsync } from '../../utils/promise.ts';
 import { startAnswer } from './answer.ts';
-import { findKnowledges, retrieveKnowledges } from './knowledge.ts';
+import { findKnowledges, getKnowledges } from './knowledgeSearch.ts';
 
-type TestAnswerOptions = {
-  /** The previous exchanges, oldest first. */
+type TestOptions = {
+  /** Oldest first. */
   history: PreviousExchange[];
-  /** The limits of the entries retrieved for each question, in place of the settings (see getKnowledges). */
-  knowledgeQuery: { maxDistance: number | undefined; resultCount: number | undefined };
-  /** The provider:model id. */
+  knowledgeLimits: KnowledgeLimits;
+  /** A provider:model id. */
   model: string;
   promptTemplate: string;
 };
 
 /**
- * Answers a question as the chat does after the exchanges of `history`, to test a prompt or a model. The messages it
- * builds are never saved. The knowledge entries of the history are those that its questions retrieve now.
- *
- * @returns The answer with what it rests on: the prompt, the entries of the question, those of the previous answers,
- *   those the LLM searched for, and the tools it called, which hold the layouts it displays and the
- *   replies it proposes. `tokens` adds up the embeddings and every request to the LLM.
+ * Answers a question as the chat would after these exchanges, to test a prompt or a model, and gives what the answer
+ * rests on. The knowledge entries of the history are those that its questions find now.
  */
 export async function answerTestQuestion(
   question: string,
-  { history, knowledgeQuery, model, promptTemplate }: TestAnswerOptions,
+  { history, knowledgeLimits, model, promptTemplate }: TestOptions,
 ) {
-  let embeddingTokens = 0;
-  const retrieve = async (message: MessageDocument, text: string) => {
-    const { knowledges, totalTokens } = await retrieveKnowledges(message, { ...knowledgeQuery, question: text });
-    embeddingTokens += totalTokens;
-    return knowledges;
-  };
-
-  const previousMessages: MessageDocument[] = [];
-  for (const { assistant, user } of history) {
-    const previousMessage = new MessageModel({
-      responseId: RESPONSE_ID.R_LLM,
-      responses: [{ content: { text: assistant }, type: RESPONSE_TYPE.LLM_RESPONSE }],
-      userMessage: { content: { text: user }, type: USER_MESSAGE_TYPE.DEFAULT },
-    });
-    await retrieve(previousMessage, user);
-    previousMessages.push(previousMessage);
-  }
-  const conversation = { findPreviousMessagesNotEmpty: () => Promise.resolve(previousMessages) };
-
-  const message = new MessageModel({
-    responseId: RESPONSE_ID.R_LLM,
-    userMessage: { content: { text: question }, type: USER_MESSAGE_TYPE.DEFAULT },
-  });
-  const knowledges = await retrieve(message, question);
-  message.tokens = { embedding: embeddingTokens };
-  const { previousKnowledges, prompt, stream } = await startAnswer(conversation, message, {
+  const { knowledges, totalTokens } = await getKnowledges({ ...knowledgeLimits, question });
+  const exchanges = await mapAsync(history, async ({ assistant, user }) => ({
+    assistant,
+    user,
+    ...(await getKnowledges({ ...knowledgeLimits, question: user })),
+  }));
+  const { draft, previousKnowledges, prompt, stream } = await startAnswer({
     knowledges,
     model,
+    previousMessages: exchanges.map(toPreviousMessage),
     promptTemplate,
     question,
     userId: 'test',
   });
-  let response = '';
-  let llmTokens = 0;
-  for await (const item of stream) {
-    ({ response } = item);
-    llmTokens = item.totalTokens ?? 0;
-  }
 
-  const retrievedIds = knowledges.map(({ knowledgeId }) => knowledgeId);
-  const searchedKnowledges: KnowledgeEntry[] = await findKnowledges(
-    _.difference(message.knowledges.map(String), retrievedIds),
-  );
+  let response = '';
+  let completionTokens = 0;
+  for await (const item of stream) {
+    response = item.text;
+    if (item.isDone) completionTokens = item.totalTokens;
+  }
   return {
     knowledges,
     previousKnowledges,
     prompt,
     response,
-    searchedKnowledges,
-    tokens: (message.tokens.embedding ?? 0) + llmTokens,
-    toolCalls: message.toolCalls.map(({ input, name }) => ({ input, name })),
+    searchedKnowledges: await findKnowledges(draft.searchedKnowledges),
+    /** Those of every embedding and of every request to the LLM. */
+    tokens: totalTokens + _.sumBy(exchanges, 'totalTokens') + draft.embeddingTokens + completionTokens,
+    toolCalls: draft.toolCalls,
+  };
+}
+
+type TestExchange = { knowledges: KnowledgeEntry[] } & PreviousExchange;
+
+/** The message that the chat would have stored for this exchange. */
+function toPreviousMessage({ assistant, knowledges, user }: TestExchange): PreviousMessage {
+  return {
+    knowledges: knowledges.map(({ knowledgeId }) => new Types.ObjectId(knowledgeId)),
+    responseId: RESPONSE_ID.R_LLM,
+    responses: [{ content: { text: assistant }, type: RESPONSE_TYPE.LLM_RESPONSE }],
+    toolCalls: [],
+    userMessage: { content: { text: user }, type: USER_MESSAGE_TYPE.DEFAULT },
   };
 }

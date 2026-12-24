@@ -1,28 +1,14 @@
-export function limitStringByDelimitor(
-  str: string,
-  limit: number,
-  delimitor = ' ',
-  onward = true,
-  maxOnwardSize = 20,
-): string {
-  const splittedString = str.split(delimitor);
-  let res = '';
-  let iterator = 0;
-  let part = splittedString[iterator];
-  while (
-    part !== undefined &&
-    ((onward && res.length < limit) || (!onward && `${res}${delimitor}${part}`.length < limit))
-  ) {
-    if (iterator === 0) res += part;
-    else res += `${delimitor}${part}`;
-    iterator++;
-    part = splittedString[iterator];
-  }
+const MAX_OVERFLOW = 20;
 
-  return res.slice(0, limit + (onward ? maxOnwardSize : 0));
+/** Cuts a text at the end of the word that crosses the limit, at most 20 characters after it. */
+export function cutAfterWord(text: string, limit: number): string {
+  const wordEnd = text.indexOf(' ', limit);
+  const end = wordEnd === -1 ? text.length : wordEnd;
+  return text.slice(0, Math.min(end, limit + MAX_OVERFLOW));
 }
 
-export function sliceAddEllipsis(str: string, maxLength: number): string {
-  const slicedString = limitStringByDelimitor(str, maxLength);
-  return slicedString.length < str.length ? `${slicedString}...` : slicedString;
+/** Cuts a text like `cutAfterWord`, and ends it with `...` when words are missing. */
+export function sliceAddEllipsis(text: string, limit: number): string {
+  const start = cutAfterWord(text, limit);
+  return start.length < text.length ? `${start}...` : start;
 }

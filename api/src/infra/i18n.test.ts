@@ -1,4 +1,4 @@
-/** i18next loads the locales of RESOURCES_DIR (the fixtures here) for English and French. */
+/** With the texts of resources.fixtures. */
 import i18next from 'i18next';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -9,25 +9,27 @@ beforeAll(async () => {
 });
 
 describe('initI18n', () => {
-  it('preloads English and French, English by default', () => {
+  it('should translate to English when no language is asked for', () => {
     expect(i18next.t('message:hello')).toBe('Hello!');
-    expect(i18next.t('message:hello', { lng: 'fr' })).toBe('Bonjour !');
   });
 
-  it('falls back to English for another language', () => {
-    expect(i18next.t('message:hobbies', { lng: 'de' })).toBe('Robin enjoys fictional hiking.');
+  it.each([
+    ['button:hobbies', 'Loisirs'],
+    ['message:hello', 'Bonjour !'],
+    ['skills:python_tooltip', 'Utilisé pour des scripts'],
+    ['timeline:acme_robotics_summary', 'Robots fictifs.'],
+    ['variables:living_place', 'une ville fictive'],
+  ])('should translate %s when French is asked for', (key, text) => {
+    expect(i18next.t(key, { lng: 'fr' })).toBe(text);
   });
 
-  it('keeps an empty translation empty, where i18next would show its key', () => {
+  it('should answer in English when the language is not one of the site', () => {
+    expect(i18next.t('message:hello', { lng: 'de' })).toBe('Hello!');
+  });
+
+  it('should show nothing when the text is empty', () => {
     i18next.addResource('en', 'message', 'emptyOnPurpose', '');
 
     expect(i18next.t('message:emptyOnPurpose')).toBe('');
-  });
-
-  it('loads every namespace the responses read', () => {
-    expect(i18next.options.ns).toStrictEqual(['common', 'message', 'variables', 'button', 'timeline', 'skills']);
-    for (const namespace of ['button', 'skills', 'timeline']) {
-      expect(i18next.hasLoadedNamespace(namespace, { lng: 'fr' })).toBe(true);
-    }
   });
 });

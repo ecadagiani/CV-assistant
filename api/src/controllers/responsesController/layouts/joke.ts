@@ -11,7 +11,6 @@ import { defineLayout } from './types.ts';
 const jokesData: Record<string, JokeData> = JOKES_DATA;
 
 export const joke = defineLayout({
-  /** @throws {TypeError} When the resources hold no such joke. */
   build({ joke: id }) {
     const image = jokesData[id];
     if (!image) throw new TypeError(`The resources hold no joke ${id}`);

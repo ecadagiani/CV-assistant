@@ -5,12 +5,12 @@
 import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getStats } from '../../src/controllers/dbController/stats.ts';
+import { getStats } from '../../src/controllers/dbController/stats/index.ts';
 import { BanModel } from '../../src/models/ban.ts';
 import { ADMIN_LOGIN, useAdminApi } from './helpers/adminClient.ts';
 import { useTestDatabase } from './helpers/database.ts';
 
-vi.mock(import('../../src/controllers/dbController/stats.ts'), async (importOriginal) => {
+vi.mock(import('../../src/controllers/dbController/stats/index.ts'), async (importOriginal) => {
   const original = await importOriginal();
   return { ...original, getStats: vi.fn(original.getStats) };
 });

@@ -1,81 +1,75 @@
-/** The search_knowledge tool, with the knowledge base mocked. */
-import { Types } from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { ToolContext } from './types.ts';
-
-import { TEST_SETTINGS } from '../../../../test/helpers/fakeSettings.ts';
-import { MessageModel } from '../../../models/message/index.ts';
-import { getKnowledges } from '../knowledge.ts';
+import { fakeToolContext } from '../../../../test/helpers/fakeToolContext.ts';
+import { getSetting } from '../../settingController/index.ts';
+import { getKnowledges } from '../knowledgeSearch.ts';
 import { searchKnowledge } from './searchKnowledge.ts';
 
-vi.mock(import('../knowledge.ts'), async (importOriginal) => ({
-  ...(await importOriginal()),
-  getKnowledges: vi.fn(),
+vi.mock(import('../knowledgeSearch.ts'), () => ({
+  getKnowledges: vi.fn(() =>
+    Promise.resolve({
+      knowledges: [
+        { distance: 0.1, knowledgeId: '1', knowledgeText: 'Robin hikes in the Alps.' },
+        { distance: 0.2, knowledgeId: '2', knowledgeText: 'Robin hikes in spring.' },
+        { distance: 0.3, knowledgeId: '3', knowledgeText: 'Robin hikes alone.' },
+      ],
+      totalTokens: 3,
+    }),
+  ),
 }));
 
-const [IN_QUESTION, IN_PREVIOUS, NEW_1, NEW_2] = Array.from({ length: 4 }, () => new Types.ObjectId().toString()) as [
-  string,
-  string,
-  string,
-  string,
-];
-
-function scriptFound(...ids: string[]) {
-  const knowledges = ids.map((knowledgeId) => ({
-    distance: 0.1,
-    knowledgeId,
-    knowledgeText: `text of ${knowledgeId}`,
-  }));
-  vi.mocked(getKnowledges).mockResolvedValue({ knowledges, totalTokens: 3 });
-}
-
-function contextOf(tokens?: { embedding: number }): ToolContext {
-  return {
-    message: new MessageModel({ knowledges: [IN_QUESTION], tokens }),
-    previousKnowledgeIds: [IN_PREVIOUS],
-    userId: 'user-id',
-  };
-}
-
 describe('search_knowledge', () => {
-  it('returns the texts found for the query, without the entries already in the prompt', async () => {
-    scriptFound(IN_QUESTION, NEW_1, IN_PREVIOUS, NEW_2);
+  it('should give the texts it finds, without those that an earlier search gave', async () => {
+    const context = fakeToolContext({ searchedKnowledges: ['2'] });
 
-    const result = await searchKnowledge.run({ query: 'Where does Robin hike?' }, contextOf());
+    const result = await searchKnowledge.run({ query: 'Where does Robin hike?' }, context);
 
-    expect(result).toBe(`text of ${NEW_1}\ntext of ${NEW_2}`);
-    expect(getKnowledges).toHaveBeenCalledWith({
-      question: 'Where does Robin hike?',
-      resultCount: TEST_SETTINGS.LLM_KNOWLEDGE_SEARCH_COUNT,
-    });
+    expect(result).toBe('Robin hikes in the Alps.\nRobin hikes alone.');
   });
 
-  it('records the entries found before those of the question, and adds the tokens of the query', async () => {
-    scriptFound(NEW_1, IN_QUESTION);
-    const context = contextOf({ embedding: 4 });
+  it('should leave out the entries that the prompt holds', async () => {
+    const context = { ...fakeToolContext(), knowledgeIdsInPrompt: ['1', '3'] };
+
+    const result = await searchKnowledge.run({ query: 'Where does Robin hike?' }, context);
+
+    expect(result).toBe('Robin hikes in spring.');
+  });
+
+  it('should say so when it finds nothing new', async () => {
+    const context = { ...fakeToolContext(), knowledgeIdsInPrompt: ['1', '2', '3'] };
+
+    const result = await searchKnowledge.run({ query: 'Where does Robin hike?' }, context);
+
+    expect(result).toBe('Nothing found beyond the entries of the prompt.');
+  });
+
+  it('should search for LLM_KNOWLEDGE_SEARCH_COUNT entries with the query of the model', async () => {
+    vi.mocked(getSetting).mockResolvedValue(4);
+
+    await searchKnowledge.run({ query: 'Where does Robin hike?' }, fakeToolContext());
+
+    expect(getSetting).toHaveBeenCalledExactlyOnceWith('LLM_KNOWLEDGE_SEARCH_COUNT');
+    expect(getKnowledges).toHaveBeenCalledExactlyOnceWith({ question: 'Where does Robin hike?', resultCount: 4 });
+  });
+
+  it('should record the entries it finds before those of the earlier searches', async () => {
+    const context = fakeToolContext({ searchedKnowledges: ['9'] });
 
     await searchKnowledge.run({ query: 'Where does Robin hike?' }, context);
 
-    expect(context.message.knowledges.map(String)).toStrictEqual([NEW_1, IN_QUESTION]);
-    expect(context.message.tokens?.embedding).toBe(7);
+    expect(context.draft.searchedKnowledges).toStrictEqual(['1', '2', '3', '9']);
   });
 
-  it.each([
-    ['nothing', []],
-    ['only entries of the prompt', [IN_QUESTION, IN_PREVIOUS]],
-  ])('says so when it finds %s', async (_case, ids) => {
-    scriptFound(...ids);
-    const context = contextOf();
+  it('should add its tokens to those of the earlier searches', async () => {
+    const context = fakeToolContext({ embeddingTokens: 4 });
 
-    expect(await searchKnowledge.run({ query: 'zebu' }, context)).toBe(
-      'Nothing found beyond the entries of the prompt.',
-    );
-    expect(context.message.knowledges.map(String)).toStrictEqual([IN_QUESTION]);
+    await searchKnowledge.run({ query: 'Where does Robin hike?' }, context);
+
+    expect(context.draft.embeddingTokens).toBe(7);
   });
 
   it.each([[{}], [{ query: ' ' }], [{ query: 'a'.repeat(301) }], [{ limit: 5, query: 'zebu' }]])(
-    'refuses the input %j',
+    'should refuse the input %j',
     (input) => {
       expect(searchKnowledge.input.safeParse(input).success).toBe(false);
     },

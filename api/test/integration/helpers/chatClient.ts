@@ -13,7 +13,7 @@ import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 
 import { attachChat } from '../../../src/chat/index.ts';
 import { USER_MESSAGE_TYPE } from '../../../src/constants.ts';
-import { DFdetectIntent } from '../../../src/controllers/nluController.ts';
+import { detectDialogflowIntent } from '../../../src/controllers/nluController.ts';
 import { rateLimiters } from '../../../src/infra/rateLimiters.ts';
 import { ConversationModel } from '../../../src/models/conversation.ts';
 import { UserModel } from '../../../src/models/user.ts';
@@ -151,8 +151,8 @@ export async function createVisitor({
 
 /** Every test socket comes from the loopback address, limited to 10 connections per second by the server. */
 export async function resetConnectionLimit(): Promise<void> {
-  const limiter = rateLimiters.socketConnectionPerIp.rateLimiter;
-  await Promise.all(['127.0.0.1', '::1', '::ffff:127.0.0.1'].map((address) => limiter.delete(address)));
+  const { memory } = rateLimiters.connectionPerIp;
+  await Promise.all(['127.0.0.1', '::1', '::ffff:127.0.0.1'].map((address) => memory.delete(address)));
 }
 
 export function openSocket(conversationId: string, userId: string): ClientSocket {
@@ -192,9 +192,8 @@ export async function disconnect({ socket }: Visitor): Promise<void> {
  * sent in between is dropped without an answer. A visitor never types that fast, a test does.
  */
 export async function waitForReplyLock(userId: string): Promise<void> {
-  const { oneReplyAtTimePerUser } = rateLimiters;
   await vi.waitFor(async () => {
-    const limit = await oneReplyAtTimePerUser.rateLimiter.get(userId);
+    const limit = await rateLimiters.replyPerUser.memory.get(userId);
     expect(limit?.consumedPoints ?? 0).toBeLessThanOrEqual(0);
   }, EVENT_TIMEOUT_MS);
 }
@@ -222,9 +221,9 @@ export function scriptIntent(
   {
     isFallback = false,
     parameters = null,
-  }: { isFallback?: boolean; parameters?: Awaited<ReturnType<typeof DFdetectIntent>>['parameters'] } = {},
+  }: { isFallback?: boolean; parameters?: Awaited<ReturnType<typeof detectDialogflowIntent>>['parameters'] } = {},
 ): void {
-  vi.mocked(DFdetectIntent).mockResolvedValueOnce({ intent: { displayName, isFallback }, parameters });
+  vi.mocked(detectDialogflowIntent).mockResolvedValueOnce({ intent: { displayName, isFallback }, parameters });
 }
 
 export function scriptFallbackIntent(): void {

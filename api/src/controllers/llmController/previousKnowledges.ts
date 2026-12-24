@@ -2,39 +2,31 @@ import _ from 'lodash';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import type { ConversationDocument } from '../../models/conversation.ts';
-import type { MessageDocument } from '../../models/message/index.ts';
-import type { KnowledgeEntry } from './knowledge.ts';
+import type { PreviousMessage } from './history.ts';
+import type { KnowledgeEntry } from './knowledgeSearch.ts';
 
 import { getSettings } from '../settingController/index.ts';
-import { findKnowledges } from './knowledge.ts';
+import { findKnowledges } from './knowledgeSearch.ts';
 
 /**
- * Finds the knowledge entries behind the previous LLM answers of a conversation. With them in its prompt, the LLM can
- * go on with a subject that the question does not name ("why?"), and still sees what its earlier answers rest on.
- *
- * @param conversation - The conversation, whose messages with a response are read.
- * @param message - The current message, left out; the entries it recorded for its own question are not repeated.
- * @returns The entries with their current text, those of the most recent answer first, without the deleted ones.
+ * Finds the knowledge entries behind the last answers of the LLM, those of the most recent answer first. With them, it
+ * can go on with a subject that the question does not name ("why?"), and stands by its earlier answers.
  */
 export async function getPreviousKnowledges(
-  conversation: Pick<ConversationDocument, 'findPreviousMessagesNotEmpty'>,
-  message: Pick<MessageDocument, '_id' | 'knowledges'>,
+  previousMessages: PreviousMessage[],
+  questionKnowledges: KnowledgeEntry[],
 ): Promise<KnowledgeEntry[]> {
   const { LLM_KNOWLEDGE_COUNT_PER_PREVIOUS_ANSWER, LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX } = await getSettings(
-    'LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX',
     'LLM_KNOWLEDGE_COUNT_PER_PREVIOUS_ANSWER',
+    'LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX',
   );
-  const previousMessages = await conversation.findPreviousMessagesNotEmpty(message._id);
-  const ids = _.chain(previousMessages)
+  const answers = previousMessages
     // a timeout or an error leaves the entries of its question on the message, but gave no answer
     .filter(({ knowledges, responseId }) => responseId === RESPONSE_ID.R_LLM && knowledges.length > 0)
-    .takeRight(LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX)
-    .reverse()
-    .flatMap(({ knowledges }) => _.take(knowledges, LLM_KNOWLEDGE_COUNT_PER_PREVIOUS_ANSWER))
-    .map(String)
-    .uniq()
-    .difference(message.knowledges.map(String))
-    .value();
-  return findKnowledges(ids);
+    .toReversed();
+  const ids = _.take(answers, LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX).flatMap(({ knowledges }) =>
+    _.take(knowledges, LLM_KNOWLEDGE_COUNT_PER_PREVIOUS_ANSWER).map(String),
+  );
+  const knownIds = questionKnowledges.map(({ knowledgeId }) => knowledgeId);
+  return findKnowledges(_.difference(_.uniq(ids), knownIds));
 }

@@ -1,115 +1,72 @@
+/** What a text means and which language it is written in, according to Dialogflow, Google Translate and a local library. */
 import dialogflow from '@google-cloud/dialogflow';
 import googleTranslate from '@google-cloud/translate';
 import LanguageDetect from 'languagedetect';
 import _ from 'lodash';
 
 import { DIALOGFLOW_ENVIRONMENT_ID, DIALOGFLOW_PROJECT_ID } from '../config.ts';
-import { logError } from '../utils/logger.ts';
 import { withTimeout } from '../utils/promise.ts';
-import { limitStringByDelimitor } from '../utils/string.ts';
+import { cutAfterWord } from '../utils/string.ts';
 import { getSetting } from './settingController/index.ts';
 
-const dialogflowSessionsClient = new dialogflow.SessionsClient();
-const lngDetector = new LanguageDetect();
-lngDetector.setLanguageType('iso2');
-const translate = new googleTranslate.v2.Translate();
+const dialogflowClient = new dialogflow.SessionsClient();
+const translateClient = new googleTranslate.v2.Translate();
+const localDetector = new LanguageDetect();
+localDetector.setLanguageType('iso2');
 
-/** A document, of which only the id is read. */
-type WithId = {
-  _id: { toString: () => string };
-};
+type WithId = { _id: { toString: () => string } };
 
-/**
- * Retrieves the value of nlu entity parameters for a given entity name or list of names.
- * @param parameters - The parameters Dialogflow extracted, as stored in the message.
- * @param entityName - The name(s) of the entity.
- * @returns The value of the entity, or undefined if not found.
- */
-export function getEntityValue(
-  parameters: null | Record<string, unknown> | undefined,
-  entityName: string | string[],
-): string | undefined {
-  const entityNames = Array.isArray(entityName) ? entityName : [entityName];
-
-  for (const name of entityNames) {
-    const entityValue: unknown =
-      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty string value counts as absent
-      _.get(parameters, `${name}.stringValue`, undefined) ||
-      _.get(parameters, `${name}.listValue.values[0].stringValue`, undefined);
-    // Dialogflow gives `stringValue` as a string
-    if (entityValue) return entityValue as string;
-  }
-  return undefined;
-}
-
-/**
- * Asks Dialogflow for the intent of a text.
- * @returns The intent, and the fields of its parameters (null when there are none).
- * @throws When Dialogflow fails, answers after the DIALOGFLOW_TIMEOUT setting, or answers without a result or an intent.
- */
-export async function DFdetectIntent(
+/** Asks Dialogflow for the intent of a text, and for the parameters it found in it. */
+export async function detectDialogflowIntent(
   conversation: { user: WithId } & WithId,
   language: string | undefined,
-  userText: string,
+  text: string,
 ) {
   const DIALOGFLOW_TIMEOUT = await getSetting('DIALOGFLOW_TIMEOUT');
-  try {
-    const dialogflowSessionPath = dialogflowSessionsClient.projectAgentEnvironmentUserSessionPath(
-      DIALOGFLOW_PROJECT_ID ?? '',
-      DIALOGFLOW_ENVIRONMENT_ID ?? '',
-      conversation.user._id.toString(),
-      conversation._id.toString(),
-    );
-    // The client's own detectIntent starts initialize() without awaiting it, and rethrows its failure (missing
-    // credentials, for example) where no caller can catch it, which ends the process. Awaited first, the failure
-    // rejects here, and detectIntent is never called with a broken client.
-    await withTimeout(dialogflowSessionsClient.initialize(), DIALOGFLOW_TIMEOUT);
-    const [response] = await withTimeout(
-      dialogflowSessionsClient.detectIntent({
-        queryInput: {
-          text: {
-            languageCode: language ?? null,
-            text: userText,
-          },
-        },
-        session: dialogflowSessionPath,
-      }),
-      DIALOGFLOW_TIMEOUT,
-    );
-    const { queryResult } = response;
-    if (!queryResult) throw new TypeError('Dialogflow answered without a query result');
-    const { intent } = queryResult;
-    if (!intent) throw new TypeError('Dialogflow answered without an intent');
-    return {
-      intent,
-      parameters: queryResult.parameters?.fields ?? null,
-    };
-  } catch (err) {
-    void logError({ conversationId: conversation._id, userId: conversation.user._id }, 'DFdetectIntent error', err, {
-      languageCode: language,
-      text: userText,
-    });
-    throw err;
-  }
+  const session = dialogflowClient.projectAgentEnvironmentUserSessionPath(
+    DIALOGFLOW_PROJECT_ID ?? '',
+    DIALOGFLOW_ENVIRONMENT_ID ?? '',
+    conversation.user._id.toString(),
+    conversation._id.toString(),
+  );
+  // detectIntent starts initialize() without awaiting it: a failure there, such as missing credentials, would be an
+  // unhandled rejection, which ends the process. Awaited first, it rejects here
+  await withTimeout(dialogflowClient.initialize(), DIALOGFLOW_TIMEOUT);
+  const [{ queryResult }] = await withTimeout(
+    dialogflowClient.detectIntent({
+      queryInput: { text: { languageCode: language ?? null, text } },
+      session,
+    }),
+    DIALOGFLOW_TIMEOUT,
+  );
+  if (!queryResult?.intent) throw new Error('Dialogflow answered without an intent');
+  return { intent: queryResult.intent, parameters: queryResult.parameters?.fields ?? null };
 }
 
-/** The language of a text, as an ISO 639-1 code, when the local detection is sure enough. */
-export function detectLanguageLocal(text: string): null | string {
-  const [best] = lngDetector.detect(text);
-  if (best && best[1] > 0.3) {
-    return best[0];
-  }
-  return null;
+/** The value of a parameter found by Dialogflow, or the first of its values. The parameter can have several names. */
+export function getEntityValue(
+  parameters: null | Record<string, unknown> | undefined,
+  names: string | string[],
+): string | undefined {
+  const values = _.castArray(names).flatMap((name): unknown[] => [
+    _.get(parameters, `${name}.stringValue`),
+    _.get(parameters, `${name}.listValue.values[0].stringValue`),
+  ]);
+  return values.filter((value) => typeof value === 'string').find((value) => value !== '');
 }
 
-/** The language of a text according to Google Translate, as an ISO 639-1 code. */
-export async function detectLanguageGT(text: string): Promise<null | string> {
+/** The ISO 639-1 code of a text's language, or null when the local library is not sure enough. */
+export function detectLanguageLocally(text: string): null | string {
+  const [best] = localDetector.detect(text);
+  if (!best) return null;
+  const [language, probability] = best;
+  return probability > 0.3 ? language : null;
+}
+
+/** The ISO 639-1 code of a text's language, read from its first words: Google bills the characters sent. */
+export async function detectLanguageWithGoogle(text: string): Promise<null | string> {
   const DETECT_LANGUAGE_MAX_CHAR = await getSetting('DETECT_LANGUAGE_MAX_CHAR');
-  // limit text to limit usage of google translate API
-  let subText = limitStringByDelimitor(text, DETECT_LANGUAGE_MAX_CHAR, ' ', true);
-  subText = subText.substring(0, DETECT_LANGUAGE_MAX_CHAR + 10);
-  const [detection] = await translate.detect(subText);
-
+  const [detection] = await translateClient.detect(cutAfterWord(text, DETECT_LANGUAGE_MAX_CHAR));
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the types promise a detection, the API gives none for some texts
   return detection?.language || null;
 }

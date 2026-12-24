@@ -1,17 +1,9 @@
 import { CloudWatchLogsClient, PutLogEventsCommand } from '@aws-sdk/client-cloudwatch-logs';
-import util from 'util';
+import { inspect } from 'node:util';
 
 import { AWS_CLOUDWATCH_GROUP, AWS_CLOUDWATCH_STREAM, IS_PRODUCTION } from '../config.ts';
 
-let cloudwatchClient: CloudWatchLogsClient | undefined;
-export const LEVELS = {
-  ERROR: 'ERROR',
-  INFO: 'INFO',
-  WARN: 'WARN',
-} as const;
-type Level = (typeof LEVELS)[keyof typeof LEVELS];
-
-/** An id as the callers have it: a string, or a MongoDB ObjectId. */
+/** A string, or a MongoDB ObjectId. */
 type LogId = { toString: () => string } | string;
 
 /** Who a log line is about, and where it goes. */
@@ -22,147 +14,58 @@ export type LogContext = {
   withStdOut?: boolean | undefined;
 };
 
-type LogOptions = {
-  level?: Level | undefined;
-} & LogContext;
+type LogEntry = { context: LogContext; details: unknown[]; level: 'ERROR' | 'INFO'; message: string };
 
-function parseObjectToLog(obj: null | object, { colors = true } = {}): string {
-  try {
-    if (obj instanceof Error) {
-      try {
-        // the own properties of the error (a code, a status) come after, and win over the three above
-        return util.inspect(Object.assign({ message: obj.message, name: obj.name, stack: obj.stack }, obj), {
-          colors,
-          depth: null,
-          showHidden: false,
-        });
-      } catch {
-        return util.inspect(
-          {
-            message: obj.message,
-            name: obj.name,
-            stack: obj.stack,
-          },
-          { colors, depth: null, showHidden: false },
-        );
-      }
-    }
-    return util.inspect(obj, { colors, depth: null, showHidden: false });
-  } catch {
-    // eslint-disable-next-line @typescript-eslint/no-base-to-string -- the last resort, for an object that util.inspect cannot read
-    return String(obj);
-  }
+const cloudWatch = IS_PRODUCTION ? new CloudWatchLogsClient({ region: 'eu-west-3' }) : undefined;
+
+/** Logs a message, then one line per detail. */
+export function logInfo(context: LogContext, message: string, ...details: unknown[]): void {
+  void write({ context, details, level: 'INFO', message });
 }
 
-function generateLogEntry(
-  {
-    colors = true,
-    conversationId = null,
-    level = LEVELS.INFO,
-    userId = null,
-  }: { colors?: boolean | undefined } & LogOptions,
-  message: string,
-  ...rest: unknown[]
-): string {
-  let logMessage = '';
-  if (userId && conversationId) {
-    logMessage = `${level} - User[${String(userId)}] Conversation[${String(conversationId)}]: ${message}`;
-  } else if (userId) {
-    logMessage = `${level} - User[${String(userId)}]: ${message}`;
-  } else {
-    logMessage = `${level} - ${message}`;
-  }
+/** Logs an error like `logInfo`: a detail that is an Error comes with its stack. */
+export function logError(context: LogContext, message: string, ...details: unknown[]): void {
+  void write({ context, details, level: 'ERROR', message });
+}
 
-  const parsedRest = rest.map((item) => {
-    try {
-      if (typeof item === 'object') {
-        return parseObjectToLog(item, { colors });
-      }
-      // eslint-disable-next-line @typescript-eslint/no-base-to-string -- not an object here: a primitive, or a function
-      return String(item);
-    } catch (error) {
-      return `[Error parsing log item: ${error instanceof Error ? error.message : String(error)}]`;
-    }
+/** Never rejects, so nobody waits for it. */
+async function write(entry: LogEntry): Promise<void> {
+  if (!cloudWatch || entry.context.withStdOut) {
+    const print = entry.level === 'ERROR' ? console.error : console.info;
+    print(formatEntry(entry, { colors: true }));
+  }
+  if (!cloudWatch) return;
+
+  const text = formatEntry(entry, { colors: false });
+  const command = new PutLogEventsCommand({
+    logEvents: [{ message: text, timestamp: Date.now() }],
+    logGroupName: AWS_CLOUDWATCH_GROUP,
+    logStreamName: AWS_CLOUDWATCH_STREAM,
   });
-  if (parsedRest.length > 0) logMessage = `${logMessage}\n${parsedRest.join('\n')}`;
-
-  return logMessage;
-}
-
-// eslint-disable-next-line @typescript-eslint/require-await -- async so that the callers can await or chain it, as before
-export async function log(
-  { conversationId = null, level = LEVELS.INFO, userId = null, withStdOut = false }: LogOptions,
-  message: string,
-  ...rest: unknown[]
-): Promise<void> {
-  if (IS_PRODUCTION && !cloudwatchClient) {
-    cloudwatchClient = new CloudWatchLogsClient({
-      region: 'eu-west-3',
-    });
-  }
-
-  if (IS_PRODUCTION && cloudwatchClient) {
-    const command = new PutLogEventsCommand({
-      logEvents: [
-        {
-          message: generateLogEntry(
-            {
-              colors: false,
-              conversationId,
-              level,
-              userId,
-            },
-            message,
-            ...rest,
-          ),
-          timestamp: Date.now(),
-        },
-      ],
-      logGroupName: AWS_CLOUDWATCH_GROUP,
-      logStreamName: AWS_CLOUDWATCH_STREAM,
-    });
-    cloudwatchClient.send(command).catch((err: unknown) => {
-      console.error(
-        'Error logging to Cloudwatch:',
-        {
-          conversationId,
-          level,
-          message,
-          rest,
-          userId,
-        },
-        err,
-      );
-    });
-  }
-
-  if (!IS_PRODUCTION || withStdOut) {
-    const loggingFunc = { [LEVELS.ERROR]: console.error, [LEVELS.INFO]: console.info, [LEVELS.WARN]: console.warn }[
-      level
-    ];
-    loggingFunc(
-      generateLogEntry(
-        {
-          colors: true,
-          conversationId,
-          level,
-          userId,
-        },
-        message,
-        ...rest,
-      ),
-    );
+  try {
+    await cloudWatch.send(command);
+  } catch (error) {
+    console.error('Error logging to CloudWatch:', text, error);
   }
 }
 
-export async function logInfo(config: LogContext, message: string, ...rest: unknown[]): Promise<void> {
-  return log({ ...config, level: LEVELS.INFO }, message, ...rest);
+function formatEntry({ context, details, level, message }: LogEntry, { colors }: { colors: boolean }): string {
+  const lines = details.map((detail) => (typeof detail === 'string' ? detail : inspectSafely(detail, colors)));
+  return [`${level} - ${formatSubject(context)}${message}`, ...lines].join('\n');
 }
 
-export async function logWarn(config: LogContext, message: string, ...rest: unknown[]): Promise<void> {
-  return log({ ...config, level: LEVELS.WARN }, message, ...rest);
+function formatSubject({ conversationId, userId }: LogContext): string {
+  const user = userId ? `User[${String(userId)}]` : '';
+  const conversation = conversationId ? `Conversation[${String(conversationId)}]` : '';
+  const subject = `${user} ${conversation}`.trim();
+  return subject && `${subject}: `;
 }
 
-export async function logError(config: LogContext, message: string, ...rest: unknown[]): Promise<void> {
-  return log({ ...config, level: LEVELS.ERROR }, message, ...rest);
+function inspectSafely(value: unknown, colors: boolean): string {
+  try {
+    return inspect(value, { colors, depth: null });
+  } catch (error) {
+    // an object can have its own inspect function, and the process exits on an unhandled rejection
+    return `[detail that cannot be read: ${String(error)}]`;
+  }
 }

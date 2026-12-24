@@ -1,11 +1,8 @@
-/**
- * Changes a setting of the API under test, for the integration tests: they run on the real setting controller.
- */
 import { getAllSettings } from '../../../src/controllers/settingController/index.ts';
 
 /**
- * Runs the callback with another value for one setting, then restores it. getAllSettings() returns the live cache
- * that getSetting reads: if it ever returns a copy, the callback runs with the stored value.
+ * Runs the callback with another value for one setting, then restores it. It writes in the cache of the settings, which
+ * getAllSettings returns: with a copy, the callback would run with the stored value.
  */
 export async function withSetting<Result>(
   key: string,

@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 const { Schema } = mongoose;
 
-const Setting = new Schema(
+const settingSchema = new Schema(
   {
     key: { type: String, required: true, unique: true },
     value: { type: Schema.Types.Mixed, required: true },
@@ -11,6 +11,4 @@ const Setting = new Schema(
   { timestamps: true },
 );
 
-// Setting.index not needed because key is already set as unique, so index is created automatically
-
-export const SettingModel = mongoose.model('Setting', Setting);
+export const SettingModel = mongoose.model('Setting', settingSchema);

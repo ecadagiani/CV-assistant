@@ -7,11 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MODEL_SIZE } from '../../src/constants.ts';
 import {
+  countAnswersOfMonth,
   getAverageLlmUserPerDay,
   getLlmLimiterForConversation,
   getLlmUserLimit,
-  getModelFromLimiter,
-  getTokenConsumedForMonth,
   incrementModelCount,
 } from '../../src/controllers/llmController/limiter.ts';
 import { ConversationModel } from '../../src/models/conversation.ts';
@@ -21,7 +20,7 @@ import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
 
-// 20 days until the end of the month: getDaysUntilEndOfMonth reads the clock, not the date argument
+// 20 days before the end of the month
 const NOW = new Date(2026, 2, 11, 12);
 
 async function createLimiters(count: number, fields: Record<string, number> = {}): Promise<void> {
@@ -70,17 +69,16 @@ describe('getLlmUserLimit', () => {
     await createLimiters(13);
     await createLimiters(1, { largeModelCount: spent });
 
-    expect(await getTokenConsumedForMonth(NOW)).toStrictEqual({ totalLarge: spent, totalSlim: 0 });
+    expect(await countAnswersOfMonth(NOW)).toStrictEqual({ large: spent, slim: 0 });
     expect(await getLlmUserLimit(NOW)).toStrictEqual({ largeModelLimit: expected, slimModelLimit: 15 });
   });
 
-  it('counts the days until the end of the month from the clock, not from the date argument', async () => {
-    vi.setSystemTime(new Date(2026, 2, 30, 12)); // 1 day left by the clock, 20 by the date argument
+  it('counts the days until the end of the month from the date argument, not from the clock', async () => {
     await createLimiters(13);
     await createLimiters(1, { largeModelCount: 950 });
+    vi.setSystemTime(new Date(2026, 2, 30, 12)); // 1 day left by the clock, 20 by the date argument
 
-    // characterization of a bug: with the 20 days of NOW the limit would be 3, as in the table above
-    expect(await getLlmUserLimit(NOW)).toStrictEqual({ largeModelLimit: 5, slimModelLimit: 15 });
+    expect(await getLlmUserLimit(NOW)).toStrictEqual({ largeModelLimit: 3, slimModelLimit: 15 }); // round(50 / 20)
   });
 
   it('lowers the slim model limit the same way', async () => {
@@ -97,7 +95,7 @@ describe('getLlmUserLimit', () => {
       updatedAt: new Date(2026, 1, 27),
     });
 
-    expect(await getTokenConsumedForMonth(NOW)).toStrictEqual({ totalLarge: 0, totalSlim: 0 });
+    expect(await countAnswersOfMonth(NOW)).toStrictEqual({ large: 0, slim: 0 });
   });
 });
 
@@ -156,20 +154,5 @@ describe('getLlmLimiterForConversation', () => {
     const kept = await getLlmLimiterForConversation(conversation);
 
     expect(kept.largeModelCount).toBe(5);
-  });
-});
-
-describe('getModelFromLimiter', () => {
-  it.each([
-    [{}, { model: 'openai:gpt-6.2-sol', modelSize: MODEL_SIZE.LARGE }],
-    [{ largeModelCount: 5 }, { model: 'openai:gpt-6-luna', modelSize: MODEL_SIZE.SLIM }],
-    [
-      { largeModelCount: 5, slimModelCount: 15 },
-      { model: null, modelSize: null },
-    ],
-  ])('picks the model from the counts %o', async (counts, expected) => {
-    const limiter = new LlmLimiterModel({ largeModelLimit: 5, slimModelLimit: 15, ...counts });
-
-    expect(await getModelFromLimiter(limiter)).toStrictEqual(expected);
   });
 });

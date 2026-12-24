@@ -11,7 +11,7 @@ import { PAYLOADS } from '#resources/constants/payloads.ts';
 
 import type { Visitor } from './helpers/chatClient.ts';
 
-import { detectLanguageGT, DFdetectIntent } from '../../src/controllers/nluController.ts';
+import { detectDialogflowIntent, detectLanguageWithGoogle } from '../../src/controllers/nluController.ts';
 import { rateLimiters } from '../../src/infra/rateLimiters.ts';
 import { ConversationModel } from '../../src/models/conversation.ts';
 import { askLlm, askLlmTurns } from './helpers/askLlm.ts';
@@ -120,7 +120,7 @@ describe('a language that the visitor only writes in', () => {
 
     const answer = await ask(visitor, { text: FRENCH_QUESTION });
 
-    expect(vi.mocked(DFdetectIntent).mock.calls.map((call) => call[1] as unknown)).toStrictEqual(['en', 'fr']);
+    expect(vi.mocked(detectDialogflowIntent).mock.calls.map((call) => call[1] as unknown)).toStrictEqual(['en', 'fr']);
     expect(languageOf(answer)).toStrictEqual({ language: 'fr', languageSource: 'detection' });
     expect(answer.responses.map(contentOf)).toStrictEqual(['Robin aime la randonnée fictive.']);
     expect(await conversationLanguage(visitor)).toBe('fr');
@@ -154,7 +154,7 @@ describe('a language that the visitor only writes in', () => {
     const visitor = await connectVisitor({ language });
     scriptFallbackIntent();
     scriptFallbackIntent();
-    vi.mocked(detectLanguageGT).mockResolvedValueOnce('de');
+    vi.mocked(detectLanguageWithGoogle).mockResolvedValueOnce('de');
 
     const answer = await ask(visitor, { text: 'Was macht Robin am Wochenende gerne?' });
 
@@ -165,7 +165,7 @@ describe('a language that the visitor only writes in', () => {
 });
 
 describe('an answer that comes once the visitor has asked something else', () => {
-  type Intent = Awaited<ReturnType<typeof DFdetectIntent>>;
+  type Intent = Awaited<ReturnType<typeof detectDialogflowIntent>>;
   const HOBBIES: Intent = { intent: { displayName: 'question.hobbies' }, parameters: null };
   const FALLBACK: Intent = { intent: { displayName: 'Default Fallback Intent', isFallback: true }, parameters: null };
   const askFor = (name: string): Intent => ({
@@ -179,13 +179,13 @@ describe('an answer that comes once the visitor has asked something else', () =>
     const understood = new Promise<Intent>((resolve) => {
       understand = resolve;
     });
-    vi.mocked(DFdetectIntent).mockReturnValueOnce(understood);
-    const callCount = vi.mocked(DFdetectIntent).mock.calls.length;
+    vi.mocked(detectDialogflowIntent).mockReturnValueOnce(understood);
+    const callCount = vi.mocked(detectDialogflowIntent).mock.calls.length;
     // the server takes another question of a visitor once the one before is 6 seconds old
-    await rateLimiters.oneReplyAtTimePerUser.rateLimiter.delete(userId);
+    await rateLimiters.replyPerUser.memory.delete(userId);
     socket.emit('send_userMessage', { content: { text }, language: 'en', type: 'DEFAULT' });
     await vi.waitFor(() => {
-      expect(DFdetectIntent).toHaveBeenCalledTimes(callCount + 1);
+      expect(detectDialogflowIntent).toHaveBeenCalledTimes(callCount + 1);
     });
     return understand;
   }

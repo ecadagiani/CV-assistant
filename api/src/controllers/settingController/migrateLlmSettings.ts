@@ -1,47 +1,32 @@
-/** One-off migration of the OpenAI-only LLM settings to the provider:model settings of the multi-provider layer. */
 import { SettingModel } from '../../models/setting.ts';
+import { logInfo } from '../../utils/logger.ts';
 import { DEFAULT_SETTINGS } from './defaults.ts';
+import { clearSettingsCache } from './index.ts';
 
-type LegacySetting = {
-  from: string;
-  /** Prepended to a string value, so that the model of an existing database keeps being used. */
-  prefix: string;
-  to: string;
-};
-
-const LEGACY_SETTINGS: readonly LegacySetting[] = [
+/** The settings from the time when OpenAI was the only provider. The prefix turns a model into a `provider:model`. */
+const LEGACY_SETTINGS = [
   { from: 'OPENAI_SLIM_MODEL', prefix: 'openai:', to: 'LLM_SLIM_MODEL' },
   { from: 'OPENAI_LARGE_MODEL', prefix: 'openai:', to: 'LLM_LARGE_MODEL' },
   { from: 'OPENAI_EMBEDDING_MODEL', prefix: 'openai:', to: 'LLM_EMBEDDING_MODEL' },
   { from: 'OPENAI_EMBEDDING_SIZE', prefix: '', to: 'LLM_EMBEDDING_SIZE' },
 ];
 
-/**
- * Renames each OPENAI_* setting of the database to its LLM_* key, with the value prefixed by its provider and the
- * description of the new default. Skips a key whose LLM_* setting already exists. Runs before the defaults are
- * inserted (initDatabase), so that they do not replace the values edited in the admin.
- *
- * @returns The keys renamed.
- */
-export async function migrateLlmSettings(): Promise<string[]> {
-  const renamed: string[] = [];
+/** Renames the OPENAI_* settings of a former database. To run before the defaults take the new names. */
+export async function migrateLlmSettings(): Promise<void> {
   for (const { from, prefix, to } of LEGACY_SETTINGS) {
-    const [legacy, existing] = await Promise.all([
-      SettingModel.findOne({ key: from }),
-      SettingModel.exists({ key: to }),
-    ]);
-    if (legacy && !existing) {
-      const value: unknown = legacy.get('value');
-      await SettingModel.updateOne(
-        { _id: legacy._id },
-        {
-          description: DEFAULT_SETTINGS.find(({ key }) => key === to)?.description ?? '',
-          key: to,
-          value: typeof value === 'string' ? `${prefix}${value}` : value,
-        },
-      );
-      renamed.push(from);
-    }
+    const legacySetting = await SettingModel.findOne({ key: from });
+    if (!legacySetting || (await SettingModel.exists({ key: to }))) continue;
+
+    const value: unknown = legacySetting.value;
+    await SettingModel.updateOne(
+      { _id: legacySetting._id },
+      {
+        description: DEFAULT_SETTINGS.find(({ key }) => key === to)?.description ?? '',
+        key: to,
+        value: typeof value === 'string' ? `${prefix}${value}` : value,
+      },
+    );
+    clearSettingsCache();
+    logInfo({ withStdOut: true }, `Setting ${from} renamed to ${to}`);
   }
-  return renamed;
 }

@@ -1,8 +1,4 @@
-/**
- * The real Mongoose models, without a database: what matters is how Mongoose treats the array of
- * loaded messages when a message is added to it.
- */
-import { Types } from 'mongoose';
+/** With the real models, since the traps come from the way Mongoose handles an array of loaded messages. */
 import { describe, expect, it } from 'vitest';
 
 import type { PopulatedConversation } from '../models/conversation.ts';
@@ -12,21 +8,31 @@ import { MessageModel } from '../models/message/index.ts';
 import { addMessage } from './addMessage.ts';
 
 describe('addMessage', () => {
-  it('keeps the loaded messages as documents, so the chain still reads their fields', () => {
-    const createdAt = new Date('2026-01-01T00:00:00Z');
-    const previousMessage = MessageModel.hydrate({ _id: new Types.ObjectId(), createdAt });
-    const conversation = ConversationModel.hydrate({ _id: new Types.ObjectId(), messages: [] });
-    conversation.set('messages', [previousMessage]);
-    const message = new MessageModel({ conversation: conversation._id });
+  it('should add a message in the language of the conversation', () => {
+    const conversation = new ConversationModel({ language: 'fr' }) as unknown as PopulatedConversation;
 
-    addMessage(conversation as unknown as PopulatedConversation, message);
+    addMessage(conversation, { questionId: 'Q_SKILLS' });
 
-    const { messages } = conversation as unknown as PopulatedConversation;
-    expect(messages.every((loaded) => loaded instanceof MessageModel)).toBe(true);
-    expect(messages.map((loaded) => String(loaded._id))).toStrictEqual([
-      String(previousMessage._id),
-      String(message._id),
+    expect(conversation.messages).toMatchObject([
+      { conversation: conversation._id, language: 'fr', questionId: 'Q_SKILLS' },
     ]);
-    expect(messages[0]?.createdAt).toStrictEqual(createdAt);
+  });
+
+  it('should keep the fields of the earlier messages when they were loaded from the database', () => {
+    const conversation = ConversationModel.hydrate({ messages: [] }) as unknown as PopulatedConversation;
+    conversation.set('messages', [MessageModel.hydrate({ questionId: 'Q_SUMMARY' })]);
+
+    addMessage(conversation, { questionId: 'Q_SKILLS' });
+
+    expect(conversation.messages.map(({ questionId }) => questionId)).toStrictEqual(['Q_SUMMARY', 'Q_SKILLS']);
+  });
+
+  it('should return the very message that the conversation holds, which the next answers read', () => {
+    const conversation = ConversationModel.hydrate({ messages: [] }) as unknown as PopulatedConversation;
+    conversation.set('messages', [MessageModel.hydrate({ questionId: 'Q_SUMMARY' })]);
+
+    const message = addMessage(conversation, {});
+
+    expect(message).toBe(conversation.messages[1]);
   });
 });

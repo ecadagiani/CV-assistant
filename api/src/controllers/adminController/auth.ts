@@ -2,61 +2,54 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import { ADMIN_PASSWORD, ADMIN_USER, IS_PRODUCTION } from '../../config.ts';
 
-/** How long a session lasts after its login: also the maxAge of its cookie. */
 export const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
 const MIN_PRODUCTION_PASSWORD_LENGTH = 16;
 
-/** The sessions of this API process, by the sha256 of their token: a restart logs the admin out. */
+/** When each session expires, by the hash of its token. In memory: a restart signs the admin out. */
 const sessions = new Map<string, number>();
 
-function sha256(value: string): Buffer {
-  return createHash('sha256').update(value).digest();
-}
-
-/** Compares in constant time: sha256 of both sides, then timingSafeEqual. False when ADMIN_USER or ADMIN_PASSWORD is unset. */
+/** Refuses everything while ADMIN_USER or ADMIN_PASSWORD is not set. */
 export function checkCredentials(username: string, password: string): boolean {
   if (!ADMIN_USER || !ADMIN_PASSWORD) return false;
-  // both compared before either is read: the time does not tell which one is wrong
+  // both compared in constant time before the answer: its delay must not tell which one is wrong
   const isUserRight = timingSafeEqual(sha256(username), sha256(ADMIN_USER));
   const isPasswordRight = timingSafeEqual(sha256(password), sha256(ADMIN_PASSWORD));
   return isUserRight && isPasswordRight;
 }
 
-/** False in production when ADMIN_PASSWORD has fewer than 16 characters. The basic auth routes ignore it. */
+/** False in production while the password is too short. */
 export function isSessionLoginEnabled(): boolean {
   return !IS_PRODUCTION || (ADMIN_PASSWORD ?? '').length >= MIN_PRODUCTION_PASSWORD_LENGTH;
 }
 
-function tokenKey(token: string): string {
-  return sha256(token).toString('hex');
-}
-
-/** Removes the expired sessions: called at each login, so the map never grows past the logins of 12 hours. */
-function purgeExpiredSessions(now: number): void {
-  for (const [key, expiresAt] of sessions) {
-    if (expiresAt <= now) sessions.delete(key);
-  }
-}
-
-/** A random 32-byte token in base64url. Only its sha256 is kept, with its expiry 12 hours later. */
+/** Opens a session and returns its token, of which only the hash is kept. */
 export function createSession(): string {
-  const now = Date.now();
-  purgeExpiredSessions(now);
+  deleteExpiredSessions();
   const token = randomBytes(32).toString('base64url');
-  sessions.set(tokenKey(token), now + SESSION_DURATION_MS);
+  sessions.set(hashToken(token), Date.now() + SESSION_DURATION_MS);
   return token;
 }
 
 export function hasSession(token: string | undefined): boolean {
   if (!token) return false;
-  const key = tokenKey(token);
-  const expiresAt = sessions.get(key);
-  if (expiresAt === undefined) return false;
-  if (expiresAt > Date.now()) return true;
-  sessions.delete(key);
-  return false;
+  const expiresAt = sessions.get(hashToken(token)) ?? 0;
+  return expiresAt > Date.now();
 }
 
 export function destroySession(token: string | undefined): void {
-  if (token) sessions.delete(tokenKey(token));
+  if (token) sessions.delete(hashToken(token));
+}
+
+function deleteExpiredSessions(): void {
+  for (const [tokenHash, expiresAt] of sessions) {
+    if (expiresAt <= Date.now()) sessions.delete(tokenHash);
+  }
+}
+
+function hashToken(token: string): string {
+  return sha256(token).toString('hex');
+}
+
+function sha256(value: string): Buffer {
+  return createHash('sha256').update(value).digest();
 }

@@ -1,61 +1,44 @@
 import RESPONSE_DATA from '#resources/constants/responsesData.ts';
 
+import type { ResponseTemplate } from '../../resourceShapes.ts';
 import type { AnsweredMessage, ChatResponse } from './types.ts';
 
 import { RESPONSE_TYPE } from '../../constants.ts';
-import { getCompanyExperienceResponse } from './companyExperience.ts';
+import { getCompanyAnswer } from './companyAnswer.ts';
 import { getMessageTranslation } from './messageTranslation.ts';
 import { getTemplateLayout, isLayoutTemplate } from './templateLayout.ts';
 
-/**
- * Get response data for a given response key
- * @param key - Response key from RESPONSE_DATA keys
- * @returns The function that builds the responses for a message: from its language, and for the
- *   company handler from what the visitor asked.
- * @throws {Error} If response key is not found in RESPONSE_DATA
- */
-export function getResponse(key: string): (message: AnsweredMessage) => ChatResponse[] {
-  const definition = RESPONSE_DATA[key];
-  if (!definition) {
-    throw new Error(`Unknown response key: ${key}`);
+/** Builds the prepared answer of a response id, in the language of the message. */
+export function getResponse(responseId: string, message: AnsweredMessage): ChatResponse[] {
+  const definition = RESPONSE_DATA[responseId];
+  if (!definition) throw new Error(`Unknown response key: ${responseId}`);
+
+  if ('handler' in definition) return getCompanyAnswer(message);
+  return definition.responses.flatMap((template) => buildResponses(template, message.language));
+}
+
+function buildResponses(template: ResponseTemplate, language: string | undefined): ChatResponse | ChatResponse[] {
+  if (isLayoutTemplate(template)) {
+    const { layout, parameters } = getTemplateLayout(template);
+    return layout.build(parameters, language);
   }
 
-  if ('handler' in definition) {
-    return getCompanyExperienceResponse;
+  switch (template.type) {
+    case RESPONSE_TYPE.RESTART:
+      return { type: RESPONSE_TYPE.RESTART };
+
+    case RESPONSE_TYPE.TEXT_RESPONSE: {
+      const { multiLingual, translation } = template.content;
+      return {
+        content: multiLingual
+          ? { en: getMessageTranslation(translation, 'en'), fr: getMessageTranslation(translation, 'fr') }
+          : getMessageTranslation(translation, language),
+        type: RESPONSE_TYPE.TEXT_RESPONSE,
+      };
+    }
+
+    default:
+      // the resources are private data: they may hold a type that their shape forbids
+      throw new Error(`Unknown response template: ${JSON.stringify(template satisfies never)}`);
   }
-
-  const { responses } = definition;
-  return ({ language }) =>
-    responses.flatMap((response): ChatResponse | ChatResponse[] => {
-      if (isLayoutTemplate(response)) {
-        const { layout, parameters } = getTemplateLayout(response);
-        return layout.build(parameters, language);
-      }
-
-      switch (response.type) {
-        case RESPONSE_TYPE.RESTART:
-          return {
-            type: RESPONSE_TYPE.RESTART,
-          };
-
-        case RESPONSE_TYPE.TEXT_RESPONSE:
-          if (response.content.multiLingual) {
-            return {
-              content: {
-                en: getMessageTranslation(response.content.translation, 'en'),
-                fr: getMessageTranslation(response.content.translation, 'fr'),
-              },
-              type: RESPONSE_TYPE.TEXT_RESPONSE,
-            };
-          }
-          return {
-            content: getMessageTranslation(response.content.translation, language),
-            type: RESPONSE_TYPE.TEXT_RESPONSE,
-          };
-
-        default:
-          // a type the resources may hold although the shape forbids it
-          throw new Error(`Unknown response type: ${String((response satisfies never as { type: unknown }).type)}`);
-      }
-    });
 }

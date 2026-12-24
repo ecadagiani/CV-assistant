@@ -9,7 +9,8 @@ import { populateKnowledgeBase } from '../../src/controllers/llmController/knowl
 import { deleteOrphanVectors } from '../../src/controllers/llmController/orphanVectors.ts';
 import { reindexEmbeddings } from '../../src/controllers/llmController/reindex.ts';
 import { getNearestSemanticCache } from '../../src/controllers/llmController/semanticCache.ts';
-import { deleteVectorDocuments, vectorStoreKeys } from '../../src/infra/redis.ts';
+import { deleteVectorDocuments } from '../../src/infra/redis/vectorDocuments.ts';
+import { vectorStoreKeys } from '../../src/infra/redis/vectorIndexes.ts';
 import { KnowledgeModel } from '../../src/models/knowledge.ts';
 import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
 import { useTestDatabase } from './helpers/database.ts';

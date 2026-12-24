@@ -1,54 +1,39 @@
-/** The quota methods of a limiter document, built in memory without a database. */
+/** The methods of a limiter built in memory, without a database. */
 import { describe, expect, it } from 'vitest';
 
 import type { ModelSize } from '../constants.ts';
 
-import { MODEL_SIZE } from '../constants.ts';
 import { LlmLimiterModel } from './llmLimiter.ts';
 
-const limiter = (fields: Record<string, unknown> = {}) =>
-  new LlmLimiterModel({
-    ipAddress: '10.0.0.1',
-    largeModelLimit: 2,
-    slimModelLimit: 1,
-    user: '507f1f77bcf86cd799439011',
-    ...fields,
-  });
-
-describe('LlmLimiter methods', () => {
+describe('incrementModelCount', () => {
   it.each([
-    [0, 0, MODEL_SIZE.LARGE],
-    [2, 0, MODEL_SIZE.SLIM],
-    [2, 1, null],
-    [0, 1, MODEL_SIZE.LARGE],
-  ])('picks a model with %i large and %i slim answers used', (largeModelCount, slimModelCount, expected) => {
-    expect(limiter({ largeModelCount, slimModelCount }).whichModelToUse()).toBe(expected);
+    { expected: { largeModelCount: 5, slimModelCount: 7 }, modelSize: 'LARGE' as const },
+    { expected: { largeModelCount: 4, slimModelCount: 8 }, modelSize: 'SLIM' as const },
+  ])('should count one more answer when the $modelSize model gave it', ({ expected, modelSize }) => {
+    const limiter = new LlmLimiterModel({ largeModelCount: 4, slimModelCount: 7 });
+
+    limiter.incrementModelCount(modelSize);
+
+    expect(limiter.toObject()).toMatchObject(expected);
   });
 
-  it('counts the limit as reached when either model is spent', () => {
-    expect(limiter().isLimitReached()).toBe(false);
-    expect(limiter({ slimModelCount: 1 }).isLimitReached()).toBe(true);
-    expect(limiter({ largeModelCount: 2 }).isLimitReached()).toBe(true);
-  });
+  it('should name the size when no model has it', () => {
+    const limiter = new LlmLimiterModel({ largeModelCount: 4, slimModelCount: 7 });
 
-  it('increments the count of the given model and throws on another size', () => {
-    const document = limiter();
-    document.incrementModelCount(MODEL_SIZE.LARGE);
-    document.incrementModelCount(MODEL_SIZE.SLIM);
-
-    expect([document.largeModelCount, document.slimModelCount]).toStrictEqual([1, 1]);
-    // characterization: the message ends at the colon, without the size
     expect(() => {
-      // a size the types forbid, as a document of the database could hold
-      document.incrementModelCount('medium' as ModelSize);
-    }).toThrow(/^Invalid model size: $/);
+      limiter.incrementModelCount('MEDIUM' as ModelSize);
+    }).toThrow('Invalid model size: MEDIUM');
   });
+});
 
+describe('isTooOld', () => {
   it.each([
-    ['2026-02-28', false], // last month, but within 15 days
-    ['2026-02-10', true], // last month and more than 15 days ago
-    ['2026-03-01', false], // this month
-  ])('on 2026-03-11, a limiter updated on %s is too old: %s', (updatedAt, expected) => {
-    expect(limiter({ updatedAt: new Date(updatedAt) }).isTooOld(new Date('2026-03-11T12:00:00'))).toBe(expected);
+    { expected: true, now: '2026-03-11T12:00:00', updatedAt: '2026-02-23T23:59:59' }, // last month, 16 days ago
+    { expected: false, now: '2026-03-11T12:00:00', updatedAt: '2026-02-24T00:00:00' }, // last month, 15 days ago
+    { expected: false, now: '2026-03-31T12:00:00', updatedAt: '2026-03-01T00:00:00' }, // this month, 30 days ago
+  ])('should give $expected on $now when the last answer dates from $updatedAt', ({ expected, now, updatedAt }) => {
+    const limiter = new LlmLimiterModel({ updatedAt: new Date(updatedAt) });
+
+    expect(limiter.isTooOld(new Date(now))).toBe(expected);
   });
 });

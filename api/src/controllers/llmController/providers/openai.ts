@@ -68,20 +68,23 @@ function toChatUsage(usage: OpenAI.Responses.ResponseUsage): ChatUsage {
   };
 }
 
-async function* streamChat(request: ChatRequest): AsyncGenerator<ChatEvent> {
+async function* streamChat(request: ChatRequest, signal?: AbortSignal): AsyncGenerator<ChatEvent> {
   const { model, reasoningEffort, system, userId } = request;
-  const stream = await getOpenAiClient().responses.create({
-    input: toInput(request),
-    instructions: system,
-    model,
-    // reasoning models reject the sampling parameters (temperature, penalties): only their defaults are used
-    ...(reasoningEffort && { reasoning: { effort: reasoningEffort } }),
-    safety_identifier: userId,
-    // nothing is kept by OpenAI, as with the chat completions: the reasoning comes back encrypted, to be sent again
-    store: false,
-    stream: true,
-    ...toToolParams(request),
-  });
+  const stream = await getOpenAiClient().responses.create(
+    {
+      input: toInput(request),
+      instructions: system,
+      model,
+      // reasoning models reject the sampling parameters (temperature, penalties): only their defaults are used
+      ...(reasoningEffort && { reasoning: { effort: reasoningEffort } }),
+      safety_identifier: userId,
+      // OpenAI keeps nothing: the reasoning comes back encrypted, to be sent again
+      store: false,
+      stream: true,
+      ...toToolParams(request),
+    },
+    { signal },
+  );
   const turn: OpenAI.Responses.ResponseOutputItem[] = [];
   for await (const event of stream) {
     if (event.type === 'response.output_text.delta') yield { text: event.delta, type: 'text' };

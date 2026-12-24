@@ -1,5 +1,6 @@
-import _ from 'lodash';
 import { describe, expect, it } from 'vitest';
+
+import type { Layout } from './types.ts';
 
 import { companyExperience } from './companyExperience.ts';
 import { contactForm } from './contactForm.ts';
@@ -10,16 +11,20 @@ import { LAYOUTS } from './registry.ts';
 import { skills } from './skills.ts';
 
 describe('LAYOUTS', () => {
-  it('gives each layout a name of its own', () => {
-    expect(_.uniqBy(LAYOUTS, 'name')).toHaveLength(LAYOUTS.length);
+  it('should keep the names that the database stores', () => {
+    const names = LAYOUTS.map(({ name }) => name);
+
+    expect(names).toStrictEqual(['timeline', 'company_experience', 'skills', 'cv', 'photo', 'contact_form', 'joke']);
   });
 
-  it('shows each layout under its marker in the history', () => {
-    expect(skills.marker({})).toBe('<skills_tree/>');
-    expect(cv.marker({})).toBe('<cv_pdf/>');
-    expect(photo.marker({})).toBe('<photo/>');
-    expect(contactForm.marker({})).toBe('<contact_form/>');
-    expect(joke.marker({ joke: 'placeholder_joke' })).toBe('<joke(placeholder_joke)/>');
-    expect(companyExperience.marker({ company: 'acme_robotics' })).toBe('<company_experience(acme_robotics)/>');
+  it.each<[string, Layout, object]>([
+    ['<skills_tree/>', skills, {}],
+    ['<cv_pdf/>', cv, {}],
+    ['<photo/>', photo, {}],
+    ['<contact_form/>', contactForm, {}],
+    ['<joke(placeholder_joke)/>', joke, { joke: 'placeholder_joke' }],
+    ['<company_experience(acme_robotics)/>', companyExperience, { company: 'acme_robotics' }],
+  ])('should leave %s in the history of the LLM', (marker, layout, parameters) => {
+    expect(layout.marker({ ...parameters })).toBe(marker);
   });
 });

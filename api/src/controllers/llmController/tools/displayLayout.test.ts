@@ -1,103 +1,111 @@
-/** The display tools, called as the model calls them, on the layouts of the fixtures. */
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
-import { RESPONSE_ID } from '#resources/constants/responseId.ts';
-
-import { fakeContext } from '../../../../test/helpers/fakeTools.ts';
-import { RESPONSE_TYPE } from '../../../constants.ts';
+import { fakeToolContext } from '../../../../test/helpers/fakeToolContext.ts';
 import { initI18n } from '../../../infra/i18n.ts';
 import { logError } from '../../../utils/logger.ts';
-import { LAYOUTS } from '../../responsesController/layouts/registry.ts';
 import { buildDisplayedLayouts, DISPLAY_TOOLS, getDisplayedLayouts } from './displayLayout.ts';
 import { runToolCall } from './runToolCall.ts';
 
-vi.mock('../../../utils/logger.ts');
-
-beforeAll(async () => {
-  await initI18n();
-});
-
-/** Runs the calls on one answer, and returns its message with the replies to the model. */
-async function display(...calls: [name: string, input: unknown][]) {
-  const context = fakeContext({ responseId: RESPONSE_ID.R_LLM });
-  const replies: string[] = [];
-  for (const [name, input] of calls) {
-    const { text } = await runToolCall({ id: 'call', input, name }, DISPLAY_TOOLS, context);
-    replies.push(text);
-  }
-  return { message: context.message, replies };
-}
+beforeAll(initI18n);
 
 describe('DISPLAY_TOOLS', () => {
-  it('holds an action for each layout of the registry', () => {
-    expect(DISPLAY_TOOLS.map(({ kind, name }) => [kind, name])).toStrictEqual(
-      LAYOUTS.map(({ name }) => ['action', `show_${name}`]),
-    );
-  });
-
-  it('displays the layouts called, in order', async () => {
-    const { message, replies } = await display(
-      ['show_company_experience', { company: 'acme_robotics' }],
-      ['show_timeline', { events: ['globex_mission'] }],
-    );
-
-    expect(replies).toStrictEqual(['Done.', 'Done.']);
-    expect(buildDisplayedLayouts(message)).toMatchObject([
-      { content: { id: 'acme_robotics_job' }, type: RESPONSE_TYPE.EVENT },
-      { content: { events: [{ id: 'globex_mission' }] }, type: RESPONSE_TYPE.TIMELINE },
+  it('should offer one tool per layout', () => {
+    expect(DISPLAY_TOOLS.map(({ name }) => name)).toStrictEqual([
+      'show_timeline',
+      'show_company_experience',
+      'show_skills',
+      'show_cv',
+      'show_photo',
+      'show_contact_form',
+      'show_joke',
     ]);
   });
 
-  it('refuses a layout that the answer already displays, even with other parameters', async () => {
-    const { message, replies } = await display(['show_timeline', {}], ['show_timeline', { categories: ['reward'] }]);
+  it('should accept a second layout when it differs from the first', async () => {
+    const context = fakeToolContext({ toolCalls: [{ input: {}, name: 'show_timeline' }] });
 
-    expect(replies[1]).toBe('Refused: the answer already displays it.');
-    expect(message.toolCalls).toStrictEqual([{ input: {}, name: 'show_timeline' }]);
+    const reply = await runToolCall({ id: '1', input: {}, name: 'show_skills' }, DISPLAY_TOOLS, context);
+
+    expect(reply.text).toBe('Done.');
   });
 
-  it('refuses a third layout', async () => {
-    const { message, replies } = await display(['show_timeline', {}], ['show_skills', {}], ['show_cv', {}]);
+  it('should refuse a layout that the answer already displays, even with other parameters', async () => {
+    const context = fakeToolContext({ toolCalls: [{ input: {}, name: 'show_timeline' }] });
+    const call = { id: '1', input: { categories: ['reward'] }, name: 'show_timeline' };
 
-    expect(replies[2]).toBe('Refused: an answer displays at most 2 of them.');
-    expect(getDisplayedLayouts(message).map(({ layout }) => layout.name)).toStrictEqual(['timeline', 'skills']);
+    const reply = await runToolCall(call, DISPLAY_TOOLS, context);
+
+    expect(reply.text).toBe('Refused: the answer already displays it.');
   });
 
-  it('refuses a value that the resources do not hold', async () => {
-    const { message, replies } = await display(['show_company_experience', { company: 'constructor' }]);
+  it('should refuse a third layout', async () => {
+    const context = fakeToolContext({
+      toolCalls: [
+        { input: {}, name: 'show_timeline' },
+        { input: {}, name: 'show_skills' },
+      ],
+    });
 
-    expect(replies[0]).toContain('Error: invalid input.');
-    expect(message.toolCalls).toStrictEqual([]);
+    const reply = await runToolCall({ id: '1', input: {}, name: 'show_cv' }, DISPLAY_TOOLS, context);
+
+    expect(reply.text).toBe('Refused: an answer displays at most 2 of them.');
+  });
+
+  it('should refuse a value that the resources do not hold', async () => {
+    const call = { id: '1', input: { company: 'constructor' }, name: 'show_company_experience' };
+
+    const reply = await runToolCall(call, DISPLAY_TOOLS, fakeToolContext());
+
+    expect(reply.text).toMatch(/^Error: invalid input\./);
+  });
+});
+
+describe('buildDisplayedLayouts', () => {
+  it('should build the layouts that the LLM called, in order', () => {
+    const responses = buildDisplayedLayouts({
+      language: 'en',
+      responseId: 'R_LLM',
+      toolCalls: [
+        { input: { company: 'acme_robotics' }, name: 'show_company_experience' },
+        { input: { events: ['globex_mission'] }, name: 'show_timeline' },
+      ],
+    });
+
+    expect(responses).toMatchObject([
+      { content: { id: 'acme_robotics_job' }, type: 'EVENT' },
+      { content: { events: [{ id: 'globex_mission' }] }, type: 'TIMELINE' },
+    ]);
   });
 });
 
 describe('getDisplayedLayouts', () => {
-  const timelineCall = { input: {}, name: 'show_timeline' };
-
-  it('leaves out the calls of other tools, and the values that the resources no longer hold', () => {
+  it('should leave out the calls of the other tools', () => {
     const toolCalls = [
       { input: { query: 'sport' }, name: 'search_knowledge' },
-      { input: { company: 'a_company_removed' }, name: 'show_company_experience' },
-      { input: {}, name: 'show_a_layout_removed' },
-      timelineCall,
+      { input: {}, name: 'show_timeline' },
     ];
 
-    const displayed = getDisplayedLayouts({ responseId: RESPONSE_ID.R_LLM, toolCalls });
-
-    expect(displayed.map(({ layout }) => layout.name)).toStrictEqual(['timeline']);
-    // the two layouts removed, not the search
-    expect(vi.mocked(logError).mock.calls.map(([, , details]) => details)).toStrictEqual(toolCalls.slice(1, 3));
+    expect(getDisplayedLayouts({ responseId: 'R_LLM', toolCalls })).toMatchObject([{ layout: { name: 'timeline' } }]);
+    expect(logError).not.toHaveBeenCalled();
   });
 
-  it('displays a layout whose empty input was not stored', () => {
-    const displayed = getDisplayedLayouts({
-      responseId: RESPONSE_ID.R_LLM,
-      toolCalls: [{ input: undefined, name: 'show_skills' }],
-    });
-
-    expect(displayed.map(({ layout }) => layout.name)).toStrictEqual(['skills']);
+  it.each([
+    ['a value that the resources no longer hold', { input: { company: 'closed' }, name: 'show_company_experience' }],
+    ['a layout that no longer exists', { input: {}, name: 'show_weather' }],
+  ])('should leave out %s, and log it', (_case, call) => {
+    expect(getDisplayedLayouts({ responseId: 'R_LLM', toolCalls: [call] })).toStrictEqual([]);
+    expect(logError).toHaveBeenCalledExactlyOnceWith({}, expect.any(String), call);
   });
 
-  it('displays nothing under the answer that replaced the one of the LLM', () => {
-    expect(getDisplayedLayouts({ responseId: RESPONSE_ID.R_LLM_TIMEOUT, toolCalls: [timelineCall] })).toStrictEqual([]);
+  it('should display a layout when the database did not store its empty input', () => {
+    const toolCalls = [{ input: undefined, name: 'show_skills' }];
+
+    expect(getDisplayedLayouts({ responseId: 'R_LLM', toolCalls })).toMatchObject([{ layout: { name: 'skills' } }]);
+  });
+
+  it('should display nothing when another answer took the place of the one of the LLM', () => {
+    const toolCalls = [{ input: {}, name: 'show_timeline' }];
+
+    expect(getDisplayedLayouts({ responseId: 'R_LLM_TIMEOUT', toolCalls })).toStrictEqual([]);
   });
 });

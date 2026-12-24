@@ -1,16 +1,24 @@
-/** Contract of the tools that the LLM can call while it answers: one folder per tool, listed in registry.ts. */
+/** Contract of the tools that the LLM can call while it answers: one file per tool, listed in registry.ts. */
 import type { z } from 'zod';
 
-import type { MessageDocument } from '../../../models/message/index.ts';
+import type { LogContext } from '../../../utils/logger.ts';
 
-/** The answer being built, which every tool reads and adds to. */
+/** A call of the LLM, with the input that its tool accepted. */
+export type ToolCallRecord = { input: unknown; name: string };
+
+/** What the tools of the LLM leave beside its text. */
+export type AnswerDraft = {
+  embeddingTokens: number;
+  /** The ids of the knowledge entries that the LLM searched for, those of the last search first. */
+  searchedKnowledges: string[];
+  toolCalls: ToolCallRecord[];
+};
+
 export type ToolContext = {
-  /** The message of the question, which receives the answer. */
-  message: MessageDocument;
-  /** The ids of the knowledge entries that the previous answers brought to the prompt. */
-  previousKnowledgeIds: string[];
-  /** The visitor, for the logs. */
-  userId: { toString: () => string };
+  /** The tools add to it. */
+  draft: AnswerDraft;
+  knowledgeIdsInPrompt: string[];
+  logContext: LogContext;
 };
 
 type ToolBase<Schema extends z.ZodType> = {
@@ -22,21 +30,20 @@ type ToolBase<Schema extends z.ZodType> = {
   name: string;
 };
 
-/** Finds something for the model: the model is asked again, with the text returned, and goes on with its answer. */
+/** Finds something for the model, which is asked again with the text returned, and goes on with its answer. */
 type LookupTool<Schema extends z.ZodType> = {
   kind: 'lookup';
   run: (input: z.output<Schema>, context: ToolContext) => Promise<string>;
 } & ToolBase<Schema>;
 
 /**
- * Adds something to the answer: the call itself, recorded on the message, which the chat reads once the text is
- * complete. The model needs nothing back, so no other request follows once the answer has its text; without text, the
- * model is asked again, because an action never replaces the answer.
+ * Adds something to the answer: its call, kept in the draft, which the chat reads once the text is complete. The model
+ * needs nothing back, so it is asked again only if the answer has no text yet: an action never replaces the answer.
  */
 type ActionTool<Schema extends z.ZodType> = {
   kind: 'action';
-  /** Checks the call against the answer so far: gives why it is refused, for the model, or undefined to accept it. */
-  run: (input: z.output<Schema>, context: ToolContext) => Promise<string | undefined> | string | undefined;
+  /** Checks the call against the draft: gives why it is refused, for the model, or undefined to accept it. */
+  run: (input: z.output<Schema>, context: ToolContext) => string | undefined;
 } & ToolBase<Schema>;
 
 export type LlmTool<Schema extends z.ZodType = z.ZodType> = ActionTool<Schema> | LookupTool<Schema>;

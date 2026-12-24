@@ -1,24 +1,14 @@
 /**
- * In-memory stand-in for the Redis Stack vector store and the embedding API, used by the
- * integration tests (see test/integration/setup.ts).
+ * The embedding API and Redis Stack in memory, for the integration tests (see setup.ts).
  *
- * - The fake embedding is deterministic: the same text always gives the same vector, so asking
- *   the same question twice hits the semantic cache, as it does in production.
- * - The fake KNN search ranks the stored JSON documents of the index as Redis Stack does with the
- *   L2 metric of the real indexes (src/infra/redis.ts): by squared Euclidean distance, returned
- *   as a string (checked on redis-stack 7.4: vectors [0,0] and [3,4] give the score "25"). The index
- *   'idx:<model>:<size>:<collection>' covers the keys 'emb:<model>:<size>:<collection>:*', as vectorStoreKeys names them.
- * - Limits: anagrams have the same embedding, and a text without a-z letters gives the zero vector.
+ * The same text always gets the same vector, so a question asked twice is found in the semantic cache. Two limits: an
+ * anagram gets the same vector too, and a text without any letter from a to z gets the zero vector.
  */
+import _ from 'lodash';
+
+import type { NearestDocument, NearestQuery } from '../../../src/infra/redis/vectorDocuments.ts';
 
 type StoredDocument = Record<string, unknown>;
-
-type KnnOptions = {
-  indexKey: string;
-  resultCount?: number;
-  returnFields: string[];
-  vectorField: string;
-};
 
 const EMBEDDING_SIZE = 26;
 
@@ -64,24 +54,24 @@ export const fakeRedisClient = {
   },
 };
 
-/** Same contract as querySimilarVectorByKNN of src/infra/redis.ts: the nearest documents first, with their score. */
-export function fakeQuerySimilarVectorByKNN(
+/** Measures the distance as the real indexes do: Redis Stack 7.4 gives 25 between [0,0] and [3,4]. */
+export function fakeFindNearestDocuments<Field extends string>(
   embedding: number[],
-  { indexKey, resultCount = 5, returnFields, vectorField }: KnnOptions,
-): Promise<Record<string, unknown>[]> {
+  { indexKey, resultCount, returnFields, vectorField }: NearestQuery<Field>,
+): Promise<NearestDocument<Field>[]> {
+  // an index covers the keys of its own name (see vectorStoreKeys)
   const prefix = `${indexKey.replace(/^idx:/, 'emb:')}:`;
-  const results = [...documents.entries()]
+  const nearest = [...documents.entries()]
     .filter(([key, document]) => key.startsWith(prefix) && Array.isArray(document[vectorField]))
     .map(([, document]) => ({
-      fields: Object.fromEntries(returnFields.map((field) => [field, document[field]])),
-      score: squaredDistance(embedding, document[vectorField] as number[]),
+      ...(_.pick(document, returnFields) as Record<Field, string>),
+      distance: squaredDistance(embedding, document[vectorField] as number[]),
     }))
-    .sort((a, b) => a.score - b.score)
+    .sort((a, b) => a.distance - b.distance)
     .slice(0, resultCount);
-  return Promise.resolve(results.map(({ fields, score }) => ({ ...fields, score: String(score) })));
+  return Promise.resolve(nearest);
 }
 
-/** Same contract as deleteVectorDocuments of src/infra/redis.ts: the document of every embedding model. */
 export function fakeDeleteVectorDocuments(collection: string, id: string): Promise<void> {
   for (const key of [...documents.keys()]) {
     if (key.startsWith('emb:') && key.endsWith(`:${collection}:${id}`)) documents.delete(key);
@@ -89,7 +79,6 @@ export function fakeDeleteVectorDocuments(collection: string, id: string): Promi
   return Promise.resolve();
 }
 
-/** Same contract as listVectorDocumentIds of src/infra/redis.ts: each id once, whatever the embedding model. */
 export function fakeListVectorDocumentIds(collection: string): Promise<string[]> {
   const ids = storedKeys().flatMap((key) => {
     const [id = '', keyCollection] = key.split(':').toReversed();

@@ -1,22 +1,29 @@
-/**
- * Default values of the settings stored in MongoDB. initDatabase (src/startup/index.ts) inserts the keys that do
- * not exist yet: changing a value here does not change a database that already has the key.
- */
+/** Inserted at startup when the database lacks their key: a change here does not reach an existing database. */
 export const DEFAULT_SETTINGS = [
   { description: 'Timeout for Dialogflow API requests in milliseconds', key: 'DIALOGFLOW_TIMEOUT', value: 5000 },
-  { description: 'Maximum length of user default free text', key: 'USER_TEXT_INTENT_MAX_LENGTH', value: 256 },
+  { description: 'Maximum length of a question typed in the chat', key: 'USER_TEXT_INTENT_MAX_LENGTH', value: 256 },
   {
-    description: 'Maximum length of user text (used in contact default, email and subject',
+    description:
+      'Maximum length of the name and of the email address in the contact form, and of its message in the history that the LLM reads',
     key: 'USER_TEXT_MAX_LENGTH',
     value: 256,
   },
-  { description: 'Maximum length of user contact default body', key: 'USER_CONTACT_BODY_MAX_LENGTH', value: 8192 },
   {
-    description: 'Duration in milliseconds to send "no see" message',
+    description: 'Maximum length of the message in the contact form',
+    key: 'USER_CONTACT_BODY_MAX_LENGTH',
+    value: 8192,
+  },
+  {
+    description:
+      'Time since the last message, in milliseconds, after which the visitor gets the "long time no see" greeting',
     key: 'NO_SEE_DURATION',
     value: 1000 * 60 * 60 * 12,
   },
-  { description: 'Duration in milliseconds to send waiting message', key: 'WAITING_MESSAGE_TIMEOUT', value: 3000 },
+  {
+    description: 'Time without an answer, in milliseconds, before the waiting message is sent',
+    key: 'WAITING_MESSAGE_TIMEOUT',
+    value: 3000,
+  },
   {
     description: 'Timeout for language detection (Google Translate) in milliseconds',
     key: 'DETECT_LANGUAGE_TIMEOUT',
@@ -133,7 +140,7 @@ export const DEFAULT_SETTINGS = [
   },
   { description: 'Global limit for use of large LLM model', key: 'LLM_LARGE_MODEL_GLOBAL_LIMIT', value: 1000 },
   { description: 'Global limit for use of slim LLM model', key: 'LLM_SLIM_MODEL_GLOBAL_LIMIT', value: 6000 },
-  // in average, per message: 1300 input tokens (96.3%), 50 output tokens (3.7%) => 3.7%
+  // on average, a message costs 1300 input tokens (96.3%) and 50 output tokens (3.7%)
   {
     description: 'Price ($) for 1M tokens for large LLM model. Price=inputPrice*0.963 + outputPrice*0.037',
     key: 'PRICE_LLM_LARGE_MODEL_M_TOKEN',
@@ -179,10 +186,7 @@ type Widen<Value> = Value extends number
       ? boolean
       : Value;
 
-/**
- * The type of a setting, taken from its default value. Nothing checks the value saved in the admin:
- * the code that reads a setting trusts it to have kept its type.
- */
+/** The type of a setting is the one of its default value. */
 export type SettingValue<Key extends SettingKey> = Key extends 'LLM_REASONING_EFFORT'
   ? number | string // the admin stores an emptied value as 0
   : Widen<Extract<(typeof DEFAULT_SETTINGS)[number], { key: Key }>['value']>;

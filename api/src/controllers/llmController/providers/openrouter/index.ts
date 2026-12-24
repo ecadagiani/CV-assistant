@@ -42,27 +42,30 @@ function addToolCallPieces(toolCalls: ChatToolCall[], pieces: ChatStreamToolCall
   }
 }
 
-async function* streamChat(request: ChatRequest): AsyncGenerator<ChatEvent> {
+async function* streamChat(request: ChatRequest, signal?: AbortSignal): AsyncGenerator<ChatEvent> {
   const { messages, model, reasoningEffort, rounds = [], system, userId } = request;
-  const stream = await getOpenRouterClient().chat.send({
-    chatRequest: {
-      messages: [
-        { content: system, role: 'system' },
-        ...messages,
-        ...rounds.flatMap(({ results, turn }) => [
-          // the turn that an earlier request of this adapter built below
-          turn as ChatAssistantMessage,
-          ...results.map(({ callId, text }) => ({ content: text, role: 'tool' as const, toolCallId: callId })),
-        ]),
-      ],
-      model,
-      ...(reasoningEffort && { reasoning: { effort: reasoningEffort } }),
-      // the last chunk always carries the usage
-      stream: true,
-      user: userId,
-      ...toToolParams(request),
+  const stream = await getOpenRouterClient().chat.send(
+    {
+      chatRequest: {
+        messages: [
+          { content: system, role: 'system' },
+          ...messages,
+          ...rounds.flatMap(({ results, turn }) => [
+            // the turn that an earlier request of this adapter built below
+            turn as ChatAssistantMessage,
+            ...results.map(({ callId, text }) => ({ content: text, role: 'tool' as const, toolCallId: callId })),
+          ]),
+        ],
+        model,
+        ...(reasoningEffort && { reasoning: { effort: reasoningEffort } }),
+        // the last chunk always carries the usage
+        stream: true,
+        user: userId,
+        ...toToolParams(request),
+      },
     },
-  });
+    { signal: signal ?? null },
+  );
   let content = '';
   const reasoningDetails: NonNullable<ChatAssistantMessage['reasoningDetails']> = [];
   const toolCalls: ChatToolCall[] = [];

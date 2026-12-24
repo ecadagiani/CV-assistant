@@ -1,55 +1,32 @@
-/**
- * The MongoDB connection (src/infra/mongo.ts) with mongoose spied on: it waits for 'open'.
- * test/integration/*.test.ts connect for real to an in-memory MongoDB.
- */
+/** test/integration connects for real, to a MongoDB in memory. */
 import mongoose from 'mongoose';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } from '../config.ts';
 import { connectToMongo } from './mongo.ts';
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 describe('connectToMongo', () => {
-  function spyConnection() {
-    const handlers: Record<string, (value?: unknown) => Promise<void> | void> = {};
+  it('should connect to the database of the environment when the caller names none', async () => {
+    vi.stubEnv('DB_HOST', 'db.test');
+    vi.stubEnv('DB_NAME', 'cv');
+    vi.stubEnv('DB_PASSWORD', 'secret');
+    vi.stubEnv('DB_PORT', '27017');
+    vi.stubEnv('DB_USERNAME', 'robin');
+    vi.resetModules();
     const connect = vi.spyOn(mongoose, 'connect').mockResolvedValue(mongoose);
-    vi.spyOn(mongoose.connection, 'on').mockImplementation((event, handler) => {
-      handlers[String(event)] = handler as (value?: unknown) => void;
-      return mongoose.connection;
-    });
-    vi.spyOn(mongoose.connection, 'once').mockImplementation((event, handler) => {
-      handlers[String(event)] = handler as () => Promise<void>;
-      return mongoose.connection;
-    });
-    return { connect, handlers };
-  }
+    const mongo = await import('./mongo.ts');
 
-  it('connects to the URI and resolves once open', async () => {
-    const { connect, handlers } = spyConnection();
+    await mongo.connectToMongo();
 
-    const connected = connectToMongo('mongodb://db.test:27017/cv');
-    await handlers['open']?.();
-    await connected;
-
-    expect(connect).toHaveBeenCalledWith('mongodb://db.test:27017/cv');
+    expect(connect).toHaveBeenCalledWith('mongodb://robin:secret@db.test:27017/cv');
   });
 
-  it('builds the URI from the DB_* variables by default', () => {
-    const { connect } = spyConnection();
+  it('should reject when the connection fails', async () => {
+    vi.spyOn(mongoose, 'connect').mockRejectedValue(new Error('auth failed'));
 
-    void connectToMongo();
-
-    expect(connect).toHaveBeenCalledWith(
-      `mongodb://${DB_USERNAME ?? ''}:${DB_PASSWORD ?? ''}@${DB_HOST ?? ''}:${DB_PORT ?? ''}/${DB_NAME ?? ''}`,
-    );
-  });
-
-  it('rejects on a connection error', async () => {
-    const { handlers } = spyConnection();
-    const error = new Error('auth failed');
-
-    const connected = connectToMongo('mongodb://db.test:27017/cv');
-    await handlers['error']?.(error);
-
-    await expect(connected).rejects.toBe(error);
+    await expect(connectToMongo('mongodb://db.test:27017/cv')).rejects.toThrow('auth failed');
   });
 });

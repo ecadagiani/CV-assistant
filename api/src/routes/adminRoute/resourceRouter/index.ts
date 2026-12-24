@@ -1,19 +1,17 @@
+/**
+ * The generic routes of the collections. Avoid passing req.body or req.query to Mongoose: most models are
+ * `strict: false`, so an unknown field would be written and an operator run. A zod schema reads them first.
+ */
 import express from 'express';
 
 import { listDocuments, showDocument } from './read.ts';
-import { bulkDelete, createDocument, deleteDocument, updateDocument } from './write.ts';
+import { createDocument, deleteDocument, deleteDocuments, updateDocument } from './write.ts';
 
-/**
- * The generic routes of the 8 resources, mounted after the fixed routes (meta, stats, actions), which
- * `/:resource` would otherwise catch. An unknown resource or an undeclared operation answers 404.
- * Avoid passing req.body or req.query to Mongoose: 6 schemas of 8 are `strict: false`, so any unknown
- * field would be written and any operator run. Each handler reads them through a zod schema.
- */
 export const resourceRouter = express.Router();
 
 resourceRouter.get('/:resource', listDocuments);
 resourceRouter.post('/:resource', createDocument);
-resourceRouter.post('/:resource/bulk-delete', bulkDelete);
+resourceRouter.post('/:resource/bulk-delete', deleteDocuments);
 resourceRouter.get('/:resource/:id', showDocument);
 resourceRouter.patch('/:resource/:id', updateDocument);
 resourceRouter.delete('/:resource/:id', deleteDocument);

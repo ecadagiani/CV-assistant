@@ -1,22 +1,26 @@
-/** Dialogflow and the language detection, with the Google clients mocked. */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { logError } from '../utils/logger.ts';
+import { fakeConversation } from '../../test/helpers/chatFakes.ts';
 import { TimeoutError } from '../utils/promise.ts';
-import { detectLanguageGT, detectLanguageLocal, DFdetectIntent, getEntityValue } from './nluController.ts';
+import {
+  detectDialogflowIntent,
+  detectLanguageLocally,
+  detectLanguageWithGoogle,
+  getEntityValue,
+} from './nluController.ts';
 
-const { detect, detectIntent, initialize } = vi.hoisted(() => ({
+const google = vi.hoisted(() => ({
   detect: vi.fn(),
   detectIntent: vi.fn(),
-  initialize: vi.fn(),
+  initialize: vi.fn(() => Promise.resolve()),
+  makeSessionPath: vi.fn(() => 'path/of/the/session'),
 }));
-
 vi.mock('@google-cloud/dialogflow', () => ({
   default: {
     SessionsClient: class {
-      detectIntent = detectIntent;
-      initialize = initialize;
-      projectAgentEnvironmentUserSessionPath = (...parts: string[]) => parts.join('/');
+      detectIntent = google.detectIntent;
+      initialize = google.initialize;
+      projectAgentEnvironmentUserSessionPath = google.makeSessionPath;
     },
   },
 }));
@@ -24,93 +28,147 @@ vi.mock('@google-cloud/translate', () => ({
   default: {
     v2: {
       Translate: class {
-        detect = detect;
+        detect = google.detect;
       },
     },
   },
 }));
 
-const conversation = { _id: 'conversation-id', user: { _id: 'user-id' } };
-
-describe('getEntityValue', () => {
-  it.each([
-    [{ language: { stringValue: 'French' } }, 'language', 'French'],
-    [
-      { language: { listValue: { values: [{ stringValue: 'French' }, { stringValue: 'English' }] } } },
-      'language',
-      'French',
-    ],
-    [{ language2: { stringValue: 'French' } }, ['language', 'language2'], 'French'],
-    [{ language: { stringValue: '' } }, 'language', undefined],
-    [null, 'language', undefined],
-  ])('reads %o for %o', (parameters, name, expected) => {
-    expect(getEntityValue(parameters, name)).toBe(expected);
-  });
+afterEach(() => {
+  vi.useRealTimers();
 });
 
-describe('DFdetectIntent', () => {
-  it('asks the session of the conversation and returns the intent and the parameter fields', async () => {
-    const intent = { displayName: 'question.hobbies', isFallback: false };
-    detectIntent.mockResolvedValueOnce([{ queryResult: { intent, parameters: { fields: { a: 1 } } } }]);
+describe('detectDialogflowIntent', () => {
+  it('should ask for the intent of the text in the session of the conversation', async () => {
+    google.detectIntent.mockResolvedValue([{ queryResult: { intent: { displayName: 'question.hobbies' } } }]);
 
-    expect(await DFdetectIntent(conversation, 'fr', 'Tes loisirs ?')).toStrictEqual({ intent, parameters: { a: 1 } });
-    expect(detectIntent).toHaveBeenCalledWith({
+    await detectDialogflowIntent(fakeConversation(), 'fr', 'Tes loisirs ?');
+
+    expect(google.makeSessionPath).toHaveBeenCalledExactlyOnceWith(
+      'test-project',
+      'test-environment',
+      '0000000000000000000000a1',
+      '0000000000000000000000c1',
+    );
+    expect(google.detectIntent).toHaveBeenCalledExactlyOnceWith({
       queryInput: { text: { languageCode: 'fr', text: 'Tes loisirs ?' } },
-      session: 'test-project/test-environment/user-id/conversation-id',
+      session: 'path/of/the/session',
     });
   });
 
-  it('returns null parameters when Dialogflow gives none', async () => {
-    detectIntent.mockResolvedValueOnce([{ queryResult: { intent: { displayName: 'welcome' } } }]);
+  it('should give the intent and its parameters', async () => {
+    google.detectIntent.mockResolvedValue([
+      {
+        queryResult: {
+          intent: { displayName: 'question.company_experience', isFallback: false },
+          parameters: { fields: { company: { stringValue: 'globex' } } },
+        },
+      },
+    ]);
 
-    expect((await DFdetectIntent(conversation, 'en', 'hi')).parameters).toBeNull();
+    expect(await detectDialogflowIntent(fakeConversation(), 'en', 'your job at Globex?')).toStrictEqual({
+      intent: { displayName: 'question.company_experience', isFallback: false },
+      parameters: { company: { stringValue: 'globex' } },
+    });
   });
 
-  it('rejects and logs without calling detectIntent when the client cannot initialize', async () => {
-    const error = new Error('Unable to read the credential file');
-    initialize.mockRejectedValueOnce(error);
+  it('should give null parameters when Dialogflow found none', async () => {
+    google.detectIntent.mockResolvedValue([{ queryResult: { intent: { displayName: 'welcome' } } }]);
 
-    await expect(DFdetectIntent(conversation, 'en', 'hi')).rejects.toBe(error);
-    expect(detectIntent).not.toHaveBeenCalled();
-    expect(logError).toHaveBeenCalledWith(
-      { conversationId: 'conversation-id', userId: 'user-id' },
-      'DFdetectIntent error',
-      error,
-      { languageCode: 'en', text: 'hi' },
+    expect(await detectDialogflowIntent(fakeConversation(), 'en', 'hi')).toStrictEqual({
+      intent: { displayName: 'welcome' },
+      parameters: null,
+    });
+  });
+
+  it('should fail when Dialogflow answers without an intent', async () => {
+    google.detectIntent.mockResolvedValue([{ queryResult: {} }]);
+
+    await expect(detectDialogflowIntent(fakeConversation(), 'en', 'hi')).rejects.toThrow(
+      'Dialogflow answered without an intent',
     );
   });
 
-  it('rejects after DIALOGFLOW_TIMEOUT', async () => {
+  it('should fail without asking for the intent when the credentials cannot be read', async () => {
+    google.initialize.mockRejectedValue(new Error('Unable to read the credential file'));
+
+    await expect(detectDialogflowIntent(fakeConversation(), 'en', 'hi')).rejects.toThrow(
+      'Unable to read the credential file',
+    );
+    expect(google.detectIntent).not.toHaveBeenCalled();
+  });
+
+  it('should fail when Dialogflow does not answer within 5 seconds', async () => {
     vi.useFakeTimers();
-    try {
-      detectIntent.mockReturnValueOnce(new Promise(() => undefined));
+    google.detectIntent.mockReturnValue(new Promise(() => undefined));
 
-      const result = DFdetectIntent(conversation, 'en', 'hi').catch((error: unknown) => error);
-      await vi.advanceTimersByTimeAsync(5000);
+    const failure = detectDialogflowIntent(fakeConversation(), 'en', 'hi').catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(5000);
 
-      expect(await result).toBeInstanceOf(TimeoutError);
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(await failure).toBeInstanceOf(TimeoutError);
   });
 });
 
-describe('language detection', () => {
-  it('detects a language locally above 30% confidence', () => {
-    expect(detectLanguageLocal('Bonjour, je voudrais connaître les compétences de ce développeur')).toBe('fr');
-    expect(detectLanguageLocal('zzz')).toBeNull();
+describe('getEntityValue', () => {
+  it.each([
+    ['one value', { language: { stringValue: 'French' } }],
+    [
+      'the first value of a list',
+      { language: { listValue: { values: [{ stringValue: 'French' }, { stringValue: 'English' }] } } },
+    ],
+  ])('should read %s', (_case, parameters) => {
+    expect(getEntityValue(parameters, 'language')).toBe('French');
   });
 
-  it('sends Google Translate the start of the text, cut on a word after DETECT_LANGUAGE_MAX_CHAR', async () => {
-    detect.mockResolvedValueOnce([{ language: 'de' }]);
+  it('should read the first name that has a value when the parameter has several names', () => {
+    const parameters = { company: { stringValue: '' }, school: { stringValue: 'initech_school' } };
 
-    expect(await detectLanguageGT(`${'Wort '.repeat(20)}Ende`)).toBe('de');
-    expect(detect).toHaveBeenCalledWith(`${'Wort '.repeat(8)}Wort`); // 44 characters: 40, then up to the next space
+    expect(getEntityValue(parameters, ['company', 'school'])).toBe('initech_school');
   });
 
-  it('returns null when Google Translate finds no language', async () => {
-    detect.mockResolvedValueOnce([undefined]);
+  it.each([
+    ['empty', { language: { stringValue: '' } }],
+    ['absent', {}],
+    ['absent, like all the others', null],
+  ])('should give nothing when the parameter is %s', (_case, parameters) => {
+    expect(getEntityValue(parameters, 'language')).toBeUndefined();
+  });
+});
 
-    expect(await detectLanguageGT('text')).toBeNull();
+describe('detectLanguageLocally', () => {
+  it.each([
+    ['Bonjour, je voudrais connaître les compétences de ce développeur', 'fr'],
+    ['Hello, I would like to know what this developer can do', 'en'],
+  ])('should give the language of "%s"', (text, language) => {
+    expect(detectLanguageLocally(text)).toBe(language);
+  });
+
+  it.each([
+    ['looks a little like Portuguese', 'React Node TypeScript'],
+    ['looks like no language', 'zzz'],
+  ])('should give null when the text %s', (_case, text) => {
+    expect(detectLanguageLocally(text)).toBeNull();
+  });
+});
+
+describe('detectLanguageWithGoogle', () => {
+  it('should give the language that Google finds', async () => {
+    google.detect.mockResolvedValue([{ language: 'de' }]);
+
+    expect(await detectLanguageWithGoogle('Was macht Robin?')).toBe('de');
+  });
+
+  it('should send only the first words of a long text, since Google bills each character', async () => {
+    google.detect.mockResolvedValue([{ language: 'de' }]);
+
+    await detectLanguageWithGoogle('Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Ende');
+
+    expect(google.detect).toHaveBeenCalledExactlyOnceWith('Wort Wort Wort Wort Wort Wort Wort Wort Wort');
+  });
+
+  it('should give null when Google finds no language', async () => {
+    google.detect.mockResolvedValue([undefined]);
+
+    expect(await detectLanguageWithGoogle('zzz')).toBeNull();
   });
 });

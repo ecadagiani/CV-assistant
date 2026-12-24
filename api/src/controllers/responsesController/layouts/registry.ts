@@ -8,8 +8,5 @@ import { photo } from './photo.ts';
 import { skills } from './skills.ts';
 import { timeline } from './timeline/index.ts';
 
-/**
- * Every layout of the chat. To add one, declare it with defineLayout in a folder of its own, then list it here: the LLM
- * gets the tool that displays it.
- */
+/** Every layout of the chat. The LLM gets a tool for each one: listing a new layout here is enough. */
 export const LAYOUTS: readonly Layout[] = [timeline, companyExperience, skills, cv, photo, contactForm, joke];

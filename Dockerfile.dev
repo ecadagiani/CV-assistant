@@ -1,17 +1,14 @@
 FROM node:24-slim
+LABEL maintainer="Eden Cadagiani <e.cadagiani@gmail.com>"
 
-LABEL maintainer = "Eden Cadagiani <e.cadagiani@gmail.com>"
+ENV PORT=3000
+ENV NODE_ENV=development
 
-ENV PORT 3000
-ENV NODE_ENV development
-
-# The repository as npm workspaces: node_modules at the root, the API in api/, and next to it the two packages
-# it reads, the contract and the built emails.
-# docker-compose.dev.yml mounts api/, contract/ and email/ over these folders, and node_modules stays the image's.
+# The npm workspaces that the API needs: node_modules at the root, api/, contract/ and email/.
+# docker-compose.dev.yml mounts the three folders over these ones, and node_modules stays the one of the image.
 WORKDIR /home/node/cv-assistant
-# /home/node/app was the folder of the API before the workspaces: the .env (GOOGLE_APPLICATION_CREDENTIALS) still names it
+# the .env (GOOGLE_APPLICATION_CREDENTIALS) names this folder
 RUN ln -s cv-assistant/api /home/node/app
-ENV NODE_APP_PATH /home/node/app
 
 COPY ./package.json ./package-lock.json ./.npmrc ./
 COPY ./api/package.json ./api/
@@ -28,4 +25,4 @@ WORKDIR /home/node/app
 
 EXPOSE $PORT
 
-CMD npm run start
+CMD ["npm", "run", "start"]

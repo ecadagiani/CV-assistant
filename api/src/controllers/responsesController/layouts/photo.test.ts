@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { RESPONSE_TYPE } from '../../../constants.ts';
 import { initI18n } from '../../../infra/i18n.ts';
 import { photo } from './photo.ts';
 
@@ -12,8 +11,10 @@ describe('photo', () => {
   it.each([
     ['en', 'Placeholder picture'],
     ['fr', 'Image de remplacement'],
-  ])('shows the image with its URL and its alt text in %s', (language, alt) => {
-    expect(photo.build({}, language)).toStrictEqual([
+  ])('should show the image, described in the language %s', (language, alt) => {
+    const responses = photo.build({}, language);
+
+    expect(responses).toStrictEqual([
       {
         content: {
           alt,
@@ -22,7 +23,7 @@ describe('photo', () => {
           src: 'http://localhost:3000/images/placeholder.png',
           width: 1,
         },
-        type: RESPONSE_TYPE.IMAGE,
+        type: 'IMAGE',
       },
     ]);
   });

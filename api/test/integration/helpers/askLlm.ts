@@ -1,6 +1,6 @@
+/** Asks the questions that the LLM answers, over the socket of chatClient.ts. */
 import type { ServerResponses, StreamChunk } from '@cv-assistant/contract/payloads.ts';
 
-/** Asks the questions that the LLM answers, over the socket of test/integration/helpers/chatClient.ts. */
 import { vi } from 'vitest';
 
 import type { MessageDocument } from '../../../src/models/message/index.ts';

@@ -1,50 +1,76 @@
-/** sendResponse sends the responses, buttons and input of the message to the client. */
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RESPONSE_ID } from '#resources/constants/responseId.ts';
+import { fakeContext, fakeMessage, fakeSocket } from '../../../test/helpers/chatFakes.ts';
+import { logInfo } from '../../utils/logger.ts';
+import { sendResponse } from './sendResponse.ts';
 
-import { fakeMessage, fakeSocket, runMiddleware } from '../../../test/helpers/chatFakes.ts';
-import { RESPONSE_TYPE } from '../../constants.ts';
-import sendResponseMiddleware from './sendResponse.ts';
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date('2026-01-01T10:00:02Z') });
+});
 
-describe('sendResponse middleware', () => {
-  it('sends the responses, buttons and input to the client, then saves the reply time', async () => {
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('sendResponse', () => {
+  it('should send the answer with its buttons and its input', async () => {
     const socket = fakeSocket();
     const message = fakeMessage({
       buttons: [{ payload: 'summary', text: { en: 'Summary', fr: 'Résumé' } }],
       input: { data: {}, type: 'DEFAULT' },
       language: 'fr',
-      responseId: RESPONSE_ID.R_SUMMARY,
-      responses: [{ content: 'Text', noDelay: true, type: RESPONSE_TYPE.TEXT_RESPONSE }],
+      responses: [{ content: 'Bonjour', type: 'TEXT_RESPONSE' }],
     });
 
-    await runMiddleware(sendResponseMiddleware, message, { socket });
+    await sendResponse(fakeContext({ message, socket }), vi.fn());
 
-    expect(socket.sendResponses).toHaveBeenCalledWith({
-      buttons: message.buttons,
-      input: message.input,
+    expect(socket.sendResponses).toHaveBeenCalledExactlyOnceWith({
+      buttons: [{ payload: 'summary', text: { en: 'Summary', fr: 'Résumé' } }],
+      input: { data: {}, type: 'DEFAULT' },
       language: 'fr',
       responses: [
         {
-          content: 'Text',
-          date: message.createdAt,
-          id: 'message-id_response0',
+          content: 'Bonjour',
+          date: new Date('2026-01-01T10:00:00Z'),
+          id: '0000000000000000000000e1_response0',
           isUser: false,
-          noDelay: true,
-          type: RESPONSE_TYPE.TEXT_RESPONSE,
+          type: 'TEXT_RESPONSE',
         },
       ],
     });
-    expect(message.repliedAt).toBeInstanceOf(Date);
-    expect(message.save).toHaveBeenCalled();
   });
 
-  it('keeps the reply time of an answer whose text was streamed before', async () => {
-    const repliedAt = new Date(2026, 0, 1);
-    const message = fakeMessage({ repliedAt, responses: [] });
+  it('should store when the answer left', async () => {
+    const message = fakeMessage();
 
-    await runMiddleware(sendResponseMiddleware, message);
+    await sendResponse(fakeContext({ message }), vi.fn());
 
-    expect(message.repliedAt).toBe(repliedAt);
+    expect(message.repliedAt).toStrictEqual(new Date('2026-01-01T10:00:02Z'));
+    expect(message.save).toHaveBeenCalledOnce();
+  });
+
+  it('should keep the time when the text of the answer started to stream', async () => {
+    const message = fakeMessage({ repliedAt: new Date('2026-01-01T10:00:01Z') });
+
+    await sendResponse(fakeContext({ message }), vi.fn());
+
+    expect(message.repliedAt).toStrictEqual(new Date('2026-01-01T10:00:01Z'));
+  });
+
+  it('should log the ids and the duration of the answer, without its text', async () => {
+    const message = fakeMessage({
+      questionId: 'Q_HOBBIES',
+      responseId: 'R_HOBBIES',
+      responses: [{ content: 'Robin enjoys fictional hiking.', type: 'TEXT_RESPONSE' }],
+    });
+
+    await sendResponse(fakeContext({ message }), vi.fn());
+
+    expect(logInfo).toHaveBeenCalledExactlyOnceWith(expect.anything(), 'Answer sent', {
+      durationMs: 2000,
+      messageId: '0000000000000000000000e1',
+      questionId: 'Q_HOBBIES',
+      responseId: 'R_HOBBIES',
+    });
   });
 });

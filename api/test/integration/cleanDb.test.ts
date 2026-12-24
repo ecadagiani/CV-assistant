@@ -9,13 +9,12 @@ import { ConversationModel } from '../../src/models/conversation.ts';
 import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
 import { UserModel } from '../../src/models/user.ts';
-import { DAY } from '../helpers/time.ts';
 import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
 
 function daysAgo(days: number): Date {
-  return new Date(Date.now() - days * DAY);
+  return new Date(Date.now() - days * 86_400_000);
 }
 
 /** Inserts without Mongoose, so that the dates are kept as given. */

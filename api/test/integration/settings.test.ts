@@ -1,7 +1,4 @@
-/**
- * Settings stored in MongoDB (src/controllers/settingController/index.ts, defaults in src/controllers/settingController/defaults.ts):
- * edited in the admin, cached in memory for one hour.
- */
+/** The settings: stored in MongoDB, edited in the admin, and cached in memory for one hour. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { SettingKey } from '../../src/controllers/settingController/defaults.ts';
@@ -16,7 +13,6 @@ import {
 } from '../../src/controllers/settingController/index.ts';
 import { SettingModel } from '../../src/models/setting.ts';
 import { initDatabase } from '../../src/startup/index.ts';
-import { HOUR } from '../helpers/time.ts';
 import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
@@ -58,7 +54,7 @@ describe('settings', () => {
 
     expect(await getSetting('DETECT_LANGUAGE_MAX_CHAR')).toBe(40);
 
-    vi.advanceTimersByTime(HOUR + 1);
+    vi.advanceTimersByTime(3_600_001);
     expect(await getSetting('DETECT_LANGUAGE_MAX_CHAR')).toBe(99);
   });
 

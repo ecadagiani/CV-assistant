@@ -3,7 +3,7 @@ import _ from 'lodash';
 import { describe, expect, it } from 'vitest';
 
 import { INPUT_TYPE, RESPONSE_TYPE } from '../../src/constants.ts';
-import { formatConversationToFront } from '../../src/controllers/formatController.ts';
+import { formatConversationToFront } from '../../src/controllers/responsesController/sentResponses.ts';
 import { ConversationModel } from '../../src/models/conversation.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
 import { askLlmTurns } from './helpers/askLlm.ts';

@@ -1,16 +1,16 @@
 import type { AdminLlmLimiterInput } from '@cv-assistant/contract/admin.ts';
 
+import { matches } from '@cv-assistant/contract/schema.ts';
 import { z } from 'zod';
 
 import type { AdminResource } from './types.ts';
 
 import { LlmLimiterModel } from '../../../models/llmLimiter.ts';
-import { matches } from '../requestSchemas/index.ts';
 import { DATE_FILTERS } from './shared.ts';
 
 const count = z.number().int().nonnegative();
 
-/** Created by the chat: the admin edits its counts and limits. */
+/** Created by the chat: the admin edits the counts and the limits. */
 export const llmLimiters: AdminResource = {
   defaultSort: { by: 'createdAt', direction: 'desc' },
   filters: {
@@ -35,7 +35,6 @@ export const llmLimiters: AdminResource = {
   ],
   model: LlmLimiterModel,
   name: 'llm-limiters',
-  remove: true,
   updateBody: matches<AdminLlmLimiterInput>()(
     z.strictObject({ largeModelCount: count, largeModelLimit: count, slimModelCount: count, slimModelLimit: count }),
   ),

@@ -1,38 +1,62 @@
-/** createPrompt: the system prompt built from the LLM_PROMPT setting. */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createPrompt } from './prompt.ts';
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date(2026, 4, 2, 10, 30), toFake: ['Date'] });
+});
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
 describe('createPrompt', () => {
-  it('replaces the knowledges, the question and the date in the LLM_PROMPT setting', async () => {
-    vi.useFakeTimers({ now: new Date(2026, 4, 2, 10, 30), toFake: ['Date'] });
+  it('should fill the LLM_PROMPT setting when no template is given', async () => {
+    const prompt = await createPrompt(
+      [
+        { knowledgeId: '1', knowledgeText: 'Robin climbs.' },
+        { knowledgeId: '2', knowledgeText: 'Robin hikes.' },
+      ],
+      'Why?',
+    );
 
-    const prompt = await createPrompt([{ knowledgeText: 'First fact.' }, { knowledgeText: 'Second fact.' }], 'Why?');
-
-    expect(prompt).toBe(
-      `Date: Sat May 02 2026 ${new Date().toTimeString()}\nContext:\nFirst fact.\nSecond fact.\nQuestion: Why?`,
+    expect(prompt).toMatch(
+      /^Date: Sat May 02 2026 10:30:00 GMT.*\nContext:\nRobin climbs\.\nRobin hikes\.\nQuestion: Why\?$/,
     );
   });
 
-  it('uses the given template, and keeps a template without placeholders as it is', async () => {
-    expect(await createPrompt([{ knowledgeText: 'Fact.' }], 'Why?', 'Q={{userQuestion}} K={{knowledges}}')).toBe(
-      'Q=Why? K=Fact.',
+  it('should fill the given template instead of the setting', async () => {
+    const prompt = await createPrompt(
+      [{ knowledgeId: '1', knowledgeText: 'Robin climbs.' }],
+      'Why?',
+      'Q={{userQuestion}} K={{knowledges}}',
     );
-    expect(await createPrompt([], 'Why?', 'No placeholder')).toBe('No placeholder');
+
+    expect(prompt).toBe('Q=Why? K=Robin climbs.');
   });
 
-  it('leaves the context empty when no knowledge is close enough to the question', async () => {
-    const prompt = await createPrompt([], 'Hello');
+  it('should leave the context empty when no entry is close enough to the question', async () => {
+    const prompt = await createPrompt([], 'Hello', 'Context: [{{knowledges}}] {{userQuestion}}');
 
-    expect(prompt).toMatch(/\nContext:\n\nQuestion: Hello$/);
-    expect(prompt).not.toContain('undefined');
+    expect(prompt).toBe('Context: [] Hello');
   });
 
-  it('replaces only the first occurrence of a placeholder', async () => {
-    expect(await createPrompt([], 'Why?', '{{userQuestion}} and {{userQuestion}}')).toBe('Why? and {{userQuestion}}');
+  // the special patterns of String.replace
+  it.each(['$&', "$'", '$$'])('should keep %s as it is when the visitor types it', async (question) => {
+    const prompt = await createPrompt([], question, '{{userQuestion}}');
+
+    expect(prompt).toBe(question);
+  });
+
+  it.each(['$&', "$'", '$$'])('should keep %s as it is when the knowledge base holds it', async (knowledgeText) => {
+    const prompt = await createPrompt([{ knowledgeId: '1', knowledgeText }], 'Why?', '{{knowledges}}');
+
+    expect(prompt).toBe(knowledgeText);
+  });
+
+  it('should fill only the first of two identical placeholders', async () => {
+    const prompt = await createPrompt([], 'Why?', '{{userQuestion}} and {{userQuestion}}');
+
+    expect(prompt).toBe('Why? and {{userQuestion}}');
   });
 });

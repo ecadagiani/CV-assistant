@@ -1,21 +1,20 @@
 import type { ChatMiddleware } from '../types.ts';
 
-import { formatModelMessageToFront } from '../../controllers/formatController.ts';
+import { formatModelMessageToFront } from '../../controllers/responsesController/sentResponses.ts';
 import { logInfo } from '../../utils/logger.ts';
+import { logContextOf } from '../logContext.ts';
 
-const sendResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) => async (message) => {
+/** Sends the complete answer, then stores it. */
+export const sendResponse: ChatMiddleware = async ({ conversation, message, socket }, next) => {
   // an answer of the LLM replied when its text started
   message.repliedAt ??= new Date();
-  void logInfo({ conversationId: conversation._id, userId: conversation.user._id }, 'sendResponse', {
-    buttons: message.buttons,
-    input: message.input,
-    responseId: message.responseId,
-    responses: message.responses,
-    responseTime: message.repliedAt.getTime() - message.createdAt.getTime(),
-  });
   socket.sendResponses(formatModelMessageToFront(message, conversation));
+  logInfo(logContextOf(conversation), 'Answer sent', {
+    durationMs: message.repliedAt.getTime() - message.createdAt.getTime(),
+    messageId: String(message._id),
+    questionId: message.questionId,
+    responseId: message.responseId,
+  });
   await message.save();
-  await next(message);
+  await next();
 };
-
-export default sendResponseMiddleware;

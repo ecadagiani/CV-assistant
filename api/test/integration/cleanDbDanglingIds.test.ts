@@ -10,12 +10,11 @@ import { cleanDb } from '../../src/controllers/dbController/cleanDb/index.ts';
 import { ConversationModel } from '../../src/models/conversation.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
 import { UserModel } from '../../src/models/user.ts';
-import { DAY } from '../helpers/time.ts';
 import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
 
-const daysAgo = (days: number) => new Date(Date.now() - days * DAY);
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
 const newId = () => new mongoose.Types.ObjectId();
 // the collection, not the model: inserts keep the dates as given
 const semanticCaches = () => mongoose.connection.collection('semanticcaches');

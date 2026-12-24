@@ -1,205 +1,144 @@
-import axios from 'axios';
 import _ from 'lodash';
-import net from 'net';
+import { isIP } from 'node:net';
 
 import type { BanDocument } from '../models/ban.ts';
 
 import { IPDATA_API_KEY } from '../config.ts';
 import { BanModel } from '../models/ban.ts';
 import { logError, logInfo } from '../utils/logger.ts';
-import { withTimeout } from '../utils/promise.ts';
 
 /** Where an IP address is, as far as a broker knows. */
 export type IpData = {
   city: null | string | undefined;
-  /** The ISO 3166-1 alpha-2 code of the country. */
+  /** An ISO 3166-1 alpha-2 code, or a name when ip.guide knows no code. */
   country: null | string | undefined;
   region: null | string | undefined;
 };
 
-/** The fields read in the body a broker answers with. Each broker has its own, and nothing checks them. */
+/** The fields read in the answers: each broker sends its own, and nothing checks them. */
 /* eslint-disable @typescript-eslint/naming-convention -- the names of the brokers */
-type BrokerAnswer =
-  | {
-      city?: string | undefined;
-      country?: string | undefined;
-      country_code?: string | undefined;
-      error?: unknown;
-      location?: { city?: string | undefined; country?: string | undefined };
-      network?: { autonomous_system?: { country?: string | undefined } };
-      reason?: string | undefined;
-      region?: string | undefined;
-    }
-  | null
-  | undefined;
+type BrokerAnswer = {
+  city?: string;
+  country?: string;
+  country_code?: string;
+  error?: unknown;
+  location?: { city?: string; country?: string };
+  network?: { autonomous_system?: { country?: string } };
+  reason?: string;
+  region?: string;
+};
 /* eslint-enable @typescript-eslint/naming-convention */
 
-type IpDataBroker = {
-  brockerName: string;
-  dataExtractor: (data: BrokerAnswer) => IpData;
-  urlConstructor: (ip: string) => string;
+type Broker = {
+  getUrl: (ip: string) => string;
+  name: string;
+  readLocation: (answer: BrokerAnswer) => IpData;
 };
+
+const BROKERS: Broker[] = [
+  {
+    getUrl: (ip) => `https://ipapi.co/${ip}/json/`,
+    name: 'ipapi',
+    readLocation: ({ city, country, region }) => ({ city, country, region }),
+  },
+  {
+    getUrl: (ip) => `https://ip.guide/${ip}`,
+    name: 'ip.guide',
+    readLocation: ({ location, network }) => ({
+      city: location?.city,
+      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty country falls back too
+      country: network?.autonomous_system?.country || location?.country,
+      region: null,
+    }),
+  },
+  {
+    getUrl: (ip) => `https://ipinfo.io/${ip}/json`,
+    name: 'ipinfo',
+    readLocation: ({ city, country, region }) => ({ city, country, region }),
+  },
+  {
+    getUrl: (ip) => `https://api.ipdata.co/${ip}?api-key=${IPDATA_API_KEY ?? ''}`,
+    name: 'ipdata',
+    readLocation: ({ city, country_code: country, region }) => ({ city, country, region }),
+  },
+];
 
 /** The longest wait for one broker, from the connection to the end of its answer. */
 const BROKER_TIMEOUT_MS = 2000;
 /** The longest wait for all the brokers together: the first page load of a visitor waits for them. */
 const SEARCH_TIMEOUT_MS = 4000;
 
-function fetchIpDataGeneric({ brockerName, dataExtractor, urlConstructor }: IpDataBroker) {
-  return async (ip: string, timeoutMs: number): Promise<IpData | null> => {
-    const abortController = new AbortController();
-    try {
-      // not the `timeout` of axios, which stops counting once the headers of the answer are received
-      const { data } = await withTimeout(
-        axios.get<BrokerAnswer>(urlConstructor(ip), { signal: abortController.signal }),
-        timeoutMs,
-      );
-      if (data?.error) throw new Error(data.reason);
-      return dataExtractor(data);
-    } catch (err) {
-      abortController.abort(); // closes the connection to a broker that timed out
-      // an Error of axios, of withTimeout or the one thrown above; anything else logs undefined, as before the types.
-      // Never log it whole: the one of axios holds the URL, with the API key of ipdata
-      const { code, message, name } = err as Partial<{ code: unknown } & Error>;
-      void logError({}, `Fetching IP data from ${brockerName} - ip=${ip}`, name, message, code);
-    }
-    return null;
-  };
-}
-
-// use local version https://www.npmjs.com/package/ip2location-nodejs
-const ipDataBrokers: IpDataBroker[] = [
-  {
-    brockerName: 'ipapi',
-    dataExtractor: (data) => ({
-      city: data?.city,
-      country: data?.country,
-      region: data?.region,
-    }),
-    urlConstructor: (ip) => `https://ipapi.co/${ip}/json/`,
-  },
-  {
-    brockerName: 'ip.guide',
-    dataExtractor: (data) => ({
-      city: data?.location?.city,
-      // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- an empty country falls back too
-      country: data?.network?.autonomous_system?.country || data?.location?.country,
-      region: null,
-    }),
-    urlConstructor: (ip) => `https://ip.guide/${ip}`,
-  },
-  {
-    brockerName: 'ipinfo',
-    dataExtractor: (data) => ({
-      city: data?.city,
-      country: data?.country,
-      region: data?.region,
-    }),
-    urlConstructor: (ip) => `http://ipinfo.io/${ip}/json`,
-  },
-  {
-    brockerName: 'ipdata',
-    dataExtractor: (data) => ({
-      city: data?.city,
-      country: data?.country_code,
-      region: data?.region,
-    }),
-    urlConstructor: (ip) => `https://api.ipdata.co/${ip}?api-key=${IPDATA_API_KEY ?? ''}`,
-  },
-];
-
-/**
- * Retrieves IP data for a given IP address.
- * @param ip - The IP address to retrieve data for.
- * @returns The country, region and city of the IP, each null when no broker answered in time.
- * @throws {Error} If the IP address is invalid.
- */
+/** Asks the brokers one after the other, in a random order that spares their free quotas, until one answers. */
 export async function getIpData(ip: string | undefined): Promise<IpData> {
-  if (ip === undefined || net.isIP(ip) === 0) throw new Error('Invalid IP address');
+  if (ip === undefined || isIP(ip) === 0) throw new Error('Invalid IP address');
 
-  // Shuffle the IP data brokers to avoid always hitting the same one, and call them until one returns data
-  let ipData: IpData | null = null;
   const searchEnd = Date.now() + SEARCH_TIMEOUT_MS;
-  for (const broker of _.shuffle(ipDataBrokers)) {
+  for (const broker of _.shuffle(BROKERS)) {
     const timeLeft = searchEnd - Date.now();
     if (timeLeft <= 0) break;
-    void logInfo({}, `Fetching IP data from ${broker.brockerName}`);
-    ipData = await fetchIpDataGeneric(broker)(ip, Math.min(BROKER_TIMEOUT_MS, timeLeft));
-    if (ipData) break;
+    const ipData = await askBroker(broker, ip, Math.min(BROKER_TIMEOUT_MS, timeLeft));
+    if (ipData) return ipData;
   }
+  return { city: null, country: null, region: null };
+}
 
-  if (ipData) return ipData;
-  return {
-    city: null,
-    country: null,
-    region: null,
-  };
+/** Gives null when the broker fails, refuses or takes too long. */
+async function askBroker(
+  { getUrl, name, readLocation }: Broker,
+  ip: string,
+  timeoutMs: number,
+): Promise<IpData | null> {
+  logInfo({}, `Fetching IP data from ${name}`);
+  try {
+    const response = await fetch(getUrl(ip), { signal: AbortSignal.timeout(timeoutMs) });
+    if (!response.ok) throw new Error(`HTTP ${String(response.status)}`);
+    const answer = (await response.json()) as BrokerAnswer;
+    if (answer.error) throw new Error(answer.reason);
+    return readLocation(answer);
+  } catch (error) {
+    // `cause` says why a "fetch failed". Only as text: the URL of the request holds the API key of ipdata
+    const reason = (error as Error).cause ?? error;
+    logError({}, `Fetching IP data from ${name} - ip=${ip}`, String(reason));
+    return null;
+  }
 }
 
 const BAN_CACHE_MS = 30_000;
-let cachedBans: { bans: Promise<BanDocument[]>; expiresAt: number } | undefined;
+let cachedBans: { expiresAt: number; read: Promise<BanDocument[]> } | undefined;
 
-/**
- * The active bans, read from the database at most once every 30 seconds: every message checks them.
- * The cache holds the read itself, so a read started before clearBanCache() is never stored after it.
- */
+/** The bans still in force, read at most once every 30 seconds: every message checks them. */
 function getActiveBans(): Promise<BanDocument[]> {
-  if (!cachedBans || cachedBans.expiresAt <= Date.now()) {
-    const read = { bans: BanModel.find({ active: true }).exec(), expiresAt: Date.now() + BAN_CACHE_MS };
-    cachedBans = read;
-    // a failed read is not kept: the next check reads again
-    read.bans.catch(() => {
-      if (cachedBans === read) cachedBans = undefined;
-    });
-  }
-  return cachedBans.bans;
+  if (cachedBans && Date.now() < cachedBans.expiresAt) return cachedBans.read;
+
+  // $not keeps the bans without an end, which $gt would leave out
+  const read = BanModel.find({ active: true, expiresAt: { $not: { $lte: Date.now() } } }).exec();
+  // the read itself, not its result: one that started before clearBanCache() is never stored after it
+  const cached = { expiresAt: Date.now() + BAN_CACHE_MS, read };
+  cachedBans = cached;
+  // a failed read is not kept: the next check reads again
+  read.catch(() => {
+    if (cachedBans === cached) cachedBans = undefined;
+  });
+  return read;
 }
 
-/** Forgets the cached bans, so the next check reads the database: the admin calls it after each write of a ban. */
+/** Makes the next check read the database: to call after each write of a ban. */
 export function clearBanCache(): void {
   cachedBans = undefined;
 }
 
-/**
- * Checks if an IP address is banned.
- * @param ip - The IP address to check.
- * @returns A boolean indicating if the IP address is banned.
- */
-export const isIpBanned = async (ip: string | undefined): Promise<boolean> => {
-  const activeBans = await getActiveBans();
-
-  // Check if IP matches any ban
-  const isBanned = activeBans.some((ban) => {
-    if (ban.type === 'IP') {
-      return ban.value === ip;
-    }
-    if (ban.type === 'IP_REGEX') {
-      // eslint-disable-next-line security/detect-non-literal-regexp -- pattern typed by the admin in the back-office
-      const regex = new RegExp(ban.value);
-      return regex.test(String(ip));
-    }
-    // We're not checking for country bans as per the request
-    return false;
+export async function isIpBanned(ip: string | undefined): Promise<boolean> {
+  const bans = await getActiveBans();
+  return bans.some(({ type, value }) => {
+    if (type === 'IP') return value === ip;
+    // eslint-disable-next-line security/detect-non-literal-regexp -- typed by the admin in the back-office
+    return type === 'IP_REGEX' && new RegExp(value).test(String(ip));
   });
+}
 
-  return isBanned;
-};
-
-/**
- * Checks if a country is banned.
- * @param countryCode - The country code to check.
- * @returns A boolean indicating if the country is banned.
- */
-export const isCountryBanned = async (countryCode: null | string | undefined): Promise<boolean> => {
-  if (!countryCode || typeof countryCode !== 'string') return false;
-
-  const activeBans = await getActiveBans();
-
-  // Check if country matches any ban
-  const isBanned = activeBans.some(
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- a ban written outside Mongoose may have no value
-    (ban) => ban.type === 'COUNTRY' && (ban.value ?? '').toLowerCase() === countryCode.toLowerCase(),
-  );
-
-  return isBanned;
-};
+/** An unknown country is never banned. */
+export async function isCountryBanned(countryCode: null | string | undefined): Promise<boolean> {
+  if (!countryCode) return false;
+  const bans = await getActiveBans();
+  return bans.some(({ type, value }) => type === 'COUNTRY' && _.toLower(value) === _.toLower(countryCode));
+}

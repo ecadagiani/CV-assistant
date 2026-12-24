@@ -1,101 +1,69 @@
-/**
- * getResponse builds the responses of a response id from RESPONSE_DATA (the fixtures here).
- * The text responses and the company handler, which reads the message,
- * are covered through src/chat/middlewares/findTextResponses.test.ts.
- */
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
-import { RESPONSE_ID } from '#resources/constants/responseId.ts';
+import RESPONSE_DATA from '#resources/constants/responsesData.ts';
 
-import { RESPONSE_TYPE } from '../../constants.ts';
 import { initI18n } from '../../infra/i18n.ts';
 import { getResponse } from './responses.ts';
-
-const IMAGES = 'http://localhost:3000/images';
-
-// a shape no response of the fixtures has: an unknown type
-vi.mock('#resources/constants/responsesData.ts', async (importOriginal) => {
-  const original = await importOriginal<{ default: Record<string, unknown> }>();
-  return {
-    ...original,
-    default: {
-      ...original.default,
-      R_TEST_UNKNOWN_TYPE: { responses: [{ type: 'NOT_A_TYPE' }] },
-    },
-  };
-});
 
 beforeAll(async () => {
   await initI18n();
 });
 
-function responsesOf(responseId: string, language = 'en'): unknown[] {
-  return getResponse(responseId)({ language });
-}
-
 describe('getResponse', () => {
-  it('throws on a response id missing from RESPONSE_DATA', () => {
-    expect(() => getResponse('R_NOT_AN_ID')).toThrow('Unknown response key: R_NOT_AN_ID');
+  it.each([
+    ['fr', 'Robin aime la randonnée fictive.'],
+    ['en', 'Robin enjoys fictional hiking.'],
+    [undefined, 'Robin enjoys fictional hiking.'],
+  ])('should answer a message in %s with a text of its language', (language, content) => {
+    const answer = getResponse('R_HOBBIES', { language });
+
+    expect(answer).toStrictEqual([{ content, type: 'TEXT_RESPONSE' }]);
   });
 
-  it('throws on a response type it does not know', () => {
-    expect(() => responsesOf('R_TEST_UNKNOWN_TYPE')).toThrow('Unknown response type: NOT_A_TYPE');
+  it('should greet the visitor in both languages', () => {
+    const [greeting] = getResponse('R_FIRST_WELCOME', { language: 'en' });
+
+    expect(greeting).toStrictEqual({
+      content: {
+        en: 'Hello, I am the assistant of Robin Example, a fictional developer used for tests.',
+        fr: "Bonjour, je suis l'assistant de Robin Example, un développeur fictif utilisé pour les tests.",
+      },
+      type: 'TEXT_RESPONSE',
+    });
   });
 
-  it('throws on a file without URL in the language of the message', () => {
-    expect(() => responsesOf(RESPONSE_ID.R_PDF_VERSION, 'de')).toThrow(TypeError);
+  it('should tell the page to restart', () => {
+    const answer = getResponse('R_RESTART', { language: 'en' });
+
+    expect(answer).toStrictEqual([{ content: "Let's start again.", type: 'TEXT_RESPONSE' }, { type: 'RESTART' }]);
   });
 
-  it('sends a restart without content', () => {
-    expect(responsesOf(RESPONSE_ID.R_RESTART)).toStrictEqual([
-      { content: "Let's start again.", type: RESPONSE_TYPE.TEXT_RESPONSE },
-      { type: RESPONSE_TYPE.RESTART },
+  it('should show a layout between the texts that present it', () => {
+    const answer = getResponse('R_DEGREE', { language: 'en' });
+
+    expect(answer).toMatchObject([
+      { content: 'Here are the degrees.', type: 'TEXT_RESPONSE' },
+      { content: { events: [{ id: 'initech_degree' }] }, type: 'TIMELINE' },
+      { content: 'Ask me about one event.', type: 'TEXT_RESPONSE' },
     ]);
   });
 
-  it('builds the skills grid with translated names', () => {
-    expect(responsesOf(RESPONSE_ID.R_SKILLS)[1]).toStrictEqual({
-      content: [
-        {
-          key: 'languages',
-          links: [],
-          skills: {
-            A1: { item: { highlight: true, name: 'JavaScript', score: 5 } },
-            B1: {
-              item: { name: 'Python', score: 3, tooltipText: 'Used for scripts' },
-              variant: { name: 'PHP', score: 2 },
-            },
-          },
-        },
-      ],
-      type: RESPONSE_TYPE.SKILLS,
+  it('should answer with the experience of the company that the message names', () => {
+    const answer = getResponse('R_COMPANY_EXPERIENCE-', {
+      language: 'en',
+      parameters: { company: { stringValue: 'initech_school' } },
     });
+
+    expect(answer).toStrictEqual([{ content: 'No experience at Initech School.', type: 'TEXT_RESPONSE' }]);
   });
 
-  it('sends the whole timeline, translated, with the image URLs', () => {
-    const [, timeline] = responsesOf(RESPONSE_ID.R_TIMELINE) as [unknown, { content: { events: unknown[] } }];
-
-    expect(timeline).toMatchObject({ type: RESPONSE_TYPE.TIMELINE });
-    expect(timeline.content.events).toHaveLength(4);
-    expect(timeline.content.events[1]).toMatchObject({
-      captures: [`${IMAGES}/placeholder.png`],
-      skills: [{ name: 'JavaScript', text: undefined }, { name: 'Python' }],
-      summarizedText: 'Fictional robots.',
-      text: 'Robin built fictional robot dashboards.',
-      title: 'Acme Robotics',
-    });
-    expect(timeline.content.events[3]).toMatchObject({ ongoing: true, title: 'Globex mission' });
-    expect(timeline.content.events[3]).not.toHaveProperty('end');
+  it('should refuse an unknown response id', () => {
+    expect(() => getResponse('R_NOT_AN_ID', {})).toThrow('Unknown response key: R_NOT_AN_ID');
   });
 
-  it('keeps the timeline events of the categories of the response', () => {
-    const titles = (responseId: string) =>
-      (responsesOf(responseId)[1] as { content: { events: { title: string }[] } }).content.events.map(
-        (event) => event.title,
-      );
+  it('should refuse a type of response that it cannot build', () => {
+    RESPONSE_DATA['R_UNKNOWN_TYPE'] = { responses: [{ type: 'NOT_A_TYPE' } as never] };
 
-    expect(titles(RESPONSE_ID.R_EXPERIENCES)).toStrictEqual(['Acme Robotics']);
-    expect(titles(RESPONSE_ID.R_EXPERIENCE_FREELANCE)).toStrictEqual(['Hackathon award', 'Globex mission']);
-    expect(titles(RESPONSE_ID.R_DEGREE)).toStrictEqual(['Initech School']);
+    expect(() => getResponse('R_UNKNOWN_TYPE', {})).toThrow('Unknown response template: {"type":"NOT_A_TYPE"}');
   });
 });

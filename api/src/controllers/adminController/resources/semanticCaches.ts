@@ -4,13 +4,14 @@ import type {
   AdminSemanticCacheResponse,
 } from '@cv-assistant/contract/admin.ts';
 
+import { matches } from '@cv-assistant/contract/schema.ts';
 import { z } from 'zod';
 
 import type { AdminDocument, AdminResource } from './types.ts';
 
 import { SemanticCacheModel } from '../../../models/semanticCache.ts';
 import { updateSemanticCacheEmbedding } from '../../llmController/semanticCache.ts';
-import { matches, objectId } from '../requestSchemas/index.ts';
+import { objectId } from '../requestSchemas/index.ts';
 import { DATE_FILTERS, readString } from './shared.ts';
 
 const query = matches<AdminSemanticCacheQuery>()(
@@ -33,12 +34,6 @@ const response = matches<AdminSemanticCacheResponse>()(
   }),
 );
 
-/** Embeds the question again when it changed: the cache is found by the vector of its question. */
-async function embedQuestion(doc: AdminDocument): Promise<void> {
-  if (!doc.isModified('question')) return;
-  await updateSemanticCacheEmbedding(String(doc._id), readString(doc, 'question'));
-}
-
 /** Created by the chat: the admin verifies, corrects or disables an answer. */
 export const semanticCaches: AdminResource = {
   beforeSave: embedQuestion,
@@ -53,11 +48,9 @@ export const semanticCaches: AdminResource = {
     shouldUseCache: 'boolean',
     ...DATE_FILTERS,
   },
-  // responses: the list shows an example of answer
   listFields: ['question', 'responses', 'isVerified', 'shouldUseCache', 'createdAt', 'updatedAt'],
   model: SemanticCacheModel,
   name: 'semantic-caches',
-  remove: true,
   updateBody: matches<AdminSemanticCacheInput>()(
     z.strictObject({
       isVerified: z.boolean(),
@@ -68,3 +61,8 @@ export const semanticCaches: AdminResource = {
     }),
   ),
 };
+
+/** The chat finds a cache by the embedding of its question. */
+async function embedQuestion(doc: AdminDocument): Promise<void> {
+  if (doc.isModified('question')) await updateSemanticCacheEmbedding(String(doc._id), readString(doc, 'question'));
+}

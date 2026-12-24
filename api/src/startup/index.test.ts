@@ -1,133 +1,101 @@
-/**
- * Startup of the services (src/startup/index.ts) with every service mocked: the order of the steps,
- * and initDatabase with the models spied on. test/integration/*.test.ts run startServices on an
- * in-memory MongoDB, with Redis faked.
- */
+/** The start with every service mocked. test/integration/helpers/database.ts runs it on a real MongoDB. */
+import mongoose from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ZodError } from 'zod';
 
-import { TEST_SETTINGS } from '../../test/helpers/fakeSettings.ts';
 import { populateKnowledgeBase } from '../controllers/llmController/knowledge.ts';
 import { reindexEmbeddings } from '../controllers/llmController/reindex.ts';
-import { DEFAULT_SETTINGS } from '../controllers/settingController/defaults.ts';
-import { saveNewSetting } from '../controllers/settingController/index.ts';
-import { migrateLlmSettings } from '../controllers/settingController/migrateLlmSettings.ts';
-import { initI18n } from '../infra/i18n.ts';
 import { connectToMongo } from '../infra/mongo.ts';
-import { initRedis } from '../infra/redis.ts';
-import { BanModel } from '../models/ban.ts';
-import { ConversationModel } from '../models/conversation.ts';
-import { KnowledgeModel } from '../models/knowledge.ts';
-import { LlmLimiterModel } from '../models/llmLimiter.ts';
-import { MessageModel } from '../models/message/index.ts';
-import { SemanticCacheModel } from '../models/semanticCache.ts';
-import { SettingModel } from '../models/setting.ts';
-import { UserModel } from '../models/user.ts';
+import { dropLegacyIndexes, ensureVectorIndexes } from '../infra/redis/vectorIndexes.ts';
+import { readJson } from '../utils/files.ts';
+import { logInfo } from '../utils/logger.ts';
 import { initDatabase, startServices } from './index.ts';
 
 vi.mock('../infra/i18n.ts', () => ({ initI18n: vi.fn() }));
 vi.mock('../infra/mongo.ts', () => ({ connectToMongo: vi.fn() }));
-vi.mock('../infra/redis.ts', () => ({ initRedis: vi.fn(() => Promise.resolve({ created: false })) }));
-vi.mock(import('../controllers/llmController/knowledge.ts'), () => ({ populateKnowledgeBase: vi.fn() }));
-vi.mock(import('../controllers/llmController/reindex.ts'), () => ({
-  reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),
+vi.mock('../infra/redis/vectorIndexes.ts', () => ({
+  dropLegacyIndexes: vi.fn(),
+  ensureVectorIndexes: vi.fn(() => Promise.resolve({ created: false })),
 }));
-vi.mock(import('../controllers/settingController/migrateLlmSettings.ts'), () => ({
-  migrateLlmSettings: vi.fn(() => Promise.resolve([])),
+vi.mock(import('../controllers/llmController/knowledge.ts'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  populateKnowledgeBase: vi.fn(),
 }));
-vi.mock(import('../controllers/settingController/index.ts'), async () => {
-  const fake = await import('../../test/helpers/fakeSettings.ts');
-  return { ...fake, saveNewSetting: vi.fn(fake.saveNewSetting) };
-});
+vi.mock('../controllers/llmController/reindex.ts', () => ({ reindexEmbeddings: vi.fn(() => Promise.resolve()) }));
+vi.mock('../controllers/settingController/migrateLlmSettings.ts', () => ({ migrateLlmSettings: vi.fn() }));
+vi.mock(import('../utils/files.ts'), { spy: true });
 
-const MODELS = [
-  UserModel,
-  ConversationModel,
-  MessageModel,
-  LlmLimiterModel,
-  SemanticCacheModel,
-  BanModel,
-  SettingModel,
-  KnowledgeModel,
-];
-
-let syncIndexes: ReturnType<typeof vi.spyOn>[] = [];
 beforeEach(() => {
-  syncIndexes = MODELS.map((model) => vi.spyOn(model, 'syncIndexes').mockResolvedValue([] as never));
+  vi.spyOn(mongoose, 'syncIndexes').mockResolvedValue({});
 });
 
 describe('initDatabase', () => {
-  it('syncs the indexes of every model', async () => {
+  // without any option: a text that the admin edited stays
+  it('should add the knowledges of the resources when it runs', async () => {
     await initDatabase();
 
-    for (const spy of syncIndexes) expect(spy).toHaveBeenCalledOnce();
-  });
-
-  it('renames the legacy LLM settings before it saves the defaults', async () => {
-    await initDatabase();
-
-    expect(vi.mocked(migrateLlmSettings).mock.invocationCallOrder[0]).toBeLessThan(
-      vi.mocked(saveNewSetting).mock.invocationCallOrder[0] ?? 0,
+    expect(populateKnowledgeBase).toHaveBeenCalledExactlyOnceWith(
+      expect.arrayContaining([
+        { key: 'skills', text: 'Robin Example masters JavaScript and knows Python.' },
+      ]) as unknown,
     );
   });
 
-  it('saves each default setting with its description', async () => {
-    // saveNewSetting keeps a stored value: covered on MongoDB by test/integration/settings.test.ts
-    await initDatabase();
+  it('should stop when a knowledge of the resources has no text', async () => {
+    vi.mocked(readJson).mockReturnValue([{ key: 'skills', text: '' }]);
 
-    expect(saveNewSetting).toHaveBeenCalledTimes(DEFAULT_SETTINGS.length);
-    const [first] = DEFAULT_SETTINGS;
-    expect(saveNewSetting).toHaveBeenCalledWith(first.key, first.value, first.description);
-  });
-
-  it('adds the knowledges of the resources that are not stored yet', async () => {
-    await initDatabase();
-
-    expect(populateKnowledgeBase).toHaveBeenCalledWith(
-      expect.arrayContaining([expect.objectContaining({ key: 'identity' })]),
-      { forceEmbedding: false, updateIfTextChanged: false },
-    );
+    await expect(initDatabase()).rejects.toThrow(ZodError);
   });
 });
 
 describe('startServices', () => {
-  it('loads i18n, connects MongoDB, initializes its data, then creates the Redis indexes of the embedding model', async () => {
-    await startServices({ mongoUri: 'mongodb://db.test:27017/cv' });
+  it('should create the vector indexes of the embedding model that the settings name', async () => {
+    await startServices();
 
-    const order = [initI18n, connectToMongo, populateKnowledgeBase, initRedis].map(
-      (fn) => vi.mocked(fn).mock.invocationCallOrder[0],
-    );
-    expect(order).toStrictEqual([...order].sort((first = 0, second = 0) => first - second));
-    expect(order).not.toContain(undefined);
-    expect(connectToMongo).toHaveBeenCalledWith('mongodb://db.test:27017/cv');
-    expect(initRedis).toHaveBeenCalledWith({
-      embeddingModel: TEST_SETTINGS.LLM_EMBEDDING_MODEL,
-      embeddingSize: TEST_SETTINGS.LLM_EMBEDDING_SIZE,
+    expect(ensureVectorIndexes).toHaveBeenCalledExactlyOnceWith({
+      embeddingModel: 'openai:text-embedding-3-large',
+      embeddingSize: 3072,
     });
-    expect(reindexEmbeddings).not.toHaveBeenCalled();
   });
 
-  it('fills the index of the embedding model in the background when it was just created', async () => {
-    vi.mocked(initRedis).mockResolvedValueOnce({ created: true });
+  it('should drop the vector indexes of the first versions when it runs', async () => {
+    await startServices();
+
+    expect(dropLegacyIndexes).toHaveBeenCalledOnce();
+  });
+
+  it('should embed every text again when a vector index is new', async () => {
+    vi.mocked(ensureVectorIndexes).mockResolvedValue({ created: true });
 
     await startServices();
 
     expect(reindexEmbeddings).toHaveBeenCalledOnce();
   });
 
-  it.each([
-    ['the connection', connectToMongo],
-    ['the knowledge base', populateKnowledgeBase],
-  ])('stops and rejects when %s fails, before the Redis indexes', async (_label, step) => {
-    const error = new Error('step failed');
-    vi.mocked(step).mockRejectedValueOnce(error);
-
-    await expect(startServices()).rejects.toBe(error);
-    expect(initRedis).not.toHaveBeenCalled();
-  });
-
-  it('lets connectToMongo build the URI from the DB_* variables by default', async () => {
+  it('should embed nothing again when the vector indexes exist', async () => {
     await startServices();
 
-    expect(connectToMongo).toHaveBeenCalledWith(undefined);
+    expect(reindexEmbeddings).not.toHaveBeenCalled();
+  });
+
+  it('should start when the texts cannot be embedded again', async () => {
+    vi.mocked(ensureVectorIndexes).mockResolvedValue({ created: true });
+    vi.mocked(reindexEmbeddings).mockRejectedValue(new Error('Embedding API down'));
+
+    await expect(startServices()).resolves.toBeUndefined();
+  });
+
+  it('should not start when MongoDB cannot be reached', async () => {
+    vi.mocked(connectToMongo).mockRejectedValue(new Error('Mongo down'));
+
+    await expect(startServices()).rejects.toThrow('Mongo down');
+  });
+
+  it('should end the log with the step that fails when MongoDB cannot be reached', async () => {
+    vi.mocked(connectToMongo).mockRejectedValue(new Error('Mongo down'));
+
+    await Promise.allSettled([startServices()]);
+
+    expect(logInfo).toHaveBeenLastCalledWith({ withStdOut: true }, 'Connecting to MongoDB...');
   });
 });

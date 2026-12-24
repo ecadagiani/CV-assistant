@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import { getStats } from '../../src/controllers/dbController/stats.ts';
+import { getStats } from '../../src/controllers/dbController/stats/index.ts';
 import { ConversationModel } from '../../src/models/conversation.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
 import { UserModel } from '../../src/models/user.ts';

@@ -11,8 +11,8 @@ import { createRandomChat } from '../../scripts/populateDb/chat.ts';
 import { MODEL_SIZE } from '../../src/constants.ts';
 import { getEmbedding } from '../../src/controllers/llmController/embedding.ts';
 import { getChatProvider } from '../../src/controllers/llmController/providers/index.ts';
-import { DFdetectIntent } from '../../src/controllers/nluController.ts';
-import { getRedisClient } from '../../src/infra/redis.ts';
+import { detectDialogflowIntent } from '../../src/controllers/nluController.ts';
+import { getRedisClient } from '../../src/infra/redis/client.ts';
 import { ConversationModel } from '../../src/models/conversation.ts';
 import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
@@ -80,8 +80,26 @@ describe('createRandomChat', () => {
     expect(limiter?.updatedAt.toISOString()).toMatch(/^2026-06-10/);
   });
 
+  it('dates the welcome from the start of the chat, not from the day of the seed', async () => {
+    const welcome = await MessageModel.findOne({ responseId: RESPONSE_ID.R_FIRST_WELCOME }).lean();
+
+    expect(welcome).toMatchObject({
+      createdAt: new Date('2026-06-10T10:00:00.000Z'),
+      receivedAt: new Date('2026-06-10T10:00:00.000Z'),
+      repliedAt: new Date('2026-06-10T10:00:00.020Z'),
+    });
+  });
+
+  it('stores as many LLM answers once the seeds before it have spent the budget of the month', async () => {
+    await LlmLimiterModel.updateMany({}, { largeModelCount: 1_000_000, slimModelCount: 1_000_000 });
+
+    await createRandomChat(SEED_DATE);
+
+    expect(await MessageModel.countDocuments({ responseId: RESPONSE_ID.R_LLM })).toBe(40);
+  });
+
   it('calls no outside service', () => {
-    expect(DFdetectIntent).not.toHaveBeenCalled();
+    expect(detectDialogflowIntent).not.toHaveBeenCalled();
     expect(getChatProvider).not.toHaveBeenCalled();
     expect(getEmbedding).not.toHaveBeenCalled();
     expect(getRedisClient).not.toHaveBeenCalled();

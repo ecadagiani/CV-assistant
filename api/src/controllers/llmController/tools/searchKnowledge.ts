@@ -1,8 +1,7 @@
-import { Types } from 'mongoose';
 import { z } from 'zod';
 
 import { getSetting } from '../../settingController/index.ts';
-import { getKnowledges } from '../knowledge.ts';
+import { getKnowledges } from '../knowledgeSearch.ts';
 import { defineTool } from './types.ts';
 
 const QUERY_MAX_LENGTH = 300;
@@ -23,19 +22,18 @@ export const searchKnowledge = defineTool({
   }),
   kind: 'lookup',
   name: 'search_knowledge',
-  async run({ query }, { message, previousKnowledgeIds }) {
+  async run({ query }, { draft, knowledgeIdsInPrompt }) {
     const { knowledges, totalTokens } = await getKnowledges({
       question: query,
       resultCount: await getSetting('LLM_KNOWLEDGE_SEARCH_COUNT'),
     });
-    // the answer is not over: it has no completion tokens yet
-    message.tokens = { embedding: (message.tokens?.embedding ?? 0) + totalTokens };
+    draft.embeddingTokens += totalTokens;
 
-    const idsInPrompt = new Set([...message.knowledges.map(String), ...previousKnowledgeIds]);
-    const found = knowledges.filter(({ knowledgeId }) => !idsInPrompt.has(knowledgeId));
+    const knownIds = new Set([...knowledgeIdsInPrompt, ...draft.searchedKnowledges]);
+    const found = knowledges.filter(({ knowledgeId }) => !knownIds.has(knowledgeId));
     if (found.length === 0) return 'Nothing found beyond the entries of the prompt.';
     // first: the next answers carry only the first entries of this one (LLM_KNOWLEDGE_COUNT_PER_PREVIOUS_ANSWER)
-    message.knowledges = [...found.map(({ knowledgeId }) => new Types.ObjectId(knowledgeId)), ...message.knowledges];
+    draft.searchedKnowledges.unshift(...found.map(({ knowledgeId }) => knowledgeId));
     return found.map(({ knowledgeText }) => knowledgeText).join('\n');
   },
 });

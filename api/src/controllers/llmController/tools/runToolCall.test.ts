@@ -1,75 +1,128 @@
-/** runToolCall: the calls it refuses, and the tools that fail. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
-import { fakeContext, lookup, mark, runLookup, runMark } from '../../../../test/helpers/fakeTools.ts';
+import { fakeToolContext } from '../../../../test/helpers/fakeToolContext.ts';
 import { logError } from '../../../utils/logger.ts';
 import { runToolCall } from './runToolCall.ts';
+import { defineTool } from './types.ts';
 
-/** Runs one call, and returns its context, the reply, and the calls recorded on the message. */
-async function call(name: string, input: unknown) {
-  const context = fakeContext();
-  const reply = await runToolCall({ id: 'call', input, name }, [lookup, mark], context);
-  return { context, reply, toolCalls: context.message.toolCalls };
-}
+const lookUp = vi.fn(() => Promise.resolve('The zebu has a hump.'));
+const draw = vi.fn<() => string | undefined>();
+
+const TOOLS = [
+  defineTool({
+    description: 'Looks an animal up.',
+    input: z.strictObject({ animal: z.string().trim().min(1) }),
+    kind: 'lookup',
+    name: 'look_up',
+    run: lookUp,
+  }),
+  defineTool({
+    description: 'Draws an animal under the answer.',
+    input: z.strictObject({ animal: z.enum(['zebu', 'yak']) }),
+    kind: 'action',
+    name: 'draw',
+    run: draw,
+  }),
+];
 
 describe('runToolCall', () => {
-  it('runs a lookup with the input that its schema gives, and records it', async () => {
-    const { context, reply, toolCalls } = await call('lookup', { word: ' zebu ' });
+  it('should give the model what a lookup finds, which it needs to answer', async () => {
+    const reply = await runToolCall({ id: '1', input: { animal: 'zebu' }, name: 'look_up' }, TOOLS, fakeToolContext());
 
-    expect(runLookup).toHaveBeenCalledExactlyOnceWith({ word: 'zebu' }, context);
-    expect(reply).toStrictEqual({ needsAnswer: true, text: 'found zebu' });
-    expect(toolCalls).toStrictEqual([{ input: { word: 'zebu' }, name: 'lookup' }]);
-    expect(logError).not.toHaveBeenCalled();
+    expect(reply).toStrictEqual({ needsAnswer: true, text: 'The zebu has a hump.' });
   });
 
-  it('runs an action the same way, which needs no other answer of the model', async () => {
-    const { context, reply, toolCalls } = await call('mark', { color: ' blue ' });
+  it('should tell the model that an action is done, which needs no other answer', async () => {
+    const reply = await runToolCall({ id: '1', input: { animal: 'zebu' }, name: 'draw' }, TOOLS, fakeToolContext());
 
-    expect(runMark).toHaveBeenCalledExactlyOnceWith({ color: 'blue' }, context);
     expect(reply).toStrictEqual({ needsAnswer: false, text: 'Done.' });
-    expect(toolCalls).toStrictEqual([{ input: { color: 'blue' }, name: 'mark' }]);
   });
 
-  it('gives the model the reason of an action that refuses its call, without recording it', async () => {
-    runMark.mockReturnValueOnce('one mark is enough.');
+  it('should run and record a call with the input that its schema gives', async () => {
+    const context = fakeToolContext();
 
-    const { reply, toolCalls } = await call('mark', { color: 'blue' });
+    await runToolCall({ id: '1', input: { animal: ' zebu ' }, name: 'look_up' }, TOOLS, context);
 
-    expect(reply).toStrictEqual({ needsAnswer: false, text: 'Refused: one mark is enough.' });
-    expect(toolCalls).toStrictEqual([]);
+    expect(lookUp).toHaveBeenCalledExactlyOnceWith({ animal: 'zebu' }, context);
+    expect(context.draft.toolCalls).toStrictEqual([{ input: { animal: 'zebu' }, name: 'look_up' }]);
+  });
+
+  it('should record what the model looked for when the lookup fails', async () => {
+    lookUp.mockRejectedValue(new Error('Redis down'));
+    const context = fakeToolContext();
+
+    await runToolCall({ id: '1', input: { animal: 'zebu' }, name: 'look_up' }, TOOLS, context);
+
+    expect(context.draft.toolCalls).toStrictEqual([{ input: { animal: 'zebu' }, name: 'look_up' }]);
+  });
+
+  it('should tell the model why an action refuses its call, which is not recorded', async () => {
+    draw.mockReturnValue('one drawing is enough.');
+    const context = fakeToolContext();
+
+    const reply = await runToolCall({ id: '1', input: { animal: 'zebu' }, name: 'draw' }, TOOLS, context);
+
+    expect(reply).toStrictEqual({ needsAnswer: false, text: 'Refused: one drawing is enough.' });
+    expect(context.draft.toolCalls).toStrictEqual([]);
+  });
+
+  it('should refuse a name that no tool has', async () => {
+    const reply = await runToolCall({ id: '1', input: { animal: 'zebu' }, name: 'sing' }, TOOLS, fakeToolContext());
+
+    expect(reply).toStrictEqual({ needsAnswer: false, text: 'Error: there is no tool named sing.' });
   });
 
   it.each([
-    ['a name that no tool has', 'invented', { word: 'zebu' }, false, 'Error: there is no tool named invented.'],
-    ['a value that the schema refuses', 'lookup', { word: ' ' }, true, 'Error: invalid input.'],
-    ['an unknown field', 'lookup', { extra: 1, word: 'zebu' }, true, 'Error: invalid input.'],
-    ['arguments that were not JSON', 'lookup', undefined, true, 'Error: invalid input.'],
-    ['a value that an action refuses', 'mark', { color: 'green' }, false, 'Error: invalid input.'],
-  ])('neither runs nor records a call with %s, and logs it', async (_case, name, input, needsAnswer, error) => {
-    const { reply, toolCalls } = await call(name, input);
+    ['an empty value', { animal: ' ' }],
+    ['an unknown field', { animal: 'zebu', color: 'red' }],
+    ['arguments that were not JSON', undefined],
+  ])('should neither run nor record a call with %s', async (_case, input) => {
+    const context = fakeToolContext();
 
-    expect(reply).toStrictEqual({ needsAnswer, text: expect.stringContaining(error) as string });
-    expect(runLookup).not.toHaveBeenCalled();
-    expect(runMark).not.toHaveBeenCalled();
-    expect(toolCalls).toStrictEqual([]);
-    expect(logError).toHaveBeenCalledExactlyOnceWith(
-      { conversationId: 'conversation-id', userId: 'user-id' },
-      expect.any(String),
-      expect.objectContaining({ name }),
-    );
+    const reply = await runToolCall({ id: '1', input, name: 'look_up' }, TOOLS, context);
+
+    expect(reply.text).toMatch(/^Error: invalid input\.\n/);
+    expect(lookUp).not.toHaveBeenCalled();
+    expect(context.draft.toolCalls).toStrictEqual([]);
   });
 
   it.each([
-    ['lookup', { word: 'zebu' }, true],
-    ['mark', { color: 'blue' }, false],
-  ])('logs the error of %s when it fails, without giving it to the model', async (name, input, needsAnswer) => {
+    ['look_up', true],
+    ['draw', false],
+  ])('should ask for another answer after a refused input: %s, %s', async (name, needsAnswer) => {
+    const reply = await runToolCall({ id: '1', input: {}, name }, TOOLS, fakeToolContext());
+
+    expect(reply.needsAnswer).toBe(needsAnswer);
+  });
+
+  it.each([
+    ['sing', 'LLM tool refused: unknown name'],
+    ['look_up', 'LLM tool refused: invalid input'],
+  ])('should log a call to %s as "%s"', async (name, log) => {
+    await runToolCall({ id: '1', input: {}, name }, TOOLS, fakeToolContext());
+
+    expect(logError).toHaveBeenCalledExactlyOnceWith({ userId: 'visitor' }, log, expect.objectContaining({ name }));
+  });
+
+  it('should log the error of a tool, and hide it from the model', async () => {
     const error = new Error('Redis down at 10.0.0.1');
-    runLookup.mockRejectedValueOnce(error);
-    runMark.mockRejectedValueOnce(error);
+    lookUp.mockRejectedValue(error);
 
-    const { reply } = await call(name, input);
+    const reply = await runToolCall({ id: '1', input: { animal: 'zebu' }, name: 'look_up' }, TOOLS, fakeToolContext());
 
-    expect(reply).toStrictEqual({ needsAnswer, text: 'Error: the tool failed. Answer without it.' });
-    expect(logError).toHaveBeenCalledOnce();
+    expect(reply).toStrictEqual({ needsAnswer: true, text: 'Error: the tool failed. Answer without it.' });
+    expect(logError).toHaveBeenCalledExactlyOnceWith({ userId: 'visitor' }, 'LLM tool failed', {
+      error,
+      name: 'look_up',
+    });
+  });
+
+  it('should not ask for another answer when an action fails', async () => {
+    draw.mockThrow(new Error('No pencil'));
+
+    const reply = await runToolCall({ id: '1', input: { animal: 'zebu' }, name: 'draw' }, TOOLS, fakeToolContext());
+
+    expect(reply).toStrictEqual({ needsAnswer: false, text: 'Error: the tool failed. Answer without it.' });
   });
 });

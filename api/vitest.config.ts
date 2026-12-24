@@ -1,45 +1,38 @@
-import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
-
-const apiPath = fileURLToPath(new URL('.', import.meta.url));
 
 export default defineConfig({
   ssr: {
     resolve: {
-      // '#resources/*' resolves to resources.fixtures (see package.json "imports").
-      // 'development|production' is Vite's OR syntax: it keeps Vite's own mode condition, which
-      // setting `conditions` would otherwise replace. Set it together with RESOURCES_DIR below,
-      // see resources.fixtures/README.md.
+      // `fixtures` makes `#resources/*` name resources.fixtures (`imports` of package.json), as RESOURCES_DIR does below
+      // for the files read at runtime. The two others are the defaults of Vite, which `conditions` replaces.
       conditions: ['fixtures', 'node', 'development|production'],
     },
   },
   test: {
+    // the tests give the same result whatever the shell of the developer exports
     env: {
-      // admin credentials: basic auth (src/routes/index.ts, src/routes/llmRoute/index.ts) and session login (src/routes/adminRoute)
       ADMIN_PASSWORD: 'test-admin-password',
       ADMIN_USER: 'test-admin',
       ANTHROPIC_API_KEY: 'test-key',
+      ANTHROPIC_BASE_URL: 'http://127.0.0.1:9', // no test reaches a provider: nothing answers on this port
       API_URL: 'http://localhost:3000',
-      // pinned so that a shell exporting the real values does not change the tests
       DIALOGFLOW_ENVIRONMENT_ID: 'test-environment',
       DIALOGFLOW_PROJECT_ID: 'test-project',
       ENVIRONMENT: 'TEST',
       FRONT_URL: 'http://localhost:3000',
-      MAX_DB_SIZE_GB: '10', // read by cleanDb
-      NODE_APP_PATH: apiPath,
+      MAX_DB_SIZE_GB: '10',
       OPENAI_API_KEY: 'test-key',
+      OPENAI_BASE_URL: 'http://127.0.0.1:9',
       OPENROUTER_API_KEY: 'test-key',
-      // files read at runtime come from the fixtures too: see resources.fixtures/README.md
       RESOURCES_DIR: 'resources.fixtures',
     },
     environment: 'node',
-    // after each test: queued mock values are dropped and every vi.fn(impl) returns to impl
+    // before each test, a mock forgets its calls and its values: vi.fn(impl) is impl again
     mockReset: true,
     projects: [
       {
         extends: true,
         test: {
-          // next to the code, nothing external: settings and logger mocked in setup.ts, the rest in the test file
           include: ['src/**/*.test.ts'],
           name: 'unit',
           setupFiles: ['test/unit/setup.ts'],
@@ -48,8 +41,7 @@ export default defineConfig({
       {
         extends: true,
         test: {
-          hookTimeout: 120_000, // the first run downloads the MongoDB binary
-          // MongoDB in memory, external services faked once for all files in setup.ts
+          hookTimeout: 120_000, // the first run downloads MongoDB
           include: ['test/**/*.test.ts'],
           name: 'integration',
           setupFiles: ['test/integration/setup.ts'],

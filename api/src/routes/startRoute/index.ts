@@ -1,171 +1,87 @@
-import type { StartRequest } from '@cv-assistant/contract/payloads.ts';
+import type { StartResponse } from '@cv-assistant/contract/payloads.ts';
 import type { Request, Response } from 'express';
 
-import _ from 'lodash';
+import { z } from 'zod';
 
 import type { IpData } from '../../controllers/ipController.ts';
-import type { PopulatedConversation } from '../../models/conversation.ts';
 
-import { formatConversationToFront } from '../../controllers/formatController.ts';
+import { SUPPORTED_LANGUAGES } from '../../constants.ts';
+import { findConversation, openConversation } from '../../controllers/conversationController.ts';
 import { getIpData, isCountryBanned, isIpBanned } from '../../controllers/ipController.ts';
-import { getSetting } from '../../controllers/settingController/index.ts';
+import { formatConversationToFront } from '../../controllers/responsesController/sentResponses.ts';
 import { rateLimiters } from '../../infra/rateLimiters.ts';
-import { ConversationModel } from '../../models/conversation.ts';
-import { UserModel } from '../../models/user.ts';
 import { logError, logInfo } from '../../utils/logger.ts';
 import { validObjectId } from '../../utils/objectId.ts';
 import { getHeadline } from './headline.ts';
 
-const USER_CONVERSATIONS = {
-  path: 'conversations',
-  populate: { options: { sort: { createdAt: -1 } }, path: 'messages' },
-};
+const objectId = z.unknown().transform(validObjectId).optional();
 
-/** A user with every conversation and its messages loaded. */
-function findUserWithConversations(userId: unknown) {
-  return UserModel.findById(userId).populate<{ conversations: PopulatedConversation[] }>(USER_CONVERSATIONS);
+/** The StartRequest of the site. Anything unexpected in it counts as missing. */
+const startRequest = z
+  .object({
+    allConversations: z.boolean().optional().catch(undefined),
+    conversationId: objectId,
+    language: z.enum(SUPPORTED_LANGUAGES).optional().catch(undefined),
+    origin: z.string().optional().catch(undefined),
+    userId: objectId,
+  })
+  .catch({});
+
+/** POST /api/start: finds or creates the conversation of a visitor, and answers with the messages to show. */
+export async function startRoute(req: Request, res: Response): Promise<Response> {
+  const { allConversations = false, conversationId, language, origin = '', userId } = startRequest.parse(req.body);
+  try {
+    const { isAllowed } = await rateLimiters.startPerIp.request(req.ip ?? 'undefined');
+    if (!isAllowed) return res.status(429).json('Too Many Requests');
+    if (await isIpRefused(req.ip)) return res.status(403).json('Forbidden');
+
+    const known = await findConversation({ allConversations, conversationId, userId });
+    const location = known.conversation ? known.conversation.ip : await findLocation(req.ip);
+    if (await isCountryBanned(location?.country)) return res.status(403).json('Forbidden');
+    if (!language) return res.status(400).json('Missing language');
+
+    const { conversation, user } = await openConversation({
+      ...known,
+      ip: req.ip,
+      language,
+      location,
+      origin,
+      userAgent: req.get('User-Agent'),
+    });
+    logInfo({ conversationId: conversation._id, userId: user._id }, 'start');
+
+    const shown = (allConversations ? user.conversations : [conversation]).map(formatConversationToFront);
+    return res.json({
+      ...shown.at(-1),
+      conversationId: String(conversation._id),
+      headline: getHeadline(),
+      responses: shown.flatMap(({ responses }) => responses),
+      userId: String(user._id),
+    } satisfies StartResponse<Date | string>);
+  } catch (error) {
+    logError({ conversationId, userId }, 'start route error', error);
+    return res.status(500).json(String(error));
+  }
 }
 
-type UserWithConversations = NonNullable<Awaited<ReturnType<typeof findUserWithConversations>>>;
-/** What the route reads of a conversation. */
-type StartConversation = Pick<PopulatedConversation, '_id' | 'ip' | 'messages' | 'user'>;
-
-/**
- * POST /api/start: finds or creates the user and the conversation of a visitor, and answers with the
- * messages to show.
- */
-export async function startRoute(req: Request, res: Response): Promise<Response> {
-  // The body as the client sends it: nothing checks its fields. Express 5 leaves it undefined for a request
-  // without a JSON body
-  const body = (req.body ?? {}) as Partial<StartRequest>;
-  // an id that is not the string of an ObjectId is treated as absent: an object would act as a query operator
-  const userId = validObjectId(body.userId);
-  const conversationId = validObjectId(body.conversationId);
+/** A check that fails counts as a ban. */
+async function isIpRefused(ip: string | undefined): Promise<boolean> {
   try {
-    let user: null | undefined | UserWithConversations;
-    let conversation: null | StartConversation | undefined;
-    let ipData: IpData | undefined;
-
-    // RATE LIMIT PER IP
-    try {
-      await rateLimiters.startPerIp.consume(req);
-    } catch (err) {
-      if (err instanceof Error) {
-        void logError({}, 'on consume startPerIp rateLimiter', req.ip, err);
-      }
-      return res.status(429).json('Too Many Requests');
-    }
-
-    // CHECK IF IP IS BANNED
-    try {
-      const isIpBan = await isIpBanned(req.ip);
-      if (isIpBan) {
-        void logInfo({ conversationId, userId }, `Banned IP detected - ${String(req.ip)}`);
-        return res.status(403).json('Forbidden');
-      }
-    } catch (err) {
-      void logError({}, 'isIpBanned error', req.ip, err);
-      return res.status(403).json('Forbidden');
-    }
-
-    // FIND USER AND CONVERSATION
-    // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- any falsy value means no
-    const allConversations = body.allConversations || false;
-    if (userId) {
-      user = await findUserWithConversations(userId);
-      if (conversationId && user) {
-        conversation = await ConversationModel.findOneWithPopulate({ _id: conversationId, user: userId });
-      } else if (user && allConversations) {
-        conversation = _.last(user.conversations);
-      }
-    } else if (conversationId) {
-      conversation = await ConversationModel.findByIdWithPopulate(conversationId);
-      if (conversation) {
-        user = await findUserWithConversations(conversation.user);
-      }
-    }
-
-    // CHECK IF IP COUNTRY IS BANNED
-    if (conversation) {
-      const isCountryBan = await isCountryBanned(conversation.ip?.country);
-      if (isCountryBan) {
-        return res.status(403).json('Forbidden');
-      }
-    } else {
-      try {
-        ipData = await getIpData(req.ip);
-        const isCountryBan = await isCountryBanned(ipData.country);
-        if (isCountryBan) {
-          return res.status(403).json('Forbidden');
-        }
-      } catch (err) {
-        void logError({ conversationId, userId }, 'start - getIpData error', err);
-        // do not return error, or block user
-      }
-    }
-
-    // CHECK IF LANGUAGE IS PROVIDED
-    if (!body.language) {
-      return res.status(400).json('Missing language');
-    }
-
-    void logInfo({ conversationId, userId }, 'start');
-
-    // CREATE USER
-    if (!user) {
-      // a new user has no conversation: its empty array is also the loaded one
-      user = (await UserModel.create({})) as unknown as UserWithConversations;
-      void logInfo({ userId: user._id }, 'start - user created');
-    }
-
-    // CREATE CONVERSATION
-    if (!conversation) {
-      const ORIGIN_QUERY_MAX_LENGTH = await getSetting('ORIGIN_QUERY_MAX_LENGTH');
-      const origin = typeof body.origin === 'string' ? body.origin : '';
-      const created = await ConversationModel.create({
-        ip: {
-          address: req.ip,
-          city: ipData?.city,
-          country: ipData?.country,
-          region: ipData?.region,
-        },
-        language: body.language,
-        origin: origin.trim().slice(0, ORIGIN_QUERY_MAX_LENGTH),
-        user: user._id,
-        userAgent: req.get('User-Agent'),
-      });
-
-      // a new conversation has no message: its empty array is also the loaded one, and its user is not read
-      conversation = created as unknown as StartConversation;
-      // The document, not its id: an id pushed into the loaded array turns every conversation back into an id
-      user.conversations.push(created as unknown as PopulatedConversation);
-      await user.save();
-      void logInfo({ conversationId: conversation._id, userId: user._id }, 'start - conversation created');
-    }
-
-    // send olds messages from all previous conversations
-    if (allConversations && user.conversations.length > 0) {
-      const conversations = user.conversations.map(formatConversationToFront);
-      const responses = _.flatten(conversations.map((conv) => conv.responses));
-      void logInfo({ conversationId: conversation._id, userId: user._id }, 'start - send all conversations');
-      return res.json({
-        ..._.last(conversations),
-        conversationId: conversation._id,
-        headline: getHeadline(),
-        responses,
-        userId: user._id,
-      });
-    }
-
-    void logInfo({ conversationId: conversation._id, userId: user._id }, 'start - send previous conversation');
-    return res.json({
-      ...formatConversationToFront(conversation),
-      conversationId: conversation._id,
-      headline: getHeadline(),
-      userId: user._id,
-    });
+    const isBanned = await isIpBanned(ip);
+    if (isBanned) logInfo({}, `Banned IP detected - ${String(ip)}`);
+    return isBanned;
   } catch (error) {
-    void logError({ conversationId, userId }, 'start route error', error);
-    return res.status(500).json(String(error));
+    logError({}, 'isIpBanned error', ip, error);
+    return true;
+  }
+}
+
+/** Undefined when the search fails, which does not stop the visitor. */
+async function findLocation(ip: string | undefined): Promise<IpData | undefined> {
+  try {
+    return await getIpData(ip);
+  } catch (error) {
+    logError({}, 'start - getIpData error', error);
+    return undefined;
   }
 }

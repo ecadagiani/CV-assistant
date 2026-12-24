@@ -1,174 +1,102 @@
-import type { QueryFilter } from 'mongoose';
+import type { Language } from '@cv-assistant/contract/constants.ts';
 
 import _ from 'lodash';
 
+import { PAYLOADS } from '#resources/constants/payloads.ts';
 import { QUESTION_ID } from '#resources/constants/questionId.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import type { getResponse } from '../../src/controllers/responsesController/responses.ts';
-import type { ConversationDocument } from '../../src/models/conversation.ts';
-import type { LlmLimiter } from '../../src/models/llmLimiter.ts';
+import type { Message } from '../../src/models/message/index.ts';
+import type { SemanticCacheDocument } from '../../src/models/semanticCache.ts';
 
-import { selectRandomButtons, translateButtons } from '../../src/chat/middlewares/findButtons.ts';
-import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
-import {
-  getLlmUserLimit,
-  getModelFromLimiter,
-  incrementModelCount,
-} from '../../src/controllers/llmController/limiter.ts';
-import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
-import { MessageModel } from '../../src/models/message/index.ts';
-import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
+import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
+import { getResponse } from '../../src/controllers/responsesController/responses.ts';
 
-export async function createMessage({
-  conversation,
-  date,
-  payload,
-  questionId,
-  responseId,
-  responsesFunction,
-  userTextEn,
-  userTextFr,
-}: {
-  conversation: ConversationDocument;
-  date: Date;
-  payload?: string | undefined;
-  questionId: string;
-  responseId: string;
-  responsesFunction: ReturnType<typeof getResponse>;
-  userTextEn: string;
-  userTextFr: string;
-}) {
-  const computeTime = _.random(20, 100);
-  const message = new MessageModel({
-    buttons: translateButtons(selectRandomButtons(3, {})),
-    conversation: conversation._id,
-    input: {
-      type: INPUT_TYPE.DEFAULT,
-    },
-    language: conversation.language,
-    questionId,
-    receivedAt: new Date(date.getTime()),
-    repliedAt: new Date(date.getTime() + computeTime),
-    responseId,
-    responses: responsesFunction({ language: conversation.language }),
-    userMessage: {
-      content: {
-        payload,
-        text: conversation.language === 'fr' ? userTextFr : userTextEn,
-      },
-      type: USER_MESSAGE_TYPE.DEFAULT,
-    },
-  });
+/** What a message does not share with the others of its chat. */
+export type MessageContent = { answerTimeMs: number } & Partial<Message>;
 
-  message.createdAt = date;
-  message.updatedAt = date;
+export const LLM_QUESTION = 'Random user question';
+export const LLM_ANSWER = 'llm response';
 
-  await message.save();
-  conversation.messages.push(message._id);
-  conversation.updatedAt = date;
-  await conversation.save();
-  return message;
+const PREPARED_QUESTIONS = [
+  {
+    payload: PAYLOADS.DEGREE,
+    questionId: QUESTION_ID.Q_DEGREE,
+    responseId: RESPONSE_ID.R_DEGREE,
+    text: { en: 'What are your degrees?', fr: 'Quels sont vos diplômes ?' },
+  },
+  {
+    payload: PAYLOADS.SUMMARY,
+    questionId: QUESTION_ID.Q_SUMMARY,
+    responseId: RESPONSE_ID.R_SUMMARY,
+    text: { en: 'Can you give me a summary?', fr: 'Pouvez-vous me donner un résumé ?' },
+  },
+  {
+    payload: PAYLOADS.ALL_POSSIBILITIES,
+    questionId: QUESTION_ID.Q_ALL_POSSIBILITIES,
+    responseId: RESPONSE_ID.R_ALL_POSSIBILITIES,
+    text: { en: 'What are all the possibilities?', fr: 'Quelles sont toutes les possibilités ?' },
+  },
+  {
+    payload: PAYLOADS.PRICING,
+    questionId: QUESTION_ID.Q_PRICE,
+    responseId: RESPONSE_ID.R_PRICE,
+    text: { en: 'What are your rates?', fr: 'Quels sont vos tarifs ?' },
+  },
+  {
+    payload: PAYLOADS.SKILLS,
+    questionId: QUESTION_ID.Q_SKILLS,
+    responseId: RESPONSE_ID.R_SKILLS,
+    text: { en: 'What are your skills?', fr: 'Quelles sont vos compétences ?' },
+  },
+  {
+    questionId: QUESTION_ID.Q_TIMELINE,
+    responseId: RESPONSE_ID.R_TIMELINE,
+    text: { en: 'Can you show me the timeline?', fr: 'Pouvez-vous me montrer la chronologie ?' },
+  },
+  {
+    questionId: QUESTION_ID.Q_WELCOME,
+    responseId: RESPONSE_ID.R_HELLO,
+    text: { en: 'Hello', fr: 'Bonjour' },
+  },
+];
+
+export function getWelcome(language: Language): MessageContent {
+  return {
+    answerTimeMs: 20,
+    questionId: QUESTION_ID.Q_INITIATE,
+    responseId: RESPONSE_ID.R_FIRST_WELCOME,
+    responses: getResponse(RESPONSE_ID.R_FIRST_WELCOME, { language }),
+    userMessage: { type: USER_MESSAGE_TYPE.INITIATE },
+  };
 }
 
-export async function createLLMMessage({
-  conversation,
-  date,
-  responseText,
-  userText,
-}: {
-  conversation: ConversationDocument;
-  date: Date;
-  responseText: string;
-  userText: string;
-}) {
-  const ipAddress = conversation.ip?.address;
-  // find llmLimiter by user or ipAdress
-  // the casts: see getLlmLimiterForConversation, which this copies
-  let llmLimiter = await LlmLimiterModel.findOne({
-    $or: [{ user: conversation.user }, { ipAddress }],
-  } as QueryFilter<LlmLimiter>);
-  if (!llmLimiter) {
-    const { largeModelLimit, slimModelLimit } = await getLlmUserLimit(date);
-    llmLimiter = await LlmLimiterModel.create({
-      createdAt: date, // set here: Mongoose ignores a change of createdAt on a saved document
-      ipAddress,
-      largeModelLimit,
-      slimModelLimit,
-      user: conversation.user,
-    } as Partial<LlmLimiter>);
-  }
-  llmLimiter.updatedAt = date;
+export function getPreparedAnswers(language: Language): MessageContent[] {
+  const questions = _.sampleSize(PREPARED_QUESTIONS, _.random(2, 6));
+  return questions.map(({ payload, questionId, responseId, text }) => ({
+    answerTimeMs: _.random(20, 100),
+    questionId,
+    responseId,
+    responses: getResponse(responseId, { language }),
+    userMessage: { content: { payload, text: text[language] }, type: USER_MESSAGE_TYPE.DEFAULT },
+  }));
+}
 
-  const { model, modelSize } = await getModelFromLimiter(llmLimiter);
-  if (!model) return;
-
-  const semanticCache = new SemanticCacheModel({
-    model,
-    modelSize,
-    question: userText,
-    responses: [{ language: conversation.language, response: responseText }],
-  });
-  /* eslint-disable @typescript-eslint/no-unsafe-class-instance-assignment -- Mongoose names the Date class NativeDate */
-  semanticCache.createdAt = date;
-  semanticCache.updatedAt = date;
-  /* eslint-enable @typescript-eslint/no-unsafe-class-instance-assignment */
-  await semanticCache.save();
-
-  const computeTime = _.random(800, 5000);
-  const message = new MessageModel({
-    buttons: translateButtons(selectRandomButtons(3, {})),
-    conversation: conversation._id,
-    detectedLanguage: conversation.language,
+/** An answer that the LLM has just written, and that this semantic cache keeps. */
+export function getLlmAnswer(semanticCache: SemanticCacheDocument, language: Language): MessageContent {
+  return {
+    answerTimeMs: _.random(800, 5000),
+    detectedLanguage: language,
     generated: true,
-    input: {
-      type: INPUT_TYPE.DEFAULT,
-    },
-    intent: {
-      displayName: 'Default Fallback Intent',
-      isFallback: true,
-    },
-    language: conversation.language,
-    model,
-    modelSize,
+    intent: { displayName: 'Default Fallback Intent', isFallback: true },
+    model: semanticCache.model,
+    modelSize: semanticCache.modelSize,
     questionId: QUESTION_ID.Q_UNKNOWN,
-    receivedAt: new Date(date.getTime()),
-    repliedAt: new Date(date.getTime() + computeTime),
     responseId: RESPONSE_ID.R_LLM,
-    responses: {
-      content: {
-        isVerified: false,
-        text: responseText,
-      },
-      type: RESPONSE_TYPE.LLM_RESPONSE,
-    },
+    responses: [{ content: { isVerified: false, text: LLM_ANSWER }, type: RESPONSE_TYPE.LLM_RESPONSE }],
     semanticCache: semanticCache._id,
     semanticCacheCreated: true,
-    tokens: {
-      completion: _.random(1100, 1500),
-      embedding: _.random(9, 15),
-    },
-    userMessage: {
-      content: {
-        text: userText,
-      },
-      language: conversation.language,
-      type: USER_MESSAGE_TYPE.DEFAULT,
-    },
-  });
-
-  message.createdAt = date;
-  message.updatedAt = date;
-  await message.save();
-
-  conversation.messages.push(message._id);
-  conversation.updatedAt = date;
-  await conversation.save();
-
-  await incrementModelCount(llmLimiter, modelSize);
-  llmLimiter.updatedAt = date;
-  // keeps this date: dated today, a year of seeded answers would spend the global LLM limits of the current month
-  await llmLimiter.save({ timestamps: false });
-
-  return message;
+    tokens: { completion: _.random(1100, 1500), embedding: _.random(9, 15) },
+    userMessage: { content: { text: LLM_QUESTION }, language, type: USER_MESSAGE_TYPE.DEFAULT },
+  };
 }

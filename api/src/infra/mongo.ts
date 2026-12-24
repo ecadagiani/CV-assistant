@@ -1,26 +1,10 @@
 import mongoose from 'mongoose';
 
 import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } from '../config.ts';
-import { logError, logInfo } from '../utils/logger.ts';
 
-/**
- * Connects mongoose to the database.
- *
- * @param uri - MongoDB connection string, built from the DB_* environment variables by default.
- */
-export async function connectToMongo(
-  uri = `mongodb://${DB_USERNAME ?? ''}:${DB_PASSWORD ?? ''}@${DB_HOST ?? ''}:${DB_PORT ?? ''}/${DB_NAME ?? ''}`,
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    void logInfo({ withStdOut: true }, 'Connecting to database...');
-    void mongoose.connect(uri);
-    mongoose.connection.on('error', (err: Error) => {
-      void logError({ withStdOut: true }, 'Error on mongoose.connection', err);
-      reject(err);
-    });
-    mongoose.connection.once('open', () => {
-      void logInfo({ withStdOut: true }, 'Connected to database');
-      resolve();
-    });
-  });
+const DEFAULT_URI = `mongodb://${DB_USERNAME ?? ''}:${DB_PASSWORD ?? ''}@${DB_HOST ?? ''}:${DB_PORT ?? ''}/${DB_NAME ?? ''}`;
+
+/** Connects Mongoose to the database of the environment, unless the caller names another. */
+export async function connectToMongo(uri = DEFAULT_URI): Promise<void> {
+  await mongoose.connect(uri);
 }

@@ -1,26 +1,19 @@
-/** Embeddings of the knowledge base and of the semantic cache, with the LLM_EMBEDDING_MODEL setting. */
 import type { EmbeddingResult } from './providers/types.ts';
 
-import { vectorStoreKeys } from '../../infra/redis.ts';
+import { vectorStoreKeys } from '../../infra/redis/vectorIndexes.ts';
 import { logInfo } from '../../utils/logger.ts';
-import { getSetting, getSettings } from '../settingController/index.ts';
+import { getSettings } from '../settingController/index.ts';
 import { getEmbeddingProvider, parseModelId } from './providers/index.ts';
 
-/**
- * Embeds the text.
- *
- * @param text - The text to embed.
- * @param modelId - The provider:model id of the embedding model; the LLM_EMBEDDING_MODEL setting when omitted.
- * @throws {Error} When the model id is invalid, names Anthropic, or the provider returns no embedding.
- */
-export async function getEmbedding(text: string, modelId?: string): Promise<EmbeddingResult> {
-  const { model, provider } = parseModelId(modelId ?? (await getSetting('LLM_EMBEDDING_MODEL')));
+/** Embeds a text with a provider:model id. */
+export async function getEmbedding(text: string, modelId: string): Promise<EmbeddingResult> {
+  const { model, provider } = parseModelId(modelId);
   const result = await getEmbeddingProvider(provider).embed(model, text);
-  void logInfo({}, 'LLM embedding', { model, provider, totalTokens: result.totalTokens });
+  logInfo({}, 'LLM embedding', { model, provider, totalTokens: result.totalTokens });
   return result;
 }
 
-/** The current embedding model and the Redis names of its vectors (see vectorStoreKeys). */
+/** The embedding model of the settings and the Redis names of its vectors, in one read: the admin can change it. */
 export async function getVectorStore(): Promise<{ model: string } & ReturnType<typeof vectorStoreKeys>> {
   const { LLM_EMBEDDING_MODEL, LLM_EMBEDDING_SIZE } = await getSettings('LLM_EMBEDDING_MODEL', 'LLM_EMBEDDING_SIZE');
   return { model: LLM_EMBEDDING_MODEL, ...vectorStoreKeys(LLM_EMBEDDING_MODEL, LLM_EMBEDDING_SIZE) };

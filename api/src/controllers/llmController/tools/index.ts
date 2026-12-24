@@ -1,4 +1,4 @@
-/** The tools of the LLM, the same for every provider: what a request offers, and the rounds of calls of an answer. */
+/** The rounds of an answer whose model calls tools, the same for every provider. */
 import _ from 'lodash';
 import { z } from 'zod';
 
@@ -16,36 +16,29 @@ import type { LlmTool, ToolContext } from './types.ts';
 import { TOOLS } from './registry.ts';
 import { runToolCall } from './runToolCall.ts';
 
-/**
- * Ends the results of a turn without a lookup that leaves the answer without text: a model told only `Done.` can stop
- * there.
- */
+/** Added to the results of a turn that leaves the answer without text: a model told only `Done.` can stop there. */
 export const TEXT_MISSING = 'The visitor has received no text yet: write your answer to their question now.';
 
-function toDefinition({ description, input, name }: LlmTool): ToolDefinition {
-  return { description, inputSchema: _.omit(z.toJSONSchema(input, { io: 'input' }), '$schema'), name };
-}
+type RoundOptions = {
+  /** How many times the model can be asked again. 0 leaves only the actions. */
+  maxRounds: number;
+  /** Once aborted, no tool runs and no request leaves. */
+  signal?: AbortSignal | undefined;
+};
 
 /**
- * Streams an answer whose model can call the tools of registry.ts. After a turn with calls, the model is asked again
- * when one of them is a lookup, or when the answer has no text yet, whatever was called: at most `maxRounds` times. The
- * last of these requests offers no lookup.
+ * Streams the text of an answer and the usage of each request, while the model calls the tools of registry.ts. After a
+ * turn with calls, the model is asked again when one of them is a lookup, or when the answer has no text yet: at most
+ * `maxRounds` times, the last one without any lookup.
  *
- * An answer must have a text: when these requests end without any, one closing request follows, beyond `maxRounds`,
- * that withholds every tool, so that the model can only write. It is never repeated: an answer ends without text only
- * if the model writes none there either. When a turn without a lookup leaves the answer without text, its last result
- * tells the model to write (TEXT_MISSING).
- *
- * @param request - The first request, without its tools.
- * @param options.maxRounds - How many times the model can be asked again. 0 leaves only the actions.
- * @param options.signal - Aborted when nobody waits for the answer any more: no tool runs and no request leaves then.
- * @returns The text of every request, and the usage of each.
+ * An answer needs a text: when these requests end without any, one last request withholds every tool, so that the model
+ * can only write.
  */
 export async function* streamWithTools(
   { streamChat }: ChatProvider,
   request: ChatRequest,
   context: ToolContext,
-  { maxRounds, signal }: { maxRounds: number; signal?: AbortSignal | undefined },
+  { maxRounds, signal }: RoundOptions,
 ): AsyncGenerator<TextEvent | UsageEvent> {
   const actions = TOOLS.filter(({ kind }) => kind === 'action');
   const tools = maxRounds > 0 ? TOOLS : actions;
@@ -59,7 +52,10 @@ export async function* streamWithTools(
     const allowedTools = canAskAgain ? tools : actions;
     const offeredTools = isClosing ? [] : allowedTools;
     const withheldTools = _.difference(tools, offeredTools).map(({ name }) => name);
-    const events = streamChat({ ...request, rounds: [...rounds], tools: tools.map(toDefinition), withheldTools });
+    const events = streamChat(
+      { ...request, rounds: [...rounds], tools: tools.map(toDefinition), withheldTools },
+      signal,
+    );
     let toolCalls: ToolCallsEvent | undefined;
     let startsParagraph = hasText;
     for await (const event of events) {
@@ -76,8 +72,9 @@ export async function* streamWithTools(
       }
       yield event;
     }
-    if (isClosing || (hasText && !toolCalls)) return;
+    // before any return: the stream of OpenAI ends without error when it is aborted
     signal?.throwIfAborted();
+    if (isClosing || (hasText && !toolCalls)) return;
 
     let hasLookup = false;
     if (toolCalls) {
@@ -96,4 +93,8 @@ export async function* streamWithTools(
     // no text, and no other request allowed or nothing to give back to the model
     isClosing = !hasText && !(canAskAgain && toolCalls);
   }
+}
+
+function toDefinition({ description, input, name }: LlmTool): ToolDefinition {
+  return { description, inputSchema: _.omit(z.toJSONSchema(input, { io: 'input' }), '$schema'), name };
 }

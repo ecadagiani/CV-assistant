@@ -2,45 +2,40 @@ import type { AdminFilterType, AdminResourceName, AdminSort } from '@cv-assistan
 import type { Document, Model, PopulateOptions } from 'mongoose';
 import type { z } from 'zod';
 
-/** A MongoDB filter built by the admin, never read from a request as it is. */
+/** Written by the code of the admin, never read from a request as it is. */
 export type MongoFilter = Record<string, unknown>;
 
-/** A document of one of the 8 models: its own fields are read with `get`. */
+/** A document of any collection: `get` reads its fields. */
 export type AdminDocument = Document;
 
-/** A list filter that is not a path of the document. */
-export type ComputedFilter = {
-  /** Called with a value its type accepted. */
-  toQuery: (value: string) => MongoFilter;
-  type: AdminFilterType;
-};
+/** A filter that is not a path of the document: the query behind each of its values. */
+export type ComputedFilter = { queries: Record<string, MongoFilter>; type: AdminFilterType };
 
-/** A write body: only the declared fields, any other refused. */
-export type WriteBody = z.ZodObject<z.core.$ZodLooseShape, z.core.$strict>;
+/** Avoid `refine` on it: an update accepts a part of the body, and `partial()` throws on a refined schema. */
+type WriteBody = z.ZodObject<z.core.$ZodLooseShape, z.core.$strict>;
 
-/** What the admin routes may do on a collection. An absent operation answers 404. */
+/** What the admin can do with a collection, besides showing and deleting its documents. */
 export type AdminResource = {
-  /** After a successful creation, update or removal. `modified` lists the paths the write changed. */
-  afterWrite?: (doc: AdminDocument, change: { modified: readonly string[]; removed: boolean }) => void;
-  /** Before save() of a validated document: a throw cancels the write. */
+  /** Runs after a creation, an update or a deletion, which modifies no path. */
+  afterWrite?: (doc: AdminDocument, modifiedPaths: readonly string[]) => void;
+  /** Runs on a valid document before its save, which it cancels when it throws. */
   beforeSave?: (doc: AdminDocument) => Promise<void>;
-  /** Filters that are not a path of the document. */
   computedFilters?: Record<string, ComputedFilter>;
-  /** The body a creation accepts. Absent: the resource cannot be created. */
+  /** Without it, the admin cannot create a document. */
   createBody?: WriteBody;
-  /** The order of a list whose query names none, shown on its column header by GET /api/admin/meta. */
+  /** The order of a list when the request asks for none. */
   defaultSort: AdminSort;
-  /** The list filters, by path of the document. */
+  /** By path of the document. */
   filters: Record<string, AdminFilterType>;
-  /** The fields a list returns, those of its columns, besides `_id`. */
+  /** The paths that a list shows, besides `_id`. */
   listFields: readonly string[];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the 8 models have unrelated document types
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the models have unrelated document types
   model: Model<any, object, any, any>;
   name: AdminResourceName;
-  /** Undoes what beforeSave wrote outside MongoDB, when the save of a new document fails after it. */
+  /** Undoes what `beforeSave` wrote outside MongoDB, when the save of a new document then fails. */
   onCreateFailed?: (doc: AdminDocument) => Promise<void>;
-  remove?: true;
+  /** The documents that come with one document when it is shown. */
   showPopulate?: PopulateOptions[];
-  /** The body an update accepts, any subset of it. Absent: the resource cannot be updated. */
+  /** Without it, the admin cannot update a document. */
   updateBody?: WriteBody;
 };

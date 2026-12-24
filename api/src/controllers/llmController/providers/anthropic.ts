@@ -92,16 +92,19 @@ function toConversation(request: ChatRequest) {
   };
 }
 
-async function* streamChat(request: ChatRequest): AsyncGenerator<ChatEvent> {
+async function* streamChat(request: ChatRequest, signal?: AbortSignal): AsyncGenerator<ChatEvent> {
   const { model, reasoningEffort, system, userId } = request;
-  const stream = getAnthropicClient().beta.messages.stream({
-    max_tokens: MAX_TOKENS,
-    metadata: { user_id: userId },
-    model,
-    ...(reasoningEffort && { output_config: { effort: toAnthropicEffort(reasoningEffort) } }),
-    system,
-    ...toConversation(request),
-  });
+  const stream = getAnthropicClient().beta.messages.stream(
+    {
+      max_tokens: MAX_TOKENS,
+      metadata: { user_id: userId },
+      model,
+      ...(reasoningEffort && { output_config: { effort: toAnthropicEffort(reasoningEffort) } }),
+      system,
+      ...toConversation(request),
+    },
+    { signal },
+  );
   // the JSON of each call, by index of its block: the SDK repairs a truncated one instead of reporting it
   const inputs: Record<number, string> = {};
   for await (const event of stream) {

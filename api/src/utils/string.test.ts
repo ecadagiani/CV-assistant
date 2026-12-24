@@ -1,28 +1,25 @@
 import { describe, expect, it } from 'vitest';
 
-import { limitStringByDelimitor, sliceAddEllipsis } from './string.ts';
+import { cutAfterWord, sliceAddEllipsis } from './string.ts';
 
-describe('limitStringByDelimitor', () => {
-  it('goes onward to the end of the word that crosses the limit', () => {
-    expect(limitStringByDelimitor('one two three four', 5)).toBe('one two');
-  });
-
-  it('caps the onward overflow at maxOnwardSize', () => {
-    expect(limitStringByDelimitor(`ab ${'c'.repeat(50)}`, 4, ' ', true, 3)).toBe('ab cccc'); // limit 4 + 3 characters
-  });
-
-  it('stops before the word that would cross the limit when not onward', () => {
-    expect(limitStringByDelimitor('one two three four', 9, ' ', false)).toBe('one two');
-  });
-
-  it('splits on another delimiter', () => {
-    expect(limitStringByDelimitor('a,bb,ccc', 3, ',')).toBe('a,bb');
+describe('cutAfterWord', () => {
+  it.each([
+    { expected: 'one two', limit: 5, text: 'one two three' },
+    { expected: 'one two', limit: 7, text: 'one two three' },
+    { expected: 'one two three', limit: 8, text: 'one two three' },
+    { expected: 'one two three', limit: 50, text: 'one two three' },
+    { expected: 'abcdefghijklmnopqrstuvw', limit: 3, text: 'abcdefghijklmnopqrstuvwxyz' },
+  ])('should give "$expected" when the limit of "$text" is $limit', ({ expected, limit, text }) => {
+    expect(cutAfterWord(text, limit)).toBe(expected);
   });
 });
 
 describe('sliceAddEllipsis', () => {
-  it('adds an ellipsis only when the text was cut', () => {
-    expect(sliceAddEllipsis('one two three four', 5)).toBe('one two...');
+  it('should end the text with an ellipsis when words are missing', () => {
+    expect(sliceAddEllipsis('one two three', 5)).toBe('one two...');
+  });
+
+  it('should return the text as it is when it fits', () => {
     expect(sliceAddEllipsis('one two', 50)).toBe('one two');
   });
 });

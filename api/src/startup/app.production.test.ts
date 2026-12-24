@@ -1,7 +1,7 @@
 /** The app behind the proxy of production, with a fake route. */
-import type { RequestHandler } from 'express';
+import type { Request, Response } from 'express';
 
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { useApp } from '../../test/helpers/httpServer.ts';
 import { createApp } from './app.ts';
@@ -10,17 +10,19 @@ vi.mock(import('../config.ts'), async (importOriginal) => ({
   ...(await importOriginal()),
   IS_PRODUCTION: true,
 }));
-vi.mock('../routes/index.ts', () => {
-  const router: RequestHandler = ({ ip }, res) => {
+vi.mock('../routes/index.ts', () => ({
+  apiRouter: ({ ip }: Request, res: Response) => {
     res.json({ ip });
-  };
-  return { apiRouter: router };
-});
+  },
+}));
 
 const request = useApp(createApp);
 
-it('takes the address of the visitor from the proxy, for the bans and the limits', async () => {
-  const response = await request('/api/ping', { headers: { 'X-Forwarded-For': '203.0.113.7' } });
+describe('createApp', () => {
+  // the bans and the limits count by address
+  it('should take the address of the visitor from the proxy when it runs in production', async () => {
+    const response = await request('/api/ping', { headers: { 'X-Forwarded-For': '203.0.113.7' } });
 
-  expect(await response.json()).toStrictEqual({ ip: '203.0.113.7' });
+    expect(await response.json()).toStrictEqual({ ip: '203.0.113.7' });
+  });
 });

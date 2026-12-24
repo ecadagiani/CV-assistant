@@ -1,6 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { RESPONSE_TYPE } from '../../../constants.ts';
 import { initI18n } from '../../../infra/i18n.ts';
 import { companyExperience } from './companyExperience.ts';
 
@@ -9,13 +8,19 @@ beforeAll(async () => {
 });
 
 describe('companyExperience', () => {
-  it('shows the cards of the company, with their kind', () => {
-    expect(companyExperience.build({ company: 'acme_robotics' }, 'fr')).toMatchObject([
-      { content: { id: 'acme_robotics_job', kind: 'work' }, type: RESPONSE_TYPE.EVENT },
-    ]);
+  it('should show the cards of the company', () => {
+    const responses = companyExperience.build({ company: 'acme_robotics' }, 'fr');
+
+    expect(responses).toMatchObject([{ content: { id: 'acme_robotics_job', kind: 'work' }, type: 'EVENT' }]);
   });
 
-  it('offers only the companies that have a card', () => {
+  it('should show nothing for a company whose events have no card', () => {
+    const responses = companyExperience.build({ company: 'initech_school' }, 'fr');
+
+    expect(responses).toStrictEqual([]);
+  });
+
+  it('should offer to the LLM only the companies that have a card', () => {
     expect(companyExperience.parameters.shape.company.options).toStrictEqual(['acme_robotics']);
   });
 });

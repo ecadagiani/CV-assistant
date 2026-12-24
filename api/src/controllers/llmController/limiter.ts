@@ -1,186 +1,120 @@
-import type { QueryFilter, Types } from 'mongoose';
+/** The quota of LLM answers: a few from the large model for each visitor, then from the slim one, within a monthly budget. */
+import type { Types } from 'mongoose';
+
+import { getDaysInMonth, startOfDay, startOfMonth, subDays } from 'date-fns';
+import _ from 'lodash';
 
 import type { ModelSize } from '../../constants.ts';
-import type { LlmLimiter, LlmLimiterDocument } from '../../models/llmLimiter.ts';
+import type { Conversation } from '../../models/conversation.ts';
+import type { LlmLimiterDocument } from '../../models/llmLimiter.ts';
 
 import { MODEL_SIZE } from '../../constants.ts';
 import { LlmLimiterModel } from '../../models/llmLimiter.ts';
-import { getDaysUntilEndOfMonth } from '../../utils/date.ts';
-import { getSetting, getSettings } from '../settingController/index.ts';
+import { getSettings } from '../settingController/index.ts';
 
-export async function getAverageLlmUserPerDay(date = new Date()): Promise<number> {
-  // the correct way, is to match message with responseId=R_LLM, and group by user
-  // but to avoid to query message, for better performance, we use the createdAt of the llmLimiter, it's not perfect, but it's a good approximation
-  const nbDays = 14;
-  const twoWeekPastDate = new Date(date.getFullYear(), date.getMonth(), date.getDate() - nbDays);
-  const nbUsersUsingLlm = await LlmLimiterModel.aggregate<{ count: number }>([
-    {
-      $match: {
-        createdAt: { $gte: twoWeekPastDate },
-      },
-    },
-    {
-      $group: {
-        _id: null,
-        count: { $sum: 1 },
-      },
-    },
-  ]);
+const DAYS_OBSERVED = 14;
 
-  const count = nbUsersUsingLlm[0]?.count ?? 0;
-  return count / nbDays;
+type Visitor = { ip?: Conversation['ip']; user?: { _id: Types.ObjectId } | undefined };
+
+/** Finds the limiter of a visitor by user or by IP: clearing the cookies does not give a new quota. */
+export async function getLlmLimiterForConversation({ ip, user }: Visitor): Promise<LlmLimiterDocument> {
+  if (!ip?.address || !user) throw new TypeError('The conversation has no IP or no user');
+  const owner = { ipAddress: ip.address, user: user._id };
+
+  const limiter = await LlmLimiterModel.findOne({ $or: [{ user: owner.user }, { ipAddress: owner.ipAddress }] });
+  if (limiter && !limiter.isTooOld()) return limiter;
+
+  const limits = await getLlmUserLimit();
+  if (!limiter) return LlmLimiterModel.create({ ...owner, ...limits });
+  return limiter.set({ ...limits, largeModelCount: 0, slimModelCount: 0 }).save();
 }
 
-export async function getTokenConsumedForMonth(date = new Date()): Promise<{ totalLarge: number; totalSlim: number }> {
-  const firstAtMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+export type AllowedModel = {
+  /** A provider:model id. */
+  model: string;
+  modelSize: ModelSize;
+};
 
-  const [total] = await LlmLimiterModel.aggregate<{ totalLarge: number; totalSlim: number }>([
-    {
-      $match: {
-        updatedAt: { $gte: firstAtMonth },
-      },
-    },
-    {
-      $group: {
-        _id: null,
-        totalLarge: { $sum: '$largeModelCount' },
-        totalSlim: { $sum: '$slimModelCount' },
-      },
-    },
-  ]);
-  if (!total) {
-    return {
-      totalLarge: 0,
-      totalSlim: 0,
-    };
+/** The largest model that the quota still allows, if any. Emptied in the admin, its setting turns a model off. */
+export async function getModelFromLimiter(limiter: LlmLimiterDocument): Promise<AllowedModel | undefined> {
+  const { LLM_LARGE_MODEL, LLM_SLIM_MODEL } = await getSettings('LLM_LARGE_MODEL', 'LLM_SLIM_MODEL');
+  if (LLM_LARGE_MODEL && limiter.largeModelCount < limiter.largeModelLimit) {
+    return { model: LLM_LARGE_MODEL, modelSize: MODEL_SIZE.LARGE };
   }
+  if (LLM_SLIM_MODEL && limiter.slimModelCount < limiter.slimModelLimit) {
+    return { model: LLM_SLIM_MODEL, modelSize: MODEL_SIZE.SLIM };
+  }
+  return undefined;
+}
+
+export async function incrementModelCount(limiter: LlmLimiterDocument, modelSize: ModelSize): Promise<void> {
+  limiter.incrementModelCount(modelSize);
+  await limiter.save();
+}
+
+/** The limits of a new visitor: those of the settings, or less when the budget of the month would not last. */
+export async function getLlmUserLimit(date = new Date()): Promise<{ largeModelLimit: number; slimModelLimit: number }> {
+  const settings = await getSettings(
+    'LLM_LARGE_MODEL_GLOBAL_LIMIT',
+    'LLM_LARGE_MODEL_USER_LIMIT',
+    'LLM_LARGE_MODEL_USER_MIN',
+    'LLM_SLIM_MODEL_GLOBAL_LIMIT',
+    'LLM_SLIM_MODEL_USER_LIMIT',
+    'LLM_SLIM_MODEL_USER_MIN',
+  );
+  const daysLeft = getDaysInMonth(date) - date.getDate();
+  const expectedUsers = Math.ceil((await getAverageLlmUserPerDay(date)) * daysLeft);
+  const used = await countAnswersOfMonth(date);
+
   return {
-    totalLarge: total.totalLarge,
-    totalSlim: total.totalSlim,
+    largeModelLimit: limitPerUser({
+      budget: settings.LLM_LARGE_MODEL_GLOBAL_LIMIT,
+      expectedUsers,
+      used: used.large,
+      userLimit: settings.LLM_LARGE_MODEL_USER_LIMIT,
+      userMinimum: settings.LLM_LARGE_MODEL_USER_MIN,
+    }),
+    slimModelLimit: limitPerUser({
+      budget: settings.LLM_SLIM_MODEL_GLOBAL_LIMIT,
+      expectedUsers,
+      used: used.slim,
+      userLimit: settings.LLM_SLIM_MODEL_USER_LIMIT,
+      userMinimum: settings.LLM_SLIM_MODEL_USER_MIN,
+    }),
   };
 }
 
-export async function getLlmUserLimit(date = new Date()): Promise<{ largeModelLimit: number; slimModelLimit: number }> {
-  const {
-    LLM_LARGE_MODEL_USER_LIMIT,
-    LLM_SLIM_MODEL_USER_LIMIT,
-    LLM_LARGE_MODEL_USER_MIN,
-    LLM_SLIM_MODEL_USER_MIN,
-    LLM_LARGE_MODEL_GLOBAL_LIMIT,
-    LLM_SLIM_MODEL_GLOBAL_LIMIT,
-  } = await getSettings(
-    'LLM_LARGE_MODEL_USER_LIMIT',
-    'LLM_SLIM_MODEL_USER_LIMIT',
-    'LLM_LARGE_MODEL_USER_MIN',
-    'LLM_SLIM_MODEL_USER_MIN',
-    'LLM_LARGE_MODEL_GLOBAL_LIMIT',
-    'LLM_SLIM_MODEL_GLOBAL_LIMIT',
-  );
+type MonthlyBudget = {
+  /** The answers that all the visitors of the month can get from the model. */
+  budget: number;
+  /** The new visitors still to come this month. */
+  expectedUsers: number;
+  used: number;
+  userLimit: number;
+  userMinimum: number;
+};
 
-  let largeModelLimit: number = LLM_LARGE_MODEL_USER_LIMIT;
-  let slimModelLimit: number = LLM_SLIM_MODEL_USER_LIMIT;
-
-  const averageLlmUserPerDay = await getAverageLlmUserPerDay(date);
-  if (!averageLlmUserPerDay) {
-    return { largeModelLimit, slimModelLimit };
-  }
-
-  const daysUnitEndOfMonth = getDaysUntilEndOfMonth();
-  const estimatedUsersMonthEnd = Math.ceil(averageLlmUserPerDay * daysUnitEndOfMonth);
-  const estimatedLargeModelUsage = estimatedUsersMonthEnd * LLM_LARGE_MODEL_USER_LIMIT;
-  const estimatedSlimModelUsage = estimatedUsersMonthEnd * LLM_SLIM_MODEL_USER_LIMIT;
-
-  const { totalLarge, totalSlim } = await getTokenConsumedForMonth(date);
-
-  if (estimatedLargeModelUsage + totalLarge > LLM_LARGE_MODEL_GLOBAL_LIMIT) {
-    if (totalLarge >= LLM_LARGE_MODEL_GLOBAL_LIMIT) {
-      largeModelLimit = 0;
-    } else {
-      // the number of use of large model redistributed to all the remaining users
-      const largeModelLimitRedistributed = Math.round(
-        (LLM_LARGE_MODEL_GLOBAL_LIMIT - totalLarge) / estimatedUsersMonthEnd,
-      );
-      // to avoid to go under the min_limit, we get the max between the redistributed_value and the min_limit
-      largeModelLimit = Math.max(
-        Math.min(largeModelLimitRedistributed, LLM_LARGE_MODEL_USER_LIMIT), // security - in case of bug, we don't want to go over LLM_LARGE_MODEL_USER_LIMIT
-        LLM_LARGE_MODEL_USER_MIN,
-      );
-    }
-  }
-
-  if (estimatedSlimModelUsage + totalSlim > LLM_SLIM_MODEL_GLOBAL_LIMIT) {
-    if (totalSlim >= LLM_SLIM_MODEL_GLOBAL_LIMIT) {
-      slimModelLimit = 0;
-    } else {
-      // the number of use of slim model redistributed to all the remaining users
-      const slimModelLimitRedistributed = Math.round(
-        (LLM_SLIM_MODEL_GLOBAL_LIMIT - totalSlim) / estimatedUsersMonthEnd,
-      );
-      // to avoid to go under the min_limit, we get the max between the redistributed_value and the min_limit
-      slimModelLimit = Math.max(
-        Math.min(slimModelLimitRedistributed, LLM_SLIM_MODEL_USER_LIMIT), // security - in case of bug, we don't want to go over LLM_SLIM_MODEL_USER_LIMIT
-        LLM_SLIM_MODEL_USER_MIN,
-      );
-    }
-  }
-  return { largeModelLimit, slimModelLimit };
+/** Gives the usual limit while the budget covers it for every visitor to come, then an equal share of what is left. */
+function limitPerUser({ budget, expectedUsers, used, userLimit, userMinimum }: MonthlyBudget): number {
+  if (used + expectedUsers * userLimit <= budget) return userLimit;
+  if (used >= budget) return 0;
+  return _.clamp(Math.round((budget - used) / expectedUsers), userMinimum, userLimit);
 }
 
-export async function getLlmLimiterForConversation(conversation: {
-  ip?: { address?: string | undefined } | undefined;
-  user?: { _id: Types.ObjectId } | Types.ObjectId | undefined;
-}): Promise<LlmLimiterDocument> {
-  const { user } = conversation;
-  if (!conversation.ip) throw new TypeError('The conversation has no IP');
-  const ipAddress = conversation.ip.address;
-
-  // find llmLimiter by user or ipAdress
-  // Either can be undefined, which the types of Mongoose 9 refuse in a filter and in create(): the casts keep
-  // the query as it was, and the required paths of the schema still refuse an undefined value at create()
-  let llmLimiter = await LlmLimiterModel.findOne({
-    $or: [{ user }, { ipAddress }],
-  } as QueryFilter<LlmLimiter>);
-
-  // if too old, reinit limit
-  if (llmLimiter?.isTooOld()) {
-    const { largeModelLimit, slimModelLimit } = await getLlmUserLimit();
-    llmLimiter.largeModelLimit = largeModelLimit;
-    llmLimiter.slimModelLimit = slimModelLimit;
-    llmLimiter.largeModelCount = 0;
-    llmLimiter.slimModelCount = 0;
-    await llmLimiter.save();
-  }
-
-  if (!llmLimiter) {
-    const { largeModelLimit, slimModelLimit } = await getLlmUserLimit();
-
-    llmLimiter = await LlmLimiterModel.create({
-      user,
-      ipAddress,
-      largeModelLimit,
-      slimModelLimit,
-    } as Partial<LlmLimiter>);
-  }
-  return llmLimiter;
+/** An estimate from the limiters created lately, cheaper than counting the visitors in the messages. */
+export async function getAverageLlmUserPerDay(date = new Date()): Promise<number> {
+  const newLimiters = await LlmLimiterModel.countDocuments({
+    createdAt: { $gte: startOfDay(subDays(date, DAYS_OBSERVED)) },
+  });
+  return newLimiters / DAYS_OBSERVED;
 }
 
-export async function getModelFromLimiter(
-  llmLimiter: LlmLimiterDocument,
-): Promise<{ model: null; modelSize: null } | { model: string; modelSize: ModelSize }> {
-  const LLM_SLIM_MODEL = await getSetting('LLM_SLIM_MODEL');
-  const LLM_LARGE_MODEL = await getSetting('LLM_LARGE_MODEL');
-  const modelSize = llmLimiter.whichModelToUse();
-  switch (modelSize) {
-    case MODEL_SIZE.LARGE:
-      return { modelSize, model: LLM_LARGE_MODEL };
-    case MODEL_SIZE.SLIM:
-      return { modelSize, model: LLM_SLIM_MODEL };
-    default:
-      return { modelSize: null, model: null };
-  }
-}
-
-export async function incrementModelCount(llmLimiter: LlmLimiterDocument, modelSize: ModelSize): Promise<void> {
-  llmLimiter.incrementModelCount(modelSize);
-  await llmLimiter.save();
+/** The answers that each model gave this month. */
+export async function countAnswersOfMonth(date = new Date()): Promise<{ large: number; slim: number }> {
+  const [answers] = await LlmLimiterModel.aggregate<{ large: number; slim: number }>([
+    { $match: { updatedAt: { $gte: startOfMonth(date) } } },
+    { $group: { _id: null, large: { $sum: '$largeModelCount' }, slim: { $sum: '$slimModelCount' } } },
+    { $project: { _id: 0 } },
+  ]);
+  return answers ?? { large: 0, slim: 0 };
 }

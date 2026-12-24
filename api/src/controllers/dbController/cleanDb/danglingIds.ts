@@ -1,112 +1,61 @@
-import type { Collection, mongo, Types } from 'mongoose';
-
-import mongoose from 'mongoose';
+import type { Model, Types } from 'mongoose';
 
 import { ConversationModel } from '../../../models/conversation.ts';
 import { MessageModel, unsetSemanticCacheMessages } from '../../../models/message/index.ts';
+import { SemanticCacheModel } from '../../../models/semanticCache.ts';
 import { UserModel } from '../../../models/user.ts';
 
-export type RemovedDanglingIds = {
-  removedDanglingCacheMessageIds: number;
-  removedDanglingConversationIds: number;
-  removedDanglingMessageIds: number;
-};
+/** Removing a dead id is no activity: `updatedAt`, by which the clean finds the old documents, stays. */
+const QUIETLY = { timestamps: false };
 
 /**
- * Pulls from the array `field` of every document of `collection` the ids that no longer exist in the
- * collection `from`. Only the documents holding such an id are written, through the driver so that
- * `updatedAt` is kept: the clean reads it to find the old documents, and removing a dead reference is no
- * activity. Returns the number of ids pulled.
+ * Removes the ids of deleted documents from those that still list them, and counts them: the clean deletes many documents
+ * at once, without the hooks of the models that would do it.
  */
-async function pullDanglingIds(collection: Collection, field: string, from: string): Promise<number> {
-  const documents = await collection
-    .aggregate<{ _id: Types.ObjectId; dangling: Types.ObjectId[] }>([
-      { $match: { [`${field}.0`]: { $exists: true } } },
-      {
-        $lookup: {
-          from,
-          localField: field,
-          foreignField: '_id',
-          pipeline: [{ $project: { _id: 1 } }],
-          as: 'found',
-        },
-      },
-      {
-        $project: {
-          dangling: {
-            $filter: { input: `$${field}`, as: 'id', cond: { $not: [{ $in: ['$$id', '$found._id'] }] } },
-          },
-        },
-      },
-      { $match: { 'dangling.0': { $exists: true } } },
-    ])
-    .toArray();
-  if (documents.length === 0) return 0;
+export async function removeDanglingIds() {
+  const messages = await findDanglingIds(ConversationModel, 'messages', MessageModel);
+  await ConversationModel.updateMany(
+    { messages: { $in: messages } },
+    { $pull: { messages: { $in: messages } } },
+    QUIETLY,
+  );
 
-  // $pull keeps the order of the remaining ids, and an id pushed by the chat meanwhile
-  const updates = documents.map(({ _id, dangling }): mongo.AnyBulkWriteOperation => {
-    const pull: mongo.Document = { [field]: { $in: dangling } };
-    return { updateOne: { filter: { _id }, update: { $pull: pull } } };
-  });
-  await collection.bulkWrite(updates);
-  return documents.reduce((count, { dangling }) => count + dangling.length, 0);
+  const conversations = await findDanglingIds(UserModel, 'conversations', ConversationModel);
+  await UserModel.updateMany(
+    { conversations: { $in: conversations } },
+    { $pull: { conversations: { $in: conversations } } },
+    QUIETLY,
+  );
+
+  const cacheMessages = await findDanglingIds(SemanticCacheModel, 'queries.message', MessageModel);
+  await unsetSemanticCacheMessages(cacheMessages);
+
+  return {
+    removedDanglingCacheMessageIds: cacheMessages.length,
+    removedDanglingConversationIds: conversations.length,
+    removedDanglingMessageIds: messages.length,
+  };
 }
 
-/**
- * Unsets the `message` of the semantic cache queries whose message no longer exists, keeping the queries and
- * the `updatedAt` of the caches. Through the collection, like `unsetSemanticCacheMessages`: the SemanticCache
- * model would load Redis. Returns the number of queries unset.
- */
-async function unsetDanglingCacheMessages(): Promise<number> {
-  const caches = await mongoose.connection
-    .collection('semanticcaches')
-    .aggregate<{ dangling: Types.ObjectId[] }>([
-      { $match: { 'queries.message': { $exists: true } } },
-      {
-        $lookup: {
-          from: MessageModel.collection.name,
-          localField: 'queries.message',
-          foreignField: '_id',
-          pipeline: [{ $project: { _id: 1 } }],
-          as: 'found',
-        },
+/** The ids that the documents of a model list at this path, but that the target no longer holds. */
+async function findDanglingIds(
+  model: Pick<Model<unknown>, 'aggregate'>,
+  path: string,
+  target: { collection: { name: string } },
+): Promise<Types.ObjectId[]> {
+  const documents = await model.aggregate<{ ids: Types.ObjectId[] }>([
+    {
+      $lookup: {
+        from: target.collection.name,
+        localField: path,
+        foreignField: '_id',
+        pipeline: [{ $project: { _id: 1 } }],
+        as: 'found',
       },
-      {
-        $project: {
-          dangling: {
-            $filter: {
-              input: '$queries.message',
-              as: 'id',
-              // a null message is no reference: unsetting it would count a query that keeps nothing
-              cond: { $and: [{ $ne: ['$$id', null] }, { $not: [{ $in: ['$$id', '$found._id'] }] }] },
-            },
-          },
-        },
-      },
-      { $match: { 'dangling.0': { $exists: true } } },
-    ])
-    .toArray();
-  const dangling = caches.flatMap((cache) => cache.dangling);
-  await unsetSemanticCacheMessages(dangling);
-  return dangling.length;
-}
-
-/**
- * Removes the ids of deleted messages from the conversations and the semantic cache queries, and of deleted
- * conversations from the users: the deletes of the clean skip the hooks of the models, which remove them on a
- * single delete.
- */
-export async function removeDanglingIds(): Promise<RemovedDanglingIds> {
-  const removedDanglingMessageIds = await pullDanglingIds(
-    ConversationModel.collection,
-    'messages',
-    MessageModel.collection.name,
-  );
-  const removedDanglingConversationIds = await pullDanglingIds(
-    UserModel.collection,
-    'conversations',
-    ConversationModel.collection.name,
-  );
-  const removedDanglingCacheMessageIds = await unsetDanglingCacheMessages();
-  return { removedDanglingCacheMessageIds, removedDanglingConversationIds, removedDanglingMessageIds };
+    },
+    // a query of a semantic cache can have a null message, which is no id
+    { $project: { ids: { $setDifference: [`$${path}`, { $concatArrays: ['$found._id', [null]] }] } } },
+    { $match: { 'ids.0': { $exists: true } } },
+  ]);
+  return documents.flatMap(({ ids }) => ids);
 }

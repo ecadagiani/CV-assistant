@@ -21,7 +21,7 @@
     "format:check": "prettier --check . --ignore-path ../.gitignore --ignore-path ../.prettierignore",
     "lint:css": "stylelint \"src/**/*.{css,ts,tsx}\"",
     "knip": "knip --directory .. --workspace admin",
-    "duplicates": "jscpd .",
+    "duplicates": "jscpd --config ../.jscpd.json .",
     "test:e2e": "playwright test"
   },
   "dependencies": {

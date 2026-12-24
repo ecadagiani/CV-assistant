@@ -7,7 +7,6 @@ import { getDocumentUrl } from '../../../utils/files.ts';
 import { defineLayout } from './types.ts';
 
 export const cv = defineLayout({
-  /** @throws {TypeError} When the CV has no file in this language. */
   build(_parameters, language) {
     const { fileType, name, urlByLanguage } = CV_DATA;
     const url = urlByLanguage[String(language)];

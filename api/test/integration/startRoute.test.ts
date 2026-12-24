@@ -14,8 +14,8 @@ import { ConversationModel } from '../../src/models/conversation.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
 import { UserModel } from '../../src/models/user.ts';
 import { startRoute } from '../../src/routes/startRoute/index.ts';
-import { withHeadline } from '../helpers/headline.ts';
 import { useTestDatabase } from './helpers/database.ts';
+import { withHeadline } from './helpers/headline.ts';
 
 useTestDatabase();
 
@@ -32,7 +32,7 @@ const IP = '10.60.0.1';
 
 beforeEach(async () => {
   clearBanCache();
-  await rateLimiters.startPerIp.rateLimiter.delete(IP); // 3 calls per second per IP
+  await rateLimiters.startPerIp.memory.delete(IP); // 3 calls per second per IP
 });
 
 async function start(body: Record<string, unknown> | undefined): Promise<{ body: unknown; status: number }> {
@@ -175,7 +175,7 @@ describe('POST /api/start', () => {
     await saveExchange(other.conversationId);
 
     for (const ids of [{ userId }, { conversationId }, { conversationId, userId }]) {
-      await rateLimiters.startPerIp.rateLimiter.delete(IP);
+      await rateLimiters.startPerIp.memory.delete(IP);
       const existingUsers = (await UserModel.distinct('_id')).map(String);
       const json = await startOk({ allConversations: true, language: 'en', ...ids });
 

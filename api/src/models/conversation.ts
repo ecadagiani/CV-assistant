@@ -1,23 +1,22 @@
-import type { HydratedDocument, MergeType, Model, QueryFilter, Types } from 'mongoose';
+import type { HydratedDocument, MergeType, Model, Types } from 'mongoose';
 
 import mongoose from 'mongoose';
-
-import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { MessageDocument } from './message/index.ts';
 import type { UserDocument } from './user.ts';
 
 import { MessageModel, unsetSemanticCacheMessages } from './message/index.ts';
+import { UserModel } from './user.ts';
 
 const { Schema } = mongoose;
 
-/** Written by hand: the schema below must follow it, nothing checks one against the other. */
+/** Written by hand: a type inferred from the schema would let every optional field be null. */
 export type Conversation = {
   createdAt: Date;
   ip?:
     | {
         address?: string | undefined;
-        /** Null, as the country and the region, when the IP lookup found nothing. */
+        /** Null, like the country and the region, when the IP lookup found nothing. */
         city?: null | string | undefined;
         country?: null | string | undefined;
         region?: null | string | undefined;
@@ -32,35 +31,9 @@ export type Conversation = {
   userAgent?: string | undefined;
 };
 
-type ConversationMethods = {
-  /**
-   * The messages found by the two methods below, kept until the conversation gets a new message.
-   * Not a method: declared here to be on the document type without being a path of the schema.
-   */
-  // eslint-disable-next-line @typescript-eslint/naming-convention -- a property of the document object, never saved
-  _cache?:
-    | {
-        lastMessageNotEmpty?: MessageDocument | null | undefined;
-        messagesLength?: number | undefined;
-        previousMessagesNotEmpty?: MessageDocument[] | null | undefined;
-      }
-    | undefined;
-  /** The last message with a response, other than the current one (null to exclude none). */
-  findLastMessageNotEmpty: (currentMessageId: null | Types.ObjectId) => Promise<MessageDocument | null | undefined>;
-  /** The messages with a response, other than the current one, oldest first. Null when there is none. */
-  findPreviousMessagesNotEmpty: (
-    currentMessageId: null | Types.ObjectId,
-  ) => Promise<MessageDocument[] | null | undefined>;
-  /** Loads the messages, the user and the conversations of the user, in place. */
-  populateAll: () => Promise<void>;
-};
+export type ConversationDocument = HydratedDocument<Conversation>;
 
-export type ConversationDocument = HydratedDocument<Conversation, ConversationMethods>;
-
-/**
- * What the paths of a conversation hold once populated. The user is taken as present: the chat and the
- * start route load a conversation through its user.
- */
+/** The user is typed as present: the site always creates a conversation for a user. */
 type PopulatedPaths = {
   messages: MessageDocument[];
   user: { conversations: ConversationDocument[] } & Omit<UserDocument, 'conversations'>;
@@ -71,11 +44,9 @@ export type PopulatedConversation = MergeType<ConversationDocument, PopulatedPat
 
 type ConversationModel = {
   findByIdWithPopulate: (id: string | Types.ObjectId) => Promise<null | PopulatedConversation>;
-  findOneWithPopulate: (filter: QueryFilter<Conversation>) => Promise<null | PopulatedConversation>;
-  findWithPopulate: (filter: QueryFilter<Conversation>) => Promise<PopulatedConversation[]>;
-} & Model<Conversation, object, ConversationMethods>;
+} & Model<Conversation>;
 
-const Conversation = new Schema<Conversation, ConversationModel, ConversationMethods>(
+const conversationSchema = new Schema<Conversation, ConversationModel>(
   {
     user: { type: Schema.Types.ObjectId, ref: 'User' },
     messages: [{ type: Schema.Types.ObjectId, ref: 'Message' }],
@@ -92,90 +63,28 @@ const Conversation = new Schema<Conversation, ConversationModel, ConversationMet
   { timestamps: true, strict: false },
 );
 
-Conversation.index({ user: 1, createdAt: 1, updatedAt: 1 });
+conversationSchema.index({ user: 1, createdAt: 1, updatedAt: 1 });
 
-async function findLastMessageNotEmpty(
-  this: ConversationDocument,
-  currentMessageId: null | Types.ObjectId,
-): Promise<MessageDocument | null | undefined> {
-  this._cache ??= {};
-
-  if (this._cache.messagesLength !== this.messages.length) {
-    const messages = await MessageModel.find({
-      conversation: this._id,
-      _id: { $ne: currentMessageId },
-      responseId: { $ne: RESPONSE_ID.R_EMPTY },
-    })
-      .sort({ createdAt: 'desc' })
-      .limit(1);
-
-    this._cache.messagesLength = this.messages.length;
-    this._cache.lastMessageNotEmpty = messages[0] ?? null;
-  }
-  return this._cache.lastMessageNotEmpty;
-}
-Conversation.methods.findLastMessageNotEmpty = findLastMessageNotEmpty;
-
-async function findPreviousMessagesNotEmpty(
-  this: ConversationDocument,
-  currentMessageId: null | Types.ObjectId,
-): Promise<MessageDocument[] | null | undefined> {
-  this._cache ??= {};
-
-  if (this._cache.messagesLength !== this.messages.length) {
-    const messages = await MessageModel.find({
-      conversation: this._id,
-      _id: { $ne: currentMessageId },
-      responseId: { $ne: RESPONSE_ID.R_EMPTY },
-    }).sort({ createdAt: 'asc' });
-
-    this._cache.messagesLength = this.messages.length;
-    if (messages.length > 0) this._cache.previousMessagesNotEmpty = messages;
-    else this._cache.previousMessagesNotEmpty = null;
-  }
-  return this._cache.previousMessagesNotEmpty;
-}
-Conversation.methods.findPreviousMessagesNotEmpty = findPreviousMessagesNotEmpty;
-
-Conversation.post('findOneAndDelete', async (conversation: ConversationDocument | null) => {
+conversationSchema.post('findOneAndDelete', async (conversation: ConversationDocument | null) => {
   if (!conversation) return;
-  if (conversation.messages.length > 0) {
-    await MessageModel.deleteMany({ _id: { $in: conversation.messages } });
-    await unsetSemanticCacheMessages(conversation.messages);
-  }
-  // by its name: the User model reaches this one through its own hook. Without timestamps, as for a message
-  if (conversation.user) {
-    await mongoose
-      .model('User')
-      .updateOne({ _id: conversation.user }, { $pull: { conversations: conversation._id } }, { timestamps: false });
-  }
+  await MessageModel.deleteMany({ _id: { $in: conversation.messages } });
+  await unsetSemanticCacheMessages(conversation.messages);
+  // the nightly clean deletes the users by their last update, which a deletion is not
+  await UserModel.updateOne(
+    { _id: conversation.user },
+    { $pull: { conversations: conversation._id } },
+    { timestamps: false },
+  );
 });
 
-async function populateAll(this: ConversationDocument): Promise<void> {
-  await this.populate({ path: 'messages', options: { sort: { createdAt: 'asc' } } });
-  await this.populate({
-    path: 'user',
-    populate: {
-      path: 'conversations',
-      options: { sort: { createdAt: 'asc' } },
-    },
-  });
-}
+export const ConversationModel = mongoose.model<Conversation, ConversationModel>('Conversation', conversationSchema);
 
-Conversation.methods.populateAll = populateAll;
-
-export const ConversationModel = mongoose.model<Conversation, ConversationModel>('Conversation', Conversation);
-
-const POPULATED_PATHS = [
-  { path: 'messages', options: { sort: { createdAt: 'asc' } } },
-  { path: 'user', populate: { path: 'conversations', options: { sort: { createdAt: 'asc' } } } },
-];
-
-ConversationModel.findByIdWithPopulate = async (id) =>
-  ConversationModel.findById(id).populate<PopulatedPaths>(POPULATED_PATHS).exec();
-
-ConversationModel.findWithPopulate = async (filter) =>
-  ConversationModel.find(filter).populate<PopulatedPaths>(POPULATED_PATHS).exec();
-
-ConversationModel.findOneWithPopulate = async (filter) =>
-  ConversationModel.findOne(filter).populate<PopulatedPaths>(POPULATED_PATHS).exec();
+ConversationModel.findByIdWithPopulate = (id) => {
+  const oldestFirst = { sort: { createdAt: 'asc' } };
+  return ConversationModel.findById(id)
+    .populate<PopulatedPaths>([
+      { path: 'messages', options: oldestFirst },
+      { path: 'user', populate: { path: 'conversations', options: oldestFirst } },
+    ])
+    .exec();
+};

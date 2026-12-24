@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getEmbedding } from '../../src/controllers/llmController/embedding.ts';
 import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
-import { vectorStoreKeys } from '../../src/infra/redis.ts';
+import { vectorStoreKeys } from '../../src/infra/redis/vectorIndexes.ts';
 import { KnowledgeModel } from '../../src/models/knowledge.ts';
 import { useTestDatabase } from './helpers/database.ts';
 import { fakeRedisClient } from './helpers/fakeVectorStore.ts';

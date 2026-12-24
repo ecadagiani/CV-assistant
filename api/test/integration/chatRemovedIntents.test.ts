@@ -10,7 +10,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 import type { Visitor } from './helpers/chatClient.ts';
 
 import { RESPONSE_TYPE } from '../../src/constants.ts';
-import { DFdetectIntent } from '../../src/controllers/nluController.ts';
+import { detectDialogflowIntent } from '../../src/controllers/nluController.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
 import { stringParameter } from '../helpers/chatFakes.ts';
 import { askLlmTurns } from './helpers/askLlm.ts';
@@ -64,7 +64,7 @@ describe('questions of the removed intents', () => {
 
     expect(answer?.responses).toMatchObject([LLM_ANSWER]);
     expect(answer?.buttons).toHaveLength(3);
-    expect(DFdetectIntent).not.toHaveBeenCalled();
+    expect(detectDialogflowIntent).not.toHaveBeenCalled();
     expect(lastLlmRequest().messages.at(-1)).toStrictEqual({ content: text, role: 'user' });
     await expect
       .poll(() => MessageModel.findOne({ conversation: visitor.conversationId }).lean())

@@ -11,7 +11,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 import type { Visitor } from './helpers/chatClient.ts';
 
 import { MODEL_SIZE, RESPONSE_TYPE } from '../../src/constants.ts';
-import { DFdetectIntent } from '../../src/controllers/nluController.ts';
+import { detectDialogflowIntent } from '../../src/controllers/nluController.ts';
 import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
 import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
@@ -227,7 +227,7 @@ describe('history and errors', () => {
 
   it('answers with the error response when Dialogflow fails', async () => {
     const visitor = await connectVisitor();
-    vi.mocked(DFdetectIntent).mockRejectedValueOnce(new Error('DEADLINE_EXCEEDED'));
+    vi.mocked(detectDialogflowIntent).mockRejectedValueOnce(new Error('DEADLINE_EXCEEDED'));
 
     const answer = await ask(visitor, { text: 'Is Dialogflow up?' });
 

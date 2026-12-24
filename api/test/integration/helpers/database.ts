@@ -5,10 +5,8 @@ import { afterAll, beforeAll } from 'vitest';
 import { startServices } from '../../../src/startup/index.ts';
 
 /**
- * Starts an in-memory MongoDB for the test file, initialized as at server startup: indexes,
- * default settings and the knowledge base of the fixtures, through startServices (src/startup/index.ts),
- * with i18n; the Redis indexes are faked by test/integration/setup.ts.
- * Call it at the top level of an integration test file.
+ * Starts the API on a MongoDB in memory, which gets its indexes, the default settings and the knowledge base of the
+ * fixtures. To call at the top level of a test file.
  */
 export function useTestDatabase(): void {
   let mongoServer: MongoMemoryServer | undefined;

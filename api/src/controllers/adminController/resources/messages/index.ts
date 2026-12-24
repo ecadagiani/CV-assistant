@@ -10,7 +10,7 @@ import { MessageModel } from '../../../../models/message/index.ts';
 import { DATE_FILTERS, enumOf } from '../shared.ts';
 import { MESSAGE_COMPUTED_FILTERS } from './computedFilters.ts';
 
-/** Read and removed only. */
+/** Written by the chat only. */
 export const messages: AdminResource = {
   computedFilters: MESSAGE_COMPUTED_FILTERS,
   defaultSort: { by: 'createdAt', direction: 'desc' },
@@ -48,5 +48,4 @@ export const messages: AdminResource = {
   ],
   model: MessageModel,
   name: 'messages',
-  remove: true,
 };

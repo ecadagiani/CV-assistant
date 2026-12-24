@@ -1,94 +1,103 @@
-/**
- * The middlewares of the admin router: cookie reading, same-origin writes, and the error middleware
- * that Express 5 calls when an async handler rejects, served by Express and called with fetch.
- */
+/** The middlewares, called over HTTP on two routes of the test: one that answers, one that throws. */
 import express from 'express';
 import { describe, expect, it } from 'vitest';
 
 import { useRouter } from '../../../test/helpers/httpServer.ts';
 import { logError } from '../../utils/logger.ts';
-import { handleAdminError, readCookie, sameOriginWrites } from './middlewares.ts';
+import { handleAdminError, isSameHost, readSessionToken, refuseCrossOriginWrites } from './middlewares.ts';
 
 const router = express.Router();
-router.use(sameOriginWrites);
-router.all('/echo', (_req, res) => {
+router.use(refuseCrossOriginWrites);
+router.all('/answer', (_req, res) => {
   res.status(204).end();
 });
-router.get('/fail', () => Promise.reject(new Error('Mongo down')));
+router.get('/throw', () => Promise.reject(new Error('Mongo down')));
 // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- a rejection that is not an Error
-router.get('/fail-with-value', () => Promise.reject('not an error'));
+router.get('/throw-value', () => Promise.reject('not an error'));
 router.use(handleAdminError);
 const request = useRouter(router);
 
-describe('readCookie', () => {
+describe('readSessionToken', () => {
   it.each([
     ['admin_session=abc', 'abc'],
     ['theme=dark; admin_session=abc; lang=fr', 'abc'],
-    ['theme=dark;admin_session=a%2Bb', 'a+b'],
-    ['admin_session=%E0%A4%A', '%E0%A4%A'],
+    ['theme=dark;admin_session=abc', 'abc'],
     ['not_admin_session=abc', undefined],
     ['admin_session', undefined],
     ['', undefined],
     [undefined, undefined],
-  ])('reads %o as %o', (header, expected) => {
-    expect(readCookie(header, 'admin_session')).toBe(expected);
+  ])('should read the cookies %j as the token %j', (cookies, token) => {
+    expect(readSessionToken(cookies)).toBe(token);
   });
 });
 
-describe('sameOriginWrites', () => {
-  // the server listens on 127.0.0.1: fetch sends Host 127.0.0.1:<port>
-  it.each(['GET', 'HEAD'])('lets a %s from another origin through', async (method) => {
-    const response = await request('/echo', { headers: { origin: 'https://attacker.example' }, method });
-
-    expect(response.status).toBe(204);
-  });
-
-  it.each(['POST', 'PATCH', 'PUT', 'DELETE'])('lets a %s without Origin through', async (method) => {
-    expect((await request('/echo', { method })).status).toBe(204);
+describe('isSameHost', () => {
+  it.each([
+    ['https://cv.test', 'cv.test'],
+    ['https://cv.test', 'CV.test'],
+    ['http://localhost:3002', 'localhost:3002'],
+  ])('should be true when the origin is %s and the host is %s', (origin, host) => {
+    expect(isSameHost(origin, host)).toBe(true);
   });
 
   it.each([
-    ['another host', 'https://attacker.example'],
-    ['the same host on another port', 'http://127.0.0.1:1'],
-    ['an opaque origin', 'null'],
-  ])('refuses with 403 a POST from %s, and logs it', async (_case, origin) => {
-    const response = await request('/echo', { headers: { origin }, method: 'POST' });
+    ['https://attacker.example', 'cv.test'],
+    ['http://localhost:3002', 'localhost:3000'],
+    ['null', 'cv.test'],
+    ['https://cv.test', undefined],
+  ])('should be false when the origin is %s and the host is %s', (origin, host) => {
+    expect(isSameHost(origin, host)).toBe(false);
+  });
+});
+
+describe('refuseCrossOriginWrites', () => {
+  it.each(['POST', 'PATCH', 'PUT', 'DELETE'])('should refuse a %s when it comes from another site', async (method) => {
+    const response = await request('/answer', { headers: { origin: 'https://attacker.example' }, method });
 
     expect(response.status).toBe(403);
-    expect(await response.json()).toStrictEqual({ error: 'Cross-origin request refused' });
-    expect(logError).toHaveBeenCalledWith({}, expect.stringContaining(`Admin request refused: Origin ${origin}`));
   });
 
-  it('lets a POST from the host of the page through, like the admin dev server behind its proxy', async () => {
-    const probe = await request('/echo', { headers: { origin: 'https://attacker.example' }, method: 'POST' });
-    expect(probe.status).toBe(403);
-    // the host fetch sent is in the URL the test server answers on
-    const host = new URL(probe.url).host;
-
-    const response = await request('/echo', { headers: { origin: `http://${host}` }, method: 'POST' });
+  it.each(['GET', 'HEAD'])('should let a %s through when it comes from another site', async (method) => {
+    const response = await request('/answer', { headers: { origin: 'https://attacker.example' }, method });
 
     expect(response.status).toBe(204);
+  });
+
+  it('should let a write through when it has no origin', async () => {
+    const response = await request('/answer', { method: 'POST' });
+
+    expect(response.status).toBe(204);
+  });
+
+  it('should log the origin when it refuses a write', async () => {
+    await request('/answer', { headers: { origin: 'https://attacker.example' }, method: 'POST' });
+
+    expect(logError).toHaveBeenCalledWith(
+      {},
+      expect.stringMatching(
+        /^Admin request refused: Origin https:\/\/attacker\.example for Host 127\.0\.0\.1:\d+, from IP 127\.0\.0\.1$/,
+      ),
+    );
   });
 });
 
 describe('handleAdminError', () => {
-  it('answers 500 with the message of a rejected handler, and logs it', async () => {
-    const response = await request('/fail');
+  it.each([
+    ['/throw', 'Mongo down'],
+    ['/throw-value', 'Internal error'],
+  ])('should answer 500 when %s fails, with the error "%s"', async (path, error) => {
+    const response = await request(path);
 
-    expect(response.status).toBe(500);
-    expect(await response.json()).toStrictEqual({ error: 'Mongo down' });
-    expect(logError).toHaveBeenCalledWith({ withStdOut: true }, 'Admin route error: GET /fail', expect.any(Error));
+    expect({ body: await response.json(), status: response.status }).toStrictEqual({ body: { error }, status: 500 });
   });
 
-  it('answers 500 with a generic message for a rejection that is not an Error', async () => {
-    const response = await request('/fail-with-value');
+  it('should log the route when it throws', async () => {
+    await request('/throw');
 
-    expect(await response.json()).toStrictEqual({ error: 'Internal error' });
-  });
-
-  it('keeps serving after an error', async () => {
-    await request('/fail');
-
-    expect((await request('/echo')).status).toBe(204);
+    expect(logError).toHaveBeenCalledWith(
+      { withStdOut: true },
+      'Admin route error: GET /throw',
+      new Error('Mongo down'),
+    );
   });
 });

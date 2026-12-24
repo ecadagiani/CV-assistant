@@ -1,4 +1,4 @@
-/** Contract of the layouts, the answers that a text cannot give: one folder per layout, listed in registry.ts. */
+/** A layout is an answer that a text cannot give, such as a timeline or a form. */
 import type { ChatInput } from '@cv-assistant/contract/payloads.ts';
 import type { z } from 'zod';
 
@@ -28,7 +28,7 @@ export type Layout<Schema extends z.ZodObject = z.ZodObject> = {
 /** A layout with the parameters it is displayed with. */
 export type DisplayedLayout = { layout: Layout; parameters: Record<string, unknown> };
 
-/** Declares a layout, whose `build` and `marker` receive the parameters as its schema types them. */
+/** Gives `build` and `marker` the types that the schema of the parameters declares. */
 export function defineLayout<Schema extends z.ZodObject>(layout: Layout<Schema>): Layout<Schema> {
   return layout;
 }

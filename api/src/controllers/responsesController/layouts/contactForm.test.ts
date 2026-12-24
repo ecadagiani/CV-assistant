@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { INPUT_TYPE } from '../../../constants.ts';
 import { contactForm } from './contactForm.ts';
 
 describe('contactForm', () => {
-  it('opens its form and adds no response', () => {
-    expect(contactForm.build({}, 'en')).toStrictEqual([]);
-    expect(contactForm.input?.()).toMatchObject({ type: INPUT_TYPE.CONTACT_SIMPLE });
+  it('should open an empty form in place of the text field', () => {
+    const input = contactForm.input?.();
+
+    expect(input).toStrictEqual({
+      data: { body: undefined, email: undefined, name: undefined },
+      type: 'CONTACT_SIMPLE',
+    });
+  });
+
+  it('should add no response', () => {
+    const responses = contactForm.build({}, 'en');
+
+    expect(responses).toStrictEqual([]);
   });
 });

@@ -1,9 +1,8 @@
-/** The error of `withTimeout` when the promise is still pending after the delay. */
+/** The error of `withTimeout` when the time is up. */
 export class TimeoutError extends Error {
   override name = 'TimeoutError';
 }
 
-/** Resolves after `ms` milliseconds. */
 export function delay(ms: number): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, ms);
@@ -11,28 +10,25 @@ export function delay(ms: number): Promise<void> {
 }
 
 /**
- * Maps `items` through `mapper` and resolves with the results, in the order of the items.
- *
- * @param options - `concurrency` is the number of `mapper` calls that may run at once: all of them by default, and
- *   for a value under 1.
- * @throws The first error of `mapper`, thrown or rejected. No other call starts after it.
+ * Maps the items through an async function, and gives the results in the order of the items. No call starts after the
+ * first error.
  */
 export async function mapAsync<Item, Result>(
   items: Iterable<Item>,
-  mapper: (item: Item, index: number) => Promise<Result> | Result,
+  mapper: (item: Item) => Promise<Result> | Result,
   { concurrency = Infinity }: { concurrency?: number } = {},
 ): Promise<Result[]> {
   const list = [...items];
   const results: Result[] = [];
-  let nextIndex = 0;
+  const remaining = list.entries();
   let hasFailed = false;
 
+  // the runners share one iterator: each takes the next item as soon as it is free
   async function runNextItems(): Promise<void> {
-    while (!hasFailed && nextIndex < list.length) {
-      const index = nextIndex;
-      nextIndex += 1;
+    for (const [index, item] of remaining) {
+      if (hasFailed) return;
       try {
-        results[index] = await mapper(list[index] as Item, index);
+        results[index] = await mapper(item);
       } catch (error) {
         hasFailed = true;
         throw error;
@@ -40,16 +36,15 @@ export async function mapAsync<Item, Result>(
     }
   }
 
-  const loops = concurrency >= 1 ? Math.min(concurrency, list.length) : list.length;
-  await Promise.all(Array.from({ length: loops }, runNextItems));
+  await Promise.all(Array.from({ length: Math.min(concurrency, list.length) }, runNextItems));
   return results;
 }
 
 /**
- * Settles like `promise`, unless it is still pending after `ms` milliseconds. The work behind `promise` is not
- * cancelled: only its result is dropped.
+ * Settles like the promise, or rejects after `ms` milliseconds. The work behind the promise goes on: only its result is
+ * dropped.
  *
- * @throws {TimeoutError} When `promise` is still pending after `ms` milliseconds.
+ * @throws {TimeoutError} When the time is up.
  */
 export async function withTimeout<Value>(promise: Promise<Value>, ms: number): Promise<Value> {
   let timer: ReturnType<typeof setTimeout> | undefined;

@@ -1,27 +1,30 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ResponseTemplate } from '../../resourceShapes.ts';
+import type { LayoutTemplate } from './templateLayout.ts';
 
-import { RESPONSE_TYPE } from '../../constants.ts';
 import { getTemplateLayout, isLayoutTemplate } from './templateLayout.ts';
 
 describe('getTemplateLayout', () => {
-  it.each<[ResponseTemplate, string, object]>([
-    [{ type: RESPONSE_TYPE.FILE }, 'cv', {}],
-    [{ type: RESPONSE_TYPE.SKILLS }, 'skills', {}],
-    [{ categories: ['reward'], type: RESPONSE_TYPE.TIMELINE }, 'timeline', { categories: ['reward'] }],
-  ])('gives the layout of %j', (template, name, parameters) => {
-    if (!isLayoutTemplate(template)) throw new TypeError('Not a layout');
+  it.each<[string, LayoutTemplate, object]>([
+    ['cv', { type: 'FILE' }, {}],
+    ['skills', { type: 'SKILLS' }, {}],
+    ['timeline', { categories: ['reward'], type: 'TIMELINE' }, { categories: ['reward'] }],
+  ])('should show the layout "%s" for %j', (name, template, parameters) => {
+    const displayed = getTemplateLayout(template);
 
-    expect(getTemplateLayout(template)).toMatchObject({ layout: { name }, parameters });
+    expect(displayed).toMatchObject({ layout: { name }, parameters });
   });
 });
 
 describe('isLayoutTemplate', () => {
-  it.each<[ResponseTemplate]>([
-    [{ type: RESPONSE_TYPE.RESTART }],
-    [{ content: { translation: 'summary' }, type: RESPONSE_TYPE.TEXT_RESPONSE }],
-  ])('refuses %j', (template) => {
-    expect(isLayoutTemplate(template)).toBe(false);
+  it.each<[boolean, ResponseTemplate]>([
+    [true, { type: 'FILE' }],
+    [true, { type: 'SKILLS' }],
+    [true, { type: 'TIMELINE' }],
+    [false, { type: 'RESTART' }],
+    [false, { content: { translation: 'summary' }, type: 'TEXT_RESPONSE' }],
+  ])('should give %s for %j', (expected, template) => {
+    expect(isLayoutTemplate(template)).toBe(expected);
   });
 });

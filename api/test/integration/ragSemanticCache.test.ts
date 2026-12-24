@@ -1,7 +1,7 @@
 /**
  * The semantic cache (src/controllers/llmController/semanticCache.ts), in MongoDB and in the fake vector store
- * of test/integration/helpers/fakeVectorStore.ts. Default setting: LLM_SEMANTIC_CACHE_MAX_DISTANCE = 0.19, compared with
- * the score of Redis, the squared L2 distance.
+ * of test/integration/helpers/fakeVectorStore.ts. Default setting: LLM_SEMANTIC_CACHE_MAX_DISTANCE = 0.19, a squared L2
+ * distance.
  */
 import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
@@ -12,7 +12,8 @@ import {
   createSemanticCache,
   getNearestSemanticCache,
 } from '../../src/controllers/llmController/semanticCache.ts';
-import { querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis.ts';
+import { findNearestDocuments } from '../../src/infra/redis/vectorDocuments.ts';
+import { vectorStoreKeys } from '../../src/infra/redis/vectorIndexes.ts';
 import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
 import { useTestDatabase } from './helpers/database.ts';
 import { fakeEmbedding, fakeRedisClient, storedKeys } from './helpers/fakeVectorStore.ts';
@@ -23,10 +24,9 @@ useTestDatabase();
 // the Redis keys of the default LLM_EMBEDDING_MODEL setting
 const { semanticCache: SEMANTIC_CACHE } = vectorStoreKeys('openai:text-embedding-3-large', 3072);
 
-/** Redis returns the score as a string, as the squared L2 distance. */
-function scriptKnnResult(score: number, semanticCacheId: unknown): void {
-  vi.mocked(querySimilarVectorByKNN).mockResolvedValueOnce([
-    { score: String(score), semanticCacheId: String(semanticCacheId) },
+function scriptNearestCache(distance: number, semanticCacheId: unknown): void {
+  vi.mocked(findNearestDocuments).mockResolvedValueOnce([
+    { distance, semanticCacheId: String(semanticCacheId) },
   ] as never);
 }
 
@@ -70,7 +70,7 @@ describe('semantic cache', () => {
     [0.2, false],
   ])('matches an entry at the distance %f: %s', async (score, matches) => {
     const cache = await newCache(`Distance ${String(score)}?`);
-    scriptKnnResult(score, cache._id);
+    scriptNearestCache(score, cache._id);
 
     const { semanticCache } = await checkSemanticCache('A close question', 'en');
 
@@ -88,7 +88,7 @@ describe('semantic cache', () => {
       const cache = await newCache(cachedQuestion);
       await SemanticCacheModel.updateOne({ _id: cache._id }, { shouldUseCache });
       const messageId = new mongoose.Types.ObjectId();
-      scriptKnnResult(0.1, cache._id);
+      scriptNearestCache(0.1, cache._id);
 
       await checkSemanticCache('Where does Robin live?', language, messageId);
 
@@ -124,12 +124,10 @@ describe('semantic cache', () => {
     const near = await newCache('Nearest entries test');
     const far = await newCache('zzz');
 
-    const { nearest } = (await getNearestSemanticCache('Nearest entries test', 50)) as {
-      nearest: { _id: unknown; score: string }[];
-    };
+    const { nearest } = await getNearestSemanticCache('Nearest entries test', 50);
 
     const ids = nearest.map((entry) => String(entry._id));
     expect(ids.indexOf(String(near._id))).toBeLessThan(ids.indexOf(String(far._id)));
-    expect(nearest[0]?.score).toBe('0');
+    expect(nearest[0]?.score).toBe(0);
   });
 });

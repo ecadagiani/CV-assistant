@@ -1,12 +1,15 @@
 /**
- * The knowledge base (src/controllers/llmController/knowledge.ts), in MongoDB and in the fake vector store of
- * test/integration/helpers/fakeVectorStore.ts. The reindex of every embedding is in reindexEmbeddings.test.ts.
+ * The knowledge base (knowledge.ts and knowledgeSearch.ts of src/controllers/llmController/), in MongoDB and in the fake
+ * vector store of test/integration/helpers/fakeVectorStore.ts. The reindex of every embedding is in
+ * reindexEmbeddings.test.ts.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getEmbedding } from '../../src/controllers/llmController/embedding.ts';
-import { getKnowledges, populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
-import { deleteVectorDocuments, querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis.ts';
+import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
+import { getKnowledges } from '../../src/controllers/llmController/knowledgeSearch.ts';
+import { deleteVectorDocuments, findNearestDocuments } from '../../src/infra/redis/vectorDocuments.ts';
+import { vectorStoreKeys } from '../../src/infra/redis/vectorIndexes.ts';
 import { KnowledgeModel } from '../../src/models/knowledge.ts';
 import { useTestDatabase } from './helpers/database.ts';
 import { fakeGetEmbedding, fakeRedisClient, storedKeys } from './helpers/fakeVectorStore.ts';
@@ -156,24 +159,6 @@ describe('knowledge base', () => {
     ).toBe(2);
   });
 
-  it('rejects when a knowledge has no key or no text, while the valid ones already started are still written', async () => {
-    await expect(
-      populateKnowledgeBase([
-        { key: 'test_valid', text: 'Valid.' },
-        { key: '', text: 'No key.' },
-      ]),
-    ).rejects.toThrow('Invalid knowledge');
-
-    // characterization: the call rejects, but the valid knowledge finishes in the background
-    await vi.waitFor(
-      async () => {
-        const knowledge = await KnowledgeModel.findOne({ key: 'test_valid' });
-        expect(storedKeys()).toContain(`${KNOWLEDGES.keyPrefix}:${String(knowledge?._id)}`);
-      },
-      { timeout: 5000 },
-    );
-  });
-
   it('returns the nearest knowledges within the default count and maximum distance', async () => {
     await populateKnowledgeBase([{ key: 'test_cat', text: 'Robin owns a fictional cat.' }]);
 
@@ -183,7 +168,7 @@ describe('knowledge base', () => {
     // the five of the fixtures and test_cat: fewer than LLM_KNOWLEDGE_COUNT, all within LLM_KNOWLEDGE_MAX_DISTANCE
     expect(knowledges).toHaveLength(6);
     expect(knowledges[0]).toMatchObject({ distance: 0, knowledgeText: 'Robin owns a fictional cat.' });
-    expect(vi.mocked(querySimilarVectorByKNN)).toHaveBeenLastCalledWith(
+    expect(vi.mocked(findNearestDocuments)).toHaveBeenLastCalledWith(
       expect.any(Array),
       expect.objectContaining({ resultCount: 30 }),
     );

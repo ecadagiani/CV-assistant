@@ -80,6 +80,26 @@ describe('banned visitors', () => {
 
     expect(contentOf(answer.responses[0])).toBe('Robin Example builds fictional software.');
   });
+
+  it('ignores a ban that has expired', async () => {
+    await BanModel.create({ expiresAt: '2026-01-01', reason: 'test', type: 'IP', value: '10.3.0.2' });
+    const visitor = await connectVisitor({ ipAddress: '10.3.0.2' });
+
+    const answer = await ask(visitor, SUMMARY.content);
+
+    expect(contentOf(answer.responses[0])).toBe('Robin Example builds fictional software.');
+  });
+
+  it('drops the messages of an IP whose ban expires later', async () => {
+    await BanModel.create({ expiresAt: '2999-01-01', reason: 'test', type: 'IP', value: '10.3.0.3' });
+    const { conversationId, socket } = await connectVisitor({ ipAddress: '10.3.0.3' });
+
+    const received = eventsDuring(socket, SILENCE_MS);
+    socket.emit('send_userMessage', SUMMARY);
+
+    expect(await received).toStrictEqual([]);
+    expect(await MessageModel.countDocuments({ conversation: conversationId })).toBe(0);
+  });
 });
 
 describe('rate limits', () => {

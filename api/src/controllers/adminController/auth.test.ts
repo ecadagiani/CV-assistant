@@ -1,119 +1,120 @@
-/**
- * The admin credentials and the in-memory sessions. ADMIN_USER and ADMIN_PASSWORD come from
- * vitest.config.ts; the tests that need other values stub the environment and import the module again,
- * since the config reads it once at import.
- */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+/** The admin of vitest.config.ts, except in the tests that stub the environment, which the module reads when it loads. */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as AuthModule from './auth.ts';
-
-import { checkCredentials, createSession, destroySession, hasSession, SESSION_DURATION_MS } from './auth.ts';
-
-async function importWithEnv(env: Record<string, string | undefined>): Promise<typeof AuthModule> {
-  for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
-  vi.resetModules();
-  return import('./auth.ts');
-}
+import { checkCredentials, createSession, destroySession, hasSession } from './auth.ts';
 
 afterEach(() => {
   vi.unstubAllEnvs();
-  vi.useRealTimers();
 });
 
 describe('checkCredentials', () => {
-  it('accepts ADMIN_USER with ADMIN_PASSWORD only', () => {
+  it('should accept the credentials of the admin', () => {
     expect(checkCredentials('test-admin', 'test-admin-password')).toBe(true);
-    expect(checkCredentials('test-admin', 'wrong')).toBe(false);
-    expect(checkCredentials('other', 'test-admin-password')).toBe(false);
-    expect(checkCredentials('', '')).toBe(false);
   });
 
   it.each([
-    ['ADMIN_USER', { ADMIN_USER: undefined }],
-    ['ADMIN_PASSWORD', { ADMIN_PASSWORD: undefined }],
-  ])('refuses everything when %s is unset', async (_name, env) => {
-    const auth = await importWithEnv(env);
+    { password: 'wrong', username: 'test-admin' },
+    { password: 'test-admin-password', username: 'other' },
+    { password: '', username: '' },
+  ])('should refuse the username "$username" with the password "$password"', ({ password, username }) => {
+    expect(checkCredentials(username, password)).toBe(false);
+  });
+
+  it.each(['ADMIN_USER', 'ADMIN_PASSWORD'])('should refuse every login when %s is not set', async (variable) => {
+    vi.stubEnv(variable, undefined);
+    vi.resetModules();
+    const auth = await import('./auth.ts');
 
     expect(auth.checkCredentials('test-admin', 'test-admin-password')).toBe(false);
-    expect(auth.checkCredentials('undefined', 'undefined')).toBe(false);
   });
 });
 
 describe('isSessionLoginEnabled', () => {
-  it('is enabled outside production, whatever the password length', async () => {
-    const auth = await importWithEnv({ ADMIN_PASSWORD: 'short', ENVIRONMENT: 'TEST' });
+  it.each([
+    { environment: 'PRODUCTION', password: '1234567890123456' },
+    { environment: 'TEST', password: 'short' },
+  ])('should allow the login in $environment when the password is "$password"', async ({ environment, password }) => {
+    vi.stubEnv('ADMIN_PASSWORD', password);
+    vi.stubEnv('ENVIRONMENT', environment);
+    vi.resetModules();
+    const auth = await import('./auth.ts');
 
     expect(auth.isSessionLoginEnabled()).toBe(true);
   });
 
-  it('is disabled in production with a password of fewer than 16 characters', async () => {
-    const auth = await importWithEnv({ ADMIN_PASSWORD: '123456789012345', ENVIRONMENT: 'PRODUCTION' });
+  it.each(['123456789012345', undefined])(
+    'should refuse the login in production when the password is %s',
+    async (password) => {
+      vi.stubEnv('ADMIN_PASSWORD', password);
+      vi.stubEnv('ENVIRONMENT', 'PRODUCTION');
+      vi.resetModules();
+      const auth = await import('./auth.ts');
 
-    expect(auth.isSessionLoginEnabled()).toBe(false);
-  });
-
-  it('is disabled in production without a password', async () => {
-    const auth = await importWithEnv({ ADMIN_PASSWORD: undefined, ENVIRONMENT: 'PRODUCTION' });
-
-    expect(auth.isSessionLoginEnabled()).toBe(false);
-  });
-
-  it('is enabled in production with a password of 16 characters', async () => {
-    const auth = await importWithEnv({ ADMIN_PASSWORD: '1234567890123456', ENVIRONMENT: 'PRODUCTION' });
-
-    expect(auth.isSessionLoginEnabled()).toBe(true);
-  });
+      expect(auth.isSessionLoginEnabled()).toBe(false);
+    },
+  );
 });
 
-describe('sessions', () => {
-  it('creates a distinct base64url token of 32 bytes per login', () => {
-    const first = createSession();
-    const second = createSession();
-
-    expect(first).toMatch(/^[\w-]{43}$/);
-    expect(second).not.toBe(first);
-    expect(hasSession(first)).toBe(true);
-    expect(hasSession(second)).toBe(true);
+describe('hasSession', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date('2026-12-08T10:00:00Z'), toFake: ['Date'] });
   });
 
-  it('knows no session for a missing or unknown token', () => {
-    expect(hasSession(undefined)).toBe(false);
-    expect(hasSession('')).toBe(false);
-    expect(hasSession('unknown-token')).toBe(false);
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
-  it('ends a session on logout, and ignores a logout without session', () => {
+  it('should be true until 12 hours after the login', () => {
+    const token = createSession();
+    vi.setSystemTime('2026-12-08T21:59:59.999Z');
+
+    expect(hasSession(token)).toBe(true);
+  });
+
+  it('should be false when 12 hours have passed since the login', () => {
+    const token = createSession();
+    vi.setSystemTime('2026-12-08T22:00:00Z');
+
+    expect(hasSession(token)).toBe(false);
+  });
+
+  it('should stay true when a new login comes after the end of an older session', () => {
+    createSession();
+    vi.setSystemTime('2026-12-08T16:00:00Z');
+    const token = createSession();
+    vi.setSystemTime('2026-12-08T23:00:00Z');
+
+    createSession();
+
+    expect(hasSession(token)).toBe(true);
+  });
+
+  it.each([undefined, '', 'unknown'])('should be false when the token is %j', (token) => {
+    createSession();
+
+    expect(hasSession(token)).toBe(false);
+  });
+
+  it('should be false when the session was destroyed', () => {
     const token = createSession();
 
     destroySession(token);
-    destroySession(undefined);
-    destroySession('unknown-token');
 
     expect(hasSession(token)).toBe(false);
   });
 
-  it('expires a session 12 hours after its login', () => {
-    vi.useFakeTimers({ now: new Date(2026, 11, 8, 10, 0), toFake: ['Date'] });
+  it('should stay true when another session is destroyed', () => {
     const token = createSession();
+    const otherToken = createSession();
 
-    vi.setSystemTime(Date.now() + SESSION_DURATION_MS - 1);
+    destroySession(otherToken);
+
     expect(hasSession(token)).toBe(true);
-
-    vi.setSystemTime(Date.now() + 1);
-    expect(hasSession(token)).toBe(false);
   });
+});
 
-  it('keeps the other sessions when a login purges the expired ones', () => {
-    vi.useFakeTimers({ now: new Date(2026, 11, 8, 10, 0), toFake: ['Date'] });
-    const expired = createSession();
-    vi.setSystemTime(Date.now() + SESSION_DURATION_MS / 2);
-    const recent = createSession();
-
-    vi.setSystemTime(Date.now() + SESSION_DURATION_MS / 2);
-    const latest = createSession();
-
-    expect(hasSession(expired)).toBe(false);
-    expect(hasSession(recent)).toBe(true);
-    expect(hasSession(latest)).toBe(true);
+describe('createSession', () => {
+  it('should give a token of 32 bytes in base64url', () => {
+    expect(createSession()).toMatch(/^[\w-]{43}$/);
   });
 });

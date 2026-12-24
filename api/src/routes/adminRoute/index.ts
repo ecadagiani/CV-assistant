@@ -1,4 +1,3 @@
-import type { AdminWriteError } from '@cv-assistant/contract/admin.ts';
 import type { CookieOptions, Request, Response } from 'express';
 
 import express from 'express';
@@ -12,47 +11,63 @@ import {
 } from '../../controllers/adminController/auth.ts';
 import { loginBody } from '../../controllers/adminController/requestSchemas/index.ts';
 import { logError } from '../../utils/logger.ts';
-import { attemptAdminLogin } from '../shared.ts';
+import { attemptAdminLogin } from '../adminAuth.ts';
 import { actionsRouter } from './actions.ts';
+import { sendError } from './errors.ts';
 import {
-  ADMIN_COOKIE_PATH,
-  ADMIN_SESSION_COOKIE,
   handleAdminError,
-  noStore,
+  preventCaching,
   readSessionToken,
+  refuseCrossOriginWrites,
   requireAdmin,
-  sameOriginWrites,
+  SESSION_COOKIE,
 } from './middlewares.ts';
 import { resourceRouter } from './resourceRouter/index.ts';
 
 const COOKIE_OPTIONS: CookieOptions = {
   httpOnly: true,
-  path: ADMIN_COOKIE_PATH,
+  path: '/api/admin',
   sameSite: 'strict',
   secure: IS_PRODUCTION,
 };
 
-function sendError(res: Response, status: number, error: string): void {
-  res.status(status).json({ error } satisfies AdminWriteError);
-}
+/** The routes under /api/admin. */
+export const adminRouter = express.Router();
 
-/**
- * POST /api/admin/session { username, password }: 204 with the session cookie, 400, 401, 429 or 503.
- * A body other than exactly these two strings answers 400, without counting a failed login.
- */
+adminRouter.use(preventCaching, refuseCrossOriginWrites);
+adminRouter.post('/session', login);
+
+adminRouter.use(requireAdmin);
+
+adminRouter.get('/session', (_req, res) => {
+  res.status(204).end();
+});
+
+adminRouter.delete('/session', (req, res) => {
+  destroySession(readSessionToken(req.headers.cookie));
+  res.clearCookie(SESSION_COOKIE, COOKIE_OPTIONS);
+  res.status(204).end();
+});
+
+// before `/:resource`, which would catch /meta and /stats
+adminRouter.use(actionsRouter);
+adminRouter.use(resourceRouter);
+
+adminRouter.use(handleAdminError);
+
 async function login(req: Request, res: Response): Promise<void> {
   const ip = req.ip ?? 'undefined';
   if (!isSessionLoginEnabled()) {
-    void logError({}, `Admin login unavailable from IP ${ip}: ADMIN_PASSWORD has fewer than 16 characters`);
+    logError({}, `Admin login unavailable from IP ${ip}: ADMIN_PASSWORD has fewer than 16 characters`);
     sendError(res, 503, 'Login disabled: ADMIN_PASSWORD must have at least 16 characters in production');
     return;
   }
   const outcome = await attemptAdminLogin(ip, loginBody.safeParse(req.body).data, 'session');
   switch (outcome.status) {
     case 'accepted':
-      // the session the browser held before, if any, ends with the new login
-      destroySession(readSessionToken(req));
-      res.cookie(ADMIN_SESSION_COOKIE, createSession(), { ...COOKIE_OPTIONS, maxAge: SESSION_DURATION_MS });
+      // the browser may still hold the cookie of an older session
+      destroySession(readSessionToken(req.headers.cookie));
+      res.cookie(SESSION_COOKIE, createSession(), { ...COOKIE_OPTIONS, maxAge: SESSION_DURATION_MS });
       res.status(204).end();
       return;
     case 'blocked':
@@ -67,29 +82,3 @@ async function login(req: Request, res: Response): Promise<void> {
       return;
   }
 }
-
-/** Mounted under /api/admin. Every response is `no-store`, and a cross-origin write is refused. */
-export const adminRouter = express.Router();
-adminRouter.use(noStore, sameOriginWrites);
-
-adminRouter.post('/session', login);
-
-// every route declared below needs a session
-adminRouter.use(requireAdmin);
-
-adminRouter.get('/session', (_req, res) => {
-  res.status(204).end();
-});
-
-adminRouter.delete('/session', (req, res) => {
-  destroySession(readSessionToken(req));
-  res.clearCookie(ADMIN_SESSION_COOKIE, COOKIE_OPTIONS);
-  res.status(204).end();
-});
-
-// the fixed routes first: `/:resource` would catch /meta and /stats
-adminRouter.use(actionsRouter);
-adminRouter.use(resourceRouter);
-
-// last: the error middleware of every route above
-adminRouter.use(handleAdminError);

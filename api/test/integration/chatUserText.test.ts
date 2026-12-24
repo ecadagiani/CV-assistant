@@ -7,8 +7,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type * as EmailController from '../../src/controllers/emailController/index.ts';
 
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
-import { sendContactSimpleMail } from '../../src/controllers/emailController/index.ts';
-import { DFdetectIntent } from '../../src/controllers/nluController.ts';
+import { sendContactEmail } from '../../src/controllers/emailController/index.ts';
+import { detectDialogflowIntent } from '../../src/controllers/nluController.ts';
 import { getSetting } from '../../src/controllers/settingController/index.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
 import { ask, collectStream, connectVisitor, scriptFallbackIntent, useChatServer } from './helpers/chatClient.ts';
@@ -38,7 +38,7 @@ describe('the text of the visitor', () => {
 
     await Promise.all([ask(visitor, { text }), collectStream(visitor.socket)]);
 
-    expect(vi.mocked(DFdetectIntent)).toHaveBeenCalledExactlyOnceWith(expect.anything(), 'fr', text);
+    expect(vi.mocked(detectDialogflowIntent)).toHaveBeenCalledExactlyOnceWith(expect.anything(), 'fr', text);
     expect(lastLlmRequest().messages.at(-1)).toStrictEqual({ content: text, role: 'user' });
     const saved = await MessageModel.findOne({ conversation: visitor.conversationId }).lean();
     expect(saved?.userMessage?.content?.text).toBe(text);
@@ -57,10 +57,10 @@ describe('the text of the visitor', () => {
   });
 
   it('is escaped once in the HTML of the contact email, and not in its subject', async () => {
-    const { sendContactSimpleMail: sendForReal } = await vi.importActual<typeof EmailController>(
+    const { sendContactEmail: sendForReal } = await vi.importActual<typeof EmailController>(
       '../../src/controllers/emailController/index.ts',
     );
-    vi.mocked(sendContactSimpleMail).mockImplementationOnce(sendForReal);
+    vi.mocked(sendContactEmail).mockImplementationOnce(sendForReal);
     const visitor = await connectVisitor({ ipAddress: '10.31.0.2' });
 
     await ask(visitor, contact, USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND);

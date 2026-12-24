@@ -1,39 +1,20 @@
 import type { AdminKnowledgeInput } from '@cv-assistant/contract/admin.ts';
 
+import { matches } from '@cv-assistant/contract/schema.ts';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 
 import type { AdminDocument, AdminResource } from './types.ts';
 
-import { deleteVectorDocuments } from '../../../infra/redis.ts';
+import { deleteVectorDocuments } from '../../../infra/redis/vectorDocuments.ts';
 import { KnowledgeModel } from '../../../models/knowledge.ts';
 import { logInfo } from '../../../utils/logger.ts';
-import { updateKnowledgeEmbedding } from '../../llmController/knowledge.ts';
-import { matches } from '../requestSchemas/index.ts';
+import { newKnowledgeSchema, updateKnowledgeEmbedding } from '../../llmController/knowledge.ts';
 import { DATE_FILTERS, readString } from './shared.ts';
 
-const knowledgeBody = matches<AdminKnowledgeInput>()(z.strictObject({ key: z.string(), text: z.string() }));
+const knowledgeBody = matches<AdminKnowledgeInput>()(z.strictObject(newKnowledgeSchema.shape));
 
-/** A ValidationError on `key`, as save() would fail with it, but before the embedding is paid and written. */
-function duplicateKeyError(key: string): mongoose.Error.ValidationError {
-  const error = new mongoose.Error.ValidationError();
-  error.addError('key', new mongoose.Error.ValidatorError({ message: 'Already used', path: 'key', value: key }));
-  return error;
-}
-
-/** Embeds a new knowledge, or one whose key or text changed, in the Redis index of the current model. */
-async function embedKnowledge(doc: AdminDocument): Promise<void> {
-  if (!doc.isNew && !doc.isModified(['key', 'text'])) return;
-  const key = readString(doc, 'key');
-  if (await KnowledgeModel.exists({ _id: { $ne: doc._id }, key })) throw duplicateKeyError(key);
-  const totalTokens = await updateKnowledgeEmbedding(String(doc._id), key, readString(doc, 'text'));
-  void logInfo(
-    { withStdOut: true },
-    `Knowledge embedded from the admin, key=${key}, totalTokens=${String(totalTokens)}`,
-  );
-}
-
-/** The knowledge base of the LLM: each write embeds the text first, and a failed embedding cancels it. */
+/** What the LLM knows, found by the embedding of each text. */
 export const knowledges: AdminResource = {
   beforeSave: embedKnowledge,
   createBody: knowledgeBody,
@@ -43,6 +24,20 @@ export const knowledges: AdminResource = {
   model: KnowledgeModel,
   name: 'knowledges',
   onCreateFailed: (doc) => deleteVectorDocuments('knowledges', String(doc._id)),
-  remove: true,
   updateBody: knowledgeBody,
 };
+
+async function embedKnowledge(doc: AdminDocument): Promise<void> {
+  if (!doc.isModified(['key', 'text'])) return;
+  const key = readString(doc, 'key');
+  // save() would refuse it too, but once the embedding is paid and written
+  if (await KnowledgeModel.exists({ _id: { $ne: doc._id }, key })) throw duplicateKeyError(key);
+  const totalTokens = await updateKnowledgeEmbedding(String(doc._id), key, readString(doc, 'text'));
+  logInfo({ withStdOut: true }, `Knowledge embedded from the admin, key=${key}, totalTokens=${String(totalTokens)}`);
+}
+
+function duplicateKeyError(key: string): mongoose.Error.ValidationError {
+  const error = new mongoose.Error.ValidationError();
+  error.addError('key', new mongoose.Error.ValidatorError({ message: 'Already used', path: 'key', value: key }));
+  return error;
+}

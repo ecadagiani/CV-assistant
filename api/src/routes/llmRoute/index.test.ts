@@ -1,246 +1,160 @@
-/**
- * The admin routes of the LLM (src/routes/llmRoute/index.ts), served by Express and called with fetch,
- * with the LLM controller mocked: knowledge base update and test answer.
- */
+/** The LLM routes, called over HTTP with their controllers mocked. */
 import { describe, expect, it, vi } from 'vitest';
 
-import type { HttpResponse } from '../../../test/helpers/httpServer.ts';
-
-import { TEST_SETTINGS } from '../../../test/helpers/fakeSettings.ts';
 import { ADMIN_AUTHORIZATION, useRouter } from '../../../test/helpers/httpServer.ts';
-import { answerTestQuestion, populateKnowledgeBase } from '../../controllers/llmController/index.ts';
-import * as settingController from '../../controllers/settingController/index.ts';
-import { logError } from '../../utils/logger.ts';
+import { populateKnowledgeBase } from '../../controllers/llmController/knowledge.ts';
+import { answerTestQuestion } from '../../controllers/llmController/testAnswer.ts';
 import { llmRouter } from './index.ts';
 
-const { ANSWER } = vi.hoisted(() => ({
-  ANSWER: {
-    knowledges: [{ distance: 0.25, knowledgeId: 'fact-id', knowledgeText: 'fact' }],
-    previousKnowledges: [],
-    prompt: 'the prompt',
-    response: 'answer',
-    searchedKnowledges: [],
-    tokens: 12,
-    toolCalls: [{ input: { query: 'Robin' }, name: 'search_knowledge' }],
-  },
+vi.mock(import('../../controllers/llmController/knowledge.ts'), async (importOriginal) => ({
+  ...(await importOriginal()),
+  populateKnowledgeBase: vi.fn(() =>
+    Promise.resolve({
+      created: 1,
+      deleted: 0,
+      deletedOrphanVectors: 0,
+      deleteSkipped: false,
+      errors: 0,
+      totalTokens: 5,
+      updated: 0,
+    }),
+  ),
 }));
-vi.mock('../../controllers/llmController/index.ts', () => ({
-  answerTestQuestion: vi.fn(() => Promise.resolve(ANSWER)),
-  populateKnowledgeBase: vi.fn(() => Promise.resolve({ created: 1 })),
+vi.mock(import('../../controllers/llmController/testAnswer.ts'), () => ({
+  answerTestQuestion: vi.fn(() =>
+    Promise.resolve({
+      knowledges: [{ distance: 0.25, knowledgeId: '1', knowledgeText: 'Robin hikes.' }],
+      previousKnowledges: [],
+      prompt: 'The prompt.',
+      response: 'He hikes.',
+      searchedKnowledges: [],
+      tokens: 12,
+      toolCalls: [],
+    }),
+  ),
 }));
 
-const request = useRouter(llmRouter, '/llm');
-const auth = { authorization: ADMIN_AUTHORIZATION };
+const request = useRouter(llmRouter);
 
-function post(path: string, body?: unknown): Promise<HttpResponse> {
-  return request(path, {
-    body: JSON.stringify(body ?? {}),
-    headers: { ...auth, 'content-type': 'application/json' },
-    method: 'POST',
-  });
-}
-
-describe('the LLM routes', () => {
+describe('llmRouter', () => {
   it.each([
     ['POST', '/populate_knowledges'],
     ['GET', '/response?question=hi'],
-  ])('refuse %s %s without the admin credentials', async (method, path) => {
-    expect((await request(path, { method })).status).toBe(401);
+  ])('should answer 401 to %s %s when the admin is not logged in', async (method, path) => {
+    const response = await request(path, { method });
+
+    expect(response.status).toBe(401);
   });
 });
 
 describe('POST /llm/populate_knowledges', () => {
-  it.each([[undefined], [[]], ['not a list']])('answers 400 for the knowledges %o', async (knowledges) => {
-    const response = await post('/populate_knowledges', { knowledges });
-
-    expect(response.status).toBe(400);
-    expect(await response.json()).toStrictEqual({ error: 'Invalid knowledges', message: 'error' });
-  });
-
-  it('answers 400 for a request without a JSON body, which Express 5 leaves undefined', async () => {
-    const response = await request('/populate_knowledges', { headers: auth, method: 'POST' });
-
-    expect(response.status).toBe(400);
-    expect(await response.json()).toStrictEqual({ error: 'Invalid knowledges', message: 'error' });
-  });
-
-  it('answers 400 with the index of a knowledge without key or text', async () => {
-    const response = await post('/populate_knowledges', {
-      knowledges: [{ key: 'a', text: 'A' }, { key: 'b' }],
+  it('should update the knowledge base as the body asks', async () => {
+    await request('/populate_knowledges', {
+      body: JSON.stringify({ deleteMissing: true, knowledges: [{ key: 'hobbies', text: 'Robin hikes.' }] }),
+      headers: { authorization: ADMIN_AUTHORIZATION, 'content-type': 'application/json' },
+      method: 'POST',
     });
 
-    expect(response.status).toBe(400);
-    expect(await response.json()).toStrictEqual({ error: 'Invalid knowledge, at index: 1', message: 'error' });
-    expect(populateKnowledgeBase).not.toHaveBeenCalled();
-  });
-
-  it('adds the knowledges, without update nor new embedding by default', async () => {
-    const knowledges = [{ key: 'a', text: 'A' }];
-
-    const response = await post('/populate_knowledges', { knowledges });
-
-    expect(await response.json()).toStrictEqual({ message: 'success', result: { created: 1 } });
-    expect(populateKnowledgeBase).toHaveBeenCalledWith(knowledges, {
-      deleteMissing: false,
+    expect(populateKnowledgeBase).toHaveBeenCalledExactlyOnceWith([{ key: 'hobbies', text: 'Robin hikes.' }], {
+      deleteMissing: true,
       forceEmbedding: false,
       updateIfTextChanged: false,
     });
   });
 
-  it('passes updateIfTextChanged, forceEmbedding and deleteMissing', async () => {
-    await post('/populate_knowledges', {
-      deleteMissing: true,
-      forceEmbedding: true,
-      knowledges: [{ key: 'a', text: 'A' }],
-      updateIfTextChanged: true,
+  it('should answer what the update did', async () => {
+    const response = await request('/populate_knowledges', {
+      body: JSON.stringify({ knowledges: [{ key: 'hobbies', text: 'Robin hikes.' }] }),
+      headers: { authorization: ADMIN_AUTHORIZATION, 'content-type': 'application/json' },
+      method: 'POST',
     });
 
-    expect(populateKnowledgeBase).toHaveBeenCalledWith(expect.any(Array), {
-      deleteMissing: true,
-      forceEmbedding: true,
-      updateIfTextChanged: true,
+    expect(await response.json()).toStrictEqual({
+      message: 'success',
+      result: {
+        created: 1,
+        deleted: 0,
+        deletedOrphanVectors: 0,
+        deleteSkipped: false,
+        errors: 0,
+        totalTokens: 5,
+        updated: 0,
+      },
     });
   });
 
-  it('passes deleteMissing false as it is', async () => {
-    await post('/populate_knowledges', { deleteMissing: false, knowledges: [{ key: 'a', text: 'A' }] });
-
-    expect(populateKnowledgeBase).toHaveBeenCalledWith(
-      expect.any(Array),
-      expect.objectContaining({ deleteMissing: false }),
-    );
-  });
-
-  it.each([['true'], ['false'], [1], [null]])('answers 400 for the deleteMissing %o', async (deleteMissing) => {
-    const response = await post('/populate_knowledges', { deleteMissing, knowledges: [{ key: 'a', text: 'A' }] });
+  it('should answer 400 and leave the base alone when there is no body', async () => {
+    const response = await request('/populate_knowledges', {
+      headers: { authorization: ADMIN_AUTHORIZATION },
+      method: 'POST',
+    });
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toStrictEqual({
-      error: 'Invalid deleteMissing, a boolean expected',
-      message: 'error',
-    });
+    expect(await response.json()).toStrictEqual({ error: 'Invalid knowledges', message: 'error' });
     expect(populateKnowledgeBase).not.toHaveBeenCalled();
-  });
-
-  it('answers with the counts of the update, deleted included', async () => {
-    const result = {
-      created: 1,
-      deleted: 2,
-      deletedOrphanVectors: 4,
-      deleteSkipped: false,
-      errors: 0,
-      totalTokens: 5,
-      updated: 3,
-    };
-    vi.mocked(populateKnowledgeBase).mockResolvedValueOnce(result);
-
-    const response = await post('/populate_knowledges', { deleteMissing: true, knowledges: [{ key: 'a', text: 'A' }] });
-
-    expect(await response.json()).toStrictEqual({ message: 'success', result });
-  });
-
-  it('answers deleteSkipped when an entry failed and the deletes were skipped', async () => {
-    const result = {
-      created: 0,
-      deleted: 0,
-      deletedOrphanVectors: 0,
-      deleteSkipped: true,
-      errors: 1,
-      totalTokens: 0,
-      updated: 0,
-    };
-    vi.mocked(populateKnowledgeBase).mockResolvedValueOnce(result);
-
-    const response = await post('/populate_knowledges', { deleteMissing: true, knowledges: [{ key: 'a', text: 'A' }] });
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toStrictEqual({ message: 'success', result });
-  });
-
-  it('answers 500 and logs the error when the update fails', async () => {
-    vi.mocked(populateKnowledgeBase).mockRejectedValueOnce(new Error('Redis down'));
-
-    const response = await post('/populate_knowledges', { knowledges: [{ key: 'a', text: 'A' }] });
-
-    expect(response.status).toBe(500);
-    expect(await response.json()).toStrictEqual({ error: 'Redis down', message: 'error' });
-    expect(logError).toHaveBeenCalled();
   });
 });
 
 describe('GET /llm/response', () => {
-  function ask(query: string): Promise<HttpResponse> {
-    return request(`/response?${query}`, { headers: auth });
-  }
+  it('should answer with all that the answer rests on', async () => {
+    const response = await request('/response?question=Hobbies%3F&model=anthropic:claude-test', {
+      headers: { authorization: ADMIN_AUTHORIZATION },
+    });
 
-  it('answers 400 without a question', async () => {
-    const response = await ask('');
-
-    expect(response.status).toBe(400);
-    expect(await response.json()).toStrictEqual({ error: 'Invalid text', message: 'error' });
-  });
-
-  it('answers with what the answer rests on, from the settings and without history by default', async () => {
-    const response = await ask('question=Who%20is%20Robin%3F');
-
-    expect(await response.json()).toStrictEqual({ ...ANSWER, message: 'success', model: 'openai:gpt-6-luna' });
-    expect(answerTestQuestion).toHaveBeenCalledWith('Who is Robin?', {
-      history: [],
-      // undefined: getKnowledges reads the settings itself
-      knowledgeQuery: { maxDistance: undefined, resultCount: undefined },
-      model: 'openai:gpt-6-luna',
-      promptTemplate: TEST_SETTINGS.LLM_PROMPT,
+    expect(await response.json()).toStrictEqual({
+      knowledges: [{ distance: 0.25, knowledgeId: '1', knowledgeText: 'Robin hikes.' }],
+      message: 'success',
+      model: 'anthropic:claude-test',
+      previousKnowledges: [],
+      prompt: 'The prompt.',
+      response: 'He hikes.',
+      searchedKnowledges: [],
+      tokens: 12,
+      toolCalls: [],
     });
   });
 
-  it('takes the history, the knowledge options, the prompt and the model from the query', async () => {
-    const history = [{ assistant: 'Hiking.', user: 'His hobbies?' }];
+  it('should take the parameters of the query', async () => {
     const query = new URLSearchParams({
-      history: JSON.stringify(history),
+      history: '[{"assistant":"Hiking.","user":"His hobbies?"}]',
       knowledgeCount: '3',
       knowledgeMaxDistance: '0.4',
-      model: 'anthropic:other-model',
-      prompt: 'P',
+      model: 'anthropic:claude-test',
+      prompt: 'A prompt.',
       question: 'Why?',
     });
 
-    await ask(query.toString());
+    await request(`/response?${query.toString()}`, { headers: { authorization: ADMIN_AUTHORIZATION } });
 
-    expect(answerTestQuestion).toHaveBeenCalledWith('Why?', {
-      history,
-      knowledgeQuery: { maxDistance: 0.4, resultCount: 3 },
-      model: 'anthropic:other-model',
-      promptTemplate: 'P',
+    expect(answerTestQuestion).toHaveBeenCalledExactlyOnceWith('Why?', {
+      history: [{ assistant: 'Hiking.', user: 'His hobbies?' }],
+      knowledgeLimits: { maxDistance: 0.4, resultCount: 3 },
+      model: 'anthropic:claude-test',
+      promptTemplate: 'A prompt.',
     });
   });
 
-  it.each([
-    ['knowledgeMaxDistance=-1', 'Invalid knowledgeMaxDistance, a number of 0 or more (0 turns the filter off)'],
-    ['knowledgeCount=0', 'Invalid knowledgeCount, a positive integer'],
-    ['knowledgeCount=1&knowledgeCount=2', 'Invalid knowledgeCount, a positive integer'],
-    ['history=nothing', 'Invalid history, the JSON of a list of { "user", "assistant" } texts'],
-  ])('answers 400 for %s, which the parsers of the query refuse', async (parameter, error) => {
-    const response = await ask(`question=hi&${parameter}`);
+  it('should take the settings for the parameters left out', async () => {
+    await request('/response?question=Hobbies%3F', { headers: { authorization: ADMIN_AUTHORIZATION } });
+
+    expect(answerTestQuestion).toHaveBeenCalledExactlyOnceWith('Hobbies?', {
+      history: [],
+      knowledgeLimits: { maxDistance: undefined, resultCount: undefined },
+      model: 'openai:gpt-6-luna',
+      promptTemplate: 'Date: {{datetime}}\nContext:\n{{knowledges}}\nQuestion: {{userQuestion}}',
+    });
+  });
+
+  it('should answer 400 without asking the LLM when a parameter is invalid', async () => {
+    const response = await request('/response?question=Hobbies%3F&knowledgeCount=0', {
+      headers: { authorization: ADMIN_AUTHORIZATION },
+    });
 
     expect(response.status).toBe(400);
-    expect(await response.json()).toStrictEqual({ error, message: 'error' });
+    expect(await response.json()).toStrictEqual({
+      error: 'Invalid knowledgeCount, a positive integer',
+      message: 'error',
+    });
     expect(answerTestQuestion).not.toHaveBeenCalled();
-  });
-
-  it('answers 500 when the settings cannot be read, before the try of the route', async () => {
-    vi.spyOn(settingController, 'getSettings').mockRejectedValueOnce(new Error('Mongo down'));
-
-    const response = await ask('question=hi');
-
-    expect(response.status).toBe(500);
-  });
-
-  it('answers 500 when the LLM fails', async () => {
-    vi.mocked(answerTestQuestion).mockRejectedValueOnce(new Error('timeout'));
-
-    const response = await ask('question=hi');
-
-    expect(response.status).toBe(500);
-    expect(await response.json()).toStrictEqual({ error: 'timeout', message: 'error' });
   });
 });

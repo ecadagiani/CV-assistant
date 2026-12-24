@@ -10,14 +10,13 @@ import { timeline } from './layouts/timeline/index.ts';
 
 const LAYOUT_TYPES = [RESPONSE_TYPE.FILE, RESPONSE_TYPE.SKILLS, RESPONSE_TYPE.TIMELINE] as const;
 
-/** A template of a prepared answer that shows a layout. */
+/** The template of a response that shows a layout. */
 export type LayoutTemplate = Extract<ResponseTemplate, { type: (typeof LAYOUT_TYPES)[number] }>;
 
 export function isLayoutTemplate(template: ResponseTemplate): template is LayoutTemplate {
   return LAYOUT_TYPES.some((type) => type === template.type);
 }
 
-/** The layout that a template of a prepared answer shows, with its parameters. */
 export function getTemplateLayout(template: LayoutTemplate): DisplayedLayout {
   switch (template.type) {
     case RESPONSE_TYPE.FILE:

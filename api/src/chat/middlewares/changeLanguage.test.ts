@@ -1,141 +1,97 @@
-import { describe, expect, it } from 'vitest';
-
-import { INTENTS } from '#resources/constants/intents.ts';
-import { PAYLOADS } from '#resources/constants/payloads.ts';
-
-import type { FakeMessage } from '../../../test/helpers/chatFakes.ts';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
+  fakeContext,
   fakeConversation,
   payloadMessage,
-  runMiddleware,
   stringParameter,
   textMessage,
 } from '../../../test/helpers/chatFakes.ts';
-import changeLanguageMiddleware from './changeLanguage.ts';
+import { changeLanguage, findLanguageChange } from './changeLanguage.ts';
 
-async function languageAfter(message: FakeMessage, conversationLanguage = 'en') {
-  const conversation = fakeConversation({ language: conversationLanguage });
-  const { passed } = await runMiddleware(changeLanguageMiddleware, message, { conversation });
-  expect(passed).toBe(message);
-  return {
-    conversation: conversation.language,
-    message: message.language,
-    saved: conversation.save.mock.calls.length > 0,
-    source: message['languageSource'],
-  };
-}
+describe('findLanguageChange', () => {
+  it('should follow the visitor who asks for the other language', () => {
+    const message = payloadMessage('change_language', { language: 'en' });
 
-describe('changeLanguage middleware', () => {
+    expect(findLanguageChange(message)).toStrictEqual({ language: 'fr', languageSource: 'request' });
+  });
+
+  it('should confirm the language when the visitor asks for the one of the page', () => {
+    const message = textMessage('speak English', {
+      intent: { displayName: 'question.change_language' },
+      language: 'en',
+      parameters: stringParameter('language', 'English'),
+    });
+
+    expect(findLanguageChange(message)).toStrictEqual({ language: 'en', languageSource: 'request' });
+  });
+
   it.each([
-    ['en', null, 'fr'], // no language: toggles
-    ['fr', null, 'en'],
-    ['en', stringParameter('language', 'French'), 'fr'],
-    ['fr', stringParameter('language', 'English'), 'en'],
-    ['en', stringParameter('language2', 'francais'), 'fr'],
-    // the page can have it for this visit only: a request is a choice
-    ['en', stringParameter('language', 'English'), 'en'],
-  ])('puts a %s conversation, on the change language intent %o, in %s', async (from, parameters, to) => {
-    const message = textMessage('change language', {
-      intent: { displayName: INTENTS.Q_CHANGE_LANGUAGE },
-      language: from,
-      parameters,
-    });
+    { detectedLanguage: 'fr', expected: 'fr', language: 'en' },
+    { detectedLanguage: 'en', expected: 'en', language: 'fr' },
+    { detectedLanguage: 'de', expected: 'en', language: 'fr' },
+  ])(
+    'should answer in "$expected" when a visitor of the "$language" page writes in "$detectedLanguage"',
+    ({ detectedLanguage, expected, language }) => {
+      const message = textMessage('text', { detectedLanguage, isDifferentLanguage: true, language });
 
-    expect(await languageAfter(message, from)).toStrictEqual({
-      conversation: to,
-      message: to,
-      saved: true,
-      source: 'request',
-    });
-  });
+      expect(findLanguageChange(message)).toStrictEqual({ language: expected, languageSource: 'detection' });
+    },
+  );
 
-  it('keeps the language when the requested one is not supported', async () => {
-    const message = textMessage('in German', {
-      intent: { displayName: INTENTS.Q_CHANGE_LANGUAGE },
-      parameters: stringParameter('language', 'German'),
-    });
-
-    expect(await languageAfter(message)).toStrictEqual({
-      conversation: 'en',
-      message: 'en',
-      saved: false,
-      source: undefined,
-    });
-  });
-
-  it('takes the language of the request when the requested one is not supported', async () => {
-    const message = textMessage('en allemand', {
+  it('should answer in the language of the request when the visitor asks for one that the site does not speak', () => {
+    const message = textMessage('parle allemand', {
       detectedLanguage: 'fr',
-      intent: { displayName: INTENTS.Q_CHANGE_LANGUAGE },
+      intent: { displayName: 'question.change_language' },
       isDifferentLanguage: true,
-      isSupportedLanguage: true,
+      language: 'en',
       parameters: stringParameter('language', 'allemand'),
     });
 
-    expect(await languageAfter(message)).toMatchObject({ message: 'fr', source: 'detection' });
+    expect(findLanguageChange(message)).toStrictEqual({ language: 'fr', languageSource: 'detection' });
   });
 
-  it('toggles the language on the change language button', async () => {
-    expect(await languageAfter(payloadMessage(PAYLOADS.CHANGE_LANGUAGE))).toMatchObject({
-      conversation: 'fr',
-      saved: true,
-      source: 'request',
-    });
+  it.each([
+    ['an ordinary text', textMessage('hello', { language: 'en' })],
+    [
+      'a French text that was understood on the English page',
+      textMessage('tes hobbies ?', { detectedLanguage: 'fr', language: 'en' }),
+    ],
+    [
+      'a text in a language that the site does not speak, on the English page',
+      textMessage('hallo', { detectedLanguage: 'de', isDifferentLanguage: true, language: 'en' }),
+    ],
+    [
+      'a request for a language that the site does not speak',
+      textMessage('speak German', {
+        intent: { displayName: 'question.change_language' },
+        language: 'en',
+        parameters: stringParameter('language', 'German'),
+      }),
+    ],
+  ])('should change nothing for %s', (_case, message) => {
+    expect(findLanguageChange(message)).toBeUndefined();
+  });
+});
+
+describe('changeLanguage', () => {
+  it('should store the new language of the message and of the conversation', async () => {
+    const conversation = fakeConversation({ language: 'en' });
+    const message = payloadMessage('change_language', { language: 'en' });
+
+    await changeLanguage(fakeContext({ conversation, message }), vi.fn());
+
+    expect(message).toMatchObject({ language: 'fr', languageSource: 'request' });
+    expect(conversation.language).toBe('fr');
+    expect(message.save).toHaveBeenCalledOnce();
+    expect(conversation.save).toHaveBeenCalledOnce();
   });
 
-  it('switches to the detected language when it is supported and different', async () => {
-    const message = textMessage('text', {
-      detectedLanguage: 'fr',
-      isDifferentLanguage: true,
-      isSupportedLanguage: true,
-    });
+  it('should go on to the next step when the language stays the same', async () => {
+    const next = vi.fn();
 
-    expect(await languageAfter(message)).toStrictEqual({
-      conversation: 'fr',
-      message: 'fr',
-      saved: true,
-      source: 'detection',
-    });
-  });
+    await changeLanguage(fakeContext({ message: textMessage('hello') }), next);
 
-  it('switches a French conversation to English when the detected language is not supported', async () => {
-    const message = textMessage('text', {
-      detectedLanguage: 'de',
-      isDifferentLanguage: true,
-      isSupportedLanguage: false,
-      language: 'fr',
-    });
-
-    expect(await languageAfter(message, 'fr')).toStrictEqual({
-      conversation: 'en',
-      message: 'en',
-      saved: true,
-      source: 'detection',
-    });
-  });
-
-  it('keeps an English conversation in English when the detected language is not supported', async () => {
-    const message = textMessage('text', {
-      detectedLanguage: 'de',
-      isDifferentLanguage: true,
-      isSupportedLanguage: false,
-    });
-
-    expect(await languageAfter(message)).toStrictEqual({
-      conversation: 'en',
-      message: 'en',
-      saved: false,
-      source: undefined,
-    });
-  });
-
-  it('changes nothing for an ordinary message', async () => {
-    expect(await languageAfter(textMessage('hello'))).toStrictEqual({
-      conversation: 'en',
-      message: 'en',
-      saved: false,
-      source: undefined,
-    });
+    expect(next).toHaveBeenCalledOnce();
   });
 });

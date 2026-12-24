@@ -1,45 +1,68 @@
-import type { ConversationDocument } from '../../models/conversation.ts';
-import type { MessageDocument } from '../../models/message/index.ts';
-import type { LlmStreamItem } from './chat.ts';
-import type { KnowledgeEntry } from './knowledge.ts';
+import type { Types } from 'mongoose';
 
-import { streamLlmResponse } from './chat.ts';
-import { parsePreviousMessagesForLLM } from './parsePreviousMessage.ts';
+import type { LlmStreamItem } from './completion.ts';
+import type { PreviousMessage } from './history.ts';
+import type { KnowledgeEntry } from './knowledgeSearch.ts';
+import type { AnswerDraft } from './tools/types.ts';
+
+import { streamCompletion } from './completion.ts';
+import { getHistory } from './history.ts';
 import { getPreviousKnowledges } from './previousKnowledges.ts';
 import { createPrompt } from './prompt.ts';
 
-type AnswerOptions = {
-  /** The entries retrieved for the question (see retrieveKnowledges). */
+type AnswerRequest = {
+  conversationId?: Types.ObjectId | undefined;
+  /** The entries found for the question (see getKnowledges). */
   knowledges: KnowledgeEntry[];
-  /** The provider:model id. */
+  /** Chooses the text of a previous answer stored in both languages. */
+  language?: string | undefined;
+  /** A provider:model id. */
   model: string;
-  /** The `LLM_PROMPT` setting when omitted. */
+  /** Those before the question, oldest first. */
+  previousMessages: PreviousMessage[];
+  /** The LLM_PROMPT setting by default. */
   promptTemplate?: string | undefined;
   question: string;
-  /** Aborted when nobody waits for the answer any more. */
+  /** To abort once nobody waits for the answer. */
   signal?: AbortSignal | undefined;
-  userId: { toString: () => string };
+  userId: string;
+};
+
+type StartedAnswer = {
+  /** What the tools leave, complete once the stream is over. */
+  draft: AnswerDraft;
+  /** The entries of the previous answers, which the prompt holds too. */
+  previousKnowledges: KnowledgeEntry[];
+  prompt: string;
+  stream: AsyncGenerator<LlmStreamItem>;
 };
 
 /**
- * Prepares the answer of the LLM to the question of a message: the prompt with the knowledge of the question and of the
- * previous answers, the history, and the tools. The chat and the admin test route both answer through it.
- *
- * @param conversation - The conversation, whose previous messages are read.
- * @param message - The message of the question: the tools add to it what they find while the stream is read.
- * @returns The stream, which sends nothing to the LLM before its first `next()`, with the prompt and the knowledge
- *   entries of the previous answers that it holds.
+ * Prepares the answer of the LLM to a question, for the chat and for the test route: its prompt, the previous exchanges
+ * and its tools. Nothing leaves for the LLM before the first `next()` of the stream.
  */
-export async function startAnswer(
-  conversation: Pick<ConversationDocument, 'findPreviousMessagesNotEmpty'>,
-  message: MessageDocument,
-  { knowledges, model, promptTemplate, question, signal, userId }: AnswerOptions,
-): Promise<{ previousKnowledges: KnowledgeEntry[]; prompt: string; stream: AsyncGenerator<LlmStreamItem> }> {
-  const previousKnowledges = await getPreviousKnowledges(conversation, message);
-  const prompt = await createPrompt([...knowledges, ...previousKnowledges], question, promptTemplate);
-  const previousMessages = await parsePreviousMessagesForLLM(conversation, message);
-  const previousKnowledgeIds = previousKnowledges.map(({ knowledgeId }) => knowledgeId);
-  const context = { message, previousKnowledgeIds, userId };
-  const stream = streamLlmResponse(prompt, question, userId, previousMessages, { context, model, signal });
-  return { previousKnowledges, prompt, stream };
+export async function startAnswer({
+  conversationId,
+  knowledges,
+  language,
+  model,
+  previousMessages,
+  promptTemplate,
+  question,
+  signal,
+  userId,
+}: AnswerRequest): Promise<StartedAnswer> {
+  const history = await getHistory(previousMessages, language);
+  const previousKnowledges = await getPreviousKnowledges(previousMessages, knowledges);
+  const knowledgesInPrompt = [...knowledges, ...previousKnowledges];
+  const prompt = await createPrompt(knowledgesInPrompt, question, promptTemplate);
+
+  const draft: AnswerDraft = { embeddingTokens: 0, searchedKnowledges: [], toolCalls: [] };
+  const toolContext = {
+    draft,
+    knowledgeIdsInPrompt: knowledgesInPrompt.map(({ knowledgeId }) => knowledgeId),
+    logContext: { conversationId, userId },
+  };
+  const stream = streamCompletion({ history, model, prompt, question, signal, toolContext, userId });
+  return { draft, previousKnowledges, prompt, stream };
 }

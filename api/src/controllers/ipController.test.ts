@@ -1,258 +1,269 @@
-/**
- * Location of an IP from four free brokers (axios mocked), tried in random order until one
- * answers, and the bans set in the back-office (Ban model mocked).
- */
-/* eslint-disable @typescript-eslint/naming-convention -- the broker answers are snake_case */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+/* eslint-disable @typescript-eslint/naming-convention -- the names of the brokers */
+import _ from 'lodash';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BanModel } from '../models/ban.ts';
 import { logError } from '../utils/logger.ts';
 import { clearBanCache, getIpData, isCountryBanned, isIpBanned } from './ipController.ts';
 
-const { get, shuffle } = vi.hoisted(() => ({
-  get: vi.fn<(url: string, config: { signal: AbortSignal }) => Promise<unknown>>(),
-  // the brokers in their declared order: ipapi, ip.guide, ipinfo, ipdata
-  shuffle: vi.fn((items: unknown[]) => [...items]),
-}));
-
-vi.mock('axios', () => ({ default: { get } }));
-vi.mock('lodash', async (importOriginal) => {
-  const lodash = await importOriginal<{ default: object }>();
-  return { default: { ...lodash.default, shuffle } };
-});
-
-const IP = '203.0.113.7';
-
-describe('getIpData', () => {
-  it('rejects a value that is not an IP address', async () => {
-    await expect(getIpData('not-an-ip')).rejects.toThrow('Invalid IP address');
-    expect(get).not.toHaveBeenCalled();
-  });
-
-  it('shuffles the brokers on every call', async () => {
-    get.mockResolvedValue({ data: { city: 'c', country: 'FR', region: 'r' } });
-
-    await getIpData(IP);
-
-    expect(shuffle).toHaveBeenCalledOnce();
-  });
-
-  it('stops at the first broker that answers', async () => {
-    get.mockResolvedValueOnce({ data: { city: 'Lyon', country: 'FR', region: 'ARA' } });
-
-    expect(await getIpData(IP)).toStrictEqual({ city: 'Lyon', country: 'FR', region: 'ARA' });
-    expect(get.mock.calls.map(([url]) => url)).toStrictEqual([`https://ipapi.co/${IP}/json/`]);
-  });
-
-  it('tries the next broker after a network error or an error answer', async () => {
-    get
-      .mockRejectedValueOnce(new Error('ECONNRESET'))
-      .mockResolvedValueOnce({ data: { error: true, reason: 'quota' } })
-      .mockResolvedValueOnce({ data: { city: 'Paris', country: 'FR', region: 'IDF' } });
-
-    expect(await getIpData(IP)).toStrictEqual({ city: 'Paris', country: 'FR', region: 'IDF' });
-    expect(get.mock.calls.map(([url]) => url)).toStrictEqual([
-      `https://ipapi.co/${IP}/json/`,
-      `https://ip.guide/${IP}`,
-      `http://ipinfo.io/${IP}/json`,
-    ]);
-  });
-
-  it('reads the location from the answer of each broker', async () => {
-    get.mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce({
-      data: { location: { city: 'Nantes', country: 'France' }, network: { autonomous_system: { country: 'FR' } } },
-    });
-
-    expect(await getIpData(IP)).toStrictEqual({ city: 'Nantes', country: 'FR', region: null });
-  });
-
-  it('reads country_code from ipdata', async () => {
-    get
-      .mockRejectedValueOnce(new Error('down'))
-      .mockRejectedValueOnce(new Error('down'))
-      .mockRejectedValueOnce(new Error('down'))
-      .mockResolvedValueOnce({ data: { city: 'Lille', country_code: 'FR', region: 'HDF' } });
-
-    expect(await getIpData(IP)).toStrictEqual({ city: 'Lille', country: 'FR', region: 'HDF' });
-    expect(get.mock.calls[3]?.[0]).toMatch(new RegExp(`^https://api\\.ipdata\\.co/${IP}\\?api-key=`));
-  });
-
-  it('returns null fields when every broker fails', async () => {
-    get.mockRejectedValue(new Error('down'));
-
-    expect(await getIpData(IP)).toStrictEqual({ city: null, country: null, region: null });
-    expect(get).toHaveBeenCalledTimes(4);
-  });
-});
-
-describe('getIpData with brokers that never answer', () => {
-  const UNKNOWN = { city: null, country: null, region: null };
-  const hang = () => new Promise(() => undefined);
-
-  /** Runs getIpData for `ms` milliseconds: its result, or 'pending'. */
-  async function getIpDataWithin(ms: number) {
-    let result: 'pending' | Awaited<ReturnType<typeof getIpData>> = 'pending';
-    void getIpData(IP).then((ipData) => (result = ipData));
-    await vi.advanceTimersByTimeAsync(ms);
-    return result;
-  }
-
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('gives up on a broker after 2 seconds, closes its connection and tries the next one', async () => {
-    get.mockImplementationOnce(hang).mockResolvedValueOnce({ data: { location: { city: 'Nantes', country: 'FR' } } });
-
-    expect(await getIpDataWithin(1999)).toBe('pending');
-    expect(get.mock.calls[0]?.[1].signal.aborted).toBe(false);
-    await vi.advanceTimersByTimeAsync(1);
-
-    expect(get).toHaveBeenCalledTimes(2);
-    expect(get.mock.calls.map(([, { signal }]) => signal.aborted)).toStrictEqual([true, false]);
-  });
-
-  it('returns the location of the broker that answers after one that timed out', async () => {
-    get.mockImplementationOnce(hang).mockResolvedValueOnce({ data: { location: { city: 'Nantes', country: 'FR' } } });
-
-    expect(await getIpDataWithin(2000)).toStrictEqual({ city: 'Nantes', country: 'FR', region: null });
-  });
-
-  it('returns null fields after 4 seconds, without calling the brokers left', async () => {
-    get.mockImplementation(hang);
-
-    expect(await getIpDataWithin(4000)).toStrictEqual(UNKNOWN);
-    expect(get).toHaveBeenCalledTimes(2);
-  });
-
-  it('gives the last broker only the time left of the 4 seconds', async () => {
-    const failAfter = (ms: number) => () =>
-      new Promise((_resolve, reject) => {
-        setTimeout(reject, ms, new Error('down'));
-      });
-    get.mockImplementationOnce(failAfter(1500)).mockImplementationOnce(failAfter(1500)).mockImplementation(hang);
-
-    expect(await getIpDataWithin(4000)).toStrictEqual(UNKNOWN);
-    expect(get).toHaveBeenCalledTimes(3);
-  });
-
-  it('logs a timeout with the name of the broker, without its URL, which holds the API key of ipdata', async () => {
-    shuffle.mockImplementationOnce((items) => [...items].reverse()); // ipdata first
-    get.mockImplementationOnce(hang).mockResolvedValueOnce({ data: { country: 'FR' } });
-
-    await getIpDataWithin(2000);
-
-    expect(get.mock.calls[0]?.[0]).toContain('api-key=');
-    expect(vi.mocked(logError).mock.calls).toStrictEqual([
-      [{}, `Fetching IP data from ipdata - ip=${IP}`, 'TimeoutError', 'Timed out after 2000 ms', undefined],
-    ]);
-  });
-});
-
-function activeBans(bans: { type: string; value: string }[]) {
-  const exec = vi.fn(() => Promise.resolve(bans));
-  const find = vi.spyOn(BanModel, 'find').mockReturnValue({ exec } as unknown as ReturnType<typeof BanModel.find>);
-  return { find };
-}
-
 beforeEach(() => {
   clearBanCache();
+  // the brokers in their order in the file: ipapi, ip.guide, ipinfo, ipdata
+  vi.spyOn(_, 'shuffle').mockImplementation((brokers) => _.values(brokers));
 });
 
-describe('isIpBanned', () => {
-  it('reads the active bans once, then keeps them 30 seconds', async () => {
-    vi.useFakeTimers();
-    try {
-      const { find } = activeBans([]);
-
-      expect(await isIpBanned(IP)).toBe(false);
-      expect(find).toHaveBeenCalledWith({ active: true });
-
-      activeBans([{ type: 'IP', value: IP }]);
-      vi.advanceTimersByTime(29_999);
-      expect(await isIpBanned(IP)).toBe(false);
-
-      vi.advanceTimersByTime(1);
-      expect(await isIpBanned(IP)).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
+describe('getIpData', () => {
+  it.each(['not-an-ip', undefined])('should refuse %o, which is not an IP address', async (ip) => {
+    await expect(getIpData(ip)).rejects.toThrow('Invalid IP address');
   });
 
-  it('reads the bans again once the cache is cleared', async () => {
-    activeBans([]);
-    expect(await isIpBanned(IP)).toBe(false);
+  it('should give the location found by the first broker', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ city: 'Lyon', country: 'FR', region: 'ARA' }));
 
-    activeBans([{ type: 'IP', value: IP }]);
-    clearBanCache();
+    const location = await getIpData('203.0.113.7');
 
-    expect(await isIpBanned(IP)).toBe(true);
+    expect(location).toStrictEqual({ city: 'Lyon', country: 'FR', region: 'ARA' });
   });
 
-  it('does not keep a read that failed', async () => {
-    const exec = vi.fn(() => Promise.reject(new Error('database down')));
-    vi.spyOn(BanModel, 'find').mockReturnValue({ exec } as unknown as ReturnType<typeof BanModel.find>);
-    await expect(isIpBanned(IP)).rejects.toThrow('database down');
+  it('should ask no other broker once one has answered', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ country: 'FR' }));
 
-    activeBans([{ type: 'IP', value: IP }]);
+    await getIpData('203.0.113.7');
 
-    expect(await isIpBanned(IP)).toBe(true);
+    expect(fetch).toHaveBeenCalledOnce();
   });
 
-  it('does not keep a read that started before the cache was cleared', async () => {
-    let finishSlowRead: (bans: never[]) => void = () => undefined;
-    const exec = vi.fn(() => new Promise<never[]>((resolve) => (finishSlowRead = resolve)));
-    vi.spyOn(BanModel, 'find').mockReturnValue({ exec } as unknown as ReturnType<typeof BanModel.find>);
-    const beforeTheBan = isIpBanned(IP);
+  it('should ask the next broker when one cannot be reached', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockResolvedValueOnce(Response.json({ location: { city: 'Nantes', country: 'France' } }));
 
-    clearBanCache();
-    activeBans([{ type: 'IP', value: IP }]);
-    finishSlowRead([]);
+    const location = await getIpData('203.0.113.7');
 
-    expect(await beforeTheBan).toBe(false);
-    expect(await isIpBanned(IP)).toBe(true);
+    expect(location).toStrictEqual({ city: 'Nantes', country: 'France', region: null });
   });
 
   it.each([
-    [{ type: 'IP', value: IP }, true],
-    [{ type: 'IP', value: '203.0.113.8' }, false],
-    [{ type: 'IP_REGEX', value: '^203\\.0\\.113\\.' }, true],
-    [{ type: 'IP_REGEX', value: '^198\\.' }, false],
-    [{ type: 'COUNTRY', value: IP }, false],
-  ])('with the ban %o, returns %s', async (ban, expected) => {
-    activeBans([ban]);
+    ['an error status', Response.json({ country: 'FR' }, { status: 429 })],
+    ['an error in its body', Response.json({ error: true, reason: 'RateLimited' })],
+    ['a page instead of JSON', new Response('<html></html>')],
+  ])('should ask the next broker when one answers with %s', async (_case, answer) => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(answer)
+      .mockResolvedValueOnce(Response.json({ location: { city: 'Nantes', country: 'France' } }));
 
-    expect(await isIpBanned(IP)).toBe(expected);
+    const location = await getIpData('203.0.113.7');
+
+    expect(location).toStrictEqual({ city: 'Nantes', country: 'France', region: null });
+  });
+
+  it('should ask every broker at its own address when none answers', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
+
+    await getIpData('203.0.113.7');
+
+    expect(fetch.mock.calls.map(([url]) => url)).toStrictEqual([
+      'https://ipapi.co/203.0.113.7/json/',
+      'https://ip.guide/203.0.113.7',
+      'https://ipinfo.io/203.0.113.7/json',
+      'https://api.ipdata.co/203.0.113.7?api-key=',
+    ]);
+  });
+
+  it('should give an empty location when no broker answers', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
+
+    const location = await getIpData('203.0.113.7');
+
+    expect(location).toStrictEqual({ city: null, country: null, region: null });
+  });
+
+  it('should ask the brokers in the order of the draw', async () => {
+    vi.spyOn(_, 'shuffle').mockImplementation((brokers) => _.values(brokers).slice(-1)); // only ipdata
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({}));
+
+    await getIpData('203.0.113.7');
+
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.ipdata.co/203.0.113.7?api-key=');
+  });
+
+  it('should prefer the country code of the network in the answer of ip.guide', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockResolvedValueOnce(
+        Response.json({ location: { country: 'France' }, network: { autonomous_system: { country: 'FR' } } }),
+      );
+
+    const { country } = await getIpData('203.0.113.7');
+
+    expect(country).toBe('FR');
+  });
+
+  it('should read the country code in the answer of ipdata', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockResolvedValueOnce(Response.json({ city: 'Lille', country_code: 'FR', region: 'HDF' }));
+
+    const location = await getIpData('203.0.113.7');
+
+    expect(location).toStrictEqual({ city: 'Lille', country: 'FR', region: 'HDF' });
+  });
+
+  it('should drop the request to a broker after 2 seconds', async () => {
+    const { signal } = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(signal);
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ country: 'FR' }));
+
+    await getIpData('203.0.113.7');
+
+    expect(timeout).toHaveBeenCalledWith(2000);
+    expect(fetch.mock.calls[0]?.[1]?.signal).toBe(signal);
+  });
+
+  it('should share 4 seconds between the brokers', async () => {
+    // the search starts at 0, and its four brokers are due at 0, 1500, 3000 and 4000
+    vi.spyOn(Date, 'now')
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(1500)
+      .mockReturnValueOnce(3000)
+      .mockReturnValueOnce(4000);
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
+
+    await getIpData('203.0.113.7');
+
+    expect(timeout.mock.calls).toStrictEqual([[2000], [2000], [1000]]);
+  });
+
+  it('should log why a broker failed, without its URL', async () => {
+    const reason = Object.assign(new Error('other side closed'), { url: 'https://api.example.com?api-key=secret' });
+    vi.spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('fetch failed', { cause: reason }))
+      .mockResolvedValueOnce(Response.json({}));
+
+    await getIpData('203.0.113.7');
+
+    expect(logError).toHaveBeenCalledExactlyOnceWith(
+      {},
+      'Fetching IP data from ipapi - ip=203.0.113.7',
+      'Error: other side closed',
+    );
+  });
+});
+
+describe('isIpBanned', () => {
+  it.each([
+    [true, 'a ban of this IP', { type: 'IP', value: '203.0.113.7' }],
+    [false, 'a ban of another IP', { type: 'IP', value: '203.0.113.8' }],
+    [true, 'a pattern that matches', { type: 'IP_REGEX', value: '^203\\.0\\.113\\.' }],
+    [false, 'a pattern that does not match', { type: 'IP_REGEX', value: '^198\\.' }],
+    [false, 'a ban of a country', { type: 'COUNTRY', value: '203.0.113.7' }],
+  ])('should give %s for %s', async (expected, _case, ban) => {
+    vi.spyOn(BanModel, 'find').mockReturnValue({ exec: () => Promise.resolve([ban]) } as never);
+
+    const isBanned = await isIpBanned('203.0.113.7');
+
+    expect(isBanned).toBe(expected);
+  });
+
+  it('should ask only for the bans that have not expired', async () => {
+    vi.spyOn(Date, 'now').mockReturnValue(1000);
+    const find = vi.spyOn(BanModel, 'find').mockReturnValue({ exec: () => Promise.resolve([]) } as never);
+
+    await isIpBanned('203.0.113.7');
+
+    expect(find).toHaveBeenCalledWith({ active: true, expiresAt: { $not: { $lte: 1000 } } });
+  });
+
+  it('should keep the bans for 30 seconds', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(0);
+    const find = vi.spyOn(BanModel, 'find').mockReturnValue({ exec: () => Promise.resolve([]) } as never);
+    await isIpBanned('203.0.113.7');
+
+    now.mockReturnValue(29_999);
+    await isIpBanned('203.0.113.7');
+
+    expect(find).toHaveBeenCalledOnce();
+  });
+
+  it('should read the bans again after 30 seconds', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(0);
+    const find = vi.spyOn(BanModel, 'find').mockReturnValue({ exec: () => Promise.resolve([]) } as never);
+    await isIpBanned('203.0.113.7');
+
+    now.mockReturnValue(30_000);
+    await isIpBanned('203.0.113.7');
+
+    expect(find).toHaveBeenCalledTimes(2);
+  });
+
+  it('should read the bans again once the cache is cleared', async () => {
+    const find = vi.spyOn(BanModel, 'find').mockReturnValue({ exec: () => Promise.resolve([]) } as never);
+    await isIpBanned('203.0.113.7');
+
+    clearBanCache();
+    await isIpBanned('203.0.113.7');
+
+    expect(find).toHaveBeenCalledTimes(2);
+  });
+
+  it('should read the bans again after a read that failed', async () => {
+    vi.spyOn(BanModel, 'find')
+      .mockReturnValueOnce({ exec: () => Promise.reject(new Error('database down')) } as never)
+      .mockReturnValueOnce({ exec: () => Promise.resolve([{ type: 'IP', value: '203.0.113.7' }]) } as never);
+    await expect(isIpBanned('203.0.113.7')).rejects.toThrow('database down');
+
+    const isBanned = await isIpBanned('203.0.113.7');
+
+    expect(isBanned).toBe(true);
+  });
+
+  it('should not keep a read that started before the cache was cleared', async () => {
+    vi.spyOn(BanModel, 'find')
+      .mockReturnValueOnce({ exec: () => Promise.resolve([]) } as never)
+      .mockReturnValueOnce({ exec: () => Promise.resolve([{ type: 'IP', value: '203.0.113.7' }]) } as never);
+    const checkBeforeTheBan = isIpBanned('203.0.113.7');
+    clearBanCache();
+    await checkBeforeTheBan;
+
+    const isBanned = await isIpBanned('203.0.113.7');
+
+    expect(isBanned).toBe(true);
   });
 });
 
 describe('isCountryBanned', () => {
-  it('matches a country ban whatever the case', async () => {
-    activeBans([
-      { type: 'IP', value: 'fr' },
-      { type: 'COUNTRY', value: 'FR' },
-    ]);
+  it('should recognize a banned country whatever the case', async () => {
+    vi.spyOn(BanModel, 'find').mockReturnValue({
+      exec: () => Promise.resolve([{ type: 'COUNTRY', value: 'FR' }]),
+    } as never);
 
-    expect(await isCountryBanned('fr')).toBe(true);
+    const isBanned = await isCountryBanned('fr');
+
+    expect(isBanned).toBe(true);
   });
 
-  it('ignores the bans of other countries and of IPs', async () => {
-    activeBans([
-      { type: 'IP', value: 'fr' },
-      { type: 'COUNTRY', value: 'DE' },
-    ]);
+  it.each([
+    ['another country', { type: 'COUNTRY', value: 'DE' }],
+    ['an IP', { type: 'IP', value: 'FR' }],
+  ])('should ignore a ban of %s', async (_case, ban) => {
+    vi.spyOn(BanModel, 'find').mockReturnValue({ exec: () => Promise.resolve([ban]) } as never);
 
-    expect(await isCountryBanned('FR')).toBe(false);
+    const isBanned = await isCountryBanned('FR');
+
+    expect(isBanned).toBe(false);
   });
 
-  it.each([null, undefined, '', 42])('returns false without querying for the country %o', async (country) => {
-    const { find } = activeBans([{ type: 'COUNTRY', value: 'FR' }]);
+  it.each([null, undefined, ''])('should never ban the unknown country %o', async (country) => {
+    vi.spyOn(BanModel, 'find').mockReturnValue({
+      exec: () => Promise.resolve([{ type: 'COUNTRY', value: '' }]),
+    } as never);
 
-    expect(await isCountryBanned(country as string)).toBe(false);
-    expect(find).not.toHaveBeenCalled();
+    const isBanned = await isCountryBanned(country);
+
+    expect(isBanned).toBe(false);
   });
 });

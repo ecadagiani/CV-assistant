@@ -91,7 +91,7 @@ describe('chat over the socket', () => {
     expect(llmResponse?.type).toBe(RESPONSE_TYPE.LLM_RESPONSE);
     expect(contentOf(llmResponse)).toStrictEqual({ isVerified: false, text: '' });
 
-    // Characterization: the llmResponse middleware probes the first chunk under a timeout, so
+    // Characterization: the answerWithLlm middleware probes the first chunk under a timeout, so
     // that chunk is never sent. Each chunk carries the whole text so far, so the client still
     // ends with the full answer. The last item, which carries the tokens, repeats it. If the probe changes, update
     // this expectation.

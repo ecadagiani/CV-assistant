@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { reindexEmbeddings } from '../../src/controllers/llmController/reindex.ts';
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
-import { ensureVectorIndexes, vectorStoreKeys } from '../../src/infra/redis.ts';
+import { ensureVectorIndexes, vectorStoreKeys } from '../../src/infra/redis/vectorIndexes.ts';
 import { KnowledgeModel } from '../../src/models/knowledge.ts';
 import { useTestDatabase } from './helpers/database.ts';
 import { fakeRedisClient } from './helpers/fakeVectorStore.ts';

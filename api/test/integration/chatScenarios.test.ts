@@ -13,9 +13,8 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { Visitor } from './helpers/chatClient.ts';
 
-import { DFdetectIntent } from '../../src/controllers/nluController.ts';
+import { detectDialogflowIntent } from '../../src/controllers/nluController.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
-import { HOUR } from '../helpers/time.ts';
 import {
   ask,
   connectSocket,
@@ -75,7 +74,7 @@ describe('opening the chat', () => {
     await init(visitor);
     await MessageModel.collection.updateMany(
       { conversation: new mongoose.Types.ObjectId(visitor.conversationId) },
-      { $set: { createdAt: new Date(Date.now() - 13 * HOUR) } },
+      { $set: { createdAt: new Date(Date.now() - 13 * 3_600_000) } },
     );
     // the conversation document of the socket holds the messages loaded at connection: reconnect
     visitor.socket.disconnect();
@@ -93,7 +92,7 @@ describe('static intents', () => {
 
     const answer = await ask(visitor, { text: 'ping' });
 
-    expect(vi.mocked(DFdetectIntent)).not.toHaveBeenCalled();
+    expect(vi.mocked(detectDialogflowIntent)).not.toHaveBeenCalled();
     expect(answer.responses.map(contentOf)).toStrictEqual(['Test received.']);
   });
 });

@@ -2,11 +2,9 @@ import type { HydratedDocumentFromSchema } from 'mongoose';
 
 import mongoose from 'mongoose';
 
-import { deleteVectorDocuments } from '../infra/redis.ts';
+import { deleteVectorDocuments } from '../infra/redis/vectorDocuments.ts';
 
-const { Schema } = mongoose;
-
-const Knowledge = new Schema(
+const knowledgeSchema = new mongoose.Schema(
   {
     key: { type: String, required: true, unique: true },
     text: { type: String },
@@ -14,11 +12,10 @@ const Knowledge = new Schema(
   { timestamps: true, strict: false },
 );
 
-export type KnowledgeDocument = HydratedDocumentFromSchema<typeof Knowledge>;
+export type KnowledgeDocument = HydratedDocumentFromSchema<typeof knowledgeSchema>;
 
-Knowledge.post('findOneAndDelete', async (knowledge: KnowledgeDocument | null) => {
-  // null when no document matched the filter
+knowledgeSchema.post('findOneAndDelete', async (knowledge: KnowledgeDocument | null) => {
   if (knowledge) await deleteVectorDocuments('knowledges', knowledge._id.toString());
 });
 
-export const KnowledgeModel = mongoose.model('Knowledge', Knowledge);
+export const KnowledgeModel = mongoose.model('Knowledge', knowledgeSchema);
