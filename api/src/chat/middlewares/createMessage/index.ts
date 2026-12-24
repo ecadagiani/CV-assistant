@@ -2,6 +2,7 @@ import type { MessageDocument } from '../../../models/message/index.ts';
 import type { ChatMessage, ChatMiddleware } from '../../types.ts';
 import type { CleanedUserMessage } from '../validateUserMessage/index.ts';
 
+import { isLanguage } from '../../../constants.ts';
 import Message from '../../../models/message/index.ts';
 import { addMessage } from '../../addMessage/index.ts';
 
@@ -10,15 +11,11 @@ const createMessageMiddleware: ChatMiddleware<CleanedUserMessage, ChatMessage> =
   (_socket, conversation) => (next) => async (userMessage) => {
     await conversation.populateAll();
 
-    let messageLanguage = conversation.language;
-    if (userMessage.language && ['en', 'fr'].includes(userMessage.language)) {
-      messageLanguage = userMessage.language;
-      conversation.language = userMessage.language;
-      await conversation.save();
-    }
+    // the visitor can have changed the language of the page since the last message
+    if (isLanguage(userMessage.language)) conversation.language = userMessage.language;
     const message = await Message.create({
       conversation: conversation._id,
-      language: messageLanguage,
+      language: conversation.language,
       // its type is any string here: the enum of the schema refuses an unknown one when the message is saved
       userMessage: userMessage as NonNullable<MessageDocument['userMessage']>,
     });

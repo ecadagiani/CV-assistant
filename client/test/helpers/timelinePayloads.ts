@@ -8,20 +8,17 @@ export const SKILLS_MESSAGE = {
         A1: {
           item: {
             highlight: true,
-            image: 'http://localhost:3000/images/icons/javascript.png',
             name: 'JavaScript',
             score: 5,
           },
         },
         B1: {
           item: {
-            image: 'http://localhost:3000/images/icons/python.png',
             name: 'Python',
             score: 3,
             tooltipText: 'Utilisé pour des scripts',
           },
           variant: {
-            image: 'http://localhost:3000/images/icons/php.png',
             name: 'PHP',
             score: 2,
           },
@@ -41,12 +38,10 @@ export const TIMELINE_MESSAGE = {
         categories: ['school'],
         end: '2018-06-01T00:00:00.000Z',
         entityCompany: 'initech_school',
-        icon: 'http://localhost:3000/images/icons/school.png',
-        iconAlt: "Icône d'école",
         id: 'initech_degree',
+        kind: 'study' as const,
         skills: [
           {
-            icon: 'http://localhost:3000/images/icons/python.png',
             id: 'python',
             name: 'Python',
           },
@@ -62,18 +57,15 @@ export const TIMELINE_MESSAGE = {
         categories: ['company'],
         end: '2022-02-01T00:00:00.000Z',
         entityCompany: 'acme_robotics',
-        icon: 'http://localhost:3000/images/icons/acme.png',
-        iconAlt: "Icône d'entreprise",
         id: 'acme_robotics_job',
+        kind: 'work' as const,
         skills: [
           {
-            icon: 'http://localhost:3000/images/icons/javascript.png',
             id: 'javascript',
             name: 'JavaScript',
             usageRatio: 0.7,
           },
           {
-            icon: 'http://localhost:3000/images/icons/python.png',
             id: 'python',
             name: 'Python',
             usageRatio: 0.3,
@@ -89,9 +81,8 @@ export const TIMELINE_MESSAGE = {
       },
       {
         categories: ['reward', 'freelance'],
-        icon: 'http://localhost:3000/images/icons/award.png',
-        iconAlt: 'Icône de prix',
         id: 'hackathon_award',
+        kind: 'work' as const,
         start: '2023-04-01T00:00:00.000Z',
         text: 'Un prix fictif.',
         timelinePosition: 0,
@@ -100,10 +91,8 @@ export const TIMELINE_MESSAGE = {
       },
       {
         categories: ['freelance'],
-        color: 'colors.teal',
-        icon: 'http://localhost:3000/images/icons/acme.png',
-        iconAlt: 'Icône de mission',
         id: 'globex_mission',
+        kind: 'work' as const,
         ongoing: true,
         start: '2024-06-01T00:00:00.000Z',
         text: "Une mission fictive qui continue aujourd'hui.",
@@ -113,13 +102,10 @@ export const TIMELINE_MESSAGE = {
       },
     ],
     params: {
-      skipKeepEndMonth: true,
-      skipKeepStartMonth: true,
       skipMinLength: 2,
     },
   },
   date: '2026-12-07T10:00:00.000Z',
   id: 'timeline',
-  noScroll: true,
   type: 'TIMELINE',
 };

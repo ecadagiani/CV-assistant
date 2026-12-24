@@ -41,6 +41,7 @@
     "pull_docs": "sh .githooks/install.sh && git submodule update --init --merge docs && git -C docs switch main && git -C docs pull && npm run sync_agent_rules",
     "sync_agent_rules": "[ -d docs/.claude ] || { echo 'docs/ is empty: run npm run pull_docs' >&2; exit 1; }; for p in .claude/rules .claude/skills .cursor/rules .cursor/skills .cursor/hooks .cursor/hooks.json .github/instructions .github/skills; do rm -rf \"$p\"; if [ -e \"docs/$p\" ]; then mkdir -p \"$(dirname \"$p\")\" && cp -R \"docs/$p\" \"$p\"; fi; done",
     "dev_ports": "node bin/devPorts.mts",
+    "test_head": "sh bin/testHead.sh",
     "dev_api_start": "docker compose -f docker-compose.dev.yml up -d",
     "dev_client_start": "npm run dev --workspace client",
     "dev_admin_start": "npm run dev --workspace admin",
@@ -57,6 +58,7 @@
     "preprod_ecr_start": "docker compose -f docker-compose.preprod_ecr.yml down && docker compose -f docker-compose.preprod_ecr.yml pull api && docker compose -f docker-compose.preprod_ecr.yml up -d --no-deps --force-recreate && docker compose -f docker-compose.preprod_ecr.yml logs api -f"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@babel/core": "7.29.13",
     "@eslint/js": "9.39.5",
     "@playwright/test": "1.65.1",
@@ -88,6 +90,7 @@
     "eslint-plugin-react-refresh": "0.5.8",
     "eslint-plugin-security": "4.2.1",
     "globals": "17.14.0",
+    "helmet": "8.3.0",
     "jscpd": "5.4.3",
     "jsdom": "31.0.1",
     "knip": "6.48.0",
@@ -105,7 +108,6 @@
     "typescript-7": "npm:typescript@7.0.2",
     "typescript-eslint": "8.74.0",
     "vite": "8.3.8",
-    "vite-plugin-svgr": "5.2.0",
     "vitest": "5.1.1"
   },
   "overrides": {

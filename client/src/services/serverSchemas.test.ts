@@ -3,8 +3,8 @@ import type { MockInstance } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ERROR_PAYLOAD, SERVER_MESSAGES, WAITING_PAYLOAD } from '../../test/helpers/serverPayloads.ts';
-import { INPUT_TYPE } from '../constants/index.ts';
-import { parseServerResponses, parseStartResponse, parseStreamChunk } from './serverSchemas.ts';
+import { INPUT_TYPE, UNREADABLE } from '../constants/index.ts';
+import { parseRetryDelay, parseServerResponses, parseStartResponse, parseStreamChunk } from './serverSchemas.ts';
 
 const DATE = '2026-12-07T10:00:00.000Z';
 const hello = { content: 'Hello', date: DATE, id: 'm1', type: 'TEXT_RESPONSE' };
@@ -42,22 +42,20 @@ describe('parseServerResponses', () => {
     expect(parsed?.responses[0]).not.toHaveProperty('content.entityCompany');
   });
 
-  it('accepts an event whose captures have a CSS width', () => {
-    const event = { ...SERVER_MESSAGES.EVENT.content, capturesOptions: { width: '265px' } };
-    const parsed = parseServerResponses({ responses: [{ ...SERVER_MESSAGES.EVENT, content: event }] });
-
-    expect(parsed?.responses[0]).toHaveProperty('content.capturesOptions.width', '265px');
-    expect(consoleError).not.toHaveBeenCalled();
-  });
-
-  it('skips a message it cannot read, reports it, and keeps the others', () => {
+  it('reports a message it cannot read, and keeps its place among the others', () => {
     const unknownType = { content: 'Hello', date: DATE, id: 'm2', type: 'HOLOGRAM' };
     const noDate = { content: 'Hello', id: 'm3', type: 'TEXT_RESPONSE' };
     const wrongContent = { content: 'not a file', date: DATE, id: 'm4', type: 'FILE' };
 
     const parsed = parseServerResponses({ responses: [unknownType, hello, noDate, wrongContent, null] });
 
-    expect(parsed?.responses).toStrictEqual([hello]);
+    expect(parsed?.responses.map(({ id, type }) => [id, type])).toStrictEqual([
+      ['m2', UNREADABLE],
+      ['m1', 'TEXT_RESPONSE'],
+      ['m3', UNREADABLE],
+      ['m4', UNREADABLE],
+      [expect.any(String), UNREADABLE],
+    ]);
     expect(consoleError).toHaveBeenCalledTimes(4);
   });
 
@@ -72,11 +70,12 @@ describe('parseServerResponses', () => {
     expect(parseServerResponses({ input: null, responses: [] })).toStrictEqual({ input: null, responses: [] });
   });
 
-  it('ignores invalid buttons, keepWaiting and language, and keeps the responses', () => {
+  it('ignores invalid buttons, keepWaiting, language and languageSource, and keeps the responses', () => {
     const parsed = parseServerResponses({
       buttons: [{ payload: 'skills' }],
       keepWaiting: 'yes',
       language: 3,
+      languageSource: 'guess',
       responses: [hello],
     });
 
@@ -84,7 +83,8 @@ describe('parseServerResponses', () => {
     expect(parsed?.buttons).toBeUndefined();
     expect(parsed?.keepWaiting).toBeUndefined();
     expect(parsed?.language).toBeUndefined();
-    expect(consoleError).toHaveBeenCalledTimes(3);
+    expect(parsed?.languageSource).toBeUndefined();
+    expect(consoleError).toHaveBeenCalledTimes(4);
   });
 
   it.each([null, undefined, 'text', [], {}, { responses: 'none' }])(
@@ -107,6 +107,24 @@ describe('parseStartResponse', () => {
 
     expect(parseStartResponse(answer)).toStrictEqual(answer);
     expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it.each([{ en: 'Fictional developer\nAvailable', fr: 'Développeur fictif\nDisponible' }, 'Fictional developer'])(
+    'accepts the headline %j',
+    (headline) => {
+      const answer = { conversationId: 'conversation-1', headline, responses: [], userId: 'user-1' };
+
+      expect(parseStartResponse(answer)).toStrictEqual(answer);
+      expect(consoleError).not.toHaveBeenCalled();
+    },
+  );
+
+  it('ignores a headline without one of the languages, and keeps the conversation', () => {
+    const answer = { conversationId: 'conversation-1', responses: [hello], userId: 'user-1' };
+    const parsed = parseStartResponse({ ...answer, headline: { en: 'Fictional developer' } });
+
+    expect(parsed).toStrictEqual({ ...answer, headline: undefined });
+    expect(consoleError).toHaveBeenCalledOnce();
   });
 
   it.each([
@@ -132,4 +150,16 @@ describe('parseStreamChunk', () => {
       expect(consoleError).toHaveBeenCalledOnce();
     },
   );
+});
+
+describe('parseRetryDelay', () => {
+  it('gives the delay of the server', () => {
+    expect(parseRetryDelay({ 'retry-ms': 1000 })).toBe(1000);
+    expect(parseRetryDelay({ 'retry-ms': 0 })).toBe(0);
+  });
+
+  it.each([null, {}, { 'retry-ms': '1000' }])('rejects %j', (payload) => {
+    expect(parseRetryDelay(payload)).toBeNull();
+    expect(consoleError).toHaveBeenCalledOnce();
+  });
 });

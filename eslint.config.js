@@ -8,6 +8,7 @@ import { defineConfig } from 'eslint/config';
 import { admin } from './.eslint/admin.js';
 import { api } from './.eslint/api.js';
 import { client } from './.eslint/client.js';
+import { clientBans } from './.eslint/clientBans.js';
 import { contract, email, node } from './.eslint/node.js';
 import { reactApps, reactExceptions } from './.eslint/react.js';
 import { shared } from './.eslint/shared.js';
@@ -20,6 +21,7 @@ export default defineConfig([
   ...email,
   ...reactApps,
   ...client,
+  ...clientBans,
   ...admin,
   ...reactExceptions,
   // Formatting is Prettier's job

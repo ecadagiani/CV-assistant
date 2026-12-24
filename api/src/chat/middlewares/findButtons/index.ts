@@ -13,7 +13,7 @@ import type { StoredButton } from '../../../models/message/index.ts';
 import type { ButtonData } from '../../../resourceShapes.ts';
 import type { ChatMessage, ChatMiddleware } from '../../types.ts';
 
-import { USER_MESSAGE_TYPE } from '../../../constants.ts';
+import { SUPPORTED_LANGUAGES, USER_MESSAGE_TYPE } from '../../../constants.ts';
 import { getDisplayedLayouts } from '../../../controllers/llmController/tools/displayLayout/index.ts';
 import { getSuggestedReplies } from '../../../controllers/llmController/tools/suggestReplies/index.ts';
 
@@ -115,7 +115,7 @@ function toButton(reply: SuggestedReply): (ButtonData | StoredButton)[] {
 
 /** Whether two translated buttons read the same in one of the languages. */
 function haveSameText({ text }: StoredButton, { text: other }: StoredButton): boolean {
-  return (['en', 'fr'] as const).some((language) => _.toLower(text?.[language]) === _.toLower(other?.[language]));
+  return SUPPORTED_LANGUAGES.some((language) => _.toLower(text?.[language]) === _.toLower(other?.[language]));
 }
 
 const getButtons = async (

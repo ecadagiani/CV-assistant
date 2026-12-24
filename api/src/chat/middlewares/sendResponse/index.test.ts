@@ -31,7 +31,6 @@ describe('sendResponse middleware', () => {
           id: 'message-id_response0',
           isUser: false,
           noDelay: true,
-          noScroll: undefined,
           type: RESPONSE_TYPE.TEXT_RESPONSE,
         },
       ],

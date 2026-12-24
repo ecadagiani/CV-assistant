@@ -1,0 +1,33 @@
+name: Head tests
+
+# The browser tests that draw the head in 3D run on a computer, with `npm run test_head`, which gives the commit the
+# status "Head tests (local)". A pull request that changes neither the client nor the contract has nothing to play: it
+# gets the status here.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited] # edited: its base becomes main
+
+permissions:
+  pull-requests: read
+  statuses: write
+
+jobs:
+  without-client:
+    name: Does the client change?
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PULL_REQUEST: ${{ github.event.pull_request.number }}
+      COMMIT: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Give the status to a pull request that leaves the client as it is
+        run: |
+          files=$(gh api --paginate "repos/$GH_REPO/pulls/$PULL_REQUEST/files" --jq '.[].filename')
+          if grep -qE '^(client|contract)/' <<< "$files"; then
+            echo 'The client changes: run npm run test_head on this commit.'
+          else
+            gh api "repos/$GH_REPO/statuses/$COMMIT" --silent \
+              -f state=success -f context='Head tests (local)' -f description='The client does not change'
+          fi

@@ -33,23 +33,18 @@ export type SkillCategoryData = {
   skills: Record<string, { item: SkillItem; variant?: SkillItem | undefined }>;
 };
 
-/** One event of the career timeline, with what the chat uses to find it. */
+/** One event of the career timeline, with what the chat uses to find it. The API reads its kind in its categories. */
 export type TimelineEventData = {
   /** The categories a timeline response filters on. */
   categories: string[];
   /** The company the event belongs to: a value of the company entity. */
   entityCompany?: string | undefined;
   skills?: EventSkill[] | undefined;
-} & TimelineEvent<Date>;
+} & Omit<TimelineEvent<Date>, 'kind'>;
 
 export type TimelineData = {
   events: TimelineEventData[];
   params: TimelineContent['params'];
-};
-
-type ResponseTemplateBase = {
-  /** The chat does not scroll to this response. */
-  noScroll?: boolean | undefined;
 };
 
 /**
@@ -62,14 +57,14 @@ export type ResponseTemplate =
       categories?: string[] | undefined;
       type: typeof RESPONSE_TYPE.TIMELINE;
     }
-  | ({
+  | {
       content: {
         /** Sent in French and in English at once, for the messages shown before the language is known. */
         multiLingual?: boolean | undefined;
         translation: string;
       };
       type: typeof RESPONSE_TYPE.TEXT_RESPONSE;
-    } & ResponseTemplateBase)
+    }
   | { type: typeof RESPONSE_TYPE.FILE }
   | { type: typeof RESPONSE_TYPE.RESTART }
   | { type: typeof RESPONSE_TYPE.SKILLS };

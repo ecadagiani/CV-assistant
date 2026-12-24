@@ -1,19 +1,21 @@
-import type { RefObject } from 'react';
+import { useAtomValue } from 'jotai';
+import { createContext, useContext, useRef } from 'react';
+import { flushSync } from 'react-dom';
 
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useMediaQuery } from 'src/hooks/useMediaQuery';
+import { incognitoState } from 'src/store/chat';
+import { MEDIA } from 'src/styles/breakpoints';
+
+import { useChatScroll } from './scroll';
 
 type ChatInputFocus = {
   focusChatInput: () => void;
-  formShake: boolean;
   registerFocusCallback: (method: () => void) => void;
 };
 
 export const ChatInputFocusContext = createContext<ChatInputFocus | null>(null);
 
-/**
- * Reads the focus of the chat input that the Chat controller gives.
- * @returns the focus methods and the shake state of the form
- */
+/** Reads the focus of the chat input that the Chat controller gives. */
 const useChatInputFocusContext = (): ChatInputFocus => {
   const context = useContext(ChatInputFocusContext);
   if (!context) throw new Error('useChatInputFocusContext must be used within ChatInputFocusContext');
@@ -22,67 +24,37 @@ const useChatInputFocusContext = (): ChatInputFocus => {
 
 export const useCreateContextChatInputFocus = (): ChatInputFocus => {
   const focusMethod = useRef<(() => void) | null>(null);
-  const [formShake, setFormShake] = useState(false);
 
-  const shakeTimeout = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  // stop the shake timer on unmount
-  useEffect(
-    () => () => {
-      clearTimeout(shakeTimeout.current);
+  return {
+    focusChatInput: () => {
+      focusMethod.current?.();
     },
-    [],
-  );
-
-  // shake the form for 1 s; a new shake restarts the timer
-  const triggerShake = () => {
-    setFormShake(true);
-    clearTimeout(shakeTimeout.current);
-    shakeTimeout.current = setTimeout(() => {
-      setFormShake(false);
-    }, 1000);
-  };
-
-  // save the focus method, given by the input through useRegisterChatInputFocus
-  const registerFocusCallback = (method: () => void) => {
-    focusMethod.current = method;
-  };
-
-  // call the focus method
-  const focusChatInput = () => {
-    if (focusMethod.current) {
-      triggerShake();
-      focusMethod.current();
-    }
-  };
-
-  return {
-    focusChatInput,
-    formShake,
-    registerFocusCallback,
+    registerFocusCallback: (method) => {
+      focusMethod.current = method;
+    },
   };
 };
 
-export const useRegisterChatInputFocus = () => {
-  const { formShake, registerFocusCallback } = useChatInputFocusContext();
+/** For the form on the page: gives the context the way to focus it. */
+export const useRegisterChatInputFocus = () => useChatInputFocusContext().registerFocusCallback;
 
-  // shortcut function, to register the focus method of the inputRef
-  const registerInput = (inputRef: RefObject<HTMLElement | null>) => {
-    registerFocusCallback(() => {
-      if (inputRef.current) {
-        inputRef.current.focus();
-      }
-    });
-  };
+export const useChatInputFocus = () => useChatInputFocusContext().focusChatInput;
 
-  return {
-    formShake,
-    registerFocusCallback,
-    registerInput,
-  };
-};
-
-export const useChatInputFocus = () => {
+/**
+ * Does what the visitor asks with a control that leaves the page once it is pressed, such as a reply, then gives the
+ * focus its next place: the input, where they can type at once. It goes to the last exchange on a touch screen, where the
+ * input would open the keyboard over the answer, and in a conversation that is only read, which has no input.
+ */
+export const useFocusAfterPress = () => {
   const { focusChatInput } = useChatInputFocusContext();
-  return focusChatInput;
+  const { focusCurrentExchange } = useChatScroll();
+  const hasFinePointer = useMediaQuery(MEDIA.fine);
+  const isReadOnly = useAtomValue(incognitoState);
+
+  return (press: () => void) => {
+    // the last exchange can be the one that the press adds
+    flushSync(press);
+    if (hasFinePointer && !isReadOnly) focusChatInput();
+    else focusCurrentExchange();
+  };
 };

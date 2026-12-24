@@ -1,15 +1,12 @@
 export const PAYLOADS = {
   ALL_POSSIBILITIES: 'all_possibilities',
-  CHANGE_LANGUAGE: 'change_language',
   CONTACT_SIMPLE: 'contact_simple',
   DEGREE: 'degree',
   EXPERIENCE: 'experience',
   PDF_CV: 'pdf_cv',
   PRICING: 'pricing',
-  PRIVACY_POLICY: 'privacy_policy',
   REWARDS: 'rewards',
   SKILLS: 'skills',
   SOCIAL_LINKS: 'social_links',
   SUMMARY: 'summary',
-  TERM_OF_USE: 'term_of_use',
 } as const;

@@ -5,14 +5,14 @@ import { describe, expect, it } from 'vitest';
 
 import type { ChatMessage } from './messages.ts';
 
-import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
+import { storedLlmText, storedText } from '../../test/helpers/textMessages.ts';
+import { RESPONSE_TYPE, UNREADABLE, USER_MESSAGE_TYPE } from '../constants/index.ts';
 import {
   addMessageState as addMessage,
-  botMessageLengthState,
-  isChatJustOpenedState,
   lastMessageState,
   messagesState as messages,
-  messageStateWithContent,
+  setQuestionLanguageState as setQuestionLanguage,
+  shownMessagesState,
 } from './messages.ts';
 
 const DATE = new Date('2026-12-07T10:00:00.000Z');
@@ -27,27 +27,7 @@ function readWith<T>(derived: Atom<T>, initialMessages: ChatMessage[]): T {
   return storeWith(initialMessages).get(derived);
 }
 
-const bot = (id: string, content = 'hello'): ChatMessage => ({
-  content,
-  date: DATE,
-  id,
-  isOwn: false,
-  type: RESPONSE_TYPE.TEXT_RESPONSE,
-});
-const llm = (id: string, text: string): ChatMessage => ({
-  content: { isVerified: false, text },
-  date: DATE,
-  id,
-  isOwn: false,
-  type: RESPONSE_TYPE.LLM_RESPONSE,
-});
-const user = (id: string, type: 'DEFAULT' | 'INITIATE' = USER_MESSAGE_TYPE.DEFAULT): ChatMessage => ({
-  content: type === USER_MESSAGE_TYPE.DEFAULT ? { content: { text: 'hi' }, type } : { type },
-  date: DATE,
-  id,
-  isOwn: true,
-  type: RESPONSE_TYPE.USER_MESSAGE,
-});
+const bot = (id: string, content = 'hello') => storedText(id, content);
 
 describe('addMessageState', () => {
   it('appends a message with a new id', () => {
@@ -57,9 +37,9 @@ describe('addMessageState', () => {
   });
 
   it('keeps the same list for a message equal to the one shown, so that nothing scrolls for it', () => {
-    const store = storeWith([bot('a'), llm('b', 'Hello')]);
+    const store = storeWith([bot('a'), storedLlmText('b', 'Hello')]);
     const shown = store.get(messages);
-    store.set(addMessage, { ...llm('b', 'Hello'), date: new Date(DATE) });
+    store.set(addMessage, storedLlmText('b', 'Hello'));
     expect(store.get(messages)).toBe(shown);
   });
 
@@ -70,11 +50,43 @@ describe('addMessageState', () => {
   });
 });
 
+describe('setQuestionLanguageState', () => {
+  const question = (id: string, language: string, isPast?: boolean): ChatMessage => ({
+    content: { content: { text: 'Bonjour' }, language, type: USER_MESSAGE_TYPE.DEFAULT },
+    date: DATE,
+    id,
+    isOwn: true,
+    isPast,
+    type: RESPONSE_TYPE.USER_MESSAGE,
+  });
+
+  it('corrects the language of the last question alone', () => {
+    const store = storeWith([question('q1', 'en'), bot('a'), question('q2', 'en'), bot('b')]);
+    store.set(setQuestionLanguage, 'fr');
+    expect(store.get(messages)).toStrictEqual([question('q1', 'en'), bot('a'), question('q2', 'fr'), bot('b')]);
+  });
+
+  it.each([
+    ['a question that has it already', question('q1', 'fr')],
+    // the server gives the language of the conversation at each visit
+    ['a question of the history', question('q1', 'en', true)],
+    ['a greeting', bot('a')],
+  ])('leaves %s as it is, so that nothing scrolls for it', (_case, message) => {
+    const store = storeWith([message]);
+    const shown = store.get(messages);
+    store.set(setQuestionLanguage, 'fr');
+    expect(store.get(messages)).toBe(shown);
+  });
+});
+
 describe('derived message atoms', () => {
-  it('leaves out the messages without content', () => {
-    const llmBeforeStream = llm('c', '');
-    expect(readWith(messageStateWithContent, [bot('a'), bot('b', ''), llmBeforeStream])).toStrictEqual([
+  it('leaves out the messages without content, but not one that the client cannot read', () => {
+    const restart: ChatMessage = { date: DATE, id: 'r', isOwn: false, type: RESPONSE_TYPE.RESTART };
+    const unreadable: ChatMessage = { date: DATE, id: 'u', isOwn: false, type: UNREADABLE };
+    const llmBeforeStream = storedLlmText('c', '');
+    expect(readWith(shownMessagesState, [bot('a'), bot('b', ''), restart, unreadable, llmBeforeStream])).toStrictEqual([
       bot('a'),
+      unreadable,
       llmBeforeStream,
     ]);
   });
@@ -82,24 +94,5 @@ describe('derived message atoms', () => {
   it('reads the last message', () => {
     expect(readWith(lastMessageState, [bot('a'), bot('b')])).toStrictEqual(bot('b'));
     expect(readWith(lastMessageState, [])).toBeUndefined();
-  });
-
-  it('counts the bot messages only', () => {
-    expect(readWith(botMessageLengthState, [bot('a'), user('u'), bot('b')])).toBe(2);
-  });
-});
-
-describe('isChatJustOpenedState', () => {
-  it('is true while the visitor has sent nothing', () => {
-    expect(readWith(isChatJustOpenedState, [])).toBe(true);
-    expect(readWith(isChatJustOpenedState, [bot('a')])).toBe(true);
-  });
-
-  it('is true when the last message opens a new conversation', () => {
-    expect(readWith(isChatJustOpenedState, [user('u'), bot('a'), user('init', USER_MESSAGE_TYPE.INITIATE)])).toBe(true);
-  });
-
-  it('is false once the visitor has sent a message', () => {
-    expect(readWith(isChatJustOpenedState, [bot('a'), user('u'), bot('b')])).toBe(false);
   });
 });

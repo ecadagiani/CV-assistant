@@ -1,0 +1,48 @@
+/*
+  The page that failed to render: no styled component draws it, since they may be what failed. Also the page of a browser
+  without JavaScript, in index.html.
+*/
+.app-error {
+  display: grid;
+  align-content: safe center;
+  justify-items: start;
+  gap: 1.75rem;
+  max-width: 40rem;
+  height: 100dvh;
+  margin-inline: auto;
+  padding: 2rem 1rem;
+  overflow: auto; /* the window, #root, does not scroll */
+}
+
+.app-error h1 {
+  font-size: var(--t-name);
+  line-height: var(--t-name-line);
+}
+
+.app-error p + p {
+  color: var(--ink-2);
+}
+
+.app-error button {
+  min-height: var(--bar);
+  padding: 0 1.25rem;
+  background: var(--ink-1);
+  color: var(--panel);
+}
+
+/* a narrow page breaks the line between the two languages */
+.app-error button span {
+  display: inline-block;
+}
+
+@media (hover: hover) {
+  .app-error button:hover {
+    background: var(--ink-2);
+  }
+}
+
+@media (forced-colors: active) {
+  .app-error button {
+    border: 1px solid;
+  }
+}

@@ -100,7 +100,6 @@ export type AdminMessage = {
         _id?: string | undefined;
         content?: unknown;
         noDelay?: boolean | undefined;
-        noScroll?: boolean | undefined;
         type?: string | undefined;
       }[]
     | undefined;

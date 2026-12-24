@@ -1,36 +1,31 @@
 import { useAtomValue } from 'jotai';
+import { useEffect, useEffectEvent, useRef } from 'react';
 
-import { INPUT_TYPE } from 'src/constants';
-import FormContactSimple from 'src/controllers/FormContactSimple';
-import FormDefault from 'src/controllers/FormDefault';
-import { inputTypeState } from 'src/store/input';
+import { useChatScroll } from 'src/chat/scroll';
+import ContactForm from 'src/controllers/ContactForm';
+import MessageForm from 'src/controllers/MessageForm';
+import ReadOnlyBar from 'src/controllers/MessageForm/ReadOnlyBar';
+import { incognitoState } from 'src/store/chat';
+import { isContactFormOpenState } from 'src/store/contact';
 
-import FormTransition from './FormTransition';
-import { FormContainer } from './styles';
-
+/** The form that the server asks for, unless the conversation is only read. */
 function ChatForm() {
-  const input = useAtomValue(inputTypeState);
-  let showedType = input.type;
-  switch (input.type) {
-    case INPUT_TYPE.CONTACT_SIMPLE:
-      showedType = INPUT_TYPE.CONTACT_SIMPLE;
-      break;
-    case INPUT_TYPE.DEFAULT:
-    default:
-      showedType = INPUT_TYPE.DEFAULT;
-      break;
-  }
+  const isContactFormOpen = useAtomValue(isContactFormOpenState);
+  const isIncognito = useAtomValue(incognitoState);
+  const wasContactFormOpen = useRef(isContactFormOpen);
+  const showCurrentExchange = useEffectEvent(useChatScroll().showCurrentExchange);
 
-  return (
-    <FormContainer>
-      <FormTransition show={showedType === INPUT_TYPE.CONTACT_SIMPLE}>
-        <FormContactSimple />
-      </FormTransition>
-      <FormTransition show={showedType === INPUT_TYPE.DEFAULT}>
-        <FormDefault />
-      </FormTransition>
-    </FormContainer>
+  useEffect(
+    function showAnswerAboveNewForm() {
+      if (wasContactFormOpen.current === isContactFormOpen) return;
+      wasContactFormOpen.current = isContactFormOpen;
+      showCurrentExchange();
+    },
+    [isContactFormOpen],
   );
+
+  if (isIncognito) return <ReadOnlyBar />;
+  return isContactFormOpen ? <ContactForm /> : <MessageForm />;
 }
 
 export default ChatForm;

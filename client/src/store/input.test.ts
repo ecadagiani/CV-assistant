@@ -1,54 +1,68 @@
 import { createStore } from 'jotai';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
-import { INPUT_TYPE } from '../constants/index.ts';
+import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
+
+import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
 import { contactInputValueState, inputTypeState, showInputState } from './input.ts';
+import { addMessageState } from './messages.ts';
 
 const contact = (data: { body?: string; email?: string; name?: string }) => ({
   data,
   type: INPUT_TYPE.CONTACT_SIMPLE,
 });
 const DEFAULT_INPUT = { data: {}, type: INPUT_TYPE.DEFAULT };
+const TYPED = { body: 'Hello', email: 'typed@example.test', name: 'Sam' };
+
+let store = createStore();
+
+const send = (content: UserMessage) => {
+  store.set(addMessageState, {
+    content,
+    date: new Date('2026-12-07T10:00:00.000Z'),
+    id: 'message-1',
+    isOwn: true,
+    type: RESPONSE_TYPE.USER_MESSAGE,
+  });
+};
+
+beforeEach(() => {
+  store = createStore();
+});
 
 describe('showInputState', () => {
   it('opens the contact form with the fields the server knows, the others empty', () => {
-    const store = createStore();
-    store.set(contactInputValueState, { body: 'left from before', email: '', name: '' });
-
     store.set(showInputState, contact({ email: 'sam@example.test' }));
 
     expect(store.get(inputTypeState)).toStrictEqual(contact({ email: 'sam@example.test' }));
     expect(store.get(contactInputValueState)).toStrictEqual({ body: '', email: 'sam@example.test', name: '' });
   });
 
-  it('replaces only the fields the server sends again while the contact form is open', () => {
-    const store = createStore();
-    store.set(showInputState, contact({}));
-    store.set(contactInputValueState, { body: 'Hello', email: 'typed@example.test', name: 'Sam' });
+  it('fills no field once the visitor typed in one: a refusal can come late', () => {
+    store.set(contactInputValueState, { ...TYPED, body: '' });
 
-    store.set(showInputState, contact({ email: 'sam@example.test', name: '' }));
+    store.set(showInputState, contact({ body: 'An earlier text', email: '', name: 'Sam Visitor' }));
 
-    expect(store.get(contactInputValueState)).toStrictEqual({ body: 'Hello', email: 'sam@example.test', name: '' });
+    expect(store.get(contactInputValueState)).toStrictEqual({ ...TYPED, body: '' });
   });
 
-  it('keeps the typed fields when the server sends no field', () => {
-    const store = createStore();
-    store.set(showInputState, contact({}));
-    store.set(contactInputValueState, { body: 'Hello', email: '', name: 'Sam' });
-
-    store.set(showInputState, contact({}));
-
-    expect(store.get(contactInputValueState)).toStrictEqual({ body: 'Hello', email: '', name: 'Sam' });
-  });
-
-  it('shows the default form, and opens the contact form empty again afterwards', () => {
-    const store = createStore();
-    store.set(showInputState, contact({ name: 'Sam' }));
+  it('leaves the form that the visitor opened again before the answer to its cancellation', () => {
+    store.set(contactInputValueState, TYPED);
+    store.set(inputTypeState, contact({}));
+    send({ content: {}, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL });
 
     store.set(showInputState, DEFAULT_INPUT);
-    expect(store.get(inputTypeState)).toStrictEqual(DEFAULT_INPUT);
 
-    store.set(showInputState, contact({}));
+    expect(store.get(inputTypeState)).toStrictEqual(contact({}));
+    expect(store.get(contactInputValueState)).toStrictEqual(TYPED);
+  });
+
+  it('empties the form once the server took its message', () => {
+    store.set(contactInputValueState, TYPED);
+    send({ content: TYPED, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND });
+
+    store.set(showInputState, DEFAULT_INPUT);
+
     expect(store.get(contactInputValueState)).toStrictEqual({ body: '', email: '', name: '' });
   });
 });

@@ -1,63 +1,30 @@
-import type { Linter as LinterType } from 'eslint';
-
-import { ESLint, Linter } from 'eslint';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const ROOT = path.join(import.meta.dirname, '..');
-const eslint = new ESLint({ cwd: ROOT });
-const linter = new Linter();
+import { reportedLines } from './reportedLines.ts';
 
-/** The imports of `code` that no-restricted-imports reports, with the rule as the config gives it to `file`. */
-async function restrictedImports(file: string, code: string) {
-  const config = (await eslint.calculateConfigForFile(path.join(ROOT, file))) as LinterType.Config;
-  const rule = config.rules?.['no-restricted-imports'];
-  if (!rule) return [];
-  const messages = linter.verify(code, {
-    languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
-    rules: { 'no-restricted-imports': rule },
-  });
-  return messages.map(({ line }) => code.split('\n')[line - 1]);
-}
+const refusedByZones = (file: string, lines: string[]) =>
+  reportedLines('import-x/no-restricted-paths', file, lines.join('\n'));
 
-describe('the client chunks', () => {
-  it.each([
-    ['client/src/utils/other.ts', "import { Vector3 } from 'three';"],
-    ['client/src/controllers/Other/index.tsx', "import { Canvas } from '@react-three/fiber';"],
-    ['client/src/components/Other/index.tsx', "import { MarchingCubes } from '@react-three/drei';"],
-    ['client/src/components/Other/other.test.tsx', "import { Color } from 'three';"],
-  ])('bans in %s the static import `%s`', async (file, code) => {
-    await expect(restrictedImports(file, code)).resolves.toStrictEqual([code]);
-  });
+const ENGINE = ["import { createHead } from 'src/head';", "const engine = import('src/head');"];
+const LOOP = "import { createLoop } from 'src/head/loop.ts';";
+const TYPES = "import { HeadInput } from 'src/head/types.ts';";
 
-  it('lets a controller import react-lava-lamp, which loads three.js with import()', async () => {
-    const code = "import { LavaLamp } from 'react-lava-lamp';";
-    await expect(restrictedImports('client/src/controllers/Other/index.tsx', code)).resolves.toStrictEqual([]);
-  });
-
-  it.each([
-    'client/src/controllers/Other/index.tsx',
-    'client/src/store/other.ts',
-    'client/src/components/Other/other.test.ts',
-  ])('bans the whole lodash in %s, not one function', async (file) => {
-    const code = "import { last } from 'lodash';\nimport debounce from 'lodash/debounce';";
-    await expect(restrictedImports(file, code)).resolves.toStrictEqual(["import { last } from 'lodash';"]);
-  });
-
-  it.each(['client/src/controllers/Other/index.tsx', 'client/src/components/Other/other.test.tsx'])(
-    'bans the memoization of React in %s, not its other hooks',
+describe('the zones of the 3D head', () => {
+  it.each(['client/src/components/Other/index.tsx', 'client/src/controllers/Head/index.tsx'])(
+    'let %s import its types, not its engine, even with import()',
     async (file) => {
-      const code = "import { useMemo } from 'react';\nimport { useState } from 'react';";
-      await expect(restrictedImports(file, code)).resolves.toStrictEqual(["import { useMemo } from 'react';"]);
+      await expect(refusedByZones(file, [...ENGINE, LOOP, TYPES])).resolves.toStrictEqual([...ENGINE, LOOP]);
     },
   );
 
-  it('bans the whole of React in a folder that holds no UI', async () => {
-    const code = "import { useState } from 'react';";
-    await expect(restrictedImports('client/src/store/other.ts', code)).resolves.toStrictEqual([code]);
+  it('let its canvas run it', async () => {
+    const file = 'client/src/components/HeadCanvas/index.tsx';
+    await expect(refusedByZones(file, [...ENGINE, LOOP, TYPES])).resolves.toStrictEqual([]);
   });
 
-  it.each(['api/src/other.ts', 'admin/src/other.ts'])('lets %s import the whole lodash', async (file) => {
-    await expect(restrictedImports(file, "import _ from 'lodash';")).resolves.toStrictEqual([]);
+  it('keep the chat out of it', async () => {
+    const chat = ["import { messagesState } from 'src/store/messages.ts';", "import { x } from '../../utils/x.ts';"];
+    const own = ["import { mix } from '../math.ts';", "import { createLoop } from 'src/head/loop.ts';"];
+    await expect(refusedByZones('client/src/head/face/index.ts', [...chat, ...own])).resolves.toStrictEqual(chat);
   });
 });

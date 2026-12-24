@@ -2,23 +2,26 @@ import { Provider } from 'jotai';
 
 import AppError from 'src/components/AppError';
 import ErrorBoundary from 'src/components/ErrorBoundary';
-import StyleProvider from 'src/controllers/App/StyleProvider';
-import Background from 'src/controllers/Background';
+import { useVisibleViewport } from 'src/hooks/useVisibleViewport';
 
 import Chat from '../Chat';
-import { AppContainer } from './styles';
+import { useApplyTheme } from './useApplyTheme';
+import { useDocumentLanguage } from './useDocumentLanguage';
+
+/** The page, and what it tells the browser: its theme, its language, its height. */
+function Page() {
+  useApplyTheme();
+  useDocumentLanguage();
+  useVisibleViewport();
+  return <Chat />;
+}
 
 function App() {
   return (
     <ErrorBoundary fallback={<AppError />}>
-      <AppContainer id="App">
-        <Provider>
-          <StyleProvider>
-            <Background />
-            <Chat />
-          </StyleProvider>
-        </Provider>
-      </AppContainer>
+      <Provider>
+        <Page />
+      </Provider>
     </ErrorBoundary>
   );
 }

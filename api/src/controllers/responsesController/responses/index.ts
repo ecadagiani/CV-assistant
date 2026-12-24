@@ -45,13 +45,11 @@ export function getResponse(key: string): (message: AnsweredMessage) => ChatResp
                 en: getMessageTranslation(response.content.translation, 'en'),
                 fr: getMessageTranslation(response.content.translation, 'fr'),
               },
-              noScroll: response.noScroll,
               type: RESPONSE_TYPE.TEXT_RESPONSE,
             };
           }
           return {
             content: getMessageTranslation(response.content.translation, language),
-            noScroll: response.noScroll,
             type: RESPONSE_TYPE.TEXT_RESPONSE,
           };
 

@@ -8,10 +8,9 @@ import { EVENT_CATEGORY } from './responseTimelineData.ts';
 // and src/controllers/responsesController/responses/index.ts.
 // Every RESPONSE_ID of the real submodule has an entry here, with the same response types.
 
-const text = (translation: string, extra: { noScroll?: boolean } = {}): ResponseTemplate => ({
+const text = (translation: string): ResponseTemplate => ({
   type: RESPONSE_TYPE.TEXT_RESPONSE,
   content: { translation },
-  ...extra,
 });
 
 const multiLingualText = (translation: string): ResponseTemplate => ({
@@ -32,8 +31,8 @@ export const RESPONSE_DATA: Record<string, ResponseDefinition> = {
   [RESPONSE_ID.R_NOT_SUPPORTED_LANGUAGE]: { responses: [text('not_supported_language')] },
   [RESPONSE_ID.R_LONG_TIME_WELCOME]: { responses: [text('long_time_no_see')] },
   [RESPONSE_ID.R_HELLO]: { responses: [text('hello')] },
-  [RESPONSE_ID.R_PRIVACY_POLICY]: { responses: [text('privacy_policy', { noScroll: true })] },
-  [RESPONSE_ID.R_TERM_OF_USE]: { responses: [text('term_of_use', { noScroll: true })] },
+  [RESPONSE_ID.R_PRIVACY_POLICY]: { responses: [text('privacy_policy')] },
+  [RESPONSE_ID.R_TERM_OF_USE]: { responses: [text('term_of_use')] },
   [RESPONSE_ID.R_WHO_ARE_YOU]: { responses: [text('who_are_you')] },
   [RESPONSE_ID.R_SKILLS]: {
     responses: [text('present_skills'), { type: RESPONSE_TYPE.SKILLS }, text('other_skills')],
@@ -71,45 +70,29 @@ export const RESPONSE_DATA: Record<string, ResponseDefinition> = {
     responses: [text('present_timeline'), timeline()],
   },
   [RESPONSE_ID.R_EXPERIENCES]: {
-    responses: [
-      text('present_experiences'),
-      timeline([EVENT_CATEGORY.COMPANY]),
-      text('further_timeline', { noScroll: true }),
-    ],
+    responses: [text('present_experiences'), timeline([EVENT_CATEGORY.COMPANY]), text('further_timeline')],
   },
   [RESPONSE_ID.R_REWARDS]: {
-    responses: [
-      text('present_rewards'),
-      timeline([EVENT_CATEGORY.REWARD]),
-      text('further_timeline', { noScroll: true }),
-    ],
+    responses: [text('present_rewards'), timeline([EVENT_CATEGORY.REWARD]), text('further_timeline')],
   },
   [RESPONSE_ID.R_DEGREE]: {
-    responses: [
-      text('present_degrees'),
-      timeline([EVENT_CATEGORY.SCHOOL]),
-      text('further_timeline', { noScroll: true }),
-    ],
+    responses: [text('present_degrees'), timeline([EVENT_CATEGORY.SCHOOL]), text('further_timeline')],
   },
   [RESPONSE_ID.R_EXPERIENCE_FREELANCE]: {
-    responses: [
-      text('present_experience_freelance'),
-      timeline([EVENT_CATEGORY.FREELANCE]),
-      text('further_timeline', { noScroll: true }),
-    ],
+    responses: [text('present_experience_freelance'), timeline([EVENT_CATEGORY.FREELANCE]), text('further_timeline')],
   },
   [RESPONSE_ID.R_ACHIEVEMENTS]: {
     responses: [
       text('present_achievements'),
       timeline([EVENT_CATEGORY.COMPANY, EVENT_CATEGORY.PROJECT]),
-      text('further_github', { noScroll: true }),
+      text('further_github'),
     ],
   },
   [RESPONSE_ID.R_PORTFOLIO]: {
     responses: [
       text('present_portfolio'),
       timeline([EVENT_CATEGORY.PROJECT, EVENT_CATEGORY.COMPANY, EVENT_CATEGORY.REWARD]),
-      text('further_timeline_github', { noScroll: true }),
+      text('further_timeline_github'),
     ],
   },
   [RESPONSE_ID.R_COMPANY_EXPERIENCE]: { handler: 'COMPANY_EXPERIENCE' },

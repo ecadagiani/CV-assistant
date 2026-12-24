@@ -3,6 +3,7 @@ name: CI
 # Checks and tests of the api, the client and the admin, and the production image build, without the private resources
 # submodule: the api tests and the image build use api/resources.fixtures.
 # The repository is one npm workspace: each job installs it at the root, then checks its packages.
+# It lasts less than 10 minutes in every case: a job that takes longer than its limit fails.
 on:
   pull_request:
   workflow_call:
@@ -20,6 +21,7 @@ jobs:
   api:
     name: API
     runs-on: ubuntu-latest
+    timeout-minutes: 9
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -51,9 +53,10 @@ jobs:
       - name: Unused dependencies of the root
         run: npm run knip
 
-  client:
-    name: Client
+  client-check:
+    name: Client check
     runs-on: ubuntu-latest
+    timeout-minutes: 9
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -73,15 +76,48 @@ jobs:
       - name: Build
         run: npm run build --workspace client
 
-      - name: Install Chromium for the browser tests
-        run: npx playwright install --with-deps chromium
+  client-browser:
+    name: Client in ${{ matrix.browser }}, ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+        part: [1/2, 2/2]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install the browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Browser tests
-        run: npm run test:e2e --workspace client
+        run: npm run test:e2e --workspace client -- --project=${{ matrix.browser }} --shard=${{ matrix.part }}
+
+  # the check that the ruleset of main requires. It always runs: GitHub takes a job that is skipped for a success
+  client:
+    name: Client
+    needs: [client-check, client-browser]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job of the client has passed
+        run: test '${{ needs.client-check.result }} ${{ needs.client-browser.result }}' = 'success success'
 
   admin:
     name: Admin
     runs-on: ubuntu-latest
+    timeout-minutes: 9
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -113,6 +149,7 @@ jobs:
     if: github.event_name != 'push'
     # Dockerfile.prod targets linux/arm64, like the EC2 instance
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 9
     steps:
       - name: Checkout
         uses: actions/checkout@v4

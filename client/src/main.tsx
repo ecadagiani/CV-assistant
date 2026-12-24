@@ -5,12 +5,8 @@ import App from './controllers/App';
 import './i18n';
 import { displayWelcomeMessage } from './services/console';
 import { reportCaughtError } from './services/reportCaughtError';
-
-import 'react-tooltip/dist/react-tooltip.css';
-import 'swiper/css';
-import 'swiper/css/navigation';
-import 'swiper/css/pagination';
-
+import './styles/tokens.css';
+import './styles/fonts.css';
 import './styles/reset.css';
 
 displayWelcomeMessage();

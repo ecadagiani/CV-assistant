@@ -3,166 +3,32 @@
  * The types come from the contract shared with the API; each schema is checked against its type by
  * `matches`, so the two cannot drift apart.
  */
-import { z } from 'zod';
+import * as z from 'zod/mini';
 
+import type { ServerToClientEvents } from '@cv-assistant/contract/events.ts';
 import type {
   ChatButton,
   ChatInput,
-  EventSkill,
-  FileContent,
-  HistoryUserMessage,
-  ImageContent,
-  LocalizedText,
   ServerMessage,
   ServerResponses,
-  SkillCategory,
-  SkillItem,
   StartResponse,
   StreamChunk,
-  TimelineContent,
-  TimelineEvent,
 } from '@cv-assistant/contract/payloads.ts';
 
-import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '@cv-assistant/contract/constants.ts';
+import { INPUT_TYPE } from '@cv-assistant/contract/constants.ts';
+import { UNREADABLE } from 'src/constants';
 import { matches } from 'src/utils/schema';
+import { uniqueId } from 'src/utils/uniqueId';
 
-const localizedTextSchema = matches<LocalizedText>()(
-  z.union([z.string(), z.object({ en: z.string(), fr: z.string() })]),
-);
+import { localizedTextSchema, serverMessageSchema } from './messageSchemas';
 
-const buttonSchema = matches<ChatButton>()(z.object({ payload: z.string().optional(), text: localizedTextSchema }));
-
-const fileSchema = matches<FileContent>()(z.object({ fileType: z.string(), name: z.string(), url: z.string() }));
-
-const imageSchema = matches<ImageContent>()(
-  z.object({
-    alt: z.string(),
-    height: z.number().optional(),
-    id: z.string().optional(),
-    src: z.string(),
-    width: z.number().optional(),
-  }),
-);
-
-const eventSkillSchema = matches<EventSkill>()(
-  z.object({
-    color: z.string().optional(),
-    icon: z.string(),
-    iconOutlined: z.string().optional(),
-    id: z.string(),
-    name: z.string(),
-    text: z.string().optional(),
-    usageRatio: z.number().optional(),
-  }),
-);
-
-const timelineEventSchema = matches<TimelineEvent>()(
-  z.object({
-    captures: z.array(z.string()).optional(),
-    capturesOptions: z.object({ width: z.string().optional() }).optional(),
-    color: z.string().optional(),
-    end: z.string().optional(),
-    icon: z.string().optional(),
-    iconAlt: z.string().optional(),
-    id: z.string(),
-    ongoing: z.boolean().optional(),
-    projectLink: z.string().optional(),
-    skills: z.array(eventSkillSchema).optional(),
-    start: z.string(),
-    summarizedText: z.string().optional(),
-    text: z.string(),
-    timelinePosition: z.number(),
-    title: z.string(),
-    titleLine: z.string().optional(),
-    withEventDetail: z.boolean().optional(),
-    withSkillsDetails: z.boolean().optional(),
-  }),
-);
-
-const timelineSchema = matches<TimelineContent>()(
-  z.object({
-    events: z.array(timelineEventSchema),
-    params: z
-      .object({
-        skipKeepEndMonth: z.boolean().optional(),
-        skipKeepStartMonth: z.boolean().optional(),
-        skipMinLength: z.number().optional(),
-      })
-      .optional(),
-  }),
-);
-
-const skillItemSchema = matches<SkillItem>()(
-  z.object({
-    highlight: z.boolean().optional(),
-    image: z.string(),
-    name: z.string(),
-    score: z.number(),
-    shrinkText: z.boolean().optional(),
-    tooltipText: z.string().optional(),
-    transformImageSize: z.number().optional(),
-  }),
-);
-
-const skillCategorySchema = matches<SkillCategory>()(
-  z.object({
-    key: z.string(),
-    links: z.array(z.object({ from: z.string(), to: z.string() })),
-    skills: z.record(z.string(), z.object({ item: skillItemSchema, variant: skillItemSchema.optional() })),
-  }),
-);
-
-const historyUserMessageSchema = matches<HistoryUserMessage>()(
-  z.object({
-    content: z
-      .object({
-        body: z.string().optional(),
-        email: z.string().optional(),
-        name: z.string().optional(),
-        payload: z.string().optional(),
-        text: z.string().optional(),
-      })
-      .optional(),
-    language: z.string().optional(),
-    type: z.enum(USER_MESSAGE_TYPE).optional(),
-  }),
-);
-
-const messageBase = {
-  date: z.string(),
-  id: z.string(),
-  isUser: z.boolean().optional(),
-  noDelay: z.boolean().optional(),
-  noScroll: z.boolean().optional(),
-};
-
-const serverMessageSchema = matches<ServerMessage>()(
-  z.discriminatedUnion('type', [
-    z.object({ ...messageBase, content: fileSchema, type: z.literal(RESPONSE_TYPE.FILE) }),
-    z.object({ ...messageBase, content: historyUserMessageSchema, type: z.literal(RESPONSE_TYPE.USER_MESSAGE) }),
-    z.object({ ...messageBase, content: imageSchema, type: z.literal(RESPONSE_TYPE.IMAGE) }),
-    z.object({ ...messageBase, content: localizedTextSchema, type: z.literal(RESPONSE_TYPE.TEXT_RESPONSE) }),
-    z.object({ ...messageBase, content: z.array(skillCategorySchema), type: z.literal(RESPONSE_TYPE.SKILLS) }),
-    z.object({ ...messageBase, content: timelineSchema, type: z.literal(RESPONSE_TYPE.TIMELINE) }),
-    z.object({ ...messageBase, content: timelineEventSchema, type: z.literal(RESPONSE_TYPE.EVENT) }),
-    z.object({
-      ...messageBase,
-      content: z.object({ isVerified: z.boolean(), text: z.string() }),
-      type: z.literal(RESPONSE_TYPE.LLM_RESPONSE),
-    }),
-    z.object({
-      ...messageBase,
-      content: z.object({ picture: z.string(), pictureAlt: z.string(), text: localizedTextSchema }),
-      type: z.literal(RESPONSE_TYPE.TEXT_WITH_IMAGE),
-    }),
-    z.object({ ...messageBase, type: z.literal(RESPONSE_TYPE.RESTART) }),
-  ]),
-);
+const buttonSchema = matches<ChatButton>()(z.object({ payload: z.optional(z.string()), text: localizedTextSchema }));
 
 const inputSchema = matches<ChatInput>()(
   z.discriminatedUnion('type', [
     z.object({
-      data: z.object({ body: z.string().optional(), email: z.string().optional(), name: z.string().optional() }),
+      data: z.object({ body: z.optional(z.string()), email: z.optional(z.string()), name: z.optional(z.string()) }),
+      refusedField: z.optional(z.literal('email')),
       type: z.literal(INPUT_TYPE.CONTACT_SIMPLE),
     }),
     z.object({ data: z.record(z.string(), z.never()), type: z.literal(INPUT_TYPE.DEFAULT) }),
@@ -176,7 +42,7 @@ const DEFAULT_INPUT: ChatInput = { data: {}, type: INPUT_TYPE.DEFAULT };
  * Reports what a part of a payload failed on, then lets the schema fall back.
  * @param part - The name of the part, for the console.
  * @param fallback - The value the part takes.
- * @returns The handler to give to `.catch()`.
+ * @returns The handler to give to `z.catch()`.
  */
 const reportAndUse =
   <Fallback>(part: string, fallback: Fallback) =>
@@ -185,37 +51,65 @@ const reportAndUse =
     return fallback;
   };
 
+/** A message of the server, or what takes the place of one that the client cannot read. */
+export type ReceivedMessage =
+  ({ type: typeof UNREADABLE } & Pick<ServerMessage, 'date' | 'id' | 'isUser' | 'noDelay'>) | ServerMessage;
+
+type Received<Payload> = { responses: ReceivedMessage[] } & Omit<Payload, 'responses'>;
+export type ReceivedResponses = Received<ServerResponses>;
+export type ReceivedStart = Received<StartResponse>;
+
 /**
- * Keeps the valid entries and reports the others: one message the client cannot read, such as an old
- * one stored in another shape, must not hide the rest of the conversation.
- * The only transform of this file: `matches` cannot check what a transform returns.
+ * Reports a message that the client cannot read, such as an old one stored in another shape, and keeps its place: the
+ * visitor learns that something was there, and reads the rest of the conversation.
  */
-const validMessagesSchema = z.array(z.unknown()).transform((entries) =>
-  entries.flatMap((entry) => {
-    const result = serverMessageSchema.safeParse(entry);
-    if (!result.success) console.error('Invalid message from the server, skipped', result.error.issues, entry);
-    return result.success ? [result.data] : [];
-  }),
+function toUnreadable(entry: unknown, issues: unknown): ReceivedMessage {
+  console.error('Invalid message from the server', issues, entry);
+  const identified = z.object({ id: z.string() }).safeParse(entry);
+  return {
+    date: new Date().toISOString(),
+    id: identified.data?.id ?? uniqueId('unreadable-'),
+    type: UNREADABLE,
+  };
+}
+
+/** The only transform of this file: `matches` cannot check what a transform returns. */
+const messagesSchema = z.pipe(
+  z.array(z.unknown()),
+  z.transform((entries) =>
+    entries.map((entry) => {
+      const result = serverMessageSchema.safeParse(entry);
+      return result.success ? result.data : toUnreadable(entry, result.error.issues);
+    }),
+  ),
 );
 
 const serverResponsesShape = {
-  buttons: z.array(buttonSchema).optional().catch(reportAndUse('buttons', undefined)),
-  completesResponseId: z.string().optional().catch(reportAndUse('completesResponseId', undefined)),
-  input: inputSchema.nullish().catch(reportAndUse('input', DEFAULT_INPUT)),
-  keepWaiting: z.boolean().optional().catch(reportAndUse('keepWaiting', undefined)),
-  language: z.string().optional().catch(reportAndUse('language', undefined)),
-  responses: validMessagesSchema,
+  buttons: z.catch(z.optional(z.array(buttonSchema)), reportAndUse('buttons', undefined)),
+  completesResponseId: z.catch(z.optional(z.string()), reportAndUse('completesResponseId', undefined)),
+  input: z.catch(z.nullish(inputSchema), reportAndUse('input', DEFAULT_INPUT)),
+  keepWaiting: z.catch(z.optional(z.boolean()), reportAndUse('keepWaiting', undefined)),
+  language: z.catch(z.optional(z.string()), reportAndUse('language', undefined)),
+  languageSource: z.catch(z.optional(z.enum(['detection', 'request'])), reportAndUse('languageSource', undefined)),
+  responses: messagesSchema,
 };
 
-const serverResponsesSchema = matches<ServerResponses>()(z.object(serverResponsesShape));
+const serverResponsesSchema = matches<ReceivedResponses>()(z.object(serverResponsesShape));
 
-const startResponseSchema = matches<StartResponse>()(
-  z.object({ ...serverResponsesShape, conversationId: z.string(), userId: z.string() }),
+const startResponseSchema = matches<ReceivedStart>()(
+  z.object({
+    ...serverResponsesShape,
+    conversationId: z.string(),
+    headline: z.catch(z.optional(localizedTextSchema), reportAndUse('headline', undefined)),
+    userId: z.string(),
+  }),
 );
 
 const streamChunkSchema = matches<StreamChunk>()(
   z.object({ content: z.string(), isDone: z.boolean(), messageId: z.string() }),
 );
+
+const blockedSchema = matches<Parameters<ServerToClientEvents['blocked']>[0]>()(z.object({ 'retry-ms': z.number() }));
 
 /**
  * Validates a payload with its schema.
@@ -224,7 +118,7 @@ const streamChunkSchema = matches<StreamChunk>()(
  * @param payload - What the server sent.
  * @returns The typed payload, or null when it is not usable at all.
  */
-function parse<Schema extends z.ZodType>(schema: Schema, name: string, payload: unknown): null | z.output<Schema> {
+function parse<Schema extends z.ZodMiniType>(schema: Schema, name: string, payload: unknown): null | z.output<Schema> {
   const result = schema.safeParse(payload);
   if (!result.success) {
     console.error(`Invalid ${name} from the server, ignored`, result.error.issues, payload);
@@ -234,19 +128,19 @@ function parse<Schema extends z.ZodType>(schema: Schema, name: string, payload: 
 }
 
 /**
- * Validates the payload of `send_responses`. Its invalid parts are reported and dropped one by one.
+ * Validates the payload of `send_responses`. Its invalid parts are reported one by one.
  * @param payload - What the socket received.
  * @returns The typed payload, or null when it is not an object with an array of responses.
  */
-export const parseServerResponses = (payload: unknown): null | ServerResponses =>
+export const parseServerResponses = (payload: unknown): null | ReceivedResponses =>
   parse(serverResponsesSchema, 'send_responses payload', payload);
 
 /**
- * Validates the answer of /api/start. Its invalid parts are reported and dropped one by one.
+ * Validates the answer of /api/start. Its invalid parts are reported one by one.
  * @param payload - The body of the answer.
  * @returns The typed answer, or null when it lacks the ids of the user and of the conversation.
  */
-export const parseStartResponse = (payload: unknown): null | StartResponse =>
+export const parseStartResponse = (payload: unknown): null | ReceivedStart =>
   parse(startResponseSchema, '/api/start answer', payload);
 
 /**
@@ -256,3 +150,11 @@ export const parseStartResponse = (payload: unknown): null | StartResponse =>
  */
 export const parseStreamChunk = (payload: unknown): null | StreamChunk =>
   parse(streamChunkSchema, 'send_stream payload', payload);
+
+/**
+ * Validates the payload of `blocked`, which refuses a connection for a while.
+ * @param payload - What the socket received.
+ * @returns How long to wait before the next connection, in ms, or null when the payload is invalid.
+ */
+export const parseRetryDelay = (payload: unknown): null | number =>
+  parse(blockedSchema, 'blocked payload', payload)?.['retry-ms'] ?? null;

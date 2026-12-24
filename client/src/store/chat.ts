@@ -1,32 +1,56 @@
 import type { createStore } from 'jotai';
 
 import { atom } from 'jotai';
-import { atomWithDefault, RESET } from 'jotai/utils';
+import { atomWithDefault } from 'jotai/utils';
 
-import { RESPONSE_TYPE } from 'src/constants';
 import { safeLocalStorage } from 'src/utils/safeLocalStorage';
 
-import { lastMessageState } from './messages';
+import { connectionPhaseState } from './connection';
+import { lastMessageState, waitingMessageState } from './messages';
 
 /** The Jotai store of the app, as the socket handlers receive it. */
 export type AppStore = ReturnType<typeof createStore>;
 
 /**
- * Whether the server still owes an answer: from a message of the visitor, or the opening of the chat, to the first
- * `send_responses` without `keepWaiting`. The form and the buttons are disabled meanwhile, until a silence of
- * DISABLED_INPUT_TIMEOUT: the interface reads isChatWaitingState.
+ * The answer to the last message of the visitor: pending until it is whole, missing once the server has been silent for
+ * too long (see useWatchServerSilence). A missing one can still come.
  */
-export const isAnswerPendingState = atom(true);
+export const answerState = atom<'missing' | 'none' | 'pending'>('none');
 
-/** Whether the server owes an answer and has sent nothing for DISABLED_INPUT_TIMEOUT ms: see useWatchServerSilence. */
-export const isServerSilentState = atom(false);
+/**
+ * Whether the visitor must wait before they send: a message of theirs is still to leave, or its answer to come. Not for
+ * an answer whose connection is lost: they can ask something else meanwhile.
+ */
+export const isChatWaitingState = atom(
+  (get) =>
+    get(waitingMessageState) !== null || (get(answerState) === 'pending' && get(connectionPhaseState) !== 'lost'),
+);
 
-/** Whether the chat waits for an answer: what disables the form and the buttons. */
-export const isChatWaitingState = atom((get) => get(isAnswerPendingState) && !get(isServerSilentState));
+const streamedMessageIdState = atom<null | string>(null);
 
-/** The loader shows the wait until the answer streams: its growing text then shows the progress. */
+/**
+ * The id of the answer whose text is being written, from its first visible character to its last one, or null. A stream
+ * can stop without its last piece: its message is then no longer the last one, or no longer awaited.
+ */
+export const streamingMessageIdState = atom(
+  (get) => {
+    const id = get(streamedMessageIdState);
+    return get(answerState) === 'pending' && id === get(lastMessageState)?.id ? id : null;
+  },
+  (_get, set, id: null | string) => {
+    set(streamedMessageIdState, id);
+  },
+);
+
+/**
+ * Whether something is on its way: a message of the visitor, its answer, or the end of it. A text being written shows
+ * its own progress, and nothing comes as long as the conversation does not open.
+ */
 export const isChatLoaderVisibleState = atom(
-  (get) => get(isChatWaitingState) && get(lastMessageState)?.type !== RESPONSE_TYPE.LLM_RESPONSE,
+  (get) =>
+    (get(waitingMessageState) !== null || get(answerState) === 'pending') &&
+    get(connectionPhaseState) !== 'failed' &&
+    get(streamingMessageIdState) === null,
 );
 
 /** The values that turn a flag of the query string off, compared trimmed and lowercased. */
@@ -91,15 +115,14 @@ function readInitialChatId(key: 'conversationId' | 'userId'): null | string {
 
 /**
  * Creates the atom of a chat id, initialized by readInitialChatId and saved to local storage on every set,
- * except in incognito mode. RESET sets it back to null. Takes a value or RESET, not an updater function.
+ * except in incognito mode. Takes a value, not an updater function.
  * Where the storage is not usable, the id lives in the atom alone, until the page is closed.
  */
 function chatIdAtom(key: 'conversationId' | 'userId') {
   const valueAtom = atomWithDefault(() => readInitialChatId(key));
   return atom(
     (get) => get(valueAtom),
-    (get, set, newValue: null | string | typeof RESET) => {
-      const value = newValue === RESET ? null : newValue;
+    (get, set, value: null | string) => {
       set(valueAtom, value);
       if (!get(incognitoState)) safeLocalStorage.setItem(key, JSON.stringify(value));
     },

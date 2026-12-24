@@ -1,55 +1,21 @@
-import cors from 'cors';
 import dotenv from 'dotenv';
-import express from 'express';
-import helmet from 'helmet';
 import { createServer } from 'http';
 
 import createSocket from './src/chat/index.ts';
-import { FRONT_URL, IS_PRODUCTION, PORT, RESOURCES_DIR } from './src/config/index.ts';
-import router from './src/routes/index.ts';
+import { PORT } from './src/config/index.ts';
+import createApp from './src/startup/app/index.ts';
 import { startServices } from './src/startup/index.ts';
 import { logError, logInfo } from './src/utils/logger/index.ts';
 
 dotenv.config({ quiet: true });
 
-// file deepcode ignore UseCsurfForExpress: the admin session cookie is SameSite=Strict, and the admin routes refuse a cross-origin write (src/routes/adminRoute)
 // file deepcode ignore HttpToHttps: in prod, we have nginx to handle https
 
 async function main(): Promise<void> {
-  const app = express();
-  const server = createServer(app);
+  const server = createServer(createApp());
   createSocket(server);
 
-  if (IS_PRODUCTION) {
-    // in production, we use nginx as a reverse proxy, put true to use X-Forwarded-For to get the real IP
-    app.set('trust proxy', true);
-  }
-
   await startServices();
-
-  app.use(
-    helmet({
-      crossOriginResourcePolicy: {
-        policy: 'same-site',
-      },
-    }),
-  );
-
-  app.use(
-    cors({
-      origin: [FRONT_URL],
-    }),
-  );
-
-  app.use(express.json());
-
-  app.use('/api', router);
-
-  app.use('/images', express.static(`${RESOURCES_DIR}/images`));
-  app.use('/documents', express.static(`${RESOURCES_DIR}/documents`));
-  // the admin SPA (built from admin/ in the production image): public static files, its data comes from /api/admin
-  app.use('/admin', express.static('admin-build'));
-  app.use('/', express.static('client-build'));
 
   // Handle SIGINT and SIGTERM signals (usually sent by the 'kill' command)
   function gracefulShutdown(): void {

@@ -1,0 +1,71 @@
+/** The text that stands over the room of the head, whose light and shadows are only known once they are drawn. */
+import type { Page } from '@playwright/test';
+
+import { expect } from '@playwright/test';
+
+import { expectActivity, HEAD_TEST_TIMEOUT, HEAD_WAIT, needWebgl2 } from './headPage.ts';
+import { visibleLines } from './headSlot.ts';
+import { askAndWait, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
+import { contrast, readPixels } from './pixels.ts';
+import { testWith } from './testWith.ts';
+
+const test = testWith(startPageApi);
+
+test.describe.configure(HEAD_TEST_TIMEOUT);
+test.use({ hasWebgl2: true });
+
+test.beforeEach(async ({ browserName, page }) => {
+  await needWebgl2(page, browserName);
+});
+
+/** What the text stands on, without its underlines. */
+const WITHOUT_TEXT = `#chat-container * {
+  border-color: transparent !important;
+  color: transparent !important;
+  text-decoration-color: transparent !important;
+}`;
+
+/** The lines whose contrast with what is behind them is too low, but for a few of their pixels. */
+async function paleLines(page: Page) {
+  const lines = await visibleLines(page);
+  const { colorAt, height, width } = await readPixels(page, { style: WITHOUT_TEXT });
+  return lines
+    .map(({ bottom, color, left, right, text, top }) => {
+      const contrasts = [];
+      for (let y = Math.max(0, Math.round(top)); y < Math.min(height, bottom); y++)
+        for (let x = Math.max(0, Math.round(left)); x < Math.min(width, right); x++)
+          contrasts.push(contrast(color, colorAt(x, y)));
+      contrasts.sort((a, b) => a - b);
+      return { contrast: contrasts[Math.floor(contrasts.length / 20)] ?? Infinity, text };
+    })
+    .filter((line) => line.contrast < 4.5);
+}
+
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+  [620, 900],
+  [768, 1024],
+] as const) {
+  test(`leaves every line its contrast at ${String(width)} × ${String(height)}`, async ({ page }) => {
+    await openPage(page, width, height);
+    await expectActivity(page, 'idle');
+    await page.waitForTimeout(700); // it fades in
+
+    const checkContrast = async () => {
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        // the language that is not in use is the palest text of the page, and each one has its place
+        for (const language of ['Français', 'English']) {
+          await page.getByRole('radio', { name: language }).check();
+          // the head draws its room again a moment after the text has changed its colors
+          await expect.poll(() => paleLines(page), HEAD_WAIT).toStrictEqual([]);
+        }
+      }
+    };
+    await checkContrast();
+    // the name goes up beside the language
+    await askAndWait(page, SHORT_QUESTION);
+    await checkContrast();
+  });
+}

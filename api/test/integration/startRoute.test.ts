@@ -15,12 +15,14 @@ import Message from '../../src/models/message/index.ts';
 import User from '../../src/models/user/index.ts';
 import startRoute from '../../src/routes/startRoute/index.ts';
 import { useTestDatabase } from '../helpers/database.ts';
+import { withHeadline } from '../helpers/headline.ts';
 
 useTestDatabase();
 
 type StartResponse = {
   buttons: unknown[];
   conversationId: string;
+  headline?: unknown;
   input: unknown;
   responses: { content: unknown; isUser: boolean }[];
   userId: string;
@@ -58,19 +60,21 @@ async function startOk(body: Record<string, unknown>): Promise<StartResponse> {
   return json as StartResponse;
 }
 
-/** Saves a question and its answer in a conversation, as the chat does. */
+/** Saves a question and its answer in a conversation, as the chat does for a French one asked on the English page. */
 async function saveExchange(conversationId: string): Promise<void> {
   const message = await Message.create({
     conversation: conversationId,
+    language: 'fr',
+    languageSource: 'detection',
     responses: [{ content: 'Saved answer.', type: 'TEXT_RESPONSE' }],
-    userMessage: { content: { text: 'Saved question' }, type: 'DEFAULT' },
+    userMessage: { content: { text: 'Saved question' }, language: 'en', type: 'DEFAULT' },
   });
   await Conversation.updateOne({ _id: conversationId }, { $push: { messages: message._id } });
 }
 
-/** What the route sends back for the exchange of saveExchange. */
+/** What the route sends back for the exchange of saveExchange: its question has the language of its answer. */
 const SAVED_EXCHANGE = [
-  [true, { content: { text: 'Saved question' }, type: 'DEFAULT' }],
+  [true, { content: { text: 'Saved question' }, language: 'fr', type: 'DEFAULT' }],
   [false, 'Saved answer.'],
 ];
 
@@ -103,6 +107,8 @@ describe('POST /api/start', () => {
 
     expect([resumed.userId, resumed.conversationId]).toStrictEqual([first.userId, first.conversationId]);
     expect(exchangesOf(resumed)).toStrictEqual(SAVED_EXCHANGE);
+    // for a page that lost the connection before the answer
+    expect(resumed).toMatchObject({ language: 'fr', languageSource: 'detection' });
   });
 
   it('opens a new conversation when the conversation belongs to another visitor', async () => {
@@ -133,6 +139,32 @@ describe('POST /api/start', () => {
     expect(json.conversationId).not.toBe(first.conversationId);
     expect(exchangesOf(json)).toStrictEqual(SAVED_EXCHANGE);
     expect((await User.findById(first.userId).lean())?.conversations).toHaveLength(2);
+  });
+
+  it('sends the headline to a new visitor, a returning one, and one who asks for all the conversations', async () => {
+    const first = await startOk({ language: 'en' });
+    const ids = { conversationId: first.conversationId, userId: first.userId };
+    const resumed = await startOk({ ...ids, language: 'fr' });
+    const withHistory = await startOk({ ...ids, allConversations: true, language: 'en' });
+
+    const headline = {
+      en: 'Fictional developer\nAvailable for fictional missions',
+      fr: 'Développeur fictif\nDisponible pour des missions fictives',
+    };
+    expect([first, resumed, withHistory].map((json) => json.headline)).toStrictEqual([headline, headline, headline]);
+  });
+
+  it.each([
+    ['no key', {}],
+    ['empty texts', { en: '', fr: '' }],
+  ])('sends no headline when the resources have %s for it', async (_case, headline) => {
+    await withHeadline(headline, async () => {
+      const first = await startOk({ language: 'en' });
+      const withHistory = await startOk({ allConversations: true, language: 'en', userId: first.userId });
+
+      expect(first).not.toHaveProperty('headline');
+      expect(withHistory).not.toHaveProperty('headline');
+    });
   });
 
   it.each([

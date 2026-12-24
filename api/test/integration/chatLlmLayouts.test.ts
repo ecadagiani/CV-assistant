@@ -37,10 +37,9 @@ describe('layouts of an LLM answer', () => {
       keepWaiting: true,
       responses: [{ content: { text: '' }, id: textId, noDelay: true, type: RESPONSE_TYPE.LLM_RESPONSE }],
     });
-    // the client replaces the text without scrolling, because these are equal
+    // the complete message differs from the streamed one by its content alone
     const [streamed] = (events[0]?.[1] as typeof answer).responses;
     expect(answer.responses[0]).toMatchObject(_.pick(streamed, ['date', 'type']));
-    expect(answer.responses[0]?.noScroll).toBe(streamed?.noScroll);
     expect(events[2]?.[1]).toStrictEqual({ content: 'Here is the mission.', isDone: true, messageId: textId });
     expect(answer).toMatchObject({
       buttons: [{ text: LOCALIZED_TEXT }, { text: LOCALIZED_TEXT }, { text: LOCALIZED_TEXT }],
@@ -49,9 +48,8 @@ describe('layouts of an LLM answer', () => {
       responses: [
         { content: { text: 'Here is the mission.' }, id: textId, type: RESPONSE_TYPE.LLM_RESPONSE },
         {
-          content: { events: [{ id: 'globex_mission' }] },
+          content: { events: [{ id: 'globex_mission', kind: 'work' }] },
           id: `${String(saved._id)}_response1`,
-          noScroll: true,
           type: RESPONSE_TYPE.TIMELINE,
         },
       ],
@@ -75,7 +73,7 @@ describe('layouts of an LLM answer', () => {
     expect(history.responses.slice(1).map(({ id, type }) => [id, type])).toStrictEqual(
       answer.responses.map(({ id, type }) => [id, type]),
     );
-    expect(history.responses[2]).toMatchObject({ content: { id: 'acme_robotics_job' } });
+    expect(history.responses[2]).toMatchObject({ content: { id: 'acme_robotics_job', kind: 'work' } });
     expect(history.buttons?.map(({ payload, text }) => [payload, text])).toStrictEqual(
       answer.buttons?.map(({ payload, text }) => [payload, text]),
     );

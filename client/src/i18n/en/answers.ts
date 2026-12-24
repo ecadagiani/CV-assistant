@@ -1,0 +1,25 @@
+/** The answers of the assistant, and the questions above them. */
+export default {
+  AI: 'Written by an AI',
+  'AI verified': 'Written by an AI, verified',
+  announced_career_one: 'Career, {{count}} step',
+  announced_career_other: 'Career, {{count}} steps',
+  announced_file: 'File: {{name}}',
+  announced_picture: 'Picture: {{alt}}',
+  Code: 'Code',
+  date_at_time: '{{date}} at {{time}}',
+  download_x: 'Download {{name}}, {{type}}',
+  'Eden does not guarantee this answer':
+    'Eden does not guarantee that this answer is accurate. Check what matters to you.',
+  'Eden has checked this answer': 'Eden has checked this answer.',
+  'No answer': 'No answer. You can ask again.',
+  'One moment': 'One moment.',
+  'Play the animation': 'Play',
+  see_whole_x: '{{alt}}, see the whole picture',
+  'See the whole picture': 'See the whole picture',
+  speaker_assistant: 'Assistant:',
+  speaker_visitor: 'You:',
+  'Stop the animation': 'Stop',
+  Table: 'Table',
+  'This message cannot be displayed': 'This message cannot be displayed.',
+};

@@ -8,7 +8,6 @@ describe('joke', () => {
     expect(joke.build({ joke: 'placeholder_joke' }, 'en')).toMatchObject([
       {
         content: { id: 'placeholder_joke', src: 'http://localhost:3000/images/placeholder.png' },
-        noScroll: true,
         type: RESPONSE_TYPE.IMAGE,
       },
     ]);

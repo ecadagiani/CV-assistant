@@ -35,13 +35,13 @@ describe('handleError', () => {
 
     expect(socket.sendResponses).toHaveBeenCalledWith({
       buttons: ERROR_BUTTONS.map((payload) => expect.objectContaining({ payload }) as unknown),
-      input: { data: {}, type: 'DEFAULT' },
+      language: 'fr',
       responses: [expect.objectContaining({ content: 'Une erreur est survenue.', type: 'TEXT_RESPONSE' })],
     });
   });
 
-  it('saves the error and the error response on the message being answered', async () => {
-    const message = new Message({ language: 'en' });
+  it('saves the error and the error response on the message being answered, without the input it had', async () => {
+    const message = new Message({ input: { data: {}, type: 'CONTACT_SIMPLE' }, language: 'en' });
     const save = vi.spyOn(message, 'save').mockResolvedValue(message);
 
     await handleError(new Error('boom'), [message], fakeSocket(), fakeConversation());
@@ -49,11 +49,27 @@ describe('handleError', () => {
     expect(save).toHaveBeenCalled();
     expect(message.toObject()).toMatchObject({
       error: { message: 'boom', name: 'Error' },
-      input: { type: 'DEFAULT' },
       responseId: RESPONSE_ID.R_ERROR,
       responses: [{ content: 'An error occurred.', type: 'TEXT_RESPONSE' }],
     });
+    expect(message.input?.type).toBeUndefined();
     expect(message.buttons.map((button) => button.payload)).toStrictEqual(ERROR_BUTTONS);
+  });
+
+  it('speaks the language of the message being answered, which the conversation can have left during its stream', async () => {
+    const message = new Message({ language: 'fr', languageSource: 'detection' });
+    vi.spyOn(message, 'save').mockResolvedValue(message);
+    const socket = fakeSocket();
+
+    await handleError(new Error('boom'), [message], socket, fakeConversation({ language: 'en' }));
+
+    expect(socket.sendResponses).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        language: 'fr',
+        languageSource: 'detection',
+        responses: [expect.objectContaining({ content: 'Une erreur est survenue.' })],
+      }),
+    );
   });
 
   it('replaces the streamed response that it completes', async () => {

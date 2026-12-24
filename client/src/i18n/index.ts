@@ -1,34 +1,78 @@
 import i18n from 'i18next';
-import LanguageDetector from 'i18next-browser-languagedetector';
-import { initReactI18next } from 'react-i18next';
+import { initReactI18next, useTranslation } from 'react-i18next';
+
+import type { Language } from '@cv-assistant/contract/constants.ts';
+import type { LanguageSource } from '@cv-assistant/contract/payloads.ts';
+
+import { isLanguage, SUPPORTED_LANGUAGES } from '@cv-assistant/contract/constants.ts';
+import { safeLocalStorage } from 'src/utils/safeLocalStorage';
 
 import en from './en';
 import fr from './fr';
 
-void i18n
-  .use(LanguageDetector) // detect user language: https://github.com/i18next/i18next-browser-languageDetector
-  .use(initReactI18next) // passes i18n down to react-i18next
-  .init({
-    defaultNS: 'common',
-    fallbackLng: 'en',
-    interpolation: {
-      escapeValue: false, // react already safes from xss => https://www.i18next.com/translation-function/interpolation#unescape
-    },
-    ns: ['common', 'userMessage'],
-    resources: {
-      en,
-      fr,
-    },
+/** Types `t` with the texts of the page: a key that none of them has does not compile. */
+declare module 'i18next' {
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- only an interface can complete the one of i18next
+  interface CustomTypeOptions {
+    resources: { translation: typeof en };
+  }
+}
 
-    supportedLngs: ['en', 'fr'],
-  });
+const DEFAULT_LANGUAGE: Language = 'en';
+/** Where the browser keeps the language that the visitor chose. */
+const CHOICE_KEY = 'chosenLanguage';
 
-// init is synchronous with inline resources, so the formatter exists
-const { formatter } = i18n.services;
-if (!formatter) throw new TypeError('i18next has no formatter');
-formatter.add('blockquote', (value: string) =>
-  // replace all "\n" with "\n > " to make the blockquote
-  value.replace(/\n/g, '\n> '),
-);
+// it can hold a language that the visitor did not choose
+safeLocalStorage.removeItem('i18nextLng');
+
+/** The language that the visitor chose, or the first one of their browser that the page has: "fr" for "fr-CA". */
+function getFirstLanguage(): Language {
+  const tags = [safeLocalStorage.getItem(CHOICE_KEY) ?? '', ...navigator.languages];
+  return tags.map((tag) => tag.replace(/-.*/, '')).find(isLanguage) ?? DEFAULT_LANGUAGE;
+}
+
+void i18n.use(initReactI18next).init({
+  fallbackLng: DEFAULT_LANGUAGE,
+  interpolation: {
+    escapeValue: false, // react already safes from xss => https://www.i18next.com/translation-function/interpolation#unescape
+  },
+  lng: getFirstLanguage(),
+  resources: { en: { translation: en }, fr: { translation: fr } } satisfies Record<Language, unknown>,
+  supportedLngs: SUPPORTED_LANGUAGES,
+});
+
+/*
+ * After the opening, only the visitor changes the language of the page, and the last thing that they do wins:
+ * - they choose it, with a control of the page or by asking for it in the chat: for this visit and for the next ones;
+ * - they write in the other one: the page follows the answer, for this visit.
+ */
+
+/** Whether an answer can still change the language: the visitor has chosen none with the page since their last question. */
+let canAnswerChangeLanguage = false;
+
+/** Gives the page the language that the visitor chooses. */
+export function chooseLanguage(code: Language): void {
+  canAnswerChangeLanguage = false;
+  safeLocalStorage.setItem(CHOICE_KEY, code);
+  void i18n.changeLanguage(code);
+}
+
+/** Lets the answer to the question that the visitor asks change the language, as long as they choose none meanwhile. */
+export function letAnswerChangeLanguage(): void {
+  canAnswerChangeLanguage = true;
+}
+
+/** Gives the page the language of an answer, for the reason that the server gives. */
+export function followAnswerLanguage(code: string, source: LanguageSource): void {
+  if (!canAnswerChangeLanguage || !isLanguage(code)) return;
+  if (source === 'request') safeLocalStorage.setItem(CHOICE_KEY, code);
+  void i18n.changeLanguage(code);
+}
+
+/** The language of the page. */
+export function useLanguage(): Language {
+  const { language } = useTranslation().i18n;
+  return isLanguage(language) ? language : DEFAULT_LANGUAGE;
+}
 
 export default i18n;

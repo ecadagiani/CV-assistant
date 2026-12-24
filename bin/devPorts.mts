@@ -2,7 +2,8 @@
 // tests at the same time. It replaces the lines of the keys below (or adds them) and prints only the ports.
 //
 //   npm run dev_ports -- <base>   front <base>, API <base>+1, Redis dashboard <base>+2, client browser tests <base>+3
-//                                 and +4, admin <base>+5, admin browser tests <base>+6 and +7
+//                                 and +4, and 5000, 10000 and 15000 above these two, admin <base>+5, admin browser
+//                                 tests <base>+6 and +7
 //   npm run dev_ports             back to the defaults: 3000, 3001, 8001, 3100, 3101, 3002, 3102 and 3103
 //
 // Restart the stack afterwards (npm run dev_api_restart) for the API and Redis to use the new ports.
@@ -10,8 +11,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const [arg] = process.argv.slice(2);
 const base = arg === undefined ? undefined : Number(arg);
-if (base !== undefined && !(Number.isInteger(base) && base >= 1024 && base <= 65530)) {
-  console.error('usage: npm run dev_ports -- <base port between 1024 and 65530>');
+if (base !== undefined && !(Number.isInteger(base) && base >= 1024 && base <= 34000)) {
+  console.error('usage: npm run dev_ports -- <base port between 1024 and 34000>');
   process.exit(1);
 }
 

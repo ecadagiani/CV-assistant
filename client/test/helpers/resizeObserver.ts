@@ -36,18 +36,32 @@ export function stubResizeObserver(): void {
   vi.stubGlobal('ResizeObserver', FakeResizeObserver);
 }
 
+const connectedObservers = () => observers.filter(({ disconnected }) => !disconnected);
+
+const setBox = (element: Element, box: DOMRectInit) =>
+  vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect(box));
+
+/**
+ * Notifies the observers of an element that are still connected, or all of them without one, in the order of the browser:
+ * the first created comes first. For a test that gives the sizes by itself.
+ */
+export function notifyResize(resized?: Element): void {
+  act(() => {
+    for (const observer of connectedObservers())
+      if (!resized || observer.elements.includes(resized)) observer.callback([], observer as unknown as ResizeObserver);
+  });
+}
+
 /** Gives every observed element this size, and notifies the observers that are still connected. */
 export function resize(size: { height?: number; width?: number }): void {
-  act(() => {
-    for (const observer of observers.filter(({ disconnected }) => !disconnected)) {
-      for (const element of observer.elements) {
-        vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(
-          DOMRect.fromRect({ height: size.height ?? 0, width: size.width ?? 0 }),
-        );
-      }
-      observer.callback([], observer as unknown as ResizeObserver);
-    }
-  });
+  for (const element of connectedObservers().flatMap(({ elements }) => elements)) setBox(element, size);
+  notifyResize();
+}
+
+/** Gives one element this box, and notifies the observers that watch it. */
+export function resizeElement(element: Element, box: DOMRectInit): void {
+  setBox(element, box);
+  notifyResize(element);
 }
 
 /** Whether every observer created since stubResizeObserver() is disconnected. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
+import * as z from 'zod/mini';
 
 import { matches } from './schema.ts';
 
@@ -17,7 +17,7 @@ const human = z.object({ type: z.literal('human') });
 describe('matches', () => {
   it('returns the schema as it is when its output is the type', () => {
     const schema = z.object({
-      language: z.string().optional(),
+      language: z.optional(z.string()),
       name: z.string(),
       vehicle: z.discriminatedUnion('type', [car, human]),
     });
@@ -26,7 +26,7 @@ describe('matches', () => {
   });
 
   it('does not compile when the schema differs from the type', () => {
-    const base = { language: z.string().optional(), name: z.string() };
+    const base = { language: z.optional(z.string()), name: z.string() };
     const missingKey = z.object({ name: z.string(), vehicle: human });
     const extraKey = z.object({ ...base, age: z.number(), vehicle: z.discriminatedUnion('type', [car, human]) });
     const missingMember = z.object({ ...base, vehicle: car });

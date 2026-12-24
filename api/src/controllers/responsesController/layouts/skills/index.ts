@@ -9,7 +9,6 @@ import type { SkillCategoryData } from '../../../../resourceShapes.ts';
 
 import { DEFAULT_LANGUAGE } from '../../../../config/index.ts';
 import { RESPONSE_TYPE } from '../../../../constants.ts';
-import { getImageUrl } from '../../../../utils/files/index.ts';
 import { defineLayout } from '../types.ts';
 
 const skillsData: SkillCategoryData[] = SKILLS_DATA;
@@ -22,17 +21,10 @@ function parseSkillData(skillData: SkillCategoryData[], t: (text: string) => str
       acc[key] = {
         item: {
           ...value.item,
-          image: getImageUrl(value.item.image),
           name: t(value.item.name),
           ...(value.item.tooltipText && { tooltipText: t(value.item.tooltipText) }),
         },
-        ...(value.variant && {
-          variant: {
-            ...value.variant,
-            image: getImageUrl(value.variant.image),
-            name: t(value.variant.name),
-          },
-        }),
+        ...(value.variant && { variant: { ...value.variant, name: t(value.variant.name) } }),
       };
       return acc;
     }, {}),

@@ -1,6 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
 import { Provider, useAtom, useAtomValue } from 'jotai';
-import { useResetAtom } from 'jotai/utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -18,7 +17,6 @@ function renderUserId() {
   return renderHook(
     () => ({
       incognito: useAtomValue(incognito),
-      reset: useResetAtom(userId),
       state: useAtom(userId),
     }),
     { wrapper: Provider },
@@ -68,7 +66,7 @@ describe('userIdState and conversationIdState', () => {
     expect(localStorage.getItem('userId')).toBeNull();
   });
 
-  it('save every new value, and save null on reset', () => {
+  it('save every new value, and forget it with null', () => {
     const { result } = renderUserId();
 
     act(() => {
@@ -77,9 +75,9 @@ describe('userIdState and conversationIdState', () => {
     expect(localStorage.getItem('userId')).toBe('"new-user"');
 
     act(() => {
-      result.current.reset();
+      result.current.state[1](null);
     });
-    // characterization: reset stores "null" instead of removing the key (docs/bugs/known-bugs.md)
+    // characterization: null is stored as "null" instead of removing the key
     expect(localStorage.getItem('userId')).toBe('null');
   });
 

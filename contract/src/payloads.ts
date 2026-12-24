@@ -3,10 +3,13 @@
  * An optional key is written `key?: T | undefined`, because the API builds these objects with
  * explicit `undefined` values that JSON.stringify drops.
  */
-import type { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE, UserMessageType } from './constants.ts';
+import type { INPUT_TYPE, Language, RESPONSE_TYPE, USER_MESSAGE_TYPE, UserMessageType } from './constants.ts';
 
-/** A text the server sends translated, or in both languages when the visitor can still switch (greeting, buttons). */
-export type LocalizedText = { en: string; fr: string } | string;
+/**
+ * A text the server sends translated, or in every language when the visitor can still switch (greeting, headline,
+ * buttons).
+ */
+export type LocalizedText = Record<Language, string> | string;
 
 /**
  * A reply that the visitor can click. With a payload, the click sends it with the text, and the payload chooses the
@@ -32,14 +35,13 @@ export type ImageContent = {
 };
 
 export type EventSkill = {
-  color?: string | undefined;
-  icon: string;
-  iconOutlined?: string | undefined;
   id: string;
   name: string;
   text?: string | undefined;
   usageRatio?: number | undefined;
 };
+
+export type EventKind = 'study' | 'work';
 
 /**
  * One entry of the career timeline. DateValue is `string` on the wire; the API, which builds events
@@ -47,13 +49,11 @@ export type EventSkill = {
  */
 export type TimelineEvent<DateValue = string> = {
   captures?: string[] | undefined;
-  capturesOptions?: { width?: string | undefined } | undefined;
-  color?: string | undefined;
   /** Absent: the event is a point in time, not a period, unless it is `ongoing`. */
   end?: DateValue | undefined;
-  icon?: string | undefined;
-  iconAlt?: string | undefined;
   id: string;
+  /** Studies, or work of any sort. Absent, as in the events stored before the API sent it: work. */
+  kind?: EventKind | undefined;
   /**
    * The period goes on today, from `start` to the current month. Read only without `end`: `end` wins,
    * and an event with both is a period that ended.
@@ -66,30 +66,20 @@ export type TimelineEvent<DateValue = string> = {
   text: string;
   timelinePosition: number;
   title: string;
-  titleLine?: string | undefined;
   withEventDetail?: boolean | undefined;
   withSkillsDetails?: boolean | undefined;
 };
 
 export type TimelineContent<DateValue = string> = {
   events: TimelineEvent<DateValue>[];
-  params?:
-    | {
-        skipKeepEndMonth?: boolean | undefined;
-        skipKeepStartMonth?: boolean | undefined;
-        skipMinLength?: number | undefined;
-      }
-    | undefined;
+  params?: { skipMinLength?: number | undefined } | undefined;
 };
 
 export type SkillItem = {
   highlight?: boolean | undefined;
-  image: string;
   name: string;
   score: number;
-  shrinkText?: boolean | undefined;
   tooltipText?: string | undefined;
-  transformImageSize?: number | undefined;
 };
 
 export type SkillCategory = {
@@ -120,8 +110,8 @@ export type UserMessage =
 
 /**
  * A visitor message as the history gives it back, read from the database: looser than UserMessage on
- * purpose. An INITIATE message has no language, and a message stored without a visitor message
- * comes back as `{ content: {} }`.
+ * purpose. Its language is the one of its answers, absent when none was stored. A message stored
+ * without a visitor message comes back with an empty content.
  */
 export type HistoryUserMessage = {
   content?:
@@ -164,17 +154,24 @@ export type ServerMessage<DateValue = string> = {
   isUser?: boolean | undefined;
   /** The client shows the message without the pause it puts between two messages. */
   noDelay?: boolean | undefined;
-  /** The client does not scroll to the message. */
-  noScroll?: boolean | undefined;
 } & ResponseBody<DateValue>;
 
 /** The form the client shows under the conversation, with the values to put back in it. */
 export type ChatInput =
   | {
       data: { body?: string | undefined; email?: string | undefined; name?: string | undefined };
+      /** The field of `data` that the server does not accept: no email can be sent to that address. */
+      refusedField?: 'email' | undefined;
       type: typeof INPUT_TYPE.CONTACT_SIMPLE;
     }
   | { data: Record<string, never>; type: typeof INPUT_TYPE.DEFAULT };
+
+/**
+ * What gave an answer its language, when it is not only the one that the question was sent in. `request`: the visitor
+ * asked for it in the chat, which is a choice as good as the one that they make with the page. `detection`: they only
+ * wrote in it, or in one that the site does not speak, which is answered in English.
+ */
+export type LanguageSource = 'detection' | 'request';
 
 /**
  * Payload of `send_responses`, and the conversation part of the answer of /api/start.
@@ -195,10 +192,17 @@ export type ServerResponses<DateValue = string> = {
    * shows a message of the visitor after it, the message is late: the client updates what it shows, and ignores the rest.
    */
   completesResponseId?: string | undefined;
+  /** Without it, as in the answer of an error, the client keeps the form that is on the page. */
   input?: ChatInput | null | undefined;
   /** The server is still working, another `send_responses` follows: the client keeps its loader and its input disabled. */
   keepWaiting?: boolean | undefined;
+  /** The language of the answer, or of the last one in /api/start. */
   language?: string | undefined;
+  /**
+   * Absent in a greeting, in an answer that repeats the language of its question, and in one that comes once the visitor
+   * has asked something else: the page then keeps its own.
+   */
+  languageSource?: LanguageSource | undefined;
   responses: ServerMessage<DateValue>[];
 };
 
@@ -215,6 +219,8 @@ export type StartRequest = {
 /** Answer of POST /api/start. */
 export type StartResponse<DateValue = string> = {
   conversationId: string;
+  /** The lines under the name of the owner of the CV, one per `\n`. Absent when the resources have no such text. */
+  headline?: LocalizedText | undefined;
   userId: string;
 } & ServerResponses<DateValue>;
 

@@ -1,3 +1,5 @@
+import type { Language } from '@cv-assistant/contract/constants.ts';
+
 /* eslint-disable @typescript-eslint/prefer-nullish-coalescing -- an empty environment variable takes the default too */
 export const PORT = 3000;
 export const { ENVIRONMENT } = process.env;
@@ -24,8 +26,6 @@ export const MAX_DB_SIZE_GB = process.env['MAX_DB_SIZE_GB'] || 10;
 export const { ADMIN_USER } = process.env;
 export const { ADMIN_PASSWORD } = process.env;
 
-export const SUPPORTED_LANGUAGES = ['en', 'fr'] as const;
-export type Language = (typeof SUPPORTED_LANGUAGES)[number];
 /** The language of a text asked for without a language. */
 export const DEFAULT_LANGUAGE = 'en' satisfies Language;
 

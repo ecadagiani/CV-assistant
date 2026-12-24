@@ -1,7 +1,4 @@
-/*
-  Josh's Custom CSS Reset
-  https://www.joshwcomeau.com/css/custom-css-reset/
-*/
+/* What a browser styles on its own, brought to a common ground: a component starts from there. */
 *,
 *::before,
 *::after {
@@ -12,9 +9,21 @@
   margin: 0;
 }
 
+html {
+  background: var(--ground);
+
+  /* a phone in landscape does not enlarge the text by itself */
+  text-size-adjust: 100%;
+}
+
 body {
-  line-height: 1.5;
+  color: var(--ink);
+  font: 400 var(--t-body) / var(--t-body-line) var(--font);
+
+  /* no slanted or thickened letter that the font does not have */
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 img,
@@ -33,6 +42,19 @@ select {
   font: inherit;
 }
 
+/* nothing of the look of the browser: a component draws its own */
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+
+  /* no wait for a double tap, no gray flash under the finger */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 p,
 h1,
 h2,
@@ -43,7 +65,31 @@ h6 {
   overflow-wrap: break-word;
 }
 
-#root,
-#__next {
-  isolation: isolate;
+/* The keyboard shows where it is; a mouse does not need it. */
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+/*
+  The window, which the page fills. Since version 26, Safari gives its bars the color of a fixed element that touches
+  them, and does not read it again when the theme changes. Since 26.2, it leaves out an element as large as the window
+  under the zero layer: the bars then follow the background of html.
+*/
+#root {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-window);
+  isolation: isolate; /* on paper too, where it is not fixed */
+}
+
+/* The cells are grounds, which a browser leaves out of a printed page. */
+@media print {
+  html {
+    print-color-adjust: exact;
+  }
+
+  #root {
+    position: static;
+  }
 }

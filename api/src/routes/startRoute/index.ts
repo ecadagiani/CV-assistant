@@ -14,6 +14,7 @@ import Conversation from '../../models/conversation/index.ts';
 import User from '../../models/user/index.ts';
 import { logError, logInfo } from '../../utils/logger/index.ts';
 import { validObjectId } from '../../utils/objectId/index.ts';
+import { getHeadline } from './headline.ts';
 
 const USER_CONVERSATIONS = {
   path: 'conversations',
@@ -145,25 +146,22 @@ async function start(req: Request, res: Response): Promise<Response> {
     // send olds messages from all previous conversations
     if (allConversations && user.conversations.length > 0) {
       const conversations = user.conversations.map(formatConversationToFront);
-      const { buttons, input } = _.last(conversations) ?? {};
       const responses = _.flatten(conversations.map((conv) => conv.responses));
       void logInfo({ conversationId: conversation._id, userId: user._id }, 'start - send all conversations');
       return res.json({
-        buttons,
+        ..._.last(conversations),
         conversationId: conversation._id,
-        input,
+        headline: getHeadline(),
         responses,
         userId: user._id,
       });
     }
 
-    const { buttons, input, responses } = formatConversationToFront(conversation);
     void logInfo({ conversationId: conversation._id, userId: user._id }, 'start - send previous conversation');
     return res.json({
-      buttons,
+      ...formatConversationToFront(conversation),
       conversationId: conversation._id,
-      input,
-      responses,
+      headline: getHeadline(),
       userId: user._id,
     });
   } catch (error) {

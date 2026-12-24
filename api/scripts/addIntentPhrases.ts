@@ -7,12 +7,11 @@
 //   npm run script:add-intent-phrases --workspace api -- question.contact_simple --yes    adds them, then trains
 //
 // It needs credentials allowed to edit the agent (`gcloud auth application-default login`).
+import { SUPPORTED_LANGUAGES } from '@cv-assistant/contract/constants.ts';
 import dialogflow from '@google-cloud/dialogflow';
 
 import { DIALOGFLOW_PROJECT_ID } from './dialogflowProject.ts';
 import { loadIntentFile, readIntentFileName, toTrainingPhrase } from './intentFile.ts';
-
-const LANGUAGES = ['en', 'fr'] as const;
 
 const intentsClient = new dialogflow.IntentsClient();
 const agentClient = new dialogflow.AgentsClient();
@@ -31,7 +30,7 @@ async function addIntentPhrases(fileName: string, confirmed: boolean) {
   let added = 0;
   let toAdd = 0;
 
-  for (const language of LANGUAGES) {
+  for (const language of SUPPORTED_LANGUAGES) {
     // the training phrases come back only with the full view, and only in the language asked for
     const [intents] = await intentsClient.listIntents({
       intentView: 'INTENT_VIEW_FULL',

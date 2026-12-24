@@ -1,33 +1,71 @@
-import { ChatInputFocusContext, useCreateContextChatInputFocus } from 'src/chat/inputFocus';
-import { ScrollChatContext, useCreateContextChatScroll } from 'src/chat/scroll';
-import SocketProvider from 'src/chat/socket/SocketProvider';
-import ChatButtonsList from 'src/controllers/ChatButtonsList';
-import ChatDisconnectWarning from 'src/controllers/ChatDisconnectWarning';
-import ChatForm from 'src/controllers/ChatForm';
-import ChatMessagesList from 'src/controllers/ChatMessagesList';
-import { useComponentHeight } from 'src/hooks/useComponentSize';
+import { useAtomValue } from 'jotai';
+import { useRef } from 'react';
 
-import { BottomContainer, ChatContainer } from './styles';
+import { ChatInputFocusContext, useCreateContextChatInputFocus } from 'src/chat/inputFocus';
+import { ScrollChatContext } from 'src/chat/scroll';
+import ChatConnection from 'src/chat/socket/ChatConnection';
+import { useConversationScroll } from 'src/chat/useConversationScroll';
+import Announcer from 'src/controllers/Announcer';
+import ChatForm from 'src/controllers/ChatForm';
+import Conversation from 'src/controllers/Conversation';
+import Head from 'src/controllers/Head';
+import Notices from 'src/controllers/Notices';
+import Replies from 'src/controllers/Replies';
+import TopBar from 'src/controllers/TopBar';
+import WayDown from 'src/controllers/WayDown';
+import { useMediaQuery } from 'src/hooks/useMediaQuery';
+import { isArrivalState } from 'src/store/arrival';
+import { currentExchangeState, hasLayoutAnswer } from 'src/store/exchanges';
+import { MEDIA } from 'src/styles/breakpoints';
+
+import * as Styled from './styles';
 
 function Chat() {
-  const [bottomContainerRef, bottomHeight] = useComponentHeight();
-  const { messageListRef, scrollChatContextValue } = useCreateContextChatScroll(bottomHeight);
+  const pageRef = useRef<HTMLElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
+  const welcomeSlotRef = useRef<HTMLDivElement>(null);
+
+  const { chatScroll, currentExchangeRef, goToLastAnswer, hasUnseenAnswer, isFarAbove, messageListRef, needsWayDown } =
+    useConversationScroll();
   const chatInputFocusContextValue = useCreateContextChatInputFocus();
+
+  const isArrival = useAtomValue(isArrivalState);
+  const isStacked = useMediaQuery(MEDIA.stacked);
+  // the head makes way for a layout, and for a visitor who reads far above the last answer
+  const hasLayout = hasLayoutAnswer(useAtomValue(currentExchangeState));
+  const reading = hasLayout ? 'layout' : isFarAbove ? 'farAbove' : undefined;
+
   return (
-    <SocketProvider>
-      <ScrollChatContext value={scrollChatContextValue}>
+    <ChatConnection>
+      <ScrollChatContext value={chatScroll}>
         <ChatInputFocusContext value={chatInputFocusContextValue}>
-          <ChatContainer id="chat-container">
-            <ChatMessagesList formHeight={bottomHeight} ref={messageListRef} />
-            <BottomContainer ref={bottomContainerRef}>
-              <ChatDisconnectWarning />
-              <ChatButtonsList />
-              <ChatForm />
-            </BottomContainer>
-          </ChatContainer>
+          <Styled.Page data-arrival={isArrival || undefined} data-reading={reading} id="chat-container" ref={pageRef}>
+            <Head
+              footerRef={footerRef}
+              isReading={reading !== undefined}
+              listRef={messageListRef}
+              pageRef={pageRef}
+              slotRef={isArrival && isStacked ? welcomeSlotRef : slotRef}
+            />
+            <Styled.Column>
+              <TopBar />
+              <Styled.ConversationArea>
+                <Styled.HeadSlot aria-hidden="true" ref={slotRef} />
+                <Conversation currentExchangeRef={currentExchangeRef} ref={messageListRef} slotRef={welcomeSlotRef} />
+              </Styled.ConversationArea>
+              <Styled.Footer ref={footerRef}>
+                {needsWayDown && <WayDown hasUnseenAnswer={hasUnseenAnswer} onPress={goToLastAnswer} />}
+                <Notices />
+                <Replies />
+                <ChatForm />
+              </Styled.Footer>
+            </Styled.Column>
+            <Announcer />
+          </Styled.Page>
         </ChatInputFocusContext>
       </ScrollChatContext>
-    </SocketProvider>
+    </ChatConnection>
   );
 }
 

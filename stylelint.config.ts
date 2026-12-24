@@ -3,14 +3,25 @@ import type { Config } from 'stylelint';
 // eslint-disable-next-line security/detect-unsafe-regex -- run on our own CSS
 const SNAKE_OR_KEBAB_CASE = /^_?[a-z][a-z0-9]*(?:[_-][a-z0-9]+)*$/;
 
+/** What a component of the client takes from the tokens of client/src/styles/tokens.css, and never writes itself. */
+const TOKENS_ONLY: Config['rules'] = {
+  'color-named': 'never',
+  'color-no-hex': true,
+  'declaration-property-value-allowed-list': {
+    'font-size': [/^var\(--t-/, 'inherit'],
+    'z-index': [/^var\(--z-/],
+  },
+  'declaration-property-value-disallowed-list': {
+    '/^(animation|transition)/': [/\dm?s\b/],
+    font: [/\d(?:em|px|rem)\b/],
+  },
+  'function-disallowed-list': [/^(?:color|hsla?|hwb|lab|lch|light-dark|oklab|oklch|rgba?)$/],
+};
+
 /** The CSS rules of the two React apps: the globs are relative to this file, wherever stylelint runs from. */
 export default {
   extends: ['stylelint-config-standard'],
-  ignoreFiles: [
-    '**/dist/**',
-    '**/node_modules/**',
-    'client/src/components/MessageSkills/SkillItemVariant.tsx', // css`` used as a value: the parser rejects it
-  ],
+  ignoreFiles: ['**/dist/**', '**/node_modules/**'],
   overrides: [
     {
       // styled-components: CSS in tagged template literals
@@ -21,6 +32,13 @@ export default {
         'no-empty-source': null, // styled.div`` is a valid empty component
       },
     },
+    {
+      files: [
+        'client/src/{components,controllers}/**/*.{css,ts,tsx}',
+        'client/src/styles/!(fonts|headPalettes|tokens).{css,ts}',
+      ],
+      rules: TOKENS_ONLY,
+    },
   ],
   rules: {
     // Names: the project uses snake_case custom properties and keyframes
@@ -28,13 +46,7 @@ export default {
     'keyframes-name-pattern': SNAKE_OR_KEBAB_CASE,
     // Exclusive states (&:hover:not(:disabled) then &:disabled) are reported by mistake
     'no-descending-specificity': null,
-    // Safari before 18 needs the prefix
-    'property-no-vendor-prefix': [true, { ignoreProperties: ['backdrop-filter'] }],
-
-    // Headless UI transition classes: .transition-enterFrom
-    // eslint-disable-next-line security/detect-unsafe-regex -- run on our own CSS
-    'selector-class-pattern': /^[a-z][a-zA-Z0-9]*(?:-[a-zA-Z0-9]+)*$/,
-
-    'selector-id-pattern': null, // #__next and #root come from the frameworks
+    // Safari needs the prefix: before 18 for the first one, in every version for the second one
+    'property-no-vendor-prefix': [true, { ignoreProperties: ['backdrop-filter', '-webkit-user-select'] }],
   },
 } satisfies Config;

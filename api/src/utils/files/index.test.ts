@@ -6,7 +6,7 @@ import { getDocumentUrl, getImageUrl, readJson, readRelativeFile, readRelativeJs
 describe('resource URLs', () => {
   it.each([
     [getImageUrl, 'placeholder.png', 'http://localhost:3000/images/placeholder.png'],
-    [getImageUrl, '/icons/acme.png', 'http://localhost:3000/images/icons/acme.png'],
+    [getImageUrl, '/placeholder.png', 'http://localhost:3000/images/placeholder.png'],
     [getDocumentUrl, '/resume.pdf', 'http://localhost:3000/documents/resume.pdf'],
   ])('%o builds the URL of %s without a double slash', (getUrl, name, expected) => {
     const warn = vi.spyOn(console, 'warn');

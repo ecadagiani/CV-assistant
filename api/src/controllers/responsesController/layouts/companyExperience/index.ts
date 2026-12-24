@@ -22,7 +22,7 @@ export const companyExperience = defineLayout({
   build: ({ company }, language) =>
     getTimelineData(language)
       .events.filter((event) => event.entityCompany === company && hasCompanyCard(event))
-      .map((event) => ({ content: event, noScroll: true, type: RESPONSE_TYPE.EVENT })),
+      .map((event) => ({ content: event, type: RESPONSE_TYPE.EVENT })),
   description:
     'Displays what Eden did at one company or school, as cards: the dates, the work and the technologies of each stay. Call it when the visitor asks about one of these places.',
   marker: ({ company }) => `<company_experience(${company})/>`,

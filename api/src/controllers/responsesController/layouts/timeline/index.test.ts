@@ -10,10 +10,10 @@ beforeAll(async () => {
   await initI18n();
 });
 
-/** The ids of the events that a timeline shows. */
-function eventIdsOf([response]: ChatResponse[]): string[] {
+/** The events that a timeline shows. */
+function eventsOf([response]: ChatResponse[]) {
   if (response?.type !== RESPONSE_TYPE.TIMELINE) throw new TypeError('Not a timeline');
-  return response.content.events.map(({ id }) => id);
+  return response.content.events;
 }
 
 describe('timeline', () => {
@@ -24,7 +24,16 @@ describe('timeline', () => {
     [{ events: ['globex_mission', 'initech_degree'] }, ['initech_degree', 'globex_mission']],
     [{ categories: ['reward'], events: ['initech_degree'] }, ['initech_degree', 'hackathon_award']],
   ])('shows the events of the categories and those named by %j', (parameters, expected) => {
-    expect(eventIdsOf(timeline.build(parameters, 'en'))).toStrictEqual(expected);
+    expect(eventsOf(timeline.build(parameters, 'en')).map(({ id }) => id)).toStrictEqual(expected);
+  });
+
+  it('tells the studies from the work', () => {
+    expect(eventsOf(timeline.build({}, 'en')).map(({ id, kind }) => [id, kind])).toStrictEqual([
+      ['initech_degree', 'study'],
+      ['acme_robotics_job', 'work'],
+      ['hackathon_award', 'work'],
+      ['globex_mission', 'work'],
+    ]);
   });
 
   it('refuses an event or a category that the timeline does not hold', () => {

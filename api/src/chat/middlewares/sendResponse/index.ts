@@ -13,7 +13,7 @@ const sendResponseMiddleware: ChatMiddleware = (socket, conversation) => (next) 
     responses: message.responses,
     responseTime: message.repliedAt.getTime() - message.createdAt.getTime(),
   });
-  socket.sendResponses(formatModelMessageToFront(message));
+  socket.sendResponses(formatModelMessageToFront(message, conversation));
   await message.save();
   await next(message);
 };
