@@ -7,7 +7,7 @@ const HINGE = { y: -0.16, z: -0.04 };
 /** How far it turns when the mouth is open, in radians. */
 const FULL_TURN = 0.23;
 
-/** How much of the turn each vertex takes: the chin all of it, the cheeks and the corners of the lips a part. */
+/** The share of the turn that each vertex takes: all of it for the chin, a part for the cheeks and the lips. */
 const JAW_SHARE: Readonly<Partial<Record<string, number>>> = {
   H1: 1,
   H2: 1,
@@ -20,10 +20,10 @@ const JAW_SHARE: Readonly<Partial<Record<string, number>>> = {
   M1: 0.35,
   U0: 0.35,
 };
-/** The bottom of the mouth, flat against the lips when they are closed, goes back to make a cavity. */
+/** The bottom of the mouth is flat against the closed lips, and goes back to open a cavity. */
 const MOUTH_BOTTOM = { move: [0.05, -0.14, -0.34], name: 'C0' } as const;
 
-/** Where a vertex of the head goes when the mouth opens, from 0 (closed) to 1. */
+/** Where a vertex of the head goes when the mouth opens. `opening` goes from 0 (closed) to 1. */
 export function openJaw(name: string, [x, y, z]: Vector, opening: number): Vector {
   if (name === MOUTH_BOTTOM.name) {
     const [right, up, forward] = MOUTH_BOTTOM.move;

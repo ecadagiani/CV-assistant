@@ -6,16 +6,16 @@ import { useRegisterChatInputFocus } from 'src/chat/inputFocus';
 import { useMediaQuery } from 'src/hooks/useMediaQuery';
 import { MEDIA } from 'src/styles/breakpoints';
 
-/** Whether the visitor does something else than write: the focus is somewhere, or a text is selected, to be copied. */
+/** Whether the visitor is doing something else: the focus is somewhere, or some text is selected, to be copied. */
 const isVisitorBusy = (): boolean =>
   (document.activeElement ?? document.body) !== document.body || document.getSelection()?.isCollapsed === false;
 
 /**
- * Lets the visitor type without a press on the field: when the page opens, when the contact form closes, when an answer
- * starts and when it ends. Never on a touch screen, where the keyboard would cover the answer.
- * @returns the function that gives the focus back to the field after a press on the button that sends
+ * Lets an idle visitor type at once: when the field appears, then before and after each answer. Never on a touch screen,
+ * where the keyboard would cover the answer.
+ * Returns the function that focuses the field after a press on Send.
  */
-export function useQuestionFieldFocus(fieldRef: RefObject<HTMLElement | null>, isChatWaiting: boolean): () => void {
+export function useQuestionFieldFocus(fieldRef: RefObject<HTMLElement | null>, isSendingBlocked: boolean): () => void {
   const registerFocusCallback = useRegisterChatInputFocus();
   const hasFinePointer = useMediaQuery(MEDIA.fine);
 
@@ -39,7 +39,7 @@ export function useQuestionFieldFocus(fieldRef: RefObject<HTMLElement | null>, i
     function focusAroundEachAnswer() {
       focusIdleVisitor();
     },
-    [isChatWaiting],
+    [isSendingBlocked],
   );
 
   return focusField;

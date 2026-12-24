@@ -1,5 +1,5 @@
 import { useAtomValue } from 'jotai';
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect } from 'react';
 
 import { useChatScroll } from 'src/chat/scroll/scroll';
 import { isContactFormOpenState } from 'src/store/contact';
@@ -12,20 +12,17 @@ import ReadOnlyBar from './ReadOnlyBar';
 /** The form that the server asks for, unless the conversation is only read. */
 function Composer() {
   const isContactFormOpen = useAtomValue(isContactFormOpenState);
-  const isIncognito = useAtomValue(isReadOnlyState);
-  const wasContactFormOpen = useRef(isContactFormOpen);
-  const showCurrentExchange = useEffectEvent(useChatScroll().showCurrentExchange);
+  const isReadOnly = useAtomValue(isReadOnlyState);
+  const { showCurrentExchange } = useChatScroll();
 
   useEffect(
-    function showAnswerAboveNewForm() {
-      if (wasContactFormOpen.current === isContactFormOpen) return;
-      wasContactFormOpen.current = isContactFormOpen;
+    function showAnswerAboveForm() {
       showCurrentExchange();
     },
-    [isContactFormOpen],
+    [isContactFormOpen, showCurrentExchange],
   );
 
-  if (isIncognito) return <ReadOnlyBar />;
+  if (isReadOnly) return <ReadOnlyBar />;
   return isContactFormOpen ? <ContactForm /> : <MessageForm />;
 }
 

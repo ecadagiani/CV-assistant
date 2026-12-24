@@ -6,22 +6,18 @@ import { useTranslation } from 'react-i18next';
 
 import type { SkillCategory } from '@cv-assistant/contract/payloads.ts';
 
-import HiddenText from 'src/ui/HiddenText';
-
 import SkillCard from './SkillCard';
 import * as Styled from './styles';
+import TurnButtons from './TurnButtons';
 import { useCardDrag } from './useCardDrag';
 
 /** The last time the deck turned. */
 type Turn = {
-  /** How far the card was pulled when the visitor let it go, in px: its movement starts there. 0 without a pull. */
+  /** How far the visitor had dragged the card, in px: it leaves from there. */
   distance: number;
-  /** The front card. */
+  /** The card that came to the front. */
   index: number;
-  /**
-   * 1 to the next card, -1 to the previous one, and 0 once the movement is over: a card that comes has no transition, and
-   * gets it back then, to return from a short pull.
-   */
+  /** 1 to the next card, -1 to the previous one, 0 once the movement is over. */
   step: -1 | 0 | 1;
 };
 
@@ -31,90 +27,71 @@ function getTitle({ skills }: SkillCategory): string {
   return (items.find(({ highlight }) => highlight) ?? items[0])?.name ?? '';
 }
 
+/** The front card leaves to the left, under all the others, and comes back from there. */
+function getMotion({ depth, step, total }: { depth: number; step: Turn['step']; total: number }) {
+  if (step === 1 && depth === total - 1) return 'leaves';
+  if (step === -1 && depth === 0) return 'comes';
+  return 'none';
+}
+
 /** A deck of cards, one for each category of skills. The cards go round. */
 function Skills({ categories }: { categories: readonly SkillCategory[] }) {
   const { t } = useTranslation();
-  const [{ distance: startDistance, index, step }, setTurn] = useState<Turn>({ distance: 0, index: 0, step: 0 });
+  const [lastTurn, setLastTurn] = useState<Turn>({ distance: 0, index: 0, step: 0 });
   const stackRef = useRef<HTMLDivElement>(null);
 
+  const { index, step } = lastTurn;
   const total = categories.length;
-  const titles = categories.map(getTitle);
-  const indexAt = (by: number) => (index + by + total) % total;
   const canTurn = total > 1;
 
   const turn = (by: -1 | 1, distance = 0) => {
-    if (canTurn) setTurn({ distance, index: indexAt(by), step: by });
+    if (canTurn) setLastTurn({ distance, index: (index + by + total) % total, step: by });
   };
   const { distance, handlers } = useCardDrag(turn);
-  const isPulling = canTurn && distance !== null;
+  const isDragging = canTurn && distance !== null;
 
-  const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  const turnWithArrows = (event: KeyboardEvent) => {
+    if (!canTurn || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
     // with another key, an arrow belongs to the browser: it goes back in the history, for example
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
     const isInCard = stackRef.current?.contains(document.activeElement);
-    const by = event.key === 'ArrowRight' ? 1 : -1;
-    // the card that leaves cannot keep the focus: the one that comes takes it at once
+    // at once: the card that leaves becomes inert, and the one that comes takes its focus
     flushSync(() => {
-      turn(by);
+      turn(event.key === 'ArrowRight' ? 1 : -1);
     });
-    if (isInCard) stackRef.current?.children[indexAt(by)]?.querySelector('button')?.focus();
+    if (isInCard) stackRef.current?.querySelector<HTMLElement>('article:not([inert]) button')?.focus();
   };
 
   return (
     <Styled.Deck
-      $isDragging={isPulling}
+      $isDragging={isDragging}
       aria-label={t('Skills')}
       aria-roledescription={t('set of cards')}
-      onKeyDown={handleKeyDown}
+      onKeyDown={turnWithArrows}
     >
-      {canTurn && (
-        <Styled.Turns>
-          <Styled.TurnButton
-            glyph="previous"
-            label={t('previous_card_x', { title: titles[indexAt(-1)] })}
-            onClick={() => {
-              turn(-1);
-            }}
-          />
-          <Styled.Count aria-live="polite">
-            <span aria-hidden="true">
-              {index + 1}/{total}
-            </span>
-            <HiddenText>{t('card_x_of_x', { position: index + 1, title: titles[index], total })}</HiddenText>
-          </Styled.Count>
-          <Styled.TurnButton
-            glyph="next"
-            label={t('next_card_x', { title: titles[indexAt(1)] })}
-            onClick={() => {
-              turn(1);
-            }}
-          />
-        </Styled.Turns>
-      )}
+      {canTurn && <TurnButtons index={index} onTurn={turn} titles={categories.map(getTitle)} />}
       <Styled.Stack {...handlers} ref={stackRef}>
         {categories.map((category, cardIndex) => {
           const depth = (cardIndex - index + total) % total;
-          const isPulled = isPulling && depth === 0;
-          let motion: 'comes' | 'leaves' | 'none' = 'none';
-          if (step === 1 && depth === total - 1) motion = 'leaves';
-          if (step === -1 && depth === 0) motion = 'comes';
+          const isDragged = isDragging && depth === 0;
+          const title = getTitle(category);
           return (
             <Styled.Card
               $depth={depth}
-              $isPulled={isPulled}
-              $motion={motion}
-              $showsContent={depth === 0 || (isPulling && depth === 1)}
-              aria-label={titles[cardIndex]}
+              $isDragged={isDragged}
+              $motion={getMotion({ depth, step, total })}
+              $showsContent={depth === 0 || (isDragging && depth === 1)}
+              aria-label={title}
               inert={depth !== 0}
               key={category.key}
-              onAnimationEnd={() => {
-                setTurn((lastTurn) => ({ ...lastTurn, step: 0 }));
+              onAnimationEnd={({ currentTarget, target }) => {
+                // a card that comes has no transition: it needs it again, to return from a short drag
+                if (target === currentTarget) setLastTurn((turned) => ({ ...turned, step: 0 }));
               }}
-              style={{ '--distance': `${isPulled ? distance : startDistance}px` }}
+              style={{ '--distance': `${isDragged ? distance : lastTurn.distance}px` }}
             >
-              <SkillCard category={category} title={titles[cardIndex] ?? ''} />
+              <SkillCard category={category} title={title} />
             </Styled.Card>
           );
         })}

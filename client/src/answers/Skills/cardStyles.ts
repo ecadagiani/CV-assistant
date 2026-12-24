@@ -1,4 +1,4 @@
-/** What is on a card. Its sizes come from the deck, which the page makes smaller on a phone. */
+/** The inside of a card. The deck sets its sizes, which are smaller on a phone. */
 import styled, { css } from 'styled-components';
 
 import { MEDIA } from 'src/styles/breakpoints';
@@ -60,7 +60,7 @@ export const Box = styled.span<{ $isMain: boolean; $isPicked: boolean }>`
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 4px;
   place-items: center;
-  justify-content: center; /* a word wider than the box goes out of it by as much on both sides */
+  justify-content: center; /* a word wider than the box sticks out as much on both sides */
   width: var(--box-width);
   height: var(--box-height);
   padding: 5px 2px 7px;
@@ -136,7 +136,7 @@ export const Readout = styled.div`
   ${notOnPaper}
 `;
 
-/** The room of a text that does not show. */
+/** Takes the room of a text without showing it. */
 export const Room = styled.span`
   visibility: hidden;
 

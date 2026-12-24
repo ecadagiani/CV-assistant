@@ -24,7 +24,7 @@ const goOut = keyframes`
   }
 `;
 
-/** As wide as the line: the pointer anywhere on it holds the time to undo. */
+/** As wide as the line: pointing anywhere on it pauses the countdown. */
 export const Cleared = styled.div`
   ${lineStyle}
   flex: auto;

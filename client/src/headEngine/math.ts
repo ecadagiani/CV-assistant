@@ -1,17 +1,17 @@
-/** The arithmetic of what moves. Every function is pure: the time is an argument. */
+/** The arithmetic of movement: time is an argument, so every function is pure. */
 
 export const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 
-/** From a to b as the share goes from 0 to 1. */
+/** From `a` to `b` as the share goes from 0 to 1. */
 export const mix = (a: number, b: number, share: number): number => a + (b - a) * share;
 
-/** From 0 to 1, leaving and arriving without a jolt. */
+/** From 0 to 1, with a gentle start and a gentle end. */
 export function smooth(share: number): number {
   const x = clamp(share, 0, 1);
   return x * x * (3 - 2 * x);
 }
 
-/** One step of a movement at constant speed, which stops at its goal. */
+/** One step toward a goal, which it never passes. */
 export const moveToward = (value: number, goal: number, step: number): number =>
   value < goal ? Math.min(goal, value + step) : Math.max(goal, value - step);
 
@@ -19,7 +19,7 @@ type Spring = { value: number; velocity: number };
 
 export const atRest = (value: number): Spring => ({ value, velocity: 0 });
 
-/** One step of a critically damped spring: it reaches its target as fast as it can without going past it. */
+/** One step of a critically damped spring: it never overshoots, and moves the same at any frame rate. */
 export function follow({ value, velocity }: Spring, target: number, stiffness: number, dt: number): Spring {
   const offset = value - target;
   const change = (velocity + stiffness * offset) * dt;
@@ -39,12 +39,13 @@ export function normalize([x, y, z]: Vector): Vector {
   return [x / length, y / length, z / length];
 }
 
-/** A 3 × 3 matrix, column after column as WebGL reads it. */
+/** 3 × 3, column by column, as WebGL reads it. */
 export type Matrix = readonly [...Vector, ...Vector, ...Vector];
 
+/** In radians. A positive pitch looks down, a positive yaw to the right of the screen. */
 export type Angles = { pitch: number; roll: number; yaw: number };
 
-/** The rotation of a head that rolls, then nods, then turns. A positive pitch looks down. */
+/** The rotation of a head that rolls, then nods, then turns. */
 export function rotation({ pitch, roll, yaw }: Angles): Matrix {
   const [cosYaw, sinYaw] = [Math.cos(yaw), Math.sin(yaw)];
   const [cosPitch, sinPitch] = [Math.cos(pitch), Math.sin(pitch)];

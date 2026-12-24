@@ -1,15 +1,15 @@
-/** The mesh as the shaders read it: tables of four numbers by texel, with one row for each opening of the mouth. */
+/** The mesh as the shaders read it: tables of four numbers per texel, with one row for each opening of the mouth. */
 import type { Facet } from './buildMesh';
 
 import { buildMesh, triangulate } from './buildMesh';
 import { HEAD, NECK } from './headMesh';
 
-/** What a facet is made of: the shaders draw the mouth and the lips in their own way, the flat head its eyes. */
+/** The facets that are not drawn as skin: the mouth and the lips in the shaders, the eyes on the flat head. */
 export const FACET_KIND = { eye: 2, lip: 3, mouth: 1, skin: 0 } as const;
 
 type FacetKind = (typeof FACET_KIND)[keyof typeof FACET_KIND];
 
-/** The poses kept in the tables. The shaders mix two of them, and count on these three with the half in the middle. */
+/** The shaders mix two of these poses: they count on three, with the half in the middle. */
 const JAW_OPENINGS = [0, 0.5, 1];
 
 export type Table = { data: Float32Array; height: number; width: number };
@@ -24,7 +24,7 @@ type MeshTables = {
   triangles: Table;
 };
 
-/** Told by the corners that only one kind of facet has. */
+/** Some vertices belong to one kind of facet only. */
 export function kindOf({ corners }: Pick<Facet, 'corners'>): FacetKind {
   const touches = (vertex: string) => corners.some((corner) => corner.endsWith(vertex));
   if (touches('C0')) return FACET_KIND.mouth;

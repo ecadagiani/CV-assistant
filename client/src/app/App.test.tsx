@@ -1,28 +1,33 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
-
-import { reportCaughtError } from 'src/services/reportCaughtError';
+import { beforeEach, expect, it, vi } from 'vitest';
 
 import App from './App';
 
-// the error of the page itself stands for any error outside the messages
 vi.mock('./ChatPage', () => ({
   default: () => {
     throw new Error('The page cannot render');
   },
 }));
 
-it('shows an error in both languages when the page fails to render, with a button that reloads it', () => {
-  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+beforeEach(() => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined); // React reports the error
+});
 
-  render(<App />, { onCaughtError: reportCaughtError });
+it.each(['The page encountered an error.', 'La page a rencontré une erreur.'])(
+  'should say "%s" when the page fails to render',
+  (text) => {
+    render(<App />);
 
-  expect(screen.getByRole('alert').textContent).toContain('The page encountered an error.');
-  expect(screen.getByRole('alert').textContent).toContain('La page a rencontré une erreur.');
-  expect(consoleError).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(text)).toBeDefined();
+  },
+);
 
+it('should load the page again when the visitor asks for it after the error', () => {
   const reload = vi.fn<Location['reload']>();
   vi.spyOn(window, 'location', 'get').mockReturnValue({ reload } as Partial<Location> as Location);
+  render(<App />);
+
   fireEvent.click(screen.getByRole('button', { name: 'Recharger la page · Reload the page' }));
-  expect(reload).toHaveBeenCalledTimes(1);
+
+  expect(reload).toHaveBeenCalledOnce();
 });

@@ -2,143 +2,139 @@ import { describe, expect, it } from 'vitest';
 
 import { createVoice } from './voice';
 
-type Voice = ReturnType<typeof createVoice>;
-type Stage = Parameters<Voice['step']>[1];
+/** A head that already faces the visitor. */
+const READY = { angleLeft: 0, canSpeak: true, isReady: true, speech: null };
+/** It takes two seconds to say. */
+const SHORT = { id: 'a', isGreeting: false, text: 'Hello.' };
+/** It takes eight seconds to say. */
+const LONG = { id: 'a', isGreeting: false, text: 'All the letters of an answer that goes on. '.repeat(20) };
+const SILENCE = { isSpeaking: false, isTalking: false, opening: 0 };
 
-const FRAME = 1 / 60;
-const LONG = 'All the letters of an answer that goes on and on. '.repeat(20);
-/** An answer to say. */
-const say = (text: string, id = 'a') => ({ id, isGreeting: false, text });
-/** A head that faces the visitor, whole, with nothing to say. */
-const FACING: Stage = { angleLeft: 0, canSpeak: true, isReady: true, speech: null };
+describe('the turn to the visitor', () => {
+  it('should come before the words when a text arrives', () => {
+    const { isSpeaking, isTalking } = createVoice().step(0.1, { ...READY, angleLeft: null, speech: LONG });
 
-/** The seconds until the voice is in the state asked for; null after ten seconds. */
-function timeUntil(voice: Voice, isDone: (now: ReturnType<Voice['step']>) => boolean, stage: Partial<Stage>) {
-  for (let frame = 0; frame < 600; frame++)
-    if (isDone(voice.step(FRAME, { ...FACING, ...stage }))) return frame * FRAME;
-  return null;
-}
-
-describe('the voice', () => {
-  it('says a text, then closes the mouth', () => {
-    const voice = createVoice();
-    const speech = say('Hello.');
-
-    expect(voice.step(FRAME, { ...FACING, speech })).toMatchObject({ isSpeaking: true, isTalking: true });
-
-    const silence = timeUntil(voice, ({ isSpeaking }) => !isSpeaking, { speech });
-
-    expect(silence).toBeCloseTo(2, 1);
-    expect(voice.step(FRAME, { ...FACING, speech })).toStrictEqual({ isSpeaking: false, isTalking: false, opening: 0 });
+    expect(isSpeaking).toBe(true);
+    expect(isTalking).toBe(false);
   });
 
   it.each([
-    ['a third of the time that it takes to read', LONG.slice(0, 360), 5],
-    ['eight seconds at most', LONG, 8],
-  ])('says a text for %s', (_name, text, seconds) => {
-    const silence = timeUntil(createVoice(), ({ isSpeaking }) => !isSpeaking, { speech: say(text) });
-
-    expect(silence).toBeCloseTo(seconds, 1);
-  });
-
-  it('says a short hello, however long the welcome of the page is', () => {
-    const speech = { ...say(LONG), isGreeting: true };
-
-    expect(timeUntil(createVoice(), ({ isSpeaking }) => !isSpeaking, { speech })).toBeCloseTo(1, 1);
-  });
-
-  it('waits until the head has turned', () => {
+    { angleLeft: 0.16, isTalking: false },
+    { angleLeft: 0.14, isTalking: true },
+  ])('should let the words start ($isTalking) when $angleLeft of one radian is left', ({ angleLeft, isTalking }) => {
     const voice = createVoice();
-    const speech = say(LONG);
+    voice.step(0.1, { ...READY, angleLeft: 1, speech: LONG });
 
-    expect(voice.step(FRAME, { ...FACING, angleLeft: null, speech })).toMatchObject({
+    expect(voice.step(0.1, { ...READY, angleLeft, speech: LONG }).isTalking).toBe(isTalking);
+  });
+
+  it('should let the words start when the head already faced the visitor', () => {
+    expect(createVoice().step(0.1, { ...READY, angleLeft: 0.04, speech: LONG }).isTalking).toBe(true);
+  });
+
+  it('should let the words start when something keeps the head from turning for 1.5 s', () => {
+    const voice = createVoice();
+    voice.step(1.5, { ...READY, angleLeft: 1, speech: LONG });
+
+    expect(voice.step(0.1, { ...READY, angleLeft: 1, speech: LONG }).isTalking).toBe(true);
+  });
+
+  it('should hold the words when the head is not ready, however long it takes', () => {
+    const voice = createVoice();
+    voice.step(2, { ...READY, isReady: false, speech: LONG });
+
+    expect(voice.step(0.1, { ...READY, isReady: false, speech: LONG }).isTalking).toBe(false);
+  });
+
+  it('should still come first when the head has just become ready', () => {
+    const voice = createVoice();
+    voice.step(2, { ...READY, angleLeft: 1, isReady: false, speech: LONG });
+
+    expect(voice.step(0.1, { ...READY, angleLeft: 1, speech: LONG }).isTalking).toBe(false);
+  });
+});
+
+describe('the words', () => {
+  it('should open the mouth when they start', () => {
+    const speech = { id: 'a', isGreeting: false, text: 'Aaah' };
+
+    expect(createVoice().step(0.1, { ...READY, speech })).toStrictEqual({
       isSpeaking: true,
-      isTalking: false,
+      isTalking: true,
+      opening: 1,
     });
-    expect(voice.step(FRAME, { ...FACING, angleLeft: 1, speech }).isTalking).toBe(false);
-    expect(voice.step(FRAME, { ...FACING, angleLeft: 0.2, speech }).isTalking).toBe(false);
-    expect(voice.step(FRAME, { ...FACING, angleLeft: 0.14, speech }).isTalking).toBe(true);
   });
 
-  it('does not wait for ever for a head that cannot turn', () => {
-    const wait = timeUntil(createVoice(), ({ isTalking }) => isTalking, {
-      angleLeft: 1,
-      speech: say(LONG),
-    });
-
-    expect(wait).toBeCloseTo(1.4, 1);
-  });
-
-  it('waits for a head that is being built, or that nods, then lets it turn', () => {
+  it.each([
+    { name: 'a short text', seconds: 1.9, speech: SHORT },
+    { name: 'a long text', seconds: 7.9, speech: LONG },
+    { name: 'a greeting, however long', seconds: 0.9, speech: { ...LONG, isGreeting: true } },
+  ])('should still come after $seconds s when the head says $name', ({ seconds, speech }) => {
     const voice = createVoice();
-    const speech = say(LONG);
+    voice.step(seconds, { ...READY, speech });
 
-    expect(timeUntil(voice, ({ isTalking }) => isTalking, { angleLeft: 1, isReady: false, speech })).toBeNull();
-    expect(timeUntil(voice, ({ isTalking }) => isTalking, { angleLeft: 1, speech })).toBeCloseTo(1.4, 1);
+    expect(voice.step(0.01, { ...READY, speech }).isTalking).toBe(true);
   });
 
-  it('goes on with a text that grows, for the time of the whole text', () => {
+  it.each([
+    { name: 'a short text', seconds: 2, speech: SHORT },
+    { name: 'a long text', seconds: 8, speech: LONG },
+    { name: 'a greeting, however long', seconds: 1, speech: { ...LONG, isGreeting: true } },
+  ])('should be over after $seconds s when the head says $name', ({ seconds, speech }) => {
     const voice = createVoice();
-    let silence: null | number = null;
-    for (let frame = 0; silence === null && frame < 600; frame++) {
-      const speech = say(LONG.slice(0, Math.min(360, 20 + 4 * frame)));
-      if (!voice.step(FRAME, { ...FACING, speech }).isSpeaking) silence = frame * FRAME;
-    }
+    voice.step(seconds, { ...READY, speech });
 
-    expect(silence).toBeCloseTo(5, 1);
+    expect(voice.step(0.01, { ...READY, speech })).toStrictEqual(SILENCE);
   });
 
-  it('does not start again for the end of a text that was late', () => {
+  it('should last for the whole text when it grows', () => {
     const voice = createVoice();
-    timeUntil(voice, ({ isSpeaking }) => !isSpeaking, { speech: say('One moment.') });
+    voice.step(1, { ...READY, speech: SHORT });
 
-    expect(voice.step(FRAME, { ...FACING, speech: say(LONG) }).isSpeaking).toBe(false);
+    voice.step(6, { ...READY, speech: LONG });
+
+    expect(voice.step(0.01, { ...READY, speech: LONG }).isTalking).toBe(true);
   });
 
-  it('says each text once, even when it comes back', () => {
+  it('should not start again when a text that was said grows', () => {
     const voice = createVoice();
-    const speech = say(LONG);
-    voice.step(FRAME, { ...FACING, speech });
+    voice.step(2, { ...READY, speech: SHORT });
+    voice.step(0.1, { ...READY, speech: SHORT });
 
-    expect(voice.step(FRAME, FACING).isSpeaking).toBe(false);
-    expect(voice.step(FRAME, { ...FACING, speech }).isSpeaking).toBe(false);
-    expect(voice.step(FRAME, { ...FACING, speech: { ...speech, id: 'b' } }).isSpeaking).toBe(true);
+    expect(voice.step(0.1, { ...READY, speech: LONG })).toStrictEqual(SILENCE);
   });
 
-  it('says the next text from its first word, once the head has turned again', () => {
+  it('should wait for another turn when the next text arrives', () => {
     const voice = createVoice();
-    timeUntil(voice, ({ isSpeaking }) => !isSpeaking, { speech: say(LONG) });
-    const speech = say(LONG, 'b');
+    voice.step(1, { ...READY, speech: LONG });
 
-    expect(voice.step(FRAME, { ...FACING, angleLeft: null, speech })).toMatchObject({
-      isSpeaking: true,
-      isTalking: false,
-    });
-    expect(timeUntil(voice, ({ isSpeaking }) => !isSpeaking, { speech })).toBeCloseTo(8, 1);
+    const { isSpeaking, isTalking } = voice.step(0.1, { ...READY, angleLeft: null, speech: { ...LONG, id: 'b' } });
+
+    expect(isSpeaking).toBe(true);
+    expect(isTalking).toBe(false);
+  });
+});
+
+describe('a text that is never said', () => {
+  it('should be the one that comes back when the head was cut', () => {
+    const voice = createVoice();
+    voice.step(1, { ...READY, speech: LONG });
+    voice.step(0.1, READY);
+
+    expect(voice.step(0.1, { ...READY, speech: LONG })).toStrictEqual(SILENCE);
   });
 
-  it('never says a text that it had to skip', () => {
+  it('should be the one that arrived when the head could not speak', () => {
     const voice = createVoice();
-    const speech = say(LONG);
-    voice.skip(speech);
+    voice.step(0.1, { ...READY, canSpeak: false, speech: LONG });
 
-    expect(voice.step(FRAME, { ...FACING, speech }).isSpeaking).toBe(false);
+    expect(voice.step(0.1, { ...READY, speech: LONG })).toStrictEqual(SILENCE);
   });
 
-  it('never says a text that came when it could not speak', () => {
+  it('should be the one that the head skipped when it was calm', () => {
     const voice = createVoice();
-    const speech = say(LONG);
+    voice.skip(LONG);
 
-    expect(voice.step(FRAME, { ...FACING, canSpeak: false, speech }).isSpeaking).toBe(false);
-    expect(voice.step(FRAME, { ...FACING, speech }).isSpeaking).toBe(false);
-  });
-
-  it('stops for good when it cannot speak any more', () => {
-    const voice = createVoice();
-    const speech = say(LONG);
-    voice.step(FRAME, { ...FACING, speech });
-    voice.step(FRAME, { ...FACING, canSpeak: false, speech });
-
-    expect(voice.step(FRAME, { ...FACING, speech }).isSpeaking).toBe(false);
+    expect(voice.step(0.1, { ...READY, speech: LONG })).toStrictEqual(SILENCE);
   });
 });

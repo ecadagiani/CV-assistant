@@ -2,57 +2,63 @@ import { describe, expect, it } from 'vitest';
 
 import { createMouseWatch } from './mouseWatch';
 
-const SIZE = 400;
+/** The head is 400 pixels high: a mouse has to travel 40 pixels to catch its eye again. */
+const HEAD_SIZE = 400;
 
-describe('the mouse', () => {
-  it('catches the eye when it comes in', () => {
+describe('catchesEye', () => {
+  it('should be false when no mouse came', () => {
+    expect(createMouseWatch().catchesEye(0, HEAD_SIZE)).toBe(false);
+  });
+
+  it('should be true when a mouse comes in', () => {
     const mouse = createMouseWatch();
-
-    expect(mouse.catchesEye(0, SIZE)).toBe(false);
 
     mouse.follow({ x: 0, y: 0 }, 0);
 
-    expect(mouse.catchesEye(0, SIZE)).toBe(true);
+    expect(mouse.catchesEye(0, HEAD_SIZE)).toBe(true);
   });
 
-  it('has to travel to catch it again', () => {
+  it.each([
+    { catches: false, x: 30 },
+    { catches: true, x: 50 },
+  ])('should be $catches when the mouse went $x pixels away since the last look', ({ catches, x }) => {
     const mouse = createMouseWatch();
     mouse.follow({ x: 0, y: 0 }, 0);
-    mouse.see();
-    mouse.follow({ x: 30, y: 0 }, 1);
+    mouse.leave(0);
 
-    expect(mouse.catchesEye(1, SIZE)).toBe(false);
+    mouse.follow({ x, y: 0 }, 1);
 
-    mouse.follow({ x: 60, y: 0 }, 1.1);
-
-    expect(mouse.catchesEye(1.1, SIZE)).toBe(true);
+    expect(mouse.catchesEye(1, HEAD_SIZE)).toBe(catches);
   });
 
-  it('is not looked at once it is still', () => {
+  it('should be false when the mouse stopped 0.2 s ago', () => {
     const mouse = createMouseWatch();
     mouse.follow({ x: 0, y: 0 }, 0);
-    mouse.follow({ x: 0, y: 0 }, 0.5);
 
-    expect(mouse.isMoving(0.5)).toBe(false);
-    expect(mouse.catchesEye(0.5, SIZE)).toBe(false);
+    mouse.follow({ x: 0, y: 0 }, 0.2);
+
+    expect(mouse.catchesEye(0.2, HEAD_SIZE)).toBe(false);
   });
 
-  it('is left alone for a while after a look', () => {
+  it.each([
+    { catches: false, time: 1.9 },
+    { catches: true, time: 2 },
+  ])('should be $catches at $time s when the head leaves the mouse until 2 s', ({ catches, time }) => {
     const mouse = createMouseWatch();
     mouse.follow({ x: 0, y: 0 }, 0);
     mouse.leave(2);
-    mouse.follow({ x: 300, y: 0 }, 1);
 
-    expect(mouse.catchesEye(1, SIZE)).toBe(false);
+    mouse.follow({ x: 300, y: 0 }, time);
 
-    mouse.follow({ x: 310, y: 0 }, 2.1);
-
-    expect(mouse.catchesEye(2.1, SIZE)).toBe(true);
+    expect(mouse.catchesEye(time, HEAD_SIZE)).toBe(catches);
   });
+});
 
-  it('is still where it was last when it leaves the page', () => {
+describe('place', () => {
+  it('should be the last one when the mouse has left the page', () => {
     const mouse = createMouseWatch();
     mouse.follow({ x: 5, y: 6 }, 0);
+
     mouse.follow(null, 1);
 
     expect(mouse.place()).toStrictEqual({ x: 5, y: 6 });

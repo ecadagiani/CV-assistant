@@ -1,24 +1,22 @@
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import type { SkillItem } from '@cv-assistant/contract/payloads.ts';
 
 import { frenchSpacing } from 'src/utils/frenchSpacing';
 
+import type { PlacedSkill } from './coordinates';
+
 import * as Styled from './cardStyles';
 
-/** What a skill shows, and the skill behind it. */
-type Sides = { back?: SkillItem | undefined; face: SkillItem };
-
 type ReadoutProps = {
-  picked: Sides | undefined;
+  picked: PlacedSkill | undefined;
   /** Every skill of the card. */
-  sides: readonly Sides[];
+  skills: readonly PlacedSkill[];
 };
 
 /** The detail of the picked skill, at the bottom of its card. */
-function Readout({ picked, sides }: ReadoutProps) {
+function Readout({ picked, skills }: ReadoutProps) {
   const { t } = useTranslation();
-  const toDetail = ({ back, face: { score, tooltipText } }: Sides) =>
+  const getDetail = ({ back, face: { score, tooltipText } }: Pick<PlacedSkill, 'back' | 'face'>) =>
     [`${score}/5.`, tooltipText && frenchSpacing(tooltipText), back && `${t('skill_back_x', { name: back.name })}.`]
       .filter(Boolean)
       .join(' ');
@@ -28,25 +26,19 @@ function Readout({ picked, sides }: ReadoutProps) {
       <p aria-live="polite">
         {picked ? (
           <>
-            <strong>{picked.face.name}</strong> {toDetail(picked)}
+            <strong>{picked.face.name}</strong> {getDetail(picked)}
           </>
         ) : (
           t('Pick a skill')
         )}
       </p>
       {/* the room of the longest detail: the card keeps its height, whatever the visitor picks */}
-      {sides
-        .flatMap(({ back, face }) =>
-          back
-            ? [
-                { back, face },
-                { back: face, face: back },
-              ]
-            : [{ face }],
-        )
-        .map((side, index) => (
-          <Styled.Room data-text={`${side.face.name} ${toDetail(side)}`} key={index} />
-        ))}
+      {skills.map(({ back, cell, face }) => (
+        <Fragment key={cell}>
+          <Styled.Room data-text={`${face.name} ${getDetail({ back, face })}`} />
+          {back && <Styled.Room data-text={`${back.name} ${getDetail({ back: face, face: back })}`} />}
+        </Fragment>
+      ))}
     </Styled.Readout>
   );
 }

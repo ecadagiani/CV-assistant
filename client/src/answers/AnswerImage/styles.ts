@@ -1,9 +1,9 @@
-import styled, { css } from 'styled-components';
+import styled from 'styled-components';
 
 import { hoverColors } from 'src/styles/controls';
 import { underline } from 'src/styles/link';
-import AnimatedImage from 'src/ui/AnimatedImage';
-import { barStyle } from 'src/ui/AnimatedImage/styles';
+import PlayableImage from 'src/ui/PlayableImage';
+import { barStyle } from 'src/ui/PlayableImage/styles';
 
 export const PictureButton = styled.button<{ $isFailed: boolean }>`
   display: block;
@@ -26,7 +26,7 @@ export const Frame = styled.div`
   }
 `;
 
-/** Shows the top of a picture that is too high. The keyboard of a phone does not change svh: the frame keeps its size. */
+/** Cuts a picture that is too high. The keyboard of a phone does not change svh: the frame keeps its size. */
 export const Window = styled.span<{ $isLoading: boolean }>`
   position: relative;
   display: block;
@@ -35,14 +35,11 @@ export const Window = styled.span<{ $isLoading: boolean }>`
   background: ${({ $isLoading }) => ($isLoading ? 'var(--active)' : 'none')};
 `;
 
-/**
- * The room of the whole picture, and at least the one of the text of a failure. It says how the picture fills it, since it
- * knows whether it has the shape of the picture.
- */
+/** As high as the whole picture, and at least as high as the message of a failure. */
 export const Room = styled.span<{ $isLoaded: boolean }>`
   position: relative;
   display: block;
-  width: 100%; /* or the least height would widen a wide picture, by its ratio */
+  width: 100%; /* without it, the min-height would widen the room of a wide picture, through its ratio */
   min-height: 7.5rem;
   object-fit: contain;
   visibility: ${({ $isLoaded }) => ($isLoaded ? 'visible' : 'hidden')};
@@ -55,7 +52,7 @@ export const Room = styled.span<{ $isLoaded: boolean }>`
   }
 `;
 
-const pictureStyle = css`
+export const Picture = styled(PlayableImage)`
   position: absolute;
   inset: 0;
   width: 100%;
@@ -63,20 +60,12 @@ const pictureStyle = css`
   object-fit: inherit;
   object-position: inherit;
 
-  /* some pictures are dark signs on a transparent ground */
+  /* some pictures are dark signs on a transparent background */
   background: var(--panel);
   color-scheme: light;
 `;
 
-export const Picture = styled.img`
-  ${pictureStyle}
-`;
-
-export const AnimatedPicture = styled(AnimatedImage)`
-  ${pictureStyle}
-`;
-
-/** What stands in the frame without the picture. */
+/** What the frame shows until the picture is there, or when it failed. */
 export const Center = styled.span`
   position: absolute;
   inset: 0;
@@ -95,7 +84,7 @@ export const Retry = styled.span`
   ${underline}
 `;
 
-/** Over the bottom of the picture that it says to be cut: the frame has the same size without it. */
+/** Says that the picture is cut, over its bottom: the frame does not change size. */
 export const CutBar = styled.span`
   ${barStyle}
   position: absolute;

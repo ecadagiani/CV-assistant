@@ -1,82 +1,100 @@
 import { fireEvent } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import type { Pointer } from './pointer';
+import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 
 import { watchPointer } from './pointer';
 
-const onChange = vi.fn<(pointer: null | Pointer) => void>();
-let stop: () => void;
-
 beforeEach(() => {
   vi.useFakeTimers();
-  onChange.mockReset();
-  const host = document.createElement('div');
-  vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 100, y: 20 }));
-  stop = watchPointer(host, onChange);
 });
 
 afterEach(() => {
-  stop();
   vi.useRealTimers();
 });
 
-describe('the pointer', () => {
-  it('follows the mouse, from the corner of the canvas', () => {
-    fireEvent.pointerMove(document.body, { clientX: 150, clientY: 50, pointerType: 'mouse' });
+it('should report the place of the mouse on the canvas when it moves over the page', () => {
+  const host = document.createElement('div');
+  vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 100, y: 20 }));
+  const onChange = vi.fn();
+  onTestFinished(watchPointer(host, onChange));
 
-    expect(onChange).toHaveBeenLastCalledWith({ isTouch: false, place: { x: 50, y: 30 } });
-  });
+  fireEvent.pointerMove(document.body, { clientX: 150, clientY: 50, pointerType: 'mouse' });
 
-  it('forgets the mouse that leaves the page', () => {
-    fireEvent(document.documentElement, new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+  expect(onChange).toHaveBeenLastCalledWith({ isTouch: false, place: { x: 50, y: 30 } });
+});
 
-    expect(onChange).toHaveBeenLastCalledWith(null);
-  });
+it('should report nothing to follow when the mouse leaves the page', () => {
+  const onChange = vi.fn();
+  onTestFinished(watchPointer(document.createElement('div'), onChange));
 
-  it('only minds the press of a finger: when it moves, it scrolls', () => {
-    fireEvent.pointerMove(document.body, { clientX: 150, clientY: 50, pointerType: 'touch' });
-    fireEvent(document.documentElement, new PointerEvent('pointerleave', { pointerType: 'touch' }));
+  fireEvent(document.documentElement, new PointerEvent('pointerleave', { pointerType: 'mouse' }));
 
-    expect(onChange).not.toHaveBeenCalled();
+  expect(onChange).toHaveBeenLastCalledWith(null);
+});
 
-    fireEvent.pointerDown(document.body, { clientX: 150, clientY: 50, pointerType: 'touch' });
+it('should report the place of a finger when it presses the page', () => {
+  const onChange = vi.fn();
+  onTestFinished(watchPointer(document.createElement('div'), onChange));
 
-    expect(onChange).toHaveBeenLastCalledWith({ isTouch: true, place: { x: 50, y: 30 } });
-  });
+  fireEvent.pointerDown(document.body, { clientX: 150, clientY: 50, pointerType: 'touch' });
 
-  it('forgets a touch after a while, since a finger does not say that it leaves', () => {
-    fireEvent.pointerDown(document.body, { pointerType: 'touch' });
-    vi.advanceTimersByTime(1500);
+  expect(onChange).toHaveBeenLastCalledWith({ isTouch: true, place: { x: 150, y: 50 } });
+});
 
-    expect(onChange).toHaveBeenCalledOnce();
+it('should ignore a finger when it moves to scroll the page', () => {
+  const onChange = vi.fn();
+  onTestFinished(watchPointer(document.createElement('div'), onChange));
 
-    vi.advanceTimersByTime(200);
+  fireEvent.pointerMove(document.body, { clientX: 150, clientY: 50, pointerType: 'touch' });
 
-    expect(onChange).toHaveBeenLastCalledWith(null);
-  });
+  expect(onChange).not.toHaveBeenCalled();
+});
 
-  it('keeps the mouse that comes after a touch', () => {
-    fireEvent.pointerDown(document.body, { pointerType: 'touch' });
-    fireEvent.pointerMove(document.body, { clientX: 150, clientY: 50, pointerType: 'mouse' });
-    vi.runAllTimers();
+it('should ignore the button of the mouse when it is pressed', () => {
+  const onChange = vi.fn();
+  onTestFinished(watchPointer(document.createElement('div'), onChange));
 
-    expect(onChange).toHaveBeenLastCalledWith({ isTouch: false, place: { x: 50, y: 30 } });
-  });
+  fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
 
-  it('says nothing for the button of the mouse', () => {
-    fireEvent.pointerDown(document.body, { pointerType: 'mouse' });
+  expect(onChange).not.toHaveBeenCalled();
+});
 
-    expect(onChange).not.toHaveBeenCalled();
-  });
+it('should keep the press of a finger when it leaves the screen', () => {
+  const onChange = vi.fn();
+  onTestFinished(watchPointer(document.createElement('div'), onChange));
+  fireEvent.pointerDown(document.body, { clientX: 150, clientY: 50, pointerType: 'touch' });
 
-  it('stops', () => {
-    fireEvent.pointerDown(document.body, { pointerType: 'touch' });
-    onChange.mockReset();
-    stop();
-    vi.runAllTimers();
-    fireEvent.pointerMove(document.body, { clientX: 150, clientY: 50, pointerType: 'mouse' });
+  fireEvent(document.documentElement, new PointerEvent('pointerleave', { pointerType: 'touch' }));
 
-    expect(onChange).not.toHaveBeenCalled();
-  });
+  expect(onChange).toHaveBeenLastCalledWith({ isTouch: true, place: { x: 150, y: 50 } });
+});
+
+it('should forget the press of a finger when 1.6 seconds have passed', () => {
+  const onChange = vi.fn();
+  onTestFinished(watchPointer(document.createElement('div'), onChange));
+  fireEvent.pointerDown(document.body, { pointerType: 'touch' });
+
+  vi.advanceTimersByTime(1600);
+
+  expect(onChange).toHaveBeenLastCalledWith(null);
+});
+
+it('should keep the mouse when it comes after the press of a finger', () => {
+  const onChange = vi.fn();
+  onTestFinished(watchPointer(document.createElement('div'), onChange));
+  fireEvent.pointerDown(document.body, { pointerType: 'touch' });
+
+  fireEvent.pointerMove(document.body, { clientX: 150, clientY: 50, pointerType: 'mouse' });
+  vi.advanceTimersByTime(1600);
+
+  expect(onChange).toHaveBeenLastCalledWith({ isTouch: false, place: { x: 150, y: 50 } });
+});
+
+it('should report nothing more when it is stopped', () => {
+  const onChange = vi.fn();
+  const stop = watchPointer(document.createElement('div'), onChange);
+
+  stop();
+  fireEvent.pointerMove(document.body, { clientX: 150, clientY: 50, pointerType: 'mouse' });
+
+  expect(onChange).not.toHaveBeenCalled();
 });

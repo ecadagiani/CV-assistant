@@ -1,9 +1,6 @@
 import { useAtomValue } from 'jotai';
 import { useRef } from 'react';
 
-import ChatConnection from 'src/chat/connection/ChatConnection';
-import { ChatInputFocusContext, useInputFocusOwner } from 'src/chat/inputFocus';
-import { ChatScrollContext } from 'src/chat/scroll/scroll';
 import { useConversationScroll } from 'src/chat/scroll/useConversationScroll';
 import Announcer from 'src/features/announcer/Announcer';
 import Composer from 'src/features/composer/Composer';
@@ -18,58 +15,57 @@ import { currentExchangeState, hasLayoutAnswer } from 'src/store/exchanges';
 import { MEDIA } from 'src/styles/breakpoints';
 
 import TopBar from '../TopBar';
+import ChatProviders from './ChatProviders';
 import * as Styled from './styles';
+
+/** What the visitor reads that the head makes room for. */
+function readingOf(hasLayout: boolean, isFarAbove: boolean): 'farAbove' | 'layout' | undefined {
+  if (hasLayout) return 'layout';
+  return isFarAbove ? 'farAbove' : undefined;
+}
 
 function ChatPage() {
   const pageRef = useRef<HTMLElement>(null);
   const footerRef = useRef<HTMLElement>(null);
-  const slotRef = useRef<HTMLDivElement>(null);
-  const welcomeSlotRef = useRef<HTMLDivElement>(null);
-
-  const { chatScroll, currentExchangeRef, goToLastAnswer, hasUnseenAnswer, isFarAbove, messageListRef, needsWayDown } =
-    useConversationScroll();
-  const chatInputFocusContextValue = useInputFocusOwner();
-
+  const headSlotRef = useRef<HTMLDivElement>(null);
+  const welcomeHeadSlotRef = useRef<HTMLDivElement>(null);
+  const { hasUnseenAnswer, isFarAbove, needsWayDown, scroll } = useConversationScroll();
+  const { attachCurrentExchange, attachList, listRef, showCurrentExchange } = scroll;
   const isArrival = useAtomValue(isArrivalState);
   const isStacked = useMediaQuery(MEDIA.stacked);
-  // the head makes way for a layout, and for a visitor who reads far above the last answer
   const hasLayout = hasLayoutAnswer(useAtomValue(currentExchangeState));
-  const reading = hasLayout ? 'layout' : isFarAbove ? 'farAbove' : undefined;
+  const reading = readingOf(hasLayout, isFarAbove);
 
   return (
-    <ChatConnection>
-      <ChatScrollContext value={chatScroll}>
-        <ChatInputFocusContext value={chatInputFocusContextValue}>
-          <Styled.Page data-arrival={isArrival || undefined} data-reading={reading} id="chat-container" ref={pageRef}>
-            <Head
-              footerRef={footerRef}
-              isReading={reading !== undefined}
-              listRef={messageListRef}
-              pageRef={pageRef}
-              slotRef={isArrival && isStacked ? welcomeSlotRef : slotRef}
+    <ChatProviders scroll={scroll}>
+      <Styled.Page data-arrival={isArrival || undefined} data-reading={reading} id="chat-container" ref={pageRef}>
+        <Head
+          footerRef={footerRef}
+          isReading={reading !== undefined}
+          listRef={listRef}
+          pageRef={pageRef}
+          slotRef={isArrival && isStacked ? welcomeHeadSlotRef : headSlotRef}
+        />
+        <Styled.Column>
+          <TopBar />
+          <Styled.ConversationArea>
+            <Styled.HeadSlot aria-hidden="true" ref={headSlotRef} />
+            <Conversation
+              currentExchangeRef={attachCurrentExchange}
+              ref={attachList}
+              welcomeSlotRef={welcomeHeadSlotRef}
             />
-            <Styled.Column>
-              <TopBar />
-              <Styled.ConversationArea>
-                <Styled.HeadSlot aria-hidden="true" ref={slotRef} />
-                <Conversation
-                  currentExchangeRef={currentExchangeRef}
-                  ref={messageListRef}
-                  welcomeSlotRef={welcomeSlotRef}
-                />
-              </Styled.ConversationArea>
-              <Styled.Footer ref={footerRef}>
-                {needsWayDown && <WayDown hasUnseenAnswer={hasUnseenAnswer} onPress={goToLastAnswer} />}
-                <Notices />
-                <Replies />
-                <Composer />
-              </Styled.Footer>
-            </Styled.Column>
-            <Announcer />
-          </Styled.Page>
-        </ChatInputFocusContext>
-      </ChatScrollContext>
-    </ChatConnection>
+          </Styled.ConversationArea>
+          <Styled.Footer ref={footerRef}>
+            {needsWayDown && <WayDown hasUnseenAnswer={hasUnseenAnswer} onPress={showCurrentExchange} />}
+            <Notices />
+            <Replies />
+            <Composer />
+          </Styled.Footer>
+        </Styled.Column>
+        <Announcer />
+      </Styled.Page>
+    </ChatProviders>
   );
 }
 

@@ -10,7 +10,7 @@ const COLORS: Record<Level, string> = {
   now: 'var(--signal)',
 };
 
-/** In the colors of the visitor, which have no shades, a square fills up instead. */
+/** Forced colors have no shades: the square fills up instead. */
 const HEIGHTS: Record<Level, string> = { 0: '0%', 1: '33%', 2: '67%', 3: '100%', now: '100%' };
 
 export const levelStyle = css<{ $level: Level }>`

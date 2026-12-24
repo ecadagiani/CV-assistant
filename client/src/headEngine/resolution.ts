@@ -1,51 +1,71 @@
-/** Keeps the frames on time: a computer that cannot follow draws fewer pixels, then gives up. */
+/** Keeps the frames on time: a slow computer draws fewer pixels, then a head that stands still. */
 import { clamp } from './math';
 
-/** Pixels of the canvas for each CSS pixel. The lines between the cells shimmer under `min`: the last resort. */
-const SCALE = { max: 2, min: 1.5 };
-const LOWEST_SCALE = 1;
-const STEP = 0.25;
-
+/** Canvas pixels per CSS pixel. Under `min` the lines between the cells shimmer: `lowest` is the last resort. */
+const SCALE = { lowest: 1, max: 2, min: 1.5, step: 0.25 };
 /**
- * A frame that takes longer than this, in seconds, is slow. While there are pixels to give up, the head aims at the
- * 60 Hz of most screens. At a plain scale 25 frames per second will do: a phone that saves its battery draws 30,
- * whatever the scale.
+ * The longest frame that is on time, in seconds. The head aims at 60 Hz while it has pixels to give up, then at 25: a
+ * phone that saves its battery draws at 30, whatever the scale.
  */
-const SLOW_FRAME = { plain: 0.04, sharp: 0.0215 };
-/** Longer than this, nothing was being drawn: the computer slept, or a dialog of the browser stopped the page. */
+const ON_TIME = { plain: 0.04, sharp: 0.0215 };
+/** A longer gap, in seconds, is a page that was stopped (sleep, a browser dialog), not a slow one. */
 const INTERRUPTION = 1;
-/** The frames are judged by groups, which end after this number of frames, or after this time when they are few. */
+/** Frames are judged by groups of this many, or of this many seconds, whichever comes first. */
 const GROUP = { frames: 45, seconds: 3, slowShare: 0.6 };
-/** Slow groups in a row at the lowest scale before it gives up. */
-const LAST_CHANCES = 3;
+/** Slow groups in a row, at the lowest scale, before the head gives up. */
+const CHANCES = 3;
 
-export function createResolution() {
-  let limit = SCALE.max;
-  let frames = 0;
-  let slowFrames = 0;
-  let duration = 0;
-  let slowGroups = 0;
+type Group = { frames: number; seconds: number; slowFrames: number };
+const EMPTY_GROUP: Group = { frames: 0, seconds: 0, slowFrames: 0 };
 
-  const scaleOn = (devicePixelRatio: number): number => Math.min(limit, clamp(devicePixelRatio, SCALE.min, SCALE.max));
+type Quality = {
+  chancesLeft: number;
+  /** The highest scale still worth a try. */
+  maxScale: number;
+};
+const BEST: Quality = { chancesLeft: CHANCES, maxScale: SCALE.max };
+
+export function isSlowFrame(elapsed: number, scale: number, devicePixelRatio: number): boolean {
+  const isSharp = scale > Math.min(SCALE.min, devicePixelRatio);
+  return elapsed > (isSharp ? ON_TIME.sharp : ON_TIME.plain);
+}
+
+export const isFull = ({ frames, seconds }: Pick<Group, 'frames' | 'seconds'>): boolean =>
+  frames >= GROUP.frames || seconds >= GROUP.seconds;
+
+/** The quality after a group of frames at this scale. It never goes back up, or it would swing forever. */
+export function nextQuality(
+  { chancesLeft, maxScale }: Quality,
+  { frames, slowFrames }: Pick<Group, 'frames' | 'slowFrames'>,
+  scale: number,
+): Quality {
+  const isSlow = slowFrames > GROUP.slowShare * frames;
+  if (maxScale === SCALE.lowest) return { chancesLeft: isSlow ? chancesLeft - 1 : CHANCES, maxScale };
+  return { chancesLeft, maxScale: isSlow ? Math.max(SCALE.lowest, scale - SCALE.step) : maxScale };
+}
+
+export function createResolution(start = BEST) {
+  let quality = start;
+  let group = EMPTY_GROUP;
+
+  const scaleOn = (devicePixelRatio: number): number =>
+    Math.min(quality.maxScale, clamp(devicePixelRatio, SCALE.min, SCALE.max));
 
   return {
-    /** True for good once the lowest scale is still too slow. */
-    hasGivenUp: (): boolean => slowGroups >= LAST_CHANCES,
-    /** Takes the time since the previous frame, in seconds. The scale never goes back up: it would change all the time. */
+    /** Even the lowest scale is too slow. */
+    hasGivenUp: (): boolean => quality.chancesLeft <= 0,
+    /** Takes the time since the previous frame, in seconds. */
     measure: (elapsed: number, devicePixelRatio: number) => {
       if (elapsed > INTERRUPTION) return;
-      const isSharp = scaleOn(devicePixelRatio) > Math.min(SCALE.min, devicePixelRatio);
-      frames++;
-      duration += elapsed;
-      if (elapsed > (isSharp ? SLOW_FRAME.sharp : SLOW_FRAME.plain)) slowFrames++;
-      if (frames < GROUP.frames && duration < GROUP.seconds) return;
-
-      const isSlow = slowFrames > GROUP.slowShare * frames;
-      if (limit === LOWEST_SCALE) slowGroups = isSlow ? slowGroups + 1 : 0;
-      else if (isSlow) limit = Math.max(LOWEST_SCALE, scaleOn(devicePixelRatio) - STEP);
-      frames = 0;
-      slowFrames = 0;
-      duration = 0;
+      const scale = scaleOn(devicePixelRatio);
+      group = {
+        frames: group.frames + 1,
+        seconds: group.seconds + elapsed,
+        slowFrames: group.slowFrames + (isSlowFrame(elapsed, scale, devicePixelRatio) ? 1 : 0),
+      };
+      if (!isFull(group)) return;
+      quality = nextQuality(quality, group, scale);
+      group = EMPTY_GROUP;
     },
     scaleOn,
   };

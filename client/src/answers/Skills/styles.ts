@@ -5,7 +5,7 @@ import { notOnPaper } from 'src/styles/print';
 import { unselectable } from 'src/styles/unselectable';
 import GlyphButton from 'src/ui/GlyphButton';
 
-/** On the title line of the front card, over it: the buttons stay, with the focus, when the card leaves. */
+/** Over the title line of the front card, not in it: the buttons keep their place and the focus when the card leaves. */
 export const Turns = styled.div`
   position: absolute;
   z-index: var(--z-line);
@@ -31,7 +31,7 @@ export const Count = styled.span`
 
 /** Three cards show: the front one, and the edges of two others behind it. */
 export const Deck = styled.section<{ $isDragging: boolean }>`
-  /* from a skill to the next one, and the box in it: three columns hold in what the edges of the cards leave */
+  /* from a skill to the next one, and its box: three columns fit in a card, which is 14px narrower than the deck */
   --column-width: min(var(--widest-column), (100cqw - 14px) / 3);
   --widest-column: 8rem;
   --row-height: 5.25rem;
@@ -108,7 +108,7 @@ const come = keyframes`
 `;
 
 const MOTIONS = {
-  // without the transition: Safari would aim at the place where it is, and not at the one where it ends
+  // with the transition, Safari would aim at the place where the card is, not at the one where it goes
   comes: css`
     animation: ${come} var(--d-card);
     transition: none;
@@ -125,17 +125,17 @@ type CardProps = {
   /** How many cards are in front of it. */
   $depth: number;
   /** It follows the pointer. */
-  $isPulled: boolean;
+  $isDragged: boolean;
   $motion: keyof typeof MOTIONS;
-  /** What is written on a card behind another one shows only while that one moves. */
+  /** Behind the front card, only while that one is dragged. */
   $showsContent: boolean;
 };
 
-/** All the cards are in the same cell of the grid, which has the height of the highest. */
+/** All the cards share one cell of the grid, as high as the highest of them. */
 export const Card = styled.article<CardProps>`
   --content: ${({ $showsContent }) => ($showsContent ? 'visible' : 'hidden')};
 
-  /* a layer of the stack alone, which is isolated from the page */
+  /* a layer inside the stack, which is isolated from the page */
   --z-card: ${({ $depth }) => -$depth};
 
   position: relative;
@@ -153,8 +153,8 @@ export const Card = styled.article<CardProps>`
     visibility: var(--content);
   }
 
-  ${({ $isPulled }) =>
-    $isPulled &&
+  ${({ $isDragged }) =>
+    $isDragged &&
     css`
       transform: translateX(var(--distance));
       transition: none;
@@ -162,7 +162,7 @@ export const Card = styled.article<CardProps>`
 
   ${({ $motion }) => MOTIONS[$motion]}
 
-  /* one under the other */
+  /* on paper, one under the other */
   @media print {
     --content: visible;
 

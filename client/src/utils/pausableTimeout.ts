@@ -1,6 +1,5 @@
 export type PausableTimeout = {
   pause: () => void;
-  /** Goes on with the time that was left: what was spent stays spent. */
   resume: () => void;
   /** In ms. */
   timeLeft: () => number;

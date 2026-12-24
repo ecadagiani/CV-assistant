@@ -6,7 +6,7 @@ import { useScrollBox } from 'src/hooks/useScrollBox';
 
 import * as Styled from './styles';
 
-/** A table, in a box of its own that scrolls when its columns need more than the width of the text. */
+/** A table, in a box that scrolls when its columns do not fit. */
 function Table({ children }: { children?: ReactNode }) {
   const { t } = useTranslation();
   const { boxProps, contentRef } = useScrollBox(t('Table'), 'group');

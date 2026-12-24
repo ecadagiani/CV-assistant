@@ -1,8 +1,25 @@
 import styled, { css, keyframes } from 'styled-components';
 
-import { DISABLED, disabledColors, invertedColors } from 'src/styles/controls';
+import { DISABLED, disabledColors, fullColors, invertedColors } from 'src/styles/controls';
 import { stillContent } from 'src/styles/still';
 import { unselectable } from 'src/styles/unselectable';
+import GlyphButton from 'src/ui/GlyphButton';
+
+import { barButtonStyle } from '../barStyles';
+
+export const Button = styled(GlyphButton)`
+  --t-glyph: var(--t-glyph-menu);
+
+  ${barButtonStyle}
+
+  font-weight: 700;
+
+  &[aria-expanded='true'] {
+    --t-glyph: var(--t-glyph-button);
+
+    ${fullColors}
+  }
+`;
 
 const unroll = keyframes`
   from {
@@ -14,7 +31,7 @@ const unroll = keyframes`
   }
 `;
 
-/** Stands on the bar that opens it, as wide as its border. */
+/** Stands on the bar, as wide as its border. */
 export const Panel = styled.div`
   position: absolute;
   inset: auto -1px 100%;

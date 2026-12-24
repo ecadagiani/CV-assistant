@@ -1,9 +1,9 @@
-/** The conversation on the page as one value, for what replaces it whole: a restart, and the undo of it. */
+/** The conversation on the page as one value, for what replaces it whole: a restart, and its undo. */
 import type { Getter } from 'jotai';
 
 import { atom } from 'jotai';
 
-import { INPUT_TYPE } from 'src/constants';
+import { DEFAULT_INPUT } from 'src/constants';
 
 import { answerState } from './answer';
 import { conversationIdState } from './identity';
@@ -22,7 +22,7 @@ const readConversation = (get: Getter) => ({
   waitingMessage: get(waitingMessageState),
 });
 
-export type PageConversation = ReturnType<typeof readConversation>;
+type PageConversation = ReturnType<typeof readConversation>;
 
 export const EMPTY_CONVERSATION: PageConversation = {
   answer: 'none',
@@ -30,7 +30,7 @@ export const EMPTY_CONVERSATION: PageConversation = {
   contactFields: EMPTY_CONTACT,
   draft: { value: '' },
   id: null,
-  input: { data: {}, type: INPUT_TYPE.DEFAULT },
+  input: DEFAULT_INPUT,
   messages: [],
   waitingMessage: null,
 };
@@ -46,5 +46,5 @@ export const conversationState = atom(readConversation, (_get, set, conversation
   set(waitingMessageState, conversation.waitingMessage);
 });
 
-/** The conversation that the last restart took away, for as long as the visitor can take it back. */
+/** What the last restart took away, for as long as the visitor can take it back. */
 export const undoableConversationState = atom<null | PageConversation>(null);

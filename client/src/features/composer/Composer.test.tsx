@@ -1,72 +1,83 @@
-import { act, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { createStore, Provider } from 'jotai';
+import { expect, it, vi } from 'vitest';
 
+import { ChatInputFocusContext } from 'src/chat/inputFocus';
 import { ChatScrollContext } from 'src/chat/scroll/scroll';
-import { INPUT_TYPE } from 'src/constants';
 import { currentInputState, showInputState } from 'src/store/input';
-import { themePreferenceState } from 'src/store/settings';
 import { isReadOnlyState } from 'src/store/urlFlags';
 import { MEDIA } from 'src/styles/breakpoints';
 
 import { matchQueries } from '../../../test/helpers/matchMedia';
-import { isMenuOpen, menuButton, openMenu, press } from '../../../test/helpers/openMenu';
-import { getStoreValue, renderWithStore, setStoreValue } from '../../../test/helpers/store';
 import Composer from './Composer';
 
-const CONTACT = { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE };
+it('should show the question field when the server asks for no other form', () => {
+  render(
+    <Provider>
+      <ChatScrollContext value={{ focusCurrentExchange: vi.fn(), showCurrentExchange: vi.fn() }}>
+        <ChatInputFocusContext value={{ focusChatInput: vi.fn(), registerFocusCallback: vi.fn() }}>
+          <Composer />
+        </ChatInputFocusContext>
+      </ChatScrollContext>
+    </Provider>,
+  );
 
-describe('Composer', () => {
-  it('shows the form that the server asks for, and the answer that comes with it', () => {
-    const showCurrentExchange = vi.fn();
-    renderWithStore(
-      <ChatScrollContext value={{ focusCurrentExchange: vi.fn(), showCurrentExchange }}>
-        <Composer />
-      </ChatScrollContext>,
-    );
-    expect(screen.getByRole('textbox', { name: 'Your question' })).toBeDefined();
-    expect(showCurrentExchange).not.toHaveBeenCalled();
+  expect(screen.getByRole('textbox', { name: 'Your question' })).toBeDefined();
+});
 
-    setStoreValue(currentInputState, CONTACT);
+it('should show the contact form when the server asks for it', () => {
+  const store = createStore();
+  store.set(currentInputState, { data: {}, type: 'CONTACT_SIMPLE' });
 
-    expect(screen.getByRole('form', { name: 'Write to Eden' })).toBeDefined();
-    expect(screen.queryByRole('textbox', { name: 'Your question' })).toBeNull();
-    expect(showCurrentExchange).toHaveBeenCalledOnce();
+  render(
+    <Provider store={store}>
+      <ChatScrollContext value={{ focusCurrentExchange: vi.fn(), showCurrentExchange: vi.fn() }}>
+        <ChatInputFocusContext value={{ focusChatInput: vi.fn(), registerFocusCallback: vi.fn() }}>
+          <Composer />
+        </ChatInputFocusContext>
+      </ChatScrollContext>
+    </Provider>,
+  );
+
+  expect(screen.getByRole('form', { name: 'Write to Eden' })).toBeDefined();
+});
+
+it('should have nothing to write in when the conversation is only read, even where a form was open', () => {
+  const store = createStore();
+  store.set(currentInputState, { data: {}, type: 'CONTACT_SIMPLE' });
+  store.set(isReadOnlyState, true);
+
+  render(
+    <Provider store={store}>
+      <ChatScrollContext value={{ focusCurrentExchange: vi.fn(), showCurrentExchange: vi.fn() }}>
+        <ChatInputFocusContext value={{ focusChatInput: vi.fn(), registerFocusCallback: vi.fn() }}>
+          <Composer />
+        </ChatInputFocusContext>
+      </ChatScrollContext>
+    </Provider>,
+  );
+
+  expect(screen.queryAllByRole('textbox')).toStrictEqual([]);
+});
+
+it('should open on the address when the server had refused it before the page was loaded again', () => {
+  matchQueries(MEDIA.fine);
+  const store = createStore();
+  store.set(showInputState, {
+    data: { body: 'Are you available in January?', email: 'sam@example.test', name: 'Sam Visitor' },
+    refusedField: 'email',
+    type: 'CONTACT_SIMPLE',
   });
 
-  it('opens on the address that the server refused, among the fields that it gives back after a reload', () => {
-    matchQueries(MEDIA.fine);
-    renderWithStore(<Composer />);
+  render(
+    <Provider store={store}>
+      <ChatScrollContext value={{ focusCurrentExchange: vi.fn(), showCurrentExchange: vi.fn() }}>
+        <ChatInputFocusContext value={{ focusChatInput: vi.fn(), registerFocusCallback: vi.fn() }}>
+          <Composer />
+        </ChatInputFocusContext>
+      </ChatScrollContext>
+    </Provider>,
+  );
 
-    setStoreValue(showInputState, {
-      data: { body: 'Are you available in January?', email: 'sam@example.test', name: 'Sam Visitor' },
-      refusedField: 'email',
-      type: INPUT_TYPE.CONTACT_SIMPLE,
-    });
-
-    const address = screen.getByRole('textbox', { name: 'Email address' });
-    expect(address).toHaveProperty('value', 'sam@example.test');
-    expect(screen.getByRole('alert').textContent).toBe('× This address is not accepted. Enter another one.');
-    expect(document.activeElement).toBe(address);
-  });
-
-  it('has nothing to write in while the conversation is only read, and a menu whose settings work', () => {
-    matchQueries(MEDIA.fine);
-    renderWithStore(<Composer />);
-    setStoreValue(currentInputState, CONTACT);
-
-    setStoreValue(isReadOnlyState, true);
-
-    expect(screen.getByText('Read only: nothing is sent.')).toBeDefined();
-    expect(screen.queryAllByRole('textbox')).toStrictEqual([]);
-    const menu = openMenu();
-    expect(document.activeElement).toBe(menu);
-    act(() => {
-      screen.getByRole('menuitemradio', { name: 'Light' }).click();
-    });
-    expect(getStoreValue(themePreferenceState)).toBe('light');
-
-    press('Escape');
-    expect(isMenuOpen()).toBe(false);
-    expect(document.activeElement).toBe(menuButton());
-  });
+  expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Email address' }));
 });

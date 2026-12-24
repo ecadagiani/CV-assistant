@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useIntentLinkHandler } from './intentLinkContext';
 import * as Styled from './styles';
 
-/** The attributes of the `:intent-link[...]{...}` markdown directive: all strings. */
+/** The attributes of `:intent-link[…]{…}`, which are all strings. */
 type IntentLinkProps = {
   autoSend?: string | undefined;
   children?: ReactNode;
@@ -11,18 +11,18 @@ type IntentLinkProps = {
   payload?: string | undefined;
 };
 
-function IntentLink({ autoSend: autoSendAttribute = 'true', children, input, payload }: IntentLinkProps) {
-  const autoSend = autoSendAttribute === 'true';
+/** Words of a text that ask a question for the visitor when they are pressed. */
+function IntentLink({ autoSend = 'true', children, input, payload }: IntentLinkProps) {
   const onIntentLink = useIntentLinkHandler();
 
   if (!onIntentLink) return children;
-
-  const onClick = () => {
-    onIntentLink({ autoSend, input, payload });
-  };
-
   return (
-    <Styled.IntentLink onClick={onClick} type="button">
+    <Styled.IntentLink
+      onClick={() => {
+        onIntentLink({ autoSend: autoSend === 'true', input, payload });
+      }}
+      type="button"
+    >
       {children}
     </Styled.IntentLink>
   );

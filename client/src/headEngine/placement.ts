@@ -1,35 +1,34 @@
-/** Where the head stands in the canvas, and how many cells high it is. */
+/** Where the head stands on the canvas, and how many cells high it is. */
 import type { Point, Rect, Slot } from './types';
 
 import { atRest, clamp, follow } from './math';
 
 export type Size = Pick<Rect, 'height' | 'width'>;
 
-/** The middle of the head, in CSS pixels of the canvas, and its height from the chin to the crown. */
+/** The middle of the head and its height from the chin to the crown, in CSS pixels of the canvas. */
 export type Focus = { center: Point; size: number };
 
 export type Placement = {
   focus: Focus;
-  /** From the chin to the crown. */
   heightInCells: number;
   isMoving: boolean;
 };
 
-/** What the head covers around its center, in sizes of the head: a part of the neck shows under the chin. */
+/** How far the head reaches from its middle, in heights of the head: some of the neck shows under the chin. */
 const EXTENT = { above: 0.47, below: 0.67 };
-/** The share of the width of its slot that it fills at most. */
+/** The share of its slot's width that the head may fill. */
 const FILL = 0.94;
 
-/** Under this width the canvas is the one of a phone. In pixels: the cells are a drawing, they do not grow with the font. */
+/** In pixels, not in rem: the cells do not grow with the font size either. */
 const PHONE_WIDTH = 600;
 /**
- * The side of a cell in CSS pixels, and the width kept for the head, in sizes of the head: 0.86 when it turns, 0.74 when
- * it does not. On a phone its slot is so narrow that it may lean over the edge when it turns.
+ * The side of a cell in CSS pixels, and the width that the head needs, in heights of the head: enough to turn, or just
+ * to face the visitor in the narrow slot of a phone.
  */
 const DRAWINGS = { page: { cell: 10, width: 0.86 }, phone: { cell: 20 / 3, width: 0.74 } };
 const drawingOn = (canvas: Size) => (canvas.width < PHONE_WIDTH ? DRAWINGS.phone : DRAWINGS.page);
 
-/** Fewer cells do not make a face, and more would say too much of it. */
+/** Fewer cells do not make a face, and more would show too much of it. */
 const HEIGHT_IN_CELLS = { max: 96, min: 26 };
 
 /** The largest head that fits in its slot. */
@@ -47,44 +46,50 @@ export function placeHead(slot: Rect, canvas: Size): Focus {
   };
 }
 
-/** The height of a head in cells, which keep their size on the screen: a smaller head has fewer. */
+/** The cells keep their size on the screen, so a smaller head has fewer of them. */
 export const measureInCells = ({ size }: Focus, canvas: Size): number =>
   clamp(2 * Math.round(size / drawingOn(canvas).cell / 2), HEIGHT_IN_CELLS.min, HEIGHT_IN_CELLS.max);
 
-/** Without a slot, the head leaves by the top of the canvas. */
+/** Above the canvas: a head without a slot leaves by the top. */
 const outOfSight = ({ center, size }: Focus): Focus => ({ center: { x: center.x, y: -size }, size });
 
 /**
- * The room is drawn to the measure of the head: until it has a slot at this width, it takes the usual one. Its height, in
- * pixels, is between the slot of a phone and the one of a tablet. It is no share of the canvas: a page that opens or turns
- * above a keyboard is shorter, and the room would keep that measure once the keyboard closes.
+ * The room takes its measure from the head, even on a canvas where the head has had no slot yet. This height is fixed,
+ * because a keyboard makes the canvas shorter for a while.
  */
 const usualSlot = ({ width }: Size): Rect => ({ height: 240, width, x: 0, y: 0 });
-
-const isSame = (a: Focus | null, b: Focus): boolean =>
-  a?.size === b.size && a.center.x === b.center.x && a.center.y === b.center.y;
 
 const STIFFNESS = 7;
 /** Closer than this, in pixels, the head has arrived. */
 const ARRIVED = 0.1;
-/** The grid is built again once the slot has stood still for this long, in seconds: every cell changes at once. */
+/** A new grid changes every cell: it waits until the slot has stood still for this time, in seconds. */
 const REGRID_DELAY = 0.26;
+
+const standAt = ({ center, size }: Focus) => ({ size: atRest(size), x: atRest(center.x), y: atRest(center.y) });
+type Motion = ReturnType<typeof standAt>;
+
+const glide = (from: Motion, { center, size }: Focus, dt: number): Motion => ({
+  size: follow(from.size, size, STIFFNESS, dt),
+  x: follow(from.x, center.x, STIFFNESS, dt),
+  y: follow(from.y, center.y, STIFFNESS, dt),
+});
+
+/** In pixels: the largest difference between two places. */
+const gapBetween = (a: Focus, b: Focus): number =>
+  Math.max(Math.abs(a.center.x - b.center.x), Math.abs(a.center.y - b.center.y), Math.abs(a.size - b.size));
 
 type Stage = { canvas: Size; isCalm: boolean; slot: null | Slot };
 
-/**
- * Keeps the head in its slot: it glides there when the slot moves, and leaves when there is none. The room stays then as
- * the head left it, even when a keyboard or a bar of the browser changes the height of the canvas.
- */
+const NOWHERE: Focus = { center: { x: 0, y: 0 }, size: 0 };
+
+/** Glides the head to its slot when the slot moves, and out of sight when there is none. */
 export function createPlacement(): { step: (dt: number, stage: Stage) => Placement } {
-  let x = atRest(0);
-  let y = atRest(0);
-  let size = atRest(0);
-  let target: Focus | null = null;
-  /** The place that the head leaves, for the room to stay as it is, and the width of the canvas that it belongs to. */
+  /** The last place of the head and the width of its canvas: the room keeps this measure once the head has left. */
   let home: { canvasWidth: number; focus: Focus } | null = null;
+  let target = NOWHERE;
+  let motion = standAt(NOWHERE);
   let heightInCells = HEIGHT_IN_CELLS.min;
-  let sinceMove = 0;
+  let stillFor = 0;
   let isGone = true;
 
   return {
@@ -92,35 +97,27 @@ export function createPlacement(): { step: (dt: number, stage: Stage) => Placeme
       if (slot) {
         home = { canvasWidth: slot.canvasWidth, focus: placeHead(slot, canvas) };
       } else if (home?.canvasWidth !== canvas.width) {
-        // a place of another canvas can be outside the room of this one: the head does not leave from there
+        // the last place can be outside the new canvas: the head does not leave from there
         home = { canvasWidth: canvas.width, focus: placeHead(usualSlot(canvas), canvas) };
         isGone = true;
       }
       const goal = slot ? home.focus : outOfSight(home.focus);
-      sinceMove = isSame(target, goal) ? sinceMove + dt : 0;
+      stillFor = gapBetween(target, goal) === 0 ? stillFor + dt : 0;
       target = goal;
 
-      // after an absence it is there at once: it would cross the page from the place it left
+      // after an absence it is there at once, instead of crossing the page from its old place
       const isJumping = isCalm || isGone;
-      if (isJumping) {
-        x = atRest(goal.center.x);
-        y = atRest(goal.center.y);
-        size = atRest(goal.size);
-      } else {
-        x = follow(x, goal.center.x, STIFFNESS, dt);
-        y = follow(y, goal.center.y, STIFFNESS, dt);
-        size = follow(size, goal.size, STIFFNESS, dt);
-      }
-      const away = [x.value - goal.center.x, y.value - goal.center.y, size.value - goal.size].map(Math.abs);
-      const isGliding = Math.max(...away) > ARRIVED;
+      motion = isJumping ? standAt(goal) : glide(motion, goal, dt);
+      const focus = { center: { x: motion.x.value, y: motion.y.value }, size: motion.size.value };
+      const isGliding = gapBetween(focus, goal) > ARRIVED;
       isGone = !slot && !isGliding;
 
-      const isRegridding = !isJumping && slot !== null && sinceMove < REGRID_DELAY;
+      const isRegridding = !isJumping && slot !== null && stillFor < REGRID_DELAY;
       if (slot && !isRegridding) heightInCells = measureInCells(goal, canvas);
 
       return {
-        // out of sight it does not even finish its glide: the room behind it would change a little at the next step
-        focus: isGone ? goal : { center: { x: x.value, y: y.value }, size: size.value },
+        // once out of sight it does not end its glide: the room would still change a little
+        focus: isGone ? goal : focus,
         heightInCells,
         isMoving: isGliding || isRegridding,
       };

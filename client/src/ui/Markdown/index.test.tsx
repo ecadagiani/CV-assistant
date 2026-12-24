@@ -1,110 +1,105 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 
 import i18n from 'src/i18n';
 
 import Markdown from '.';
-import { IntentLinkContext } from './intentLinkContext';
-
-/** Renders the text with a spy as the handler of the intent links. */
-function renderWithIntentLinkHandler(text: string) {
-  const onIntentLink = vi.fn();
-  render(
-    <IntentLinkContext value={onIntentLink}>
-      <Markdown text={text} />
-    </IntentLinkContext>,
-  );
-  return onIntentLink;
-}
 
 describe('Markdown', () => {
-  it('renders the markdown of the text in the language of the visitor', async () => {
-    render(<Markdown text={{ en: 'Hello **Sam**', fr: 'Bonjour **Sam**' }} />);
-    expect(screen.getByText('Sam').tagName).toBe('STRONG');
-    expect(screen.getByText(/Hello/)).toBeDefined();
+  it('should follow the language of the page', async () => {
+    render(<Markdown text={{ en: 'Hello', fr: 'Bonjour' }} />);
 
     await act(() => i18n.changeLanguage('fr'));
 
-    expect(screen.getByText(/Bonjour/)).toBeDefined();
-  });
-
-  it('turns an intent-link directive into a button that hands its input and payload to the handler', () => {
-    const onIntentLink = renderWithIntentLinkHandler(
-      'See :intent-link[the skills]{input="Show skills" payload=skills autoSend=true}',
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'the skills' }));
-
-    expect(onIntentLink).toHaveBeenCalledExactlyOnceWith({ autoSend: true, input: 'Show skills', payload: 'skills' });
-  });
-
-  it('sends by default, and not when autoSend is false', () => {
-    const onIntentLink = renderWithIntentLinkHandler(
-      ':intent-link[skills]{input="Show skills"} :intent-link[experience]{input="Show experience" payload=experience autoSend=false}',
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'skills' }));
-    fireEvent.click(screen.getByRole('button', { name: 'experience' }));
-
-    expect(onIntentLink.mock.calls).toStrictEqual([
-      [{ autoSend: true, input: 'Show skills', payload: undefined }],
-      [{ autoSend: false, input: 'Show experience', payload: 'experience' }],
-    ]);
-  });
-
-  it('renders the link as plain text when the handler of the context is null', () => {
-    render(
-      <IntentLinkContext value={null}>
-        <Markdown text=':intent-link[the skills]{input="Show skills" payload=skills}' />
-      </IntentLinkContext>,
-    );
-    expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.getByText('the skills')).toBeDefined();
+    expect(screen.getByText('Bonjour')).toBeDefined();
   });
 
   it.each([
-    ['::iframe{srcdoc="<script>alert(1)</script>"}', 'iframe'],
-    [':script[alert(1)]', 'script'],
-    ['See :img{src=x onerror="alert(1)"} here', 'img'],
-    [':::div\n:iframe[inside]{src=x}\n:::', 'iframe, div div div'],
-    [':intent-link[the :iframe[skills]{src=x}]{input="Show skills"}', 'iframe'],
-  ])('renders the directive of %j as text, never as an element', (text, selector) => {
-    const { container } = render(
-      <IntentLinkContext value={vi.fn()}>
-        <Markdown text={text} />
-      </IntentLinkContext>,
-    );
+    { shown: '<b>Hello</b>', text: '<b>Hello</b>', what: 'HTML' },
+    { shown: 'A boat', text: '![A boat](https://example.test/boat.png)', what: 'the description of a picture' },
+    { shown: '| red |', text: '| red |', what: 'bars that make no table' },
+  ])('should show $what as text', ({ shown, text }) => {
+    render(<Markdown text={text} />);
 
-    expect(container.querySelector(selector)).toBeNull();
-    // what was written stays readable, apart from the syntax of the intent link
-    const written = text.startsWith(':intent-link') ? 'the :iframe[skills]{src=x}' : text;
-    expect(container.textContent).toBe(written);
+    expect(screen.getByText(shown).tagName).toBe('P');
   });
 
-  it.each(['constructor=z', '__proto__=z', 'onclick="alert(1)" style="color:red"'])(
-    'keeps only the attributes of an intent link that it reads, not %s',
-    (attributes) => {
-      const onIntentLink = renderWithIntentLinkHandler(`:intent-link[skills]{input="Show skills" ${attributes}}`);
+  it('should keep a French mark on the line of its word', () => {
+    const { container } = render(<Markdown text="**Alex** : un « marin » ?" />);
 
-      fireEvent.click(screen.getByRole('button', { name: 'skills' }));
+    expect(container.textContent).toBe('Alex\u00A0: un «\u00A0marin\u00A0»\u00A0?');
+  });
 
-      expect(onIntentLink).toHaveBeenCalledExactlyOnceWith({
-        autoSend: true,
-        input: 'Show skills',
-        payload: undefined,
-      });
+  it('should leave the spaces of a code as they are', () => {
+    const { container } = render(<Markdown text="Voir `a ? b : c`" />);
+
+    expect(container.textContent).toBe('Voir a ? b : c');
+  });
+});
+
+describe('the titles of a text', () => {
+  it.each([
+    {
+      expected: ['H3 Harbors', 'H4 Boats', 'H5 Sails', 'H4 Buoys'],
+      text: '# Harbors\n\n## Boats\n\n### Sails\n\n## Buoys',
+      when: 'starts from the first level',
     },
-  );
+    { expected: ['H3 Harbors', 'H4 Boats'], text: '#### Harbors\n\n###### Boats', when: 'skips levels' },
+    { expected: ['H4 Boats', 'H3 Harbors'], text: '## Boats\n\n# Harbors', when: 'ends with its highest title' },
+    { expected: ['H4 Harbors', 'H3 Boats'], text: '> ### Harbors\n\n- # Boats', when: 'has them in a quote or a list' },
+    {
+      expected: ['H3 1', 'H4 2', 'H5 3', 'H6 4', 'H6 5', 'H6 6'],
+      text: '# 1\n\n## 2\n\n### 3\n\n#### 4\n\n##### 5\n\n###### 6',
+      when: 'uses more levels than the page has left',
+    },
+  ])('should come under the question without a gap when the text $when', ({ expected, text }) => {
+    render(<Markdown text={text} />);
 
-  it('keeps the words that only look like a directive', () => {
-    render(<Markdown text="Two roles:lead and mentor, since 10:30." />);
-    expect(screen.getByText('Two roles:lead and mentor, since 10:30.')).toBeDefined();
+    const titles = screen.getAllByRole('heading');
+    expect(titles.map(({ tagName, textContent }) => `${tagName} ${textContent}`)).toStrictEqual(expected);
   });
 
-  it('refuses to render an intent link outside IntentLinkContext', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined); // React logs the error it rethrows
-    expect(() => render(<Markdown text=':intent-link[the skills]{input="Show skills"}' />)).toThrow(
-      'useIntentLinkHandler must be used within IntentLinkContext',
-    );
+  it('should keep the depth that their author chose, for their size', () => {
+    render(<Markdown text="## Boats" />);
+
+    expect(screen.getByRole('heading', { level: 3 }).dataset['depth']).toBe('2');
+  });
+});
+
+describe('a text that is being written', () => {
+  it('should wait for the first row of a table before it shows it', () => {
+    const { container } = render(<Markdown isBeingWritten text={'The boats:\n\n| Boat | Sails |\n|---|---|'} />);
+
+    expect(container.textContent).toBe('The boats:');
+  });
+
+  // Safari scrolls the page when a node of the line that is read leaves
+  it('should keep the nodes of a line when the next one comes', () => {
+    const { rerender } = render(<Markdown isBeingWritten text="The harbor" />);
+    const line = screen.getByText('The harbor');
+    const words = line.firstChild;
+
+    rerender(<Markdown isBeingWritten text={'The harbor is open.\n\nThe boats'} />);
+
+    expect(screen.getByText('The harbor is open.')).toBe(line);
+    expect(line.childNodes).toHaveLength(1);
+    expect(line.firstChild).toBe(words);
+  });
+
+  it('should keep its elements when it ends', () => {
+    const { rerender } = render(<Markdown isBeingWritten text={'The boats:\n\n- red'} />);
+    const item = screen.getByRole('listitem');
+
+    rerender(<Markdown text={'The boats:\n\n- red\n- blue'} />);
+
+    expect(screen.getAllByRole('listitem')[0]).toBe(item);
+  });
+
+  it('should lose the mark of its last line when it ends', () => {
+    const { container, rerender } = render(<Markdown isBeingWritten text="The" />);
+
+    rerender(<Markdown text="The end." />);
+
+    expect(container.querySelector('[data-last-line]')).toBeNull();
   });
 });

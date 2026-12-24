@@ -4,23 +4,20 @@ import { useId } from 'react';
 
 import Glyph from 'src/ui/Glyph';
 
-import type { ContactFieldName } from './validateContact';
+import type { ContactFieldName } from './contactErrors';
 
 import * as Styled from './fieldStyles';
 
 type ContactFieldProps = {
-  /** What is wrong in the field, in the language of the page. */
   error?: string | undefined;
   label: string;
   name: ContactFieldName;
   onBlur?: (() => void) | undefined;
   onChange: (value: string) => void;
-  /** A textarea holds several lines, over the whole width of the form. */
   type: 'email' | 'text' | 'textarea';
   value: string;
 } & Pick<ComponentProps<'input'>, 'autoComplete' | 'maxLength' | 'readOnly'>;
 
-/** A field under its label, which stays visible, and over its error. */
 function ContactField({ error, label, onChange, type, ...props }: ContactFieldProps) {
   const isMultiline = type === 'textarea';
   const fieldId = useId();

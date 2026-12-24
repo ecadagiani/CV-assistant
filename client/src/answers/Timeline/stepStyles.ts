@@ -4,10 +4,7 @@ import { MEDIA } from 'src/styles/breakpoints';
 import { underline } from 'src/styles/link';
 import { noteStyle } from 'src/styles/note';
 
-/**
- * The lines share the width of their dates: the titles start at the same place, as in a table. The border is where the
- * line from the months arrives, as on a card: it holds all the steps, not the first one alone.
- */
+/** The titles line up, as in a table. The line from the months ends on the border, which holds all the steps together. */
 export const StepList = styled.ol`
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -22,8 +19,8 @@ export const StepList = styled.ol`
     grid-column: 1 / -1;
   }
 
-  /* "Dec 2020 –" and "Jan 2021" take two lines there, and leave the width to the titles. One date holds in 11ch: the rest
-     is half of the gap, and the padding of the line */
+  /* a range wraps after its dash, "Dec 2020 –" then "Jan 2021", which leaves more width to the titles: 11ch for a date,
+     and the rest for half of the gap and the padding of the line */
   @media ${MEDIA.phone} {
     grid-template-columns: fit-content(calc(12ch + 0.75rem)) minmax(0, 1fr);
   }

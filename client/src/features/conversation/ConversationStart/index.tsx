@@ -4,7 +4,7 @@ import { getStartText } from 'src/utils/messageDate';
 
 import * as Styled from './styles';
 
-/** The line between two conversations of the visitor, with the start of the second one. */
+/** The line between two conversations, with the date and the time of the second one. */
 function ConversationStart({ date }: { date: Date }) {
   const { i18n } = useTranslation();
   const text = getStartText(i18n.language, date);

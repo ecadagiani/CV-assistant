@@ -1,7 +1,7 @@
-/** A fictional career as dense as a real one: parallel events, months shared by two of them, and many short steps. */
+/** A fictional career as dense as a real one, with events at the same time and many short steps. */
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
-/** Any day of the last month of the career, which its ongoing event has reached. */
+/** A day of the last month of the career, whose last event is still going on. */
 export const DENSE_TIMELINE_NOW = new Date(2024, 10, 9);
 
 const date = (month: string) => `${month}-01T00:00:00.000Z`;
@@ -29,7 +29,7 @@ const event = (
 
 const study = { kind: 'study' } as const;
 
-/** Two lists of short steps, each less than a year from the next one. */
+/** Two lists of short steps. Less than a year separates a step from the next one. */
 const FIRST_STEPS = [
   event('bonsai', ['2011-05'], 'A bonsai for the town hall'),
   event('latin', ['2011-12', '2012-01'], 'Latin of the plants', study),
@@ -49,7 +49,7 @@ const LAST_STEPS = [
   event('labels', ['2020-12', '2021-01'], 'Labels of the public gardens'),
 ];
 
-/** Four lists of short steps, of 1, 6, 8 and 2 steps from the oldest one, 16 periods, and two times skipped. */
+/** 16 periods, four lists of 1, 6, 8 and 2 short steps, and two gaps that the timeline skips. */
 export const DENSE_TIMELINE: TimelineEvent[] = [
   event('herbarium', ['2006-03', '2006-04'], 'A herbarium of the school yard'),
   event('orchard', ['2008-12', '2009-06'], 'Acme Orchards, a season of grafts'),

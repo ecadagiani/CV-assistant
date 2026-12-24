@@ -1,87 +1,110 @@
 import { describe, expect, it } from 'vitest';
 
-import { createResolution } from './resolution';
+import { createResolution, isFull, isSlowFrame, nextQuality } from './resolution';
 
-const RETINA = 2;
-
-/** Plays this time at this rate, and gives the scale that it leads to. */
-function run(
-  resolution: ReturnType<typeof createResolution>,
-  framesPerSecond: number,
-  seconds: number,
-  ratio = RETINA,
-) {
-  for (let frame = 0; frame < framesPerSecond * seconds; frame++) resolution.measure(1 / framesPerSecond, ratio);
-  return resolution.scaleOn(ratio);
-}
-
-describe('the resolution', () => {
-  it('follows the screen, between 1.5 and 2 pixels for each CSS pixel', () => {
-    expect([1, 1.5, 1.75, 2, 3].map(createResolution().scaleOn)).toStrictEqual([1.5, 1.5, 1.75, 2, 2]);
-  });
-
-  it('stays the same while the frames are on time', () => {
-    const resolution = createResolution();
-
-    expect(run(resolution, 60, 60)).toBe(2);
-    expect(resolution.hasGivenUp()).toBe(false);
-  });
-
+describe('isSlowFrame', () => {
   it.each([
-    { pixels: 'one pixel', ratio: 1, scale: 1 },
-    { pixels: 'two pixels', ratio: 2, scale: 1.5 },
-    { pixels: 'three pixels', ratio: 3, scale: 1.5 },
-  ])('keeps clean lines at a steady 30 frames per second, on a screen of $pixels', ({ ratio, scale }) => {
-    const resolution = createResolution();
+    { elapsed: 0.021, isSlow: false, pixels: 2, scale: 2 },
+    { elapsed: 0.022, isSlow: true, pixels: 2, scale: 2 },
+    { elapsed: 0.039, isSlow: false, pixels: 2, scale: 1.5 },
+    { elapsed: 0.041, isSlow: true, pixels: 2, scale: 1.5 },
+    { elapsed: 0.022, isSlow: true, pixels: 1, scale: 1.25 },
+    { elapsed: 0.039, isSlow: false, pixels: 1, scale: 1 },
+  ])(
+    'should be $isSlow when a frame of $elapsed s has a scale of $scale on a screen of $pixels',
+    ({ elapsed, isSlow, pixels, scale }) => {
+      expect(isSlowFrame(elapsed, scale, pixels)).toBe(isSlow);
+    },
+  );
+});
 
-    expect(run(resolution, 30, 120, ratio)).toBe(scale);
-    expect(resolution.hasGivenUp()).toBe(false);
+describe('isFull', () => {
+  it.each([
+    { expected: false, frames: 44, seconds: 0.7 },
+    { expected: true, frames: 45, seconds: 0.7 },
+    { expected: false, frames: 2, seconds: 2 },
+    { expected: true, frames: 3, seconds: 3 },
+  ])('should be $expected when a group has $frames frames in $seconds s', ({ expected, frames, seconds }) => {
+    expect(isFull({ frames, seconds })).toBe(expected);
+  });
+});
+
+describe('nextQuality', () => {
+  it.each([
+    { maxScale: 2, slowFrames: 27 },
+    { maxScale: 1.75, slowFrames: 28 },
+  ])('should allow a scale of $maxScale when $slowFrames frames of 45 are slow', ({ maxScale, slowFrames }) => {
+    const quality = nextQuality({ chancesLeft: 3, maxScale: 2 }, { frames: 45, slowFrames }, 2);
+
+    expect(quality).toStrictEqual({ chancesLeft: 3, maxScale });
   });
 
-  it('goes down step by step while the frames are slow, and never back up', () => {
-    const resolution = createResolution();
-    const scales = [1, 2, 3, 4].map(() => run(resolution, 20, 45 / 20));
+  it('should stop at one pixel for each CSS pixel when a step would go further', () => {
+    const quality = nextQuality({ chancesLeft: 3, maxScale: 1.1 }, { frames: 45, slowFrames: 45 }, 1.1);
 
-    expect(scales).toStrictEqual([1.75, 1.5, 1.25, 1]);
-    expect(run(resolution, 60, 60)).toBe(1);
+    expect(quality).toStrictEqual({ chancesLeft: 3, maxScale: 1 });
   });
 
-  it('gives up after three slow groups in a row at the lowest scale', () => {
+  it('should lose a chance when the lowest scale is too slow', () => {
+    const quality = nextQuality({ chancesLeft: 3, maxScale: 1 }, { frames: 45, slowFrames: 45 }, 1);
+
+    expect(quality).toStrictEqual({ chancesLeft: 2, maxScale: 1 });
+  });
+
+  it('should give back every chance when the lowest scale is on time again', () => {
+    const quality = nextQuality({ chancesLeft: 1, maxScale: 1 }, { frames: 45, slowFrames: 0 }, 1);
+
+    expect(quality).toStrictEqual({ chancesLeft: 3, maxScale: 1 });
+  });
+});
+
+describe('createResolution', () => {
+  it.each([
+    { pixels: 1, scale: 1.5 },
+    { pixels: 1.75, scale: 1.75 },
+    { pixels: 3, scale: 2 },
+  ])('should start at $scale when the screen has $pixels pixels for each CSS pixel', ({ pixels, scale }) => {
+    expect(createResolution().scaleOn(pixels)).toBe(scale);
+  });
+
+  it('should lower the scale when three seconds were slow', () => {
     const resolution = createResolution();
-    const group = 45 / 20;
-    run(resolution, 20, 4 * group);
-    run(resolution, 20, 2 * group);
-    run(resolution, 60, 45 / 60);
-    run(resolution, 20, 2 * group);
 
-    expect(resolution.hasGivenUp()).toBe(false);
+    resolution.measure(1, 2);
+    resolution.measure(1, 2);
+    resolution.measure(1, 2);
 
-    run(resolution, 20, group);
+    expect(resolution.scaleOn(2)).toBe(1.75);
+  });
+
+  it('should wait for three more seconds when it has just lowered the scale', () => {
+    const resolution = createResolution();
+    resolution.measure(1, 2);
+    resolution.measure(1, 2);
+    resolution.measure(1, 2);
+
+    resolution.measure(1, 2);
+
+    expect(resolution.scaleOn(2)).toBe(1.75);
+  });
+
+  it('should keep the scale when the page was stopped for longer than a second', () => {
+    const resolution = createResolution();
+
+    resolution.measure(1.5, 2);
+    resolution.measure(1.5, 2);
+    resolution.measure(1.5, 2);
+
+    expect(resolution.scaleOn(2)).toBe(2);
+  });
+
+  it('should give up when the last chance of the lowest scale is slow', () => {
+    const resolution = createResolution({ chancesLeft: 1, maxScale: 1 });
+
+    resolution.measure(1, 2);
+    resolution.measure(1, 2);
+    resolution.measure(1, 2);
 
     expect(resolution.hasGivenUp()).toBe(true);
-  });
-
-  it('does not wait for many frames of a computer that draws two in a second', () => {
-    const resolution = createResolution();
-
-    expect(run(resolution, 2, 3)).toBe(1.75);
-
-    run(resolution, 2, 18);
-
-    expect(resolution.hasGivenUp()).toBe(true);
-  });
-
-  it('forgives a group with less than half of its frames slow', () => {
-    const resolution = createResolution();
-    for (let frame = 0; frame < 450; frame++) resolution.measure(frame % 2 ? 1 / 20 : 1 / 60, RETINA);
-
-    expect(resolution.scaleOn(RETINA)).toBe(2);
-  });
-
-  it('ignores the interruptions', () => {
-    const resolution = createResolution();
-    for (let frame = 0; frame < 200; frame++) resolution.measure(1.5, RETINA);
-
-    expect(resolution.scaleOn(RETINA)).toBe(2);
   });
 });

@@ -1,27 +1,22 @@
 import type { KeyboardEvent } from 'react';
 
 import { useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
-import GlyphButton from 'src/ui/GlyphButton';
-
+import Steps from './Steps';
 import * as Styled from './styles';
 import { useSwipe } from './useSwipe';
 import ViewedPicture from './ViewedPicture';
-
-export type Picture = { alt: string; src: string };
 
 type PictureViewerProps = {
   /** The picture shown first. */
   initialIndex: number;
   onClose: () => void;
-  pictures: readonly Picture[];
+  pictures: readonly { alt: string; src: string }[];
   title: string;
 };
 
-/** Pictures over the whole window, one at a time, with the arrow keys and a swipe to go through them. */
+/** Pictures over the whole window, one at a time. The arrow keys and a swipe go through them, and stop at both ends. */
 function PictureViewer({ initialIndex, onClose, pictures, title }: PictureViewerProps) {
-  const { t } = useTranslation();
   const [index, setIndex] = useState(initialIndex);
   const viewRef = useRef<HTMLDivElement>(null);
   const picture = pictures[index];
@@ -36,8 +31,9 @@ function PictureViewer({ initialIndex, onClose, pictures, title }: PictureViewer
     // the button that plays a picture leaves with it, and the arrow keys would leave with its focus
     if (view.contains(document.activeElement)) view.focus();
   };
-  const swipe = useSwipe(step);
-  const handleKeyDown = ({ key }: KeyboardEvent) => {
+  const swipeHandlers = useSwipe(step);
+
+  const stepWithArrows = ({ key }: KeyboardEvent) => {
     if (key === 'ArrowLeft') step(-1);
     if (key === 'ArrowRight') step(1);
   };
@@ -47,38 +43,15 @@ function PictureViewer({ initialIndex, onClose, pictures, title }: PictureViewer
       header={
         <>
           <Styled.Title>{title}</Styled.Title>
-          {pictures.length > 1 && (
-            <Styled.Steps>
-              {/* aria-disabled at an end: a disabled button would lose the focus, and the arrow keys with it */}
-              <GlyphButton
-                aria-disabled={index === 0}
-                glyph="previous"
-                label={t('Previous picture')}
-                onClick={() => {
-                  step(-1);
-                }}
-              />
-              <span aria-live="polite">
-                {index + 1}/{pictures.length}
-              </span>
-              <GlyphButton
-                aria-disabled={index === pictures.length - 1}
-                glyph="next"
-                label={t('Next picture')}
-                onClick={() => {
-                  step(1);
-                }}
-              />
-            </Styled.Steps>
-          )}
+          {pictures.length > 1 && <Steps index={index} onStep={step} total={pictures.length} />}
         </>
       }
       label={title}
       onClose={onClose}
-      onKeyDown={handleKeyDown}
+      onKeyDown={stepWithArrows}
     >
       {/* tabIndex: without it, Safari cannot scroll a high picture with the keyboard */}
-      <Styled.View {...swipe} ref={viewRef} tabIndex={0}>
+      <Styled.View {...swipeHandlers} ref={viewRef} tabIndex={0}>
         {picture && <ViewedPicture alt={picture.alt} key={index} src={picture.src} />}
       </Styled.View>
     </Styled.Frame>

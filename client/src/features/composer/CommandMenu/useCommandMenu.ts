@@ -1,21 +1,23 @@
-import type { KeyboardEvent, RefObject } from 'react';
+import type { ComponentProps, KeyboardEvent, RefObject } from 'react';
 
-import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { useFocusAfterPress } from 'src/chat/inputFocus';
 import { COMMAND_PREFIX } from 'src/store/input';
 import { isComposing } from 'src/utils/keyboard';
 
 import type { MenuItem } from './menuItems';
+import type { MenuPanelProps } from './MenuPanel';
 
 import { filterCommands } from './filterCommands';
-import { entryOf, itemsOf, menuItemId, nextItem } from './menuItems';
+import { findActiveItem, findNextItem, getElementId } from './menuItems';
 import { useCommands } from './useCommands';
+import { usePressOutside } from './usePressOutside';
 
 type CommandMenuOptions = {
-  /** The bar that holds the button, the menu and the field: a press anywhere else closes the menu. */
+  /** Holds the button, the menu and the field: a press anywhere else closes the menu. */
   barRef: RefObject<HTMLElement | null>;
-  /** The field where the visitor can also type a command. */
+  /** Where the visitor can also type a command. */
   field?: {
     /** What follows the slash, or null when the field holds no command. */
     query: null | string;
@@ -24,45 +26,66 @@ type CommandMenuOptions = {
   };
 };
 
+/** What the bar spreads on its button, its field and its menu. */
+export type CommandMenuControls = {
+  buttonProps: Pick<ComponentProps<'button'>, 'aria-controls' | 'aria-expanded' | 'onClick' | 'ref'>;
+  /** While the visitor types a command, the focus stays in the field, which names the active item. */
+  fieldProps: Pick<ComponentProps<'textarea'>, 'aria-activedescendant' | 'aria-controls' | 'onFocus'>;
+  isOpen: boolean;
+  menuProps: MenuPanelProps;
+  /** For the bar itself: the keys pressed in the menu and in the field both bubble up to it. */
+  onKeyDown: (event: KeyboardEvent) => void;
+};
+
+const takeFocus = (menu: HTMLElement | null) => {
+  menu?.focus({ preventScroll: true });
+};
+
 /**
- * The menu of the commands and its keyboard, for its two ways in. Typed: the menu is open for as long as the field
- * holds a command, and the focus stays in the field. By its button: the focus goes to the menu itself, so that a phone
- * opens no keyboard. In both cases the keys come up to the bar, whose onKeyDown they reach.
+ * The command menu, which opens in two ways. Typed: it stays open as long as the field holds a command, and the focus
+ * stays there. With its button: the menu takes the focus, so that a phone opens no keyboard.
  */
-export function useCommandMenu({ barRef, field }: CommandMenuOptions) {
+export function useCommandMenu({ barRef, field }: CommandMenuOptions): CommandMenuControls {
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const allCommands = useCommands();
   const focusAfterPress = useFocusAfterPress();
   const [isOpenedByButton, setIsOpenedByButton] = useState(false);
-  const [chosenId, setChosenId] = useState<null | string>(null);
+  const [visitedId, setVisitedId] = useState<null | string>(null);
 
-  const query = field?.query ?? null;
-  const isOpen = isOpenedByButton || query !== null;
-  // whatever closed the menu, the next one starts on its own item
-  if (!isOpen && chosenId !== null) setChosenId(null);
+  const isTyped = field !== undefined && field.query !== null;
+  const query = field?.query ?? '';
+  const isOpen = isOpenedByButton || isTyped;
+  // whatever closed the menu, the next one starts on its default item
+  if (!isOpen && visitedId !== null) setVisitedId(null);
 
-  const commands = filterCommands(allCommands, query ?? '');
-  // the best match of what is typed, else the row that the button and the field are the nearest to
-  const defaultCommand = query?.trim() ? commands[0] : commands.at(-1);
-  const chosenItem = commands.flatMap(itemsOf).find(({ id }) => id === chosenId);
-  const activeItem = chosenItem ?? (defaultCommand && entryOf(defaultCommand));
+  const commands = filterCommands(allCommands, query);
+  const activeItem = findActiveItem(commands, { query, visitedId });
 
   const close = () => {
     setIsOpenedByButton(false);
-    if (query !== null) field?.setText('');
+    if (isTyped) field.setText('');
   };
 
-  const onRun = ({ choice, command, id }: MenuItem) => {
+  const toggle = () => {
+    if (!isOpen) {
+      setIsOpenedByButton(true);
+      return;
+    }
+    close();
+    buttonRef.current?.focus();
+  };
+
+  const run = ({ choice, command, id }: MenuItem) => {
     if (command.disabledReason !== undefined) return;
     if (choice) {
-      // the menu stays open on the choice, with every command: the language of what is typed may have changed
-      setChosenId(id);
+      // the menu stays open on the choice, with every command: the query may be in the language the visitor just left
+      setVisitedId(id);
       if (query) field?.setText(COMMAND_PREFIX);
       choice.onChoose();
     } else if (command.onRun) {
       close();
-      // the focus does not leave the page with the menu, when nothing else takes it
+      // the focus was in the menu, which leaves the page: the button gets it, unless something else does
       buttonRef.current?.focus();
       focusAfterPress(command.onRun);
     }
@@ -70,58 +93,39 @@ export function useCommandMenu({ barRef, field }: CommandMenuOptions) {
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (!isOpen || isComposing(event.nativeEvent)) return;
+    const isRunKey = event.key === 'Enter' || (event.key === ' ' && isOpenedByButton);
+    const neighbor = activeItem && findNextItem(commands, activeItem, event.key);
+
     if (event.key === 'Tab') {
-      // the browser goes on from there: the menu leaves the page, and the focus with it
+      // not prevented: the browser moves on from the button, as the menu and its focus leave the page
       if (isOpenedByButton) buttonRef.current?.focus();
       close();
-      return;
-    }
-    if (event.key === 'Escape') {
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
       close();
       (field?.ref ?? buttonRef).current?.focus();
-    } else if (event.key === 'Enter' || (event.key === ' ' && isOpenedByButton)) {
-      // not for a key that is still down since it opened the menu
-      if (activeItem && !event.repeat) onRun(activeItem);
-    } else {
-      const item = activeItem && nextItem(commands, activeItem, event.key);
-      if (!item) return;
-      setChosenId(item.id);
+    } else if (isRunKey) {
+      event.preventDefault();
+      // but not for the key that opened the menu and is still down
+      if (activeItem && !event.repeat) run(activeItem);
+    } else if (neighbor) {
+      event.preventDefault();
+      setVisitedId(neighbor.id);
     }
-    event.preventDefault();
   };
 
-  const closeOutside = useEffectEvent((event: PointerEvent) => {
-    if (event.target instanceof Node && !barRef.current?.contains(event.target)) close();
-  });
-  useEffect(
-    function listenToPressOutside() {
-      if (!isOpen) return undefined;
-      const listener = (event: PointerEvent) => {
-        closeOutside(event);
-      };
-      document.addEventListener('pointerdown', listener);
-      return () => {
-        document.removeEventListener('pointerdown', listener);
-      };
-    },
-    [isOpen],
-  );
+  usePressOutside(barRef, { isActive: isOpen, onPress: close });
 
   return {
     buttonProps: {
       'aria-controls': isOpen ? menuId : undefined,
       'aria-expanded': isOpen,
-      onClick: () => {
-        close();
-        if (isOpen) buttonRef.current?.focus();
-        else setIsOpenedByButton(true);
-      },
+      onClick: toggle,
       ref: buttonRef,
     },
-    /** For the field that the visitor types the command in: its focus names the active item. */
     fieldProps: {
-      'aria-activedescendant': query === null || !activeItem ? undefined : menuItemId(menuId, activeItem.id),
-      'aria-controls': query === null ? undefined : menuId,
+      'aria-activedescendant': isTyped && activeItem ? getElementId(menuId, activeItem.id) : undefined,
+      'aria-controls': isTyped ? menuId : undefined,
       onFocus: () => {
         setIsOpenedByButton(false);
       },
@@ -131,12 +135,12 @@ export function useCommandMenu({ barRef, field }: CommandMenuOptions) {
       activeId: activeItem?.id,
       commands,
       id: menuId,
-      onActivate: ({ id }: MenuItem) => {
-        setChosenId(id);
+      onActivate: ({ id }) => {
+        setVisitedId(id);
       },
-      onRun,
+      onRun: run,
+      ref: isOpenedByButton ? takeFocus : undefined,
     },
     onKeyDown,
-    takesFocus: isOpenedByButton,
   };
 }

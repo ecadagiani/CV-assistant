@@ -24,7 +24,7 @@ export const wholeWindow = css`
   border: 0;
 `;
 
-// every prop goes to the <dialog>: styled-components does not know `closedby`, and warns about it
+// every prop goes to the <dialog>: styled-components does not know `closedby`, and would warn about it
 export const Frame = styled.dialog.withConfig({ shouldForwardProp: () => true })`
   flex-direction: column;
   width: min(100% - 4rem, 40rem);
@@ -50,7 +50,7 @@ export const Frame = styled.dialog.withConfig({ shouldForwardProp: () => true })
     ${wholeWindow}
   }
 
-  /* on paper, the last one that is open stands under the top line of the page, as long as its text */
+  /* on paper, the last open one alone, under the top line of the page and as long as its text */
   @media print {
     position: absolute;
     inset: calc(var(--target) + 1rem) 0 auto;
@@ -68,7 +68,7 @@ export const Frame = styled.dialog.withConfig({ shouldForwardProp: () => true })
   }
 `;
 
-/** Not a <header>: the dialog is in the body, where it would be a second banner of the page for a screen reader. */
+/** Not a <header>: right in the body, a screen reader would take it for a second banner of the page. */
 export const Header = styled.div`
   display: flex;
   flex: none;
@@ -76,7 +76,7 @@ export const Header = styled.div`
   border-bottom: 1px solid var(--rule);
 `;
 
-/** As wide as the bar is high. */
+/** A square as high as the bar. */
 export const CloseButton = styled(GlyphButton)`
   width: var(--bar);
 
@@ -119,7 +119,7 @@ export const Body = styled.div`
     outline-offset: -4px;
   }
 
-  /* a line that the eye can follow; :where lets a child choose */
+  /* a readable line length; :where lets a child choose its own */
   > :where(*) {
     max-width: 62ch;
   }

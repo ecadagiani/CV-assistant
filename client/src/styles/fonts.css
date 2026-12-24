@@ -1,4 +1,4 @@
-/* The files, where they come from and how to add a sign: assets/fonts/README.md. */
+/* Where the files come from, and how to add a character: assets/fonts/README.md. */
 @font-face {
   font-family: 'Iosevka Charon Mono';
   font-weight: 400;
@@ -19,10 +19,7 @@
     U+2122, U+2191, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/*
-  One file for the icons in both weights, declared twice: a browser first picks the faces of one weight, and looks for
-  the character in these alone.
-*/
+/* The icons have one weight, declared twice: a browser only looks for a character in the faces of its own weight. */
 @font-face {
   font-family: 'Iosevka Charon Mono';
   font-weight: 400;
@@ -40,10 +37,9 @@
 }
 
 /*
-  The font of the system while ours loads, or instead of it. The common ones are wider than ours (0.6 em and 0.55 em a
-  letter, against 0.5): size-adjust gives them its width, so that a line breaks at the same word before and after the
-  swap, and the ascent and the descent of ours, divided by size-adjust, keep the text at the same height. Consolas comes
-  first: Windows has Courier New too, which is thinner.
+  A font of the system, while ours loads. Its letters are wider than ours (0.55 or 0.6 em, against 0.5): size-adjust
+  gives it the same width, and the ascent and the descent of ours, divided by size-adjust, the same height, so that no
+  line moves at the swap. Consolas comes first: Windows also has Courier New, which is thinner.
 */
 @font-face {
   font-family: 'Narrow Consolas';

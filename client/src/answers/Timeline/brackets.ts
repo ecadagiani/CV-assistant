@@ -1,4 +1,4 @@
-/** The brackets between the squares and the items: each one goes along the months of its item, then to its date. No DOM. */
+/** The brackets between the squares and the items: each one runs along the months of its item, with a line to its date. */
 import type { Month } from 'src/utils/eventPeriod';
 
 import type { TimelineLayout } from './layoutTimeline';
@@ -12,9 +12,9 @@ import { byLength, isBeside, isCrossing } from './placeItems';
 export type BracketSize = {
   /** Between two brackets side by side. */
   columnGap: number;
-  /** From the last bracket to the items. */
+  /** From the last column to the items. */
   end: number;
-  /** The small lines from a bracket to its months. */
+  /** The length of the small lines from a bracket to its months. */
   tick: number;
 };
 
@@ -25,10 +25,10 @@ export const BRACKET_SIZES = {
 
 /** Between the squares and the ticks of the nearest bracket. */
 const START = 2;
-/** On both sides of a line that goes through a bracket: cut there, the bracket does not seem tied to it. */
+/** A bracket is cut this far on both sides of the line of another item, or they would seem tied. */
 const CUT = 3;
 
-/** The column of each bracket, from the squares: the one where the fewest lines go through a bracket, then the first one. */
+/** The column of each bracket, counted from the squares: the first of those where the fewest lines go through a bracket. */
 export function toColumns(items: readonly PlacedItem[]): Map<string, number> {
   const columns = new Map<string, number>();
   const placed: PlacedItem[] = [];
@@ -49,15 +49,15 @@ export function toColumns(items: readonly PlacedItem[]): Map<string, number> {
 }
 
 /**
- * The columns that the page keeps for the brackets, from the months alone: one more than the items of the busiest month,
- * as a bracket also goes down to its item.
+ * How many columns the page keeps for the brackets. From the months alone: as many as the items of the busiest month, and
+ * one more, since a bracket can go on below its months.
  */
 function toNbKeptColumns(items: readonly TimelineItem[]): number {
   const nbItemsIn = (month: Month) => items.filter(({ first, last }) => first <= month && month <= last).length;
   return Math.min(items.length, Math.max(0, ...items.map(({ last }) => nbItemsIn(last))) + 1);
 }
 
-/** The parts of a vertical line that the lines of other items leave. */
+/** What is left of a vertical line once it is cut. */
 function toParts(top: number, bottom: number, cuts: readonly number[]): [top: number, bottom: number][] {
   const parts: [number, number][] = [];
   let start = top;
@@ -72,19 +72,23 @@ function toParts(top: number, bottom: number, cuts: readonly number[]): [top: nu
 export type Brackets = {
   paths: readonly { id: string; path: string }[];
   /**
-   * With the side of a square, the same one for any layout of the same months. The width of the cards comes from it,
-   * their height from their width, and the layout from their height: else the page could change without end.
+   * Added to the side of a square, it depends on the months alone. A width that followed the layout could change it
+   * without end: the cards take the width that is left, and the layout comes from their heights.
    */
   width: number;
 };
 
-/** A bracket has a tick at both ends, and at each step of a list. */
-export function toBrackets(items: readonly TimelineItem[], layout: TimelineLayout, size: BracketSize): Brackets {
+/** Draws the brackets, with a tick at both ends and at each step of a list. */
+export function toBrackets(
+  items: readonly TimelineItem[],
+  layout: Pick<TimelineLayout, 'cellSize' | 'items' | 'monthTops'>,
+  size: BracketSize,
+): Brackets {
   const columns = toColumns(layout.items);
   const columnOf = ({ id }: PlacedItem) => columns.get(id) ?? 0;
   const room = Math.max(0, toNbKeptColumns(items) - 1) * size.columnGap;
   const width = START + size.tick + room + size.end + MAX_CELL_SIZE - layout.cellSize;
-  // a layout that needs more columns than those of the page draws them closer
+  // a layout that needs more columns than the page keeps draws them closer
   const lastColumn = Math.max(0, ...columns.values());
   const columnGap = lastColumn * size.columnGap > room ? Math.floor(room / lastColumn) : size.columnGap;
   const tick = Math.min(size.tick, columnGap - 1);
@@ -94,16 +98,16 @@ export function toBrackets(items: readonly TimelineItem[], layout: TimelineLayou
     const { id, lineY } = placed;
     const item = items.find((other) => other.id === id);
     const months = item?.type === 'steps' ? item.steps.map(({ period }) => period.last) : [];
-    // in front of the same square, the tick and the line to the date are one line
+    // a tick and the line to the date become one in front of the same square
     const ticks = [placed.newestY, ...months.map((month) => middleOf(layout, month)), placed.oldestY].map((y) =>
       Math.abs(y - lineY) <= half ? lineY : y,
     );
     const cuts = layout.items
       .filter((other) => columnOf(other) < columnOf(placed) && isCrossing(other.lineY, placed))
       .map((other) => other.lineY);
-    // a line of 1 px is sharp between two whole pixels
+    // a line of 1 px is sharp on a half pixel
     const x = START + size.tick + columnOf(placed) * columnGap + 0.5;
-    // under the line of another item, a tick would read as a part of it
+    // a tick too close to the line of another item would read as a part of it
     const freeTicks = [...new Set(ticks)].filter((y) => cuts.every((cut) => Math.abs(cut - y) >= CUT));
     const spine = toParts(Math.min(...ticks), Math.max(...ticks, lineY), cuts);
     const path = [

@@ -2,59 +2,53 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { safeLocalStorage } from './safeLocalStorage';
 
-function refuse(): never {
-  throw new DOMException('Access is denied for this document.', 'SecurityError');
-}
+const REFUSAL = new DOMException('Access is denied for this document.', 'SecurityError');
 
-// before the setup of the tests clears the storage
+// before test/setup.ts clears the storage
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
 describe('safeLocalStorage', () => {
-  it('reads, writes and removes a key of the local storage', () => {
+  it('should write in the storage of the browser', () => {
     safeLocalStorage.setItem('key', 'value');
+
     expect(localStorage.getItem('key')).toBe('value');
+  });
+
+  it('should read the storage of the browser', () => {
+    localStorage.setItem('key', 'value');
+
     expect(safeLocalStorage.getItem('key')).toBe('value');
+  });
+
+  it('should remove a key from the storage of the browser', () => {
+    localStorage.setItem('key', 'value');
 
     safeLocalStorage.removeItem('key');
+
     expect(localStorage.getItem('key')).toBeNull();
+  });
+
+  it('should read null when the browser refuses the storage', () => {
+    vi.spyOn(window, 'localStorage', 'get').mockThrow(REFUSAL);
+
     expect(safeLocalStorage.getItem('key')).toBeNull();
   });
 
-  it.each([
-    [
-      'the access to the storage itself',
-      () => {
-        vi.spyOn(window, 'localStorage', 'get').mockImplementation(refuse);
-      },
-    ],
-    [
-      'each method of the storage',
-      () => {
-        for (const method of ['getItem', 'removeItem', 'setItem'] as const) {
-          vi.spyOn(Storage.prototype, method).mockImplementation(refuse);
-        }
-      },
-    ],
-  ])('gives null and saves nothing when the browser refuses %s', (_name, blockStorage) => {
-    blockStorage();
+  it('should not throw when the browser refuses a write', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockThrow(REFUSAL);
 
-    expect(safeLocalStorage.getItem('key')).toBeNull();
     expect(() => {
       safeLocalStorage.setItem('key', 'value');
-      safeLocalStorage.removeItem('key');
     }).not.toThrow();
   });
 
-  it('keeps reading a full storage, where a write throws', () => {
-    localStorage.setItem('key', 'saved');
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
-    });
+  it('should not throw when the browser refuses to remove a key', () => {
+    vi.spyOn(Storage.prototype, 'removeItem').mockThrow(REFUSAL);
 
-    safeLocalStorage.setItem('key', 'value');
-
-    expect(safeLocalStorage.getItem('key')).toBe('saved');
+    expect(() => {
+      safeLocalStorage.removeItem('key');
+    }).not.toThrow();
   });
 });

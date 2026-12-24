@@ -5,14 +5,14 @@ import * as Styled from './styles';
 
 type DialogProps = {
   children: ReactNode;
-  /** The dialog is closed: the parent stops rendering it. */
+  /** Called once the dialog is closed: its parent then stops rendering it. */
   onClose: () => void;
-  /** What stands under the title, a date for example. */
+  /** Under the title: a date, for example. */
   subtitle?: ReactNode;
   title: string;
 };
 
-/** A text over the page: its title stays, the rest scrolls. It is open while it is mounted. */
+/** A text over the page, whose title stays while it scrolls. It is open while it is mounted. */
 function Dialog({ children, onClose, subtitle, title }: DialogProps) {
   return (
     <DialogFrame
@@ -25,7 +25,7 @@ function Dialog({ children, onClose, subtitle, title }: DialogProps) {
       label={title}
       onClose={onClose}
     >
-      {/* tabIndex: Safari scrolls with the keyboard only what can take the focus */}
+      {/* tabIndex: in Safari, the keyboard only scrolls what can take the focus */}
       <Styled.Body tabIndex={0}>{children}</Styled.Body>
     </DialogFrame>
   );

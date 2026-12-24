@@ -10,7 +10,7 @@ import Origin from './Origin';
 import * as Styled from './styles';
 
 type AnswerTextProps = {
-  /** The text that the AI writes, and when. Without it, the text was prepared. */
+  /** For a text written by the AI. Without it, the text was prepared. */
   aiOrigin?: { date: Date; isVerified: boolean } | undefined;
   /** The end of the text is still to come. */
   isBeingWritten?: boolean | undefined;
@@ -19,7 +19,7 @@ type AnswerTextProps = {
   text: LocalizedText;
 };
 
-/** A text of the assistant. The one of the AI says so, and its intent links render as plain text. */
+/** A text of the assistant. When the AI wrote it, it says so, and its intent links are plain text. */
 function AnswerText({ aiOrigin, isBeingWritten, isNote = false, text }: AnswerTextProps) {
   const { i18n, t } = useTranslation();
 
@@ -28,7 +28,7 @@ function AnswerText({ aiOrigin, isBeingWritten, isNote = false, text }: AnswerTe
 
   const markdown = <Markdown isBeingWritten={isBeingWritten} text={text} />;
   return (
-    // a text in both languages follows the one of the page, not the one of its question
+    // lang: a text in one language keeps the one of its question, which the page sets around both
     <Styled.Answer $isNote={isNote} $isPrepared={!aiOrigin} lang={typeof text === 'string' ? undefined : i18n.language}>
       <HiddenText lang={i18n.language}>{t('speaker_assistant')} </HiddenText>
       {aiOrigin ? <IntentLinkContext value={null}>{markdown}</IntentLinkContext> : markdown}

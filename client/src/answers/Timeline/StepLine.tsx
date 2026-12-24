@@ -1,47 +1,33 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import EventDetail from 'src/answers/Event/EventDetail';
-import { usePeriodText } from 'src/answers/Event/usePeriodText';
-import Dialog from 'src/ui/Dialog';
-import { focusOpener } from 'src/ui/Dialog/focusOpener';
+import EventDialog from 'src/answers/EventParts/EventDialog';
+import { usePeriodText } from 'src/answers/EventParts/usePeriodText';
+import { useDialogState } from 'src/ui/Dialog/useDialogState';
 import { getShortRangeText } from 'src/utils/eventPeriod';
 
 import type { DatedEvent } from './timelineItems';
 
 import * as Styled from './stepStyles';
 
-/** A short step on one line, its date and its title. A press opens its own detail. */
-function StepLine({ dated }: { dated: DatedEvent }) {
+/** A short step on one line, its date and its title, which opens its dialog. */
+function StepLine({ dated: { event, period } }: { dated: DatedEvent }) {
   const { i18n } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
-  const toPeriodText = usePeriodText();
-  const { event, period } = dated;
+  const dialog = useDialogState();
+  const periodText = usePeriodText(event, period);
 
   return (
     <>
       <Styled.StepButton
         aria-haspopup="dialog"
         onClick={({ currentTarget }) => {
-          focusOpener(currentTarget);
-          setIsOpen(true);
+          dialog.open(currentTarget);
         }}
         type="button"
       >
         <Styled.StepDate data-date>{getShortRangeText(i18n.language, period.first, period.last)}</Styled.StepDate>{' '}
         <Styled.StepTitle>{event.title}</Styled.StepTitle>
       </Styled.StepButton>
-      {isOpen && (
-        <Dialog
-          onClose={() => {
-            setIsOpen(false);
-          }}
-          subtitle={toPeriodText(event, period)}
-          title={event.title}
-        >
-          <EventDetail event={event} />
-        </Dialog>
-      )}
+      {dialog.isOpen && <EventDialog event={event} onClose={dialog.close} periodText={periodText} />}
     </>
   );
 }

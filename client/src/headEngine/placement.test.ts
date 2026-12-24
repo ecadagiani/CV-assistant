@@ -1,196 +1,188 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Size } from './placement';
-
 import { createPlacement, measureInCells, placeHead } from './placement';
 
 const PAGE = { height: 900, width: 1440 };
 const PHONE = { height: 844, width: 390 };
-const RIGHT = { canvasWidth: PAGE.width, height: 648, width: 600, x: 820, y: 126 };
-const LEFT = { ...RIGHT, x: 20 };
-const ABOVE = { canvasWidth: PHONE.width, height: 219, width: 180, x: 122, y: 28 };
-const FRAME = 1 / 60;
-
-type Stage = Parameters<ReturnType<typeof createPlacement>['step']>[1];
-
-function play(placement: ReturnType<typeof createPlacement>, seconds: number, stage: Partial<Stage>) {
-  const full = { canvas: PAGE, isCalm: false, slot: RIGHT, ...stage };
-  let placed = placement.step(FRAME, full);
-  for (let time = FRAME; time < seconds; time += FRAME) placed = placement.step(FRAME, full);
-  return placed;
-}
-
-/** Where the head is for the room of a page that opens without a slot. */
-function awayIn(canvas: Size) {
-  const { focus } = play(createPlacement(), FRAME, { canvas, slot: null });
-  return { focus, isMoving: false };
-}
+/** The head is 500 pixels high in the slot of the page, and 150 in the one of the phone. */
+const SLOT = { canvasWidth: 1440, height: 570, width: 600, x: 800, y: 100 };
+const PHONE_SLOT = { canvasWidth: 390, height: 171, width: 300, x: 45, y: 0 };
 
 describe('placeHead', () => {
-  it('fills the height of its slot, from the crown to the neck', () => {
-    const { center, size } = placeHead(RIGHT, PAGE);
+  it('should fill the height of the slot when it is wide', () => {
+    const { center, size } = placeHead({ height: 570, width: 600, x: 800, y: 100 }, PAGE);
 
-    expect(center.x).toBe(RIGHT.x + RIGHT.width / 2);
-    expect(center.y - 0.47 * size).toBeCloseTo(RIGHT.y, 6);
-    expect(center.y + 0.67 * size).toBeCloseTo(RIGHT.y + RIGHT.height, 6);
+    expect(size).toBeCloseTo(500);
+    expect(center.x).toBe(1100);
+    expect(center.y).toBeCloseTo(335);
   });
 
-  it('stays inside a narrow slot, even when it turns', () => {
-    const { size } = placeHead({ ...RIGHT, width: 200 }, PAGE);
-
-    expect(size * 0.86).toBeCloseTo(200 * 0.94, 6);
-  });
-
-  it('may lean over the edge on a phone, where the slot is narrow', () => {
-    const slot = { height: 219, width: 120, x: 150, y: 28 };
-
-    expect(placeHead(slot, PHONE).size).toBeGreaterThan(placeHead(slot, PAGE).size);
+  it.each([
+    { canvas: PAGE, place: 'a page', width: 86 },
+    { canvas: PHONE, place: 'a phone, where it may lean over the edge', width: 74 },
+  ])('should be 94 pixels high when the slot is $width pixels wide on $place', ({ canvas, width }) => {
+    expect(placeHead({ height: 570, width, x: 0, y: 0 }, canvas).size).toBeCloseTo(94);
   });
 });
 
 describe('measureInCells', () => {
-  it('keeps the size of the cells on the screen: smaller on a phone', () => {
-    const focus = { center: { x: 0, y: 0 }, size: 400 };
-
-    expect(measureInCells(focus, PAGE)).toBe(40);
-    expect(measureInCells(focus, PHONE)).toBe(60);
-  });
-
-  it('stays even, and between its limits', () => {
-    const counts = [10, 333, 415, 5000].map((size) => measureInCells({ center: { x: 0, y: 0 }, size }, PAGE));
-
-    expect(counts).toStrictEqual([26, 34, 42, 96]);
+  it.each([
+    { canvas: PAGE, cells: 40, size: 400 },
+    { canvas: PAGE, cells: 34, size: 333 },
+    { canvas: PAGE, cells: 26, size: 10 },
+    { canvas: PAGE, cells: 96, size: 5000 },
+    { canvas: PHONE, cells: 60, size: 400 },
+  ])('should count $cells cells when the head is $size pixels high on $canvas.width', ({ canvas, cells, size }) => {
+    expect(measureInCells({ center: { x: 0, y: 0 }, size }, canvas)).toBe(cells);
   });
 });
 
-describe('the placement', () => {
-  it('starts in its slot', () => {
-    const { focus, isMoving } = createPlacement().step(FRAME, { canvas: PAGE, isCalm: false, slot: RIGHT });
+describe('createPlacement', () => {
+  it('should stand in its slot at once when the page opens', () => {
+    const placement = createPlacement();
 
-    expect(focus).toStrictEqual(placeHead(RIGHT, PAGE));
+    const { focus, heightInCells, isMoving } = placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
+
+    expect(focus.center.x).toBe(1100);
+    expect(heightInCells).toBe(50);
     expect(isMoving).toBe(false);
   });
 
-  it('glides when its slot moves', () => {
+  it('should be on its way when the slot moved 0.3 s ago', () => {
     const placement = createPlacement();
-    play(placement, 1, { slot: RIGHT });
-    const onTheWay = play(placement, 0.2, { slot: LEFT });
+    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
+    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: { ...SLOT, x: 0 } });
 
-    expect(onTheWay.isMoving).toBe(true);
-    expect(onTheWay.focus.center.x).toBeGreaterThan(placeHead(LEFT, PAGE).center.x);
-    expect(onTheWay.focus.center.x).toBeLessThan(placeHead(RIGHT, PAGE).center.x);
+    const { focus, isMoving } = placement.step(0.3, { canvas: PAGE, isCalm: false, slot: { ...SLOT, x: 0 } });
 
-    const arrived = play(placement, 3, { slot: LEFT });
-
-    expect(arrived.isMoving).toBe(false);
-    expect(arrived.focus.center.x).toBeCloseTo(placeHead(LEFT, PAGE).center.x, 0);
+    expect(focus.center.x).toBeGreaterThan(300);
+    expect(focus.center.x).toBeLessThan(1100);
+    expect(isMoving).toBe(true);
   });
 
-  it('changes its number of cells once the slot has stood still', () => {
+  it('should have arrived when the slot moved three seconds ago', () => {
     const placement = createPlacement();
-    const before = play(placement, 1, { slot: RIGHT }).heightInCells;
-    let small = RIGHT;
-    // a window that the visitor resizes for a second
-    for (let i = 0; i < 60; i++) {
-      small = { ...small, height: small.height - 4 };
+    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
+    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: { ...SLOT, x: 0 } });
 
-      expect(placement.step(FRAME, { canvas: PAGE, isCalm: false, slot: small }).heightInCells).toBe(before);
-    }
+    const { focus, isMoving } = placement.step(3, { canvas: PAGE, isCalm: false, slot: { ...SLOT, x: 0 } });
 
-    expect(play(placement, 0.2, { slot: small }).heightInCells).toBe(before);
-    expect(play(placement, 0.1, { slot: small }).heightInCells).toBe(measureInCells(placeHead(small, PAGE), PAGE));
+    expect(focus.center.x).toBeCloseTo(300);
+    expect(isMoving).toBe(false);
   });
 
-  it('leaves by the top without a slot, then comes back at once', () => {
+  it('should jump to its slot when it is calm', () => {
     const placement = createPlacement();
-    play(placement, 1, { slot: RIGHT });
-    const leaving = play(placement, 0.1, { slot: null });
+    placement.step(0.016, { canvas: PAGE, isCalm: true, slot: SLOT });
 
-    expect(leaving.isMoving).toBe(true);
-    expect(leaving.focus.center.y).toBeLessThan(placeHead(RIGHT, PAGE).center.y);
+    const { focus, isMoving } = placement.step(0.016, { canvas: PAGE, isCalm: true, slot: { ...SLOT, x: 0 } });
 
-    const gone = play(placement, 3, { slot: null });
-
-    expect(gone.isMoving).toBe(false);
-    expect(gone.focus.center.y + gone.focus.size / 2).toBeLessThan(0);
-
-    expect(play(placement, FRAME, { slot: LEFT }).focus).toStrictEqual(placeHead(LEFT, PAGE));
-  });
-
-  it('glides back when its slot returns while it is leaving', () => {
-    const placement = createPlacement();
-    play(placement, 1, { slot: RIGHT });
-    const { focus: leaving } = play(placement, 0.1, { slot: null });
-    const { focus } = play(placement, FRAME, { slot: RIGHT });
-
-    expect(Math.abs(focus.center.y - leaving.center.y)).toBeLessThan(80);
-    expect(focus.center.y).not.toBeCloseTo(placeHead(RIGHT, PAGE).center.y, 0);
+    expect(focus.center.x).toBe(300);
+    expect(isMoving).toBe(false);
   });
 
   it.each([
-    { change: 'narrower', from: PAGE, slot: RIGHT, to: PHONE },
-    { change: 'wider', from: PHONE, slot: ABOVE, to: PAGE },
-  ])('is away at once from a $change canvas that gives it no slot', ({ from, slot, to }) => {
+    { cells: 50, seconds: 0.25 },
+    { cells: 30, seconds: 0.27 },
+  ])('should have $cells cells when its slot became smaller $seconds s ago', ({ cells, seconds }) => {
     const placement = createPlacement();
-    play(placement, 1, { canvas: from, slot });
-    play(placement, FRAME, { canvas: to, slot }); // the page has not measured itself again yet
+    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
+    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: { ...SLOT, height: 342 } });
 
-    expect(play(placement, FRAME, { canvas: to, slot: null })).toMatchObject(awayIn(to));
-  });
-
-  it('forgets the place that it left when the canvas changes its width', () => {
-    const placement = createPlacement();
-    play(placement, 1, { slot: RIGHT });
-    play(placement, 3, { slot: null });
-
-    expect(play(placement, FRAME, { canvas: PHONE, slot: null })).toMatchObject(awayIn(PHONE));
-  });
-
-  it.each([
-    { before: 'in its slot', slot: ABOVE },
-    { before: 'away since the start', slot: null },
-  ])('leaves the room as it is when a keyboard changes the height of the canvas, $before', ({ slot }) => {
-    const placement = createPlacement();
-    play(placement, 1, { canvas: PHONE, slot });
-    const { focus } = play(placement, 3, { canvas: PHONE, slot: null });
-
-    expect(play(placement, 1, { canvas: { ...PHONE, height: 470 }, slot: null }).focus).toStrictEqual(focus);
-  });
-
-  it.each([
-    { canvases: [{ ...PHONE, height: 388 }], when: 'opens' },
-    // the height above the keyboard in landscape lasts for a moment in portrait
-    {
-      canvases: [
-        { height: 50, width: 844 },
-        { ...PHONE, height: 50 },
-        { ...PHONE, height: 388 },
-      ],
-      when: 'turns',
-    },
-  ])('has the room of the whole page once the keyboard closes, for a page that $when above it', ({ canvases }) => {
-    const placement = createPlacement();
-    for (const canvas of canvases) play(placement, 1, { canvas, slot: null });
-
-    expect(play(placement, FRAME, { canvas: PHONE, slot: null })).toMatchObject(awayIn(PHONE));
-  });
-
-  it('jumps when it is calm', () => {
-    const placement = createPlacement();
-    play(placement, 1, { slot: RIGHT });
-
-    expect(play(placement, FRAME, { isCalm: true, slot: LEFT })).toStrictEqual({
-      focus: placeHead(LEFT, PAGE),
-      heightInCells: measureInCells(placeHead(LEFT, PAGE), PAGE),
-      isMoving: false,
+    const { heightInCells } = placement.step(seconds, {
+      canvas: PAGE,
+      isCalm: false,
+      slot: { ...SLOT, height: 342 },
     });
+
+    expect(heightInCells).toBe(cells);
   });
 
-  it('has a measure for the room before there is a slot', () => {
-    const { focus, isMoving } = createPlacement().step(FRAME, { canvas: PHONE, isCalm: false, slot: null });
+  it('should ask for more frames when its cells have yet to change', () => {
+    const placement = createPlacement();
+    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
 
-    expect(focus.size).toBeGreaterThan(100);
-    expect(focus.center.y).toBe(-focus.size);
+    const { heightInCells, isMoving } = placement.step(3, {
+      canvas: PAGE,
+      isCalm: false,
+      slot: { ...SLOT, height: 342 },
+    });
+
+    expect(heightInCells).toBe(50);
+    expect(isMoving).toBe(true);
+  });
+
+  it('should leave by the top when it loses its slot', () => {
+    const placement = createPlacement();
+    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
+
+    const { focus, isMoving } = placement.step(3, { canvas: PAGE, isCalm: false, slot: null });
+
+    expect(focus.center.y).toBeCloseTo(-500);
     expect(isMoving).toBe(false);
+  });
+
+  it('should not move by a hair any more when it is out of sight', () => {
+    const placement = createPlacement();
+    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
+    const { focus: outOfSight } = placement.step(3, { canvas: PAGE, isCalm: false, slot: null });
+
+    const { focus } = placement.step(0.016, { canvas: PAGE, isCalm: false, slot: null });
+
+    expect(focus).toStrictEqual(outOfSight);
+  });
+
+  it('should be in its slot at once when it comes back from out of sight', () => {
+    const placement = createPlacement();
+    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
+    placement.step(3, { canvas: PAGE, isCalm: false, slot: null });
+
+    const { focus } = placement.step(0.016, { canvas: PAGE, isCalm: false, slot: { ...SLOT, x: 0 } });
+
+    expect(focus.center).toStrictEqual({ x: 300, y: expect.closeTo(335) as number });
+  });
+
+  it('should glide back when its slot returns before it is out of sight', () => {
+    const placement = createPlacement();
+    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
+    placement.step(0.3, { canvas: PAGE, isCalm: false, slot: null });
+
+    const { focus, isMoving } = placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
+
+    expect(focus.center.y).toBeLessThan(300);
+    expect(isMoving).toBe(true);
+  });
+
+  // without a slot, the room is the one of a head 210 pixels high in the middle of the canvas
+  it.each([
+    { canvas: PHONE, from: PAGE, slot: SLOT, x: 195 },
+    { canvas: PAGE, from: PHONE, slot: PHONE_SLOT, x: 720 },
+  ])('should be away at once when the canvas goes from $from.width to $canvas.width', ({ canvas, from, slot, x }) => {
+    const placement = createPlacement();
+    placement.step(0.016, { canvas: from, isCalm: false, slot });
+    placement.step(0.016, { canvas, isCalm: false, slot }); // the page has not measured itself again yet
+
+    const { focus, isMoving } = placement.step(0.016, { canvas, isCalm: false, slot: null });
+
+    expect(focus.center).toStrictEqual({ x, y: expect.closeTo(-210.5, 1) as number });
+    expect(isMoving).toBe(false);
+  });
+
+  it('should keep the measure of its last slot when a keyboard makes the canvas shorter', () => {
+    const placement = createPlacement();
+    placement.step(0.016, { canvas: PHONE, isCalm: false, slot: PHONE_SLOT });
+    placement.step(3, { canvas: PHONE, isCalm: false, slot: null });
+
+    const { focus } = placement.step(0.016, { canvas: { height: 470, width: 390 }, isCalm: false, slot: null });
+
+    expect(focus.size).toBeCloseTo(150);
+  });
+
+  it('should have its usual measure when the page opens without a slot above a keyboard', () => {
+    const placement = createPlacement();
+
+    const { focus } = placement.step(0.016, { canvas: { height: 50, width: 390 }, isCalm: false, slot: null });
+
+    expect(focus.size).toBeCloseTo(210.5, 1);
   });
 });

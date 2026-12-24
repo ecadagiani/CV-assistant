@@ -1,13 +1,20 @@
 /** What the head looks at, and for how long. */
 import type { PageActivity } from '../types';
 
-/** What holds the attention of the head. When the connection is lost, nothing does. */
+/** What holds the attention of the head. */
 export type Occupation = 'speaking' | Exclude<PageActivity, 'off'>;
 
 type Subject = 'away' | 'caret' | 'glance' | 'pointer' | 'text' | 'up' | 'visitor';
 export type Range = readonly [low: number, high: number];
-/** How long it lasts, in seconds, and the share of the way that the head turns: a glance hardly moves it. */
-export type Look = { stay: Range; subject: Subject; turn: number };
+
+export type Look = {
+  /** How long it lasts, in seconds. */
+  stay: Range;
+  subject: Subject;
+  /** The share of the way that the head turns: a glance hardly moves it. */
+  turn: number;
+};
+type WeightedLook = readonly [weight: number, look: Look];
 
 const look = (subject: Subject, turn: number, ...stay: Range): Look => ({ stay, subject, turn });
 
@@ -17,12 +24,12 @@ export const FIRST_LOOKS: Record<Occupation, Look> = {
   listening: look('caret', 0.85, 1.4, 2.4),
   reading: look('text', 0.9, 2, 4),
   speaking: look('visitor', 1, 5, 5),
-  // a prepared answer takes a second, and the LLM two: the head would turn away only to come back at once
+  // most answers come within two seconds: the head would turn away only to come back at once
   thinking: look('visitor', 1, 2.6, 3.2),
 };
 
 /** The looks that follow, each with its weight in the draw. */
-export const NEXT_LOOKS: Record<Occupation, readonly (readonly [weight: number, look: Look])[]> = {
+const NEXT_LOOKS: Record<Occupation, readonly WeightedLook[]> = {
   idle: [
     [5, look('visitor', 1, 3.6, 7.5)],
     [3, look('away', 0.9, 1.8, 3.8)],
@@ -39,7 +46,6 @@ export const NEXT_LOOKS: Record<Occupation, readonly (readonly [weight: number, 
     [3, look('visitor', 0.8, 1.6, 3)],
     [1, look('away', 0.6, 1, 2)],
   ],
-  // whoever speaks to you looks at you
   speaking: [[1, look('visitor', 1, 4, 6)]],
   thinking: [
     [6, look('up', 0.8, 0.9, 2)],
@@ -48,12 +54,34 @@ export const NEXT_LOOKS: Record<Occupation, readonly (readonly [weight: number, 
   ],
 };
 
-/** A pointer that travels catches the eye. */
+/** The probability to come back to the visitor after a look at anything else. */
+const BACK_TO_VISITOR = 0.72;
+
+/** At a mouse that travels. */
 export const POINTER_LOOK = look('pointer', 0.85, 1, 1.8);
 
-/** Where the head looks when it looks at nothing: angles from the visitor, on either side, a negative pitch upward. */
+/** The looks at nothing: angles from the visitor, on either side. A negative pitch is upward. */
 export const NOWHERE: Partial<Record<Subject, { pitch: Range; yaw: Range }>> = {
   away: { pitch: [-0.22, 0.2], yaw: [0.35, 0.75] },
   glance: { pitch: [-0.12, 0.2], yaw: [0.16, 0.42] },
   up: { pitch: [-0.42, -0.24], yaw: [0.25, 0.55] },
 };
+
+function draw(looks: readonly WeightedLook[], random: () => number): Look | undefined {
+  let left = random() * looks.reduce((total, [weight]) => total + weight, 0);
+  for (const [weight, drawn] of looks) {
+    left -= weight;
+    if (left <= 0) return drawn;
+  }
+  return undefined;
+}
+
+/** Draws the look that comes after one at this subject. */
+export function nextLook(occupation: Occupation, subject: Subject, random: () => number): Look {
+  const looks = NEXT_LOOKS[occupation];
+  const visitor = looks.find(([, { subject: next }]) => next === 'visitor')?.[1] ?? FIRST_LOOKS.idle;
+  const isFree = subject === 'visitor' || occupation === 'thinking' || random() > BACK_TO_VISITOR;
+  if (!isFree) return visitor;
+  const others = looks.filter(([, { subject: next }]) => next !== subject);
+  return draw(others, random) ?? visitor;
+}

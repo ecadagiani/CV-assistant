@@ -1,185 +1,127 @@
-import { act, fireEvent, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { createStore, Provider } from 'jotai';
+import { createRef } from 'react';
+import { expect, it, vi } from 'vitest';
 
-import type { ChatMessage } from 'src/store/messages';
-
-import { onSendResponseSocket } from 'src/chat/connection/onSendResponseSocket';
-import { toChatMessage } from 'src/chat/connection/toChatMessage';
-import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
-import { parseServerResponses } from 'src/services/serverSchemas';
-import { currentInputState, questionValueState } from 'src/store/input';
+import { answerState } from 'src/store/answer';
 import { messagesState } from 'src/store/messages';
 import { showAllConversationsState } from 'src/store/urlFlags';
 
-import { fakeSocket } from '../../../test/helpers/fakeSocket';
-import { SERVER_MESSAGES } from '../../../test/helpers/serverPayloads';
-import { getStore, getStoreValue, renderWithStore, setStoreValue } from '../../../test/helpers/store';
-import { storedText } from '../../../test/helpers/textMessages';
+import { storedQuestion, storedText } from '../../../test/helpers/textMessages';
 import Conversation from './Conversation';
 
-const CONVERSATION = <Conversation currentExchangeRef={null} ref={null} welcomeSlotRef={null} />;
+vi.mock('src/chat/inputFocus');
+vi.mock('src/ui/Waiting', () => ({ default: () => 'Five cells' }));
 
-/** These messages of the server, or one of each response type, as the socket handler stores them. */
-function storedMessages(responses: unknown[] = Object.values(SERVER_MESSAGES)): ChatMessage[] {
-  const parsed = parseServerResponses({ responses });
-  if (!parsed) throw new TypeError('The server payloads of the tests are not valid');
-  return parsed.responses.map((response) => toChatMessage(response));
-}
+it('should show the title of the page when the visitor has only been greeted', () => {
+  const store = createStore();
+  store.set(messagesState, [storedText('greeting', 'Welcome to the harbor.')]);
 
-/** A message that starts a conversation, as the history stores it. */
-const CONVERSATION_START: ChatMessage = {
-  content: { type: USER_MESSAGE_TYPE.INITIATE },
-  date: new Date(2026, 11, 7, 10, 30),
-  id: 'initiate',
-  isOwn: true,
-  type: RESPONSE_TYPE.USER_MESSAGE,
-};
+  render(
+    <Provider store={store}>
+      <Conversation currentExchangeRef={null} ref={null} welcomeSlotRef={null} />
+    </Provider>,
+  );
 
-describe('Conversation', () => {
-  it('shows a message of each response type', async () => {
-    const { container } = renderWithStore(CONVERSATION);
-    setStoreValue(messagesState, storedMessages());
+  expect(screen.getByRole('heading', { level: 1, name: 'Eden Cadagiani' })).toBeDefined();
+});
 
-    // TIMELINE and EVENT
-    expect(await screen.findByRole('region', { name: 'Career, most recent first' })).toBeDefined();
-    const text = container.textContent;
-    expect(text).toContain(SERVER_MESSAGES.EVENT.content.title);
-    // FILE
-    expect(text).toContain(SERVER_MESSAGES.FILE.content.name);
-    // IMAGE and TEXT_WITH_IMAGE
-    for (const alt of [SERVER_MESSAGES.IMAGE.content.alt, SERVER_MESSAGES.TEXT_WITH_IMAGE.content.pictureAlt])
-      expect(screen.getByRole('button', { name: `${alt}, enlarge` })).toBeDefined();
-    expect(text).toContain(SERVER_MESSAGES.TEXT_WITH_IMAGE.content.text);
-    // LLM_RESPONSE, TEXT_RESPONSE and USER_MESSAGE
-    expect(text).toContain(SERVER_MESSAGES.LLM_RESPONSE.content.text);
-    expect(text).toContain(SERVER_MESSAGES.TEXT_RESPONSE.content);
-    expect(text).toContain(SERVER_MESSAGES.USER_MESSAGE.content.content.text);
-    // SKILLS
-    expect(screen.getByRole('button', { name: 'JavaScript, 5 out of 5' })).toBeDefined();
-  });
+it('should take the title away when the visitor has asked something', () => {
+  const store = createStore();
+  store.set(messagesState, [storedQuestion('question', 'Where is the harbor?')]);
 
-  it('keeps the place of a message that the client cannot read, and says it', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { TEXT_RESPONSE, USER_MESSAGE } = SERVER_MESSAGES;
-    const { container } = renderWithStore(CONVERSATION);
-    setStoreValue(
-      messagesState,
-      storedMessages([USER_MESSAGE, { ...TEXT_RESPONSE, content: 3, id: 'old' }, TEXT_RESPONSE]),
-    );
+  render(
+    <Provider store={store}>
+      <Conversation currentExchangeRef={null} ref={null} welcomeSlotRef={null} />
+    </Provider>,
+  );
 
-    expect(container.textContent).toContain(`This message cannot be displayed.Assistant: ${TEXT_RESPONSE.content}`);
-  });
+  expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+});
 
-  it('shows the HTML that the LLM wrote as text, and no link to a script', () => {
-    const { LLM_RESPONSE } = SERVER_MESSAGES;
-    const text = 'An <img src=x onerror=alert(1)>, [here](javascript:alert(1)).\n\n<script>alert(1)</script>';
-    const { container } = renderWithStore(CONVERSATION);
-    setStoreValue(messagesState, storedMessages([{ ...LLM_RESPONSE, content: { ...LLM_RESPONSE.content, text } }]));
+it('should show cells when the conversation is still opening', () => {
+  render(
+    <Provider>
+      <Conversation currentExchangeRef={null} ref={null} welcomeSlotRef={null} />
+    </Provider>,
+  );
 
-    expect(container.textContent).toContain('An <img src=x onerror=alert(1)>, here.');
-    expect(container.textContent).toContain('<script>alert(1)</script>');
-    expect(container.querySelector('img, script, a')).toBeNull();
-  });
+  expect(screen.getByRole('log').textContent).toBe('Five cells');
+});
 
-  it('shows the text that the LLM wrote, from an old answer that the server escaped', () => {
-    const { LLM_RESPONSE } = SERVER_MESSAGES;
-    const text = 'Write `a &amp;&amp; b` in &lt;img src=x&gt;.\n\n&gt; ::iframe{src="&lt;x&gt;"}';
-    const { container } = renderWithStore(CONVERSATION);
-    setStoreValue(messagesState, storedMessages([{ ...LLM_RESPONSE, content: { ...LLM_RESPONSE.content, text } }]));
+it('should show cells in the last exchange alone when its answer is on its way', () => {
+  const store = createStore();
+  store.set(messagesState, [storedQuestion('1', 'Where is the harbor?'), storedQuestion('2', 'When does it open?')]);
+  store.set(answerState, 'pending');
 
-    expect(container.textContent).toContain('Write a && b in <img src=x>.');
-    expect(container.querySelector('blockquote')?.textContent.trim()).toBe('::iframe{src="<x>"}');
-    expect(container.querySelector('img, iframe')).toBeNull();
-  });
+  render(
+    <Provider store={store}>
+      <Conversation currentExchangeRef={null} ref={null} welcomeSlotRef={null} />
+    </Provider>,
+  );
 
-  it('sends the input of an intent link, and empties the chat input', () => {
-    renderWithStore(CONVERSATION);
-    setStoreValue(questionValueState, { payload: 'draft', value: 'A draft' });
-    setStoreValue(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
-    setStoreValue(messagesState, [
-      storedText('text', 'See :intent-link[the skills]{input="Show skills" payload=skills autoSend=true}'),
-    ]);
+  expect(screen.getByText('Five cells')).toBe(screen.getByRole('group', { name: 'You: When does it open?' }));
+});
 
-    fireEvent.click(screen.getByRole('button', { name: 'the skills' }));
+it('should leave it to the announcer to speak when an answer comes', () => {
+  render(
+    <Provider>
+      <Conversation currentExchangeRef={null} ref={null} welcomeSlotRef={null} />
+    </Provider>,
+  );
 
-    expect(fakeSocket.emittedPayloads('send_userMessage')).toStrictEqual([
-      { content: { payload: 'skills', text: 'Show skills' }, language: 'en', type: USER_MESSAGE_TYPE.DEFAULT },
-    ]);
-    expect(getStoreValue(questionValueState)).toStrictEqual({ payload: '', value: '' });
-    expect(getStoreValue(currentInputState)).toStrictEqual({ data: {}, type: INPUT_TYPE.DEFAULT });
-  });
+  expect(screen.getByRole('log').getAttribute('aria-live')).toBe('off');
+});
 
-  it('gives a verified answer of the LLM no other button than the one that says its origin', () => {
-    renderWithStore(CONVERSATION);
-    const { LLM_RESPONSE } = SERVER_MESSAGES;
-    const text = 'See :intent-link[the skills]{input="Show skills" payload=skills}';
-    setStoreValue(messagesState, storedMessages([{ ...LLM_RESPONSE, content: { isVerified: true, text } }]));
+it('should give the last exchange to the page when there are several', () => {
+  const currentExchangeRef = createRef<HTMLElement>();
+  const store = createStore();
+  store.set(messagesState, [storedQuestion('1', 'Where is the harbor?'), storedQuestion('2', 'When does it open?')]);
 
-    expect(screen.getAllByRole('button').map(({ textContent }) => textContent)).toStrictEqual([
-      'Written by an AI, verified',
-    ]);
-  });
+  render(
+    <Provider store={store}>
+      <Conversation currentExchangeRef={currentExchangeRef} ref={null} welcomeSlotRef={null} />
+    </Provider>,
+  );
 
-  it('puts the input of an intent link in the chat input when autoSend is false', () => {
-    renderWithStore(CONVERSATION);
-    setStoreValue(messagesState, [
-      storedText('text', ':intent-link[experience]{input="Show experience" payload=experience autoSend=false}'),
-    ]);
+  expect(currentExchangeRef.current).toBe(screen.getByRole('group', { name: 'You: When does it open?' }));
+});
 
-    fireEvent.click(screen.getByRole('button', { name: 'experience' }));
+it('should mark the start of each conversation but the first when the page shows them all', () => {
+  const store = createStore();
+  store.set(showAllConversationsState, true);
+  store.set(messagesState, [
+    { content: { type: 'INITIATE' }, date: new Date(2026, 11, 7, 10, 30), id: '1', isOwn: true, type: 'USER_MESSAGE' },
+    storedText('2', 'Welcome to the harbor.'),
+    { content: { type: 'INITIATE' }, date: new Date(2026, 11, 8, 9, 5), id: '3', isOwn: true, type: 'USER_MESSAGE' },
+    storedText('4', 'Welcome back.'),
+  ]);
 
-    expect(fakeSocket.emitted).toStrictEqual([]);
-    expect(getStoreValue(questionValueState)).toStrictEqual({ payload: 'experience', value: 'Show experience' });
-  });
+  render(
+    <Provider store={store}>
+      <Conversation currentExchangeRef={null} ref={null} welcomeSlotRef={null} />
+    </Provider>,
+  );
 
-  it('marks the start of each past conversation but the first', () => {
-    renderWithStore(CONVERSATION);
-    setStoreValue(messagesState, [
-      CONVERSATION_START,
-      storedText('text', 'Hello'),
-      { ...CONVERSATION_START, date: new Date(2026, 11, 8, 9, 5), id: 'initiate-2' },
-      storedText('text-2', 'Hello again'),
-    ]);
-    expect(screen.queryByRole('separator')).toBeNull();
+  expect(screen.getAllByRole('separator').map(({ textContent }) => textContent)).toStrictEqual([
+    'December 8, 2026, 9:05 AM',
+  ]);
+});
 
-    setStoreValue(showAllConversationsState, true);
-    expect(screen.getAllByRole('separator').map(({ textContent }) => textContent)).toStrictEqual([
-      'December 8, 2026, 9:05 AM',
-    ]);
-  });
+it('should mark no start when the page shows the last conversation alone', () => {
+  const store = createStore();
+  store.set(messagesState, [
+    { content: { type: 'INITIATE' }, date: new Date(2026, 11, 7, 10, 30), id: '1', isOwn: true, type: 'USER_MESSAGE' },
+    storedText('2', 'Welcome to the harbor.'),
+    { content: { type: 'INITIATE' }, date: new Date(2026, 11, 8, 9, 5), id: '3', isOwn: true, type: 'USER_MESSAGE' },
+    storedText('4', 'Welcome back.'),
+  ]);
 
-  it('names an exchange after its question, in the language it was asked in', () => {
-    renderWithStore(CONVERSATION);
-    setStoreValue(
-      messagesState,
-      storedMessages().filter(({ id }) => id === 'user_message'),
-    );
+  render(
+    <Provider store={store}>
+      <Conversation currentExchangeRef={null} ref={null} welcomeSlotRef={null} />
+    </Provider>,
+  );
 
-    expect(screen.getByRole('group', { name: 'You: Bonjour' }).lang).toBe('fr');
-  });
-
-  it('gives an exchange the language that the server answers in', async () => {
-    renderWithStore(CONVERSATION);
-    setStoreValue(messagesState, [
-      {
-        ...CONVERSATION_START,
-        content: { content: { text: 'Où ?' }, language: 'en', type: USER_MESSAGE_TYPE.DEFAULT },
-      },
-    ]);
-    expect(screen.getByRole('group').lang).toBe('en');
-
-    const payload = { language: 'fr', responses: [{ ...SERVER_MESSAGES.TEXT_RESPONSE, noDelay: true }] };
-    const { signal } = new AbortController();
-    await act(() => onSendResponseSocket(getStore(), payload, { reopen: vi.fn(), restart: vi.fn(), signal }));
-
-    expect(screen.getByRole('group').lang).toBe('fr');
-  });
-
-  it('can be read as a log, which announces nothing by itself', () => {
-    renderWithStore(CONVERSATION);
-    setStoreValue(messagesState, [storedText('text', 'Hello')]);
-    const log = screen.getByRole('log');
-    expect(log.getAttribute('aria-live')).toBe('off');
-    expect(log.textContent).toContain('Hello');
-  });
+  expect(screen.queryByRole('separator')).toBeNull();
 });

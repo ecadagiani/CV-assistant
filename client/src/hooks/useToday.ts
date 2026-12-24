@@ -9,5 +9,5 @@ const subscribe = (onChange: () => void) => {
   };
 };
 
-/** The day of today, as `toDateString` writes it: a page can stay open overnight. */
+/** Today, as `toDateString` writes it: a page can stay open overnight. */
 export const useToday = (): string => useSyncExternalStore(subscribe, () => new Date().toDateString());

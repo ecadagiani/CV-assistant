@@ -77,11 +77,6 @@ export const client = [
               target: './src/chat',
             },
             {
-              from: './test/helpers/store.tsx',
-              message: 'answers, ui and hooks know no store: their tests render them without one.',
-              target: ['./src/answers', './src/ui', './src/hooks'],
-            },
-            {
               except: ['./constants', './hooks', './i18n', './styles', './utils'],
               from: './src',
               message: 'hooks are generic: they import only styles, i18n, constants and utils.',

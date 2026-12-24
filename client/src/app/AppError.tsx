@@ -4,7 +4,7 @@ import fr from 'src/i18n/fr';
 import 'src/styles/appError.css';
 
 /**
- * Stands for the whole page when it failed to render. i18next, a provider or a styled component may be what failed: the
+ * Replaces the whole page when it fails to render. i18next, a provider or a styled component may be what failed: the
  * texts come straight from their files, in both languages, and the styles from a style sheet.
  */
 function AppError() {

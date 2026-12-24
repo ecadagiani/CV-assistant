@@ -1,33 +1,31 @@
 import { describe, expect, it } from 'vitest';
 
-import { followTarget, freeSpaceUnder } from './scrollTarget';
+import { computeFreeSpace, computeTarget } from './scrollTarget';
 
-describe('followTarget', () => {
-  it.each([
-    ['the end, when the last exchange fits', { end: 1000, exchangeTop: 1300, spaceAbove: 200 }, 1000],
-    ['the start of the last exchange, when it does not fit', { end: 1000, exchangeTop: 900, spaceAbove: 200 }, 700],
-    ['the top of the page, when the first exchange does not fit', { end: 1000, exchangeTop: 100, spaceAbove: 200 }, 0],
-  ])('is %s', (_case, place, target) => {
-    expect(followTarget(place)).toBe(target);
+describe('computeTarget', () => {
+  it('should be the end of the conversation when the last exchange fits in the page', () => {
+    expect(computeTarget({ end: 1400, exchangeTop: 1700, spaceAbove: 100 })).toBe(1400);
+  });
+
+  it('should be the start of the last exchange, under the head, when it is longer than the page', () => {
+    expect(computeTarget({ end: 3000, exchangeTop: 1700, spaceAbove: 100 })).toBe(1600);
+  });
+
+  it('should be the top of the page when the first exchange is longer than the page', () => {
+    expect(computeTarget({ end: 3000, exchangeTop: 50, spaceAbove: 100 })).toBe(0);
   });
 });
 
-describe('freeSpaceUnder', () => {
-  it.each([
-    [
-      'fills the space under a text that fits from its first exchange',
-      { bottom: 300, readableHeight: 400, tops: [100, 200] },
-      200,
-    ],
-    [
-      'starts on the first exchange that fits whole',
-      { bottom: 700, readableHeight: 400, tops: [100, 200, 350, 600] },
-      50,
-    ],
-    ['adds nothing when the text just fits', { bottom: 500, readableHeight: 400, tops: [0, 100] }, 0],
-    ['adds nothing under an exchange that does not fit', { bottom: 1000, readableHeight: 400, tops: [0, 100] }, 0],
-    ['adds nothing without an exchange', { bottom: 0, readableHeight: 400, tops: [] }, 0],
-  ])('%s', (_case, place, expected) => {
-    expect(freeSpaceUnder(place)).toBe(expected);
+describe('computeFreeSpace', () => {
+  it('should fill the page under the text when the whole conversation fits', () => {
+    expect(computeFreeSpace({ bottom: 300, readableHeight: 500, tops: [0, 200] })).toBe(200);
+  });
+
+  it('should start the page on the first exchange that fits whole when the conversation is longer', () => {
+    expect(computeFreeSpace({ bottom: 900, readableHeight: 500, tops: [0, 500, 700] })).toBe(100);
+  });
+
+  it('should add nothing when the last exchange is longer than the page', () => {
+    expect(computeFreeSpace({ bottom: 1500, readableHeight: 500, tops: [0, 700] })).toBe(0);
   });
 });

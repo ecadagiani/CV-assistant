@@ -1,6 +1,6 @@
 import { css } from 'styled-components';
 
-/** For what a sheet of paper cannot use: a button, the help to read a drawing. */
+/** For what is of no use on paper, such as a button. */
 export const notOnPaper = css`
   @media print {
     display: none;

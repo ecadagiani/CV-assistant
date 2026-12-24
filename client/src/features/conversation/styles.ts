@@ -6,8 +6,8 @@ import { stillBox } from 'src/styles/still';
 import { appearLate } from 'src/ui/Waiting/styles';
 
 /**
- * The conversation scrolls here, not in the page itself. The area around it (Chat) gives --veil-target,
- * --veil-at-last-answer, --fade and --covered.
+ * The conversation scrolls here, not in the page itself. ChatPage gives --veil-target, --veil-at-last-answer, --fade and
+ * --covered.
  */
 export const Scroller = styled.div`
   --veil: var(--veil-target);
@@ -17,7 +17,7 @@ export const Scroller = styled.div`
   overscroll-behavior: auto contain; /* sideways, a finger moves the page that it zoomed */
   scroll-behavior: smooth;
 
-  /* where the scroll of the chat stops, and the one of the browser: under the head, and above the end of the page */
+  /* where a scroll stops, by the chat or the browser: under the head, and above the end of the page */
   scroll-padding-block: calc(var(--veil-at-last-answer) + var(--fade) + 4px) calc(var(--covered) + var(--text-bottom));
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--ink-2) 50%, transparent) transparent;
@@ -31,7 +31,7 @@ export const Scroller = styled.div`
   transition: --veil var(--d-veil);
   ${stillBox}
 
-  /* the area around it draws the ring (Chat) */
+  /* ChatPage draws the ring around it */
   &:focus-visible {
     outline: none;
   }
@@ -67,7 +67,7 @@ const arrivalStyle = css`
   }
 `;
 
-/** The column of the text. Beside the head, it stands just above the input; under the head, it starts right under it. */
+/** The column of the text: just above the input beside the head, right under the head on a narrow page. */
 export const Flow = styled.div<{ $isArrival: boolean }>`
   display: flex;
   flex-direction: column;
@@ -83,7 +83,7 @@ export const Flow = styled.div<{ $isArrival: boolean }>`
 
   @media ${MEDIA.stacked} {
     justify-content: flex-start;
-    padding-bottom: calc(var(--text-bottom) + var(--free-space, 0px)); /* --free-space comes from src/chat/scroll.ts */
+    padding-bottom: calc(var(--text-bottom) + var(--free-space, 0px)); /* set by src/chat/scroll */
   }
 
   ${({ $isArrival }) => $isArrival && arrivalStyle}
@@ -93,7 +93,7 @@ export const Flow = styled.div<{ $isArrival: boolean }>`
   }
 `;
 
-/** Above the welcome, the head takes what the text leaves: from 150 px to 46 % of the page, with what is around it. */
+/** Above the welcome, the head takes what the text leaves: from 150 px to 46 % of the page, margins included. */
 export const WelcomeHeadSlot = styled.div`
   display: none;
 
@@ -122,7 +122,7 @@ export const Exchanges = styled.div<{ $isArrival: boolean }>`
   grid-template-columns: minmax(0, 1fr);
   gap: var(--gap-exchange);
 
-  /* the room of the greeting and of the note under it: the name does not move when they come */
+  /* keeps room for the greeting and the note under it: the name does not move when they come */
   ${({ $isArrival }) =>
     $isArrival &&
     css`
@@ -141,7 +141,7 @@ export const Exchanges = styled.div<{ $isArrival: boolean }>`
     `}
 `;
 
-/** Around the cells while the page opens: most often, the answer comes before them. */
+/** Holds the cells back while the page opens: most often, the greeting comes before they show. */
 export const Opening = styled.div`
   ${appearLate}
 `;

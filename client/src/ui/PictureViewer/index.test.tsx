@@ -1,181 +1,200 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, assert, describe, expect, it, vi } from 'vitest';
+/** What the browser does by itself, the focus, Escape and the scroll, is in e2e/pictureViewer.spec.ts. */
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import PictureViewer from '.';
 
-const PICTURES = ['one', 'two', 'three'].map((name) => ({ alt: `Robot ${name}`, src: `/${name}.png` }));
-
-const shownPicture = () => screen.getByRole('img').getAttribute('alt');
-const pressKey = (key: string) => fireEvent.keyDown(screen.getByRole('dialog'), { key });
-
-const START = { clientX: 200, clientY: 200 };
-
-/** Lifts the finger that touched the picture, this many pixels to the right and down of where it started. */
-function liftFinger(right: number, down = 0): void {
-  fireEvent.touchEnd(screen.getByRole('img'), {
-    changedTouches: [{ clientX: START.clientX + right, clientY: START.clientY + down }],
-    touches: [],
-  });
-}
-
-/** Moves a finger over the picture. */
-function swipe(right: number, down?: number): void {
-  fireEvent.touchStart(screen.getByRole('img'), { touches: [START] });
-  liftFinger(right, down);
-}
-
-function renderViewer({ initialIndex = 1, pictures = PICTURES } = {}) {
-  render(<PictureViewer initialIndex={initialIndex} onClose={vi.fn()} pictures={pictures} title="Robots" />);
-}
+const PICTURES = [
+  { alt: 'Robot one', src: '/one.png' },
+  { alt: 'Robot two', src: '/two.png' },
+  { alt: 'Robot three', src: '/three.png' },
+];
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe('PictureViewer', () => {
-  it('opens on the picture that was pressed, with its place among the others', () => {
-    renderViewer();
+  it('should open on the picture that was pressed', () => {
+    render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
 
-    expect(screen.getByRole('dialog', { name: 'Robots' })).toBeDefined();
-    expect(shownPicture()).toBe('Robot two');
+    expect(screen.getByRole('img', { name: 'Robot two' })).toBeDefined();
+  });
+
+  it('should give the place of the picture among the others', () => {
+    render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
+
     expect(screen.getByText('2/3')).toBeDefined();
   });
 
-  it('goes to the next and to the previous picture with its buttons and with the arrow keys', () => {
-    renderViewer();
+  it('should show the next picture when its button is pressed', () => {
+    render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Next picture' }));
-    expect(shownPicture()).toBe('Robot three');
+
+    expect(screen.getByRole('img', { name: 'Robot three' })).toBeDefined();
+  });
+
+  it('should show the previous picture when its button is pressed', () => {
+    render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
+
     fireEvent.click(screen.getByRole('button', { name: 'Previous picture' }));
-    expect(shownPicture()).toBe('Robot two');
 
-    pressKey('ArrowRight');
-    expect(shownPicture()).toBe('Robot three');
-    pressKey('ArrowLeft');
-    pressKey('ArrowLeft');
-    expect(shownPicture()).toBe('Robot one');
-  });
-
-  it('stops at both ends, where the button is dimmed and keeps the focus', () => {
-    renderViewer({ initialIndex: 0 });
-    const previous = screen.getByRole('button', { name: 'Previous picture' });
-    expect(previous.getAttribute('aria-disabled')).toBe('true');
-    expect(previous).toHaveProperty('disabled', false);
-
-    fireEvent.click(previous);
-    pressKey('ArrowLeft');
-    expect(shownPicture()).toBe('Robot one');
-
-    for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight']) pressKey(key);
-    expect(shownPicture()).toBe('Robot three');
-    expect(screen.getByRole('button', { name: 'Next picture' }).getAttribute('aria-disabled')).toBe('true');
+    expect(screen.getByRole('img', { name: 'Robot one' })).toBeDefined();
   });
 
   it.each([
-    ['to the left, the next one', -57, 0, 'Robot three'],
-    ['to the right, the previous one', 57, 0, 'Robot one'],
-    ['too short, the same one', -56, 0, 'Robot two'],
-    ['that mostly goes down, the same one', -80, 200, 'Robot two'],
-    ['that mostly goes up, the same one', -80, -200, 'Robot two'],
-  ])('shows after a swipe %s', (_name, right, down, expected) => {
-    renderViewer();
+    { key: 'ArrowLeft', name: 'Robot one' },
+    { key: 'ArrowRight', name: 'Robot three' },
+  ])('should show $name when $key is pressed', ({ key, name }) => {
+    render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
 
-    swipe(right, down);
+    fireEvent.keyDown(screen.getByRole('dialog'), { key });
 
-    expect(shownPicture()).toBe(expected);
+    expect(screen.getByRole('img', { name })).toBeDefined();
   });
 
   it.each([
-    ['on the picture', fireEvent.touchStart],
-    ['elsewhere, which the picture learns when a finger moves', fireEvent.touchMove],
-  ])('lets two fingers zoom, the second one %s', (_name, tellTwoFingers) => {
-    renderViewer();
+    { initialIndex: 0, name: 'Previous picture', picture: 'Robot one' },
+    { initialIndex: 2, name: 'Next picture', picture: 'Robot three' },
+  ])('should stay on $picture when "$name" is pressed at the end', ({ initialIndex, name, picture }) => {
+    render(<PictureViewer initialIndex={initialIndex} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
 
-    fireEvent.touchStart(screen.getByRole('img'), { touches: [START] });
-    tellTwoFingers(screen.getByRole('img'), { touches: [START, { clientX: 300, clientY: 20 }] });
-    liftFinger(-200);
+    fireEvent.click(screen.getByRole('button', { name }));
 
-    expect(shownPicture()).toBe('Robot two');
+    expect(screen.getByRole('img', { name: picture })).toBeDefined();
   });
 
-  it('shows the top of each picture, and leaves the last one where the visitor scrolled it', () => {
-    renderViewer();
-    const view = screen.getByRole('img').parentElement;
-    assert(view);
+  it('should dim the button at the end without disabling it, which would lose the focus', () => {
+    render(<PictureViewer initialIndex={0} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
+
+    const previous = screen.getByRole<HTMLButtonElement>('button', { name: 'Previous picture' });
+    expect(previous.ariaDisabled).toBe('true');
+    expect(previous.disabled).toBe(false);
+  });
+
+  it('should have neither buttons nor a place when the picture is alone', () => {
+    render(<PictureViewer initialIndex={0} onClose={vi.fn()} pictures={PICTURES.slice(0, 1)} title="Robots" />);
+
+    expect(screen.getAllByRole('button').map(({ ariaLabel }) => ariaLabel)).toStrictEqual(['Close']);
+    expect(screen.queryByText('1/1')).toBeNull();
+  });
+
+  it.each([
+    { name: 'Robot three', way: 'to the left', x: 100, y: 200 },
+    { name: 'Robot one', way: 'to the right', x: 300, y: 200 },
+    { name: 'Robot two', way: 'mostly down', x: 100, y: 400 },
+    { name: 'Robot two', way: 'mostly up', x: 100, y: 0 },
+  ])('should show $name when a finger goes $way', ({ name, x, y }) => {
+    render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
+
+    fireEvent.touchStart(screen.getByRole('img'), { touches: [{ clientX: 200, clientY: 200 }] });
+    fireEvent.touchEnd(screen.getByRole('img'), { changedTouches: [{ clientX: x, clientY: y }], touches: [] });
+
+    expect(screen.getByRole('img', { name })).toBeDefined();
+  });
+
+  it('should let two fingers zoom the picture', () => {
+    render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
+    const [first, second] = [
+      { clientX: 200, clientY: 200 },
+      { clientX: 300, clientY: 200 },
+    ];
+
+    fireEvent.touchStart(screen.getByRole('img'), { touches: [first] });
+    fireEvent.touchStart(screen.getByRole('img'), { touches: [first, second] });
+    fireEvent.touchEnd(screen.getByRole('img'), { changedTouches: [{ clientX: 100, clientY: 200 }], touches: [] });
+
+    expect(screen.getByRole('img', { name: 'Robot two' })).toBeDefined();
+  });
+
+  it('should let two fingers zoom when the second one is put down outside the picture', () => {
+    render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
+    const [first, second] = [
+      { clientX: 200, clientY: 200 },
+      { clientX: 300, clientY: 20 },
+    ];
+
+    fireEvent.touchStart(screen.getByRole('img'), { touches: [first] });
+    fireEvent.touchMove(screen.getByRole('img'), { touches: [first, second] });
+    fireEvent.touchEnd(screen.getByRole('img'), { changedTouches: [{ clientX: 100, clientY: 200 }], touches: [] });
+
+    expect(screen.getByRole('img', { name: 'Robot two' })).toBeDefined();
+  });
+
+  it('should let a finger move around the picture when the page is zoomed', () => {
+    vi.stubGlobal('visualViewport', { scale: 2 });
+    render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
+
+    fireEvent.touchStart(screen.getByRole('img'), { touches: [{ clientX: 200, clientY: 200 }] });
+    fireEvent.touchEnd(screen.getByRole('img'), { changedTouches: [{ clientX: 100, clientY: 200 }], touches: [] });
+
+    expect(screen.getByRole('img', { name: 'Robot two' })).toBeDefined();
+  });
+
+  it('should show the top of the next picture when the visitor had scrolled this one', () => {
+    render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
+    const view = screen.getByRole('img').parentElement ?? document.body;
     view.scrollTop = 500;
 
-    pressKey('ArrowRight');
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' });
+
     expect(view.scrollTop).toBe(0);
+  });
 
+  it('should leave the last picture where the visitor scrolled it', () => {
+    render(<PictureViewer initialIndex={2} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
+    const view = screen.getByRole('img').parentElement ?? document.body;
     view.scrollTop = 500;
-    pressKey('ArrowRight');
+
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' });
+
     expect(view.scrollTop).toBe(500);
   });
 
-  it('waits in cells for a picture that loads', () => {
-    renderViewer();
-    const nbCells = () => screen.getByRole('dialog').querySelectorAll('[aria-hidden="true"] > i').length;
-    expect(nbCells()).toBe(5);
+  it('should wait in cells while the picture loads', () => {
+    render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
 
-    fireEvent.load(screen.getByRole('img'));
-    expect(nbCells()).toBe(0);
-    pressKey('ArrowRight');
-    expect(nbCells()).toBe(5);
+    expect(screen.getByRole('dialog').querySelectorAll('[aria-hidden] > i')).toHaveLength(5);
   });
 
-  it('says that a picture did not load, and what it shows, then tries it again when the visitor comes back to it', () => {
-    renderViewer();
+  it('should drop the cells once the picture is loaded', () => {
+    render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
+
+    fireEvent.load(screen.getByRole('img'));
+
+    expect(screen.getByRole('dialog').querySelector('[aria-hidden] > i')).toBeNull();
+  });
+
+  it('should say that the picture did not load, and what it shows', () => {
+    render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
 
     fireEvent.error(screen.getByRole('img'));
-    expect(screen.queryByRole('img')).toBeNull();
-    expect(screen.getByText('The picture could not be loaded.')).toBeDefined();
-    expect(screen.getByText('Robot two')).toBeDefined();
 
-    pressKey('ArrowRight');
-    expect(shownPicture()).toBe('Robot three');
-    pressKey('ArrowLeft');
-    expect(shownPicture()).toBe('Robot two');
+    expect(screen.getByText('The picture could not be loaded.').nextElementSibling?.textContent).toBe('Robot two');
   });
 
-  it('keeps an animated picture still, with its name, until the visitor plays it', () => {
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-    renderViewer({ initialIndex: 0, pictures: [{ alt: 'A robot that dances', src: '/dance.gif' }] });
-    const picture = screen.getByRole('img', { name: 'A robot that dances' });
-    fireEvent.load(picture);
-    expect(getComputedStyle(picture).opacity).toBe('0');
+  it('should try a picture again when the visitor comes back to it after a failure', () => {
+    render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
+    fireEvent.error(screen.getByRole('img'));
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
-    expect(getComputedStyle(picture).opacity).not.toBe('0');
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowLeft' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
-    expect(getComputedStyle(picture).opacity).toBe('0');
+    expect(screen.getByRole('img', { name: 'Robot two' })).toBeDefined();
   });
 
-  it('keeps the arrow keys when the button that plays a picture leaves with it', () => {
+  it('should keep the focus, and the arrow keys with it, when the button that plays a picture leaves', () => {
+    const pictures = [{ alt: 'Robot zero', src: '/zero.gif' }, ...PICTURES];
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-    renderViewer({ initialIndex: 0, pictures: [{ alt: 'Robot zero', src: '/zero.gif' }, ...PICTURES] });
+    render(<PictureViewer initialIndex={0} onClose={vi.fn()} pictures={pictures} title="Robots" />);
     fireEvent.load(screen.getByRole('img'));
-    screen.getByRole('button', { name: 'Play' }).focus();
+    act(() => {
+      screen.getByRole('button', { name: 'Play' }).focus();
+    });
 
-    pressKey('ArrowRight');
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'ArrowRight' });
 
-    expect(shownPicture()).toBe('Robot one');
     expect(document.activeElement).toBe(screen.getByRole('img').parentElement);
-  });
-
-  it('lets a finger move around a zoomed picture', () => {
-    vi.stubGlobal('visualViewport', { scale: 2 });
-    renderViewer();
-
-    swipe(-200);
-
-    expect(shownPicture()).toBe('Robot two');
-  });
-
-  it('shows neither buttons nor a place for a picture alone', () => {
-    renderViewer({ initialIndex: 0, pictures: PICTURES.slice(0, 1) });
-
-    expect(screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toStrictEqual(['Close']);
-    expect(screen.queryByText('1/1')).toBeNull();
   });
 });

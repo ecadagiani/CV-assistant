@@ -1,61 +1,88 @@
 import { describe, expect, it } from 'vitest';
 
-import { createFilter, OPEN_FILTER } from './filter';
+import { arrivingFilter, createFilter, spotOf } from './filter';
 
-const FRAME = 1 / 60;
+/** A head 400 pixels high. */
 const FOCUS = { center: { x: 1000, y: 400 }, size: 400 };
-const ON_THE_BROW = { x: 1050, y: 300 };
 
-function play(
-  filter: ReturnType<typeof createFilter>,
-  seconds: number,
-  stage: Partial<Parameters<ReturnType<typeof createFilter>['step']>[1]>,
-) {
-  const full = { arrival: 0, focus: FOCUS, pointer: null, ...stage };
-  let last = filter.step(FRAME, full);
-  for (let frame = 1; frame < Math.round(seconds / FRAME); frame++) last = filter.step(FRAME, full);
-  return last;
-}
-
-describe('the filter', () => {
-  it('is open', () => {
-    expect(play(createFilter(), 1, {})).toStrictEqual({ filter: OPEN_FILTER, isMoving: false });
+describe('spotOf', () => {
+  it('should be in halves of the height of the head when the pointer is on it', () => {
+    expect(spotOf({ x: 1050, y: 300 }, FOCUS)).toStrictEqual({ x: 0.25, y: 0.5 });
   });
 
-  it('closes around the mouse on the head, then opens when it leaves', () => {
-    const filter = createFilter();
-    const closed = play(filter, 3, { pointer: ON_THE_BROW });
+  it.each([
+    { pointer: { x: 400, y: 400 }, side: 'beside' },
+    { pointer: { x: 1000, y: 100 }, side: 'above' },
+    { pointer: { x: 1000, y: 700 }, side: 'below' },
+  ])('should be null when the pointer is $side the head', ({ pointer }) => {
+    expect(spotOf(pointer, FOCUS)).toBeNull();
+  });
+});
 
-    expect(closed.filter.center.x).toBeCloseTo(0.25, 6);
-    expect(closed.filter.center.y).toBeCloseTo(0.5, 6);
-    expect(closed.filter.coarse).toBeCloseTo(0.26, 3);
-    expect(closed.filter.medium).toBeGreaterThan(closed.filter.coarse);
-    expect(closed.isMoving).toBe(false);
+describe('arrivingFilter', () => {
+  it.each([
+    { arrival: 1, coarse: 2.2, medium: 2.4 },
+    { arrival: 0.45, coarse: 0, medium: 1.8 },
+    { arrival: 0.08, coarse: 0, medium: 0 },
+  ])(
+    'should have a radius of $coarse and $medium when $arrival of the arrival is left',
+    ({ arrival, coarse, medium }) => {
+      expect(arrivingFilter(arrival)).toMatchObject({ coarse, medium: expect.closeTo(medium, 1) as number });
+    },
+  );
+});
 
-    expect(play(filter, FRAME, {}).isMoving).toBe(true);
-    expect(play(filter, 3, {}).filter.coarse).toBe(0);
+describe('createFilter', () => {
+  it('should be closed over the whole head when the head starts to arrive', () => {
+    const { filter } = createFilter().step(0.016, { arrival: 1, focus: FOCUS, pointer: null });
+
+    expect(filter).toStrictEqual({ center: { x: 0, y: 0.1 }, coarse: 2.2, medium: 2.4 });
   });
 
-  it('starts where the mouse is, not where it was closed before', () => {
-    const filter = createFilter();
-    play(filter, 1, { pointer: ON_THE_BROW });
-    play(filter, 3, {});
-    const { filter: closing } = play(filter, FRAME, { pointer: { x: 900, y: 500 } });
+  it('should be open when the visitor points at nothing', () => {
+    const { filter, isMoving } = createFilter().step(1, { arrival: 0, focus: FOCUS, pointer: null });
 
-    expect(closing.center).toStrictEqual({ x: -0.5, y: -0.5 });
+    expect(filter).toStrictEqual({ center: { x: 0, y: 0 }, coarse: 0, medium: 0 });
+    expect(isMoving).toBe(false);
   });
 
-  it('ignores a pointer beside the head', () => {
-    const pointer = { x: 400, y: 400 };
+  it('should close around the mouse when it stays on the head', () => {
+    const { filter } = createFilter().step(3, { arrival: 0, focus: FOCUS, pointer: { x: 1050, y: 300 } });
 
-    expect(play(createFilter(), 1, { pointer }).filter.coarse).toBe(0);
+    expect(filter).toStrictEqual({
+      center: { x: 0.25, y: 0.5 },
+      coarse: expect.closeTo(0.26) as number,
+      medium: expect.closeTo(0.5) as number,
+    });
   });
 
-  it('covers the head before it arrives, then uncovers it', () => {
-    const coarse = [1, 0.7, 0.4, 0.01].map((arrival) => play(createFilter(), FRAME, { arrival }).filter.coarse);
+  it('should go after the mouse when it moves over the head', () => {
+    const tightening = createFilter();
+    tightening.step(3, { arrival: 0, focus: FOCUS, pointer: { x: 1050, y: 300 } });
 
-    expect(coarse[0]).toBe(2.2);
-    expect(coarse).toStrictEqual(coarse.toSorted((a, b) => b - a));
-    expect(coarse.at(-1)).toBe(0);
+    const { filter } = tightening.step(0.05, { arrival: 0, focus: FOCUS, pointer: { x: 950, y: 300 } });
+
+    expect(filter.center.x).toBeGreaterThan(-0.25);
+    expect(filter.center.x).toBeLessThan(0.25);
+  });
+
+  it('should be opening when the mouse has just left the head', () => {
+    const tightening = createFilter();
+    tightening.step(3, { arrival: 0, focus: FOCUS, pointer: { x: 1050, y: 300 } });
+
+    const { filter, isMoving } = tightening.step(0.1, { arrival: 0, focus: FOCUS, pointer: null });
+
+    expect(filter.coarse).toBeGreaterThan(0);
+    expect(isMoving).toBe(true);
+  });
+
+  it('should close where the mouse comes in when it was closed elsewhere before', () => {
+    const tightening = createFilter();
+    tightening.step(3, { arrival: 0, focus: FOCUS, pointer: { x: 1050, y: 300 } });
+    tightening.step(3, { arrival: 0, focus: FOCUS, pointer: null });
+
+    const { filter } = tightening.step(0.016, { arrival: 0, focus: FOCUS, pointer: { x: 900, y: 500 } });
+
+    expect(filter.center).toStrictEqual({ x: -0.5, y: -0.5 });
   });
 });

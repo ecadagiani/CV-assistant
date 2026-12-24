@@ -1,18 +1,19 @@
-/** The head chooses by itself what it looks at: the page only says what is going on, and where things are. */
+/** Chooses what the head looks at, and turns its neck. The page only says what is going on, and where things are. */
 import type { Angles } from '../math';
 import type { Focus } from '../placement';
 import type { HeadPlaces, Point } from '../types';
 import type { Look, Occupation, Range } from './looks';
+import type { NeckGoal } from './neck';
 
 import { clamp } from '../math';
-import { VISITOR } from '../viewpoint';
-import { FIRST_LOOKS, NEXT_LOOKS, NOWHERE, POINTER_LOOK } from './looks';
+import { FACING_VISITOR } from '../viewpoint';
+import { FIRST_LOOKS, nextLook, NOWHERE, POINTER_LOOK } from './looks';
 import { createMouseWatch } from './mouseWatch';
 import { createNeck } from './neck';
 
 type Direction = Omit<Angles, 'roll'>;
 
-export type AttentionStage = {
+type AttentionStage = {
   focus: Focus;
   /** Null: nothing holds its attention, it faces the visitor. */
   occupation: null | Occupation;
@@ -21,32 +22,30 @@ export type AttentionStage = {
   pointer: null | Point;
 };
 
-export type Attention = {
-  /** The angle that is left before it faces the visitor to speak; null until it starts to turn to them. */
+type Attention = {
+  /** What is left of the turn to the visitor before it speaks; null until the turn starts. */
   angleLeft: null | number;
   neck: Angles;
 };
 
-/** The first look at the visitor lasts for this time, in seconds: the head has just arrived. */
+/** How long the head looks at the visitor when it arrives, in seconds. */
 const ARRIVAL_LOOK = 1.5;
-/** The neck starts to turn a little after the attention has moved, in seconds. */
-const REACTION = [0.05, 0.14] as const;
-/** It never faces its subject quite straight: at most these angles beside it. */
+/** The neck follows the attention with this delay, in seconds. */
+const REACTION: Range = [0.05, 0.14];
+/** The head never faces its subject quite straight: these are the widest angles beside it. */
 const LEAN = { pitch: 0.035, roll: 0.05, yaw: 0.07 };
-/** When it speaks, it stands four times straighter. */
+/** The share of that lean when it speaks. */
 const SPEAKING_LEAN = 0.25;
 /** As far as the neck turns from the visitor. */
 const NECK_LIMITS = { down: 0.42, side: 0.6, up: 0.32 };
-/** The things of the page are on the screen, and the head is behind it, by this many times its height. */
+/** The page is in front of the head, at this distance in heights of the head. */
 const DEPTH = 1.4;
-/** It tilts while it listens, and when it turns. */
+/** The head tilts while it listens, and when it turns. */
 const TILT = { listening: 0.05, turning: -0.1 };
-/** The probability to look back at the visitor after any other look. */
-const BACK_TO_VISITOR = 0.72;
 
-/** A mouse that moves is followed: each move makes the look last this much longer, until the look is this old. */
+/** Each move of the mouse makes a look at it last this much longer, until the look is this old (in seconds). */
 const MOUSE_LOOK = { afterMove: 0.7, lastMoveAt: 3.5 };
-/** Then the head has better to do for a while, as when something new happens in the conversation. */
+/** Then the head leaves the mouse alone for a while, as when something new happens in the conversation. */
 const MOUSE_REST: Range = [1.2, 2.2];
 
 function stiffnessOf(occupation: null | Occupation, { subject }: Look): number {
@@ -59,18 +58,18 @@ function directionTo({ x, y }: Point, { center, size }: Focus): Direction {
   return { pitch: Math.atan((y - center.y) / (DEPTH * size)), yaw: Math.atan((x - center.x) / (DEPTH * size)) };
 }
 
-/** A look that has started, with the times when the neck follows and when it ends. */
+/** A look that has started. Its times are in seconds. */
 type Gaze = {
   lean: Angles;
   look: Look;
-  /** Where it looks, when it looks at nothing. */
+  /** The direction of a look at nothing. */
   nowhere: Direction;
   since: number;
   turnsAt: number;
   until: number;
 };
 
-const FACING_THE_VISITOR: Gaze = {
+const STRAIGHT_GAZE: Gaze = {
   lean: { pitch: 0, roll: 0, yaw: 0 },
   look: FIRST_LOOKS.idle,
   nowhere: { pitch: 0, yaw: 0 },
@@ -79,19 +78,26 @@ const FACING_THE_VISITOR: Gaze = {
   until: ARRIVAL_LOOK,
 };
 
-/** Picks one of the looks at random, each with its weight. */
-function pickLook(looks: readonly (readonly [weight: number, look: Look])[], random: () => number): Look | undefined {
-  let left = random() * looks.reduce((total, [weight]) => total + weight, 0);
-  return looks.find(([weight]) => (left -= weight) <= 0)?.[1];
+/** When a look at the mouse ends, after a move at this time: the head gets tired of a mouse that never stops. */
+export const lookUntil = ({ since, until }: Pick<Gaze, 'since' | 'until'>, movedAt: number): number =>
+  movedAt - since < MOUSE_LOOK.lastMoveAt ? Math.max(until, movedAt + MOUSE_LOOK.afterMove) : until;
+
+function neckGoalOf({ lean, look }: Gaze, to: Direction, occupation: null | Occupation): NeckGoal {
+  return {
+    pitch: FACING_VISITOR.pitch + clamp(to.pitch * look.turn, -NECK_LIMITS.up, NECK_LIMITS.down) + lean.pitch,
+    roll: lean.roll + (occupation === 'listening' ? TILT.listening : 0) + TILT.turning * to.yaw * look.turn,
+    stiffness: stiffnessOf(occupation, look),
+    yaw: FACING_VISITOR.yaw + clamp(to.yaw * look.turn, -NECK_LIMITS.side, NECK_LIMITS.side) + lean.yaw,
+  };
 }
 
 export function createAttention(random: () => number) {
   const mouse = createMouseWatch();
+  const neck = createNeck();
   let time = 0;
   let occupation: Occupation = 'idle';
-  let gaze = FACING_THE_VISITOR;
-  const turnNeck = createNeck();
-  let goal = { ...VISITOR, roll: 0, stiffness: stiffnessOf(occupation, gaze.look) };
+  let gaze = STRAIGHT_GAZE;
+  let goal: NeckGoal = { ...FACING_VISITOR, roll: 0, stiffness: stiffnessOf(occupation, gaze.look) };
 
   const between = ([low, high]: Range): number => low + random() * (high - low);
 
@@ -107,24 +113,15 @@ export function createAttention(random: () => number) {
     const range = NOWHERE[look.subject];
     const nowhere = range
       ? { pitch: between(range.pitch), yaw: between(range.yaw) * (random() < 0.5 ? -1 : 1) }
-      : { pitch: 0, yaw: 0 };
+      : STRAIGHT_GAZE.nowhere;
     gaze = { lean, look, nowhere, since: time, turnsAt, until: time + stay };
   }
 
-  function nextLook(current: Occupation): Look {
-    const looks = NEXT_LOOKS[current];
-    const { subject } = gaze.look;
-    const visitor = looks.find(([, look]) => look.subject === 'visitor')?.[1] ?? FIRST_LOOKS.idle;
-    const isFree = subject === 'visitor' || current === 'thinking' || random() > BACK_TO_VISITOR;
-    const others = looks.filter(([, look]) => look.subject !== subject);
-    return isFree ? (pickLook(others, random) ?? visitor) : visitor;
-  }
-
-  /** Changes what it looks at when something happens, or when it has looked long enough. */
+  /** Looks elsewhere when something happens, or when the head has looked long enough. */
   function choose(next: null | Occupation, headSize: number) {
     if (next === null) {
       occupation = 'idle';
-      gaze = { ...FACING_THE_VISITOR, until: time + ARRIVAL_LOOK };
+      gaze = { ...STRAIGHT_GAZE, until: time + ARRIVAL_LOOK };
       return;
     }
     if (next !== occupation) {
@@ -134,25 +131,21 @@ export function createAttention(random: () => number) {
       return;
     }
 
-    const isOnMouse = gaze.look.subject === 'pointer';
-    if (next === 'idle' && isOnMouse && mouse.isMoving(time) && time - gaze.since < MOUSE_LOOK.lastMoveAt) {
-      gaze = { ...gaze, until: Math.max(gaze.until, time + MOUSE_LOOK.afterMove) };
-    }
+    const { subject } = gaze.look;
+    const isOnMouse = subject === 'pointer';
+    if (next === 'idle' && isOnMouse && mouse.isMoving(time)) gaze = { ...gaze, until: lookUntil(gaze, time) };
     if (next === 'idle' && !isOnMouse && mouse.catchesEye(time, headSize)) {
-      mouse.see();
       lookAt(POINTER_LOOK);
     } else if (time >= gaze.until) {
       if (isOnMouse) mouse.leave(time + between(MOUSE_REST));
-      lookAt(nextLook(next));
+      lookAt(nextLook(next, subject, random));
     }
   }
 
-  function direction(places: HeadPlaces, focus: Focus): Direction {
-    const { subject } = gaze.look;
+  function directionOf({ look: { subject }, nowhere }: Gaze, places: HeadPlaces, focus: Focus): Direction {
     if (subject === 'caret' || subject === 'text') return directionTo(places[subject], focus);
     const mousePlace = mouse.place();
-    if (subject === 'pointer' && mousePlace) return directionTo(mousePlace, focus);
-    return gaze.nowhere;
+    return subject === 'pointer' && mousePlace ? directionTo(mousePlace, focus) : nowhere;
   }
 
   return {
@@ -161,24 +154,12 @@ export function createAttention(random: () => number) {
       time += dt;
       choose(next, focus.size);
 
-      const { lean, look, turnsAt } = gaze;
-      const isTurning = time >= turnsAt;
       // until then, the neck ends the turn that it had started
-      if (isTurning) {
-        const to = direction(places, focus);
-        goal = {
-          pitch: VISITOR.pitch + clamp(to.pitch * look.turn, -NECK_LIMITS.up, NECK_LIMITS.down) + lean.pitch,
-          roll: lean.roll + (next === 'listening' ? TILT.listening : 0) + TILT.turning * to.yaw * look.turn,
-          stiffness: stiffnessOf(next, look),
-          yaw: VISITOR.yaw + clamp(to.yaw * look.turn, -NECK_LIMITS.side, NECK_LIMITS.side) + lean.yaw,
-        };
-      }
-      const neck = turnNeck(dt, goal);
-
-      return {
-        angleLeft: next === 'speaking' && isTurning ? Math.hypot(neck.yaw - goal.yaw, neck.pitch - goal.pitch) : null,
-        neck,
-      };
+      const isTurning = time >= gaze.turnsAt;
+      if (isTurning) goal = neckGoalOf(gaze, directionOf(gaze, places, focus), next);
+      const angles = neck.step(dt, goal);
+      const angleLeft = Math.hypot(angles.yaw - goal.yaw, angles.pitch - goal.pitch);
+      return { angleLeft: next === 'speaking' && isTurning ? angleLeft : null, neck: angles };
     },
   };
 }

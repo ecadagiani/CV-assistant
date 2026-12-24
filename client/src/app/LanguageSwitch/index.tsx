@@ -6,7 +6,7 @@ import { chooseLanguage } from 'src/i18n';
 
 import * as Styled from './styles';
 
-/** The language of the page and of the answers: native radios, so that the arrows move and select. */
+/** The language of the page and of the answers. Native radios, so that the arrow keys move and select. */
 function LanguageSwitch() {
   const { i18n, t } = useTranslation();
   const groupName = useId();

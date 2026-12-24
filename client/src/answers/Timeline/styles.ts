@@ -38,7 +38,7 @@ export const Board = styled.div`
   }
 `;
 
-/** Not on paper, where no page can end in the middle of a drawing: the items alone tell their dates. */
+/** Left out on paper, where a page break would cut the drawing. The items tell their dates in words. */
 export const Axis = styled.div`
   display: flex;
   flex: none;
@@ -60,7 +60,7 @@ export const Years = styled.div`
   }
 `;
 
-/** Around the middle of the first square of the year. */
+/** Its middle is at `top`. */
 export const Year = styled.span`
   position: absolute;
   margin-top: -7px;
@@ -74,7 +74,7 @@ export const Century = styled.span`
   }
 `;
 
-/** Under the squares, where some time without any event is skipped. */
+/** In line with the squares, in the gap of a skipped time. */
 export const Skip = styled.span`
   position: absolute;
   left: calc(100% - 3px);
@@ -85,7 +85,7 @@ export const Months = styled.div`
   position: relative;
 `;
 
-/** Behind what the visitor is on. By the opacity, which also shows in the colors that the visitor forces. */
+/** An opacity shows in forced colors too, where another shade would not. */
 const fadedStyle = css<{ $isFaded: boolean }>`
   opacity: ${({ $isFaded }) => ($isFaded ? 0.3 : 1)};
 `;
@@ -96,7 +96,6 @@ export const Month = styled.i<{ $isFaded: boolean; $level: Level }>`
   ${levelStyle}
 `;
 
-/** Over the current month of an event that goes on. */
 export const FadingMonth = styled.i<{ $isFaded: boolean }>`
   position: absolute;
   ${fadedStyle}
@@ -111,22 +110,19 @@ export const Bracket = styled.path<{ $isFaded: boolean }>`
 `;
 
 export const Items = styled.ol`
-  --event-lines: 2;
-  --event-skills: nowrap;
-
   position: relative;
   flex: 1;
   min-width: 0;
   padding: 0;
   list-style: none;
 
-  /* without its height, which is the one of the squares */
+  /* drops the height of the squares, which are not printed */
   @media print {
     display: contents;
   }
 `;
 
-export const Place = styled.li`
+export const Item = styled.li`
   position: absolute;
   inset-inline: 0;
 

@@ -6,9 +6,8 @@ import AnswerError from 'src/answers/AnswerError';
 import ErrorBoundary from 'src/ui/ErrorBoundary';
 
 /**
- * Holds one message: the others stay when it fails. Each chunk makes a new message object, so the message is tried
- * again. The last chunk repeats the text, and it counts: the complete message changes nothing when it equals the one
- * shown (addMessageState).
+ * Keeps the other messages on the page when this one fails to render. A text that is being written is a new object at
+ * each chunk, so it is tried again.
  */
 function MessageBoundary({ children, message }: { children: ReactNode; message: ShownMessage }) {
   return (

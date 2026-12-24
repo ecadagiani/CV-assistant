@@ -1,33 +1,24 @@
-import { act } from '@testing-library/react';
+import { createStore } from 'jotai';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SERVER_SILENCE_DELAY } from 'src/constants';
-import { postStart } from 'src/services/api';
-import { isSendingBlockedState, isWaitingVisibleState } from 'src/store/answer';
-import { isArrivalState } from 'src/store/arrival';
-import { connectionState, isOpeningSlowState } from 'src/store/connection';
-import { conversationIdState } from 'src/store/identity';
-import { isReadOnlyState, showAllConversationsState } from 'src/store/urlFlags';
+import { answerState } from 'src/store/answer';
+import { connectionPhaseState, connectionState } from 'src/store/connection';
+import { conversationIdState, userIdState } from 'src/store/identity';
+import { messagesState } from 'src/store/messages';
 
-import { fakeSocket } from '../../../test/helpers/fakeSocket';
-import {
-  ask,
-  beReady,
-  greet,
-  openGreetedConversation,
-  sentTexts,
-  serveConversation,
-} from '../../../test/helpers/openedConversation';
-import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store';
-import { leaveConversation, openConversation } from './conversation';
+import { storedText } from '../../../test/helpers/textMessages';
+import { endWait, leaveConversation, openConversation, restartConversation } from './conversation';
+import { joinConversation } from './joinConversation';
+import { recoverAnswer } from './recoverAnswer';
+import { startConversation } from './startConversation';
 
-vi.mock('src/services/api');
-
-const connection = () => getStoreValue(connectionState);
-const initPayloads = () => fakeSocket.emittedPayloads('send_init');
+vi.mock('./startConversation');
+vi.mock('./joinConversation');
+vi.mock('./recoverAnswer');
 
 beforeEach(() => {
-  resetStore();
+  vi.useFakeTimers();
+  vi.mocked(startConversation).mockResolvedValue({ conversationId: 'conversation-2', userId: 'user-1' });
 });
 
 afterEach(() => {
@@ -36,153 +27,166 @@ afterEach(() => {
 });
 
 describe('openConversation', () => {
-  it('connects with the ids of /api/start, and is open once the server has greeted the visitor', async () => {
-    serveConversation('conversation-1');
-    await act(() => openConversation(getStore()));
-    expect(fakeSocket.auth).toStrictEqual({ conversationId: 'conversation-1', userId: 'user-1' });
-    // the server ignores what comes before `ready`
-    expect(fakeSocket.emitted).toStrictEqual([]);
+  it('should join the conversation that the server gives', async () => {
+    const store = createStore();
 
-    await beReady();
-    expect(initPayloads()).toStrictEqual([
-      { conversationId: 'conversation-1', incognitoMode: false, language: 'en', userId: 'user-1' },
-    ]);
-    expect(connection()).toBe('opening');
+    await openConversation(store);
 
-    await greet();
-    expect(connection()).toBe('open');
-  });
-
-  it('is open as soon as the server is ready in incognito mode, where it greets nobody', async () => {
-    setStoreValue(isReadOnlyState, true);
-    serveConversation('conversation-1');
-    await act(() => openConversation(getStore()));
-
-    await beReady();
-
-    expect(initPayloads()).toMatchObject([{ incognitoMode: true }]);
-    expect(connection()).toBe('open');
-  });
-
-  it('asks for every conversation of the visitor when the address of the page says so', async () => {
-    setStoreValue(showAllConversationsState, true);
-    await openGreetedConversation(getStore());
-    expect(vi.mocked(postStart).mock.lastCall?.[0]).toMatchObject({ allConversations: true });
-  });
-
-  it('is slow after a while, on each try, until it is open or fails', async () => {
-    vi.useFakeTimers();
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const start = Promise.withResolvers<unknown>();
-    vi.mocked(postStart).mockReturnValue(start.promise);
-    const opening = openConversation(getStore());
-    await act(() => vi.advanceTimersByTimeAsync(SERVER_SILENCE_DELAY - 1));
-    // a question that waits changes nothing to it
-    ask('What does Alex do?');
-    expect(connection()).toBe('opening');
-    await act(() => vi.advanceTimersByTimeAsync(1));
-    expect(connection()).toBe('slow');
-    start.reject(new Error('/api/start answered 500'));
-    await act(() => opening);
-    expect(connection()).toBe('failed');
-
-    serveConversation('conversation-1');
-    await act(() => openConversation(getStore()));
-    expect(connection()).toBe('opening');
-    await act(() => vi.advanceTimersByTimeAsync(SERVER_SILENCE_DELAY));
-    expect(connection()).toBe('slow');
-    await beReady();
-    await greet();
-    expect(connection()).toBe('open');
-  });
-
-  it('was not slow when it opened at once, however long the conversation is then', async () => {
-    vi.useFakeTimers();
-    await openGreetedConversation(getStore());
-    await act(() => vi.advanceTimersByTimeAsync(SERVER_SILENCE_DELAY));
-    expect(getStoreValue(isOpeningSlowState)).toBe(false);
-  });
-
-  it('counts the time of each try from its own start', async () => {
-    vi.useFakeTimers();
-    vi.mocked(postStart).mockReturnValue(new Promise(() => undefined));
-    void openConversation(getStore());
-    await act(() => vi.advanceTimersByTimeAsync(SERVER_SILENCE_DELAY - 1));
-
-    void openConversation(getStore());
-    await act(() => vi.advanceTimersByTimeAsync(SERVER_SILENCE_DELAY - 1));
-    expect(connection()).toBe('opening');
-  });
-
-  it('shows the page of a visitor who comes back as soon as it has their history, before the greeting', async () => {
-    setStoreValue(conversationIdState, 'conversation-1');
-    expect(getStoreValue(isArrivalState)).toBe(false);
-
-    serveConversation('conversation-1');
-    await act(() => openConversation(getStore()));
-
-    expect(connection()).toBe('opening');
-    expect(getStoreValue(isArrivalState)).toBe(true);
-  });
-
-  it('keeps the question that waits when it fails: nothing is on its way until another try', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.mocked(postStart).mockRejectedValue(new Error('/api/start answered 500'));
-    ask('What does Alex do?');
-    expect(getStoreValue(isWaitingVisibleState)).toBe(true);
-
-    await act(() => openConversation(getStore()));
-    expect(getStoreValue(isWaitingVisibleState)).toBe(false);
-    expect(getStoreValue(isSendingBlockedState)).toBe(true);
-
-    await openGreetedConversation(getStore());
-    expect(sentTexts()).toStrictEqual(['What does Alex do?']);
-  });
-
-  it('fails when /api/start fails, whatever the reason, then opens on the next try', async () => {
-    const error = new Error('/api/start answered 403');
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.mocked(postStart).mockRejectedValue(error);
-
-    await act(() => openConversation(getStore()));
-
-    expect(connection()).toBe('failed');
-    expect(consoleError).toHaveBeenCalledExactlyOnceWith('open the conversation', error);
-    expect(fakeSocket.connected).toBe(false);
-
-    await openGreetedConversation(getStore());
-    expect(connection()).toBe('open');
-  });
-
-  it('cancels the request, and says nothing of it, when the page goes before the answer', async () => {
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    vi.mocked(postStart).mockImplementation(
-      (_params, signal) =>
-        new Promise((_resolve, reject) => {
-          signal.addEventListener('abort', () => {
-            reject(signal.reason as Error);
-          });
-        }),
+    expect(joinConversation).toHaveBeenCalledExactlyOnceWith(
+      store,
+      { conversationId: 'conversation-2', isGreeted: false, userId: 'user-1' },
+      expect.anything(),
     );
-    const opening = openConversation(getStore());
+    expect(store.get(connectionPhaseState)).toBe('joining');
+  });
 
+  it('should fail, and report why, when the server gives none', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockReturnValue();
+    vi.mocked(startConversation).mockRejectedValue(new Error('/api/start answered 500'));
+    const store = createStore();
+
+    await openConversation(store);
+
+    expect(store.get(connectionPhaseState)).toBe('failed');
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith('open the conversation', new Error('/api/start answered 500'));
+  });
+
+  it('should report nothing when the visitor leaves before the server answers', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockReturnValue();
+    vi.mocked(startConversation).mockRejectedValue(new Error('This operation was aborted'));
+    const store = createStore();
+
+    const opening = openConversation(store);
     leaveConversation();
     await opening;
 
     expect(consoleError).not.toHaveBeenCalled();
-    expect(connection()).toBe('opening');
+    expect(store.get(connectionPhaseState)).toBe('starting');
   });
 
-  it('hears nothing more of a conversation that the page left', async () => {
-    await openGreetedConversation(getStore());
+  it.each([
+    ['opening', 7999],
+    ['slow', 8000],
+  ])('should be %s when the server has not answered after %s ms', (expected, ms) => {
+    vi.mocked(startConversation).mockReturnValue(new Promise(() => undefined));
+    const store = createStore();
+    void openConversation(store);
+
+    vi.advanceTimersByTime(ms);
+
+    expect(store.get(connectionState)).toBe(expected);
+  });
+
+  it('should no longer be slow when the visitor tries again', () => {
+    vi.mocked(startConversation).mockReturnValue(new Promise(() => undefined));
+    const store = createStore();
+    void openConversation(store);
+    vi.advanceTimersByTime(8000);
+
+    void openConversation(store);
+
+    expect(store.get(connectionState)).toBe('opening');
+  });
+
+  it('should count from the last try when the visitor tries again', () => {
+    vi.mocked(startConversation).mockReturnValue(new Promise(() => undefined));
+    const store = createStore();
+    void openConversation(store);
+    vi.advanceTimersByTime(7999);
+    void openConversation(store);
+
+    vi.advanceTimersByTime(7999);
+
+    expect(store.get(connectionState)).toBe('opening');
+  });
+});
+
+describe('leaveConversation', () => {
+  it('should end the connection of the conversation', async () => {
+    await openConversation(createStore());
 
     leaveConversation();
 
-    expect(fakeSocket.connected).toBe(false);
-    expect(
-      ['blocked', 'disconnect', 'ready', 'send_responses', 'send_stream'].map((event) =>
-        fakeSocket.listenerCount(event),
-      ),
-    ).toStrictEqual([0, 0, 0, 0, 0]);
+    expect(vi.mocked(joinConversation).mock.lastCall?.[2].signal.aborted).toBe(true);
+  });
+});
+
+describe('restartConversation', () => {
+  it('should empty the page and open another conversation of the same visitor', () => {
+    const store = createStore();
+    store.set(userIdState, 'user-1');
+    store.set(conversationIdState, 'conversation-1');
+    store.set(messagesState, [storedText('greeting', 'Hello')]);
+    store.set(answerState, 'pending');
+
+    restartConversation(store);
+
+    expect(store.get(messagesState)).toStrictEqual([]);
+    expect(store.get(answerState)).toBe('none');
+    expect(store.get(conversationIdState)).toBeNull();
+    expect(store.get(userIdState)).toBe('user-1');
+    expect(startConversation).toHaveBeenCalledOnce();
+  });
+
+  it('should hold the next question until the new conversation is open', () => {
+    const store = createStore();
+    store.set(connectionPhaseState, 'open');
+
+    restartConversation(store);
+
+    expect(store.get(connectionPhaseState)).toBe('starting');
+  });
+
+  it('should end the connection of the last conversation', async () => {
+    const store = createStore();
+    await openConversation(store);
+
+    restartConversation(store);
+
+    expect(vi.mocked(joinConversation).mock.lastCall?.[2].signal.aborted).toBe(true);
+  });
+});
+
+describe('endWait', () => {
+  it('should give the answer up when a last look does not find it', async () => {
+    const store = createStore();
+    store.set(answerState, 'pending');
+
+    await endWait(store, new AbortController().signal);
+
+    expect(recoverAnswer).toHaveBeenCalledOnce();
+    expect(store.get(answerState)).toBe('missing');
+  });
+
+  it('should give the answer up when the last look lasts more than 2 seconds', async () => {
+    vi.mocked(recoverAnswer).mockReturnValueOnce(new Promise(() => undefined));
+    const store = createStore();
+    store.set(answerState, 'pending');
+    void endWait(store, new AbortController().signal);
+
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(store.get(answerState)).toBe('missing');
+  });
+
+  it('should keep the answer when the last look finds it', async () => {
+    const store = createStore();
+    store.set(answerState, 'none');
+
+    await endWait(store, new AbortController().signal);
+
+    expect(store.get(answerState)).toBe('none');
+  });
+
+  it('should go on waiting when the server speaks during the last look', async () => {
+    const store = createStore();
+    store.set(answerState, 'pending');
+    const wait = new AbortController();
+
+    const isOver = endWait(store, wait.signal);
+    wait.abort();
+    await isOver;
+
+    expect(store.get(answerState)).toBe('pending');
   });
 });

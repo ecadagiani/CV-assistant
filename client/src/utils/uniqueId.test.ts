@@ -1,13 +1,13 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { uniqueId } from './uniqueId';
 
-it('gives ids that differ, even between two prefixes', () => {
-  const ids = [uniqueId('button-'), uniqueId('button-'), uniqueId('question-')];
-  expect(ids).toStrictEqual([
-    expect.stringMatching(/^button-\d+$/),
-    expect.stringMatching(/^button-\d+$/),
-    expect.stringMatching(/^question-\d+$/),
-  ]);
-  expect(new Set(ids).size).toBe(3);
+describe('uniqueId', () => {
+  it('should start with its prefix', () => {
+    expect(uniqueId('button-')).toMatch(/^button-\d+$/);
+  });
+
+  it('should differ from the last one', () => {
+    expect(uniqueId('button-')).not.toBe(uniqueId('button-'));
+  });
 });

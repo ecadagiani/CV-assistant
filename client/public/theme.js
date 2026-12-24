@@ -1,7 +1,6 @@
 /**
- * Gives the page the theme that the visitor chose, before the first paint: the script of the application comes after it.
- * A file, because the Content-Security-Policy refuses an inline script, and JavaScript, because this folder is served as
- * it is. The choice is the one that src/store/settings.ts saves.
+ * Applies the theme that the visitor chose, saved by src/store/settings.ts, before the first paint. A file, because the
+ * Content-Security-Policy refuses an inline script.
  */
 {
   let theme;

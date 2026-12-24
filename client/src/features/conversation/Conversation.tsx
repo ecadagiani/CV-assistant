@@ -3,26 +3,15 @@ import type { Ref } from 'react';
 import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 
-import AnswerNote from 'src/answers/AnswerNote';
-import { OWNER_NAME, USER_MESSAGE_TYPE } from 'src/constants';
 import { useScrollBox } from 'src/hooks/useScrollBox';
-import { useLanguage } from 'src/i18n';
-import { isWaitingVisibleState } from 'src/store/answer';
 import { isArrivalState } from 'src/store/arrival';
 import { isOpeningState } from 'src/store/connection';
-import { isAnswerMissingState } from 'src/store/delivery';
-import { exchangesState, isAsked } from 'src/store/exchanges';
-import { headlineState } from 'src/store/headline';
+import { exchangesState } from 'src/store/exchanges';
 import { showAllConversationsState } from 'src/store/urlFlags';
 import { IntentLinkContext } from 'src/ui/Markdown/intentLinkContext';
 import Waiting from 'src/ui/Waiting';
-import { localize } from 'src/utils/localize';
 
-import AnswerContent from './AnswerContent';
-import ConversationStart from './ConversationStart';
-import Exchange from './Exchange';
-import MessageBoundary from './MessageBoundary';
-import Question from './Question';
+import ExchangeItem from './ExchangeItem';
 import * as Styled from './styles';
 import { useIntentLink } from './useIntentLink';
 import { useLayouts } from './useLayouts';
@@ -32,25 +21,21 @@ type ConversationProps = {
   currentExchangeRef: Ref<HTMLElement>;
   /** The element that scrolls. */
   ref: Ref<HTMLDivElement>;
-  /** The place of the head above the welcome. */
+  /** Where the head stands, above the welcome. */
   welcomeSlotRef: Ref<HTMLDivElement>;
 };
 
-/** The exchanges of the visitor and the assistant, under the title of the page until the first question. */
+/** The exchanges between the visitor and the assistant, under the title of the page until the first question. */
 function Conversation({ currentExchangeRef, ref, welcomeSlotRef }: ConversationProps) {
   const { t } = useTranslation();
-  const language = useLanguage();
-  const exchanges = useAtomValue(exchangesState);
-  const headline = useAtomValue(headlineState);
+  const { boxProps, contentRef } = useScrollBox(t('Conversation'), 'region');
   const isArrival = useAtomValue(isArrivalState);
-  const isAnswerAwaited = useAtomValue(isWaitingVisibleState);
-  const isAnswerMissing = useAtomValue(isAnswerMissingState);
   const isOpening = useAtomValue(isOpeningState);
   const showAllConversations = useAtomValue(showAllConversationsState);
-  const onIntentLink = useIntentLink();
-  const layouts = useLayouts();
+  const exchanges = useAtomValue(exchangesState);
   const currentExchange = exchanges.at(-1);
-  const { boxProps, contentRef } = useScrollBox(t('Conversation'), 'region');
+  const followIntentLink = useIntentLink();
+  const layouts = useLayouts();
 
   return (
     <Styled.Scroller id="message-list" ref={ref} {...boxProps}>
@@ -58,53 +43,22 @@ function Conversation({ currentExchangeRef, ref, welcomeSlotRef }: ConversationP
         {isArrival && (
           <>
             <Styled.WelcomeHeadSlot aria-hidden="true" ref={welcomeSlotRef} />
-            <Welcome
-              isOpening={isOpening}
-              lines={headline ? localize(headline, language).split('\n') : []}
-              name={OWNER_NAME}
-            />
+            <Welcome />
           </>
         )}
-        {/* it can be read as a log, and announces nothing by itself: the Announcer does, once an answer is complete */}
+        {/* a silent log: the Announcer speaks, once an answer is complete */}
         <Styled.Exchanges $isArrival={isArrival} aria-live="off" role="log">
-          <IntentLinkContext value={onIntentLink}>
-            {exchanges.map((exchange) => {
-              const { answers, id, question } = exchange;
-              const hasQuestion = isAsked(exchange);
-              const hasStartLine = showAllConversations && exchange !== exchanges[0];
-              const isCurrent = exchange === currentExchange;
-              const titleId = `question-${id}`;
-              return (
-                <Exchange
-                  answers={
-                    <>
-                      {answers.map((answer, index) => (
-                        <MessageBoundary key={answer.id} message={answer}>
-                          <AnswerContent isNote={!hasQuestion && index > 0} layouts={layouts} message={answer} />
-                        </MessageBoundary>
-                      ))}
-                      {isCurrent && isAnswerAwaited && <Waiting />}
-                      {isCurrent && isAnswerMissing && <AnswerNote>{t('No answer')}</AnswerNote>}
-                    </>
-                  }
-                  key={id}
-                  lang={question?.content.language}
-                  question={
-                    question && (
-                      <MessageBoundary message={question}>
-                        {question.content.type === USER_MESSAGE_TYPE.INITIATE ? (
-                          hasStartLine && <ConversationStart date={question.date} />
-                        ) : (
-                          <Question message={question} titleId={titleId} />
-                        )}
-                      </MessageBoundary>
-                    )
-                  }
-                  ref={isCurrent ? currentExchangeRef : undefined}
-                  titleId={hasQuestion ? titleId : undefined}
-                />
-              );
-            })}
+          <IntentLinkContext value={followIntentLink}>
+            {exchanges.map((exchange, index) => (
+              <ExchangeItem
+                exchange={exchange}
+                hasStartLine={showAllConversations && index > 0}
+                isCurrent={exchange === currentExchange}
+                key={exchange.id}
+                layouts={layouts}
+                ref={exchange === currentExchange ? currentExchangeRef : undefined}
+              />
+            ))}
           </IntentLinkContext>
           {!currentExchange && isOpening && (
             <Styled.Opening>

@@ -1,15 +1,13 @@
-/**
- * Everything that moves in the head, one step at a time. It draws nothing and reads no clock: the time, the random
- * numbers and what the page says are arguments.
- */
-import type { PaintedPalette } from '../colors';
+/** What the head does, one step at a time. It draws nothing and has no clock: time and chance are arguments. */
+import type { RgbPalette } from '../colors';
 import type { Focus } from '../placement';
 import type { Pointer } from '../pointer';
-import type { HeadActivity, HeadInput } from '../types';
+import type { HeadActivity, HeadInput, PageActivity } from '../types';
 import type { Filter } from './filter';
+import type { Occupation } from './looks';
 import type { Pose } from './posture';
 
-import { paint } from '../colors';
+import { toRgbPalette } from '../colors';
 import { moveToward, smooth } from '../math';
 import { createAttention } from './attention';
 import { createFilter, OPEN_FILTER } from './filter';
@@ -33,7 +31,7 @@ export type FaceFrame = {
   isStill: boolean;
   /** The opening of the jaw, as a share of what the mesh allows. */
   jaw: number;
-  palette: PaintedPalette;
+  palette: RgbPalette;
   pose: Pose;
   /** Share of the cells that switch on in the accent color. */
   sparkle: number;
@@ -50,13 +48,13 @@ export type Face = {
   step: (dt: number, stage: FaceStage) => FaceFrame;
 };
 
+/** In seconds. */
 const ARRIVAL_TIME = 2.2;
-/** The cells that switched last fade for a while after the last movement. */
+/** The cells that switched last fade for a while after the last movement, in seconds. */
 const SETTLING_TIME = 0.5;
-/** The still face is the one of this moment: the holes of its neck depend on the time. */
+/** The still face is the one of this second: the holes of its neck depend on the time. */
 const STILL_TIME = 3;
 
-/** What a calm face forgets. */
 const createParts = (random: () => number, isOff: boolean) => ({
   attention: createAttention(random),
   fade: createPaletteFade(),
@@ -66,6 +64,11 @@ const createParts = (random: () => number, isOff: boolean) => ({
   posture: createPosture(),
 });
 
+function occupationOf(activity: PageActivity, isSpeaking: boolean): null | Occupation {
+  if (isSpeaking) return 'speaking';
+  return activity === 'off' ? null : activity;
+}
+
 const stillFrame = ({ activity, palette }: HeadInput): FaceFrame => ({
   absence: 0,
   activity,
@@ -73,7 +76,7 @@ const stillFrame = ({ activity, palette }: HeadInput): FaceFrame => ({
   isMoving: false,
   isStill: true,
   jaw: 0,
-  palette: paint(palette),
+  palette: toRgbPalette(palette),
   pose: STILL_POSE,
   sparkle: 0,
   talking: 0,
@@ -83,7 +86,9 @@ const stillFrame = ({ activity, palette }: HeadInput): FaceFrame => ({
 
 export function createFace(random: () => number): Face {
   const voice = createVoice();
+  /** Null while the face is calm: it forgets them. */
   let parts: null | ReturnType<typeof createParts> = null;
+  /** From 1, before the head arrives, to 0. */
   let arrival = 1;
   let angleLeft: null | number = null;
   let isNodding = false;
@@ -100,30 +105,32 @@ export function createFace(random: () => number): Face {
     }
     time += dt;
 
+    // the voice waits for the turn and the nod of the previous frame
     const isReady = arrival === 0 && !isNodding;
     const said = voice.step(dt, { angleLeft, canSpeak: !isAway && !isOff, isReady, speech });
-    const occupation = said.isSpeaking ? 'speaking' : isOff ? null : activity;
+    const occupation = occupationOf(activity, said.isSpeaking);
     const isThinking = occupation === 'thinking';
 
     if (!isAway) arrival = moveToward(arrival, 0, dt / ARRIVAL_TIME);
     const moods = parts.moods.step(dt, { isOff, isTalking: said.isTalking, isThinking });
     const absence = Math.max(smooth(arrival), moods.off);
     const mouth = parts.mouth.step(dt, said.opening);
+
     const place = pointer?.place ?? null;
-    // a finger that lands is a press on the page: it does not call the head
+    // a finger presses the page: it does not call the head
     const mouse = pointer?.isTouch ? null : place;
     const attention = parts.attention.step(dt, { focus, occupation, places, pointer: mouse });
-    angleLeft = attention.angleLeft;
     const posture = parts.posture.step(dt, {
       absence,
       isThinking,
+      mouthEcho: mouth.echo,
       neck: attention.neck,
       talking: moods.talking,
       time,
-      voiceNod: mouth.nod,
     });
+    angleLeft = attention.angleLeft;
     isNodding = posture.isNodding;
-    // whatever the head does, as long as there is one to hide
+
     const filter = parts.filter.step(dt, { arrival, focus, pointer: isOff ? null : place });
     const fade = parts.fade.step(dt, palette);
 
@@ -136,7 +143,7 @@ export function createFace(random: () => number): Face {
       isMoving: fade.isMoving || (settling > 0 && !isAway),
       isStill: false,
       jaw: mouth.jaw,
-      palette: fade.painted,
+      palette: fade.palette,
       pose: posture.pose,
       sparkle: posture.sparkle,
       talking: Math.max(moods.talking, mouth.liveliness),

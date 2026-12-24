@@ -3,36 +3,11 @@
  * fictional resources (`api/resources.fixtures`), with the keys the client does not read (`entityCompany`,
  * `categories`).
  */
-import { SKILLS_MESSAGE, TIMELINE_MESSAGE } from './timelinePayloads';
+import { JOB_EVENT, SKILLS_MESSAGE, TIMELINE_MESSAGE } from './timelinePayloads';
 
 export const SERVER_MESSAGES = {
   EVENT: {
-    content: {
-      captures: ['http://localhost:3000/images/placeholder.png'],
-      categories: ['company'],
-      end: '2022-02-01T00:00:00.000Z',
-      entityCompany: 'acme_robotics',
-      id: 'acme_robotics_job',
-      kind: 'work',
-      skills: [
-        {
-          id: 'javascript',
-          name: 'JavaScript',
-          usageRatio: 0.7,
-        },
-        {
-          id: 'python',
-          name: 'Python',
-          usageRatio: 0.3,
-        },
-      ],
-      start: '2018-09-01T00:00:00.000Z',
-      summarizedText: 'Robots fictifs.',
-      text: 'Robin a construit des tableaux de bord fictifs pour robots.',
-      title: 'Acme Robotics',
-      withEventDetail: true,
-      withSkillsDetails: true,
-    },
+    content: JOB_EVENT,
     date: '2026-12-07T10:00:00.000Z',
     id: 'event',
     type: 'EVENT',

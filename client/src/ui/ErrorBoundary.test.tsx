@@ -1,29 +1,56 @@
 import { render } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import ErrorBoundary from './ErrorBoundary';
 
-/** Shows its text, and throws while rendering when the text is `broken`. */
-function Text({ text }: { text: string }) {
-  if (text === 'broken') throw new Error('broken text');
-  return text;
+function Broken(): never {
+  throw new Error('broken');
 }
 
-/** A boundary around a text, tried again when its resetKey changes. */
-const boundary = (text: string, resetKey: number) => (
-  <ErrorBoundary fallback="fallback" resetKey={resetKey}>
-    <Text text={text} />
-  </ErrorBoundary>
-);
+describe('ErrorBoundary', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockReturnValue(); // React reports each error that it catches
+  });
 
-it('stays on its fallback until resetKey changes', () => {
-  // React writes the caught error to the console
-  vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const { container, rerender } = render(boundary('broken', 1));
+  it('should show its fallback when its children fail', () => {
+    const { container } = render(
+      <ErrorBoundary fallback="fallback">
+        <Broken />
+      </ErrorBoundary>,
+    );
 
-  rerender(boundary('fixed', 1));
-  expect(container.textContent).toBe('fallback');
+    expect(container.textContent).toBe('fallback');
+  });
 
-  rerender(boundary('fixed', 2));
-  expect(container.textContent).toBe('fixed');
+  it('should keep its fallback when it renders again', () => {
+    const { container, rerender } = render(
+      <ErrorBoundary fallback="fallback" resetKey={1}>
+        <Broken />
+      </ErrorBoundary>,
+    );
+
+    rerender(
+      <ErrorBoundary fallback="fallback" resetKey={1}>
+        fixed
+      </ErrorBoundary>,
+    );
+
+    expect(container.textContent).toBe('fallback');
+  });
+
+  it('should try its children again when resetKey changes', () => {
+    const { container, rerender } = render(
+      <ErrorBoundary fallback="fallback" resetKey={1}>
+        <Broken />
+      </ErrorBoundary>,
+    );
+
+    rerender(
+      <ErrorBoundary fallback="fallback" resetKey={2}>
+        fixed
+      </ErrorBoundary>,
+    );
+
+    expect(container.textContent).toBe('fixed');
+  });
 });

@@ -1,5 +1,5 @@
 /** Where the skills of a card stand, and the lines between them, counted in columns and rows. */
-import type { SkillCategory } from '@cv-assistant/contract/payloads.ts';
+import type { SkillCategory, SkillItem } from '@cv-assistant/contract/payloads.ts';
 
 export type Position = { column: number; row: number };
 
@@ -12,7 +12,28 @@ export const toPosition = (cell: string): Position => ({
 /** The order of reading: row by row, from left to right. */
 export const byPosition = (a: Position, b: Position): number => a.row - b.row || a.column - b.column;
 
-type CellLink = SkillCategory['links'][number];
+export type PlacedSkill = {
+  /** The other skill of the cell, which a press shows in place of `face`. */
+  back: SkillItem | undefined;
+  cell: string;
+  face: SkillItem;
+  isFlipped: boolean;
+  /** The skill that gives its name to the card. */
+  isMain: boolean;
+  position: Position;
+};
+
+/** The skills of a card in the order of reading, each with the side that it shows. */
+export const placeSkills = (skills: SkillCategory['skills'], flippedCells: readonly string[]): PlacedSkill[] =>
+  Object.entries(skills)
+    .map(([cell, { item, variant }]) => {
+      const isFlipped = !!variant && flippedCells.includes(cell);
+      const [face, back] = isFlipped ? [variant, item] : [item, variant];
+      return { back, cell, face, isFlipped, isMain: !!item.highlight, position: toPosition(cell) };
+    })
+    .toSorted((a, b) => byPosition(a.position, b.position));
+
+export type CellLink = SkillCategory['links'][number];
 
 /** A line from a skill to one of a row below: it spans the rows from `row`, and the columns from `column`. */
 export type Line = { across: number; column: number; down: number; goesLeft: boolean; row: number };

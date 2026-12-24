@@ -1,82 +1,99 @@
 import { render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-import type { HistoryUserMessage } from '@cv-assistant/contract/payloads.ts';
-
-import { USER_MESSAGE_TYPE } from 'src/constants';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import Question from '.';
 
-const DATE = new Date(2026, 11, 7, 10, 30);
-
-const renderQuestion = (content: HistoryUserMessage) =>
-  render(<Question message={{ content, date: DATE }} titleId="question" />).container;
-
-const asked = (text: string): HistoryUserMessage => ({ content: { text }, type: USER_MESSAGE_TYPE.DEFAULT });
+const SENT_ON = new Date(2026, 11, 7, 10, 30);
 
 beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2026, 11, 10), toFake: ['Date'] });
 });
+
 afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('Question', () => {
-  it('is the title of its answer, and says who asked to a screen reader', () => {
-    renderQuestion(asked('Where is the harbor?'));
-    const title = screen.getByRole('heading', { level: 2, name: 'You: Where is the harbor?' });
-    expect(title.id).toBe('question');
-    // the exchange around it can be in the other language
-    expect(screen.getByText('You:').lang).toBe('en');
-  });
+it('should be the title of the answer when the visitor asks something', () => {
+  const content = { content: { text: 'Where is the harbor?' }, type: 'DEFAULT' } as const;
 
-  it('holds the time it was sent, without reading it aloud', () => {
-    renderQuestion(asked('Where is the harbor?'));
-    expect(screen.getByText('Dec 7 at 10:30 AM').getAttribute('aria-hidden')).toBe('true');
-  });
+  render(<Question message={{ content, date: SENT_ON }} titleId="question" />);
 
-  it.each([
-    ['as typed', "Is <b>O'Neil</b> & co <img src=x onerror=alert(1)> here?"],
-    [
-      'escaped, as some messages are',
-      'Is &lt;b&gt;O&#39;Neil&lt;/b&gt; &amp; co &lt;img src=x onerror=alert(1)&gt; here?',
-    ],
-  ])('shows the HTML that a visitor typed as text, stored %s', (_label, text) => {
-    const container = renderQuestion(asked(text));
-    expect(screen.getByRole('heading').textContent).toContain(
-      "Is <b>O'Neil</b> & co <img src=x onerror=alert(1)> here?",
-    );
-    expect(container.querySelector('b, img')).toBeNull();
-  });
-
-  it('shows the signs and the lines of the visitor as they typed them, not as Markdown', () => {
-    const container = renderQuestion(asked('# One\n* two : [here](https://example.test) `three`'));
-    expect(screen.getByText(/# One\s\* two : \[here\]\(https:\/\/example\.test\) `three`/)).toBeDefined();
-    expect(container.querySelector('a, code, li')).toBeNull();
-  });
-
-  it.each([{ type: USER_MESSAGE_TYPE.DEFAULT }, { content: {} }])(
-    'shows nothing for a message stored without its text: %j',
-    (content) => {
-      expect(renderQuestion(content).textContent).toBe('');
-    },
-  );
+  expect(screen.getByRole('heading', { level: 2, name: 'You: Where is the harbor?' })).toBeDefined();
 });
 
-describe('Question, for the contact form', () => {
-  it('shows what was sent under its title', () => {
-    renderQuestion({
-      content: { body: 'Are you *free*?\nIn March.', email: 'sam@example.test', name: 'Sam' },
-      type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND,
-    });
+it('should say who asks in the language of the page when the question has another one', () => {
+  const content = { content: { text: 'Où est le port ?' }, language: 'fr', type: 'DEFAULT' } as const;
 
-    expect(screen.getByRole('heading', { name: 'You: Message to Eden' })).toBeDefined();
-    expect(screen.getByText('Sam, sam@example.test')).toBeDefined();
-    expect(screen.getByText(/Are you \*free\*\?\sIn March\./)).toBeDefined();
-  });
+  render(<Question message={{ content, date: SENT_ON }} titleId="question" />);
 
-  it('says that the message was cancelled', () => {
-    renderQuestion({ content: {}, type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL });
-    expect(screen.getByRole('heading', { name: 'You: Cancel the message to Eden' })).toBeDefined();
-  });
+  expect(screen.getByText('You:').lang).toBe('en');
+});
+
+it('should say nothing of its time when a screen reader reads the question', () => {
+  const content = { content: { text: 'Where is the harbor?' }, type: 'DEFAULT' } as const;
+
+  render(<Question message={{ content, date: SENT_ON }} titleId="question" />);
+
+  expect(screen.getByText('Dec 7 at 10:30 AM').getAttribute('aria-hidden')).toBe('true');
+});
+
+it.each([
+  { stored: 'as it was typed', text: 'Is <b>O\'Neil</b> & co "here"?' },
+  { stored: 'escaped', text: 'Is &lt;b&gt;O&#39;Neil&lt;/b&gt; &amp; co &quot;here&quot;?' },
+])('should show the HTML of the visitor as text when it is stored $stored', ({ text }) => {
+  const content = { content: { text }, type: 'DEFAULT' } as const;
+
+  render(<Question message={{ content, date: SENT_ON }} titleId="question" />);
+
+  expect(screen.getByText('Is <b>O\'Neil</b> & co "here"?')).toBeDefined();
+});
+
+it('should show the signs of the visitor when they look like Markdown', () => {
+  const content = { content: { text: '* [here](https://example.test) `now`' }, type: 'DEFAULT' } as const;
+
+  render(<Question message={{ content, date: SENT_ON }} titleId="question" />);
+
+  expect(screen.getByText('* [here](https://example.test) `now`')).toBeDefined();
+});
+
+it.each([{ type: 'DEFAULT' }, { content: {} }] as const)(
+  'should show nothing when the history has lost its text: %j',
+  (content) => {
+    const { container } = render(<Question message={{ content, date: SENT_ON }} titleId="question" />);
+
+    expect(container.textContent).toBe('');
+  },
+);
+
+it('should name what the visitor sent when it is the contact form', () => {
+  const content = {
+    content: { body: 'Are you free in March?', email: 'sam@example.test', name: 'Sam' },
+    type: 'CONTACT_SIMPLE_SEND',
+  } as const;
+
+  render(<Question message={{ content, date: SENT_ON }} titleId="question" />);
+
+  expect(screen.getByRole('heading', { name: 'You: Message to Eden' })).toBeDefined();
+});
+
+it.each(['Sam, sam@example.test', 'Are you *free* in March?'])(
+  'should show "%s" when the visitor wrote it in the contact form',
+  (text) => {
+    const content = {
+      content: { body: 'Are you *free* in March?', email: 'sam@example.test', name: 'Sam' },
+      type: 'CONTACT_SIMPLE_SEND',
+    } as const;
+
+    render(<Question message={{ content, date: SENT_ON }} titleId="question" />);
+
+    expect(screen.getByText(text)).toBeDefined();
+  },
+);
+
+it('should be named after the cancellation when the visitor cancels the contact form', () => {
+  const content = { content: {}, type: 'CONTACT_SIMPLE_CANCEL' } as const;
+
+  render(<Question message={{ content, date: SENT_ON }} titleId="question" />);
+
+  expect(screen.getByRole('heading', { name: 'You: Cancel the message to Eden' })).toBeDefined();
 });

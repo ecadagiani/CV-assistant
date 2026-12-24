@@ -6,6 +6,7 @@ import type { PageRefs } from './usePagePlaces';
 
 import { useCanHeadLoad } from './useCanHeadLoad';
 import { useHeadInput } from './useHeadInput';
+import { usePagePlaces } from './usePagePlaces';
 
 const HeadCanvas = lazy(() => import('./HeadCanvas'));
 
@@ -16,7 +17,8 @@ type HeadProps = {
 
 /** The head beside or above the conversation. Its code loads after the text, and the page works without it. */
 function Head({ footerRef, isReading, listRef, pageRef, slotRef }: HeadProps) {
-  const input = useHeadInput({ footerRef, listRef, pageRef, slotRef }, isReading);
+  const places = usePagePlaces({ footerRef, listRef, pageRef, slotRef });
+  const input = useHeadInput(places, isReading);
   const canLoad = useCanHeadLoad();
 
   return (

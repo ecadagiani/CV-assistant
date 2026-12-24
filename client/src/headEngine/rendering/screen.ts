@@ -1,11 +1,11 @@
-/** What the host shows: the head in WebGL2, or the flat one when that is not possible here, or not any more. */
+/** What the host shows: the head in WebGL2, or a flat one where that is not possible, or not any more. */
 import type { Renderer, Scene } from './renderer';
 
-import { createFlatRenderer } from './flatRenderer';
-import { createWebglRenderer } from './webglRenderer';
+import { createFlatRenderer } from './flat';
+import { createWebglRenderer } from './webgl';
 
 type Screen = {
-  /** Removes the canvas, and releases the graphics context: a browser only keeps a few of them. */
+  /** Removes the canvas and releases the graphics context: a browser only keeps a few of them. */
   destroy: () => void;
   /** Draws the scene, unless the canvas already shows it. */
   draw: (scene: Scene) => void;
@@ -21,27 +21,26 @@ function createCanvas(): HTMLCanvasElement {
   return canvas;
 }
 
-/** All that the image of a scene without movement depends on; null when something moves. */
-function viewOf({ canvas, face, placement }: Scene): null | string {
-  if (face.isMoving || placement.isMoving) return null;
-  return JSON.stringify([canvas, face.isStill, face.palette, placement]);
+/** Equal for two scenes that give the same image; null when the face moves, because each image is then a new one. */
+function stillImageOf({ canvas, face, placement }: Scene): null | string {
+  return face.isMoving ? null : JSON.stringify([canvas, face.isStill, face.palette, placement]);
 }
 
 /** `onChange` asks for an image: the host has a new canvas, which is empty. */
 export function createScreen(host: HTMLElement, onChange: () => void): Screen {
-  // a canvas gives one kind of context for good, even once it is lost: the flat head needs another one
+  // a canvas only ever gives one kind of context, even once it is lost: the flat head needs a canvas of its own
   const canvas = createCanvas();
   let renderer: null | Renderer = null;
   let isFlat = false;
-  /** The number of the last build started: those before it are of no use any more. */
+  let shownImage: null | string = null;
+  /** The number of the last build: an earlier one that ends later is of no use. */
   let lastBuild = 0;
-  let shownView: null | string = null;
 
   function show(shown: HTMLCanvasElement, next: null | Renderer) {
     renderer?.dispose();
     renderer = next;
     isFlat = shown !== canvas;
-    shownView = null;
+    shownImage = null;
     host.replaceChildren(shown);
     onChange();
   }
@@ -73,7 +72,6 @@ export function createScreen(host: HTMLElement, onChange: () => void): Screen {
     void showLive();
   }
 
-  /** Gives back the memory of the graphics card, for good. */
   function releaseContext() {
     canvas.removeEventListener('webglcontextlost', onContextLost);
     canvas.removeEventListener('webglcontextrestored', onContextRestored);
@@ -92,10 +90,10 @@ export function createScreen(host: HTMLElement, onChange: () => void): Screen {
       host.replaceChildren();
     },
     draw: (scene) => {
-      const view = viewOf(scene);
-      if (view !== null && view === shownView) return;
+      const image = stillImageOf(scene);
+      if (image !== null && image === shownImage) return;
       renderer?.draw(scene);
-      shownView = view;
+      shownImage = image;
     },
     isFlat: () => isFlat,
     isReady: () => renderer !== null,

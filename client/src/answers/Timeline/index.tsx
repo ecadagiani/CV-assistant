@@ -3,77 +3,38 @@ import { useTranslation } from 'react-i18next';
 
 import type { TimelineContent } from '@cv-assistant/contract/payloads.ts';
 
-import { useMediaQuery } from 'src/hooks/useMediaQuery';
-import { MEDIA } from 'src/styles/breakpoints';
-
-import type { TimelineItem } from './timelineItems';
-
 import Axis from './Axis';
-import { BRACKET_SIZES } from './brackets';
+import Item from './Item';
 import { layoutTimeline } from './layoutTimeline';
 import Legend from './Legend';
-import { HIGHEST_LEVEL, nbEventsIn, toLevel } from './monthLevels';
-import PeriodCard from './PeriodCard';
-import StepList from './StepList';
+import { hasBusierMonth, isCareerOngoing, toMonthLevels } from './monthLevels';
 import * as Styled from './styles';
-import { toDatedEvents, toMonths, toStretches, toTimelineItems } from './timelineItems';
+import { findLit, toDatedEvents, toStretches, toTimelineItems } from './timelineItems';
 import { useItemSizes } from './useItemSizes';
 import { useLitEvent } from './useLitEvent';
 
-/**
- * A career, the most recent first: one square for each month, darker when more happened in it, and beside the squares a
- * card for each period and a line for each short step.
- */
+/** A career, most recent first: one square per month, darker when it was busier, and each event beside its months. */
 function Timeline({ content: { events, params } }: { content: TimelineContent }) {
   const { t } = useTranslation();
-  const isPhone = useMediaQuery(MEDIA.phone);
   const [now] = useState(() => new Date());
-  const { litId, toHandlers } = useLitEvent();
+  const { litId, toLitHandlers } = useLitEvent();
 
   const datedEvents = toDatedEvents(events, now);
   const stretches = toStretches(datedEvents, params?.skipMinLength);
-  const months = stretches.flat();
-  const levels = new Map(months.map((month) => [month, toLevel(datedEvents, month)]));
+  const levels = toMonthLevels(datedEvents, stretches.flat());
   const items = toTimelineItems(datedEvents, stretches);
-  const [listRef, sizes] = useItemSizes(items.map(({ id }) => id).join(' '));
-  const layout = layoutTimeline({ isGoingOn: [...levels.values()][0] === 'now', items, sizes, stretches });
-  const hasMore = [...levels].some(
-    ([month, level]) => level === HIGHEST_LEVEL && nbEventsIn(datedEvents, month) > HIGHEST_LEVEL,
-  );
-
-  const eventsOf = (item: TimelineItem) => (item.type === 'steps' ? item.steps : [item.dated]);
-  const [lit] = items.flatMap((item) =>
-    eventsOf(item)
-      .filter(({ event }) => event.id === litId)
-      .map(({ period }) => ({ itemId: item.id, months: toMonths(period) })),
-  );
+  const [listRef, sizes] = useItemSizes(items);
+  const layout = layoutTimeline({ isOngoing: isCareerOngoing(levels), items, sizes, stretches });
 
   return (
     <section aria-label={t('Career, most recent first')}>
-      <Legend hasMore={hasMore} levels={new Set(levels.values())} />
+      <Legend hasMore={hasBusierMonth(datedEvents, levels)} levels={new Set(levels.values())} />
       <Styled.Board>
-        <Axis
-          items={items}
-          layout={layout}
-          levels={levels}
-          lit={lit}
-          size={isPhone ? BRACKET_SIZES.phone : BRACKET_SIZES.wide}
-        />
+        <Axis items={items} layout={layout} levels={levels} lit={findLit(items, litId)} />
         <Styled.Items ref={listRef} style={{ height: layout.height }}>
           {layout.items.map(({ id, top }) => {
             const item = items.find((other) => other.id === id);
-            return (
-              item && (
-                <Styled.Place {...(item.type === 'period' && toHandlers(id))} data-id={id} key={id} style={{ top }}>
-                  {item.type === 'period' ? (
-                    // a phone has no room for the words of a parallel period
-                    <PeriodCard dated={item.dated} isParallel={item.isParallel && !isPhone} />
-                  ) : (
-                    <StepList steps={item.steps} toHandlers={toHandlers} />
-                  )}
-                </Styled.Place>
-              )
-            );
+            return item && <Item item={item} key={id} toLitHandlers={toLitHandlers} top={top} />;
           })}
         </Styled.Items>
       </Styled.Board>

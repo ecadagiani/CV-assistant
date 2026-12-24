@@ -6,7 +6,7 @@ import { useScrollBox } from 'src/hooks/useScrollBox';
 
 import * as Styled from './styles';
 
-/** Lines of code, in a frame that scrolls when one of them is longer than it. */
+/** Lines of code, in a box that scrolls when one of them does not fit. */
 function CodeBlock({ children }: { children?: ReactNode }) {
   const { t } = useTranslation();
   const { boxProps, contentRef } = useScrollBox(t('Code'), 'group');

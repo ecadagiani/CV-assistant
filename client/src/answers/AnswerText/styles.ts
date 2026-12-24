@@ -3,21 +3,18 @@ import styled from 'styled-components';
 import { underline } from 'src/styles/link';
 import { noteStyle } from 'src/styles/note';
 
-/** The lines keep a length that reads well, but where Exchange lets them have the whole column. */
+/** The lines keep a readable length, unless Exchange gives them the whole column. */
 export const Answer = styled.div<{ $isNote: boolean; $isPrepared: boolean }>`
   position: relative;
   max-width: var(--text-width, 62ch);
 
-  /* not for the text of the AI, which grows under the eyes of its reader: a better break would move its words */
+  /* a text of the AI grows while it is read: better line breaks would move its words */
   ${({ $isPrepared }) => ($isPrepared ? 'text-wrap: pretty;' : '--title-wrap: wrap;')}
 
   ${({ $isNote }) => $isNote && noteStyle}
 `;
 
-/**
- * One small line, 4 px under the text, as high as a finger needs. What is more than the line goes over the free room
- * under it.
- */
+/** A small line, 4 px under the text, that a finger can press: the rest of its height overlaps the space below. */
 export const OriginButton = styled.button`
   --line: calc(4px + var(--t-small-line));
 
@@ -40,7 +37,7 @@ export const OriginButton = styled.button`
 `;
 
 export const Explanation = styled.p`
-  /* over what is left of the button: the text can be selected */
+  /* above the rest of the button, for the text to be selectable */
   position: relative;
   margin-top: 4px;
   text-wrap: pretty;

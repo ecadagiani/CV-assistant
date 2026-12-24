@@ -1,69 +1,74 @@
-import type { StartResponse } from '@cv-assistant/contract/payloads.ts';
 import type { AppStore } from 'src/store/types';
 
 import i18n from 'src/i18n';
-import { parseRetryDelay } from 'src/services/serverSchemas';
+import { parseRetryDelay, parseServerResponses, parseStreamChunk } from 'src/services/serverSchemas';
 import { connect, emitInitializeConversation, socket } from 'src/services/socket';
 import { answerState, streamingMessageIdState } from 'src/store/answer';
 import { connectionPhaseState } from 'src/store/connection';
 import { isReadOnlyState } from 'src/store/urlFlags';
 
-import type { ConversationControls } from './conversationControls';
+import type { ConversationEnd } from './showServerResponses';
 
-import { onSendResponseSocket } from './onSendResponseSocket';
-import { onSendStreamSocket } from './onSendStreamSocket';
 import { recoverAnswer } from './recoverAnswer';
 import { sendWaitingMessage } from './sendMessage';
+import { showServerResponses } from './showServerResponses';
+import { showStreamedText } from './showStreamedText';
 
 type JoinedConversation = {
-  /** Whether the server has already answered `send_init` in this conversation: it greets the visitor once. */
-  isInitialized: boolean;
-} & Pick<StartResponse, 'conversationId' | 'userId'>;
+  conversationId: string;
+  /** The server greets a visitor once: not again after an undo. */
+  isGreeted: boolean;
+  userId: string;
+};
 
-/**
- * Connects the socket to a conversation, until the visitor leaves it. Each conversation has its own connection: the
- * answer that the server still prepares for another one goes to a closed connection.
- */
+type JoinOptions = {
+  /** The greeting went to a connection that is lost: only the history holds it. */
+  onGreetingLost: (store: AppStore) => Promise<void>;
+} & ConversationEnd;
+
+/** Connects the socket to a conversation. Each one has its own connection: a late answer never lands in the next one. */
 export function joinConversation(
   store: AppStore,
-  { conversationId, isInitialized, userId }: JoinedConversation,
-  controls: ConversationControls,
+  { conversationId, isGreeted, userId }: JoinedConversation,
+  { onGreetingLost, onRestart, signal }: JoinOptions,
 ): void {
-  let greeting: 'asked' | 'due' | 'given' = isInitialized ? 'given' : 'due';
+  let greeting: 'asked' | 'due' | 'given' = isGreeted ? 'given' : 'due';
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
   const openToVisitor = () => {
     greeting = 'given';
     store.set(connectionPhaseState, 'open');
-    // before sendWaitingMessage, which sets answerState to 'pending' for a message that has no answer to recover
-    if (store.get(answerState) !== 'none') void recoverAnswer(store, controls);
+    // before the waiting message leaves: its answer is awaited too, but there is none to recover
+    if (store.get(answerState) !== 'none') void recoverAnswer(store, { onRestart, signal });
     sendWaitingMessage(store);
   };
 
-  // `ready`, not `connect`: the server ignores what it receives before `ready`
+  const askForGreeting = () => {
+    const incognitoMode = store.get(isReadOnlyState);
+    emitInitializeConversation({ conversationId, incognitoMode, language: i18n.language, userId });
+    greeting = 'asked';
+    // the server greets nobody there
+    if (incognitoMode) openToVisitor();
+  };
+
+  // `ready`, not `connect`: the server ignores what it receives before it is ready
   socket.on('ready', () => {
-    if (greeting === 'given') {
-      openToVisitor();
-    } else if (greeting === 'asked') {
-      // the greeting was sent to the lost connection: reopening gets it from the history
-      controls.reopen(store);
-    } else {
-      const isIncognito = store.get(isReadOnlyState);
-      emitInitializeConversation(userId, conversationId, i18n.language, isIncognito);
-      greeting = 'asked';
-      // the server gives none in incognito mode
-      if (isIncognito) openToVisitor();
-    }
+    if (greeting === 'given') openToVisitor();
+    else if (greeting === 'asked') void onGreetingLost(store);
+    else askForGreeting();
   });
 
   socket.on('send_responses', async (payload) => {
-    await onSendResponseSocket(store, payload, controls);
-    // the greeting comes first in the conversation, before a message that waits
+    const responses = parseServerResponses(payload);
+    if (responses) await showServerResponses(store, responses, { onRestart, signal });
+    // nothing to show: the visitor can write again
+    else store.set(answerState, 'none');
     if (greeting === 'asked') openToVisitor();
   });
 
   socket.on('send_stream', (payload) => {
-    onSendStreamSocket(store, payload);
+    const chunk = parseStreamChunk(payload);
+    if (chunk) showStreamedText(store, chunk);
   });
 
   socket.on('blocked', (payload) => {
@@ -83,11 +88,11 @@ export function joinConversation(
     store.set(streamingMessageIdState, null);
   });
 
-  controls.signal.addEventListener('abort', () => {
+  signal.addEventListener('abort', () => {
     clearTimeout(retryTimer);
     socket.off();
     socket.disconnect();
   });
 
-  connect(userId, conversationId);
+  connect({ conversationId, userId });
 }

@@ -10,7 +10,7 @@ import { safeLocalStorage } from 'src/utils/safeLocalStorage';
 import en from './en';
 import fr from './fr';
 
-/** Types `t` with the texts of the page: a key that none of them has does not compile. */
+/** Types `t`: a key without a text does not compile. */
 declare module 'i18next' {
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- only an interface can complete the one of i18next
   interface CustomTypeOptions {
@@ -19,13 +19,14 @@ declare module 'i18next' {
 }
 
 const DEFAULT_LANGUAGE: Language = 'en';
+
 /** Where the browser keeps the language that the visitor chose. */
 const CHOICE_KEY = 'chosenLanguage';
 
-// it can hold a language that the visitor did not choose
+// past versions saved there a language that the visitor had not chosen
 safeLocalStorage.removeItem('i18nextLng');
 
-/** The language that the visitor chose, or the first one of their browser that the page has: "fr" for "fr-CA". */
+/** The choice of the last visit, or the first language of the browser that the page has: "fr" for "fr-CA". */
 function getFirstLanguage(): Language {
   const tags = [safeLocalStorage.getItem(CHOICE_KEY) ?? '', ...navigator.languages];
   return tags.map((tag) => tag.replace(/-.*/, '')).find(isLanguage) ?? DEFAULT_LANGUAGE;
@@ -33,36 +34,32 @@ function getFirstLanguage(): Language {
 
 void i18n.use(initReactI18next).init({
   fallbackLng: DEFAULT_LANGUAGE,
-  interpolation: {
-    escapeValue: false, // react already safes from xss => https://www.i18next.com/translation-function/interpolation#unescape
-  },
+  interpolation: { escapeValue: false }, // React escapes the texts
   lng: getFirstLanguage(),
   resources: { en: { translation: en }, fr: { translation: fr } } satisfies Record<Language, unknown>,
   supportedLngs: SUPPORTED_LANGUAGES,
 });
 
 /*
- * After the opening, only the visitor changes the language of the page, and the last thing that they do wins:
- * - they choose it, with a control of the page or by asking for it in the chat: for this visit and for the next ones;
- * - they write in the other one: the page follows the answer, for this visit.
+ * Once the page is open, the last thing that the visitor does decides its language:
+ * - they choose one on the page, or ask for it in the chat: the next visits keep it;
+ * - they write in the other one: the page follows, for this visit only.
  */
 
-/** Whether an answer can still change the language: the visitor has chosen none with the page since their last question. */
+/** False once the visitor has chosen a language since their last question. */
 let canAnswerChangeLanguage = false;
 
-/** Gives the page the language that the visitor chooses. */
 export function chooseLanguage(code: Language): void {
   canAnswerChangeLanguage = false;
   safeLocalStorage.setItem(CHOICE_KEY, code);
   void i18n.changeLanguage(code);
 }
 
-/** Lets the answer to the question that the visitor asks change the language, as long as they choose none meanwhile. */
+/** Called for each question: its answer can change the language, unless the visitor chooses one meanwhile. */
 export function letAnswerChangeLanguage(): void {
   canAnswerChangeLanguage = true;
 }
 
-/** Gives the page the language of an answer, for the reason that the server gives. */
 export function followAnswerLanguage(code: string, source: LanguageSource): void {
   if (!canAnswerChangeLanguage || !isLanguage(code)) return;
   if (source === 'request') safeLocalStorage.setItem(CHOICE_KEY, code);

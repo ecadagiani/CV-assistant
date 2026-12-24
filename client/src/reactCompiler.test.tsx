@@ -4,30 +4,26 @@ import { expect, it, vi } from 'vitest';
 
 const double = vi.fn((value: number) => value * 2);
 
-/**
- * Renders the doubled items and a counter, and computes the doubled items in render.
- */
-function Probe({ items }: { items: number[] }) {
-  const [count, setCount] = useState(0);
-  const doubled = items.map(double);
+function DoubledItems({ items }: { items: number[] }) {
+  const [nbClicks, setNbClicks] = useState(0);
   return (
     <button
       onClick={() => {
-        setCount(count + 1);
+        setNbClicks(nbClicks + 1);
       }}
       type="button"
     >
-      {doubled.length}-{count}
+      {items.map(double).join(', ')} - {nbClicks}
     </button>
   );
 }
 
-// Proves that React Compiler runs in this pipeline: a render caused by the click reuses the memoized items.map
-it('memoizes render computations with React Compiler', () => {
-  const items = [1, 2, 3];
-  render(<Probe items={items} />);
+// checks the build: without React Compiler, each render computes everything again
+it('should not compute the items again when only the count of the clicks changes', () => {
+  render(<DoubledItems items={[1, 2, 3]} />);
+
   fireEvent.click(screen.getByRole('button'));
 
-  expect(screen.getByRole('button').textContent).toBe('3-1');
-  expect(double).toHaveBeenCalledTimes(items.length);
+  expect(screen.getByRole('button').textContent).toBe('2, 4, 6 - 1');
+  expect(double).toHaveBeenCalledTimes(3);
 });

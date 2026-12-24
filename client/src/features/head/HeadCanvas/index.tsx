@@ -6,7 +6,7 @@ import { createHead } from 'src/headEngine';
 
 import * as Styled from './styles';
 
-/** The host of the head: the engine adds its canvas to it, and hears what the page does. */
+/** Runs the engine of the head, which adds its own canvas to this element. */
 function HeadCanvas({ input }: { input: HeadInput }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<HeadEngine>(null);

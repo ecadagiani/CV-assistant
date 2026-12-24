@@ -4,10 +4,13 @@ import { useState } from 'react';
 
 import { observeSizes } from 'src/utils/observeSizes';
 
-/**
- * Gives a ref callback for the only child of an element that scrolls, and whether this child is higher or wider than it:
- * whether there is something to scroll to.
- */
+type ScrollSizes = Pick<Element, 'clientHeight' | 'clientWidth' | 'scrollHeight' | 'scrollWidth'>;
+
+/** Whether an element has something to scroll to. The browser rounds these sizes: 1 px is not enough to tell. */
+export const hasOverflow = ({ clientHeight, clientWidth, scrollHeight, scrollWidth }: ScrollSizes): boolean =>
+  scrollHeight > clientHeight + 1 || scrollWidth > clientWidth + 1;
+
+/** Tells whether an element has something to scroll to. The ref goes to its only child. */
 export function useOverflow(): [RefCallback<Element>, boolean] {
   const [isOverflowing, setIsOverflowing] = useState(false);
 
@@ -15,10 +18,7 @@ export function useOverflow(): [RefCallback<Element>, boolean] {
     const scroller = content?.parentElement;
     if (!content || !scroller) return undefined;
     return observeSizes([content, scroller], () => {
-      // the browser rounds these sizes
-      setIsOverflowing(
-        scroller.scrollHeight > scroller.clientHeight + 1 || scroller.scrollWidth > scroller.clientWidth + 1,
-      );
+      setIsOverflowing(hasOverflow(scroller));
     });
   };
 

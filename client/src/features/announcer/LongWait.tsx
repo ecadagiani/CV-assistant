@@ -1,19 +1,18 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-/** A shorter wait is not worth a word. In ms. */
-const SHORT_WAIT = 1000;
+const SHORT_WAIT = 1000; // ms
 
-/** Says that an answer is on its way, once the wait gets long. Mounted for the time of the wait. */
+/** Says that an answer is on its way, once the wait gets long. Mounted for as long as the wait lasts. */
 function LongWait() {
   const { t } = useTranslation();
   const [isLong, setIsLong] = useState(false);
 
-  useEffect(function watchTheClock() {
+  useEffect(function startTimer() {
     const timer = setTimeout(() => {
       setIsLong(true);
     }, SHORT_WAIT);
-    return () => {
+    return function stopTimer() {
       clearTimeout(timer);
     };
   }, []);

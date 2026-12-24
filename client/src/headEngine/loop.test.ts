@@ -1,113 +1,134 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Loop } from './loop';
+import { startLoop, timeStepOf } from './loop';
 
-import { stubAnimationFrames } from '../../test/helpers/animationFrames';
-import { setInView } from '../../test/helpers/intersectionObserver';
-import { setPageHidden } from '../../test/helpers/pageVisibility';
-import { startLoop } from './loop';
-
-let frames: ReturnType<typeof stubAnimationFrames>;
-let host: HTMLElement;
-let loop: Loop;
-const onFrame = vi.fn<(elapsed: number) => boolean>();
-const onHidden = vi.fn<() => void>();
-
-beforeEach(() => {
-  frames = stubAnimationFrames();
-  host = document.createElement('div');
-  onFrame.mockReset().mockReturnValue(true);
-  onHidden.mockReset();
-  loop = startLoop(host, { onFrame, onHidden });
+describe('timeStepOf', () => {
+  it.each([
+    { elapsed: 0, step: 0.001 },
+    { elapsed: 0.016, step: 0.016 },
+    { elapsed: 0.5, step: 0.05 },
+  ])('should last $step s for the head when the previous frame is $elapsed s old', ({ elapsed, step }) => {
+    expect(timeStepOf(elapsed)).toBe(step);
+  });
 });
 
-afterEach(() => {
-  loop.stop();
-  vi.restoreAllMocks();
-});
+describe('startLoop', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['cancelAnimationFrame', 'performance', 'requestAnimationFrame'] });
+  });
 
-describe('the loop', () => {
-  it('sleeps until something wakes it', () => {
-    expect(frames.isWaiting()).toBe(false);
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('should play one frame when it is woken twice', () => {
+    const onFrame = vi.fn(() => false);
+    const loop = startLoop(document.createElement('div'), { onFrame, onHidden: vi.fn() });
 
     loop.wake();
     loop.wake();
-    frames.play(1 / 60);
+    vi.advanceTimersToNextFrame();
 
     expect(onFrame).toHaveBeenCalledOnce();
   });
 
-  it('gives the time since the previous frame', () => {
+  it('should give the time since the previous frame when the head moves', () => {
+    const onFrame = vi.fn(() => true);
+    const loop = startLoop(document.createElement('div'), { onFrame, onHidden: vi.fn() });
     loop.wake();
-    frames.play(1 / 60);
-    frames.wait(0.1);
-    frames.play(1 / 60);
 
-    expect(onFrame.mock.calls.map(([elapsed]) => Number(elapsed.toFixed(3)))).toStrictEqual([0.017, 0.117]);
+    vi.advanceTimersToNextFrame();
+    vi.advanceTimersToNextFrame();
+
+    expect(onFrame).toHaveBeenLastCalledWith(0.016);
   });
 
-  it('goes back to sleep when nothing moves, and forgets the time that it slept', () => {
-    onFrame.mockReturnValue(false);
+  it('should sleep when the head does not move any more', () => {
+    const onFrame = vi.fn(() => false);
+    const loop = startLoop(document.createElement('div'), { onFrame, onHidden: vi.fn() });
     loop.wake();
-    frames.play(1);
+
+    vi.advanceTimersToNextFrame();
+    vi.advanceTimersToNextFrame();
 
     expect(onFrame).toHaveBeenCalledOnce();
+  });
+
+  it('should forget the time that it slept when it wakes', () => {
+    const onFrame = vi.fn(() => false);
+    const loop = startLoop(document.createElement('div'), { onFrame, onHidden: vi.fn() });
+    loop.wake();
+    vi.advanceTimersToNextFrame();
+    vi.advanceTimersByTime(60_000);
 
     loop.wake();
-    frames.play(1 / 60);
+    vi.advanceTimersToNextFrame();
 
     expect(onFrame).toHaveBeenLastCalledWith(1 / 60);
   });
 
-  it('stops while the page is hidden, and says so', () => {
-    loop.wake();
-    frames.play(1);
-    setPageHidden(true);
+  it('should play no frame when the page is hidden', () => {
+    const onFrame = vi.fn(() => true);
+    startLoop(document.createElement('div'), { onFrame, onHidden: vi.fn() }).wake();
 
-    expect(frames.isWaiting()).toBe(false);
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    document.dispatchEvent(new Event('visibilitychange'));
+    vi.advanceTimersToNextFrame();
+
+    expect(onFrame).not.toHaveBeenCalled();
+  });
+
+  it('should play again when the visitor comes back to the page', () => {
+    const onFrame = vi.fn(() => true);
+    vi.spyOn(document, 'hidden', 'get').mockReturnValueOnce(true).mockReturnValue(false);
+    startLoop(document.createElement('div'), { onFrame, onHidden: vi.fn() });
+
+    document.dispatchEvent(new Event('visibilitychange'));
+    vi.advanceTimersToNextFrame();
+
+    expect(onFrame).toHaveBeenCalledOnce();
+  });
+
+  it('should tell that nobody sees the page when it opens in a hidden tab', () => {
+    const onHidden = vi.fn();
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+
+    startLoop(document.createElement('div'), { onFrame: vi.fn(() => true), onHidden });
+
     expect(onHidden).toHaveBeenCalledOnce();
-
-    loop.wake();
-    frames.wait(60);
-
-    expect(frames.isWaiting()).toBe(false);
-
-    setPageHidden(false);
-    frames.play(1 / 60);
-
-    expect(onFrame).toHaveBeenLastCalledWith(1 / 60);
   });
 
-  it('says that the page is hidden from the start', () => {
-    setPageHidden(true);
-    onHidden.mockReset();
-    startLoop(host, { onFrame, onHidden }).stop();
+  it('should play no frame when the host is out of the screen', () => {
+    const observer = vi.spyOn(globalThis, 'IntersectionObserver');
+    const onFrame = vi.fn(() => true);
+    startLoop(document.createElement('div'), { onFrame, onHidden: vi.fn() }).wake();
+    const [onIntersection] = observer.mock.lastCall ?? [];
 
-    expect(onHidden).toHaveBeenCalledOnce();
+    onIntersection?.([{ isIntersecting: false } as IntersectionObserverEntry], new IntersectionObserver(vi.fn()));
+    vi.advanceTimersToNextFrame();
+
+    expect(onFrame).not.toHaveBeenCalled();
   });
 
-  it('stops while the host is out of the screen', () => {
+  it('should play no frame when it is stopped', () => {
+    const onFrame = vi.fn(() => true);
+    const loop = startLoop(document.createElement('div'), { onFrame, onHidden: vi.fn() });
     loop.wake();
-    setInView(host, false);
 
-    expect(frames.isWaiting()).toBe(false);
-
-    setInView(host, true);
-
-    expect(frames.isWaiting()).toBe(true);
-  });
-
-  it('leaves nothing behind it', () => {
-    loop.wake();
     loop.stop();
+    vi.advanceTimersToNextFrame();
 
-    expect(frames.isWaiting()).toBe(false);
+    expect(onFrame).not.toHaveBeenCalled();
+  });
 
-    setPageHidden(true);
-    setPageHidden(false);
-    setInView(host, true);
+  it('should not listen to the page any more when it is stopped', () => {
+    const onHidden = vi.fn();
+    const loop = startLoop(document.createElement('div'), { onFrame: vi.fn(() => true), onHidden });
 
-    expect(frames.isWaiting()).toBe(false);
+    loop.stop();
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    document.dispatchEvent(new Event('visibilitychange'));
+
     expect(onHidden).not.toHaveBeenCalled();
   });
 });

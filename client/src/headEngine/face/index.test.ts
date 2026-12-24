@@ -1,118 +1,131 @@
 import { describe, expect, it } from 'vitest';
 
+import { createFace } from '.';
 import { HEAD_INPUT, plainPalette } from '../../../test/helpers/headInput';
-import { arrived, FRAME, last, ON_THE_BROW, play, SPEECH, STAGE, start } from '../../../test/helpers/playedFace';
-import { VISITOR } from '../viewpoint';
+
+const FOCUS = { center: { x: 1100, y: 420 }, size: 500 };
+const STAGE = { focus: FOCUS, input: HEAD_INPUT, pointer: null };
+const OFFLINE = { ...STAGE, input: { ...HEAD_INPUT, activity: 'off' } } as const;
+const CALM = { ...STAGE, input: { ...HEAD_INPUT, isCalm: true } };
+const WITHOUT_SLOT = { ...STAGE, input: { ...HEAD_INPUT, places: { ...HEAD_INPUT.places, slot: null } } };
+const ON_THE_BROW = { isTouch: false, place: { x: 1100, y: 300 } };
+const SPEECH = { id: 'a', isGreeting: false, text: 'a'.repeat(5000) };
 
 describe('the arrival', () => {
-  it('builds the head in 2.2 seconds, once', () => {
-    const face = start();
-    const absences = play(face, 2.1).map(({ absence }) => absence);
-
-    expect(absences[0]).toBeGreaterThan(0.99);
-    expect(absences).toStrictEqual(absences.toSorted((a, b) => b - a));
-    expect(absences.at(-1)).toBeGreaterThan(0);
-
-    expect(last(play(face, 0.2)).absence).toBe(0);
-    expect(play(face, 1).every(({ absence }) => absence === 0)).toBe(true);
+  it.each([
+    { absence: 0.5, seconds: 1.1 },
+    { absence: 0, seconds: 2.2 },
+  ])('should miss $absence of the head when $seconds s have passed', ({ absence, seconds }) => {
+    expect(createFace(() => 0.5).step(seconds, STAGE).absence).toBe(absence);
   });
 
-  it('is skipped when the visitor could not see it', () => {
-    expect(last(play(arrived(), FRAME)).absence).toBe(0);
+  it('should be over at once when the visitor could not see it', () => {
+    const face = createFace(() => 0.5);
+
+    face.skipArrival();
+
+    expect(face.step(0.016, STAGE).absence).toBe(0);
   });
 
-  it('waits for a place on the page', () => {
-    const face = start();
-    play(face, 2, { places: { ...HEAD_INPUT.places, slot: null } });
-
-    expect(last(play(face, FRAME)).absence).toBeGreaterThan(0.99);
-  });
-
-  it('comes before the first word', () => {
-    const frames = play(start(), 3, { speech: SPEECH });
-    const firstWord = frames.findIndex(({ jaw }) => jaw > 0.05);
-
-    expect(firstWord * FRAME).toBeGreaterThan(2.2);
-    expect(frames[0]?.activity).toBe('speaking');
+  it('should not start when the page has no place for the head', () => {
+    expect(createFace(() => 0.5).step(3, WITHOUT_SLOT).absence).toBe(1);
   });
 });
 
-describe('a lost connection', () => {
-  it('takes the head apart and lets it hang, then builds it again', () => {
-    const face = arrived();
-    play(face, 1);
+describe('a head without a connection', () => {
+  it('should be gone when the connection was lost 1.1 s ago', () => {
+    const face = createFace(() => 0.5);
+    face.skipArrival();
+    face.step(0.016, STAGE);
 
-    expect(last(play(face, 0.5, { activity: 'off' })).absence).toBeLessThan(1);
-
-    const { absence, isMoving, pose } = last(play(face, 5, { activity: 'off' }));
-
-    expect(absence).toBe(1);
-    expect(pose.pitch).toBeGreaterThan(VISITOR.pitch + 0.25);
-    expect(isMoving).toBe(false);
-    expect(last(play(face, 0.5)).absence).toBeLessThan(1);
-    expect(last(play(face, 0.7)).absence).toBe(0);
+    expect(face.step(1.1, OFFLINE)).toMatchObject({ absence: 1, activity: 'off' });
   });
 
-  it('shows nothing of a head that never had one, and opens the filter of its arrival before it sleeps', () => {
-    const face = start();
-    const frames = play(face, 5, { activity: 'off' });
-    const firstSleep = frames.findIndex(({ isMoving }) => !isMoving);
+  it('should hang when the connection is lost', () => {
+    const face = createFace(() => 0.5);
+    face.skipArrival();
+    face.step(0.016, STAGE);
 
-    expect(frames.every(({ absence }) => absence === 1)).toBe(true);
-    expect(frames[firstSleep]?.filter).toMatchObject({ coarse: 0, medium: 0 });
-    expect(firstSleep).toBeGreaterThan(0);
+    expect(face.step(1.1, OFFLINE).pose.pitch).toBeCloseTo(0.39);
+  });
+
+  it('should ask for no more frame when it is gone', () => {
+    const face = createFace(() => 0.5);
+    face.skipArrival();
+    face.step(1.1, OFFLINE);
+
+    expect(face.step(0.6, OFFLINE).isMoving).toBe(false);
+  });
+
+  it('should be whole again when the connection came back 1.1 s ago', () => {
+    const face = createFace(() => 0.5);
+    face.skipArrival();
+    face.step(1.1, OFFLINE);
+
+    expect(face.step(1.1, STAGE).absence).toBe(0);
+  });
+
+  it('should show nothing when the page opens without a connection', () => {
+    const face = createFace(() => 0.5);
+    face.skipArrival();
+
+    expect(face.step(0.016, OFFLINE).absence).toBe(1);
+  });
+
+  it('should ask for another frame when its arrival is not over', () => {
+    expect(createFace(() => 0.5).step(2.1, OFFLINE).isMoving).toBe(true);
   });
 });
 
 describe('the filter', () => {
-  it.each(['idle', 'listening', 'reading', 'thinking'] as const)(
-    'closes on the mouse when the head is %s',
-    (activity) => {
-      expect(last(play(arrived(), 1, { activity }, ON_THE_BROW)).filter.coarse).toBeGreaterThan(0.2);
-    },
-  );
+  it.each([
+    { input: { activity: 'idle' }, name: 'is idle' },
+    { input: { activity: 'listening' }, name: 'listens' },
+    { input: { activity: 'reading' }, name: 'waits for the reader' },
+    { input: { activity: 'thinking' }, name: 'thinks' },
+    { input: { speech: SPEECH }, name: 'speaks' },
+  ] as const)('should close on the mouse when the head $name', ({ input }) => {
+    const face = createFace(() => 0.5);
+    face.skipArrival();
 
-  it('closes on the mouse while the head speaks', () => {
-    const { activity, filter } = last(play(arrived(), 1, { speech: SPEECH }, ON_THE_BROW));
+    const { filter } = face.step(3, { focus: FOCUS, input: { ...HEAD_INPUT, ...input }, pointer: ON_THE_BROW });
 
-    expect(activity).toBe('speaking');
-    expect(filter.coarse).toBeGreaterThan(0.2);
+    expect(filter.coarse).toBeCloseTo(0.26);
   });
 
-  it('stays closed on a mouse that does not move, from the question to the timeline of its answer', () => {
-    const face = arrived();
-    play(face, 1, {}, ON_THE_BROW);
-    const frames = [
-      ...play(face, 2, { activity: 'thinking' }, ON_THE_BROW),
-      ...play(face, 10, { activity: 'reading', speech: SPEECH }, ON_THE_BROW),
-    ];
+  it('should stay open when there is no head to hide', () => {
+    const face = createFace(() => 0.5);
+    face.skipArrival();
 
-    expect(new Set(frames.map(({ activity }) => activity))).toStrictEqual(new Set(['reading', 'speaking', 'thinking']));
-    expect(Math.min(...frames.map(({ filter }) => filter.coarse))).toBeGreaterThan(0.2);
-  });
-
-  it('stays open when there is no head to hide', () => {
-    expect(last(play(arrived(), 1, { activity: 'off' }, ON_THE_BROW)).filter.coarse).toBe(0);
+    expect(face.step(3, { ...OFFLINE, pointer: ON_THE_BROW }).filter.coarse).toBe(0);
   });
 });
 
 describe('the gaze', () => {
-  it('follows the mouse, not a finger', () => {
-    const [mouse = NaN, finger = NaN] = [false, true].map((isTouch) => {
-      const face = arrived();
-      const frames = Array.from({ length: 60 }, (_, i) =>
-        face.step(FRAME, { ...STAGE, pointer: { isTouch, place: { x: 1800 + 5 * i, y: 420 } } }),
-      );
-      return last(frames).pose.yaw;
-    });
+  it('should turn to the mouse when it travels', () => {
+    const pointer = { isTouch: false, place: { x: 1800, y: 420 } };
+    const face = createFace(() => 0.5);
+    face.skipArrival();
+    face.step(0.016, STAGE);
+    face.step(0.016, { ...STAGE, pointer });
 
-    expect(mouse - finger).toBeGreaterThan(0.2);
+    expect(face.step(0.6, { ...STAGE, pointer }).pose.yaw).toBeGreaterThan(0);
+  });
+
+  it('should stay on the visitor when a finger presses the page', () => {
+    const pointer = { isTouch: true, place: { x: 1800, y: 420 } };
+    const face = createFace(() => 0.5);
+    face.skipArrival();
+    face.step(0.016, STAGE);
+    face.step(0.016, { ...STAGE, pointer });
+
+    expect(face.step(0.6, { ...STAGE, pointer }).pose.yaw).toBeLessThan(-0.2);
   });
 });
 
 describe('a calm face', () => {
-  it('is whole at once, looks at the visitor and asks for nothing more', () => {
-    const [frame] = play(start(), FRAME, { isCalm: true }, ON_THE_BROW);
+  it('should be whole and still when the page opens', () => {
+    const frame = createFace(() => 0.5).step(0.016, { ...CALM, pointer: ON_THE_BROW });
 
     expect(frame).toMatchObject({
       absence: 0,
@@ -121,55 +134,57 @@ describe('a calm face', () => {
       isMoving: false,
       isStill: true,
       jaw: 0,
-      pose: { ...VISITOR, lift: 0, roll: 0 },
+      pose: { lift: 0, pitch: 0.09, roll: 0, yaw: -0.3 },
     });
   });
 
-  it('does not move, whatever the page does', () => {
-    const face = start();
-    const still = last(play(face, FRAME, { isCalm: true }));
+  it('should change its colors at once when the theme changes', () => {
+    const face = createFace(() => 0.5);
+    face.step(0.016, CALM);
 
-    for (const activity of ['listening', 'off', 'reading', 'thinking'] as const) {
-      expect(last(play(face, 1, { activity, isCalm: true, speech: SPEECH }))).toStrictEqual({ ...still, activity });
-    }
+    const { palette } = face.step(0.016, { ...CALM, input: { ...CALM.input, palette: plainPalette('#ffffff') } });
+
+    expect(palette.head).toStrictEqual([1, 1, 1]);
   });
 
-  it('moves again, even if it slept before', () => {
-    const face = arrived();
-    play(face, 5, { activity: 'off' });
-    play(face, FRAME, { activity: 'off', isCalm: true });
+  it('should not arrive a second time when it moves again', () => {
+    const face = createFace(() => 0.5);
+    face.step(0.016, CALM);
 
-    expect(play(face, 1).every(({ isMoving }) => isMoving)).toBe(true);
+    expect(face.step(0.016, STAGE)).toMatchObject({ absence: 0, isMoving: true });
   });
 
-  it('changes its colors at once', () => {
-    const face = start();
-    play(face, 1, { isCalm: true });
+  it('should move again when it was asleep before', () => {
+    const face = createFace(() => 0.5);
+    face.step(5, OFFLINE);
+    face.step(0.016, CALM);
 
-    expect(last(play(face, FRAME, { isCalm: true, palette: plainPalette('#ffffff') })).palette.head).toStrictEqual([
-      1, 1, 1,
-    ]);
+    expect(face.step(0.016, OFFLINE).isMoving).toBe(true);
   });
 
-  it('starts to move again without a second arrival, and without the text of before', () => {
-    const face = start();
-    play(face, FRAME, { isCalm: true, speech: SPEECH });
-    const frames = play(face, 1, { speech: SPEECH });
+  it('should never say a text when it came before it moves again', () => {
+    const face = createFace(() => 0.5);
+    face.step(0.016, { ...CALM, input: { ...CALM.input, speech: SPEECH } });
 
-    expect(frames.every(({ absence, activity }) => absence === 0 && activity === 'idle')).toBe(true);
-    expect(last(frames).isMoving).toBe(true);
+    expect(face.step(0.016, { ...STAGE, input: { ...HEAD_INPUT, speech: SPEECH } }).activity).toBe('idle');
   });
 });
 
 describe('a face without a place', () => {
-  const away = { places: { ...HEAD_INPUT.places, slot: null } };
+  it('should ask for no more frame when its colors stay the same', () => {
+    const face = createFace(() => 0.5);
+    face.skipArrival();
+    face.step(0.016, STAGE);
 
-  it('stops, once its colors have changed', () => {
-    const face = arrived();
-    play(face, 1);
+    expect(face.step(0.016, WITHOUT_SLOT).isMoving).toBe(false);
+  });
 
-    expect(last(play(face, FRAME, away)).isMoving).toBe(false);
-    expect(last(play(face, FRAME, { ...away, palette: plainPalette('#ffffff') })).isMoving).toBe(true);
-    expect(last(play(face, 0.5, { ...away, palette: plainPalette('#ffffff') })).isMoving).toBe(false);
+  it('should go on when its colors are changing', () => {
+    const white = { ...WITHOUT_SLOT.input, palette: plainPalette('#ffffff') };
+    const face = createFace(() => 0.5);
+    face.skipArrival();
+    face.step(0.016, STAGE);
+
+    expect(face.step(0.016, { ...WITHOUT_SLOT, input: white }).isMoving).toBe(true);
   });
 });

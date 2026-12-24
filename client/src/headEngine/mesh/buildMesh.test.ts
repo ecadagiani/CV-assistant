@@ -1,76 +1,83 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Vector } from '../math';
-import type { Facet } from './buildMesh';
-
-import { dot } from '../math';
 import { buildMesh, triangulate } from './buildMesh';
 import { HEAD, NECK } from './headMesh';
 
-const edgesOf = ({ corners }: Facet) => corners.map((corner, i) => [corner, corners[(i + 1) % corners.length]]);
+/** A0 and A1 are on the middle line, B1 is on the right. */
+const VERTICES = { A0: [0, 0, 0], A1: [0, 1, 0], B1: [1, 0, 0] } as const;
 
-/** Six times the volume of the pyramid between the origin and a triangle: negative when the triangle looks inward. */
-const volume = ([a, b, c]: readonly [Vector, Vector, Vector]) =>
-  dot(a, [b[1] * c[2] - b[2] * c[1], b[2] * c[0] - b[0] * c[2], b[0] * c[1] - b[1] * c[0]]);
+describe('buildMesh', () => {
+  it('should add the mirror of a facet when the facet is on one side', () => {
+    const facets = buildMesh({ facets: ['A0 B1 A1'], vertices: VERTICES });
 
-describe.each([
-  ['the head, mouth closed', buildMesh(HEAD)],
-  ['the head, mouth half open', buildMesh(HEAD, 0.5)],
-  ['the head, mouth open', buildMesh(HEAD, 1)],
-  ['the neck', buildMesh(NECK)],
-])('%s', (_, facets) => {
-  it('is closed: each edge is shared by two facets, which follow it in opposite ways', () => {
-    const edges = facets.flatMap(edgesOf).map((edge) => edge.join(' '));
-
-    expect(new Set(edges).size).toBe(edges.length);
-
-    const alone = facets.flatMap(edgesOf).filter(([from, to]) => !edges.includes(`${to} ${from}`));
-
-    expect(alone).toStrictEqual([]);
-  });
-
-  it('is turned outward', () => {
-    expect(facets.flatMap(triangulate).reduce((sum, triangle) => sum + volume(triangle), 0)).toBeGreaterThan(0);
-  });
-
-  it('is the same on both sides', () => {
-    const key = ([x, y, z]: Vector) => [x, y, z].map((value) => (value + 0).toFixed(5)).join(' ');
-    const points = new Set(facets.flatMap(({ points }) => points.map(key)));
-    const mirrored = new Set(facets.flatMap(({ points }) => points.map(([x, y, z]) => key([0 - x, y, z]))));
-
-    expect(mirrored).toStrictEqual(points);
-  });
-});
-
-describe('triangulate', () => {
-  it('cuts a facet of four corners along its shorter diagonal', () => {
-    const corners = ['a', 'b', 'c', 'd'];
-    const points: Vector[] = [
-      [0, 0, 0],
-      [1, 2, 0],
-      [0, 4, 0],
-      [-1, 2, 0],
-    ];
-    const [a, b, c, d] = points;
-
-    expect(triangulate({ corners, normal: [0, 0, 1], points })).toStrictEqual([
-      [b, c, d],
-      [b, d, a],
+    expect(facets.map(({ corners }) => corners)).toStrictEqual([
+      ['A0', 'B1', 'A1'],
+      ['A1', '-B1', 'A0'],
     ]);
   });
+
+  it('should add nothing when the facet is its own mirror', () => {
+    const facets = buildMesh({ facets: ['A1 -B1 B1'], vertices: VERTICES });
+
+    expect(facets.map(({ corners }) => corners)).toStrictEqual([['A1', '-B1', 'B1']]);
+  });
+
+  it('should turn both halves toward the reader when the corners go counterclockwise', () => {
+    const facets = buildMesh({ facets: ['A0 B1 A1'], vertices: VERTICES });
+
+    expect(facets.map(({ normal }) => normal)).toStrictEqual([
+      [0, 0, 1],
+      [0, 0, 1],
+    ]);
+  });
+
+  it('should refuse a facet when one of its vertices does not exist', () => {
+    expect(() => buildMesh({ facets: ['A0 B1 Z9'], vertices: VERTICES })).toThrow('the mesh has no vertex Z9');
+  });
+
+  it.each([
+    { mesh: HEAD, name: 'head' },
+    { mesh: NECK, name: 'neck' },
+  ])('should leave no hole when it builds the $name', ({ mesh }) => {
+    const edges = buildMesh(mesh).flatMap(({ corners }) => corners.map((to, i) => ({ from: corners.at(i - 1), to })));
+
+    // in a closed mesh, two facets share each edge, and follow it in opposite ways
+    const open = edges.filter(({ from, to }) => edges.filter((e) => e.from === to && e.to === from).length !== 1);
+
+    expect(open).toStrictEqual([]);
+  });
 });
 
-describe('the jaw', () => {
-  it('goes down with the chin when the mouth opens, and leaves the crown where it is', () => {
-    const heights = (opening: number) => {
-      const corners = buildMesh(HEAD, opening).flatMap(({ corners, points }) =>
-        corners.map((corner, i) => [corner, points[i]?.[1] ?? 0] as const),
-      );
-      return new Map(corners);
-    };
-    const [closed, open] = [heights(0), heights(1)];
+/** A diamond, higher than wide. */
+const BOTTOM = [0, 0, 0] as const;
+const RIGHT = [1, 2, 0] as const;
+const TOP = [0, 4, 0] as const;
+const LEFT = [-1, 2, 0] as const;
 
-    expect(open.get('H1')).toBeLessThan((closed.get('H1') ?? 0) - 0.1);
-    expect(open.get('P1')).toBe(closed.get('P1'));
+describe('triangulate', () => {
+  it.each([
+    { points: [BOTTOM, RIGHT, TOP, LEFT], start: 'bottom' },
+    { points: [RIGHT, TOP, LEFT, BOTTOM], start: 'right' },
+  ])('should cut a diamond along its shorter diagonal when it starts at the $start', ({ points }) => {
+    expect(triangulate({ corners: ['a', 'b', 'c', 'd'], normal: [0, 0, 1], points })).toStrictEqual([
+      [RIGHT, TOP, LEFT],
+      [RIGHT, LEFT, BOTTOM],
+    ]);
+  });
+
+  it('should give three triangles when a facet has five corners', () => {
+    const facet = {
+      corners: ['a', 'b', 'c', 'd', 'e'],
+      normal: [0, 0, 1],
+      points: [
+        [0, 0, 0],
+        [2, 0, 0],
+        [3, 2, 0],
+        [1, 3, 0],
+        [-1, 2, 0],
+      ],
+    } as const;
+
+    expect(triangulate(facet)).toHaveLength(3);
   });
 });

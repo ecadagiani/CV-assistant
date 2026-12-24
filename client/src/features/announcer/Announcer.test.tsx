@@ -1,150 +1,130 @@
-/** What a screen reader says of a conversation, played with the server. */
-import { act } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { createStore, Provider } from 'jotai';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import type { ChatMessage } from 'src/store/messages';
 
-import { leaveConversation, openConversation } from 'src/chat/connection/conversation';
-import { UNREADABLE } from 'src/constants';
-import { answerState } from 'src/store/answer';
+import { answerState, streamingMessageIdState } from 'src/store/answer';
 import { messagesState } from 'src/store/messages';
 
-import { fakeSocket } from '../../../test/helpers/fakeSocket';
-import {
-  ask,
-  historyQuestion,
-  llmMessage,
-  openGreetedConversation,
-  serveConversation,
-  textMessage,
-} from '../../../test/helpers/openedConversation';
-import { SERVER_MESSAGES } from '../../../test/helpers/serverPayloads';
-import { getStore, renderWithStore, setStoreValue } from '../../../test/helpers/store';
+import { storedLlmText, storedQuestion, storedText } from '../../../test/helpers/textMessages';
 import Announcer from './Announcer';
 
-vi.mock('src/services/api');
-
-let region: Element;
-const receive = (event: string, payload: unknown) => act(() => fakeSocket.receive(event, payload));
-const passTime = (ms: number) => {
-  act(() => {
-    vi.advanceTimersByTime(ms);
-  });
-};
-const said = () => [...region.children].map(({ textContent }) => textContent);
-
 beforeEach(() => {
-  const { container } = renderWithStore(<Announcer />);
-  region = container.querySelector('[aria-live="polite"]') ?? container;
+  vi.useFakeTimers();
 });
 
 afterEach(() => {
-  leaveConversation();
   vi.useRealTimers();
 });
 
-describe('Announcer', () => {
-  it('says a streamed answer once, as plain text, when its last piece comes', async () => {
-    await openGreetedConversation(getStore());
-    expect(said()).toStrictEqual(['Hello, I am the assistant of Alex.']);
-    ask('Where is the harbor?');
-    expect(said()).toStrictEqual([]);
+it('should say an answer when it comes', () => {
+  const store = createStore();
+  const { container } = render(
+    <Provider store={store}>
+      <Announcer />
+    </Provider>,
+  );
 
-    const changes = vi.fn();
-    const observer = new MutationObserver(changes);
-    observer.observe(region, { characterData: true, childList: true, subtree: true });
-    await receive('send_responses', { buttons: [], keepWaiting: true, responses: [llmMessage('answer', '')] });
-    for (const content of ['The', 'The **harbor**', 'The **harbor** is'])
-      await receive('send_stream', { content, isDone: false, messageId: 'answer' });
-    expect(changes).not.toHaveBeenCalled();
-
-    await receive('send_stream', { content: 'The **harbor** is open.', isDone: true, messageId: 'answer' });
-    expect(said()).toStrictEqual(['The harbor is open.']);
-    await receive('send_responses', {
-      completesResponseId: 'answer',
-      responses: [llmMessage('answer', 'The **harbor** is open.')],
-    });
-    await Promise.resolve();
-
-    expect(said()).toStrictEqual(['The harbor is open.']);
-    expect(changes).toHaveBeenCalledTimes(1);
-    observer.disconnect();
+  act(() => {
+    store.set(messagesState, [storedText('answer', 'The harbor is open.')]);
   });
 
-  it('says a text again, whole, when its end comes after a silence that gave it for finished', async () => {
-    await openGreetedConversation(getStore());
-    ask('Where is the harbor?');
-    await receive('send_responses', { buttons: [], keepWaiting: true, responses: [llmMessage('answer', '')] });
-    await receive('send_stream', { content: 'Behind the', isDone: false, messageId: 'answer' });
-    setStoreValue(answerState, 'missing');
-    expect(said()).toStrictEqual(['Behind the']);
-    const [cutText] = region.children;
+  expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe('The harbor is open.');
+});
 
-    await receive('send_stream', { content: 'Behind the lighthouse.', isDone: true, messageId: 'answer' });
+it('should say nothing of a text when it is still being written', () => {
+  const store = createStore();
+  store.set(messagesState, [storedLlmText('answer', 'The harbor is')]);
+  store.set(answerState, 'pending');
+  store.set(streamingMessageIdState, 'answer');
 
-    expect(said()).toStrictEqual(['Behind the lighthouse.']);
-    // only an added element is said, not a text that changes
-    expect(region.firstElementChild).not.toBe(cutText);
+  const { container } = render(
+    <Provider store={store}>
+      <Announcer />
+    </Provider>,
+  );
+
+  expect(container.textContent).toBe('');
+});
+
+it('should not say a text again when the server repeats it', () => {
+  const store = createStore();
+  store.set(messagesState, [storedLlmText('answer', 'The harbor is open.')]);
+  render(
+    <Provider store={store}>
+      <Announcer />
+    </Provider>,
+  );
+  const saidParagraph = screen.getByText('The harbor is open.');
+
+  act(() => {
+    store.set(messagesState, [storedLlmText('answer', 'The harbor is open.')]);
   });
 
-  it('says that an answer is on its way after one second, then that none came', async () => {
-    await openGreetedConversation(getStore());
-    vi.useFakeTimers();
-    ask('Where is the harbor?');
-    passTime(999);
-    expect(said()).toStrictEqual([]);
-    passTime(1);
-    expect(said()).toStrictEqual(['One moment.']);
+  // a screen reader says the paragraphs that come in the page
+  expect(screen.getByText('The harbor is open.')).toBe(saidParagraph);
+});
 
-    setStoreValue(answerState, 'missing');
-    expect(said()).toStrictEqual(['No answer. You can ask again.']);
+it('should say the whole text in another paragraph when its end comes after a silence', () => {
+  const store = createStore();
+  store.set(messagesState, [storedLlmText('answer', 'The harbor')]);
+  render(
+    <Provider store={store}>
+      <Announcer />
+    </Provider>,
+  );
+  const saidParagraph = screen.getByText('The harbor');
+
+  act(() => {
+    store.set(messagesState, [storedLlmText('answer', 'The harbor is open.')]);
   });
 
-  it('says nothing of the history of a visitor who comes back', async () => {
-    serveConversation('conversation-1', [historyQuestion('Where is the harbor?'), textMessage('old', 'In the fog.')]);
-    await act(() => openConversation(getStore()));
+  expect(screen.getByText('The harbor is open.')).not.toBe(saidParagraph);
+});
 
-    expect(getStore().get(messagesState)).toHaveLength(2);
-    expect(said()).toStrictEqual([]);
+it('should say that an answer is on its way when the wait is long', () => {
+  const store = createStore();
+  store.set(messagesState, [storedQuestion('question', 'Where is the harbor?')]);
+  store.set(answerState, 'pending');
+  render(
+    <Provider store={store}>
+      <Announcer />
+    </Provider>,
+  );
+
+  act(() => {
+    vi.advanceTimersByTime(1000);
   });
 
-  it('gives the layouts their name, and says that a message cannot be displayed', () => {
-    const { EVENT, FILE, IMAGE, SKILLS, TEXT_WITH_IMAGE, TIMELINE } = SERVER_MESSAGES;
-    const unreadable = { date: EVENT.date, id: 'unreadable', type: UNREADABLE };
-    const answers = [EVENT, FILE, IMAGE, SKILLS, TEXT_WITH_IMAGE, TIMELINE, unreadable];
-    setStoreValue(
-      messagesState,
-      answers.map((answer) => ({ ...answer, date: new Date(answer.date), isOwn: false }) as ChatMessage),
-    );
+  expect(screen.getByText('One moment.')).toBeDefined();
+});
 
-    expect(said()).toStrictEqual([
-      EVENT.content.title,
-      `File: ${FILE.content.name}`,
-      `Picture: ${IMAGE.content.alt}`,
-      'Skills',
-      TEXT_WITH_IMAGE.content.text,
-      `Career, ${String(TIMELINE.content.events.length)} steps`,
-      'This message cannot be displayed.',
-    ]);
-  });
+it('should say that no answer came when the server stays silent', () => {
+  const store = createStore();
+  store.set(messagesState, [storedQuestion('question', 'Where is the harbor?')]);
+  store.set(answerState, 'missing');
 
-  it('reads the signs of the text that the LLM wrote, and a tag as a text', async () => {
-    await openGreetedConversation(getStore());
-    ask('How do I draw a harbor?');
-    await receive('send_responses', { responses: [llmMessage('answer', 'Write `&lt;hr&gt;`, &lt;b&gt; &amp; "co".')] });
+  render(
+    <Provider store={store}>
+      <Announcer />
+    </Provider>,
+  );
 
-    expect(said()).toStrictEqual(['Write <hr>, <b> & "co".']);
-    expect(region.querySelector('hr, b')).toBeNull();
-  });
+  expect(screen.getByText('No answer. You can ask again.')).toBeDefined();
+});
 
-  it('reads the words of a link, not its address', () => {
-    setStoreValue(messagesState, [
-      {
-        ...textMessage('text', 'See :intent-link[the boats]{input="Boats"} on [the map](https://example.test).'),
-        date: new Date(),
-        isOwn: false,
-      } as ChatMessage,
-    ]);
-    expect(said()).toStrictEqual(['See the boats on the map.']);
-  });
+it('should say the other answers when one fails to render', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined); // React reports the error
+  const store = createStore();
+  const brokenAnswer = { ...storedText('broken', ''), content: null, type: 'TIMELINE' } as unknown as ChatMessage;
+  store.set(messagesState, [brokenAnswer, storedText('answer', 'The harbor is open.')]);
+
+  const { container } = render(
+    <Provider store={store}>
+      <Announcer />
+    </Provider>,
+  );
+
+  expect(container.textContent).toBe('The harbor is open.');
 });

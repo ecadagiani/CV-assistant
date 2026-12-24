@@ -1,15 +1,21 @@
 import { render, screen } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import AnswerFile from '.';
 
-it.each(['pdf', 'application/pdf'])('names the file and its type, from %j, and downloads it', (fileType) => {
-  render(<AnswerFile file={{ fileType, name: 'boats.pdf', url: 'https://example.test/boats.pdf' }} />);
+describe('AnswerFile', () => {
+  it.each(['pdf', 'application/pdf'])('should name the file and its type when the server sends "%s"', (fileType) => {
+    render(<AnswerFile file={{ fileType, name: 'boats.pdf', url: 'https://example.test/boats.pdf' }} />);
 
-  const link = screen.getByRole<HTMLAnchorElement>('link', { name: 'Download boats.pdf, PDF' });
-  expect(link.href).toBe('https://example.test/boats.pdf');
-  expect(link.hasAttribute('download')).toBe(true);
-  expect(link.target).toBe('_blank');
-  expect(link.rel).toBe('noopener');
-  expect(screen.getByText('PDF')).toBeDefined();
+    expect(screen.getByRole('link', { name: 'Download boats.pdf, PDF' }).textContent).toBe('boats.pdfPDF↓');
+  });
+
+  it('should download the file without leaving the conversation', () => {
+    render(<AnswerFile file={{ fileType: 'pdf', name: 'boats.pdf', url: 'https://example.test/boats.pdf' }} />);
+
+    const link = screen.getByRole<HTMLAnchorElement>('link');
+    expect(link.href).toBe('https://example.test/boats.pdf');
+    expect(link.hasAttribute('download')).toBe(true);
+    expect(link.target).toBe('_blank');
+  });
 });

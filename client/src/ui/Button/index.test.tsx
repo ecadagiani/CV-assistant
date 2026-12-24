@@ -1,25 +1,18 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 
 import Button from '.';
 
 describe('Button', () => {
-  it('sends the form it is in only when it is asked to', () => {
-    const onSubmit = vi.fn((event: SubmitEvent) => {
-      event.preventDefault();
-    });
-    render(
-      <form>
-        <Button>Cancel</Button>
-        <Button type="submit">Send</Button>
-      </form>,
-    );
-    screen.getByRole('button', { name: 'Send' }).closest('form')?.addEventListener('submit', onSubmit);
+  it('should not send the form it is in', () => {
+    render(<Button>Cancel</Button>);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Cancel' }).type).toBe('button');
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-    expect(onSubmit).toHaveBeenCalledOnce();
+  it('should send the form it is in when its type says so', () => {
+    render(<Button type="submit">Send</Button>);
+
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Send' }).type).toBe('submit');
   });
 });

@@ -1,21 +1,21 @@
 import type { DatedEvent } from './timelineItems';
-import type { useLitEvent } from './useLitEvent';
+import type { LitHandlers } from './useLitEvent';
 
 import StepLine from './StepLine';
 import * as Styled from './stepStyles';
 
 type StepListProps = {
-  /** From the most recent one. */
+  /** Most recent first. */
   steps: readonly DatedEvent[];
-  toHandlers: ReturnType<typeof useLitEvent>['toHandlers'];
+  toLitHandlers: (eventId: string) => LitHandlers;
 };
 
-/** Some short steps, one line each. */
-function StepList({ steps, toHandlers }: StepListProps) {
+/** Short steps, one line each. */
+function StepList({ steps, toLitHandlers }: StepListProps) {
   return (
     <Styled.StepList>
       {steps.map((step) => (
-        <li {...toHandlers(step.event.id)} key={step.event.id}>
+        <li {...toLitHandlers(step.event.id)} key={step.event.id}>
           <StepLine dated={step} />
         </li>
       ))}

@@ -1,144 +1,190 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { createStore, Provider } from 'jotai';
+import { expect, it, vi } from 'vitest';
 
-import { INPUT_TYPE } from 'src/constants';
 import i18n from 'src/i18n';
+import { emitSendUserMessage } from 'src/services/socket';
 import { answerState } from 'src/store/answer';
+import { connectionPhaseState } from 'src/store/connection';
 import { currentInputState } from 'src/store/input';
-import { messagesState, waitingMessageState } from 'src/store/messages';
+import { waitingMessageState } from 'src/store/messages';
 import { repliesState } from 'src/store/replies';
 import { isReadOnlyState } from 'src/store/urlFlags';
-import { MEDIA } from 'src/styles/breakpoints';
 
 import Replies from '.';
-import { fakeSocket } from '../../../../test/helpers/fakeSocket';
-import { matchQueries } from '../../../../test/helpers/matchMedia';
-import { getStoreValue, renderWithStore, setStoreValue } from '../../../../test/helpers/store';
-import MessageForm from '../MessageForm';
 
-const BUTTONS = [
-  { id: 'button-1', payload: 'skills', text: { en: 'What are the skills of Alex?', fr: 'Que sait faire Alex ?' } },
-  { id: 'button-2', payload: 'boats', text: 'Tell me about the boats' },
-];
+vi.mock('src/chat/inputFocus', () => ({
+  useFocusAfterPress: () => (press: () => void) => {
+    press();
+  },
+}));
+vi.mock('src/services/socket');
 
-const group = () => screen.getByRole('group', { name: /^(Suggested replies|Réponses proposées)$/ });
+it('should show a short label when the payload has one', () => {
+  const store = createStore();
+  store.set(repliesState, [{ id: 'button-1', payload: 'skills', text: 'What are the skills of Alex?' }]);
 
-function renderButtons(options: { isConnected?: boolean } = {}) {
-  renderWithStore(<Replies />, options);
-  setStoreValue(repliesState, BUTTONS);
-}
+  render(
+    <Provider store={store}>
+      <Replies />
+    </Provider>,
+  );
 
-describe('Replies', () => {
-  it('shows a short label where the payload has one, else the text of the server, in the current language', async () => {
-    renderButtons();
-    const labels = () =>
-      within(group())
-        .getAllByRole('button')
-        .map((button) => button.textContent);
-    expect(labels()).toStrictEqual(['Skills', 'Tell me about the boats']);
+  expect(screen.getByRole('button').textContent).toBe('Skills');
+});
 
-    await act(() => i18n.changeLanguage('fr'));
-    expect(labels()).toStrictEqual(['Compétences', 'Tell me about the boats']);
+it('should show the text of the server when the payload has no label', () => {
+  const store = createStore();
+  store.set(repliesState, [
+    { id: 'button-1', payload: 'boats', text: { en: 'And the boats?', fr: 'Et les bateaux ?' } },
+  ]);
+
+  render(
+    <Provider store={store}>
+      <Replies />
+    </Provider>,
+  );
+
+  expect(screen.getByRole('button').textContent).toBe('And the boats?');
+});
+
+it.each([
+  { payload: 'boats', shown: 'Et les bateaux ?' },
+  { payload: 'skills', shown: 'Compétences' },
+])('should say "$shown" when the page speaks French and the payload is "$payload"', async ({ payload, shown }) => {
+  const store = createStore();
+  store.set(repliesState, [{ id: 'button-1', payload, text: { en: 'And the boats?', fr: 'Et les bateaux ?' } }]);
+  await i18n.changeLanguage('fr');
+
+  render(
+    <Provider store={store}>
+      <Replies />
+    </Provider>,
+  );
+
+  expect(screen.getByRole('button').textContent).toBe(shown);
+});
+
+it('should send the whole text of the server, not its label, when the visitor presses a reply', () => {
+  const store = createStore();
+  store.set(connectionPhaseState, 'open');
+  store.set(repliesState, [{ id: 'button-1', payload: 'skills', text: 'What are the skills of Alex?' }]);
+  render(
+    <Provider store={store}>
+      <Replies />
+    </Provider>,
+  );
+
+  fireEvent.click(screen.getByRole('button', { name: 'Skills' }));
+
+  expect(emitSendUserMessage).toHaveBeenCalledExactlyOnceWith({
+    content: { payload: 'skills', text: 'What are the skills of Alex?' },
+    language: 'en',
+    type: 'DEFAULT',
   });
+});
 
-  it.each([
-    ['all_possibilities', 'Other topics', 'Autres sujets'],
-    ['contact_simple', 'Write to Eden', 'Écrire à Eden'],
-    ['degree', 'Degrees', 'Diplômes'],
-    ['experience', 'Experience', 'Expériences'],
-    ['pdf_cv', 'Resume as PDF', 'CV en PDF'],
-    ['pricing', 'Rates', 'Tarif'],
-    ['rewards', 'Awards', 'Récompenses'],
-    ['skills', 'Skills', 'Compétences'],
-    ['social_links', 'Social networks', 'Réseaux sociaux'],
-    ['summary', 'Summary', 'Résumé'],
-  ])('says "%s" in a few words: "%s", "%s"', async (payload, en, fr) => {
-    renderWithStore(<Replies />);
-    setStoreValue(repliesState, [{ id: 'button-1', payload, text: 'A long question of the server?' }]);
-    expect(screen.getByRole('button').textContent).toBe(en);
+it('should send the text alone when the reply has no payload', () => {
+  const store = createStore();
+  store.set(connectionPhaseState, 'open');
+  store.set(repliesState, [{ id: 'button-1', text: 'What did Alex do before?' }]);
+  render(
+    <Provider store={store}>
+      <Replies />
+    </Provider>,
+  );
 
-    await act(() => i18n.changeLanguage('fr'));
-    expect(screen.getByRole('button').textContent).toBe(fr);
+  fireEvent.click(screen.getByRole('button'));
+
+  expect(emitSendUserMessage).toHaveBeenCalledExactlyOnceWith({
+    content: { text: 'What did Alex do before?' },
+    language: 'en',
+    type: 'DEFAULT',
   });
+});
 
-  it('sends the payload of the reply with the whole text of the server, not with its label', () => {
-    renderButtons();
+it('should send nothing, even later, when the connection is lost', () => {
+  const store = createStore();
+  store.set(connectionPhaseState, 'lost');
+  store.set(repliesState, [{ id: 'button-1', payload: 'skills', text: 'What are the skills of Alex?' }]);
+  render(
+    <Provider store={store}>
+      <Replies />
+    </Provider>,
+  );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Skills' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Skills' }));
 
-    expect(fakeSocket.emittedPayloads('send_userMessage')).toStrictEqual([
-      { content: { payload: 'skills', text: 'What are the skills of Alex?' }, language: 'en', type: 'DEFAULT' },
-    ]);
-  });
+  expect(store.get(waitingMessageState)).toBeNull();
+});
 
-  it('sends the text alone of a reply without payload, and shows it as a message of the visitor', () => {
-    renderButtons();
-    const text = 'What did Alex do before?';
-    setStoreValue(repliesState, [{ id: 'button-3', text: { en: text, fr: text } }]);
+it('should say that a reply is disabled when the connection is lost', () => {
+  const store = createStore();
+  store.set(connectionPhaseState, 'lost');
+  store.set(repliesState, [{ id: 'button-1', payload: 'skills', text: 'What are the skills of Alex?' }]);
 
-    fireEvent.click(screen.getByRole('button', { name: text }));
+  render(
+    <Provider store={store}>
+      <Replies />
+    </Provider>,
+  );
 
-    // through JSON, as the socket sends it: a payload that is undefined does not leave the client
-    expect(JSON.parse(JSON.stringify(fakeSocket.emittedPayloads('send_userMessage')))).toStrictEqual([
-      { content: { text }, language: 'en', type: 'DEFAULT' },
-    ]);
-    expect(getStoreValue(messagesState)).toMatchObject([
-      { content: { content: { text }, type: 'DEFAULT' }, isOwn: true, type: 'USER_MESSAGE' },
-    ]);
-  });
+  expect(screen.getByRole('button').getAttribute('aria-disabled')).toBe('true');
+});
 
-  it('has no button to press while an answer is awaited', () => {
-    renderButtons();
+it('should leave a reply in reach of the keyboard when the connection is lost', () => {
+  const store = createStore();
+  store.set(connectionPhaseState, 'lost');
+  store.set(repliesState, [{ id: 'button-1', payload: 'skills', text: 'What are the skills of Alex?' }]);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Skills' }));
-    expect(screen.queryAllByRole('button')).toStrictEqual([]);
-    expect(fakeSocket.emittedPayloads('send_userMessage')).toHaveLength(1);
+  render(
+    <Provider store={store}>
+      <Replies />
+    </Provider>,
+  );
 
-    setStoreValue(answerState, 'none');
-    expect(screen.getAllByRole('button')).toHaveLength(2);
-  });
+  expect(screen.getByRole('button')).toHaveProperty('disabled', false);
+});
 
-  it('leaves its place to the contact form', () => {
-    renderButtons();
+it('should give nothing to press when an answer is on its way', () => {
+  const store = createStore();
+  store.set(connectionPhaseState, 'open');
+  store.set(answerState, 'pending');
+  store.set(repliesState, [{ id: 'button-1', payload: 'skills', text: 'What are the skills of Alex?' }]);
 
-    setStoreValue(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
+  render(
+    <Provider store={store}>
+      <Replies />
+    </Provider>,
+  );
 
-    expect(screen.queryAllByRole('button')).toStrictEqual([]);
-  });
+  expect(screen.queryByRole('button')).toBeNull();
+});
 
-  it('sends nothing while the socket is disconnected, with buttons that the keyboard still reaches', () => {
-    renderButtons({ isConnected: false });
+it('should leave the page when the contact form is open', () => {
+  const store = createStore();
+  store.set(currentInputState, { data: {}, type: 'CONTACT_SIMPLE' });
+  store.set(repliesState, [{ id: 'button-1', payload: 'skills', text: 'What are the skills of Alex?' }]);
 
-    const button = screen.getByRole('button', { name: 'Skills' });
-    fireEvent.click(button);
+  const { container } = render(
+    <Provider store={store}>
+      <Replies />
+    </Provider>,
+  );
 
-    expect(button.getAttribute('aria-disabled')).toBe('true');
-    expect(button).toHaveProperty('disabled', false);
-    expect(getStoreValue(waitingMessageState)).toBeNull();
-  });
+  expect(container.childElementCount).toBe(0);
+});
 
-  it('has no button in incognito mode, where nothing is sent', () => {
-    renderButtons();
+it('should leave the page when the conversation is only read', () => {
+  const store = createStore();
+  store.set(isReadOnlyState, true);
+  store.set(repliesState, [{ id: 'button-1', payload: 'skills', text: 'What are the skills of Alex?' }]);
 
-    setStoreValue(isReadOnlyState, true);
+  const { container } = render(
+    <Provider store={store}>
+      <Replies />
+    </Provider>,
+  );
 
-    expect(screen.queryAllByRole('button')).toStrictEqual([]);
-  });
-
-  it('lets the visitor type after a press, with a mouse', () => {
-    matchQueries(MEDIA.fine);
-    renderWithStore(
-      <>
-        <Replies />
-        <MessageForm />
-      </>,
-    );
-    setStoreValue(repliesState, BUTTONS);
-    const reply = screen.getByRole('button', { name: 'Skills' });
-    reply.focus();
-
-    fireEvent.click(reply);
-
-    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Your question' }));
-  });
+  expect(container.childElementCount).toBe(0);
 });

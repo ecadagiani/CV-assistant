@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 
-/** The colors of the text around. In forced colors, the browser would paint every background alike. */
+/** In the color of the text around. Without it, forced colors would paint a full cell as an empty one. */
 export const Cells = styled.span`
   display: inline-flex;
   gap: var(--cell-gap);

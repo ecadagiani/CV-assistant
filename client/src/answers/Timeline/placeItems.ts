@@ -1,8 +1,8 @@
-/** The items of the timeline one under the other, each as near as possible to its months. No DOM. */
+/** Stacks the items of the timeline, each as near as possible to its months. */
 export const ITEM_GAP = 14;
-/** An item may take its place before one already there when it starts so few months further down: the best is kept. */
+/** An item that starts this many months lower can still go before one that is ready. All are tried, the best is kept. */
 const REACHES = [0, 1, 2, 3, 4];
-/** Between a line and the end of a bracket that it passes. */
+/** Between a line and the end of a bracket that it clears. */
 const CLEARANCE = 4;
 
 export type ItemSize = {
@@ -11,18 +11,18 @@ export type ItemSize = {
   height: number;
 };
 
-/** An item without a place. Its months go from the middle of its most recent square to the one of its oldest square. */
+/** An item without a place yet. Its months run from the middle of its newest square to the middle of its oldest one. */
 export type WaitingItem = { id: string; newestY: number; oldestY: number } & ItemSize;
 
-/** `lineY` is the height of the line from its months to its date. */
+/** `lineY` is where the line from its months to its date stands. */
 export type PlacedItem = { lineY: number; top: number } & WaitingItem;
 
-/** How far under its months an item stands. */
+/** How far the line of an item stands below its months. */
 const detourOf = ({ lineY, oldestY }: PlacedItem) => Math.max(0, lineY - oldestY);
 export const longestDetour = (items: readonly PlacedItem[]): number => Math.max(0, ...items.map(detourOf));
 const sumOfDetours = (items: readonly PlacedItem[]) => items.reduce((sum, item) => sum + detourOf(item), 0);
 
-/** Where the bracket of an item ends: under its months when the item stands lower than them. */
+/** The bottom of a bracket: it goes on below the months of an item that stands lower. */
 export const bracketEnd = ({ lineY, oldestY }: PlacedItem): number => Math.max(oldestY, lineY);
 const bracketLength = (item: PlacedItem) => bracketEnd(item) - item.newestY;
 
@@ -30,22 +30,22 @@ const bracketLength = (item: PlacedItem) => bracketEnd(item) - item.newestY;
 export const isBeside = (a: PlacedItem, b: PlacedItem): boolean =>
   a.newestY <= bracketEnd(b) + CLEARANCE && b.newestY <= bracketEnd(a) + CLEARANCE;
 
-/** Whether the line of an item would go through a bracket nearer to the cards than its own. */
+/** Whether a line at this height goes through a bracket that stands between its own and the items. */
 export const isCrossing = (lineY: number, bracket: PlacedItem): boolean =>
   bracket.newestY - CLEARANCE < lineY && lineY < bracketEnd(bracket) + CLEARANCE;
 
-/** The longest brackets first: they choose their column first, so most of them stand the nearest to the squares. */
+/** The longest brackets first: they get the columns nearest to the squares. */
 export const byLength = (a: PlacedItem, b: PlacedItem): number =>
   bracketLength(b) - bracketLength(a) || (a.id < b.id ? -1 : 1);
 
-/** The top of an item in front of its most recent square: it never stands higher. */
+/** The date of an item never stands above its newest square. */
 const highestTop = ({ dateMiddle, newestY }: WaitingItem) => newestY - dateMiddle;
 
 const placeAt = (item: WaitingItem, top: number): PlacedItem => ({ ...item, lineY: top + item.dateMiddle, top });
 
 /**
- * Every item as high as it can stand. At each place, among those that can stand there or within `reach` under it, the one
- * whose months end first: a longer one can wait, its item goes down along its squares.
+ * Puts every item as high as it can stand. Among those that can take the next free place, or one within `reach` below it,
+ * the first is the one whose months end first: a longer one can wait, and still stand beside its own.
  */
 function placeHigh(items: readonly WaitingItem[], start: number, reach: number): PlacedItem[] {
   const placed: PlacedItem[] = [];
@@ -63,7 +63,7 @@ function placeHigh(items: readonly WaitingItem[], start: number, reach: number):
   return placed;
 }
 
-/** How low each item can go while it stays in front of its months, and leaves the next ones the room to do so over `bottom`. */
+/** How low each item can go and still face its months, with room for the next ones above `bottom`. */
 function toLowestTops(items: readonly PlacedItem[], bottom: number): number[] {
   const tops: number[] = [];
   let limit = bottom;
@@ -76,8 +76,8 @@ function toLowestTops(items: readonly PlacedItem[], bottom: number): number[] {
 }
 
 /**
- * Moves an item down along its months when its line should then go through fewer brackets. The columns are not known yet:
- * it counts the shorter brackets, as most of them stand between its own and the cards.
+ * Moves an item down along its months when its line then goes through fewer brackets. The columns are not known yet, so
+ * the shorter brackets count as the ones in the way: most of them end up between its own and the items.
  */
 function avoidCrossings(items: readonly PlacedItem[], bottom: number): PlacedItem[] {
   const lowestTops = toLowestTops(items, bottom);
@@ -95,7 +95,7 @@ function avoidCrossings(items: readonly PlacedItem[], bottom: number): PlacedIte
   return moved;
 }
 
-/** Places the items from `start`, in the order that keeps them nearest to their months, which end at `bottom`. */
+/** Stacks the items from `start`, in the order that keeps them the nearest to their months, which end at `bottom`. */
 export function placeItems(
   items: readonly WaitingItem[],
   { bottom, pitch, start }: { bottom: number; pitch: number; start: number },

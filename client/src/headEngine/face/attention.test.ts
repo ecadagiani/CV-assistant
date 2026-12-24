@@ -1,158 +1,220 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Attention, AttentionStage } from './attention';
+import { createAttention, lookUntil } from './attention';
 
-import { seededRandom } from '../../../test/helpers/seededRandom';
-import { VISITOR } from '../viewpoint';
-import { createAttention } from './attention';
-
-const FRAME = 1 / 60;
-/** The head is on the right of the page, the visitor writes at the bottom left, the text is on the left. */
-const STAGE: AttentionStage = {
+/** With this chance, the head faces its subject without leaning, 95 ms after it noticed it. */
+const HALF = () => 0.5;
+/** The visitor writes on the left of the head and reads on its right, 45° away on each side. */
+const STAGE = {
   focus: { center: { x: 1100, y: 420 }, size: 500 },
-  occupation: 'idle',
-  places: { caret: { x: 200, y: 850 }, slot: null, text: { x: 300, y: 400 } },
+  places: { caret: { x: 400, y: 420 }, slot: null, text: { x: 1800, y: 420 } },
   pointer: null,
 };
 
-function play(attention: ReturnType<typeof createAttention>, seconds: number, stage: Partial<AttentionStage> = {}) {
-  const seen: Attention[] = [];
-  for (let frame = 0; frame < Math.round(seconds / FRAME); frame++) {
-    seen.push(attention.step(FRAME, { ...STAGE, ...stage }));
-  }
-  return seen;
-}
-const last = (seen: readonly Attention[]) => seen.at(-1)?.neck ?? { pitch: NaN, roll: NaN, yaw: NaN };
-const angleToVisitor = ({ pitch, yaw }: { pitch: number; yaw: number }) =>
-  Math.hypot(yaw - VISITOR.yaw, pitch - VISITOR.pitch);
+describe('lookUntil', () => {
+  it.each([
+    { movedAt: 12, until: 12.7 },
+    { movedAt: 13.4, until: 14.1 },
+    { movedAt: 13.5, until: 11 },
+  ])(
+    'should end at $until s when the mouse moves at $movedAt s in a look that started at 10 s',
+    ({ movedAt, until }) => {
+      expect(lookUntil({ since: 10, until: 11 }, movedAt)).toBeCloseTo(until);
+    },
+  );
+});
 
-describe.each([1, 2, 3])('the attention, with the random numbers of seed %i', (seed) => {
-  const start = () => createAttention(seededRandom(seed));
+describe('createAttention', () => {
+  it('should face the visitor when nothing happens', () => {
+    const { neck } = createAttention(HALF).step(1, { ...STAGE, occupation: 'idle' });
 
-  it('starts on the visitor', () => {
-    expect(play(start(), 1).every(({ neck }) => angleToVisitor(neck) < 1e-9)).toBe(true);
+    expect(neck).toStrictEqual({ pitch: 0.09, roll: 0, yaw: -0.3 });
   });
 
-  it('looks around when nothing happens, and mostly at the visitor', () => {
-    const angles = play(start(), 120).map(({ neck }) => angleToVisitor(neck));
+  it('should not turn yet when something has just happened', () => {
+    const { neck } = createAttention(HALF).step(0.05, { ...STAGE, occupation: 'listening' });
 
-    expect(Math.max(...angles)).toBeGreaterThan(0.2);
-    expect(angles.filter((angle) => angle < 0.15).length / angles.length).toBeGreaterThan(0.4);
+    expect(neck.yaw).toBe(-0.3);
   });
 
-  it('looks at the caret when the visitor writes: down, and to the left', () => {
-    const attention = start();
-    play(attention, 1);
-    const { pitch, yaw } = last(play(attention, 1.3, { occupation: 'listening' }));
+  it('should look where the visitor writes when it listens', () => {
+    const attention = createAttention(HALF);
+    attention.step(0.016, { ...STAGE, occupation: 'listening' });
 
-    expect(yaw).toBeLessThan(VISITOR.yaw - 0.4);
-    expect(pitch).toBeGreaterThan(VISITOR.pitch + 0.2);
+    const { neck } = attention.step(1.8, { ...STAGE, occupation: 'listening' });
+
+    expect(neck.yaw).toBeLessThan(-0.8);
   });
 
-  it('looks at the text while the visitor reads', () => {
-    const attention = start();
-    play(attention, 1);
-    const { pitch, yaw } = last(play(attention, 1.8, { occupation: 'reading' }));
+  it('should look at the text when the visitor reads', () => {
+    const attention = createAttention(HALF);
+    attention.step(0.016, { ...STAGE, occupation: 'reading' });
 
-    expect(yaw).toBeLessThan(VISITOR.yaw - 0.4);
-    expect(Math.abs(pitch - VISITOR.pitch)).toBeLessThan(0.1);
+    const { neck } = attention.step(1.8, { ...STAGE, occupation: 'reading' });
+
+    expect(neck.yaw).toBeGreaterThan(0.2);
   });
 
-  it('looks up while it thinks', () => {
-    const highest = Math.min(...play(start(), 20, { occupation: 'thinking' }).map(({ neck }) => neck.pitch));
+  it('should tilt its head when it listens', () => {
+    const places = { ...STAGE.places, caret: { x: 1100, y: 420 } };
+    const attention = createAttention(HALF);
+    attention.step(0.016, { ...STAGE, occupation: 'listening', places });
 
-    expect(highest).toBeLessThan(VISITOR.pitch - 0.12);
+    const { neck } = attention.step(1.8, { ...STAGE, occupation: 'listening', places });
+
+    expect(neck.roll).toBeCloseTo(0.05);
   });
 
-  it('keeps looking at the visitor for the time that most answers take', () => {
-    const attention = start();
-    play(attention, 1, { occupation: 'speaking' });
+  it('should tilt its head the other way when it turns to the text', () => {
+    const attention = createAttention(HALF);
+    attention.step(0.016, { ...STAGE, occupation: 'reading' });
 
-    expect(play(attention, 2.5, { occupation: 'thinking' }).every(({ neck }) => angleToVisitor(neck) < 0.1)).toBe(true);
+    const { neck } = attention.step(1.8, { ...STAGE, occupation: 'reading' });
+
+    expect(neck.roll).toBeCloseTo(-0.07);
   });
 
-  it('changes its mind in the middle of a turn without a jolt', () => {
-    const attention = start();
-    const yaws = [
-      ...play(attention, 1),
-      ...play(attention, 0.35, { occupation: 'reading' }),
-      ...play(attention, 0.35, { occupation: 'speaking' }),
-      ...play(attention, 0.35, { occupation: 'listening' }),
-      ...play(attention, 1, { occupation: 'speaking' }),
-    ].map(({ neck }) => neck.yaw);
-    const speeds = yaws.slice(1).map((yaw, i) => (yaw - (yaws[i] ?? NaN)) / FRAME);
-    const changes = speeds.slice(1).map((speed, i) => Math.abs(speed - (speeds[i] ?? NaN)));
+  it.each([
+    { occupation: 'thinking', yaw: -0.23 },
+    { occupation: 'speaking', yaw: -0.2825 },
+  ] as const)(
+    'should face the visitor a little sideways, at $yaw rad, when it is $occupation',
+    ({ occupation, yaw }) => {
+      const attention = createAttention(() => 1);
+      attention.step(0.016, { ...STAGE, occupation });
 
-    expect(Math.max(...speeds.map(Math.abs))).toBeGreaterThan(0.5);
-    // in one frame, the speed never changes by more than a tenth of the fastest turn
-    expect(Math.max(...changes)).toBeLessThan(0.12);
+      const { neck } = attention.step(2, { ...STAGE, occupation });
+
+      expect(neck.yaw).toBeCloseTo(yaw);
+    },
+  );
+
+  it('should look up when it has thought for three seconds', () => {
+    const attention = createAttention(HALF);
+    attention.step(0.016, { ...STAGE, occupation: 'thinking' });
+    attention.step(3, { ...STAGE, occupation: 'thinking' });
+
+    const { neck } = attention.step(1, { ...STAGE, occupation: 'thinking' });
+
+    expect(neck.pitch).toBeLessThan(-0.1);
   });
 
-  it('turns to the visitor to speak, and stays there', () => {
-    const attention = start();
-    play(attention, 3, { occupation: 'reading' });
-    const speaking = play(attention, 4, { occupation: 'speaking' });
+  it('should keep looking at the visitor when the answer comes within two seconds', () => {
+    const attention = createAttention(HALF);
+    attention.step(0.016, { ...STAGE, occupation: 'thinking' });
 
-    expect(speaking[0]?.angleLeft).toBeNull();
-    expect(speaking[12]?.angleLeft).toBeGreaterThan(0.2);
-    expect(speaking.at(-1)?.angleLeft).toBeLessThan(0.01);
-    expect(speaking.slice(90).every(({ neck }) => angleToVisitor(neck) < 0.05)).toBe(true);
+    const { neck } = attention.step(2, { ...STAGE, occupation: 'thinking' });
+
+    expect(neck).toMatchObject({ pitch: 0.09, yaw: -0.3 });
   });
 
-  it('faces the visitor when nothing holds its attention', () => {
-    const attention = start();
-    play(attention, 3, { occupation: 'reading' });
+  it('should not turn further than its neck allows when the visitor writes far away', () => {
+    const places = { ...STAGE.places, caret: { x: -9000, y: 9000 } };
+    const attention = createAttention(HALF);
+    attention.step(0.016, { ...STAGE, occupation: 'listening', places });
 
-    expect(angleToVisitor(last(play(attention, 3, { occupation: null })))).toBeLessThan(0.01);
+    const { neck } = attention.step(1.8, { ...STAGE, occupation: 'listening', places });
+
+    expect(neck.yaw).toBeCloseTo(-0.9, 1);
+    expect(neck.pitch).toBeCloseTo(0.51, 1);
   });
 
-  it('never turns further than its neck allows', () => {
-    const places = { caret: { x: -9000, y: 9000 }, slot: null, text: { x: 9000, y: -9000 } };
-    const seen = [
-      ...play(start(), 3, { occupation: 'listening', places }),
-      ...play(start(), 3, { occupation: 'reading', places }),
-    ];
+  it('should come back to the visitor when nothing holds its attention any more', () => {
+    const attention = createAttention(HALF);
+    attention.step(0.016, { ...STAGE, occupation: 'listening' });
+    attention.step(1.8, { ...STAGE, occupation: 'listening' });
 
-    const pitches = seen.map(({ neck }) => neck.pitch - VISITOR.pitch);
+    const { neck } = attention.step(3, { ...STAGE, occupation: null });
 
-    expect(Math.max(...seen.map(({ neck }) => Math.abs(neck.yaw - VISITOR.yaw)))).toBeLessThan(0.68);
-    expect(Math.max(...pitches)).toBeLessThan(0.46);
-    expect(Math.min(...pitches)).toBeGreaterThan(-0.36);
+    expect(neck.yaw).toBeCloseTo(-0.3, 1);
+  });
+});
+
+describe('angleLeft', () => {
+  it('should be null when the head has not reacted yet to what it says', () => {
+    const { angleLeft } = createAttention(HALF).step(0.016, { ...STAGE, occupation: 'speaking' });
+
+    expect(angleLeft).toBeNull();
   });
 
-  it('follows a mouse that travels, only when it has nothing else to do', () => {
-    const move = (occupation: 'idle' | 'speaking') => {
-      const attention = start();
-      play(attention, 1, { occupation });
-      const seen = Array.from({ length: 60 }, (_, i) =>
-        attention.step(FRAME, { ...STAGE, occupation, pointer: { x: 1200 + 5 * i, y: 100 } }),
-      );
-      return last(seen);
-    };
+  it('should be wide when the head has just started to turn to the visitor', () => {
+    const attention = createAttention(HALF);
+    attention.step(0.016, { ...STAGE, occupation: 'listening' });
+    attention.step(1.8, { ...STAGE, occupation: 'listening' });
+    attention.step(0.016, { ...STAGE, occupation: 'speaking' });
 
-    expect(move('idle').yaw).toBeGreaterThan(VISITOR.yaw + 0.1);
-    expect(angleToVisitor(move('speaking'))).toBeLessThan(0.05);
+    const { angleLeft } = attention.step(0.1, { ...STAGE, occupation: 'speaking' });
+
+    expect(angleLeft).toBeGreaterThan(0.4);
   });
 
-  it('leaves a mouse alone for a while after it has spoken', () => {
-    const attention = start();
-    play(attention, 2, { occupation: 'speaking' });
-    const seen = Array.from({ length: 60 }, (_, i) =>
-      attention.step(FRAME, { ...STAGE, pointer: { x: 2000 + 5 * i, y: 420 } }),
-    );
+  it('should be almost nothing when the head has turned to the visitor for two seconds', () => {
+    const attention = createAttention(HALF);
+    attention.step(0.016, { ...STAGE, occupation: 'listening' });
+    attention.step(1.8, { ...STAGE, occupation: 'listening' });
+    attention.step(0.016, { ...STAGE, occupation: 'speaking' });
 
-    expect(seen.every(({ neck }) => angleToVisitor(neck) < 0.1)).toBe(true);
+    const { angleLeft } = attention.step(2, { ...STAGE, occupation: 'speaking' });
+
+    expect(angleLeft).toBeLessThan(0.01);
+  });
+});
+
+describe('a mouse that travels', () => {
+  it('should be followed when the head is idle', () => {
+    const attention = createAttention(HALF);
+    attention.step(0.016, { ...STAGE, occupation: 'idle' });
+    attention.step(0.016, { ...STAGE, occupation: 'idle', pointer: { x: 1800, y: 420 } });
+
+    const { neck } = attention.step(0.6, { ...STAGE, occupation: 'idle', pointer: { x: 1800, y: 420 } });
+
+    expect(neck.yaw).toBeGreaterThan(0);
   });
 
-  it('gets tired of a mouse that never stops', () => {
-    const attention = start();
-    const yaws = Array.from({ length: 60 * 20 }, (_, i) => {
-      const pointer = { x: 2000 + 50 * Math.sin(i / 5), y: 420 };
-      return attention.step(FRAME, { ...STAGE, pointer }).neck.yaw;
-    });
-    const firstLook = yaws.findIndex((yaw) => yaw > VISITOR.yaw + 0.4);
+  it('should be followed for longer when it moves again', () => {
+    const attention = createAttention(HALF);
+    attention.step(0.016, { ...STAGE, occupation: 'idle' });
+    attention.step(0.016, { ...STAGE, occupation: 'idle', pointer: { x: 1800, y: 420 } });
+    attention.step(1.3, { ...STAGE, occupation: 'idle', pointer: { x: 1800, y: 420 } });
+    attention.step(0.016, { ...STAGE, occupation: 'idle', pointer: { x: 1900, y: 420 } });
+    attention.step(0.3, { ...STAGE, occupation: 'idle', pointer: { x: 1900, y: 420 } });
 
-    expect(firstLook).toBeGreaterThan(0);
-    expect(Math.min(...yaws.slice(firstLook))).toBeLessThan(VISITOR.yaw + 0.2);
+    const { neck } = attention.step(0.3, { ...STAGE, occupation: 'idle', pointer: { x: 1900, y: 420 } });
+
+    expect(neck.yaw).toBeCloseTo(0.3, 1);
+  });
+
+  it('should be left alone when the head has just looked at it', () => {
+    const attention = createAttention(HALF);
+    attention.step(0.016, { ...STAGE, occupation: 'idle' });
+    attention.step(0.016, { ...STAGE, occupation: 'idle', pointer: { x: 1800, y: 420 } });
+    attention.step(2, { ...STAGE, occupation: 'idle', pointer: { x: 1800, y: 420 } });
+    attention.step(0.016, { ...STAGE, occupation: 'idle', pointer: { x: 400, y: 420 } });
+
+    const { neck } = attention.step(1, { ...STAGE, occupation: 'idle', pointer: { x: 400, y: 420 } });
+
+    expect(neck.yaw).toBeCloseTo(-0.3, 1);
+  });
+
+  it('should be ignored when the head speaks', () => {
+    const attention = createAttention(HALF);
+    attention.step(0.016, { ...STAGE, occupation: 'speaking' });
+    attention.step(3, { ...STAGE, occupation: 'speaking' });
+    attention.step(0.016, { ...STAGE, occupation: 'speaking', pointer: { x: 1800, y: 420 } });
+
+    const { neck } = attention.step(0.6, { ...STAGE, occupation: 'speaking', pointer: { x: 1800, y: 420 } });
+
+    expect(neck.yaw).toBe(-0.3);
+  });
+
+  it('should be left alone when the head has just spoken', () => {
+    const attention = createAttention(HALF);
+    attention.step(0.016, { ...STAGE, occupation: 'speaking' });
+    attention.step(0.016, { ...STAGE, occupation: 'idle' });
+    attention.step(0.016, { ...STAGE, occupation: 'idle', pointer: { x: 1800, y: 420 } });
+
+    const { neck } = attention.step(0.6, { ...STAGE, occupation: 'idle', pointer: { x: 1800, y: 420 } });
+
+    expect(neck.yaw).toBe(-0.3);
   });
 });

@@ -1,20 +1,25 @@
-/** The time between two frames when the loop starts, in seconds: there is no frame before to measure it. */
+/** Plays the frames, and sleeps when nothing moves or nobody can see the head. */
+import { clamp } from './math';
+
+/** The length of the first frame after a sleep, in seconds. */
 const FIRST_FRAME = 1 / 60;
 
-export type Loop = {
+/** In seconds. A late frame slows the head down instead of making it jump. Never 0: speeds are divided by it. */
+export const timeStepOf = (elapsed: number): number => clamp(elapsed, 0.001, 0.05);
+
+type Loop = {
   stop: () => void;
   /** Asks for a frame, unless one is coming or nobody can see it. */
   wake: () => void;
 };
 
 type LoopEvents = {
-  /** Draws a frame, given the time since the previous one in seconds. Returns whether another one must follow. */
+  /** Draws a frame, `elapsed` seconds after the previous one. Returns whether another one must follow. */
   onFrame: (elapsed: number) => boolean;
   /** The page is hidden, at the start or later. */
   onHidden: () => void;
 };
 
-/** Runs the frames, and sleeps when nothing moves, when the page is hidden, or when the host is out of the screen. */
 export function startLoop(host: HTMLElement, { onFrame, onHidden }: LoopEvents): Loop {
   let request: null | number = null;
   let last: null | number = null;
@@ -32,7 +37,7 @@ export function startLoop(host: HTMLElement, { onFrame, onHidden }: LoopEvents):
     if (request === null && isOnScreen && !document.hidden) request = requestAnimationFrame(frame);
   }
 
-  /** Forgets the time: the head goes on from where it was, whatever the length of the sleep. */
+  /** Forgets the time too: however long it sleeps, the head goes on from where it was. */
   function sleep() {
     if (request !== null) cancelAnimationFrame(request);
     request = null;

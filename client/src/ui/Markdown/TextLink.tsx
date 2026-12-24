@@ -6,7 +6,7 @@ import HiddenText from 'src/ui/HiddenText';
 
 import * as Styled from './styles';
 
-/** A link to another site, which keeps the conversation open, or to an email address. */
+/** A link to an email address, or to another site, which opens beside the conversation. */
 function TextLink({ children, href }: { children?: ReactNode; href?: string | undefined }) {
   const { t } = useTranslation();
 

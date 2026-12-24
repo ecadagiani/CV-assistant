@@ -91,7 +91,7 @@ export const Text = styled.div`
     margin-top: 0;
   }
 
-  /* more text comes. The cell takes no room: it does not go to a line of its own, and nothing moves when it leaves */
+  /* more text is coming. The cell takes no room: it never wraps to a line of its own, and nothing moves when it goes */
   [data-last-line]::after {
     content: '';
     display: inline-block;
@@ -124,7 +124,7 @@ export const Text = styled.div`
     padding: 0.1em 0.4ch;
     background: color-mix(in srgb, var(--ink) 10%, transparent);
 
-    /* a little ahead of a text that steps back, which this ground would make too pale on a dark phone */
+    /* in a block that steps back, stronger than its text: on this ground, it would be too pale on a dark phone */
     color: color-mix(in srgb, var(--ink-1) 25%, var(--ink));
     font: inherit;
     overflow-wrap: anywhere;
@@ -174,13 +174,13 @@ export const CodeLines = styled.pre`
 export const TableBox = styled.div`
   overflow-x: auto;
 
-  /* room for the ring of a link in the first column, which the box would cut */
+  /* room for the focus ring of a link in the first column, which the box would cut */
   margin-inline-start: -4px;
   padding-inline-start: 4px;
 `;
 
 export const Table = styled.table`
-  /* the columns share the width, whatever the rows hold: the ones that are read do not move when another one comes */
+  /* the columns share the width whatever the rows hold: the text being read does not move when another row comes */
   table-layout: fixed;
   width: 100%;
   border-collapse: collapse;
@@ -197,15 +197,15 @@ export const Table = styled.table`
 
   th,
   td {
-    /* on the right, also the room of the cell that ends a text being written */
+    /* on the right, also room for the cell that ends a text being written */
     padding: 8px 2ch 8px 0;
     text-align: start;
     vertical-align: top;
   }
 
   /*
-    The least that a column takes: past it, the table is wider than its box. On a phone three of them fit, and a fourth
-    one starts in view, which tells that there is more.
+    The least that a column takes: with too many of them, the table is wider than its box. On a phone three fit, and the
+    start of a fourth one tells that there is more.
   */
   th {
     width: 14ch;

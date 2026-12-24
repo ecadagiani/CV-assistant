@@ -1,16 +1,15 @@
 import { createStore } from 'jotai';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
+import { INPUT_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 
-import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
-
+import { storedQuestion } from '../../test/helpers/textMessages';
 import { answerState } from './answer';
 import { connectionPhaseState } from './connection';
 import { EMPTY_CONVERSATION, undoableConversationState } from './conversation';
 import { contactInputValueState, currentInputState, questionValueState } from './input';
-import { addMessageState } from './messages';
-import { currentNotice, currentNoticeState, keepTextState } from './notices';
+import { messagesState } from './messages';
+import { chooseNotice, currentNoticeState, keepTextState } from './notices';
 
 const QUIET = {
   charactersLeft: 256,
@@ -19,117 +18,175 @@ const QUIET = {
   isTextKept: false,
   undoableId: null,
 } as const;
+
 const EVERYTHING = {
   charactersLeft: 0,
-  connection: 'lost',
+  connection: 'open',
   isDraftKept: true,
   isTextKept: true,
   undoableId: 'conversation-1',
 } as const;
 
-describe('currentNotice', () => {
-  it('has nothing to say in a quiet conversation, nor while one opens', () => {
-    expect(currentNotice(QUIET)).toBeNull();
-    expect(currentNotice({ ...QUIET, connection: 'opening' })).toBeNull();
+const CANCELLED_CONTACT = {
+  ...storedQuestion('cancel', ''),
+  content: { content: {}, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL },
+};
+
+describe('chooseNotice', () => {
+  it.each(['open', 'opening'] as const)(
+    'should say nothing when all is well and the connection is %s',
+    (connection) => {
+      expect(chooseNotice({ ...QUIET, connection })).toBeNull();
+    },
+  );
+
+  it.each(['failed', 'lost', 'slow'] as const)('should tell of the connection first when it is %s', (connection) => {
+    expect(chooseNotice({ ...EVERYTHING, connection })).toStrictEqual({ type: connection });
   });
 
-  it('chooses the connection, then the undo, the draft, the text kept, and the characters left', () => {
-    expect(currentNotice(EVERYTHING)).toStrictEqual({ type: 'lost' });
-    expect(currentNotice({ ...EVERYTHING, connection: 'failed' })).toStrictEqual({ type: 'failed' });
-    expect(currentNotice({ ...EVERYTHING, connection: 'slow' })).toStrictEqual({ type: 'slow' });
-
-    const connected = { ...EVERYTHING, connection: 'open' } as const;
-    expect(currentNotice(connected)).toStrictEqual({ conversationId: 'conversation-1', type: 'cleared' });
-    expect(currentNotice({ ...connected, undoableId: null })).toStrictEqual({ type: 'draftKept' });
-    expect(currentNotice({ ...connected, isDraftKept: false, undoableId: null })).toStrictEqual({ type: 'textKept' });
+  it('should offer the undo before what follows the input', () => {
+    expect(chooseNotice(EVERYTHING)).toStrictEqual({ conversationId: 'conversation-1', type: 'cleared' });
   });
 
-  it('counts the characters from the last 40', () => {
-    expect(currentNotice({ ...QUIET, charactersLeft: 41 })).toBeNull();
-    expect(currentNotice({ ...QUIET, charactersLeft: 40 })).toStrictEqual({
-      charactersLeft: 40,
-      type: 'charactersLeft',
-    });
+  it('should tell of the draft before the text that waits', () => {
+    expect(chooseNotice({ ...EVERYTHING, undoableId: null })).toStrictEqual({ type: 'draftKept' });
+  });
+
+  it('should tell of the text that waits before the characters left', () => {
+    expect(chooseNotice({ ...EVERYTHING, isDraftKept: false, undoableId: null })).toStrictEqual({ type: 'textKept' });
+  });
+
+  it.each([
+    [40, { charactersLeft: 40, type: 'charactersLeft' }],
+    [41, null],
+  ])('should count from the last 40 characters when %s are left', (charactersLeft, expected) => {
+    expect(chooseNotice({ ...QUIET, charactersLeft })).toStrictEqual(expected);
   });
 });
 
 describe('currentNoticeState', () => {
-  let store = createStore();
-
-  const send = (id: string, content: UserMessage) => {
-    store.set(addMessageState, {
-      content,
-      date: new Date('2026-12-07T10:00:00.000Z'),
-      id,
-      isOwn: true,
-      type: RESPONSE_TYPE.USER_MESSAGE,
-    });
-  };
-  const ask = (id: string) => {
-    send(id, { content: { text: 'What does Alex do?' }, language: 'en', type: USER_MESSAGE_TYPE.DEFAULT });
-  };
-  const noticeType = () => store.get(currentNoticeState)?.type;
-
-  beforeEach(() => {
-    store = createStore();
+  it('should say that the text is kept when the visitor sends it before the last answer', () => {
+    const store = createStore();
     store.set(connectionPhaseState, 'open');
-  });
-
-  it('says that the text is kept until its answer comes, or until the field is empty', () => {
-    ask('question-1');
+    store.set(messagesState, [storedQuestion('q1', 'What does Alex do?')]);
     store.set(answerState, 'pending');
     store.set(questionValueState, { value: 'And before?' });
-    expect(noticeType()).toBeUndefined();
 
     store.set(keepTextState);
-    expect(noticeType()).toBe('textKept');
-    store.set(questionValueState, { value: '' });
-    expect(noticeType()).toBeUndefined();
+
+    expect(store.get(currentNoticeState)).toStrictEqual({ type: 'textKept' });
+  });
+
+  it('should say nothing of the text when the visitor has not tried to send it', () => {
+    const store = createStore();
+    store.set(connectionPhaseState, 'open');
+    store.set(messagesState, [storedQuestion('q1', 'What does Alex do?')]);
+    store.set(answerState, 'pending');
+
     store.set(questionValueState, { value: 'And before?' });
 
-    store.set(answerState, 'none');
-    expect(noticeType()).toBeUndefined();
+    expect(store.get(currentNoticeState)).toBeNull();
+  });
 
-    // the next answer has its own refusal
-    ask('question-2');
+  it.each([
+    ['the answer came', 'none', 'And before?', [storedQuestion('q1', 'What does Alex do?')]],
+    ['the visitor emptied the field', 'pending', '', [storedQuestion('q1', 'What does Alex do?')]],
+    [
+      'the visitor asked something else since',
+      'pending',
+      'And before?',
+      [storedQuestion('q1', 'What does Alex do?'), storedQuestion('q2', 'What does Alex do?')],
+    ],
+  ] as const)('should no longer say that the text is kept when %s', (_case, answer, value, messages) => {
+    const store = createStore();
+    store.set(connectionPhaseState, 'open');
+    store.set(messagesState, [storedQuestion('q1', 'What does Alex do?')]);
+    store.set(keepTextState);
+
+    store.set(answerState, answer);
+    store.set(questionValueState, { value });
+    store.set(messagesState, [...messages]);
+
+    expect(store.get(currentNoticeState)).toBeNull();
+  });
+
+  it('should say nothing of the text when the contact form is open', () => {
+    const store = createStore();
+    store.set(messagesState, [storedQuestion('q1', 'What does Alex do?')]);
     store.set(answerState, 'pending');
-    expect(noticeType()).toBeUndefined();
+    store.set(questionValueState, { value: 'And then?' });
+    store.set(keepTextState);
+
+    store.set(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
+
+    expect(store.get(currentNoticeState)).toBeNull();
   });
 
-  it('says that the draft of the contact form is kept, from its cancellation to the next question', () => {
-    store.set(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
+  it('should say that the draft is kept when the visitor cancels a contact form with something in it', () => {
+    const store = createStore();
+    store.set(connectionPhaseState, 'open');
     store.set(contactInputValueState, { body: '', email: '', name: 'Sam' });
-    expect(noticeType()).toBeUndefined();
 
-    send('cancel-1', { content: {}, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL });
-    store.set(currentInputState, { data: {}, type: INPUT_TYPE.DEFAULT });
-    expect(noticeType()).toBe('draftKept');
+    store.set(messagesState, [CANCELLED_CONTACT]);
+
+    expect(store.get(currentNoticeState)).toStrictEqual({ type: 'draftKept' });
+  });
+
+  it('should say nothing when the cancelled contact form was empty', () => {
+    const store = createStore();
+    store.set(connectionPhaseState, 'open');
+
+    store.set(messagesState, [CANCELLED_CONTACT]);
+
+    expect(store.get(currentNoticeState)).toBeNull();
+  });
+
+  it('should no longer say that the draft is kept when the visitor asks a question', () => {
+    const store = createStore();
+    store.set(connectionPhaseState, 'open');
+    store.set(contactInputValueState, { body: '', email: '', name: 'Sam' });
+
+    store.set(messagesState, [CANCELLED_CONTACT, storedQuestion('q1', 'What does Alex do?')]);
+
+    expect(store.get(currentNoticeState)).toBeNull();
+  });
+
+  it('should say nothing of the draft when the contact form is open again', () => {
+    const store = createStore();
+    store.set(connectionPhaseState, 'open');
+    store.set(contactInputValueState, { body: '', email: '', name: 'Sam' });
+    store.set(messagesState, [CANCELLED_CONTACT]);
 
     store.set(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
-    expect(noticeType()).toBeUndefined();
-    store.set(currentInputState, { data: {}, type: INPUT_TYPE.DEFAULT });
 
-    ask('question-1');
-    expect(noticeType()).toBeUndefined();
+    expect(store.get(currentNoticeState)).toBeNull();
   });
 
-  it('says nothing of a form that was cancelled empty', () => {
-    store.set(contactInputValueState, { body: '  ', email: '', name: '' });
-    send('cancel-1', { content: {}, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL });
+  it('should name the conversation that can come back when the visitor restarts', () => {
+    const store = createStore();
+    store.set(connectionPhaseState, 'open');
 
-    expect(noticeType()).toBeUndefined();
-  });
-
-  it('names the conversation that can come back: a second restart is another notice', () => {
     store.set(undoableConversationState, { ...EMPTY_CONVERSATION, id: 'conversation-1' });
+
     expect(store.get(currentNoticeState)).toStrictEqual({ conversationId: 'conversation-1', type: 'cleared' });
   });
 
-  it('does not count the characters of the question under the contact form', () => {
+  it('should count the characters left when the question is long', () => {
+    const store = createStore();
+    store.set(connectionPhaseState, 'open');
+
     store.set(questionValueState, { value: 'a'.repeat(250) });
+
     expect(store.get(currentNoticeState)).toStrictEqual({ charactersLeft: 6, type: 'charactersLeft' });
+  });
+
+  it('should not count the characters of the question when the contact form is open', () => {
+    const store = createStore();
+    store.set(connectionPhaseState, 'open');
+    store.set(questionValueState, { value: 'a'.repeat(250) });
 
     store.set(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
-    expect(noticeType()).toBeUndefined();
+
+    expect(store.get(currentNoticeState)).toBeNull();
   });
 });

@@ -11,22 +11,64 @@ import {
 
 describe('connectionState', () => {
   it.each([
-    ['opening', 'starting', false],
-    ['slow', 'starting', true],
-    // the server has not greeted the visitor yet
-    ['opening', 'joining', false],
-    ['slow', 'joining', true],
-    // however long the opening lasted
-    ['open', 'open', true],
-    ['lost', 'lost', true],
-    ['failed', 'failed', true],
-  ] as const)('is %s in the phase %s, after a long opening: %s', (expected, phase, isSlow) => {
+    ['opening', 'starting'],
+    ['opening', 'joining'],
+    ['open', 'open'],
+    ['lost', 'lost'],
+    ['failed', 'failed'],
+  ] as const)('should be %s when the phase is %s', (expected, phase) => {
     const store = createStore();
     store.set(connectionPhaseState, phase);
-    store.set(isOpeningSlowState, isSlow);
 
     expect(store.get(connectionState)).toBe(expected);
-    expect(store.get(isOpeningState)).toBe(expected === 'opening' || expected === 'slow');
-    expect(store.get(isOfflineState)).toBe(expected === 'failed' || expected === 'lost');
+  });
+
+  it.each([
+    ['slow', 'starting'],
+    ['slow', 'joining'],
+    ['open', 'open'],
+  ] as const)('should be %s when the opening was slow and the phase is %s', (expected, phase) => {
+    const store = createStore();
+    store.set(connectionPhaseState, phase);
+    store.set(isOpeningSlowState, true);
+
+    expect(store.get(connectionState)).toBe(expected);
+  });
+});
+
+describe('isOpeningState', () => {
+  it.each([
+    [true, 'starting'],
+    [true, 'joining'],
+    [false, 'open'],
+    [false, 'lost'],
+    [false, 'failed'],
+  ] as const)('should be %s when the phase is %s', (expected, phase) => {
+    const store = createStore();
+    store.set(connectionPhaseState, phase);
+
+    expect(store.get(isOpeningState)).toBe(expected);
+  });
+
+  it('should stay true when the opening is slow', () => {
+    const store = createStore();
+    store.set(isOpeningSlowState, true);
+
+    expect(store.get(isOpeningState)).toBe(true);
+  });
+});
+
+describe('isOfflineState', () => {
+  it.each([
+    [false, 'starting'],
+    [false, 'joining'],
+    [false, 'open'],
+    [true, 'lost'],
+    [true, 'failed'],
+  ] as const)('should be %s when the phase is %s', (expected, phase) => {
+    const store = createStore();
+    store.set(connectionPhaseState, phase);
+
+    expect(store.get(isOfflineState)).toBe(expected);
   });
 });

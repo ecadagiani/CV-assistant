@@ -1,108 +1,92 @@
 import { createStore } from 'jotai';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
+import { USER_MESSAGE_TYPE } from 'src/constants';
 
-import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
-
-import type { OutgoingMessage } from './messages';
-
-import { storedLlmText } from '../../test/helpers/textMessages';
+import { storedLlmText, storedQuestion } from '../../test/helpers/textMessages';
 import { answerState } from './answer';
 import { connectionPhaseState } from './connection';
 import { contactDeliveryState, isAnswerMissingState } from './delivery';
-import { addMessageState, waitingMessageState } from './messages';
+import { messagesState, waitingMessageState } from './messages';
 
-const toMessage = (content: UserMessage): OutgoingMessage => ({
-  content,
-  date: new Date('2026-12-07T10:00:00.000Z'),
-  id: 'message-1',
-  isOwn: true,
-  type: RESPONSE_TYPE.USER_MESSAGE,
-});
+const QUESTION = storedQuestion('question', 'What does Alex do?');
 
-const QUESTION = toMessage({
-  content: { text: 'What does Alex do?' },
-  language: 'en',
-  type: USER_MESSAGE_TYPE.DEFAULT,
-});
-const CONTACT = toMessage({
-  content: { body: 'Hello', email: 'visitor@example.test', name: 'Visitor' },
-  language: 'en',
-  type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND,
-});
-
-let store = createStore();
-
-/** What the visitor sent, and the answer that they wait for. */
-const send = (message: OutgoingMessage) => {
-  store.set(addMessageState, message);
-  store.set(answerState, 'pending');
+const CONTACT = {
+  ...QUESTION,
+  content: {
+    content: { body: 'Hello', email: 'sam@example.test', name: 'Sam' },
+    language: 'en',
+    type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND,
+  },
 };
 
-beforeEach(() => {
-  store = createStore();
-});
-
 describe('isAnswerMissingState', () => {
-  it('is true from the silence of the server to its late answer', () => {
-    send(QUESTION);
-    expect(store.get(isAnswerMissingState)).toBe(false);
+  it.each([
+    [false, 'pending'],
+    [true, 'missing'],
+    [false, 'none'],
+  ] as const)('should be %s when the answer to a question is %s', (expected, answer) => {
+    const store = createStore();
+    store.set(messagesState, [QUESTION]);
+    store.set(answerState, answer);
 
+    expect(store.get(isAnswerMissingState)).toBe(expected);
+  });
+
+  it('should be false when the contact form is what got no answer', () => {
+    const store = createStore();
+    store.set(messagesState, [CONTACT]);
     store.set(answerState, 'missing');
-    expect(store.get(isAnswerMissingState)).toBe(true);
 
-    store.set(answerState, 'none');
     expect(store.get(isAnswerMissingState)).toBe(false);
   });
 
-  it('stays false for the contact form, which says it itself', () => {
-    send(CONTACT);
+  it.each([
+    [true, ' '],
+    [false, 'Alex builds'],
+  ])('should be %s when the LLM stopped after writing %j', (expected, text) => {
+    const store = createStore();
+    store.set(messagesState, [QUESTION, storedLlmText('answer', text)]);
     store.set(answerState, 'missing');
-    expect(store.get(isAnswerMissingState)).toBe(false);
-  });
 
-  it('is false once the visitor reads the start of an answer, not for a blank one', () => {
-    send(QUESTION);
-    store.set(answerState, 'missing');
-    store.set(addMessageState, storedLlmText('answer', ' '));
-    expect(store.get(isAnswerMissingState)).toBe(true);
-
-    store.set(addMessageState, storedLlmText('answer', 'Alex'));
-    expect(store.get(isAnswerMissingState)).toBe(false);
+    expect(store.get(isAnswerMissingState)).toBe(expected);
   });
 });
 
 describe('contactDeliveryState', () => {
-  it('is sending until the answer, and unconfirmed when none comes', () => {
-    expect(store.get(contactDeliveryState)).toBe('idle');
+  it.each([
+    ['sending', 'pending'],
+    ['unconfirmed', 'missing'],
+    ['idle', 'none'],
+  ] as const)('should be %s when the answer to the contact form is %s', (expected, answer) => {
+    const store = createStore();
+    store.set(messagesState, [CONTACT]);
+    store.set(answerState, answer);
 
-    send(CONTACT);
-    expect(store.get(contactDeliveryState)).toBe('sending');
-
-    store.set(answerState, 'missing');
-    expect(store.get(contactDeliveryState)).toBe('unconfirmed');
-
-    store.set(answerState, 'none');
-    expect(store.get(contactDeliveryState)).toBe('idle');
+    expect(store.get(contactDeliveryState)).toBe(expected);
   });
 
-  it('is unconfirmed while the message waits for the connection, or its answer does', () => {
+  it('should be unconfirmed when the message waits for the connection', () => {
+    const store = createStore();
     store.set(waitingMessageState, CONTACT);
-    expect(store.get(contactDeliveryState)).toBe('unconfirmed');
 
-    store.set(waitingMessageState, null);
-    send(CONTACT);
-    store.set(connectionPhaseState, 'lost');
     expect(store.get(contactDeliveryState)).toBe('unconfirmed');
   });
 
-  it('is idle whatever becomes of a question: the form that opens then has sent nothing', () => {
-    send(QUESTION);
-    expect(store.get(contactDeliveryState)).toBe('idle');
-    store.set(answerState, 'missing');
-    expect(store.get(contactDeliveryState)).toBe('idle');
-    store.set(waitingMessageState, { ...QUESTION, id: 'question-2' });
+  it('should be unconfirmed when the connection is lost before the answer', () => {
+    const store = createStore();
+    store.set(messagesState, [CONTACT]);
+    store.set(answerState, 'pending');
+    store.set(connectionPhaseState, 'lost');
+
+    expect(store.get(contactDeliveryState)).toBe('unconfirmed');
+  });
+
+  it.each(['pending', 'missing'] as const)('should be idle when the answer to a question is %s', (answer) => {
+    const store = createStore();
+    store.set(messagesState, [QUESTION]);
+    store.set(answerState, answer);
+
     expect(store.get(contactDeliveryState)).toBe('idle');
   });
 });

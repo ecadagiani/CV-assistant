@@ -1,221 +1,190 @@
-/** An answer that the visitor waits for while their connection is cut, then replaced by another one. */
-import { act } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createStore } from 'jotai';
+import { describe, expect, it, vi } from 'vitest';
 
-import { INPUT_TYPE, SERVER_SILENCE_DELAY, USER_MESSAGE_TYPE } from 'src/constants';
+import type { ReceivedMessage } from 'src/services/serverSchemas';
+
+import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 import { postStart } from 'src/services/api';
-import { answerState, isWaitingVisibleState, streamingMessageIdState } from 'src/store/answer';
-import { isAnswerMissingState } from 'src/store/delivery';
-import { currentInputState, showInputState } from 'src/store/input';
+import { answerState } from 'src/store/answer';
 import { messagesState } from 'src/store/messages';
 import { repliesState } from 'src/store/replies';
 
-import { fakeSocket } from '../../../test/helpers/fakeSocket';
 import {
-  answerIds,
-  ask,
-  beReady,
-  cutConnection,
-  historyQuestion,
-  llmMessage,
-  serveConversation,
-  textMessage,
-  textPayload,
-} from '../../../test/helpers/openedConversation';
-import { getStore, getStoreValue, setStoreValue } from '../../../test/helpers/store';
-import { leaveWatchedConversation, openWatchedConversation, wait } from '../../../test/helpers/watchedConversation';
-import { sendMessage } from './sendMessage';
+  serverLlmText,
+  serverText,
+  storedLlmText,
+  storedQuestion,
+  storedText,
+} from '../../../test/helpers/textMessages';
+import { findAnswers, recoverAnswer } from './recoverAnswer';
 
 vi.mock('src/services/api');
 
-const QUESTION = 'What did Alex do?';
-const ANSWER = textMessage('q1_response0', 'Alex built robots.');
+/** A question as the server keeps it: with an id of its own. */
+const asked = (text: string) =>
+  ({
+    content: { content: { text }, language: 'en', type: USER_MESSAGE_TYPE.DEFAULT },
+    date: '2026-12-07T10:00:00.000Z',
+    id: 'server-question',
+    isUser: true,
+    type: RESPONSE_TYPE.USER_MESSAGE,
+  }) satisfies ReceivedMessage;
 
-/** What the server knows of the conversation from now on. */
-const serveHistory = (...history: object[]) => {
-  serveConversation('conversation-1', history);
-};
+describe('findAnswers', () => {
+  it('should give what follows the last question of the page in the history', () => {
+    const history = [serverText('greeting', 'Hello'), asked('Who is Alex?'), serverText('a1', 'A developer.')];
+    const messages = [storedText('greeting', 'Hello'), storedQuestion('q1', 'Who is Alex?')];
 
-const comeBack = async () => {
-  await beReady();
-  await wait(0);
-};
-
-/** The stream of an answer starts, without a text yet. */
-async function startStream(): Promise<void> {
-  ask(QUESTION);
-  await act(() => fakeSocket.receive('send_responses', { keepWaiting: true, responses: [llmMessage(ANSWER.id, '')] }));
-}
-
-/** The visitor reads the start of an answer when the connection is cut. */
-async function cutText(): Promise<void> {
-  await startStream();
-  await act(() => fakeSocket.receive('send_stream', { content: 'Alex', isDone: false, messageId: ANSWER.id }));
-  expect(getStoreValue(isWaitingVisibleState)).toBe(false);
-  cutConnection();
-}
-
-beforeEach(openWatchedConversation);
-
-afterEach(leaveWatchedConversation);
-
-describe('an answer whose connection is lost', () => {
-  it('shows once the connection is back, as if it had just come, with its replies', async () => {
-    ask(QUESTION);
-    cutConnection();
-    expect(getStoreValue(isAnswerMissingState)).toBe(false);
-    expect(getStoreValue(isWaitingVisibleState)).toBe(true);
-    vi.mocked(postStart).mockResolvedValue({
-      buttons: [{ text: { en: 'And before?', fr: 'And before?' } }],
-      conversationId: 'conversation-1',
-      responses: [historyQuestion(QUESTION), ANSWER],
-      userId: 'user-1',
-    });
-
-    await comeBack();
-
-    expect(vi.mocked(postStart).mock.lastCall?.[0]).toMatchObject({
-      allConversations: false,
-      conversationId: 'conversation-1',
-      userId: 'user-1',
-    });
-    expect(getStore().get(messagesState).slice(1)).toMatchObject([{ isOwn: true }, { content: ANSWER.content }]);
-    expect(getStore().get(messagesState).at(-1)?.isPast).toBeUndefined();
-    expect(getStoreValue(repliesState)).toHaveLength(1);
-    expect(getStoreValue(answerState)).toBe('none');
-    // the visitor is not greeted again
-    expect(fakeSocket.emittedPayloads('send_init')).toHaveLength(1);
+    expect(findAnswers(history, messages)).toStrictEqual([serverText('a1', 'A developer.')]);
   });
 
-  it('is looked for again when the silence ends, as the server was still preparing it', async () => {
-    // the server trims the text
-    ask(`${QUESTION} `);
-    cutConnection();
-    serveHistory(historyQuestion(QUESTION));
-    await comeBack();
-    expect(getStoreValue(answerState)).toBe('pending');
+  it('should find the question when the server trimmed its text', () => {
+    const history = [asked('Who is Alex?'), serverText('a1', 'A developer.')];
 
-    serveHistory(historyQuestion(QUESTION), ANSWER);
-    await wait(SERVER_SILENCE_DELAY);
-
-    // the opening, the connection that comes back, the end of the silence
-    expect(postStart).toHaveBeenCalledTimes(3);
-    expect(answerIds()).toStrictEqual(['greeting', ANSWER.id]);
-    expect(getStoreValue(answerState)).toBe('none');
-  });
-
-  it('is missing after the silence, then still comes back with the next connection', async () => {
-    ask(QUESTION);
-    cutConnection();
-    serveHistory(historyQuestion(QUESTION));
-    await comeBack();
-    await wait(SERVER_SILENCE_DELAY - 1);
-    expect(getStoreValue(isAnswerMissingState)).toBe(false);
-    await wait(1);
-    expect(getStoreValue(isAnswerMissingState)).toBe(true);
-
-    cutConnection();
-    serveHistory(historyQuestion(QUESTION), ANSWER);
-    await comeBack();
-
-    expect(getStoreValue(isAnswerMissingState)).toBe(false);
-    expect(answerIds()).toStrictEqual(['greeting', ANSWER.id]);
-  });
-
-  it('completes in place the text that the visitor was reading, then adds the rest', async () => {
-    await cutText();
-    // nothing writes the end of it any more
-    expect(getStoreValue(streamingMessageIdState)).toBeNull();
-    expect(getStoreValue(isWaitingVisibleState)).toBe(true);
-    serveHistory(
-      historyQuestion(QUESTION),
-      llmMessage(ANSWER.id, 'Alex built robots.'),
-      textMessage('q1_response1', 'Ask me more.'),
-    );
-
-    await comeBack();
-
-    expect(getStore().get(messagesState).slice(2)).toMatchObject([
-      { content: { text: 'Alex built robots.' }, id: 'q1_response0' },
-      { id: 'q1_response1' },
+    expect(findAnswers(history, [storedQuestion('q1', ' Who is Alex? ')])).toStrictEqual([
+      serverText('a1', 'A developer.'),
     ]);
   });
 
-  it('keeps the text that the visitor was reading above the error that ended it', async () => {
-    await cutText();
-    serveHistory(historyQuestion(QUESTION), textMessage(ANSWER.id, 'Something went wrong.'));
-
-    await comeBack();
-
-    expect(getStore().get(messagesState).slice(2)).toMatchObject([
-      { content: { text: 'Alex' } },
-      { content: 'Something went wrong.' },
-    ]);
+  it.each([
+    ['the answer is not ready', [asked('Who is Alex?')], [storedQuestion('q1', 'Who is Alex?')]],
+    [
+      'the last question of the server is another one',
+      [asked('Hi'), serverText('a1', 'Hello')],
+      [storedQuestion('q1', 'Who is Alex?')],
+    ],
+    [
+      'the server only knows the first of two equal questions',
+      [asked('Who is Alex?'), serverText('a1', 'A developer.')],
+      [storedQuestion('q1', 'Who is Alex?'), storedText('a1', 'A developer.'), storedQuestion('q1', 'Who is Alex?')],
+    ],
+    ['the visitor has asked nothing', [asked('Hi'), serverText('a1', 'Hello')], [storedText('greeting', 'Hello')]],
+  ])('should give nothing when %s', (_case, history, messages) => {
+    expect(findAnswers(history, messages)).toStrictEqual([]);
   });
 
-  it('is the error alone when the visitor had read nothing of the text that it ended', async () => {
-    await startStream();
-    cutConnection();
-    serveHistory(historyQuestion(QUESTION), textMessage(ANSWER.id, 'Something went wrong.'));
-
-    await comeBack();
-
-    expect(getStore().get(messagesState).slice(2)).toMatchObject([{ content: 'Something went wrong.' }]);
-  });
-
-  it('closes the contact form when it confirms the message, not when it answers an earlier cancellation', async () => {
-    const toHistory = (type: string) => ({ ...historyQuestion(''), content: { content: {}, language: 'en', type } });
-    const serveAnswer = (type: string) => {
-      vi.mocked(postStart).mockResolvedValue({
-        conversationId: 'conversation-1',
-        input: { data: {}, type: INPUT_TYPE.DEFAULT },
-        responses: [toHistory(type), ANSWER],
-        userId: 'user-1',
-      });
+  it('should not take the answer to a cancelled contact form for the one to a sent form', () => {
+    const cancelled = {
+      ...asked(''),
+      content: { content: {}, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL },
     };
-    setStoreValue(showInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
-    act(() => {
-      sendMessage(getStore(), {
-        content: { body: 'Hello', email: 'visitor@example.test', name: 'Visitor' },
+    const sent = {
+      ...storedQuestion('q1', ''),
+      content: {
+        content: { body: 'Hello', email: 'sam@example.test', name: 'Sam' },
         language: 'en',
         type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND,
-      });
-    });
-    cutConnection();
+      },
+    };
 
-    serveAnswer(USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL);
-    await comeBack();
-    expect(getStoreValue(currentInputState)).toMatchObject({ type: INPUT_TYPE.CONTACT_SIMPLE });
-
-    serveAnswer(USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND);
-    await wait(SERVER_SILENCE_DELAY);
-    expect(getStoreValue(currentInputState)).toMatchObject({ type: INPUT_TYPE.DEFAULT });
-    expect(answerIds()).toStrictEqual(['greeting', ANSWER.id]);
+    expect(findAnswers([cancelled, serverText('a1', 'Cancelled.')], [sent])).toStrictEqual([]);
   });
 
-  it('shows nothing in its place when the history ends with another question', async () => {
-    ask(QUESTION);
-    cutConnection();
-    serveHistory(historyQuestion('And before?', 'q0'), textMessage('q0_response0', 'Alex studied.'));
+  it('should complete the text that the visitor was reading in its place', () => {
+    const history = [asked('Who is Alex?'), serverLlmText('a1', 'A developer.')];
+    const messages = [storedQuestion('q1', 'Who is Alex?'), storedLlmText('a1', 'A dev')];
 
-    await comeBack();
-    await wait(SERVER_SILENCE_DELAY);
-
-    expect(answerIds()).toStrictEqual(['greeting']);
-    expect(getStoreValue(isAnswerMissingState)).toBe(true);
+    expect(findAnswers(history, messages)).toStrictEqual([serverLlmText('a1', 'A developer.')]);
   });
 
-  it('is missing when the server only knows the first time that the visitor asked the same question', async () => {
-    ask(QUESTION);
-    await act(() => fakeSocket.receive('send_responses', textPayload(ANSWER.id, ANSWER.content)));
-    ask(` ${QUESTION}`);
-    cutConnection();
-    serveHistory(historyQuestion(QUESTION), ANSWER);
+  it('should put an error after the text that the visitor was reading', () => {
+    const history = [asked('Who is Alex?'), serverText('a1', 'An error occurred.')];
+    const messages = [storedQuestion('q1', 'Who is Alex?'), storedLlmText('a1', 'A dev')];
 
-    await comeBack();
-    await wait(SERVER_SILENCE_DELAY);
+    expect(findAnswers(history, messages)).toStrictEqual([serverText('a1_end', 'An error occurred.')]);
+  });
 
-    expect(answerIds()).toStrictEqual(['greeting', ANSWER.id]);
-    expect(getStoreValue(isAnswerMissingState)).toBe(true);
+  it('should put an error in the place of a text that had not started', () => {
+    const history = [asked('Who is Alex?'), serverText('a1', 'An error occurred.')];
+    const messages = [storedQuestion('q1', 'Who is Alex?'), storedLlmText('a1', '')];
+
+    expect(findAnswers(history, messages)).toStrictEqual([serverText('a1', 'An error occurred.')]);
+  });
+});
+
+describe('recoverAnswer', () => {
+  const HANDLERS = { onRestart: () => undefined, signal: new AbortController().signal };
+
+  const START = {
+    buttons: [{ payload: 'skills', text: 'Skills' }],
+    conversationId: 'conversation-1',
+    responses: [asked('Who is Alex?'), serverText('a1', 'A developer.')],
+    userId: 'user-1',
+  };
+
+  it('should show the answer of the history as if it had just come', async () => {
+    vi.mocked(postStart).mockResolvedValue(START);
+    const store = createStore();
+    store.set(messagesState, [storedQuestion('q1', 'Who is Alex?')]);
+    store.set(answerState, 'pending');
+
+    await recoverAnswer(store, HANDLERS);
+
+    expect(store.get(messagesState)).toStrictEqual([
+      storedQuestion('q1', 'Who is Alex?'),
+      storedText('a1', 'A developer.'),
+    ]);
+    expect(store.get(repliesState)).toMatchObject([{ payload: 'skills' }]);
+    expect(store.get(answerState)).toBe('none');
+  });
+
+  it('should give the question the language of the answer that it finds', async () => {
+    vi.mocked(postStart).mockResolvedValue({ ...START, language: 'fr' });
+    const store = createStore();
+    store.set(messagesState, [storedQuestion('q1', 'Who is Alex?')]);
+
+    await recoverAnswer(store, HANDLERS);
+
+    expect(store.get(messagesState)[0]).toHaveProperty('content.language', 'fr');
+  });
+
+  it('should go on waiting when the answer is not in the history', async () => {
+    vi.mocked(postStart).mockResolvedValue({ ...START, responses: [asked('Who is Alex?')] });
+    const store = createStore();
+    store.set(messagesState, [storedQuestion('q1', 'Who is Alex?')]);
+    store.set(answerState, 'pending');
+
+    await recoverAnswer(store, HANDLERS);
+
+    expect(store.get(answerState)).toBe('pending');
+  });
+
+  it('should leave the history aside when the answer comes by itself meanwhile', async () => {
+    vi.mocked(postStart).mockResolvedValue(START);
+    const store = createStore();
+    store.set(messagesState, [storedQuestion('q1', 'Who is Alex?')]);
+
+    const isRecovered = recoverAnswer(store, HANDLERS);
+    store.set(messagesState, [storedQuestion('q1', 'Who is Alex?'), storedText('error', 'An error occurred.')]);
+    await isRecovered;
+
+    expect(store.get(messagesState)).toStrictEqual([
+      storedQuestion('q1', 'Who is Alex?'),
+      storedText('error', 'An error occurred.'),
+    ]);
+  });
+
+  it('should report a failure of the API', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockReturnValue();
+    vi.mocked(postStart).mockRejectedValue(new Error('/api/start answered 500'));
+
+    await recoverAnswer(createStore(), HANDLERS);
+
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith('recover the answer', new Error('/api/start answered 500'));
+  });
+
+  it('should show and report nothing when the visitor leaves the conversation meanwhile', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockReturnValue();
+    vi.mocked(postStart).mockResolvedValue(START);
+    const store = createStore();
+    store.set(messagesState, [storedQuestion('q1', 'Who is Alex?')]);
+    const visit = new AbortController();
+
+    const isRecovered = recoverAnswer(store, { ...HANDLERS, signal: visit.signal });
+    visit.abort();
+    await isRecovered;
+
+    expect(store.get(messagesState)).toStrictEqual([storedQuestion('q1', 'Who is Alex?')]);
+    expect(consoleError).not.toHaveBeenCalled();
   });
 });

@@ -1,33 +1,42 @@
-import { fireEvent, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { createStore, Provider } from 'jotai';
+import { expect, it, vi } from 'vitest';
 
-import { INPUT_TYPE } from 'src/constants';
 import { currentInputState } from 'src/store/input';
 
 import WayDown from '.';
-import { renderWithStore, setStoreValue } from '../../../../test/helpers/store';
 
-describe('WayDown', () => {
-  it('goes to the last answer', () => {
-    const onPress = vi.fn();
-    renderWithStore(<WayDown hasUnseenAnswer={false} onPress={onPress} />);
+vi.mock('src/chat/inputFocus');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Latest answer' }));
+it('should lead to the latest answer when the visitor has already seen it', () => {
+  render(
+    <Provider>
+      <WayDown hasUnseenAnswer={false} onPress={vi.fn()} />
+    </Provider>,
+  );
 
-    expect(onPress).toHaveBeenCalledOnce();
-  });
+  expect(screen.getByRole('button', { name: 'Latest answer' })).toBeDefined();
+});
 
-  it('says that an answer came since', () => {
-    renderWithStore(<WayDown hasUnseenAnswer onPress={() => undefined} />);
+it('should say that an answer came when the visitor has not seen it', () => {
+  render(
+    <Provider>
+      <WayDown hasUnseenAnswer onPress={vi.fn()} />
+    </Provider>,
+  );
 
-    expect(screen.getByRole('button', { name: 'New answer' })).toBeDefined();
-  });
+  expect(screen.getByRole('button', { name: 'New answer' })).toBeDefined();
+});
 
-  it('leaves the page to the contact form', () => {
-    renderWithStore(<WayDown hasUnseenAnswer onPress={() => undefined} />);
+it('should leave the page to the contact form when it is open', () => {
+  const store = createStore();
+  store.set(currentInputState, { data: {}, type: 'CONTACT_SIMPLE' });
 
-    setStoreValue(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
+  render(
+    <Provider store={store}>
+      <WayDown hasUnseenAnswer onPress={vi.fn()} />
+    </Provider>,
+  );
 
-    expect(screen.queryByRole('button')).toBeNull();
-  });
+  expect(screen.queryByRole('button')).toBeNull();
 });

@@ -1,6 +1,6 @@
 import { useAtomValue } from 'jotai';
 
-import type { HeadInput } from 'src/headEngine/types';
+import type { HeadInput, Point, Rect } from 'src/headEngine/types';
 
 import { useColorScheme } from 'src/hooks/useColorScheme';
 import { useMediaQuery } from 'src/hooks/useMediaQuery';
@@ -16,14 +16,16 @@ import { isReadOnlyState } from 'src/store/urlFlags';
 import { MEDIA } from 'src/styles/breakpoints';
 import { headPalette } from 'src/styles/headPalettes';
 
-import type { PageRefs } from './usePagePlaces';
+import type { PagePlaces } from './measurePage';
 
-import { caretPoint, centerOf, pageActivity, speechOf } from './headInput';
-import { usePagePlaces } from './usePagePlaces';
+import { caretPoint } from './caret';
+import { pageActivity } from './pageActivity';
+import { speechOf } from './speech';
+
+const centerOf = ({ height, width, x, y }: Rect): Point => ({ x: x + width / 2, y: y + height / 2 });
 
 /** What the page tells the head, or null until the page is measured. */
-export function useHeadInput(refs: PageRefs, isReadingPage: boolean): HeadInput | null {
-  const places = usePagePlaces(refs);
+export function useHeadInput(places: null | PagePlaces, isReadingPage: boolean): HeadInput | null {
   const language = useLanguage();
   const exchange = useAtomValue(currentExchangeState);
   const isAnswerWhole = useAtomValue(answerState) === 'none';
@@ -39,8 +41,6 @@ export function useHeadInput(refs: PageRefs, isReadingPage: boolean): HeadInput 
   if (!places) return null;
 
   const { dialog, field, footer, list, slot } = places;
-  const caret = field && !isContactFormOpen ? caretPoint(field, question) : centerOf(field ?? footer);
-
   return {
     activity: pageActivity({
       isOffline,
@@ -52,7 +52,11 @@ export function useHeadInput(refs: PageRefs, isReadingPage: boolean): HeadInput 
     }),
     isCalm: isFaceFrozen || hasReducedMotion,
     palette: headPalette({ isDimmed: isOffline, isSide, scheme }),
-    places: { caret, slot, text: centerOf(dialog ?? list) },
+    places: {
+      caret: field && !isContactFormOpen ? caretPoint(field, question) : centerOf(field ?? footer),
+      slot,
+      text: centerOf(dialog ?? list),
+    },
     speech: isReadOnly ? null : speechOf(exchange, { isWhole: isAnswerWhole, language }),
   };
 }

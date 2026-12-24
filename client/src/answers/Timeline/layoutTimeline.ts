@@ -1,11 +1,9 @@
 /**
- * Where the squares and the items of the timeline stand, in pixels from its top. No DOM: the heights of the items come in.
+ * Where the squares and the items of the timeline stand, in pixels from the top.
  *
- * One month is one square, and the months go down without a hole, the most recent first; only a long time without any
- * event is skipped. The items go down beside them, and an item is much higher than a month. So each one has a bracket
- * along its months, and a line from there to its date.
- *
- * The layout looks for the smallest months that keep every item beside its own.
+ * A month is one square, most recent first; only a long time without an event is skipped. The items go down beside the
+ * squares, and an item is much higher than a month: it drifts away from its own, and a bracket ties it to them.
+ * The layout takes the smallest months that keep every item near its own.
  */
 import type { Month } from 'src/utils/eventPeriod';
 
@@ -16,15 +14,15 @@ import type { TimelineItem } from './timelineItems';
 
 import { ITEM_GAP, longestDetour, placeItems } from './placeItems';
 
-/** The heights that a month can have, with the space under its square. All the months have the same one. */
+/** The heights to try for a month, the gap under its square included. All the months of a page share one. */
 const PITCHES = [14, 15, 16, 17, 18];
 const CELL_GAP = 2;
-/** The side of the squares of the highest months. */
+/** The side of the largest square. */
 export const MAX_CELL_SIZE = Math.max(...PITCHES) - CELL_GAP;
-/** The smaller squares over the current month of an event that goes on. */
-export const FADING_CELLS = [6, 4, 2];
+/** The sides of the squares that thin out over the current month of an ongoing career. */
+const FADING_SIDES = [6, 4, 2];
 const SKIP_HEIGHT = 32;
-/** The longest way from the oldest month of an item down to its date that still reads as "in front of". */
+/** How far below its oldest month the date of an item can stand and still seem in front of it. */
 const MAX_DETOUR = 48;
 
 export type TimelineLayout = {
@@ -36,29 +34,33 @@ export type TimelineLayout = {
   /** The top of the square of each month. */
   monthTops: ReadonlyMap<Month, number>;
   pitch: number;
-  /** The top of each skipped stretch of time. */
+  /** The top of each gap that stands for a skipped time. */
   skipTops: readonly number[];
 };
 
 type Career = {
-  /** Its most recent month goes on: smaller squares stand over it. */
-  isGoingOn: boolean;
-  items: readonly TimelineItem[];
+  /** The page starts with the current month, under the squares that thin out. */
+  isOngoing: boolean;
+  items: readonly Pick<TimelineItem, 'first' | 'id' | 'last'>[];
   sizes: ReadonlyMap<string, ItemSize>;
+  /** The months of the page, most recent first, cut at each skipped time. */
   stretches: readonly (readonly Month[])[];
 };
 
+/** Where the squares stand. */
+type Squares = Pick<TimelineLayout, 'cellSize' | 'monthTops'>;
+
 /** The middle of the square of a month. */
-export const middleOf = ({ cellSize, monthTops }: Pick<TimelineLayout, 'cellSize' | 'monthTops'>, month: Month) =>
+export const middleOf = ({ cellSize, monthTops }: Squares, month: Month): number =>
   (monthTops.get(month) ?? 0) + Math.floor(cellSize / 2);
 
 /** The layout for one height of a month. */
-function layoutWith(pitch: number, { isGoingOn, items, sizes, stretches }: Career): TimelineLayout {
+function layoutWith(pitch: number, { isOngoing, items, sizes, stretches }: Career): TimelineLayout {
   const cellSize = pitch - CELL_GAP;
   const monthTops = new Map<Month, number>();
   const skipTops: number[] = [];
   const placed: PlacedItem[] = [];
-  let rowTop = isGoingOn ? FADING_CELLS.length * pitch : 0;
+  let rowTop = isOngoing ? FADING_SIDES.length * pitch : 0;
   let freeTop = 0;
 
   for (const [index, stretch] of stretches.entries()) {
@@ -69,7 +71,7 @@ function layoutWith(pitch: number, { isGoingOn, items, sizes, stretches }: Caree
     const own = items
       .filter(({ last }) => stretch.includes(last))
       .map((item) => ({ ...item, size: sizes.get(item.id) ?? { dateMiddle: 0, height: 0 } }));
-    // the skipped time is as high as the items above it need: those under it start in front of their squares
+    // lowers the stretch until its first item can stand in front of its months, under the items of the previous one
     const highestDate = Math.max(0, ...own.map(({ size }) => size.dateMiddle));
     rowTop = Math.max(rowTop, freeTop + highestDate - Math.floor(cellSize / 2));
     for (const month of stretch) {
@@ -97,7 +99,7 @@ function layoutWith(pitch: number, { isGoingOn, items, sizes, stretches }: Caree
   };
 }
 
-/** The layout with the smallest months that keep every item near its own, else the one with the shortest detours. */
+/** The layout with the smallest months that keep every item near its own, else the one that keeps them the nearest. */
 export function layoutTimeline(career: Career): TimelineLayout {
   const layouts = PITCHES.map((pitch) => layoutWith(pitch, career));
   return (
@@ -107,8 +109,17 @@ export function layoutTimeline(career: Career): TimelineLayout {
 }
 
 /** Each year, and the middle of the square of its most recent month. */
-export function toYears(layout: TimelineLayout): { y: number; year: number }[] {
+export function toYears(squares: Squares): { y: number; year: number }[] {
   const months = new Map<number, Month>();
-  for (const month of layout.monthTops.keys()) if (!months.has(yearOf(month))) months.set(yearOf(month), month);
-  return [...months].map(([year, month]) => ({ y: middleOf(layout, month), year }));
+  for (const month of squares.monthTops.keys()) if (!months.has(yearOf(month))) months.set(yearOf(month), month);
+  return [...months].map(([year, month]) => ({ y: middleOf(squares, month), year }));
+}
+
+/** The squares that thin out over the current month, from the nearest one, each in the middle of its cell. */
+export function toFadingSquares({ cellSize, monthTops, pitch }: { pitch: number } & Squares) {
+  const [currentMonthTop = 0] = monthTops.values();
+  return FADING_SIDES.map((side, index) => {
+    const margin = (cellSize - side) / 2;
+    return { left: margin, side, top: currentMonthTop - (index + 1) * pitch + margin };
+  });
 }

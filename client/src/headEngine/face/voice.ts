@@ -1,9 +1,9 @@
 import type { Speech } from '../types';
-import type { MouthMark } from './speech';
+import type { MouthMark } from './lipSync';
 
-import { mouthMarks, speakingTime } from './speech';
+import { mouthMarks, speakingTime } from './lipSync';
 
-/** A short hello, whatever the page says to welcome the visitor, and the time that it takes in seconds. */
+/** A short hello of one second, whatever the page says to welcome the visitor. */
 const HELLO = mouthMarks('Bonjour à vous', 1);
 
 /** The first word starts when this share of the turn is left... */
@@ -16,10 +16,7 @@ const LONGEST_TURN = 1.4;
 type VoiceStage = {
   /** The angle between the head and the visitor, once it turns to them to speak. */
   angleLeft: null | number;
-  /**
-   * Not while it is away or without a connection. A text that comes then is never said: later, it would be late. One
-   * that comes while the page is hidden is said when the visitor is back, however long it takes: they have not read it.
-   */
+  /** False while the head is away or offline: a text that comes then is never said, it would be late. */
   canSpeak: boolean;
   /** The head is whole, and has nodded to the question: until then, the text waits. */
   isReady: boolean;
@@ -27,68 +24,88 @@ type VoiceStage = {
 };
 
 type Voice = {
-  /** From the first look at the visitor to the last word. */
+  /** From the turn to the visitor to the last word. */
   isSpeaking: boolean;
   /** From the first word to the last one. */
   isTalking: boolean;
   /** The opening of the mouth, from 0 to 1. */
   opening: number;
 };
+const SILENCE: Voice = { isSpeaking: false, isTalking: false, opening: 0 };
 
-/** Says each text once: the head turns to the visitor first, and speaks after. */
+/** The text that the head turns to the visitor for, then says. Times are in seconds. */
+type Saying = {
+  isTalking: boolean;
+  marks: MouthMark[];
+  speech: Speech;
+  /** Since the first word. */
+  talkingFor: number;
+  /** Since the head was ready to turn. */
+  turningFor: number;
+  /** The angle that it had to turn. */
+  widestAngle: number;
+};
+
+const marksOf = ({ isGreeting, text }: Speech): MouthMark[] =>
+  isGreeting ? HELLO : mouthMarks(text, speakingTime(text));
+
+const start = (speech: Speech): Saying => ({
+  isTalking: false,
+  marks: marksOf(speech),
+  speech,
+  talkingFor: 0,
+  turningFor: 0,
+  widestAngle: 0,
+});
+
+function turn(saying: Saying, dt: number, { angleLeft, isReady }: VoiceStage): Saying {
+  const widestAngle = Math.max(saying.widestAngle, angleLeft ?? 0);
+  const hasTurned = angleLeft !== null && angleLeft < Math.max(FACING, TURN_LEFT * widestAngle);
+  return {
+    ...saying,
+    isTalking: isReady && (hasTurned || saying.turningFor > LONGEST_TURN),
+    turningFor: isReady ? saying.turningFor + dt : 0,
+    widestAngle,
+  };
+}
+
+/** Says each text once: the head turns to the visitor first, then speaks. */
 export function createVoice() {
   const heard = new Set<string>();
-  let current: null | Speech = null;
-  let marks: MouthMark[] = [];
-  let elapsed = 0;
-  let isTalking = false;
-  let waited = 0;
-  let widestAngle = 0;
-
-  /** It will not be said, even if it comes again. */
-  function skip(speech: null | Speech) {
-    if (speech) heard.add(speech.id);
-    current = null;
-  }
+  let saying: null | Saying = null;
 
   function listenTo(speech: Speech) {
-    const isNew = !heard.has(speech.id);
-    if (!isNew && speech.id !== current?.id) {
-      skip(speech);
-      return;
-    }
-    if (isNew || speech.text !== current?.text) {
-      marks = speech.isGreeting ? HELLO : mouthMarks(speech.text, speakingTime(speech.text));
-    }
+    if (!heard.has(speech.id)) saying = start(speech);
+    else if (speech.id !== saying?.speech.id) saying = null;
+    else if (speech.text !== saying.speech.text) saying = { ...saying, marks: marksOf(speech), speech };
     heard.add(speech.id);
-    current = speech;
-    if (isNew) {
-      elapsed = 0;
-      isTalking = false;
-      waited = 0;
-      widestAngle = 0;
-    }
+  }
+
+  /** This text will not be said, even if it comes again. */
+  function skip(speech: null | Speech) {
+    if (speech) heard.add(speech.id);
+    saying = null;
   }
 
   return {
     skip,
-    step: (dt: number, { angleLeft, canSpeak, isReady, speech }: VoiceStage): Voice => {
-      if (speech && canSpeak) listenTo(speech);
-      else skip(speech);
-      // once it has let the visitor read, it does not start again for the end of a text that still grows
-      if (elapsed >= (marks.at(-1)?.at ?? 0)) current = null;
-      const isSpeaking = current !== null;
-      if (isSpeaking && !isTalking) {
-        widestAngle = Math.max(widestAngle, angleLeft ?? 0);
-        const hasTurned = angleLeft !== null && angleLeft < Math.max(FACING, TURN_LEFT * widestAngle);
-        isTalking = isReady && (hasTurned || waited > LONGEST_TURN);
-        waited = isReady ? waited + dt : 0;
+    step: (dt: number, stage: VoiceStage): Voice => {
+      if (stage.speech && stage.canSpeak) listenTo(stage.speech);
+      else skip(stage.speech);
+      // once done it lets the visitor read, even if the text still grows
+      if (!saying || saying.talkingFor >= (saying.marks.at(-1)?.at ?? 0)) {
+        saying = null;
+        return SILENCE;
       }
-      if (isTalking) elapsed += dt;
+
+      if (!saying.isTalking) saying = turn(saying, dt, stage);
+      if (!saying.isTalking) return { ...SILENCE, isSpeaking: true };
+      const talkingFor = saying.talkingFor + dt;
+      saying = { ...saying, talkingFor };
       return {
-        isSpeaking,
-        isTalking: isSpeaking && isTalking,
-        opening: isSpeaking && isTalking ? (marks.findLast(({ at }) => at <= elapsed)?.open ?? 0) : 0,
+        isSpeaking: true,
+        isTalking: true,
+        opening: saying.marks.findLast(({ at }) => at <= talkingFor)?.open ?? 0,
       };
     },
   };

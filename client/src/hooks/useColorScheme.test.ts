@@ -1,29 +1,35 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import type { ThemePreference } from 'src/constants/theme';
-
 import { matchQueries } from '../../test/helpers/matchMedia';
 import { useColorScheme } from './useColorScheme';
 
-const DARK = '(prefers-color-scheme: dark)';
-
 describe('useColorScheme', () => {
-  it('follows the system, also when it changes', () => {
+  it('should be light when the visitor follows a light system', () => {
     const { result } = renderHook(() => useColorScheme('system'));
-    expect(result.current).toBe('light');
 
-    matchQueries(DARK);
+    expect(result.current).toBe('light');
+  });
+
+  it('should be dark when the visitor follows a dark system', () => {
+    matchQueries('(prefers-color-scheme: dark)');
+
+    const { result } = renderHook(() => useColorScheme('system'));
+
     expect(result.current).toBe('dark');
   });
 
-  it('keeps the choice of the visitor, whatever the system says', () => {
-    matchQueries(DARK);
-    const { rerender, result } = renderHook(useColorScheme, { initialProps: 'light' as ThemePreference });
-    expect(result.current).toBe('light');
+  it('should be light when the visitor chose it on a dark system', () => {
+    matchQueries('(prefers-color-scheme: dark)');
 
-    matchQueries();
-    rerender('dark');
+    const { result } = renderHook(() => useColorScheme('light'));
+
+    expect(result.current).toBe('light');
+  });
+
+  it('should be dark when the visitor chose it on a light system', () => {
+    const { result } = renderHook(() => useColorScheme('dark'));
+
     expect(result.current).toBe('dark');
   });
 });

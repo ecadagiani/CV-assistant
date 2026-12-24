@@ -11,7 +11,7 @@ const overTextStyle = css`
   inset: auto var(--inline-end) 100% var(--inline-start);
 `;
 
-/** The line above the input. It takes no place while it is empty. */
+/** The line above the input, which takes no room while it is empty. */
 const NoticeLine = styled.div`
   ${lineStyle}
   min-height: var(--target);
@@ -23,12 +23,12 @@ const NoticeLine = styled.div`
     min-height: 0;
   }
 
-  /* the name of the welcome does not move: its text fades out above the notice (Conversation) */
+  /* over the welcome, which must not move: its text fades out behind the notice (see Conversation) */
   [data-arrival] & {
     ${overTextStyle}
   }
 
-  /* a phone in landscape with its keyboard open has room for the input alone */
+  /* a phone held sideways has only room for the input once its keyboard is open */
   @container page (height < 8rem) {
     ${overTextStyle}
   }

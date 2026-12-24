@@ -1,126 +1,95 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+/** What a visitor reads around a picture. How it fills its frame, and its animation, are in e2e/pictures.spec.ts. */
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
-import i18n from 'src/i18n';
+import { observeSizes } from 'src/utils/observeSizes';
 
 import AnswerImage from '.';
-import { notifyResize, stubResizeObserver } from '../../../test/helpers/resizeObserver';
+
+vi.mock('src/utils/observeSizes');
 
 const PHOTO = { alt: 'A robot', height: 600, src: '/robot.jpg', width: 1000 };
 
-/** The picture itself: decorative, since the button around it carries its name. */
-const picture = (container: HTMLElement) => {
-  const image = container.querySelector('img');
-  if (!image) throw new Error('The frame has no picture');
-  return image;
-};
-const cells = (container: HTMLElement) => container.querySelector('[aria-hidden="true"]');
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 describe('AnswerImage', () => {
-  it('keeps the room of the picture from the start, with the cells until it is loaded', () => {
+  it.each([
+    { image: PHOTO, ratio: '1000 / 600', when: 'comes with its size' },
+    { image: { alt: 'A robot', src: '/robot.jpg' }, ratio: '5 / 3', when: 'comes without its size' },
+  ])('should keep a room of $ratio while it loads when the picture $when', ({ image, ratio }) => {
+    const { container } = render(<AnswerImage image={image} />);
+
+    expect(container.querySelector('img')?.parentElement?.style.aspectRatio).toBe(ratio);
+  });
+
+  it('should wait in cells while the picture loads', () => {
     const { container } = render(<AnswerImage image={PHOTO} />);
-    const room = picture(container).parentElement;
-    expect(room?.style.aspectRatio).toBe('1000 / 600');
-    expect(cells(container)).not.toBeNull();
 
-    fireEvent.load(picture(container));
-
-    expect(cells(container)).toBeNull();
-    expect(room?.style.aspectRatio).toBe('1000 / 600');
+    expect(container.querySelectorAll('[aria-hidden] > i')).toHaveLength(5);
   });
 
-  it('keeps a room for a picture that comes without its size', () => {
-    const { container } = render(<AnswerImage image={{ alt: 'A robot', src: '/robot.jpg' }} />);
-    expect(picture(container).parentElement?.style.aspectRatio).toBe('5 / 3');
+  it('should drop the cells once the picture is loaded', () => {
+    const { container } = render(<AnswerImage image={PHOTO} />);
+
+    fireEvent.load(container.querySelector('img') ?? container);
+
+    expect(container.querySelector('[aria-hidden] > i')).toBeNull();
   });
 
-  it('opens the picture over the page, and closes it', async () => {
+  it('should open the picture over the page when it is pressed', () => {
     render(<AnswerImage image={PHOTO} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'A robot, enlarge' }));
 
-    const viewer = screen.getByRole('dialog', { name: 'A robot' });
-    expect(within(viewer).getByRole('img').getAttribute('src')).toBe('/robot.jpg');
-
-    fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }));
-    await waitFor(() => {
-      // hidden: a dialog that is closed and still in the page counts too
-      expect(screen.queryByRole('dialog', { hidden: true })).toBeNull();
-    });
+    expect(screen.getByRole('dialog', { name: 'A robot' })).toBeDefined();
   });
 
-  it('says that a picture failed, in the same button, which loads it again', () => {
-    const { container } = render(<AnswerImage image={PHOTO} />);
-    const button = screen.getByRole('button');
-    button.focus();
-    const failed = picture(container);
-    fireEvent.error(failed);
-
-    expect(button.textContent).toBe('The picture could not be loaded.A robotTry again');
-    expect(container.querySelector('img')).toBeNull();
-
-    fireEvent.click(button);
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(picture(container)).not.toBe(failed);
-    expect(cells(container)).not.toBeNull();
-    expect(document.activeElement).toBe(button);
-
-    fireEvent.load(picture(container));
-    expect(screen.getByRole('button', { name: 'A robot, enlarge' })).toBe(button);
-  });
-
-  it('says that it shows the top of a high picture', () => {
-    stubResizeObserver();
-    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(2000);
+  it('should say that it only shows the top when the picture is too high for its frame', () => {
     vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(560);
-    render(<AnswerImage image={{ ...PHOTO, height: 5000 }} />);
-    notifyResize();
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(2000);
+    render(<AnswerImage image={PHOTO} />);
+
+    act(() => vi.mocked(observeSizes).mock.lastCall?.[1]());
 
     const button = screen.getByRole('button', { name: 'A robot, see the whole picture' });
     expect(button.textContent).toBe('See the whole picture');
   });
 
-  it('speaks French', async () => {
-    await act(() => i18n.changeLanguage('fr'));
-    const { container } = render(<AnswerImage image={{ ...PHOTO, alt: 'Un robot' }} />);
-    expect(screen.getByRole('button', { name: 'Un robot, agrandir' })).toBeDefined();
+  it('should say that the picture failed, and what it shows', () => {
+    const { container } = render(<AnswerImage image={PHOTO} />);
 
-    fireEvent.error(picture(container));
-    expect(screen.getByRole('button').textContent).toBe('L’image n’a pas pu être chargée.Un robotRéessayer');
-  });
-});
+    fireEvent.error(container.querySelector('img') ?? container);
 
-describe('AnswerImage, with an animated picture', () => {
-  it('shows its first frame, then plays and stops when the visitor asks', () => {
-    const drawImage = vi.fn();
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
-      drawImage,
-    } as unknown as ReturnType<HTMLCanvasElement['getContext']>);
-    const { container } = render(<AnswerImage image={{ ...PHOTO, src: '/robot.GIF?v=2' }} />);
-    const image = picture(container);
-    const still = container.querySelector('canvas');
-    const isMoving = () => getComputedStyle(image).opacity !== '0';
-    const isStill = () => still !== null && getComputedStyle(still).visibility === 'visible';
-
-    const play = screen.getByRole<HTMLButtonElement>('button', { name: 'Play' });
-    expect(play.disabled).toBe(true);
-    fireEvent.load(image);
-    expect(drawImage).toHaveBeenCalledExactlyOnceWith(image, 0, 0);
-    expect([isMoving(), isStill()]).toStrictEqual([false, true]);
-
-    fireEvent.click(play);
-    expect([isMoving(), isStill()]).toStrictEqual([true, false]);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
-    expect([isMoving(), isStill()]).toStrictEqual([false, true]);
+    expect(screen.getByRole('button').textContent).toBe('The picture could not be loaded.A robotTry again');
   });
 
-  it('has nothing to play for the other pictures', () => {
+  it('should load the picture again, rather than open it, when it is pressed after a failure', () => {
+    const { container } = render(<AnswerImage image={PHOTO} />);
+    fireEvent.error(container.querySelector('img') ?? container);
+
+    fireEvent.click(screen.getByRole('button'));
+
+    expect(container.querySelector('img')).not.toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('should keep the focus on the same button when the picture fails', () => {
+    const { container } = render(<AnswerImage image={PHOTO} />);
+    const button = screen.getByRole('button');
+    button.focus();
+
+    fireEvent.error(container.querySelector('img') ?? container);
+
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('should not play an animated picture before it is loaded', () => {
+    render(<AnswerImage image={{ ...PHOTO, src: '/robot.gif' }} />);
+
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Play' }).disabled).toBe(true);
+  });
+
+  it('should have nothing to play when the picture is not animated', () => {
     render(<AnswerImage image={PHOTO} />);
-    expect(screen.getAllByRole('button')).toHaveLength(1);
+
+    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
   });
 });

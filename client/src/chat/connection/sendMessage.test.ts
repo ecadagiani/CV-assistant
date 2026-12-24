@@ -1,120 +1,116 @@
-import { act } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createStore } from 'jotai';
+import { describe, expect, it, vi } from 'vitest';
 
-import { answerState, isWaitingVisibleState } from 'src/store/answer';
-import { isAnswerMissingState } from 'src/store/delivery';
-import { exchangesState } from 'src/store/exchanges';
-import { waitingMessageState } from 'src/store/messages';
+import i18n, { chooseLanguage, followAnswerLanguage } from 'src/i18n';
+import { emitSendUserMessage } from 'src/services/socket';
+import { answerState } from 'src/store/answer';
+import { connectionPhaseState } from 'src/store/connection';
+import { messagesState, waitingMessageState } from 'src/store/messages';
 import { isReadOnlyState } from 'src/store/urlFlags';
 
-import {
-  ask,
-  beReady,
-  cutConnection,
-  greet,
-  openGreetedConversation,
-  sentTexts,
-  serveConversation,
-} from '../../../test/helpers/openedConversation';
-import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store';
-import { leaveConversation, openConversation } from './conversation';
+import { storedQuestion } from '../../../test/helpers/textMessages';
+import { sendMessage, sendWaitingMessage } from './sendMessage';
 
-vi.mock('src/services/api');
+vi.mock('src/services/socket');
 
-/** The exchanges on the page: the text of each question, or null, then how many answers follow it. */
-const exchanges = () =>
-  getStore()
-    .get(exchangesState)
-    .map(({ answers, question }) => [
-      question && 'content' in question.content && question.content.content,
-      answers.length,
-    ]);
+const HELLO = { content: { text: 'Hello' }, language: 'en', type: 'DEFAULT' } as const;
 
-beforeEach(() => {
-  resetStore();
-});
-
-afterEach(leaveConversation);
+const WAITING_MESSAGE = storedQuestion('waiting', 'Hello');
 
 describe('sendMessage', () => {
-  it('sends at once in an open conversation, then waits for the answer', async () => {
-    await openGreetedConversation(getStore());
+  it('should send the message, show it and await its answer when the conversation is open', () => {
+    const store = createStore();
+    store.set(connectionPhaseState, 'open');
 
-    ask('What does Alex do?');
+    sendMessage(store, HELLO);
 
-    expect(sentTexts()).toStrictEqual(['What does Alex do?']);
-    expect(exchanges()).toStrictEqual([
-      [null, 1],
-      [{ text: 'What does Alex do?' }, 0],
-    ]);
-    expect(getStoreValue(answerState)).toBe('pending');
-    expect(getStoreValue(isWaitingVisibleState)).toBe(true);
+    expect(emitSendUserMessage).toHaveBeenCalledExactlyOnceWith(HELLO);
+    expect(store.get(messagesState)).toMatchObject([{ content: HELLO, isOwn: true }]);
+    expect(store.get(answerState)).toBe('pending');
   });
 
-  it('keeps a question asked before the server answers, and sends it once, after the greeting', async () => {
-    ask('What does Alex do?');
-    expect(exchanges()).toStrictEqual([[{ text: 'What does Alex do?' }, 0]]);
-    expect(getStoreValue(isWaitingVisibleState)).toBe(true);
+  it.each(['starting', 'joining', 'lost', 'failed'] as const)(
+    'should keep the message for later when the connection is %s',
+    (phase) => {
+      const store = createStore();
+      store.set(connectionPhaseState, phase);
 
-    serveConversation('conversation-1');
-    await act(() => openConversation(getStore()));
-    await beReady();
-    expect(sentTexts()).toStrictEqual([]);
+      sendMessage(store, HELLO);
 
-    await greet();
+      expect(emitSendUserMessage).not.toHaveBeenCalled();
+      expect(store.get(waitingMessageState)).toMatchObject({ content: HELLO });
+    },
+  );
 
-    expect(sentTexts()).toStrictEqual(['What does Alex do?']);
-    expect(exchanges()).toStrictEqual([
-      [null, 1],
-      [{ text: 'What does Alex do?' }, 0],
-    ]);
+  it('should keep only the last message when several wait', () => {
+    const store = createStore();
+    store.set(waitingMessageState, WAITING_MESSAGE);
+
+    sendMessage(store, { ...HELLO, content: { text: 'Hello again' } });
+
+    expect(store.get(waitingMessageState)).toMatchObject({ content: { content: { text: 'Hello again' } } });
   });
 
-  it('keeps a question asked while the connection is lost, and sends it once it is back', async () => {
-    await openGreetedConversation(getStore());
-    cutConnection();
+  it('should no longer await the answer to the last message, even before the new one leaves', () => {
+    const store = createStore();
+    store.set(connectionPhaseState, 'lost');
+    store.set(answerState, 'missing');
 
-    ask('What does Alex do?');
-    expect(sentTexts()).toStrictEqual([]);
+    sendMessage(store, HELLO);
 
-    await beReady();
-    expect(sentTexts()).toStrictEqual(['What does Alex do?']);
-    expect(getStoreValue(waitingMessageState)).toBeNull();
+    expect(store.get(answerState)).toBe('none');
   });
 
-  it('no longer awaits the answer to an earlier question, even before the new one leaves', async () => {
-    await openGreetedConversation(getStore());
-    ask('What does Alex do?');
-    cutConnection();
-    setStoreValue(answerState, 'missing');
-    expect(getStoreValue(isAnswerMissingState)).toBe(true);
+  it('should let its answer change the language of the page', () => {
+    sendMessage(createStore(), HELLO);
 
-    ask('And before?');
-
-    expect(getStoreValue(isAnswerMissingState)).toBe(false);
-    expect(getStoreValue(isWaitingVisibleState)).toBe(true);
+    followAnswerLanguage('fr', 'detection');
+    expect(i18n.language).toBe('fr');
   });
 
-  it('sends only the last question that the visitor pressed while the connection was lost, once', async () => {
-    await openGreetedConversation(getStore());
-    cutConnection();
+  it('should drop the message when the conversation is only read', () => {
+    const store = createStore();
+    store.set(connectionPhaseState, 'open');
+    store.set(isReadOnlyState, true);
 
-    ask('What does Alex do');
-    ask('What does Alex do?');
-    await beReady();
+    sendMessage(store, HELLO);
 
-    expect(sentTexts()).toStrictEqual(['What does Alex do?']);
+    expect(emitSendUserMessage).not.toHaveBeenCalled();
+    expect(store.get(waitingMessageState)).toBeNull();
+  });
+});
+
+describe('sendWaitingMessage', () => {
+  it('should send the message once when the conversation opens', () => {
+    const store = createStore();
+    store.set(waitingMessageState, WAITING_MESSAGE);
+    store.set(connectionPhaseState, 'open');
+
+    sendWaitingMessage(store);
+
+    expect(emitSendUserMessage).toHaveBeenCalledExactlyOnceWith(HELLO);
+    expect(store.get(waitingMessageState)).toBeNull();
+    expect(store.get(messagesState)).toStrictEqual([WAITING_MESSAGE]);
   });
 
-  it('drops every message in incognito mode, now and later', async () => {
-    setStoreValue(isReadOnlyState, true);
-    ask('What does Alex do?');
-    expect(getStoreValue(waitingMessageState)).toBeNull();
+  it('should not let the answer change the language that the visitor chose while the message waited', () => {
+    const store = createStore();
+    sendMessage(store, HELLO);
+    chooseLanguage('fr');
+    store.set(connectionPhaseState, 'open');
 
-    await openGreetedConversation(getStore());
-    ask('And before?');
+    sendWaitingMessage(store);
 
-    expect(sentTexts()).toStrictEqual([]);
-    expect(getStoreValue(answerState)).toBe('none');
+    followAnswerLanguage('en', 'detection');
+    expect(i18n.language).toBe('fr');
+  });
+
+  it('should send nothing when no message waits', () => {
+    const store = createStore();
+    store.set(connectionPhaseState, 'open');
+
+    sendWaitingMessage(store);
+
+    expect(emitSendUserMessage).not.toHaveBeenCalled();
   });
 });

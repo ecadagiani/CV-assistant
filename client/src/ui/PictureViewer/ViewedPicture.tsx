@@ -1,19 +1,18 @@
-import type { SyntheticEvent } from 'react';
-
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { isAnimated } from 'src/ui/AnimatedImage/isAnimated';
+import { isAnimated } from 'src/ui/PlayableImage/isAnimated';
 import Waiting from 'src/ui/Waiting';
 
 import * as Styled from './styles';
 
-/** The picture that the visitor looks at. Its style needs its real size, known once it is loaded. */
+/** The picture in view. Its style needs its real size, known once it is loaded. */
 function ViewedPicture({ alt, src }: { alt: string; src: string }) {
   const { t } = useTranslation();
   const [hasFailed, setHasFailed] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [size, setSize] = useState<{ height: number; width: number } | null>(null);
+  const [size, setSize] = useState<{ '--height': number; '--width': number }>();
+  const canPlay = isAnimated(src);
 
   if (hasFailed) {
     return (
@@ -24,17 +23,6 @@ function ViewedPicture({ alt, src }: { alt: string; src: string }) {
     );
   }
 
-  const pictureProps = {
-    alt,
-    onError: () => {
-      setHasFailed(true);
-    },
-    onLoad: ({ currentTarget }: SyntheticEvent<HTMLImageElement>) => {
-      setSize({ height: currentTarget.naturalHeight, width: currentTarget.naturalWidth });
-    },
-    src,
-    style: size ? { '--height': size.height, '--width': size.width } : undefined,
-  };
   return (
     <>
       {!size && (
@@ -42,19 +30,27 @@ function ViewedPicture({ alt, src }: { alt: string; src: string }) {
           <Waiting />
         </Styled.Loading>
       )}
-      {isAnimated(src) ? (
-        <>
-          <Styled.AnimatedPicture {...pictureProps} isPlaying={isPlaying} />
-          <Styled.PlayButton
-            disabled={!size}
-            isPlaying={isPlaying}
-            onClick={() => {
-              setIsPlaying(!isPlaying);
-            }}
-          />
-        </>
-      ) : (
-        <Styled.Picture {...pictureProps} />
+      <Styled.Picture
+        $canPlay={canPlay}
+        alt={alt}
+        isPlaying={isPlaying}
+        onError={() => {
+          setHasFailed(true);
+        }}
+        onLoad={({ currentTarget }) => {
+          setSize({ '--height': currentTarget.naturalHeight, '--width': currentTarget.naturalWidth });
+        }}
+        src={src}
+        style={size}
+      />
+      {canPlay && (
+        <Styled.PlayButton
+          disabled={!size}
+          isPlaying={isPlaying}
+          onClick={() => {
+            setIsPlaying(!isPlaying);
+          }}
+        />
       )}
     </>
   );

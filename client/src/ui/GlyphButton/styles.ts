@@ -3,7 +3,7 @@ import styled from 'styled-components';
 import { controlColors } from 'src/styles/controls';
 import { unselectable } from 'src/styles/unselectable';
 
-/** Made for a bar, whose height it takes: its ring stays inside, clear of the edges of the bar. */
+/** As high as the bar that holds it, with its focus ring inside. */
 export const GlyphButton = styled.button`
   --t-glyph: var(--t-glyph-button);
 

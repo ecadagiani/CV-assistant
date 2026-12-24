@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next';
 import type { SkillCategory } from '@cv-assistant/contract/payloads.ts';
 
 import * as Styled from './cardStyles';
-import { byPosition, findLinksInRow, toLines, toPosition } from './coordinates';
+import { findLinksInRow, placeSkills, toLines } from './coordinates';
+import LinkLine from './LinkLine';
 import Readout from './Readout';
 import Skill from './Skill';
 
-/** The skills of a category on their grid, and the detail of the one that the visitor points at. */
+/** The skills of a category on their grid, and the detail of the one that the visitor picks. */
 function SkillCard({ category: { links, skills }, title }: { category: SkillCategory; title: string }) {
   const { t } = useTranslation();
   const [pickedCell, setPickedCell] = useState<null | string>(null);
@@ -23,15 +24,9 @@ function SkillCard({ category: { links, skills }, title }: { category: SkillCate
     [links],
   );
 
-  const cells = Object.entries(skills)
-    .map(([cell, { item, variant }]) => {
-      const isFlipped = !!variant && flippedCells.includes(cell);
-      const [face, back] = isFlipped ? [variant, item] : [item, variant];
-      return { back, cell, face, isFlipped, position: toPosition(cell) };
-    })
-    .toSorted((a, b) => byPosition(a.position, b.position));
-  const nbColumns = 1 + Math.max(...cells.map(({ position }) => position.column));
-  const nbRows = 1 + Math.max(...cells.map(({ position }) => position.row));
+  const placedSkills = placeSkills(skills, flippedCells);
+  const nbColumns = 1 + Math.max(...placedSkills.map(({ position }) => position.column));
+  const nbRows = 1 + Math.max(...placedSkills.map(({ position }) => position.row));
 
   return (
     <>
@@ -40,35 +35,25 @@ function SkillCard({ category: { links, skills }, title }: { category: SkillCate
         <Styled.Legend aria-hidden="true">{t('5 cells = mastery')}</Styled.Legend>
       </Styled.Header>
       <Styled.Grid style={{ '--columns': nbColumns, '--rows': nbRows }}>
-        {toLines(links).map(({ across, column, down, goesLeft, row }) => (
-          <Styled.Line
-            $isSlanted={across > 0}
-            aria-hidden="true"
-            key={`${column} ${row} ${across} ${down} ${goesLeft}`}
-            style={{ '--across': across, '--column': column, '--down': down, '--row': row }}
-          >
-            <line x1={goesLeft ? '100%' : 0} x2={goesLeft || across === 0 ? 0 : '100%'} y1="0" y2="100%" />
-          </Styled.Line>
+        {toLines(links).map((line) => (
+          <LinkLine key={Object.values(line).join(' ')} line={line} />
         ))}
-        {cells.map(({ back, cell, face, isFlipped, position }) => (
+        {placedSkills.map((skill) => (
           <Skill
-            back={back}
-            face={face}
-            isFlipped={isFlipped}
-            isMain={!!skills[cell]?.item.highlight}
-            isPicked={cell === pickedCell}
-            key={cell}
+            isPicked={skill.cell === pickedCell}
+            key={skill.cell}
             onFlip={() => {
-              setFlippedCells(isFlipped ? flippedCells.filter((other) => other !== cell) : [...flippedCells, cell]);
+              const others = flippedCells.filter((cell) => cell !== skill.cell);
+              setFlippedCells(skill.isFlipped ? others : [...others, skill.cell]);
             }}
             onPick={() => {
-              setPickedCell(cell);
+              setPickedCell(skill.cell);
             }}
-            position={position}
+            skill={skill}
           />
         ))}
       </Styled.Grid>
-      <Readout picked={cells.find(({ cell }) => cell === pickedCell)} sides={cells} />
+      <Readout picked={placedSkills.find(({ cell }) => cell === pickedCell)} skills={placedSkills} />
     </>
   );
 }

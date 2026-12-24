@@ -4,7 +4,7 @@ import styled, { css } from 'styled-components';
 import { MEDIA } from 'src/styles/breakpoints';
 import TextArea from 'src/ui/TextArea';
 
-/** In a page this low, a phone in landscape with its keyboard open, there is room for the field with the focus alone. */
+/** In a page this low, a phone in landscape with its keyboard open, only the field with the focus has room. */
 export const FIELD_ALONE = '@container page (height < 10rem)';
 
 export const errorStyle = css`

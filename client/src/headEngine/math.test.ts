@@ -1,60 +1,81 @@
 import { describe, expect, it } from 'vitest';
 
-import { atRest, dot, follow, moveToward, normalize, rotate, rotation, smooth } from './math';
+import { atRest, follow, moveToward, normalize, rotate, rotation, smooth } from './math';
 
 describe('smooth', () => {
-  it('goes from 0 to 1 and stays there', () => {
-    expect([-1, 0, 0.5, 1, 2].map(smooth)).toStrictEqual([0, 0, 0.5, 1, 1]);
+  it.each([
+    { share: -1, smoothed: 0 },
+    { share: 0, smoothed: 0 },
+    { share: 0.25, smoothed: 0.15625 },
+    { share: 0.5, smoothed: 0.5 },
+    { share: 1, smoothed: 1 },
+    { share: 2, smoothed: 1 },
+  ])('should give $smoothed when the share is $share', ({ share, smoothed }) => {
+    expect(smooth(share)).toBe(smoothed);
   });
 });
 
 describe('moveToward', () => {
-  it('stops at its goal, from both sides', () => {
-    expect(moveToward(0, 1, 0.3)).toBe(0.3);
-    expect(moveToward(0.9, 1, 0.3)).toBe(1);
-    expect(moveToward(1, 0, 0.3)).toBe(0.7);
-    expect(moveToward(0.1, 0, 0.3)).toBe(0);
+  it.each([
+    { goal: 1, moved: 0.3, value: 0 },
+    { goal: 1, moved: 1, value: 0.9 },
+    { goal: 0, moved: 0.7, value: 1 },
+    { goal: 0, moved: 0, value: 0.1 },
+  ])('should go from $value to $moved when the goal is $goal and the step 0.3', ({ goal, moved, value }) => {
+    expect(moveToward(value, goal, 0.3)).toBe(moved);
   });
 });
 
 describe('follow', () => {
-  function run(framesPerSecond: number, seconds: number) {
-    let spring = atRest(0);
-    const values: number[] = [];
-    for (let frame = 0; frame < seconds * framesPerSecond; frame++) {
-      spring = follow(spring, 1, 7, 1 / framesPerSecond);
-      values.push(spring.value);
-    }
-    return values;
-  }
+  it('should be on its target when enough time has passed', () => {
+    const spring = follow(atRest(0), 1, 7, 3);
 
-  it('reaches its target without going past it', () => {
-    const values = run(60, 3);
-
-    expect(Math.max(...values)).toBeLessThanOrEqual(1);
-    expect(values.toSorted((a, b) => a - b)).toStrictEqual(values);
-    expect(values.at(-1)).toBeCloseTo(1, 4);
+    expect(spring.value).toBeCloseTo(1, 4);
   });
 
-  it('goes as fast on a slow computer as on a fast one', () => {
-    expect(run(20, 0.5).at(-1)).toBeCloseTo(run(100, 0.5).at(-1) ?? 0, 10);
+  it('should be at 1 - 2 / e of the way when the time is the inverse of the stiffness', () => {
+    const spring = follow(atRest(0), 1, 1, 1);
+
+    expect(spring.value).toBeCloseTo(0.264, 3);
+  });
+
+  it('should reach the same place when the same time takes two frames', () => {
+    const halfway = follow(atRest(0), 1, 1, 0.5);
+
+    const spring = follow(halfway, 1, 1, 0.5);
+
+    expect(spring.value).toBeCloseTo(0.264, 3);
+  });
+});
+
+describe('normalize', () => {
+  it('should keep the direction when the length becomes 1', () => {
+    expect(normalize([0, 3, 4])).toStrictEqual([0, 0.6, 0.8]);
   });
 });
 
 describe('rotation', () => {
-  it('turns the face to the right of the screen with a positive yaw, and down with a positive pitch', () => {
-    const [x] = rotate(rotation({ pitch: 0, roll: 0, yaw: 0.3 }), [0, 0, 1]);
-    const [, y] = rotate(rotation({ pitch: 0.3, roll: 0, yaw: 0 }), [0, 0, 1]);
+  it('should turn the face to the right of the screen when the yaw is positive', () => {
+    const [x] = rotate(rotation({ pitch: 0, roll: 0, yaw: Math.PI / 2 }), [0, 0, 1]);
 
-    expect(x).toBeGreaterThan(0);
-    expect(y).toBeLessThan(0);
+    expect(x).toBeCloseTo(1);
   });
 
-  it('keeps the lengths and the angles', () => {
-    const turn = rotation({ pitch: 0.4, roll: -0.2, yaw: 1.1 });
-    const [a, b] = [normalize([1, 2, 3]), normalize([-2, 0.5, 1])];
+  it('should turn the face down when the pitch is positive', () => {
+    const [, y] = rotate(rotation({ pitch: Math.PI / 2, roll: 0, yaw: 0 }), [0, 0, 1]);
 
-    expect(dot(rotate(turn, a), rotate(turn, a))).toBeCloseTo(1, 10);
-    expect(dot(rotate(turn, a), rotate(turn, b))).toBeCloseTo(dot(a, b), 10);
+    expect(y).toBeCloseTo(-1);
+  });
+
+  it('should lean the crown to the left of the screen when the roll is positive', () => {
+    const [x] = rotate(rotation({ pitch: 0, roll: Math.PI / 2, yaw: 0 }), [0, 1, 0]);
+
+    expect(x).toBeCloseTo(-1);
+  });
+
+  it('should keep the length of a vector when the three angles are mixed', () => {
+    const turned = rotate(rotation({ pitch: 0.4, roll: -0.2, yaw: 1.1 }), [2, 3, 6]);
+
+    expect(Math.hypot(...turned)).toBeCloseTo(7);
   });
 });

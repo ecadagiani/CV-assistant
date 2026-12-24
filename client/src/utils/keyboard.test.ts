@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { isComposing } from './keyboard';
 
 describe('isComposing', () => {
-  it('knows a key of a composition, in Safari too, which says that it is over with its last Enter', () => {
-    expect(isComposing(new KeyboardEvent('keydown', { key: 'Enter' }))).toBe(false);
-    expect(isComposing(new KeyboardEvent('keydown', { isComposing: true, key: 'Enter' }))).toBe(true);
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- the only sign that Safari gives
-    expect(isComposing(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229 }))).toBe(true);
+  it.each([
+    [false, 'the page', { key: 'Enter' }],
+    [true, 'a composition', { isComposing: true, key: 'Enter' }],
+    [true, 'a composition that Safari says is over', { key: 'Enter', keyCode: 229 }],
+  ])('should be %s when the key belongs to %s', (expected, _case, key) => {
+    expect(isComposing(new KeyboardEvent('keydown', key))).toBe(expected);
   });
 });

@@ -4,18 +4,15 @@ import { Component } from 'react';
 
 type ErrorBoundaryProps = {
   children: ReactNode;
-  /** Shown in place of the children that failed. It is mounted again at each failed try: no entrance animation. */
+  /** Shown in place of the children that failed. Without an entrance animation: each failed try mounts it again. */
   fallback: ReactNode;
-  /** The children that failed are tried again when this value changes. */
+  /** A new value tries the failed children again. */
   resetKey?: unknown;
 };
 
 type ErrorBoundaryState = { hasFailed: boolean };
 
-/**
- * Keeps an error thrown while its children render from taking the page down: shows `fallback` in their place.
- * React reports the error, through the reportCaughtError that main.tsx gives it.
- */
+/** Shows a fallback in place of children that fail to render. React reports their error (see main.tsx). */
 class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   override state: ErrorBoundaryState = { hasFailed: false };
 

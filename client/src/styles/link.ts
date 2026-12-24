@@ -1,6 +1,6 @@
 import { css } from 'styled-components';
 
-/** Far enough from the letters to leave their tails free. */
+/** Under the tails of the letters. */
 export const underline = css`
   text-decoration: underline 1px;
   text-underline-offset: 0.22em;
@@ -12,7 +12,7 @@ const inverted = css`
   text-decoration-color: transparent;
 `;
 
-/** A link in a text, or a button that reads as one. It takes the ink of its block, and inverts it under the pointer. */
+/** A link in a text, or a button that looks like one. */
 export const linkStyle = css`
   color: inherit;
   ${underline}

@@ -4,8 +4,8 @@ import { useLayoutEffect } from 'react';
 import { themePreferenceState } from 'src/store/settings';
 
 /**
- * Gives the page the theme that the visitor chooses, and the bars of their browser its color. public/theme.js does the
- * same before the first paint, with the choice that they had saved.
+ * Applies the theme of the visitor to the page, and to the bars of their browser. public/theme.js does the same before
+ * the first paint, with the choice that they had saved.
  */
 export function useApplyTheme(): void {
   const preference = useAtomValue(themePreferenceState);

@@ -1,5 +1,3 @@
-import type { Atom } from 'jotai';
-
 import { createStore } from 'jotai';
 import { describe, expect, it } from 'vitest';
 
@@ -7,93 +5,130 @@ import { RESPONSE_TYPE, UNREADABLE, USER_MESSAGE_TYPE } from 'src/constants';
 
 import type { ChatMessage } from './messages';
 
-import { storedLlmText, storedText } from '../../test/helpers/textMessages';
+import { storedLlmText, storedQuestion, storedText } from '../../test/helpers/textMessages';
 import {
-  addMessageState as addMessage,
+  addMessageState,
   lastMessageState,
-  messagesState as messages,
-  setQuestionLanguageState as setQuestionLanguage,
+  messagesState,
+  setQuestionLanguageState,
   shownMessagesState,
+  waitingMessageState,
 } from './messages';
 
 const DATE = new Date('2026-12-07T10:00:00.000Z');
 
-function storeWith(initialMessages: ChatMessage[]) {
-  const store = createStore();
-  store.set(messages, initialMessages);
-  return store;
-}
-
-function readWith<T>(derived: Atom<T>, initialMessages: ChatMessage[]): T {
-  return storeWith(initialMessages).get(derived);
-}
-
-const bot = (id: string, content = 'hello') => storedText(id, content);
+const question = (id: string, language: string) => ({
+  ...storedQuestion(id, 'Bonjour'),
+  content: { content: { text: 'Bonjour' }, language, type: USER_MESSAGE_TYPE.DEFAULT },
+});
 
 describe('addMessageState', () => {
-  it('appends a message with a new id', () => {
-    const store = storeWith([bot('a')]);
-    store.set(addMessage, bot('b'));
-    expect(store.get(messages)).toStrictEqual([bot('a'), bot('b')]);
+  it('should add a message at the end', () => {
+    const store = createStore();
+    store.set(messagesState, [storedText('a1', 'One')]);
+
+    store.set(addMessageState, storedText('a2', 'Two'));
+
+    expect(store.get(messagesState)).toStrictEqual([storedText('a1', 'One'), storedText('a2', 'Two')]);
   });
 
-  it('keeps the same list for a message equal to the one shown, so that nothing scrolls for it', () => {
-    const store = storeWith([bot('a'), storedLlmText('b', 'Hello')]);
-    const shown = store.get(messages);
-    store.set(addMessage, storedLlmText('b', 'Hello'));
-    expect(store.get(messages)).toBe(shown);
+  it('should replace the message with the same id, at its place', () => {
+    const store = createStore();
+    store.set(messagesState, [storedText('a1', 'One'), storedText('a2', 'Two')]);
+
+    store.set(addMessageState, storedText('a1', 'Edited'));
+
+    expect(store.get(messagesState)).toStrictEqual([storedText('a1', 'Edited'), storedText('a2', 'Two')]);
   });
 
-  it('replaces the message with the same id in place', () => {
-    const store = storeWith([bot('a'), bot('b'), bot('c')]);
-    store.set(addMessage, bot('b', 'edited'));
-    expect(store.get(messages)).toStrictEqual([bot('a'), bot('b', 'edited'), bot('c')]);
+  it('should keep the same list when the message is already shown, for the chat not to scroll', () => {
+    const store = createStore();
+    const messages = [storedLlmText('a1', 'Hello')];
+    store.set(messagesState, messages);
+
+    store.set(addMessageState, storedLlmText('a1', 'Hello'));
+
+    expect(store.get(messagesState)).toBe(messages);
   });
 });
 
 describe('setQuestionLanguageState', () => {
-  const question = (id: string, language: string, isPast?: boolean): ChatMessage => ({
-    content: { content: { text: 'Bonjour' }, language, type: USER_MESSAGE_TYPE.DEFAULT },
-    date: DATE,
-    id,
-    isOwn: true,
-    isPast,
-    type: RESPONSE_TYPE.USER_MESSAGE,
-  });
+  it('should change the language of the last question only', () => {
+    const store = createStore();
+    store.set(messagesState, [question('q1', 'en'), question('q2', 'en'), storedText('a2', 'Two')]);
 
-  it('corrects the language of the last question alone', () => {
-    const store = storeWith([question('q1', 'en'), bot('a'), question('q2', 'en'), bot('b')]);
-    store.set(setQuestionLanguage, 'fr');
-    expect(store.get(messages)).toStrictEqual([question('q1', 'en'), bot('a'), question('q2', 'fr'), bot('b')]);
-  });
+    store.set(setQuestionLanguageState, 'fr');
 
-  it.each([
-    ['a question that has it already', question('q1', 'fr')],
-    // the server gives the language of the conversation at each visit
-    ['a question of the history', question('q1', 'en', true)],
-    ['a greeting', bot('a')],
-  ])('leaves %s as it is, so that nothing scrolls for it', (_case, message) => {
-    const store = storeWith([message]);
-    const shown = store.get(messages);
-    store.set(setQuestionLanguage, 'fr');
-    expect(store.get(messages)).toBe(shown);
-  });
-});
-
-describe('derived message atoms', () => {
-  it('leaves out the messages without content, but not one that the client cannot read', () => {
-    const restart: ChatMessage = { date: DATE, id: 'r', isOwn: false, type: RESPONSE_TYPE.RESTART };
-    const unreadable: ChatMessage = { date: DATE, id: 'u', isOwn: false, type: UNREADABLE };
-    const llmBeforeStream = storedLlmText('c', '');
-    expect(readWith(shownMessagesState, [bot('a'), bot('b', ''), restart, unreadable, llmBeforeStream])).toStrictEqual([
-      bot('a'),
-      unreadable,
-      llmBeforeStream,
+    expect(store.get(messagesState)).toStrictEqual([
+      question('q1', 'en'),
+      question('q2', 'fr'),
+      storedText('a2', 'Two'),
     ]);
   });
 
-  it('reads the last message', () => {
-    expect(readWith(lastMessageState, [bot('a'), bot('b')])).toStrictEqual(bot('b'));
-    expect(readWith(lastMessageState, [])).toBeUndefined();
+  it.each([
+    ['the question already has it', question('q1', 'fr')],
+    ['the question comes from the history', { ...question('q1', 'en'), isPast: true }],
+    ['nothing was asked', storedText('greeting', 'Hello')],
+  ])('should keep the same list when %s', (_case, message) => {
+    const store = createStore();
+    const messages: ChatMessage[] = [message];
+    store.set(messagesState, messages);
+
+    store.set(setQuestionLanguageState, 'fr');
+
+    expect(store.get(messagesState)).toBe(messages);
+  });
+});
+
+describe('shownMessagesState', () => {
+  it('should leave out a message without content', () => {
+    const store = createStore();
+    store.set(messagesState, [
+      storedText('empty', ''),
+      { date: DATE, id: 'restart', isOwn: false, type: RESPONSE_TYPE.RESTART },
+    ]);
+
+    expect(store.get(shownMessagesState)).toStrictEqual([]);
+  });
+
+  it('should keep a message that the client cannot read', () => {
+    const store = createStore();
+    store.set(messagesState, [{ date: DATE, id: 'unreadable', isOwn: false, type: UNREADABLE }]);
+
+    expect(store.get(shownMessagesState)).toHaveLength(1);
+  });
+
+  it('should keep the answer of the LLM before its first word', () => {
+    const store = createStore();
+    store.set(messagesState, [storedLlmText('answer', '')]);
+
+    expect(store.get(shownMessagesState)).toStrictEqual([storedLlmText('answer', '')]);
+  });
+
+  it('should show the message that waits under the others', () => {
+    const store = createStore();
+    store.set(waitingMessageState, question('q1', 'en'));
+
+    store.set(messagesState, [storedText('greeting', 'Hello')]);
+
+    expect(store.get(shownMessagesState)).toStrictEqual([storedText('greeting', 'Hello'), question('q1', 'en')]);
+  });
+});
+
+describe('lastMessageState', () => {
+  it('should give the last message', () => {
+    const store = createStore();
+    store.set(messagesState, [storedText('a1', 'One'), storedText('a2', 'Two')]);
+
+    expect(store.get(lastMessageState)).toStrictEqual(storedText('a2', 'Two'));
+  });
+
+  it('should give the message that waits when there is one', () => {
+    const store = createStore();
+    store.set(messagesState, [storedText('a1', 'One')]);
+    store.set(waitingMessageState, question('q1', 'en'));
+
+    expect(store.get(lastMessageState)).toStrictEqual(question('q1', 'en'));
   });
 });

@@ -6,12 +6,12 @@ import { contactDeliveryState } from './delivery';
 import { currentInputState } from './input';
 import { isReadOnlyState } from './urlFlags';
 
-/** Whether the visitor writes to the owner of the CV, in place of asking a question. Never where nothing is sent. */
+/** Whether the visitor writes a message to the owner of the CV instead of a question. */
 export const isContactFormOpenState = atom(
   (get) => !get(isReadOnlyState) && get(currentInputState).type === INPUT_TYPE.CONTACT_SIMPLE,
 );
 
-/** The address that the server refused in the last message of the contact form, or null. */
+/** The e-mail address that the server refused, or null: also null while a corrected message is on its way. */
 export const refusedAddressState = atom((get) => {
   const input = get(currentInputState);
   const isAnswered = get(contactDeliveryState) === 'idle';

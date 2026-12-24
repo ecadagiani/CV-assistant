@@ -5,9 +5,9 @@ import { normalize } from '../math';
 import { openJaw } from './jaw';
 
 export type Facet = {
-  /** The names of the corners, in the order of the points. */
+  /** The names of the vertices, in the order of the points. */
   corners: readonly string[];
-  /** Turned outward. */
+  /** It points outward. */
   normal: Vector;
   points: readonly Vector[];
 };
@@ -38,7 +38,7 @@ export function buildMesh({ facets, vertices }: MeshSource, jawOpening = 0): Fac
     .flatMap((line) => line.split(' | '))
     .flatMap((facet) => {
       const corners = facet.split(' ');
-      const mirror = corners.map(mirrorOf).reverse(); // seen in a mirror, it would turn the other way
+      const mirror = corners.map(mirrorOf).reverse(); // a mirror turns counterclockwise into clockwise
       const isOwnMirror = mirror.every((corner) => corners.includes(corner));
       return isOwnMirror ? [corners] : [corners, mirror];
     })

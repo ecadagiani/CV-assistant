@@ -3,19 +3,18 @@ import type { ReactNode, Ref } from 'react';
 import * as Styled from './styles';
 
 type ExchangeProps = {
-  answers: ReactNode;
-  /** The language of the question and of its answers, which the page can have left since. */
+  children: ReactNode;
+  /** The language of the exchange: the page may have changed since. */
   lang?: string | undefined;
-  question: ReactNode;
   ref?: Ref<HTMLElement> | undefined;
-  /** The id of the title that the question draws. None for the opening of a conversation, which nobody asked. */
+  /** The id of the question. None for the opening of a conversation, which nobody asked. */
   titleId?: string | undefined;
 };
 
-/** A question and what answers it. The past ones step back, until the visitor points at one. The chat can focus it. */
-function Exchange({ answers, lang, question, ref, titleId }: ExchangeProps) {
+/** The frame of an exchange, which the chat can focus. Past exchanges are dimmed until the visitor points at one. */
+function Exchange({ children, lang, ref, titleId }: ExchangeProps) {
   return (
-    // a group, not the region that a named section is: a page has few landmarks, whatever the visitor asks
+    // a group, not the region that a named section would be: landmarks must stay few, whatever the visitor asks
     <Styled.Exchange
       $isOpening={!titleId}
       aria-labelledby={titleId}
@@ -24,8 +23,7 @@ function Exchange({ answers, lang, question, ref, titleId }: ExchangeProps) {
       role={titleId && 'group'}
       tabIndex={-1}
     >
-      {question}
-      {answers}
+      {children}
     </Styled.Exchange>
   );
 }

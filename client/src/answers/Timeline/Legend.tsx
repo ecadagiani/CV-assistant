@@ -6,13 +6,13 @@ import { COUNT_LEVELS } from './monthLevels';
 import * as Styled from './styles';
 
 type LegendProps = {
-  /** A month holds more events than the last shade says. */
+  /** Whether some month holds more events than the darkest shade says. */
   hasMore: boolean;
-  /** Those of the squares: the legend explains no other one. */
+  /** The shades on the page: the legend explains no other. */
   levels: ReadonlySet<Level>;
 };
 
-/** What the shades of the squares mean. A screen reader ignores them, and their legend. */
+/** What the shades of the squares mean. A screen reader skips it, as it does the squares. */
 function Legend({ hasMore, levels }: LegendProps) {
   const { t } = useTranslation();
   const counts = COUNT_LEVELS.filter((level) => levels.has(level));

@@ -1,4 +1,4 @@
-/* What a browser styles on its own, brought to a common ground: a component starts from there. */
+/* The default styles of the browsers, made the same everywhere. */
 *,
 *::before,
 *::after {
@@ -12,7 +12,7 @@
 html {
   background: var(--ground);
 
-  /* a phone in landscape does not enlarge the text by itself */
+  /* or a phone in landscape would enlarge the text */
   text-size-adjust: 100%;
 }
 
@@ -20,7 +20,7 @@ body {
   color: var(--ink);
   font: 400 var(--t-body) / var(--t-body-line) var(--font);
 
-  /* no slanted or thickened letter that the font does not have */
+  /* no fake bold, no fake italic */
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -42,7 +42,7 @@ select {
   font: inherit;
 }
 
-/* nothing of the look of the browser: a component draws its own */
+/* A component draws its own buttons. */
 button {
   padding: 0;
   border: 0;
@@ -65,16 +65,16 @@ h6 {
   overflow-wrap: break-word;
 }
 
-/* The keyboard shows where it is; a mouse does not need it. */
+/* For the keyboard: a mouse does not need it. */
 :focus-visible {
   outline: 2px solid var(--signal);
   outline-offset: 2px;
 }
 
 /*
-  The window, which the page fills. Since version 26, Safari gives its bars the color of a fixed element that touches
-  them, and does not read it again when the theme changes. Since 26.2, it leaves out an element as large as the window
-  under the zero layer: the bars then follow the background of html.
+  It fills the window, with a negative z-index for the bars of Safari. Since version 26, they take the color of a fixed
+  element that touches them, and keep it when the theme changes. Since 26.2, they ignore an element of the size of the
+  window under the zero layer, and follow the background of html.
 */
 #root {
   position: fixed;
@@ -83,7 +83,7 @@ h6 {
   isolation: isolate; /* on paper too, where it is not fixed */
 }
 
-/* The cells are grounds, which a browser leaves out of a printed page. */
+/* The cells are backgrounds, which a browser does not print on its own. */
 @media print {
   html {
     print-color-adjust: exact;

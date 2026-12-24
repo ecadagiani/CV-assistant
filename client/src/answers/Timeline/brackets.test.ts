@@ -1,159 +1,200 @@
+/** Brackets beside squares of 12 px. The first column stands at 6.5, and the next one 10 px further. */
 import { describe, expect, it } from 'vitest';
 
-import { careersWithout, layOut, months } from '../../../test/helpers/careers';
-import { BRACKET_SIZES, toBrackets, toColumns } from './brackets';
-import { layoutTimeline, MAX_CELL_SIZE } from './layoutTimeline';
-import { isBeside } from './placeItems';
+import type { Month } from 'src/utils/eventPeriod';
 
-type Line = { from: number; to: number };
+import type { PlacedItem } from './placeItems';
+import type { DatedEvent, TimelineItem } from './timelineItems';
 
-/** The straight lines of a path: `at` is what stays the same along each of them. */
-function linesOf(path: string) {
-  const lines = [...path.matchAll(/M([\d.]+) ([\d.]+)([HV])([\d.]+)/g)].map(([, x, y, direction, end]) => ({
-    at: Number(direction === 'H' ? y : x),
-    direction,
-    from: Number(direction === 'H' ? x : y),
-    to: Number(end),
-  }));
-  return {
-    horizontals: lines.filter(({ direction }) => direction === 'H'),
-    verticals: lines.filter(({ direction }) => direction === 'V'),
-  };
-}
+import { toBrackets, toColumns } from './brackets';
 
-const isWithin = (at: number, { from, to }: Line) => from <= at && at <= to;
-const isCrossing = (line: { at: number } & Line, side: { at: number } & Line) =>
-  isWithin(side.at, line) && isWithin(line.at, side);
-/** So near that a tick reads as a part of the line that passes over it. */
-const isBrushing = (tick: { at: number } & Line, line: { at: number } & Line) =>
-  tick.from <= line.to && line.from <= tick.to && Math.abs(tick.at - line.at) < 3;
+const SIZE = { columnGap: 10, end: 10, tick: 4 };
+const SQUARES = {
+  cellSize: 12,
+  monthTops: new Map([
+    [1, 60],
+    [2, 46],
+    [3, 32],
+    [4, 18],
+    [5, 4],
+  ]),
+};
 
-describe('the brackets of any career', () => {
-  it.each(['phone', 'wide'] as const)('never touch the line of another item, on a %s page', (page) => {
-    const isApart = ({ items, layout }: ReturnType<typeof layOut>) => {
-      const drawn = toBrackets(items, layout, BRACKET_SIZES[page]).paths.map(({ path }) => linesOf(path));
-      return drawn.every((bracket) => {
-        const lines = drawn.filter((other) => other !== bracket).flatMap(({ horizontals }) => horizontals);
-        return lines.every(
-          (line) =>
-            !bracket.verticals.some((side) => isCrossing(line, side)) &&
-            !bracket.horizontals.some((tick) => isBrushing(tick, line)),
-        );
-      });
-    };
-
-    expect(careersWithout(isApart)).toStrictEqual([]);
-  });
-
-  /** The same career with much higher items: higher months, and more brackets side by side. */
-  const withHighItems = ({ items, layout }: ReturnType<typeof layOut>) => {
-    const sizes = new Map(items.map(({ id }) => [id, { dateMiddle: 23, height: 400 }]));
-    return layoutTimeline({ isGoingOn: false, items, sizes, stretches: [[...layout.monthTops.keys()]] });
-  };
-
-  it('take a width that, with the squares, follows the months and not the heights of the items, which follow it', () => {
-    const isSettled = (career: ReturnType<typeof layOut>) => {
-      const widths = [career.layout, withHighItems(career)].map(
-        (layout) => layout.cellSize + toBrackets(career.items, layout, BRACKET_SIZES.phone).width,
-      );
-      return new Set(widths).size === 1;
-    };
-
-    expect(careersWithout(isSettled)).toStrictEqual([]);
-  });
-
-  it('keep their usual distance with cards of the usual height', () => {
-    const { columnGap } = BRACKET_SIZES.phone;
-    const isSpaced = ({ items, layout }: ReturnType<typeof layOut>) => {
-      const columns = toColumns(layout.items);
-      const places = toBrackets(items, layout, BRACKET_SIZES.phone).paths.map(({ id, path }) => ({
-        column: columns.get(id) ?? NaN,
-        x: linesOf(path).verticals[0]?.at ?? linesOf(path).horizontals[0]?.to ?? NaN,
-      }));
-      const [first] = places;
-      return places.every(({ column, x }) => x - (first?.x ?? NaN) === (column - (first?.column ?? NaN)) * columnGap);
-    };
-
-    expect(careersWithout(isSpaced)).toStrictEqual([]);
-  });
-
-  it('are drawn closer when the page has no room for them all', () => {
-    const { end } = BRACKET_SIZES.phone;
-    const isInside = (career: ReturnType<typeof layOut>) => {
-      const layout = withHighItems(career);
-      const { paths, width } = toBrackets(career.items, layout, BRACKET_SIZES.phone);
-      const lastX = width - end - (MAX_CELL_SIZE - layout.cellSize) + 0.5;
-      return paths.every(({ path }) => linesOf(path).verticals.every(({ at }) => at <= lastX));
-    };
-
-    expect(careersWithout(isInside)).toStrictEqual([]);
-  });
-
-  it('share a column only when one ends over the other', () => {
-    const isRight = ({ layout: { items } }: ReturnType<typeof layOut>) => {
-      const columns = toColumns(items);
-      return items.every((item) =>
-        items.every(
-          (other) => other === item || columns.get(other.id) !== columns.get(item.id) || !isBeside(item, other),
-        ),
-      );
-    };
-
-    expect(careersWithout(isRight)).toStrictEqual([]);
-  });
+const dated = (id: string, first: Month, last: Month): DatedEvent => ({
+  event: { id, start: '', text: '', title: '' },
+  period: { first, isOngoing: false, last },
+});
+const period = (id: string, first: Month, last: Month): TimelineItem => ({
+  dated: dated(id, first, last),
+  first,
+  id,
+  isParallel: false,
+  last,
+  type: 'period',
+});
+/** An item at its place, without what a bracket does not need: the size of the card and its top. */
+const placed = (id: string, lines: { lineY: number; newestY: number; oldestY: number }): PlacedItem => ({
+  ...lines,
+  dateMiddle: 0,
+  height: 0,
+  id,
+  top: 0,
 });
 
 describe('toBrackets', () => {
-  const draw = (events: Parameters<typeof layOut>[0]) => {
-    const { items, layout } = layOut(events);
-    const { paths, width } = toBrackets(items, layout, BRACKET_SIZES.wide);
-    return { layout, lines: new Map(paths.map(({ id, path }) => [id, linesOf(path)])), width };
-  };
+  it('should draw a tick at both ends and a line to the date when an event is alone', () => {
+    const layout = { ...SQUARES, items: [placed('job', { lineY: 10, newestY: 10, oldestY: 38 })] };
 
-  it('draws a lone bracket against the squares, with a tick at both ends and a line to the date', () => {
-    const { items, layout } = layOut([months(0, 3)]);
-    expect(toBrackets(items, layout, BRACKET_SIZES.wide)).toStrictEqual({
-      paths: [{ id: '0+3', path: 'M6.5 23.5V51.5M2.5 23.5H6.5M2.5 51.5H6.5M6.5 23.5H22' }],
-      width: 22, // 18, and the 4 px that the squares can still take
+    const brackets = toBrackets([period('job', 3, 5)], layout, SIZE);
+
+    expect(brackets).toStrictEqual({
+      paths: [{ id: 'job', path: 'M6.5 10.5V38.5M2.5 10.5H6.5M2.5 38.5H6.5M6.5 10.5H20' }],
+      width: 20,
     });
   });
 
-  it('puts the longest of the brackets side by side nearest to the squares', () => {
-    const { lines } = draw([months(0, 40), months(27, 13)]);
-    expect(lines.get('0+40')?.verticals[0]?.at).toBeLessThan(lines.get('27+13')?.verticals[0]?.at ?? NaN);
+  it('should draw the longer bracket nearer to the squares, down to its date, when two events overlap', () => {
+    const layout = {
+      ...SQUARES,
+      items: [
+        placed('short', { lineY: 10, newestY: 10, oldestY: 24 }),
+        placed('long', { lineY: 64, newestY: 10, oldestY: 38 }),
+      ],
+    };
+
+    const brackets = toBrackets([period('long', 3, 5), period('short', 4, 5)], layout, SIZE);
+
+    expect(brackets).toStrictEqual({
+      paths: [
+        { id: 'short', path: 'M16.5 10.5V24.5M12.5 10.5H16.5M12.5 24.5H16.5M16.5 10.5H30' },
+        { id: 'long', path: 'M6.5 10.5V64.5M2.5 10.5H6.5M2.5 38.5H6.5M6.5 64.5H30' },
+      ],
+      width: 30,
+    });
   });
 
-  it('gives a list one tick for each step, and one line for all of them', () => {
-    const { lines, width } = draw([months(0, 1), months(2, 1), months(5, 1)]);
-    const [list] = lines.values();
-    expect(list?.horizontals).toHaveLength(4);
-    expect(list?.horizontals.filter(({ to }) => to === width)).toHaveLength(1);
-  });
+  it('should draw one tick per step when an item is a list', () => {
+    const steps = [dated('third', 5, 5), dated('second', 3, 3), dated('first', 1, 1)];
+    const layout = { ...SQUARES, items: [placed('list', { lineY: 10, newestY: 10, oldestY: 66 })] };
 
-  it('goes on down to the date of an item that stands under its months', () => {
-    const { layout, lines } = draw([months(0, 3), months(3, 3)]);
-    const lower = layout.items.at(-1);
-    expect(lower?.lineY).toBeGreaterThan(lower?.oldestY ?? NaN);
-    expect(lines.get('0+3')?.verticals.at(-1)?.to).toBe((lower?.lineY ?? NaN) + 0.5);
-  });
+    const brackets = toBrackets([{ first: 1, id: 'list', last: 5, steps, type: 'steps' }], layout, SIZE);
 
-  it('ends at its last tick when that one joins the line to the date', () => {
-    const { layout, lines } = draw([months(0, 3), months(4, 1)]);
-    const joined = layout.items.find(({ id }) => id === '0+3');
-    const ends = lines.get('0+3')?.horizontals.map(({ at }) => at - 0.5) ?? [];
-    // its line and its oldest month are apart, but in front of the same square
-    expect(joined?.lineY).not.toBe(joined?.oldestY);
-    expect(ends).toStrictEqual([joined?.newestY, joined?.lineY, joined?.lineY]);
-    expect(lines.get('0+3')?.verticals.map(({ to }) => to - 0.5)).toStrictEqual([joined?.lineY]);
-  });
-
-  it('cuts a bracket around the line that has to go through it', () => {
-    // the long card has no room under the bracket of the short one, which ends with it
-    const { layout, lines } = draw([months(0, 24), months(1, 23)]);
-    const crossing = layout.items.find(({ id }) => id === '0+24')?.lineY ?? NaN;
-    expect(lines.get('1+23')?.verticals.map(({ from, to }) => [from - 0.5, to - 0.5])).toStrictEqual([
-      [expect.any(Number), crossing - 3],
-      [crossing + 3, expect.any(Number)],
+    expect(brackets.paths).toStrictEqual([
+      { id: 'list', path: 'M6.5 10.5V66.5M2.5 10.5H6.5M2.5 38.5H6.5M2.5 66.5H6.5M6.5 10.5H20' },
     ]);
+  });
+
+  it('should join the last tick and the line to the date when they face the same square', () => {
+    const layout = { ...SQUARES, items: [placed('job', { lineY: 28, newestY: 10, oldestY: 24 })] };
+
+    const brackets = toBrackets([period('job', 4, 5)], layout, SIZE);
+
+    expect(brackets.paths).toStrictEqual([{ id: 'job', path: 'M6.5 10.5V28.5M2.5 10.5H6.5M2.5 28.5H6.5M6.5 28.5H20' }]);
+  });
+
+  it('should cut a bracket 3 px around the line of another event when it goes through', () => {
+    const layout = {
+      ...SQUARES,
+      items: [
+        placed('short', { lineY: 10, newestY: 10, oldestY: 52 }),
+        placed('long', { lineY: 40, newestY: 10, oldestY: 66 }),
+      ],
+    };
+
+    const brackets = toBrackets([period('long', 1, 5), period('short', 2, 5)], layout, SIZE);
+
+    expect(brackets.paths).toStrictEqual([
+      { id: 'short', path: 'M16.5 10.5V37.5M16.5 43.5V52.5M12.5 10.5H16.5M12.5 52.5H16.5M16.5 10.5H30' },
+      { id: 'long', path: 'M6.5 10.5V66.5M2.5 10.5H6.5M2.5 66.5H6.5M6.5 40.5H30' },
+    ]);
+  });
+
+  it('should leave out a tick when the line of another event would hide it', () => {
+    const layout = {
+      ...SQUARES,
+      items: [
+        placed('short', { lineY: 10, newestY: 10, oldestY: 52 }),
+        placed('long', { lineY: 51, newestY: 10, oldestY: 66 }),
+      ],
+    };
+
+    const brackets = toBrackets([period('long', 1, 5), period('short', 2, 5)], layout, SIZE);
+
+    expect(brackets.paths[0]).toStrictEqual({ id: 'short', path: 'M16.5 10.5V48.5M12.5 10.5H16.5M16.5 10.5H30' });
+  });
+
+  it('should draw the brackets closer when they need more columns than the months do', () => {
+    const layout = {
+      ...SQUARES,
+      items: [
+        placed('third', { lineY: 80, newestY: 10, oldestY: 10 }),
+        placed('second', { lineY: 180, newestY: 38, oldestY: 38 }),
+        placed('first', { lineY: 280, newestY: 66, oldestY: 66 }),
+      ],
+    };
+
+    const brackets = toBrackets([period('third', 5, 5), period('second', 3, 3), period('first', 1, 1)], layout, SIZE);
+
+    // three columns, 5 px apart, in the room of two
+    expect(brackets).toStrictEqual({
+      paths: [
+        { id: 'third', path: 'M16.5 10.5V80.5M12.5 10.5H16.5M16.5 80.5H30' },
+        { id: 'second', path: 'M11.5 38.5V180.5M7.5 38.5H11.5M11.5 180.5H30' },
+        { id: 'first', path: 'M6.5 66.5V280.5M2.5 66.5H6.5M6.5 280.5H30' },
+      ],
+      width: 30,
+    });
+  });
+
+  it.each([
+    { cellSize: 12, width: 20 },
+    { cellSize: 16, width: 16 },
+  ])('should take $width px when a square takes $cellSize px, for the cards to keep their width', (sizes) => {
+    const layout = {
+      cellSize: sizes.cellSize,
+      items: [placed('job', { lineY: 10, newestY: 10, oldestY: 38 })],
+      monthTops: SQUARES.monthTops,
+    };
+
+    const brackets = toBrackets([period('job', 3, 5)], layout, SIZE);
+
+    expect(brackets.width).toBe(sizes.width);
+  });
+});
+
+describe('toColumns', () => {
+  it('should put two brackets in one column when the second starts under the first', () => {
+    const columns = toColumns([
+      placed('upper', { lineY: 10, newestY: 10, oldestY: 24 }),
+      placed('lower', { lineY: 38, newestY: 38, oldestY: 80 }),
+    ]);
+
+    expect(columns).toStrictEqual(
+      new Map([
+        ['lower', 0],
+        ['upper', 0],
+      ]),
+    );
+  });
+
+  it('should skip a free column when a line would go through fewer brackets from the next one', () => {
+    const columns = toColumns([
+      placed('upper long', { lineY: 0, newestY: 0, oldestY: 84 }),
+      placed('upper', { lineY: 50, newestY: 50, oldestY: 100 }),
+      placed('between', { lineY: 95, newestY: 90, oldestY: 120 }),
+      placed('lower', { lineY: 160, newestY: 110, oldestY: 160 }),
+      placed('lower long', { lineY: 130, newestY: 130, oldestY: 214 }),
+    ]);
+
+    // from the first column, the line of `between` would go through `upper`
+    expect(columns).toStrictEqual(
+      new Map([
+        ['between', 2],
+        ['lower', 1],
+        ['lower long', 0],
+        ['upper', 1],
+        ['upper long', 0],
+      ]),
+    );
   });
 });

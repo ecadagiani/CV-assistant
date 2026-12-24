@@ -1,20 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import { plainPalette } from '../../test/helpers/headInput';
-import { mixPalettes, paint } from './colors';
+import { mixColors, toRgbPalette } from './colors';
 
-describe('the painted palette', () => {
-  it('has red, green and blue for each part of the scene', () => {
-    const palette = {
+describe('toRgbPalette', () => {
+  it('should give red, green and blue from 0 to 1 when the colors are hexadecimal', () => {
+    const palette = toRgbPalette({
       accent: '#ff0033',
       head: '#ffffff',
       headShade: '#333333',
       line: '#000000',
       room: '#00ff00',
       roomShade: '#003300',
-    } as const;
+    });
 
-    expect(paint(palette)).toStrictEqual({
+    expect(palette).toStrictEqual({
       accent: [1, 0, 0.2],
       head: [1, 1, 1],
       headShade: [0.2, 0.2, 0.2],
@@ -23,17 +22,10 @@ describe('the painted palette', () => {
       roomShade: [0, 0.2, 0],
     });
   });
+});
 
-  it('mixes with another one', () => {
-    const [black, white] = [paint(plainPalette('#000000')), paint(plainPalette('#ffffff'))];
-
-    expect(mixPalettes(black, white, 0.25)).toStrictEqual({
-      accent: [0.25, 0.25, 0.25],
-      head: [0.25, 0.25, 0.25],
-      headShade: [0.25, 0.25, 0.25],
-      line: [0.25, 0.25, 0.25],
-      room: [0.25, 0.25, 0.25],
-      roomShade: [0.25, 0.25, 0.25],
-    });
+describe('mixColors', () => {
+  it('should go a quarter of the way when the share is 0.25', () => {
+    expect(mixColors([0, 1, 0], [1, 0, 0], 0.25)).toStrictEqual([0.25, 0.75, 0]);
   });
 });

@@ -11,22 +11,22 @@ import { COMMAND_PREFIX, questionValueState, typeTextState } from 'src/store/inp
 import { keepTextState } from 'src/store/notices';
 import Glyph from 'src/ui/Glyph';
 
-import MenuButton from '../CommandMenu/MenuButton';
+import CommandMenu from '../CommandMenu';
 import { useCommandMenu } from '../CommandMenu/useCommandMenu';
 import * as Styled from './styles';
 import { useQuestionFieldFocus } from './useQuestionFieldFocus';
 
-/** The field of the question, between the button of the menu and the one that sends. */
+/** The question field, between the menu button and the send button. */
 function MessageForm() {
   const { t } = useTranslation();
   const formRef = useRef<HTMLFormElement>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const { isCommand = false, payload = '', value } = useAtomValue(questionValueState);
   const setText = useSetAtom(typeTextState);
-  const isChatWaiting = useAtomValue(isSendingBlockedState);
   const keepText = useSetAtom(keepTextState);
+  const isSendingBlocked = useAtomValue(isSendingBlockedState);
   const { sendDefaultMessage } = useConversationActions();
-  const focusField = useQuestionFieldFocus(fieldRef, isChatWaiting);
+  const focusField = useQuestionFieldFocus(fieldRef, isSendingBlocked);
   const menu = useCommandMenu({
     barRef: formRef,
     field: { query: isCommand ? value.slice(COMMAND_PREFIX.length) : null, ref: fieldRef, setText },
@@ -35,9 +35,9 @@ function MessageForm() {
   const text = value.trim();
   const hasQuestion = text !== '' && !isCommand;
 
-  const submit = () => {
+  const sendQuestion = () => {
     if (!hasQuestion) return;
-    if (isChatWaiting) {
+    if (isSendingBlocked) {
       keepText();
       return;
     }
@@ -53,11 +53,11 @@ function MessageForm() {
       onKeyDown={menu.onKeyDown}
       onSubmit={(event: SyntheticEvent) => {
         event.preventDefault();
-        submit();
+        sendQuestion();
       }}
       ref={formRef}
     >
-      <MenuButton menu={menu} />
+      <CommandMenu controls={menu} />
       <Styled.Prompt aria-hidden="true">
         <Glyph name="prompt" />
       </Styled.Prompt>
@@ -71,12 +71,17 @@ function MessageForm() {
           // maxLength does not count what a script or some keyboards write
           setText(event.target.value.slice(0, DEFAULT_INPUT_MAX_LENGTH));
         }}
-        onEnter={menu.isOpen ? undefined : submit}
+        onEnter={menu.isOpen ? undefined : sendQuestion}
         placeholder={t('Ask a question')}
         ref={fieldRef}
         value={value}
       />
-      <Styled.SendButton aria-disabled={!hasQuestion || isChatWaiting} glyph="send" label={t('Send')} type="submit" />
+      <Styled.SendButton
+        aria-disabled={!hasQuestion || isSendingBlocked}
+        glyph="send"
+        label={t('Send')}
+        type="submit"
+      />
     </Styled.Bar>
   );
 }

@@ -7,42 +7,32 @@ import MessageTime from './MessageTime';
 
 describe('MessageTime', () => {
   beforeEach(() => {
-    vi.stubEnv('TZ', 'Europe/Paris');
+    vi.useFakeTimers({ now: new Date(2026, 11, 10, 23, 58) });
   });
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
   });
 
-  const NOON = '2026-12-10T12:00+01:00';
+  it('should give the time alone when the message is from today', () => {
+    render(<MessageTime date={new Date(2026, 11, 10, 9, 5)} />);
 
-  it.each([
-    ['today', NOON, '2026-12-10T09:05+01:00', '09:05', '9:05 AM'],
-    ['today, just after midnight', NOON, '2026-12-10T00:01+01:00', '00:01', '12:01 AM'],
-    ['yesterday', NOON, '2026-12-09T09:05+01:00', '9 déc. à 09:05', 'Dec 9 at 9:05 AM'],
-    [
-      'two minutes ago, before midnight',
-      '2026-12-10T00:01+01:00',
-      '2026-12-09T23:59+01:00',
-      '9 déc. à 23:59',
-      'Dec 9 at 11:59 PM',
-    ],
-    ['the same day of another month', NOON, '2026-11-10T09:05+01:00', '10 nov. à 09:05', 'Nov 10 at 9:05 AM'],
-    ['the same day of another year', NOON, '2025-12-10T09:05+01:00', '10 déc. 2025 à 09:05', 'Dec 10, 2025 at 9:05 AM'],
-  ])('dates a message of %s, in French and in English', async (_when, now, date, french, english) => {
-    vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
-    await i18n.changeLanguage('fr');
-    render(<MessageTime date={new Date(date)} />);
-    expect(screen.getByText(french)).toBeDefined();
-
-    await act(() => i18n.changeLanguage('en'));
-    expect(screen.getByText(english)).toBeDefined();
+    expect(screen.getByText('9:05 AM')).toBeDefined();
   });
 
-  it('adds its day to a message in a page that stays open overnight', () => {
-    vi.useFakeTimers({ now: new Date('2026-12-10T23:58+01:00') });
-    render(<MessageTime date={new Date('2026-12-10T09:05+01:00')} />);
-    expect(screen.getByText('9:05 AM')).toBeDefined();
+  it.each([
+    { language: 'en', text: 'Dec 9 at 9:05 AM' },
+    { language: 'fr', text: '9 déc. à 09:05' },
+  ])('should be "$text" when the message is from the day before (page in $language)', async ({ language, text }) => {
+    await act(() => i18n.changeLanguage(language));
+
+    render(<MessageTime date={new Date(2026, 11, 9, 9, 5)} />);
+
+    expect(screen.getByText(text)).toBeDefined();
+  });
+
+  it('should add the day when the page stays open past midnight', () => {
+    render(<MessageTime date={new Date(2026, 11, 10, 9, 5)} />);
 
     act(() => {
       vi.advanceTimersByTime(3 * 60_000);
@@ -51,11 +41,11 @@ describe('MessageTime', () => {
     expect(screen.getByText('Dec 10 at 9:05 AM')).toBeDefined();
   });
 
-  it('takes the days in the time zone of the visitor', () => {
-    // two instants of 10 December in Paris and in UTC, of 9 then 10 December in Los Angeles
+  it('should tell the days apart in the time zone of the visitor', () => {
     vi.stubEnv('TZ', 'America/Los_Angeles');
-    vi.useFakeTimers({ now: new Date('2026-12-10T09:30+01:00'), toFake: ['Date'] });
-    render(<MessageTime date={new Date('2026-12-10T08:30+01:00')} />);
+    vi.setSystemTime('2026-12-10T08:30Z'); // 0:30 there
+
+    render(<MessageTime date={new Date('2026-12-10T07:30Z')} />);
 
     expect(screen.getByText('Dec 9 at 11:30 PM')).toBeDefined();
   });

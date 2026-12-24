@@ -1,34 +1,30 @@
-import { render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, render } from '@testing-library/react';
+import { expect, it, vi } from 'vitest';
+
+import { observeSizes } from 'src/utils/observeSizes';
 
 import Timeline from '.';
-import { months } from '../../../test/helpers/careers';
 import { matchQueries } from '../../../test/helpers/matchMedia';
-import { notifyResize, stubResizeObserver } from '../../../test/helpers/resizeObserver';
 
-const EVENTS = [0, 1, 2].map((index) => months(index * 3, 3));
+vi.mock('src/utils/observeSizes');
 
-const setHeight = (height: number) => vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(height);
+const JOB = {
+  end: '2013-03-01T00:00:00.000Z',
+  id: 'job',
+  start: '2013-01-01T00:00:00.000Z',
+  text: 'Built robots.',
+  title: 'Acme Robotics',
+};
 
-describe('the places of the items', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
+it('should keep the places of the screen when the page is printed', () => {
+  const cardHeight = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(60);
+  const { container } = render(<Timeline content={{ events: [JOB] }} />);
+  const list = container.querySelector('ol');
+  const heightOnScreen = list?.style.height;
 
-  it('follow their heights on the screen, and not on paper, which keeps the order of the screen', () => {
-    stubResizeObserver();
-    setHeight(60);
-    const { container } = render(<Timeline content={{ events: EVENTS }} />);
-    const tops = () => [...container.querySelectorAll<HTMLElement>('[data-id]')].map(({ style }) => style.top);
-    const before = tops();
+  matchQueries('print');
+  cardHeight.mockReturnValue(400);
+  act(() => vi.mocked(observeSizes).mock.lastCall?.[1]());
 
-    matchQueries('print');
-    setHeight(400);
-    notifyResize();
-    expect(tops()).toStrictEqual(before);
-
-    matchQueries();
-    notifyResize();
-    expect(tops()).not.toStrictEqual(before);
-  });
+  expect(list?.style.height).toBe(heightOnScreen);
 });

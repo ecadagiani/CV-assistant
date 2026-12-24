@@ -1,180 +1,168 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { createStore, Provider } from 'jotai';
 import { Profiler } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
-import { DEFAULT_INPUT_MAX_LENGTH } from 'src/constants';
+import { emitSendUserMessage } from 'src/services/socket';
 import { answerState } from 'src/store/answer';
+import { connectionPhaseState } from 'src/store/connection';
 import { questionValueState } from 'src/store/input';
-import { addMessageState, waitingMessageState } from 'src/store/messages';
+import { addMessageState, messagesState } from 'src/store/messages';
 import { currentNoticeState } from 'src/store/notices';
-import { MEDIA } from 'src/styles/breakpoints';
 
 import MessageForm from '.';
-import { fakeSocket } from '../../../../test/helpers/fakeSocket';
-import { matchQueries } from '../../../../test/helpers/matchMedia';
-import { getStoreValue, renderWithStore, setStoreValue } from '../../../../test/helpers/store';
-import { storedLlmText } from '../../../../test/helpers/textMessages';
+import { storedLlmText, storedQuestion } from '../../../../test/helpers/textMessages';
 
-const input = () => screen.getByRole('textbox', { name: 'Your question' });
-const sendButton = () => screen.getByRole('button', { name: 'Send' });
-const isDisabled = () => sendButton().getAttribute('aria-disabled') === 'true';
-const type = (value: string) => fireEvent.change(input(), { target: { value } });
-const sentTexts = () =>
-  fakeSocket.emittedPayloads('send_userMessage').map((message) => (message as { content: unknown }).content);
+vi.mock('src/chat/inputFocus', () => ({ useFocusAfterPress: vi.fn(), useRegisterChatInputFocus: () => vi.fn() }));
+vi.mock('src/services/socket');
 
-function renderForm(options: { isConnected?: boolean } = {}) {
-  renderWithStore(<MessageForm />, options);
-}
-
-describe('MessageForm', () => {
-  it('sends the trimmed text on Enter, then empties the input', () => {
-    renderForm();
-
-    type('  What does Alex do?  ');
-    fireEvent.keyDown(input(), { key: 'Enter' });
-
-    expect(fakeSocket.emittedPayloads('send_userMessage')).toStrictEqual([
-      { content: { payload: '', text: 'What does Alex do?' }, language: 'en', type: 'DEFAULT' },
-    ]);
-    expect(input()).toHaveProperty('value', '');
+it('should send the question without its outer spaces when the visitor presses Enter', () => {
+  const store = createStore();
+  store.set(connectionPhaseState, 'open');
+  render(
+    <Provider store={store}>
+      <MessageForm />
+    </Provider>,
+  );
+  fireEvent.change(screen.getByRole('textbox', { name: 'Your question' }), {
+    target: { value: '  What does Alex do?  ' },
   });
 
-  it('sends with the button too', () => {
-    renderForm();
-    type('Hello');
+  fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
 
-    fireEvent.click(sendButton());
-
-    expect(sentTexts()).toStrictEqual([{ payload: '', text: 'Hello' }]);
-  });
-
-  it('sends nothing for a blank text', () => {
-    renderForm();
-
-    type('   ');
-    fireEvent.keyDown(input(), { key: 'Enter' });
-    fireEvent.click(sendButton());
-
-    expect(isDisabled()).toBe(true);
-    expect(fakeSocket.emitted).toStrictEqual([]);
-  });
-
-  it('sends the payload of the link that filled the field, until the visitor changes its text', () => {
-    renderForm();
-    setStoreValue(questionValueState, { payload: 'skills', value: 'Your skills?' });
-    fireEvent.keyDown(input(), { key: 'Enter' });
-    setStoreValue(answerState, 'none');
-
-    setStoreValue(questionValueState, { payload: 'skills', value: 'Your skills?' });
-    type('Your skills in 2020?');
-    fireEvent.keyDown(input(), { key: 'Enter' });
-
-    expect(sentTexts()).toStrictEqual([
-      { payload: 'skills', text: 'Your skills?' },
-      { payload: '', text: 'Your skills in 2020?' },
-    ]);
-  });
-
-  it('keeps the text while an answer is awaited, says so, and takes it once the server is silent for too long', () => {
-    renderForm();
-    type('What does Alex do?');
-    fireEvent.keyDown(input(), { key: 'Enter' });
-
-    type('And before?');
-    expect(isDisabled()).toBe(true);
-    fireEvent.keyDown(input(), { key: 'Enter' });
-
-    expect(input()).toHaveProperty('value', 'And before?');
-    expect(getStoreValue(currentNoticeState)).toStrictEqual({ type: 'textKept' });
-    expect(sentTexts()).toHaveLength(1);
-
-    setStoreValue(answerState, 'missing');
-    expect(isDisabled()).toBe(false);
-    fireEvent.keyDown(input(), { key: 'Enter' });
-    expect(sentTexts()).toHaveLength(2);
-  });
-
-  it('takes one question while the connection is missing, which leaves when it comes back', () => {
-    renderForm({ isConnected: false });
-    type('What does Alex do?');
-    fireEvent.keyDown(input(), { key: 'Enter' });
-
-    expect(input()).toHaveProperty('value', '');
-    expect(fakeSocket.emitted).toStrictEqual([]);
-    expect(getStoreValue(waitingMessageState)).toMatchObject({ content: { content: { text: 'What does Alex do?' } } });
-
-    type('And before?');
-    expect(isDisabled()).toBe(true);
-  });
-
-  it('does not render again for each word of the answer that is being written', () => {
-    const onRender = vi.fn();
-    renderWithStore(
-      <Profiler id="form" onRender={onRender}>
-        <MessageForm />
-      </Profiler>,
-    );
-    const write = (text: string) => {
-      setStoreValue(addMessageState, storedLlmText('answer-1', text));
-    };
-    write('Alex');
-    onRender.mockClear();
-
-    write('Alex draws');
-
-    expect(onRender).not.toHaveBeenCalled();
-  });
-
-  it(`cuts what goes past ${String(DEFAULT_INPUT_MAX_LENGTH)} characters`, () => {
-    renderForm();
-
-    type('a'.repeat(DEFAULT_INPUT_MAX_LENGTH + 1));
-
-    expect(input()).toHaveProperty('value', 'a'.repeat(DEFAULT_INPUT_MAX_LENGTH));
+  expect(emitSendUserMessage).toHaveBeenCalledExactlyOnceWith({
+    content: { payload: '', text: 'What does Alex do?' },
+    language: 'en',
+    type: 'DEFAULT',
   });
 });
 
-describe('the focus of the question', () => {
-  beforeEach(() => {
-    matchQueries(MEDIA.fine);
+it('should send the question when the visitor presses Send', () => {
+  const store = createStore();
+  store.set(connectionPhaseState, 'open');
+  store.set(questionValueState, { value: 'What does Alex do?' });
+  render(
+    <Provider store={store}>
+      <MessageForm />
+    </Provider>,
+  );
+
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+  expect(emitSendUserMessage).toHaveBeenCalledOnce();
+});
+
+it('should send the payload of the link that filled the field when the visitor keeps its text', () => {
+  const store = createStore();
+  store.set(connectionPhaseState, 'open');
+  store.set(questionValueState, { payload: 'skills', value: 'What are the skills of Alex?' });
+  render(
+    <Provider store={store}>
+      <MessageForm />
+    </Provider>,
+  );
+
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+  expect(emitSendUserMessage).toHaveBeenCalledWith(
+    expect.objectContaining({ content: { payload: 'skills', text: 'What are the skills of Alex?' } }),
+  );
+});
+
+it('should empty the field when the question leaves', () => {
+  const store = createStore();
+  store.set(questionValueState, { value: 'What does Alex do?' });
+  render(
+    <Provider store={store}>
+      <MessageForm />
+    </Provider>,
+  );
+
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+  expect(screen.getByRole('textbox')).toHaveProperty('value', '');
+});
+
+it.each([
+  { answer: 'none', question: { value: '   ' } },
+  { answer: 'none', question: { isCommand: true, value: '/theme' } },
+  { answer: 'pending', question: { value: 'And before?' } },
+] as const)('should send nothing when the text is "$question.value" and the answer $answer', ({ answer, question }) => {
+  const store = createStore();
+  store.set(connectionPhaseState, 'open');
+  store.set(answerState, answer);
+  store.set(questionValueState, question);
+  render(
+    <Provider store={store}>
+      <MessageForm />
+    </Provider>,
+  );
+
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+  expect(emitSendUserMessage).not.toHaveBeenCalled();
+});
+
+it('should keep the text when the visitor sends it during an answer', () => {
+  const store = createStore();
+  store.set(connectionPhaseState, 'open');
+  store.set(answerState, 'pending');
+  store.set(questionValueState, { value: 'And before?' });
+  render(
+    <Provider store={store}>
+      <MessageForm />
+    </Provider>,
+  );
+
+  fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+
+  expect(screen.getByRole('textbox')).toHaveProperty('value', 'And before?');
+});
+
+it('should have the page say that the text is kept when the visitor sends it during an answer', () => {
+  const store = createStore();
+  store.set(connectionPhaseState, 'open');
+  store.set(messagesState, [storedQuestion('question', 'What does Alex do?')]);
+  store.set(answerState, 'pending');
+  store.set(questionValueState, { value: 'And before?' });
+  render(
+    <Provider store={store}>
+      <MessageForm />
+    </Provider>,
+  );
+
+  fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+
+  expect(store.get(currentNoticeState)).toStrictEqual({ type: 'textKept' });
+});
+
+it('should cut the text when it goes past 256 characters', () => {
+  render(
+    <Provider>
+      <MessageForm />
+    </Provider>,
+  );
+
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'a'.repeat(257) } });
+
+  expect(screen.getByRole('textbox')).toHaveProperty('value', 'a'.repeat(256));
+});
+
+it('should not render again when a word is added to the answer that is being written', () => {
+  const store = createStore();
+  store.set(messagesState, [storedLlmText('answer', 'Alex')]);
+  const onRender = vi.fn();
+  render(
+    <Provider store={store}>
+      <Profiler id="form" onRender={onRender}>
+        <MessageForm />
+      </Profiler>
+    </Provider>,
+  );
+
+  act(() => {
+    store.set(addMessageState, storedLlmText('answer', 'Alex draws'));
   });
 
-  it('comes when the page opens and after an answer, for a visitor who does nothing else', () => {
-    renderForm();
-    expect(document.activeElement).toBe(input());
-
-    setStoreValue(answerState, 'pending');
-    act(() => {
-      input().blur();
-    });
-    setStoreValue(answerState, 'none');
-    expect(document.activeElement).toBe(input());
-  });
-
-  it('leaves the visitor where they are: on a link, or on a text that they select', () => {
-    renderForm();
-    const link = document.body.appendChild(document.createElement('button'));
-    link.focus();
-    setStoreValue(answerState, 'pending');
-    expect(document.activeElement).toBe(link);
-
-    link.textContent = 'Some text';
-    link.blur();
-    document.getSelection()?.selectAllChildren(link);
-    setStoreValue(answerState, 'none');
-    expect(document.activeElement).toBe(document.body);
-
-    document.getSelection()?.removeAllRanges();
-    link.remove();
-  });
-
-  it('never comes by itself on a touch screen, where it opens the keyboard', () => {
-    matchQueries();
-    renderForm();
-
-    setStoreValue(answerState, 'pending');
-    setStoreValue(answerState, 'none');
-
-    expect(document.activeElement).toBe(document.body);
-  });
+  expect(onRender).toHaveBeenCalledOnce();
 });

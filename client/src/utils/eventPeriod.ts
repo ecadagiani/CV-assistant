@@ -1,16 +1,16 @@
+/** The months of an event of the career, and how the page writes them. */
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
-/** A month of the calendar as one number, counted from the year 0: months compare and subtract. */
+import { joinFacts } from './joinFacts';
+
+/** A month as one number, counted from the year 0: months compare and subtract. */
 export type Month = number;
 
 const MONTHS_PER_YEAR = 12;
 
 export const yearOf = (month: Month): number => Math.floor(month / MONTHS_PER_YEAR);
 
-/**
- * The month of a date of the API, which sends a month as its first day at midnight UTC: on a clock west of UTC, that is
- * still the month before.
- */
+/** Reads a month of the API, its first day at midnight UTC: west of there, a local clock is still in the month before. */
 function toMonth(date: string): Month {
   const utcDate = new Date(date);
   return utcDate.getUTCFullYear() * MONTHS_PER_YEAR + utcDate.getUTCMonth();
@@ -24,10 +24,7 @@ export type EventPeriod = {
   last: Month;
 };
 
-/**
- * The months of an event. An event with both `ongoing` and `end` is over, and one without either lasts one month, like
- * an ongoing event that has not started yet. `now` is on the clock of the visitor.
- */
+/** An event without `end` lasts one month, unless it is `ongoing` and has started. `now` is on the clock of the visitor. */
 export function getEventPeriod(event: Pick<TimelineEvent, 'end' | 'ongoing' | 'start'>, now: Date): EventPeriod {
   const first = toMonth(event.start);
   if (event.end) return { first, isOngoing: false, last: Math.max(first, toMonth(event.end)) };
@@ -44,7 +41,7 @@ function formatMonth(language: string, month: Month, options: Intl.DateTimeForma
 const getMonthText = (language: string, month: Month) =>
   formatMonth(language, month, { month: 'long', year: 'numeric' });
 
-/** Two months and what is between them: "Feb – Jul 2012", or "Oct 2010 – Apr 2013". The same month twice is said once. */
+/** Two months, with their year once when it is the same: "Feb – Jul 2012". One month alone is in full: "April 2012". */
 export function getMonthRangeText(language: string, first: Month, last: Month): string {
   if (first === last) return getMonthText(language, first);
   const isOneYear = yearOf(first) === yearOf(last);
@@ -52,16 +49,13 @@ export function getMonthRangeText(language: string, first: Month, last: Month): 
   return `${start} – ${formatMonth(language, last, { month: 'short', year: 'numeric' })}`;
 }
 
-/** The same in a column of dates, where a month alone is short too: "Apr 2012". */
+/** The same for a column of dates, where one month alone is short too: "Apr 2012". */
 export const getShortRangeText = (language: string, first: Month, last: Month): string =>
   first === last
     ? formatMonth(language, first, { month: 'short', year: 'numeric' })
     : getMonthRangeText(language, first, last);
 
-/**
- * A number of months in words, such as "2 years and 1 month", which stay on one line: a narrow card would leave a number
- * at the end of a line and its unit on the next one.
- */
+/** A number of months in words, such as "2 years and 1 month", on one line: a number must not lose its unit. */
 export function getDurationText(language: string, nbMonths: number): string {
   const counts = [
     { count: Math.floor(nbMonths / MONTHS_PER_YEAR), unit: 'year' },
@@ -73,7 +67,7 @@ export function getDurationText(language: string, nbMonths: number): string {
   return new Intl.ListFormat(language).format(words).replaceAll(' ', '\u00A0');
 }
 
-/** When an event took place: its only month, the start of one that goes on, or its first and last months and how long it lasted. */
+/** When an event took place: since a month, in one month, or from a month to another and how long that is. */
 export function getEventPeriodText(
   t: (key: 'eventSince', options: { date: string }) => string,
   language: string,
@@ -81,5 +75,5 @@ export function getEventPeriodText(
 ): string {
   if (isOngoing) return t('eventSince', { date: getMonthText(language, first) });
   if (first === last) return getMonthText(language, first);
-  return `${getMonthRangeText(language, first, last)}\u00A0· ${getDurationText(language, last - first + 1)}`;
+  return joinFacts([getMonthRangeText(language, first, last), getDurationText(language, last - first + 1)]);
 }

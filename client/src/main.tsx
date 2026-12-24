@@ -1,5 +1,5 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 
 import App from './app/App';
 import './i18n';
@@ -14,8 +14,8 @@ displayWelcomeMessage();
 const root = document.getElementById('root');
 if (!root) throw new TypeError('index.html has no #root element');
 
-ReactDOM.createRoot(root, { onCaughtError: reportCaughtError }).render(
-  <React.StrictMode>
+createRoot(root, { onCaughtError: reportCaughtError }).render(
+  <StrictMode>
     <App />
-  </React.StrictMode>,
+  </StrictMode>,
 );

@@ -12,13 +12,12 @@ import { streamingMessageIdState } from 'src/store/answer';
 import type { Layouts } from './useLayouts';
 
 type AnswerContentProps = {
-  /** The answer comes after the greeting, which says the most. */
+  /** The answer follows the greeting, which matters more. */
   isNote: boolean;
   layouts: Layouts;
   message: AnswerMessage;
 };
 
-/** An answer, by its type. */
 function AnswerContent({ isNote, layouts, message }: AnswerContentProps) {
   const isBeingWritten = useAtomValue(streamingMessageIdState) === message.id;
 

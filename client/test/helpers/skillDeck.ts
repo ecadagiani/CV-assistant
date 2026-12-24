@@ -10,7 +10,7 @@ const item = (name: string, score: number, rest: Partial<SkillItem> = {}): Skill
   ...rest,
 });
 
-/** Three fictional cards of skills, of different sizes. The longest names just fit in the box of a small phone. */
+/** Three fictional cards of different sizes. The longest names just fit in a box on a small phone. */
 export const SKILL_DECK: SkillCategory[] = [
   {
     key: 'kitchen',

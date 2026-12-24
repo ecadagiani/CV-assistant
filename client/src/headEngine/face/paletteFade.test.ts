@@ -1,32 +1,54 @@
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 
 import { plainPalette } from '../../../test/helpers/headInput';
 import { createPaletteFade } from './paletteFade';
 
-const [BLACK, WHITE] = [plainPalette('#000000'), plainPalette('#ffffff')];
+const BLACK = plainPalette('#000000');
+const WHITE = plainPalette('#ffffff');
 
-describe('the fade of the palette', () => {
-  it('has nothing to mix at the start', () => {
-    const { isMoving, painted } = createPaletteFade().step(0.016, WHITE);
+it('should show the first palette at once when the head starts', () => {
+  const { isMoving, palette } = createPaletteFade().step(0.016, WHITE);
 
-    expect(isMoving).toBe(false);
-    expect(painted.room).toStrictEqual([1, 1, 1]);
-  });
+  expect(palette.room).toStrictEqual([1, 1, 1]);
+  expect(isMoving).toBe(false);
+});
 
-  it('goes from one palette to the other in 400 ms', () => {
-    const fade = createPaletteFade();
-    fade.step(0.016, BLACK);
+it('should be halfway to the new palette when it changed 200 ms ago', () => {
+  const fade = createPaletteFade();
+  fade.step(0.016, BLACK);
 
-    expect(fade.step(0.2, WHITE).painted.head).toStrictEqual([0.5, 0.5, 0.5]);
-    expect(fade.step(0.1, { ...WHITE }).isMoving).toBe(true);
-    expect(fade.step(0.11, WHITE)).toMatchObject({ isMoving: false, painted: { head: [1, 1, 1] } });
-  });
+  const { isMoving, palette } = fade.step(0.2, WHITE);
 
-  it('turns back from the color it had reached', () => {
-    const fade = createPaletteFade();
-    fade.step(0.016, BLACK);
-    fade.step(0.2, WHITE);
+  expect(palette.head).toStrictEqual([0.5, 0.5, 0.5]);
+  expect(isMoving).toBe(true);
+});
 
-    expect(fade.step(0, BLACK).painted.head).toStrictEqual([0.5, 0.5, 0.5]);
-  });
+it('should show the new palette when it changed 400 ms ago', () => {
+  const fade = createPaletteFade();
+  fade.step(0.016, BLACK);
+
+  const { isMoving, palette } = fade.step(0.4, WHITE);
+
+  expect(palette.head).toStrictEqual([1, 1, 1]);
+  expect(isMoving).toBe(false);
+});
+
+it('should go on with its fade when the page gives the same colors again', () => {
+  const fade = createPaletteFade();
+  fade.step(0.016, BLACK);
+  fade.step(0.2, WHITE);
+
+  const { palette } = fade.step(0.2, { ...WHITE });
+
+  expect(palette.head).toStrictEqual([1, 1, 1]);
+});
+
+it('should start from the colors on the screen when the palette changes during a fade', () => {
+  const fade = createPaletteFade();
+  fade.step(0.016, BLACK);
+  fade.step(0.2, WHITE);
+
+  const { palette } = fade.step(0, BLACK);
+
+  expect(palette.head).toStrictEqual([0.5, 0.5, 0.5]);
 });

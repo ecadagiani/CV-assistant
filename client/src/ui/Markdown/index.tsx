@@ -10,10 +10,10 @@ import { localize } from 'src/utils/localize';
 import CodeBlock from './CodeBlock';
 import { dropTableStart } from './dropTableStart';
 import IntentLink from './IntentLink';
-import { rehypeFrenchSpacing } from './rehypeFrenchSpacing';
-import { rehypeLastLine } from './rehypeLastLine';
-import { rehypeTitles } from './rehypeTitles';
-import { REMARK_PLUGINS } from './remarkPlugins';
+import { rehypeFrenchSpacing } from './plugins/rehypeFrenchSpacing';
+import { rehypeLastLine } from './plugins/rehypeLastLine';
+import { rehypeTitles } from './plugins/rehypeTitles';
+import { REMARK_PLUGINS } from './plugins/remarkPlugins';
 import * as Styled from './styles';
 import Table from './Table';
 import TextLink from './TextLink';
@@ -27,20 +27,17 @@ type MarkdownProps = {
 const REHYPE_PLUGINS = [rehypeTitles, rehypeFrenchSpacing];
 const GROWING_REHYPE_PLUGINS = [...REHYPE_PLUGINS, rehypeLastLine];
 
-// intent-link is the element of our own plugin, which react-markdown does not know
+// the type knows the elements of HTML alone, not `intent-link`
 const COMPONENTS = {
   a: TextLink,
-  // no answer has a picture of its own in its text: its address would come from the LLM
+  // the AI could give a picture any address: the text keeps its words alone
   img: ({ alt }) => alt,
   'intent-link': IntentLink,
   pre: CodeBlock,
   table: Table,
 } as Components;
 
-/**
- * A text of the assistant. The elements of a text that grows stay in the page: each one keeps its place among its
- * siblings, so React only changes the last ones.
- */
+/** A text of the assistant, written in Markdown. */
 function Markdown({ isBeingWritten = false, text }: MarkdownProps) {
   const source = localize(text, useLanguage());
 

@@ -1,0 +1,31 @@
+import type { TimelineItem } from './timelineItems';
+import type { LitHandlers } from './useLitEvent';
+
+import PeriodCard from './PeriodCard';
+import StepList from './StepList';
+import * as Styled from './styles';
+
+type ItemProps = {
+  item: TimelineItem;
+  toLitHandlers: (eventId: string) => LitHandlers;
+  top: number;
+};
+
+/** What stands beside the squares: the card of a period, or a list of short steps. */
+function Item({ item, toLitHandlers, top }: ItemProps) {
+  if (item.type === 'steps') {
+    return (
+      <Styled.Item data-id={item.id} style={{ top }}>
+        <StepList steps={item.steps} toLitHandlers={toLitHandlers} />
+      </Styled.Item>
+    );
+  }
+
+  return (
+    <Styled.Item {...toLitHandlers(item.id)} data-id={item.id} style={{ top }}>
+      <PeriodCard dated={item.dated} isParallel={item.isParallel} />
+    </Styled.Item>
+  );
+}
+
+export default Item;

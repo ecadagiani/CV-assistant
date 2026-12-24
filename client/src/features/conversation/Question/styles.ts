@@ -8,7 +8,7 @@ export const Question = styled.div`
   break-after: avoid;
 `;
 
-/** Beside the question where its longest line leaves the room, or else in the gap above it: its answer is just below. */
+/** Beside the question where its longest line leaves room for it, else in the gap above. */
 export const Time = styled.span`
   ${noteStyle}
   position: absolute;
@@ -40,7 +40,7 @@ export const Title = styled.h2<{ $isTapped: boolean }>`
   font-size: inherit;
   font-weight: 700;
 
-  /* the lines of the visitor, and their long words in pieces. Not text-wrap: pretty, for which Safari breaks short lines */
+  /* keeps the lines of the visitor, and breaks their long words. With text-wrap: pretty, Safari breaks short lines */
   white-space: pre-line;
   overflow-wrap: anywhere;
 
@@ -60,13 +60,13 @@ export const Title = styled.h2<{ $isTapped: boolean }>`
     }
   }
 
-  /* no pointer to stay over the question */
+  /* a finger cannot hover: a tap shows the time */
   @media (hover: none) {
     ${({ $isTapped }) => $isTapped && showTime}
   }
 `;
 
-/** What the visitor wrote to the person of the page, under its title. */
+/** The message of the contact form, under its title. */
 export const Sent = styled.div`
   max-width: 62ch;
   margin-bottom: 8px;

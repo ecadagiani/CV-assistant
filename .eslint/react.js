@@ -73,9 +73,9 @@ export const reactApps = [
     },
     settings: { react: { version: '19.3' } },
   },
-  // Configuration files, run by Node.js
+  // Configuration files and scripts, run by Node.js
   {
-    files: ['{client,admin}/*.config.{js,ts}'],
+    files: ['{client,admin}/*.config.{js,ts}', 'client/scripts/**/*.ts'],
     languageOptions: { globals: { ...globals.node } },
     rules: { 'check-file/filename-naming-convention': 'off', 'compat/compat': 'off' },
   },

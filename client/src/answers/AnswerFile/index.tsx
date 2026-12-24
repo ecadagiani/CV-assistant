@@ -6,14 +6,14 @@ import Glyph from 'src/ui/Glyph';
 
 import * as Styled from './styles';
 
-/** A file to download. The server sends no size: the page says the type alone. */
+/** A file to download, with its type. */
 function AnswerFile({ file: { fileType, name, url } }: { file: FileContent }) {
   const { t } = useTranslation();
   // "pdf", or "application/pdf"
   const type = fileType.slice(fileType.lastIndexOf('/') + 1).toUpperCase();
 
   return (
-    // target: a browser opens the file of another site instead of saving it
+    // target: a browser opens a file of another site, whatever `download` says
     <Styled.File aria-label={t('download_x', { name, type })} download href={url} rel="noopener" target="_blank">
       <Styled.Name>{name}</Styled.Name>
       <Styled.Type>{type}</Styled.Type>

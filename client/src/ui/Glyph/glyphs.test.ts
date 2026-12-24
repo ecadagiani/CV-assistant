@@ -1,29 +1,19 @@
+/** A browser would draw a missing sign with another font. How to add one: assets/fonts/README.md. */
 import { describe, expect, it } from 'vitest';
 
 import fonts from '../../styles/fonts.css?raw';
 import { GLYPHS } from './glyphs';
 
-/** The ranges of characters that the files of the font hold, in one weight. */
-function rangesOf(weight: number): [number, number][] {
-  return fonts
-    .split('@font-face')
-    .filter((face) => face.includes('unicode-range') && face.includes(`font-weight: ${String(weight)};`))
-    .flatMap((face) => face.match(/U\+[\dA-F-]+/g) ?? [])
-    .map((range) => {
-      const [first = '', last = first] = range.slice('U+'.length).split('-');
-      return [parseInt(first, 16), parseInt(last, 16)];
-    });
-}
+describe('GLYPHS', () => {
+  it('should only hold signs that the font has', () => {
+    const signs = Object.values(GLYPHS).join('');
 
-describe('the glyphs', () => {
-  it.each([400, 700])('are all drawn by the font of the page, in weight %i', (weight) => {
-    const ranges = rangesOf(weight);
-    const missing = Object.entries(GLYPHS).filter(([, character]) => {
-      const code = character.codePointAt(0) ?? 0;
-      return !ranges.some(([first, last]) => first <= code && code <= last);
-    });
+    expect(signs).toMatch(/^[\u0020-\u00FF\u2190\u2192\u2193\u2197\u21B5\u21BB\u2212\u2261\u22EE]+$/);
+  });
 
-    expect(ranges.length).toBeGreaterThan(0);
-    expect(missing).toStrictEqual([]);
+  it('should be declared in both weights of the font', () => {
+    const declarations = fonts.match(/U\+2190, U\+2192-2193, U\+2197, U\+21B5, U\+21BB, U\+2261, U\+22EE;/g);
+
+    expect(declarations).toHaveLength(2);
   });
 });

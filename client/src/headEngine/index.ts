@@ -1,22 +1,19 @@
 /**
- * The head: a face seen through a filter that lets only coarse cells through. The page says what it is doing, and the
- * head chooses by itself what it looks at, when it turns and when it speaks.
+ * The 3D head: a mesh seen through a filter of coarse cells, drawn in WebGL2 without a library.
+ *
+ * The page says what it is doing (`HeadInput`); the head decides where to look and when to speak. For each frame of the
+ * `loop`, `placement` finds where the head stands, `face` what it does, and `rendering` draws its `mesh`, at a
+ * `resolution` that the computer can keep up with.
  */
 import type { Pointer } from './pointer';
 import type { HeadEngine, HeadInput } from './types';
 
 import { createFace } from './face';
-import { startLoop } from './loop';
-import { clamp } from './math';
+import { startLoop, timeStepOf } from './loop';
 import { createPlacement } from './placement';
 import { watchPointer } from './pointer';
 import { createScreen } from './rendering/screen';
 import { createResolution } from './resolution';
-
-/** A frame that comes late moves the head by this time at most, in seconds: it slows down rather than jumps. */
-const LONGEST_STEP = 0.05;
-/** Two frames may come at the same time, and a speed is a change divided by the time. */
-const SHORTEST_STEP = 0.001;
 
 /** Adds a canvas to an empty host, and draws nothing before the first update. Never throws when WebGL2 is missing. */
 export function createHead(host: HTMLElement): HeadEngine {
@@ -30,7 +27,7 @@ export function createHead(host: HTMLElement): HeadEngine {
     const { clientHeight: height, clientWidth: width } = host;
     if (!input || !width || !height || !screen.isReady()) return false;
 
-    const dt = clamp(elapsed, SHORTEST_STEP, LONGEST_STEP);
+    const dt = timeStepOf(elapsed);
     const isCalm = input.isCalm || screen.isFlat() || resolution.hasGivenUp();
     const place = placement.step(dt, { canvas: { height, width }, isCalm, slot: input.places.slot });
     const frame = face.step(dt, { focus: place.focus, input: { ...input, isCalm }, pointer });
@@ -47,7 +44,7 @@ export function createHead(host: HTMLElement): HeadEngine {
   const screen = createScreen(host, loop.wake);
   const sizeObserver = new ResizeObserver(loop.wake);
   sizeObserver.observe(host);
-  // it wakes nothing: whenever the head minds the pointer, it is already moving
+  // no need to wake the loop: a head that reacts to the pointer is already moving
   const stopWatchingPointer = watchPointer(host, (next) => {
     pointer = next;
   });
@@ -61,7 +58,6 @@ export function createHead(host: HTMLElement): HeadEngine {
       delete host.dataset['activity'];
     },
     update: (next) => {
-      if (JSON.stringify(next) === JSON.stringify(input)) return;
       input = next;
       loop.wake();
     },

@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+
+import { nextPlace } from './scrollPlace';
+
+describe('nextPlace', () => {
+  it('should offer the way down when the last question is under the page', () => {
+    const place = nextPlace(
+      { hasUnseenAnswer: false, isFarAbove: false, needsWayDown: false },
+      { distanceToEnd: 250, exchangeTop: 650, isAbove: true, pageHeight: 600 },
+    );
+
+    expect(place).toStrictEqual({ hasUnseenAnswer: false, isFarAbove: false, needsWayDown: true });
+  });
+
+  it('should be far above when the last answer is more than half a page away', () => {
+    const place = nextPlace(
+      { hasUnseenAnswer: false, isFarAbove: false, needsWayDown: false },
+      { distanceToEnd: 400, exchangeTop: 800, isAbove: true, pageHeight: 600 },
+    );
+
+    expect(place).toStrictEqual({ hasUnseenAnswer: false, isFarAbove: true, needsWayDown: true });
+  });
+
+  it('should change nothing when a visitor reads a long answer near its question', () => {
+    const place = nextPlace(
+      { hasUnseenAnswer: false, isFarAbove: false, needsWayDown: false },
+      { distanceToEnd: 2000, exchangeTop: 80, isAbove: true, pageHeight: 600 },
+    );
+
+    expect(place).toStrictEqual({ hasUnseenAnswer: false, isFarAbove: false, needsWayDown: false });
+  });
+
+  it('should change nothing when the last answer grows far under a visitor who has not moved', () => {
+    const place = nextPlace(
+      { hasUnseenAnswer: false, isFarAbove: false, needsWayDown: false },
+      { distanceToEnd: 400, exchangeTop: 800, isAbove: false, pageHeight: 600 },
+    );
+
+    expect(place).toStrictEqual({ hasUnseenAnswer: false, isFarAbove: false, needsWayDown: false });
+  });
+
+  it('should still be far above when the visitor comes down but has not reached the end', () => {
+    const place = nextPlace(
+      { hasUnseenAnswer: false, isFarAbove: true, needsWayDown: true },
+      { distanceToEnd: 20, exchangeTop: 420, isAbove: true, pageHeight: 600 },
+    );
+
+    expect(place).toStrictEqual({ hasUnseenAnswer: false, isFarAbove: true, needsWayDown: false });
+  });
+
+  it('should still offer the way down when the visitor sees the question but not the end of a new answer', () => {
+    const place = nextPlace(
+      { hasUnseenAnswer: true, isFarAbove: false, needsWayDown: true },
+      { distanceToEnd: 100, exchangeTop: 300, isAbove: true, pageHeight: 600 },
+    );
+
+    expect(place).toStrictEqual({ hasUnseenAnswer: true, isFarAbove: false, needsWayDown: true });
+  });
+
+  it('should be at the last answer when the visitor reaches the end', () => {
+    const place = nextPlace(
+      { hasUnseenAnswer: true, isFarAbove: true, needsWayDown: true },
+      { distanceToEnd: 8, exchangeTop: 420, isAbove: true, pageHeight: 600 },
+    );
+
+    expect(place).toStrictEqual({ hasUnseenAnswer: false, isFarAbove: false, needsWayDown: false });
+  });
+
+  it('should forget the new answer when the chat follows it again', () => {
+    const place = nextPlace(
+      { hasUnseenAnswer: true, isFarAbove: false, needsWayDown: true },
+      { distanceToEnd: 100, exchangeTop: 300, isAbove: false, pageHeight: 600 },
+    );
+
+    expect(place).toStrictEqual({ hasUnseenAnswer: false, isFarAbove: false, needsWayDown: false });
+  });
+});

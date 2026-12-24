@@ -1,4 +1,7 @@
 import { useAtomValue, useSetAtom } from 'jotai';
+import { flushSync } from 'react-dom';
+
+import type { IntentLinkHandler } from 'src/ui/Markdown/intentLinkContext';
 
 import { useConversationActions } from 'src/chat/connection/useConversationActions';
 import { useChatInputFocus } from 'src/chat/inputFocus';
@@ -7,41 +10,32 @@ import { isSendingBlockedState } from 'src/store/answer';
 import { chooseInputState, questionValueState } from 'src/store/input';
 import { isReadOnlyState } from 'src/store/urlFlags';
 
-/** The link that was clicked: the attributes of the `:intent-link[...]{...}` markdown directive. */
-type IntentLink = {
-  /** Whether the input is sent at once, rather than put in the chat input. */
-  autoSend: boolean;
-  input: string;
-  payload?: string | undefined;
-};
-
 /**
- * Handles a click on an intent link: sends its input to the bot, or puts it in the chat input and focuses it. While the
- * chat waits, the input of every link goes there, for the visitor to send it next: a second message would take the place
- * of the first one, or be refused by the server.
- * In incognito mode the conversation is only read: no handler, so the links render as plain text rather than
- * open the default form or fill an input that cannot be sent.
- * @returns the handler of the clicks, or null in incognito mode
+ * Sends the text of an intent link, or puts it in the field for the visitor to send. It also goes to the field while an
+ * answer is awaited, as the chat sends one question at a time. Null when nothing can be sent: the links are plain text.
  */
-export function useIntentLink(): ((link: IntentLink) => void) | null {
-  const setInput = useSetAtom(questionValueState);
+export function useIntentLink(): IntentLinkHandler | null {
   const chooseInput = useSetAtom(chooseInputState);
+  const setQuestion = useSetAtom(questionValueState);
   const focusChatInput = useChatInputFocus();
   const { sendDefaultMessage } = useConversationActions();
-  const isChatWaiting = useAtomValue(isSendingBlockedState);
-  const isIncognito = useAtomValue(isReadOnlyState);
+  const isSendingBlocked = useAtomValue(isSendingBlockedState);
+  const isReadOnly = useAtomValue(isReadOnlyState);
 
-  if (isIncognito) return null;
+  if (isReadOnly) return null;
 
-  return ({ autoSend, input, payload }: IntentLink) => {
-    chooseInput(INPUT_TYPE.DEFAULT);
-    if (autoSend && !isChatWaiting) {
+  return ({ autoSend, input, payload }) => {
+    if (autoSend && !isSendingBlocked) {
+      chooseInput(INPUT_TYPE.DEFAULT);
       sendDefaultMessage({ payload, text: input });
-      // as the form does with the text that it sends
-      setInput({ payload: '', value: '' });
-    } else {
-      setInput({ payload, value: input });
-      focusChatInput();
+      setQuestion({ value: '' });
+      return;
     }
+    // the field takes the place of the contact form first: the focus would leave the page with the form
+    flushSync(() => {
+      chooseInput(INPUT_TYPE.DEFAULT);
+      setQuestion({ payload, value: input });
+    });
+    focusChatInput();
   };
 }

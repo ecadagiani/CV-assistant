@@ -1,61 +1,59 @@
 import { createStore } from 'jotai';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
+import { USER_MESSAGE_TYPE } from 'src/constants';
 
-import type { ChatMessage } from './messages';
-
-import { storedText } from '../../test/helpers/textMessages';
+import { storedQuestion, storedText } from '../../test/helpers/textMessages';
 import { isArrivalState } from './arrival';
 import { connectionPhaseState } from './connection';
 import { conversationIdState } from './identity';
 import { messagesState } from './messages';
 
-const DATE = new Date('2026-12-07T10:00:00.000Z');
-const OPENING: ChatMessage = {
-  content: { type: USER_MESSAGE_TYPE.INITIATE },
-  date: DATE,
-  id: 'opening',
-  isOwn: true,
-  type: RESPONSE_TYPE.USER_MESSAGE,
-};
 const GREETING = storedText('greeting', 'Hello');
-const QUESTION: ChatMessage = {
-  ...OPENING,
-  content: { content: { text: 'What does Alex do?' }, type: USER_MESSAGE_TYPE.DEFAULT },
-  id: 'question',
-};
-
-let store = createStore();
-beforeEach(() => {
-  store = createStore();
-});
+const QUESTION = storedQuestion('question', 'What does Alex do?');
+/** Stored by the server at each visit. */
+const OPENING = { ...QUESTION, content: { type: USER_MESSAGE_TYPE.INITIATE }, id: 'opening' };
 
 describe('isArrivalState', () => {
-  it('lasts until the first question: the greeting and the opening of the conversation are not one', () => {
-    expect(store.get(isArrivalState)).toBe(true);
+  it('should be true when a new visitor opens the page', () => {
+    expect(createStore().get(isArrivalState)).toBe(true);
+  });
+
+  it('should be true when the visitor has only been greeted', () => {
+    const store = createStore();
     store.set(messagesState, [OPENING, GREETING]);
+
     expect(store.get(isArrivalState)).toBe(true);
+  });
+
+  it('should be false when the visitor has asked a question', () => {
+    const store = createStore();
     store.set(messagesState, [OPENING, GREETING, QUESTION]);
+
     expect(store.get(isArrivalState)).toBe(false);
   });
 
-  it('waits for the server before it greets a visitor who comes back', () => {
-    store.set(conversationIdState, 'conversation-1');
-    expect(store.get(isArrivalState)).toBe(false);
+  it.each([
+    [false, 'starting'],
+    [false, 'failed'],
+    [true, 'joining'],
+  ] as const)(
+    'should be %s when a visitor who comes back sees an empty page and the phase is %s',
+    (expected, phase) => {
+      const store = createStore();
+      store.set(conversationIdState, 'conversation-1');
+      store.set(connectionPhaseState, phase);
 
-    // they can try again: a title shown meanwhile would leave with their conversation
-    store.set(connectionPhaseState, 'failed');
-    expect(store.get(isArrivalState)).toBe(false);
+      expect(store.get(isArrivalState)).toBe(expected);
+    },
+  );
 
-    store.set(connectionPhaseState, 'joining');
-    expect(store.get(isArrivalState)).toBe(true);
-  });
-
-  it('keeps the title over a greeting whose connection the server closes', () => {
+  it('should stay true when the connection fails after the greeting of a visitor who comes back', () => {
+    const store = createStore();
     store.set(conversationIdState, 'conversation-1');
     store.set(messagesState, [OPENING, GREETING]);
     store.set(connectionPhaseState, 'failed');
+
     expect(store.get(isArrivalState)).toBe(true);
   });
 });

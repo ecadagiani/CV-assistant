@@ -1,30 +1,23 @@
 import { useTranslation } from 'react-i18next';
 
-import type { SkillItem } from '@cv-assistant/contract/payloads.ts';
-
 import Cells from 'src/ui/Cells';
 
-import type { Position } from './coordinates';
+import type { PlacedSkill } from './coordinates';
 
 import * as Styled from './cardStyles';
 
 const MAX_SCORE = 5;
 
 type SkillProps = {
-  /** Another skill, which a press shows in place of this one. */
-  back?: SkillItem | undefined;
-  face: SkillItem;
-  isFlipped: boolean;
-  /** The skill that gives its name to the card. */
-  isMain: boolean;
   isPicked: boolean;
+  /** Shows the other skill of the cell. */
   onFlip: () => void;
   onPick: () => void;
-  position: Position;
+  skill: PlacedSkill;
 };
 
 /** A skill and its score. Pointing at it, reaching it with the keyboard or pressing it picks it. */
-function Skill({ back, face, isFlipped, isMain, isPicked, onFlip, onPick, position }: SkillProps) {
+function Skill({ isPicked, onFlip, onPick, skill: { back, face, isFlipped, isMain, position } }: SkillProps) {
   const { t } = useTranslation();
   const name = t('skill_x_score', { name: face.name, score: face.score });
 
@@ -38,7 +31,7 @@ function Skill({ back, face, isFlipped, isMain, isPicked, onFlip, onPick, positi
         onPick();
       }}
       onFocus={({ currentTarget }) => {
-        // not for a press, which picks the skill itself once it is over, unless it was a drag
+        // a press gives the focus too, but it can be the start of a drag: the click picks the skill
         if (currentTarget.matches(':focus-visible')) onPick();
       }}
       onPointerEnter={({ pointerType }) => {

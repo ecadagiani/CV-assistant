@@ -1,21 +1,20 @@
 import { css, keyframes } from 'styled-components';
 
-/**
- * While the keyboard of a touch screen is open, a finger that scrolls nothing leaves the page in its place. Safari 27.3
- * would move it up to 98 px past its end, where nothing is drawn, and take them off the visual viewport: useVisibleViewport
- * would make the page as much shorter, over an empty band.
- * Not on a zoomed page, which one finger moves around. Not in JavaScript either: once a touchmove is canceled, Safari
- * gives no click to a finger that trembles on a button.
+/*
+ * While the keyboard of a touch screen is open, a finger must not drag the page: Safari 27.3 moves it up to 98 px past
+ * its end, over an empty band.
  *
- * pointer-events changes with touch-action, between two values that mean the same in HTML: Safari reads the touch-action
- * of a text again only when it draws the text again, which a change of this inherited property makes it do.
+ * - A zoomed page stays free: one finger moves it around.
+ * - In CSS, because once JavaScript cancels a touchmove, Safari gives no click to a finger that trembles.
+ * - With pointer-events, because Safari only reads the touch-action of a text again when it repaints the text, and the
+ *   change of an inherited property makes it repaint. Its two values mean the same in HTML.
  */
 const HELD_PAGE = ':root[data-keyboard]:not([data-zoomed])';
 
-/** All but up and down. Sideways, a finger moves the caret of a field in Chrome on Android. */
+/** Everything but up and down: in Chrome on Android, a finger that goes sideways moves the caret of a field. */
 const STILL = 'pan-x pinch-zoom';
 
-/** For the page, and for what has a pointer-events of its own: it does not inherit the one that changes. */
+/** For the page, and for what sets its own pointer-events. */
 export const stillPage = css`
   ${HELD_PAGE} & {
     pointer-events: visiblepainted;
@@ -33,10 +32,9 @@ const freeFinger = keyframes`
 `;
 
 /**
- * A box that can scroll does not take the touch-action of the page around it: it needs its own, and only while it has
- * nothing to scroll. CSS tells it by an animation on the timeline of a scroll, which runs only if there is something to
- * scroll: it then frees the finger, for the box and for all that it holds.
- * Without these timelines, a browser leaves the finger free in every box.
+ * A scrollable box ignores the touch-action of the page: it needs its own, but only while it has nothing to scroll. An
+ * animation on a scroll timeline tells: it only runs when there is something to scroll, and then frees the finger.
+ * A browser without these timelines leaves the finger free in every box.
  */
 const stillUnlessScrolls = (scroller: 'nearest' | 'self') => css`
   @supports (animation-timeline: scroll()) {
@@ -48,8 +46,8 @@ const stillUnlessScrolls = (scroller: 'nearest' | 'self') => css`
   }
 `;
 
-/** For a box that can scroll, and that has no other animation. */
+/** For a scrollable box without another animation. */
 export const stillBox = stillUnlessScrolls('self');
 
-/** For the content of a box that can scroll and that has an animation of its own. */
+/** For the content of a scrollable box that has an animation of its own. */
 export const stillContent = stillUnlessScrolls('nearest');

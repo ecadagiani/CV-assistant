@@ -5,10 +5,10 @@ import { getEventPeriod } from 'src/utils/eventPeriod';
 
 export type DatedEvent = { event: TimelineEvent; period: EventPeriod };
 
-/** What stands beside the squares, from its first to its last month: the card of a period, or a list of short steps. */
+/** What stands beside the squares: the card of a period, or a list of short steps. */
 export type TimelineItem = (
   | {
-      /** From the most recent one. */
+      /** Most recent first. */
       steps: readonly DatedEvent[];
       type: 'steps';
     }
@@ -24,9 +24,9 @@ export type TimelineItem = (
   last: Month;
 };
 
-/** An event of so many months or fewer is a step: one line says it, where a period has a card. */
+/** An event this short is a step: one line instead of a card. */
 const STEP_MAX_MONTHS = 2;
-/** Steps closer than this, in months between their starts, share one list. */
+/** Steps that start less than so many months apart share a list. */
 const LIST_MAX_DISTANCE = 12;
 
 const nbMonths = ({ first, last }: EventPeriod) => last - first + 1;
@@ -35,17 +35,17 @@ const isStep = ({ period }: DatedEvent) => !period.isOngoing && nbMonths(period)
 const isInside = (period: EventPeriod, other: EventPeriod) =>
   other.first <= period.first && period.last <= other.last && nbMonths(period) < nbMonths(other);
 
-/** The months of an event, or of an item, most recent first. */
+/** From the last to the first one. */
 export const toMonths = ({ first, last }: Pick<EventPeriod, 'first' | 'last'>): Month[] =>
   Array.from({ length: last - first + 1 }, (_, index) => last - index);
 
-/** The events with their months, from the most recent start. `now` is on the clock of the visitor. */
+/** The events with their months, most recent start first. `now` is on the clock of the visitor. */
 export const toDatedEvents = (events: readonly TimelineEvent[], now: Date): DatedEvent[] =>
   events
     .map((event) => ({ event, period: getEventPeriod(event, now) }))
     .toSorted((a, b) => b.period.first - a.period.first || b.period.last - a.period.last);
 
-/** The months where something happened and those in between, most recent first, cut at each long time without any event. */
+/** The months from the last to the first event, cut where nothing happened for `skipMinLength` months. */
 export function toStretches(datedEvents: readonly DatedEvent[], skipMinLength = 3): Month[][] {
   const busyMonths = new Set(datedEvents.flatMap(({ period }) => toMonths(period)));
   const stretches: Month[][] = [];
@@ -59,7 +59,7 @@ export function toStretches(datedEvents: readonly DatedEvent[], skipMinLength = 
   return stretches;
 }
 
-/** Cuts the steps, most recent first, where two of them are far from each other. */
+/** Cuts the steps where two of them are far apart. */
 function toLists(steps: readonly DatedEvent[]): DatedEvent[][] {
   const lists: DatedEvent[][] = [];
   for (const step of steps) {
@@ -71,7 +71,7 @@ function toLists(steps: readonly DatedEvent[]): DatedEvent[][] {
   return lists;
 }
 
-/** What the timeline shows. A list of steps never goes over a skipped time: each item is whole in one stretch. */
+/** A card for each period, then the lists of steps, which never go over a skipped time. */
 export function toTimelineItems(
   datedEvents: readonly DatedEvent[],
   stretches: readonly (readonly Month[])[],
@@ -97,4 +97,20 @@ export function toTimelineItems(
       type: 'steps',
     })),
   ];
+}
+
+/** What stands out while the visitor is on an event. */
+export type Lit = {
+  itemId: string;
+  /** Those of the event alone, not of the other steps of its list. */
+  months: readonly Month[];
+};
+
+export function findLit(items: readonly TimelineItem[], eventId: null | string): Lit | undefined {
+  for (const item of items) {
+    const datedEvents = item.type === 'steps' ? item.steps : [item.dated];
+    const dated = datedEvents.find(({ event }) => event.id === eventId);
+    if (dated) return { itemId: item.id, months: toMonths(dated.period) };
+  }
+  return undefined;
 }

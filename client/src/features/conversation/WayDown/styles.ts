@@ -18,7 +18,7 @@ export const WayDown = styled.div`
   }
 `;
 
-/** Full, unlike the replies: the text passes under it. */
+/** Filled, unlike the replies: the text scrolls under it. */
 export const Button = styled.button`
   display: flex;
   align-items: center;

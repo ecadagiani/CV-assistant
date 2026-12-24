@@ -1,4 +1,4 @@
-/** The line above the input: what the visitor must know before they write, computed from the state of the chat. */
+/** The line above the input: what the visitor must know before they write. */
 import { atom } from 'jotai';
 
 import { DEFAULT_INPUT_MAX_LENGTH, USER_MESSAGE_TYPE } from 'src/constants';
@@ -9,7 +9,7 @@ import { isSendingBlockedState } from './answer';
 import { connectionState } from './connection';
 import { isContactFormOpenState } from './contact';
 import { undoableConversationState } from './conversation';
-import { currentExchangeState } from './exchanges';
+import { currentExchangeState, lastVisitorMessageTypeState } from './exchanges';
 import { isContactEmptyState, questionValueState } from './input';
 
 export type Notice =
@@ -24,15 +24,15 @@ type NoticeSituation = {
   isDraftKept: boolean;
   /** The visitor sent a text while an answer was on its way. */
   isTextKept: boolean;
-  /** The conversation that a restart took away, for as long as it can come back. */
+  /** The conversation that a restart took away, as long as it can come back. */
   undoableId: null | string;
 };
 
 /** From this number of characters left, the input counts them. */
 export const CHARACTERS_LEFT_SHOWN = 40;
 
-/** Chooses one notice when several are true: the line has room for the first only. */
-export function currentNotice(situation: NoticeSituation): Notice | null {
+/** The line has room for one notice: the first that is true, the most urgent first. */
+export function chooseNotice(situation: NoticeSituation): Notice | null {
   const { charactersLeft, connection, isDraftKept, isTextKept, undoableId } = situation;
   if (connection === 'failed' || connection === 'lost' || connection === 'slow') return { type: connection };
   if (undoableId !== null) return { conversationId: undoableId, type: 'cleared' };
@@ -42,10 +42,10 @@ export function currentNotice(situation: NoticeSituation): Notice | null {
   return null;
 }
 
-/** The exchange whose answer was on its way when the visitor tried to send the text of the input. */
+/** The exchange that was waiting for its answer when the visitor tried to send the next text. */
 const textKeptInExchangeState = atom<null | string>(null);
 
-/** Write-only: the visitor tries to send the text of the input before the answer to the last question. */
+/** Write-only: the visitor tries to send a text before the last question has its answer. */
 export const keepTextState = atom(null, (get, set) => {
   set(textKeptInExchangeState, get(currentExchangeState)?.id ?? null);
 });
@@ -60,15 +60,15 @@ const isTextKeptState = atom((get) => {
   );
 });
 
-/** Until the visitor asks something else. The draft stays after that: the form opens with it again. */
+/** Until the next question. The draft outlives this notice: the form opens with it again. */
 const isDraftKeptState = atom((get) => {
-  const isCancelled = get(currentExchangeState)?.question?.content.type === USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL;
+  const isCancelled = get(lastVisitorMessageTypeState) === USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL;
   return isCancelled && !get(isContactEmptyState);
 });
 
 export const currentNoticeState = atom((get) => {
   const hasQuestionField = !get(isContactFormOpenState);
-  return currentNotice({
+  return chooseNotice({
     charactersLeft: hasQuestionField ? DEFAULT_INPUT_MAX_LENGTH - get(questionValueState).value.length : Infinity,
     connection: get(connectionState),
     isDraftKept: hasQuestionField && get(isDraftKeptState),

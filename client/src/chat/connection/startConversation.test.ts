@@ -1,133 +1,141 @@
-import { act } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createStore } from 'jotai';
+import { describe, expect, it, vi } from 'vitest';
 
-import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
-import { postStart as callApi } from 'src/services/api';
+import { INPUT_TYPE } from 'src/constants';
+import i18n, { letAnswerChangeLanguage } from 'src/i18n';
+import { postStart } from 'src/services/api';
 import { answerState } from 'src/store/answer';
 import { headlineState } from 'src/store/headline';
 import { conversationIdState, userIdState } from 'src/store/identity';
 import { contactInputValueState, currentInputState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
 import { repliesState } from 'src/store/replies';
+import { showAllConversationsState } from 'src/store/urlFlags';
 
-import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store';
+import { serverText, storedText } from '../../../test/helpers/textMessages';
 import { startConversation } from './startConversation';
 
 vi.mock('src/services/api');
 
-const postStart = vi.mocked(callApi);
+const START = { conversationId: 'conversation-1', responses: [serverText('greeting', 'Hello')], userId: 'user-1' };
+
 const { signal } = new AbortController();
-const DATE = '2026-12-07T10:00:00.000Z';
-
-const START_DATA = {
-  buttons: [{ payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } }],
-  conversationId: 'conversation-1',
-  input: { data: {}, type: INPUT_TYPE.DEFAULT },
-  responses: [
-    {
-      content: { content: { text: 'Hi' }, type: USER_MESSAGE_TYPE.DEFAULT },
-      date: DATE,
-      id: 'q1_user_message',
-      isUser: true,
-      type: RESPONSE_TYPE.USER_MESSAGE,
-    },
-    { content: 'Hello', date: DATE, id: 'q1_response0', isUser: false, type: RESPONSE_TYPE.TEXT_RESPONSE },
-  ],
-  userId: 'user-1',
-};
-
-beforeEach(() => {
-  resetStore();
-});
 
 describe('startConversation', () => {
-  it('asks the API for the conversation, with the origin of the query string', async () => {
+  it('should ask for the conversation that the browser saved, and say where the visitor comes from', async () => {
     window.history.replaceState(null, '', '/?o=linkedin');
-    postStart.mockResolvedValue(START_DATA);
+    vi.mocked(postStart).mockResolvedValue(START);
+    const store = createStore();
+    store.set(userIdState, 'user-0');
+    store.set(conversationIdState, 'conversation-0');
 
-    setStoreValue(userIdState, 'u0');
-    setStoreValue(conversationIdState, 'c0');
-    await act(() => startConversation(getStore(), signal));
+    await startConversation(store, signal);
 
-    expect(postStart).toHaveBeenCalledWith(
-      { allConversations: false, conversationId: 'c0', language: 'en', origin: 'linkedin', userId: 'u0' },
+    expect(postStart).toHaveBeenCalledExactlyOnceWith(
+      {
+        allConversations: false,
+        conversationId: 'conversation-0',
+        language: 'en',
+        origin: 'linkedin',
+        userId: 'user-0',
+      },
       signal,
     );
   });
 
-  it('fills the store with the ids, the history, the buttons and the input, then gives the ids', async () => {
-    postStart.mockResolvedValue(START_DATA);
-    // an earlier connection owed an answer: it is in the history
-    setStoreValue(answerState, 'pending');
+  it('should ask for every conversation when the page shows them all', async () => {
+    vi.mocked(postStart).mockResolvedValue(START);
+    const store = createStore();
+    store.set(showAllConversationsState, true);
 
-    const ids = await act(() => startConversation(getStore(), signal));
+    await startConversation(store, signal);
+
+    expect(postStart).toHaveBeenCalledWith(expect.objectContaining({ allConversations: true }), signal);
+  });
+
+  it('should keep the ids that the server gives', async () => {
+    vi.mocked(postStart).mockResolvedValue(START);
+    const store = createStore();
+
+    const ids = await startConversation(store, signal);
 
     expect(ids).toStrictEqual({ conversationId: 'conversation-1', userId: 'user-1' });
-    expect(getStoreValue(userIdState)).toBe('user-1');
-    expect(getStoreValue(conversationIdState)).toBe('conversation-1');
-    expect(getStoreValue(messagesState)).toStrictEqual([
-      {
-        content: START_DATA.responses[0]?.content,
-        date: new Date(DATE),
-        id: 'q1_user_message',
-        isOwn: true,
-        isPast: true,
-        type: RESPONSE_TYPE.USER_MESSAGE,
-      },
-      {
-        content: 'Hello',
-        date: new Date(DATE),
-        id: 'q1_response0',
-        isOwn: false,
-        isPast: true,
-        type: RESPONSE_TYPE.TEXT_RESPONSE,
-      },
-    ]);
-    expect(getStoreValue(repliesState)).toMatchObject([{ payload: 'skills' }]);
-    expect(getStoreValue(currentInputState)).toStrictEqual(START_DATA.input);
-    expect(getStoreValue(answerState)).toBe('none');
+    expect(store.get(userIdState)).toBe('user-1');
+    expect(store.get(conversationIdState)).toBe('conversation-1');
   });
 
-  it('keeps the lines under the name, and forgets them when the server has none', async () => {
-    const headline = { en: 'Fictional developer', fr: 'Développeur fictif' };
-    postStart.mockResolvedValueOnce({ ...START_DATA, headline });
-    await act(() => startConversation(getStore(), signal));
-    expect(getStoreValue(headlineState)).toStrictEqual(headline);
+  it('should show the history as past messages', async () => {
+    vi.mocked(postStart).mockResolvedValue(START);
+    const store = createStore();
 
-    postStart.mockResolvedValue(START_DATA);
-    await act(() => startConversation(getStore(), signal));
-    expect(getStoreValue(headlineState)).toBeNull();
+    await startConversation(store, signal);
+
+    expect(store.get(messagesState)).toStrictEqual([{ ...storedText('greeting', 'Hello'), isPast: true }]);
   });
 
-  it('opens the contact form with the fields the server knows', async () => {
-    const input = { data: { name: 'Sam' }, type: INPUT_TYPE.CONTACT_SIMPLE };
-    postStart.mockResolvedValue({ ...START_DATA, input });
+  it('should no longer await the answer that an earlier connection owed, as the history holds it', async () => {
+    vi.mocked(postStart).mockResolvedValue(START);
+    const store = createStore();
+    store.set(answerState, 'pending');
 
-    await act(() => startConversation(getStore(), signal));
+    await startConversation(store, signal);
 
-    expect(getStoreValue(currentInputState)).toStrictEqual(input);
-    expect(getStoreValue(contactInputValueState)).toStrictEqual({ body: '', email: '', name: 'Sam' });
+    expect(store.get(answerState)).toBe('none');
   });
 
-  it('rejects when the API answers without the ids', async () => {
-    postStart.mockResolvedValue({ responses: [] });
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-
-    await expect(startConversation(getStore(), signal)).rejects.toThrow('Invalid answer of /api/start');
-
-    expect(getStoreValue(userIdState)).toBeNull();
-  });
-
-  it('leaves the store as it is when the page left the conversation before the answer', async () => {
-    const controller = new AbortController();
-    postStart.mockImplementation(() => {
-      controller.abort();
-      return Promise.resolve(START_DATA);
+  it('should show the headline, the buttons and the form of the server', async () => {
+    vi.mocked(postStart).mockResolvedValue({
+      ...START,
+      buttons: [{ payload: 'skills', text: 'Skills' }],
+      headline: 'Fictional developer',
+      input: { data: { name: 'Sam' }, type: INPUT_TYPE.CONTACT_SIMPLE },
     });
+    const store = createStore();
 
-    await expect(startConversation(getStore(), controller.signal)).rejects.toThrow('aborted');
+    await startConversation(store, signal);
 
-    expect(getStoreValue(conversationIdState)).toBeNull();
-    expect(getStoreValue(messagesState)).toStrictEqual([]);
+    expect(store.get(headlineState)).toBe('Fictional developer');
+    expect(store.get(repliesState)).toMatchObject([{ payload: 'skills', text: 'Skills' }]);
+    expect(store.get(currentInputState)).toStrictEqual({ data: { name: 'Sam' }, type: 'CONTACT_SIMPLE' });
+    expect(store.get(contactInputValueState)).toStrictEqual({ body: '', email: '', name: 'Sam' });
+  });
+
+  it('should forget the headline when the server has none', async () => {
+    vi.mocked(postStart).mockResolvedValue(START);
+    const store = createStore();
+    store.set(headlineState, 'Fictional developer');
+
+    await startConversation(store, signal);
+
+    expect(store.get(headlineState)).toBeNull();
+  });
+
+  it('should keep the language of the page when the history ends in another one', async () => {
+    vi.mocked(postStart).mockResolvedValue({ ...START, language: 'fr', languageSource: 'request' });
+    // the visitor asks a question before the server answers
+    letAnswerChangeLanguage();
+
+    await startConversation(createStore(), signal);
+
+    expect(i18n.language).toBe('en');
+  });
+
+  it('should reject when the API answers without the ids', async () => {
+    vi.spyOn(console, 'error').mockReturnValue();
+    vi.mocked(postStart).mockResolvedValue({ responses: [] });
+
+    await expect(startConversation(createStore(), signal)).rejects.toThrow('Invalid answer of /api/start');
+  });
+
+  it('should leave the page as it is when the visitor leaves before the answer', async () => {
+    vi.mocked(postStart).mockResolvedValue(START);
+    const store = createStore();
+    const visit = new AbortController();
+
+    const start = startConversation(store, visit.signal);
+    visit.abort();
+
+    await expect(start).rejects.toThrow('aborted');
+    expect(store.get(messagesState)).toStrictEqual([]);
   });
 });

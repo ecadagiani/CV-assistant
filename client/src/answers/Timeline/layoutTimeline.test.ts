@@ -1,130 +1,205 @@
+/** Small careers and where they stand. A month is a plain number here: the highest one is the most recent. */
 import { describe, expect, it } from 'vitest';
 
-import { careersWithout, layOut, monthOf, months } from '../../../test/helpers/careers';
-import { middleOf, toYears } from './layoutTimeline';
-import { longestDetour } from './placeItems';
+import { layoutTimeline, toFadingSquares, toYears } from './layoutTimeline';
 
-const GAP = 14;
-
-describe('the layout of any career', () => {
-  it('gives each item one place, with a bracket from its last to its first month and a line to its date', () => {
-    const isTied = ({ items, layout, sizes }: ReturnType<typeof layOut>) =>
-      layout.items.length === items.length &&
-      items.every(({ first, id, last }) => {
-        const placed = layout.items.find((item) => item.id === id);
-        return (
-          placed?.newestY === middleOf(layout, last) &&
-          placed.oldestY === middleOf(layout, first) &&
-          placed.lineY === placed.top + (sizes.get(id)?.dateMiddle ?? NaN)
-        );
-      });
-
-    expect(careersWithout(isTied)).toStrictEqual([]);
-  });
-
-  it('puts no item over another one, nor higher than its last month', () => {
-    const isClear = ({ layout: { height, items } }: ReturnType<typeof layOut>) => {
-      const bottomOf = (item: (typeof items)[number] | undefined) => (item ? item.top + item.height : -GAP);
-      return (
-        items.every((item, index) => item.top >= bottomOf(items[index - 1]) + GAP && item.lineY >= item.newestY) &&
-        bottomOf(items.at(-1)) <= height
-      );
-    };
-
-    expect(careersWithout(isClear)).toStrictEqual([]);
-  });
-
-  it('is as high as its squares', () => {
-    const isWhole = ({ layout: { cellSize, height, monthTops } }: ReturnType<typeof layOut>) =>
-      Math.max(...monthTops.values()) + cellSize <= height;
-
-    expect(careersWithout(isWhole)).toStrictEqual([]);
-  });
-
-  it('gives every month the same height, one under the other, except around a skipped time', () => {
-    const isRegular = ({ layout: { monthTops, pitch, skipTops } }: ReturnType<typeof layOut>) => {
-      const tops = [...monthTops.values()];
-      const steps = tops.slice(1).map((top, index) => top - (tops[index] ?? NaN));
-      return steps.every((step) => step >= pitch) && steps.filter((step) => step > pitch).length === skipTops.length;
-    };
-
-    expect(careersWithout(isRegular)).toStrictEqual([]);
-  });
-});
+const CARD = { dateMiddle: 10, height: 40 };
+const SIZES = new Map([
+  ['first', CARD],
+  ['long', CARD],
+  ['second', CARD],
+  ['short', CARD],
+  ['third', CARD],
+]);
 
 describe('layoutTimeline', () => {
-  const order = ({ layout }: ReturnType<typeof layOut>) => layout.items.map(({ id }) => id);
+  it('should take no room when there is no event', () => {
+    const layout = layoutTimeline({ isOngoing: false, items: [], sizes: SIZES, stretches: [] });
 
-  it('takes the smallest months when the items have the room they need', () => {
-    const { layout } = layOut([months(0, 24), months(24, 24)]);
-    expect(layout.pitch).toBe(14);
-    expect(layout.items.map(({ lineY, newestY }) => lineY - newestY)).toStrictEqual([0, 0]);
+    expect(layout).toStrictEqual({
+      cellSize: 12,
+      height: 0,
+      items: [],
+      monthTops: new Map(),
+      pitch: 14,
+      skipTops: [],
+    });
   });
 
-  it('grows the months until every item is within 48 px of its own, and no more', () => {
-    const { layout } = layOut(Array.from({ length: 5 }, (_, index) => months(index * 8, 8)));
-    // the last card would be 78 px under its months with a height of 14
-    expect(layout.pitch).toBe(15);
-    expect(longestDetour(layout.items)).toBe(39);
+  it('should put the date of an event in front of its last month when it is alone', () => {
+    const items = [{ first: 1, id: 'first', last: 3 }];
+
+    const layout = layoutTimeline({ isOngoing: false, items, sizes: SIZES, stretches: [[3, 2, 1]] });
+
+    expect(layout).toStrictEqual({
+      cellSize: 12,
+      height: 44,
+      items: [{ ...CARD, id: 'first', lineY: 10, newestY: 10, oldestY: 38, top: 0 }],
+      monthTops: new Map([
+        [1, 32],
+        [2, 18],
+        [3, 4],
+      ]),
+      pitch: 14,
+      skipTops: [],
+    });
   });
 
+  it('should put the shorter event first when two of them end together', () => {
+    const items = [
+      { first: 1, id: 'long', last: 3 },
+      { first: 2, id: 'short', last: 3 },
+    ];
+
+    const layout = layoutTimeline({ isOngoing: false, items, sizes: SIZES, stretches: [[3, 2, 1]] });
+
+    expect(layout.items).toStrictEqual([
+      { ...CARD, id: 'short', lineY: 10, newestY: 10, oldestY: 24, top: 0 },
+      { ...CARD, id: 'long', lineY: 64, newestY: 10, oldestY: 38, top: 54 },
+    ]);
+  });
+
+  it('should stack the events 14 px apart when they follow each other', () => {
+    const items = [
+      { first: 5, id: 'third', last: 6 },
+      { first: 3, id: 'second', last: 4 },
+      { first: 1, id: 'first', last: 2 },
+    ];
+
+    const layout = layoutTimeline({ isOngoing: false, items, sizes: SIZES, stretches: [[6, 5, 4, 3, 2, 1]] });
+
+    expect(layout.items).toStrictEqual([
+      { ...CARD, id: 'third', lineY: 10, newestY: 10, oldestY: 24, top: 0 },
+      { ...CARD, id: 'second', lineY: 64, newestY: 38, oldestY: 52, top: 54 },
+      { ...CARD, id: 'first', lineY: 118, newestY: 66, oldestY: 80, top: 108 },
+    ]);
+  });
+
+  it('should leave room for three squares above the current month when the career is ongoing', () => {
+    const items = [{ first: 1, id: 'first', last: 2 }];
+
+    const layout = layoutTimeline({ isOngoing: true, items, sizes: SIZES, stretches: [[2, 1]] });
+
+    expect(layout).toStrictEqual({
+      cellSize: 12,
+      height: 78,
+      items: [{ ...CARD, id: 'first', lineY: 48, newestY: 48, oldestY: 62, top: 38 }],
+      monthTops: new Map([
+        [1, 56],
+        [2, 42],
+      ]),
+      pitch: 14,
+      skipTops: [],
+    });
+  });
+
+  it('should put a long event under a shorter one when both then face their own months', () => {
+    const items = [
+      { first: 1, id: 'long', last: 8 },
+      { first: 6, id: 'short', last: 7 },
+    ];
+
+    const layout = layoutTimeline({ isOngoing: false, items, sizes: SIZES, stretches: [[8, 7, 6, 5, 4, 3, 2, 1]] });
+
+    expect(layout.items).toStrictEqual([
+      { ...CARD, id: 'short', lineY: 24, newestY: 24, oldestY: 38, top: 14 },
+      { ...CARD, id: 'long', lineY: 78, newestY: 10, oldestY: 108, top: 68 },
+    ]);
+  });
+
+  it('should lower an event until its line clears a shorter bracket when it would go through it', () => {
+    const items = [
+      { first: 1, id: 'long', last: 10 },
+      { first: 6, id: 'short', last: 10 },
+    ];
+    const stretches = [[10, 9, 8, 7, 6, 5, 4, 3, 2, 1]];
+
+    const layout = layoutTimeline({ isOngoing: false, items, sizes: SIZES, stretches });
+
+    // right under the short card, the line would be at 64, on a bracket that ends at 66
+    expect(layout.items).toStrictEqual([
+      { ...CARD, id: 'short', lineY: 10, newestY: 10, oldestY: 66, top: 0 },
+      { ...CARD, id: 'long', lineY: 70, newestY: 10, oldestY: 136, top: 60 },
+    ]);
+  });
+
+  it('should stretch a skipped time when the card above it needs the room', () => {
+    const items = [
+      { first: 8, id: 'high', last: 9 },
+      { first: 1, id: 'first', last: 2 },
+    ];
+    const sizes = new Map([...SIZES, ['high', { dateMiddle: 10, height: 100 }]]);
+    const stretches = [
+      [9, 8],
+      [2, 1],
+    ];
+
+    const layout = layoutTimeline({ isOngoing: false, items, sizes, stretches });
+
+    expect(layout).toStrictEqual({
+      cellSize: 12,
+      height: 154,
+      items: [
+        { dateMiddle: 10, height: 100, id: 'high', lineY: 10, newestY: 10, oldestY: 24, top: 0 },
+        { ...CARD, id: 'first', lineY: 124, newestY: 124, oldestY: 138, top: 114 },
+      ],
+      monthTops: new Map([
+        [1, 132],
+        [2, 118],
+        [8, 18],
+        [9, 4],
+      ]),
+      pitch: 14,
+      skipTops: [32],
+    });
+  });
+
+  // the lower of two cards stands `height` px below its month, less what the months grow
   it.each([
-    ['takes months that leave an item 48 px under its own', 4, 5, 15, 48],
-    ['takes higher months rather than leave an item 49 px under its own', 6, 4, 18, 6],
-  ])('%s', (_, nbEvents, nbFirstMonths, pitch, detour) => {
-    const others = Array.from({ length: nbEvents - 1 }, (_event, index) => months((index + 1) * 8, 8));
-    const { layout } = layOut([months(8 - nbFirstMonths, nbFirstMonths), ...others]);
-    expect(layout.pitch).toBe(pitch);
-    expect(longestDetour(layout.items)).toBe(detour);
-  });
+    { height: 48, lineY: 72, oldestY: 24, pitch: 14 },
+    { height: 49, lineY: 73, oldestY: 25, pitch: 15 },
+    { height: 100, lineY: 124, oldestY: 28, pitch: 18 },
+  ])('should give $pitch px to a month when a card is $height px high', ({ height, lineY, oldestY, pitch }) => {
+    const items = [
+      { first: 2, id: 'upper', last: 2 },
+      { first: 1, id: 'lower', last: 1 },
+    ];
+    const sizes = new Map([
+      ['lower', { dateMiddle: 10, height }],
+      ['upper', { dateMiddle: 10, height }],
+    ]);
 
-  it('takes the height that keeps the items the nearest when none keeps them within 48 px', () => {
-    const { layout } = layOut(Array.from({ length: 5 }, (_, index) => months(index * 3, 3)));
-    expect(layout.pitch).toBe(18);
-    expect(longestDetour(layout.items)).toBe(372);
-  });
+    const layout = layoutTimeline({ isOngoing: false, items, sizes, stretches: [[2, 1]] });
 
-  it.each([
-    ['ends one month before it', 37],
-    ['ends three months before it', 39],
-  ])('puts a long event under a shorter one that %s, in front of its own months', (_, nbMonths) => {
-    const laidOut = layOut([months(0, nbMonths), months(30, 6)]);
-    expect(order(laidOut)).toStrictEqual(['30+6', `0+${nbMonths}`]);
-    expect(longestDetour(laidOut.layout.items)).toBe(0);
-  });
-
-  it('moves an item down along its months until its line passes under the bracket of a shorter one', () => {
-    const { items } = layOut([months(0, 40), months(27, 13)]).layout;
-    const [short, long] = items;
-    // right under the first card, 12 px higher, the line would go through the bracket
-    expect(long?.lineY).toBe((short?.oldestY ?? NaN) + 4);
-    expect(long?.top).toBe((short?.top ?? NaN) + (short?.height ?? NaN) + GAP + 16);
-  });
-
-  it('leaves room over an ongoing event for the squares that thin out', () => {
-    const { layout } = layOut([months(280, 1, { ongoing: true })]);
-    expect(Math.min(...layout.monthTops.values())).toBe(3 * layout.pitch);
-  });
-
-  it('makes a skipped time as high as the items over it need', () => {
-    const { layout } = layOut([months(0, 3), months(200, 3), months(203, 3)]);
-    const oldest = layout.items.at(-1);
-
-    expect(layout.skipTops).toHaveLength(1);
-    expect(oldest?.lineY).toBe(oldest?.newestY);
-  });
-
-  it('stands empty without an event', () => {
-    expect(layOut([]).layout).toMatchObject({ height: 0, items: [] });
+    expect(layout).toMatchObject({ items: [{ id: 'upper' }, { id: 'lower', lineY, oldestY }], pitch });
   });
 });
 
 describe('toYears', () => {
-  it('gives each year once, in front of its most recent month', () => {
-    const { layout } = layOut([months(10, 5)]);
-    expect(toYears(layout)).toStrictEqual([
-      { y: middleOf(layout, monthOf(14)), year: 2001 },
-      { y: middleOf(layout, monthOf(11)), year: 2000 },
+  it('should write each year in front of its last month', () => {
+    // from February 2001 to November 2000
+    const stretches = [[24_013, 24_012, 24_011, 24_010]];
+    const layout = layoutTimeline({ isOngoing: false, items: [], sizes: SIZES, stretches });
+
+    const years = toYears(layout);
+
+    expect(years).toStrictEqual([
+      { y: 6, year: 2001 },
+      { y: 34, year: 2000 },
+    ]);
+  });
+});
+
+describe('toFadingSquares', () => {
+  it('should put smaller and smaller squares above the current month', () => {
+    const layout = layoutTimeline({ isOngoing: true, items: [], sizes: SIZES, stretches: [[1]] });
+
+    const squares = toFadingSquares(layout);
+
+    expect(squares).toStrictEqual([
+      { left: 3, side: 6, top: 31 },
+      { left: 4, side: 4, top: 18 },
+      { left: 5, side: 2, top: 5 },
     ]);
   });
 });

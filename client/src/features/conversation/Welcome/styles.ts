@@ -14,7 +14,7 @@ export const Name = styled.h1`
 `;
 
 export const Lines = styled.div`
-  /* two lines, which fit on a row each when the column is wide enough */
+  /* room for two lines, which take one row each when the column is wide enough */
   min-height: 2lh;
   margin-top: 0.875rem;
 

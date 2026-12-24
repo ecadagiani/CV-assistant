@@ -6,10 +6,7 @@ import { useEffect } from 'react';
 import { leaveConversation, openConversation } from './conversation';
 import { useWatchServerSilence } from './useWatchServerSilence';
 
-/**
- * Ties the conversation of the visitor to the page it wraps: opens it when the page shows, leaves it when the page goes,
- * and watches the silence of the server meanwhile.
- */
+/** Opens the conversation with the page. It renders at each message, for the watch, and spares its children from it. */
 function ChatConnection({ children }: { children: ReactNode }) {
   const store = useStore();
   useWatchServerSilence();

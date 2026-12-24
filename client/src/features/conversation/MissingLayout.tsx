@@ -4,8 +4,8 @@ import AnswerError from 'src/answers/AnswerError';
 import Button from 'src/ui/Button';
 
 /**
- * Stands for an answer whose code did not come. A new page gets it with the conversation, whatever kept it away: a
- * network that failed, a deploy that removed the files of the open page, or a browser that never asks twice for a file.
+ * Replaces an answer whose code did not load: the network failed, or a deploy removed the files of the open page. A new
+ * page gets both the code and the conversation.
  */
 function MissingLayout() {
   const { t } = useTranslation();

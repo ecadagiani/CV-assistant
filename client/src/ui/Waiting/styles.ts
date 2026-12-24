@@ -6,7 +6,7 @@ const appear = keyframes`
   }
 `;
 
-/** For cells that are most often not needed: they show after a second. */
+/** Shows only after a second: most of the time, the wait is over by then. */
 export const appearLate = css`
   animation: ${appear} var(--delay-late) steps(1, end);
 `;
@@ -43,7 +43,7 @@ export const Waiting = styled.span`
     }
   }
 
-  /* the browser would paint every ground in the color of the page: the cells are nothing else */
+  /* the browser paints every background in the color of the page, and a cell is nothing but its background */
   @media (forced-colors: active) {
     --unlit: Canvas;
 

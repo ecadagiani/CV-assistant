@@ -1,15 +1,16 @@
+/** The buttons under the conversation: what the visitor can ask next. */
 import { atom } from 'jotai';
 
 import type { ChatButton } from '@cv-assistant/contract/payloads.ts';
 
 import { uniqueId } from 'src/utils/uniqueId';
 
-/** A button of the server, with the id the list renders it under. */
+/** The server gives its buttons no id, which the list of the page needs. */
 export type StoredReply = { id: string } & ChatButton;
 
 export const repliesState = atom<StoredReply[]>([]);
 
-/** Write-only: shows the buttons of the server in place of the others. */
+/** Write-only: replaces the buttons by those of the server. */
 export const showRepliesState = atom(null, (_get, set, buttons: ChatButton[]) => {
   set(
     repliesState,

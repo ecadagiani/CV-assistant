@@ -1,9 +1,8 @@
 import { useOverflow } from './useOverflow';
 
 /**
- * What a box needs to scroll a content that can be larger than it: a ref for this content, its only child, and the
- * attributes of the box. While there is something to scroll to, it has a name and the focus: the keyboard scrolls what
- * has the focus.
+ * Lets the keyboard scroll a box, since it scrolls what has the focus: `boxProps` give the box a name and the focus while
+ * there is something to scroll to. `contentRef` goes to its only child.
  */
 export function useScrollBox(name: string, role: 'group' | 'region') {
   const [contentRef, isScrollable] = useOverflow();

@@ -5,15 +5,13 @@ import MessageTime from 'src/ui/MessageTime';
 
 import * as Styled from './styles';
 
-/**
- * Says that the AI wrote the text above it, and unfolds what this means for the reader: in the language of the page,
- * which can differ from the one of the text.
- */
+/** Marks a text written by the AI, and unfolds what this means for its reader. */
 function Origin({ date, isVerified }: { date: Date; isVerified: boolean }) {
   const { i18n, t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const id = useId();
 
+  // lang: the text above is in the language of its question, which may not be the one of the page
   return (
     <>
       <Styled.OriginButton

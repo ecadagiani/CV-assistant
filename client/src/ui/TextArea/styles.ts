@@ -2,7 +2,7 @@ import styled from 'styled-components';
 
 import { stillBox } from 'src/styles/still';
 
-/** Its frame shows its focus: the ring of the page would cross the edges of what holds the field. */
+/** What holds the field shows its focus: a ring would cross its edges. */
 export const TextArea = styled.textarea`
   display: block;
   width: 100%;

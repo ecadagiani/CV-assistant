@@ -1,17 +1,12 @@
+/** What a visitor reads in the deck. The browser tests play the mouse, the fingers and the movements of the cards. */
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { SkillCategory, SkillItem } from '@cv-assistant/contract/payloads.ts';
+import type { SkillCategory } from '@cv-assistant/contract/payloads.ts';
 
 import i18n from 'src/i18n';
 
 import Skills from '.';
-
-const item = (name: string, score: number, rest: Partial<SkillItem> = {}): SkillItem => ({
-  name,
-  score,
-  ...rest,
-});
 
 const KITCHEN: SkillCategory = {
   key: 'kitchen',
@@ -20,169 +15,194 @@ const KITCHEN: SkillCategory = {
     { from: 'B1', to: 'B2' },
   ],
   skills: {
-    A2: { item: item('Pasta', 2), variant: item('Gnocchi', 1, { tooltipText: 'With the potatoes of the garden.' }) },
-    B1: { item: item('Cooking', 5, { highlight: true, tooltipText: 'Every evening, for forty guests.' }) },
-    B2: { item: item('Bread', 4) },
+    A2: { item: { name: 'Pasta', score: 2 }, variant: { name: 'Gnocchi', score: 1, tooltipText: 'On Thursdays.' } },
+    B1: { item: { highlight: true, name: 'Cooking', score: 5, tooltipText: 'Every evening.' } },
+    B2: { item: { name: 'Bread', score: 4 } },
   },
 };
-const category = (name: string): SkillCategory => ({
-  key: name,
+const CELLAR: SkillCategory = {
+  key: 'cellar',
   links: [],
-  skills: { A1: { item: item(name, 3, { highlight: true }) }, A2: { item: item(`${name} keys`, 3) } },
-});
-const CATEGORIES = [KITCHEN, category('Cellar'), category('Garden')];
-
-const deck = () => screen.getByRole('region', { name: 'Skills' });
-/** The card in front, by its title: the others are out of reach. */
-const frontCard = () => {
-  const [card, ...others] = [...deck().querySelectorAll('article')].filter((article) => !article.hasAttribute('inert'));
-  if (!card || others.length > 0) throw new Error('One card should be in reach');
-  return card;
+  skills: { A1: { item: { highlight: true, name: 'Wine', score: 3 } } },
 };
-const frontTitle = () => frontCard().getAttribute('aria-label');
-const skill = (name: RegExp | string) => within(frontCard()).getByRole('button', { name });
-const readout = () => frontCard().querySelector('[aria-live]')?.textContent;
+const GARDEN: SkillCategory = { key: 'garden', links: [], skills: { A1: { item: { name: 'Roses', score: 3 } } } };
 
 describe('the cards', () => {
-  it('are named by their main skill, one in reach at a time', () => {
-    render(<Skills categories={CATEGORIES} />);
+  it('should start with the first one, named after its main skill', () => {
+    render(<Skills categories={[KITCHEN, CELLAR, GARDEN]} />);
 
-    expect(frontTitle()).toBe('Cooking');
     expect(screen.getByText('Card 1 of 3: Cooking')).toBeDefined();
-    expect(within(frontCard()).getByText('5 cells: mastery')).toBeDefined();
   });
 
-  it('turn with the buttons, and go round', () => {
-    render(<Skills categories={CATEGORIES} />);
+  it('should turn to the next one when its button is pressed', () => {
+    render(<Skills categories={[KITCHEN, CELLAR, GARDEN]} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next card: Cellar' }));
-    expect(frontTitle()).toBe('Cellar');
-    expect(screen.getByText('2/3')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Next card: Garden' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next card: Wine' }));
+
+    expect(screen.getByText('Card 2 of 3: Wine')).toBeDefined();
+  });
+
+  it('should go round to the last one from the first', () => {
+    render(<Skills categories={[KITCHEN, CELLAR, GARDEN]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous card: Roses' }));
+
+    expect(screen.getByText('Card 3 of 3: Roses')).toBeDefined();
+  });
+
+  it('should go round to the first one from the last', () => {
+    render(<Skills categories={[KITCHEN, CELLAR, GARDEN]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Previous card: Roses' }));
+
     fireEvent.click(screen.getByRole('button', { name: 'Next card: Cooking' }));
-    expect(frontTitle()).toBe('Cooking');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Previous card: Garden' }));
-    expect(frontTitle()).toBe('Garden');
+    expect(screen.getByText('Card 1 of 3: Cooking')).toBeDefined();
   });
 
-  it('turn with the arrow keys, and give the focus to the first skill of the next one', () => {
-    render(<Skills categories={CATEGORIES} />);
-    const next = screen.getByRole('button', { name: 'Next card: Cellar' });
-
-    // from the buttons of the deck, the focus stays there
+  it('should leave the focus on a button of the deck when an arrow key turns them', () => {
+    render(<Skills categories={[KITCHEN, CELLAR, GARDEN]} />);
+    const next = screen.getByRole('button', { name: 'Next card: Wine' });
     next.focus();
+
     fireEvent.keyDown(next, { key: 'ArrowRight' });
-    expect(frontTitle()).toBe('Cellar');
+
     expect(document.activeElement).toBe(next);
-
-    act(() => {
-      skill('Cellar keys, 3 out of 5').focus();
-    });
-    fireEvent.keyDown(skill('Cellar keys, 3 out of 5'), { key: 'ArrowLeft' });
-    expect(frontTitle()).toBe('Cooking');
-    expect(document.activeElement).toBe(skill('Cooking, 5 out of 5'));
   });
 
-  it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])('leave an arrow with %s to the browser', (modifier) => {
-    render(<Skills categories={CATEGORIES} />);
+  it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])('should not turn when an arrow comes with %s', (modifier) => {
+    render(<Skills categories={[KITCHEN, CELLAR, GARDEN]} />);
 
-    // false: the deck has prevented what the browser does with the key
-    expect(fireEvent.keyDown(deck(), { key: 'ArrowRight', [modifier]: true })).toBe(true);
-    expect(frontTitle()).toBe('Cooking');
+    fireEvent.keyDown(screen.getByRole('region', { name: 'Skills' }), { key: 'ArrowRight', [modifier]: true });
+
+    expect(screen.getByText('Card 1 of 3: Cooking')).toBeDefined();
   });
 
-  it('have no button to turn a card that is alone', () => {
+  it('should go on moving when an animation ends inside a card', () => {
+    render(<Skills categories={[KITCHEN, CELLAR, GARDEN]} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Next card: Wine' }));
+    const card = screen.getByRole('article', { hidden: true, name: 'Cooking' });
+    const movingClass = card.className;
+
+    // the name that React listens to in jsdom, which has no AnimationEvent
+    fireEvent(within(card).getByText('Pick a skill.'), new Event('webkitAnimationEnd', { bubbles: true }));
+
+    expect(card.className).toBe(movingClass);
+  });
+
+  it('should have no button to turn when there is only one', () => {
+    render(<Skills categories={[GARDEN]} />);
+
+    expect(screen.getAllByRole('button').map(({ ariaLabel }) => ariaLabel)).toStrictEqual(['Roses, 3 out of 5']);
+  });
+
+  it('should stay in place when there is only one and an arrow key is pressed', () => {
+    render(<Skills categories={[GARDEN]} />);
+    const card = screen.getByRole('article', { name: 'Roses' });
+    const restingClass = card.className;
+
+    fireEvent.keyDown(card, { key: 'ArrowRight' });
+
+    expect(card.className).toBe(restingClass);
+  });
+
+  it('should leave the focus on a skill when there is only one and an arrow key is pressed', () => {
     render(<Skills categories={[KITCHEN]} />);
+    const bread = screen.getByRole('button', { name: 'Bread, 4 out of 5' });
+    bread.focus();
 
-    expect(screen.queryByRole('button', { name: /card/ })).toBeNull();
-    fireEvent.keyDown(skill(/^Bread/), { key: 'ArrowRight' });
-    expect(frontTitle()).toBe('Cooking');
+    fireEvent.keyDown(bread, { key: 'ArrowRight' });
+
+    expect(document.activeElement).toBe(bread);
   });
 });
 
 describe('a skill', () => {
-  it('draws its score, and the one of its back once it is pressed', () => {
-    render(<Skills categories={CATEGORIES} />);
-    const score = (name: RegExp) => {
-      const cells = [...skill(name).querySelectorAll('i')];
-      const isEmpty = (cell: Element) => getComputedStyle(cell).backgroundColor === 'rgba(0, 0, 0, 0)';
-      return `${cells.filter((cell) => !isEmpty(cell)).length}/${cells.length}`;
-    };
+  it('should be asked for until the visitor picks one', () => {
+    render(<Skills categories={[KITCHEN]} />);
 
-    expect([score(/^Cooking/), score(/^Bread/), score(/^Pasta/)]).toStrictEqual(['5/5', '4/5', '2/5']);
-    fireEvent.click(skill(/^Pasta/));
-    expect(score(/^Gnocchi/)).toBe('1/5');
+    expect(screen.getByText('Pick a skill.')).toBeDefined();
   });
 
-  it('tells its detail at the bottom of the card, on a press, under a mouse or with the keyboard', () => {
-    render(<Skills categories={CATEGORIES} />);
-    expect(readout()).toBe('Pick a skill.');
+  it('should tell its detail when it is pressed', () => {
+    render(<Skills categories={[KITCHEN]} />);
 
-    fireEvent.click(skill('Cooking, 5 out of 5'));
-    expect(readout()).toBe('Cooking 5/5. Every evening, for forty guests.');
+    fireEvent.click(screen.getByRole('button', { name: 'Cooking, 5 out of 5' }));
 
-    fireEvent.pointerEnter(skill('Bread, 4 out of 5'), { pointerType: 'mouse' });
-    expect(readout()).toBe('Bread 4/5.');
-
-    fireEvent.pointerEnter(skill('Cooking, 5 out of 5'), { pointerType: 'touch' });
-    expect(readout()).toBe('Bread 4/5.');
-
-    act(() => {
-      skill('Cooking, 5 out of 5').focus();
-    });
-    expect(readout()).toBe('Cooking 5/5. Every evening, for forty guests.');
+    expect(screen.getByText('5/5. Every evening.')).toBeDefined();
   });
 
-  it('shows the one on its back when it is pressed, and comes back', () => {
-    render(<Skills categories={CATEGORIES} />);
-    const pasta = skill('Pasta, 2 out of 5. On the back: Gnocchi');
-    expect(pasta.getAttribute('aria-pressed')).toBe('false');
+  it('should tell its detail when a mouse is over it', () => {
+    render(<Skills categories={[KITCHEN]} />);
 
-    fireEvent.click(pasta);
-    expect(pasta.getAttribute('aria-label')).toBe('Gnocchi, 1 out of 5. On the back: Pasta');
-    expect(pasta.getAttribute('aria-pressed')).toBe('true');
-    expect(readout()).toBe('Gnocchi 1/5. With the potatoes of the garden. On the back: Pasta.');
+    fireEvent.pointerEnter(screen.getByRole('button', { name: 'Bread, 4 out of 5' }), { pointerType: 'mouse' });
 
-    fireEvent.click(pasta);
-    expect(readout()).toBe('Pasta 2/5. On the back: Gnocchi.');
+    expect(screen.getByText('4/5.')).toBeDefined();
   });
 
-  it('does not say that it is pressed when it has no back', () => {
-    render(<Skills categories={CATEGORIES} />);
-    expect(skill(/^Bread/).hasAttribute('aria-pressed')).toBe(false);
+  it('should wait for the press when a finger touches it, which may be the start of a drag', () => {
+    render(<Skills categories={[KITCHEN]} />);
+
+    fireEvent.pointerEnter(screen.getByRole('button', { name: 'Bread, 4 out of 5' }), { pointerType: 'touch' });
+
+    expect(screen.getByText('Pick a skill.')).toBeDefined();
   });
 
-  it('comes in the order of the rows', () => {
-    render(<Skills categories={CATEGORIES} />);
+  it('should name the skill on its back', () => {
+    render(<Skills categories={[KITCHEN]} />);
+
     expect(
-      within(frontCard())
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toStrictEqual(['Cooking', 'Pasta', 'Bread']);
+      screen.getByRole('button', { name: 'Pasta, 2 out of 5. On the back: Gnocchi', pressed: false }),
+    ).toBeDefined();
   });
 
-  it('speaks the language of the page, with its spaces', async () => {
+  it('should not be a button to press down when it has no back', () => {
+    render(<Skills categories={[KITCHEN]} />);
+
+    expect(screen.getByRole('button', { name: 'Bread, 4 out of 5' }).ariaPressed).toBeNull();
+  });
+
+  it('should show the skill on its back when it is pressed', () => {
+    render(<Skills categories={[KITCHEN]} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /^Pasta/ }));
+
+    expect(
+      screen.getByRole('button', { name: 'Gnocchi, 1 out of 5. On the back: Pasta', pressed: true }),
+    ).toBeDefined();
+  });
+
+  it('should come back when it is pressed again', () => {
+    render(<Skills categories={[KITCHEN]} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Pasta/ }));
+
+    fireEvent.click(screen.getByRole('button', { name: /^Gnocchi/ }));
+
+    expect(screen.getByText('2/5. On the back: Gnocchi.')).toBeDefined();
+  });
+
+  it('should write its detail with the spaces of French when the page is in French', async () => {
     await act(() => i18n.changeLanguage('fr'));
-    const french = {
-      ...KITCHEN,
-      skills: { A1: { item: item('Bread', 5, { tooltipText: 'Son four : tous les jours' }) } },
-    };
-    render(<Skills categories={[french]} />);
+    const skills = { A1: { item: { name: 'Pain', score: 5, tooltipText: 'Au four : tous les jours' } } };
+    render(<Skills categories={[{ key: 'bread', links: [], skills }]} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Bread, 5 sur 5' }));
-    expect(screen.getByText(/Son four\u00A0: tous les jours/, { normalizer: String })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Pain, 5 sur 5' }));
+
+    expect(screen.getByText(/Au four\u00A0: tous les jours/, { normalizer: String })).toBeDefined();
   });
-});
 
-describe('the links', () => {
-  it('are drawn between two rows, and reported once in the console within a row', () => {
-    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const links = [...KITCHEN.links, { from: 'A2', to: 'B2' }];
-    const { container, rerender } = render(<Skills categories={[{ ...KITCHEN, links }]} />);
-    rerender(<Skills categories={[{ ...KITCHEN, links }]} />);
+  it('should have a line to each skill that it is linked with', () => {
+    const { container } = render(<Skills categories={[KITCHEN]} />);
 
     expect(container.querySelectorAll('line')).toHaveLength(2);
-    expect(consoleError).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('from A2 to B2'));
+  });
+
+  it('should report its link in the console when no line can show it', () => {
+    vi.spyOn(console, 'error').mockReturnValue();
+
+    render(<Skills categories={[{ ...KITCHEN, links: [{ from: 'A2', to: 'B2' }] }]} />);
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      'The skill link from A2 to B2 is not drawn: both are on one row',
+    );
   });
 });

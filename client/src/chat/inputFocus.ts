@@ -1,5 +1,5 @@
 import { useAtomValue } from 'jotai';
-import { createContext, useContext, useRef } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { useMediaQuery } from 'src/hooks/useMediaQuery';
@@ -9,52 +9,57 @@ import { MEDIA } from 'src/styles/breakpoints';
 import { useChatScroll } from './scroll/scroll';
 
 type ChatInputFocus = {
+  /** Focuses the form on the page, whichever it is. */
   focusChatInput: () => void;
-  registerFocusCallback: (method: () => void) => void;
+  /** For the form on the page: tells how to focus it. */
+  registerFocusCallback: (focusForm: () => void) => void;
 };
 
 export const ChatInputFocusContext = createContext<ChatInputFocus | null>(null);
 
-/** Reads the focus of the chat input that the page gives. */
-const useChatInputFocusContext = (): ChatInputFocus => {
-  const context = useContext(ChatInputFocusContext);
-  if (!context) throw new Error('useChatInputFocusContext must be used within ChatInputFocusContext');
-  return context;
-};
-
-export const useInputFocusOwner = (): ChatInputFocus => {
-  const focusMethod = useRef<(() => void) | null>(null);
-
+function createInputFocus(): ChatInputFocus {
+  let focusCurrentForm: (() => void) | undefined;
   return {
     focusChatInput: () => {
-      focusMethod.current?.();
+      focusCurrentForm?.();
     },
-    registerFocusCallback: (method) => {
-      focusMethod.current = method;
+    registerFocusCallback: (focusForm) => {
+      focusCurrentForm = focusForm;
     },
   };
-};
+}
 
-/** For the form on the page: gives the context the way to focus it. */
-export const useRegisterChatInputFocus = () => useChatInputFocusContext().registerFocusCallback;
+/** For the page, which gives it to ChatInputFocusContext. */
+export function useInputFocusOwner(): ChatInputFocus {
+  const [inputFocus] = useState(createInputFocus);
+  return inputFocus;
+}
 
-export const useChatInputFocus = () => useChatInputFocusContext().focusChatInput;
+function useInputFocusContext(): ChatInputFocus {
+  const inputFocus = useContext(ChatInputFocusContext);
+  if (!inputFocus) throw new Error('The focus of the chat input must be used within ChatInputFocusContext');
+  return inputFocus;
+}
+
+export const useChatInputFocus = () => useInputFocusContext().focusChatInput;
+
+export const useRegisterChatInputFocus = () => useInputFocusContext().registerFocusCallback;
 
 /**
- * Does what the visitor asks with a control that leaves the page once it is pressed, such as a reply, then gives the
- * focus its next place: the input, where they can type at once. It goes to the last exchange on a touch screen, where the
- * input would open the keyboard over the answer, and in a conversation that is only read, which has no input.
+ * For a control that leaves the page once it is pressed, such as a reply: does what it asks, then gives the focus its
+ * next place. This is the input, where the visitor can type at once. On a touch screen, where the input would open the
+ * keyboard over the answer, and in a conversation that is only read, it is the last exchange.
  */
-export const useFocusAfterPress = () => {
-  const { focusChatInput } = useChatInputFocusContext();
+export function useFocusAfterPress(): (press: () => void) => void {
+  const focusChatInput = useChatInputFocus();
   const { focusCurrentExchange } = useChatScroll();
   const hasFinePointer = useMediaQuery(MEDIA.fine);
   const isReadOnly = useAtomValue(isReadOnlyState);
 
-  return (press: () => void) => {
+  return (press) => {
     // the last exchange can be the one that the press adds
     flushSync(press);
     if (hasFinePointer && !isReadOnly) focusChatInput();
     else focusCurrentExchange();
   };
-};
+}

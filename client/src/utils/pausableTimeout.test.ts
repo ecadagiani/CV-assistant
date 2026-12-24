@@ -11,24 +11,49 @@ afterEach(() => {
 });
 
 describe('startPausableTimeout', () => {
-  it('ends once the time has passed, without the time of each pause', () => {
+  it.each([
+    [0, 499],
+    [1, 500],
+  ])('should have ended %i times after %i ms when it lasts 500 ms', (expected, ms) => {
+    const onEnd = vi.fn();
+    startPausableTimeout(onEnd, 500);
+
+    vi.advanceTimersByTime(ms);
+
+    expect(onEnd).toHaveBeenCalledTimes(expected);
+  });
+
+  it('should tell the time left', () => {
+    const timeout = startPausableTimeout(vi.fn(), 500);
+
+    vi.advanceTimersByTime(200);
+
+    expect(timeout.timeLeft()).toBe(300);
+  });
+
+  it('should not spend its time in pause', () => {
+    const timeout = startPausableTimeout(vi.fn(), 500);
+    vi.advanceTimersByTime(200);
+
+    timeout.pause();
+    vi.advanceTimersByTime(1000);
+
+    expect(timeout.timeLeft()).toBe(300);
+  });
+
+  it.each([
+    [0, 299],
+    [1, 300],
+  ])('should have ended %i times %i ms after a pause that left 300 ms', (expected, ms) => {
     const onEnd = vi.fn();
     const timeout = startPausableTimeout(onEnd, 500);
+    vi.advanceTimersByTime(200);
+    timeout.pause();
+    vi.advanceTimersByTime(1000);
 
-    for (const [spent, left] of [
-      [200, 300],
-      [299, 1],
-    ] as const) {
-      vi.advanceTimersByTime(spent);
-      expect(timeout.timeLeft()).toBe(left);
-      timeout.pause();
-      vi.advanceTimersByTime(1000);
-      expect(timeout.timeLeft()).toBe(left);
-      timeout.resume();
-    }
-    expect(onEnd).not.toHaveBeenCalled();
+    timeout.resume();
+    vi.advanceTimersByTime(ms);
 
-    vi.advanceTimersByTime(1);
-    expect(onEnd).toHaveBeenCalledOnce();
+    expect(onEnd).toHaveBeenCalledTimes(expected);
   });
 });

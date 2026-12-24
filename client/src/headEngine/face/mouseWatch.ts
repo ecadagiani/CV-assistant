@@ -1,9 +1,9 @@
-/** Tells when the mouse is worth a look: it has to travel, and the head leaves it alone for a while after a look. */
+/** Tells when the mouse is worth a look: it has to travel, and is left alone for a while after each look. */
 import type { Point } from '../types';
 
-/** It catches the eye from this far from the place where the head last saw it, in sizes of the head. */
+/** How far it must go from the place where the head last saw it, in heights of the head. */
 const TRAVEL = 0.1;
-/** It is still moving until this long after its last move, in seconds. */
+/** How long after its last move it still counts as moving, in seconds. */
 const STILL_AFTER = 0.2;
 
 export function createMouseWatch() {
@@ -25,15 +25,12 @@ export function createMouseWatch() {
       movedAt = time;
     },
     isMoving,
-    /** The head has seen it, and does not look at it again before that time. */
+    /** The head looks elsewhere, and does not come back to the mouse before that time. */
     leave: (until: number) => {
       seenAt = place;
       restsUntil = until;
     },
-    /** Where it was last. */
+    /** The last one known, even once the mouse has left the page. */
     place: (): null | Point => place,
-    see: () => {
-      seenAt = place;
-    },
   };
 }

@@ -8,7 +8,6 @@ import ChatPage from './ChatPage';
 import { useApplyTheme } from './useApplyTheme';
 import { useDocumentLanguage } from './useDocumentLanguage';
 
-/** The page, and what it tells the browser: its theme, its language, its height. */
 function Page() {
   useApplyTheme();
   useDocumentLanguage();

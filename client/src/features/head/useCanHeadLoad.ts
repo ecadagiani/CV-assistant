@@ -6,9 +6,8 @@ import { currentExchangeState } from 'src/store/exchanges';
 import { isReadOnlyState } from 'src/store/urlFlags';
 
 /**
- * Whether the code of the head can load: the page has shown its first text, or has none to wait for, because it is late,
- * it failed to come, or nobody greets a visitor who only reads. It stays true: a restart empties the page, and the head
- * remains.
+ * Whether the code of the head can load: the page has shown its first text, or expects none. It stays true after that:
+ * a restart empties the page, but keeps the head.
  */
 export function useCanHeadLoad(): boolean {
   const connection = useAtomValue(connectionState);

@@ -1,23 +1,23 @@
 /**
- * The head and its neck, as flat facets. Their large planes are what makes the head readable through the cells: a
- * rounded skull would give a gradient, which reads as an egg.
+ * The head and its neck, as flat facets. Large planes stay readable through the cells: a rounded skull would look like
+ * an egg.
  *
- * The chin is near y = -1 and the crown near y = 1; the face looks toward z. Only one half is written (x > 0): a name
- * with a minus is the mirror of a vertex, and a facet that is not its own mirror is there twice.
+ * The chin is near y = -1, the crown near y = 1, and the face looks toward z. Only the half where x > 0 is written: a
+ * minus before a name is its mirror, and a facet that is not its own mirror gives two.
  */
 import type { Vector } from '../math';
 
 export type MeshSource = {
-  /** The corners of each facet, turning left when seen from outside; a bar between two facets. */
+  /** The corners of each facet, counterclockwise when seen from outside. A bar separates two facets. */
   facets: readonly string[];
   vertices: Readonly<Record<string, Vector>>;
 };
 
 /**
  * The first letter of a vertex says where it is: A the middle line, B the brow, C the bottom of the mouth, E the eye,
- * F the forehead, G and K the cheek, H the chin, J the jaw, L and M the lips, N the nose, P the crown, Q and S the nape,
- * T the temple, U under the jaw. The code reads the names too: `jaw.ts` to know what the jaw moves,
- * and `kindOf` to know which facets are an eye, a lip or the mouth.
+ * F the forehead, G and K the cheek, H the chin, J the jaw, L and M the lips, N the nose, P the crown, Q and S the
+ * nape, T the temple, U under the jaw. The code depends on these names: `openJaw` moves some of the vertices, and
+ * `kindOf` recognizes the eyes, the lips and the mouth.
  */
 export const HEAD: MeshSource = {
   facets: [
@@ -93,7 +93,7 @@ export const HEAD: MeshSource = {
   },
 };
 
-/** From the inside of the jaw (a) down to the shoulders (c), which the cells never reach: see `NECK_END`. */
+/** From the inside of the jaw (a) down to the shoulders (c), which are below `NECK_END` and never seen. */
 export const NECK: MeshSource = {
   facets: [
     'b1 a1 a0 | b0 b1 a0 | b2 a2 a1 | b1 b2 a1 | b2 b3 a3 a2 | b3 b4 a4 a3 | c0 b1 b0 | c0 c1 b1 | c1 b2 b1',
@@ -119,12 +119,12 @@ export const NECK: MeshSource = {
   },
 };
 
-/** The neck comes apart on its way down, and nothing is left of it at this height. */
+/** The neck comes apart on its way down: nothing is left of it at this height. */
 export const NECK_END = -1.4;
 
-/** The closed mouth: its line, and the opening, are drawn around this height. */
+/** The mouth is drawn by the shaders, around this line. */
 export const MOUTH = {
-  /** How fast the line falls from the middle to the corners: on a curved face, a straight one reads as a smile. */
+  /** How fast the line falls from the middle to the corners: on a curved face, a straight one looks like a smile. */
   fall: 0.13,
   halfWidth: 0.165,
   height: -0.609,

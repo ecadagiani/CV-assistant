@@ -21,11 +21,7 @@ export function sendWaitingMessage(store: AppStore): void {
   emitSendUserMessage(message.content);
 }
 
-/**
- * Sends a message of the visitor, at once or as soon as the conversation is open. Only the last one waits.
- * Every message goes through here, whichever control asked: in incognito mode, where the conversation is read without
- * being written to, it is dropped.
- */
+/** Sends a message of the visitor, or keeps it until the conversation is open: only the last one waits. */
 export function sendMessage(store: AppStore, content: UserMessage): void {
   if (store.get(isReadOnlyState)) return;
 

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useToday } from 'src/hooks/useToday';
 import { getPastDayText, getTimeText } from 'src/utils/messageDate';
 
-/** When a message was sent: the time, after its day when that is not today. */
+/** When a message was sent: the time, after the day when it is not today. */
 function MessageTime({ date }: { date: Date }) {
   const { i18n, t } = useTranslation();
   const day = getPastDayText(i18n.language, date, useToday());

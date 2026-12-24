@@ -6,7 +6,7 @@ type CellsProps = {
   total?: number;
 };
 
-/** A small quantity as a row of square cells. It is a drawing: the same quantity is in a text beside it. */
+/** Draws a small quantity as a row of squares. A text beside it says the same to a screen reader. */
 function Cells({ full, total = full }: CellsProps) {
   return (
     <Styled.Cells aria-hidden="true">

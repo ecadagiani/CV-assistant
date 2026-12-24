@@ -5,12 +5,12 @@ import type { LocalizedText } from '@cv-assistant/contract/payloads.ts';
 import { useLanguage } from 'src/i18n';
 import { localize } from 'src/utils/localize';
 
-import { rehypePlainText } from './rehypePlainText';
-import { REMARK_PLUGINS } from './remarkPlugins';
+import { rehypePlainText } from './plugins/rehypePlainText';
+import { REMARK_PLUGINS } from './plugins/remarkPlugins';
 
 const REHYPE_PLUGINS = [rehypePlainText];
 
-/** The words of a text in Markdown, without an element around them. */
+/** The words of a text written in Markdown, without any element. */
 function PlainMarkdown({ text }: { text: LocalizedText }) {
   const language = useLanguage();
   return (

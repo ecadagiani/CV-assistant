@@ -1,63 +1,59 @@
+/** Ctrl+Enter and Alt+Enter, which write a line, are in e2e/writing.spec.ts. */
 import { fireEvent, render, screen } from '@testing-library/react';
-import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import TextArea from '.';
 
-function Field({ onEnter }: { onEnter?: () => void }) {
-  const [value, setValue] = useState('one two');
-  return (
-    <TextArea
-      aria-label="Text"
-      onChange={(event) => {
-        setValue(event.target.value);
-      }}
-      onEnter={onEnter}
-      value={value}
-    />
-  );
-}
-
-const field = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Text' });
-
-afterEach(() => {
-  document.documentElement.removeAttribute('data-keyboard');
-});
-
 describe('TextArea', () => {
-  it('calls onEnter for Enter alone, and leaves Shift+Enter to the browser, which makes a line', () => {
-    const onEnter = vi.fn();
-    render(<Field onEnter={onEnter} />);
-
-    expect(fireEvent.keyDown(field(), { key: 'Enter', shiftKey: true })).toBe(true);
-    expect(onEnter).not.toHaveBeenCalled();
-
-    expect(fireEvent.keyDown(field(), { key: 'Enter' })).toBe(false);
-    expect(onEnter).toHaveBeenCalledOnce();
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-keyboard');
   });
 
-  // what the send key of an iPhone gives after a sentence, whether its Shift came on by itself or was pressed
-  it('calls onEnter for the key of a touch screen, even with Shift', () => {
+  it('should call onEnter instead of making a line when Enter is pressed', () => {
     const onEnter = vi.fn();
-    render(<Field onEnter={onEnter} />);
+    render(<TextArea onEnter={onEnter} />);
+
+    const makesLine = fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+
+    expect(onEnter).toHaveBeenCalledOnce();
+    expect(makesLine).toBe(false);
+  });
+
+  it('should let the browser make a line when Shift is held', () => {
+    const onEnter = vi.fn();
+    render(<TextArea onEnter={onEnter} />);
+
+    const makesLine = fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', shiftKey: true });
+
+    expect(onEnter).not.toHaveBeenCalled();
+    expect(makesLine).toBe(true);
+  });
+
+  // an iPhone turns Shift on by itself after a sentence
+  it('should call onEnter when the keyboard of a touch screen sends Enter with Shift', () => {
+    const onEnter = vi.fn();
     document.documentElement.toggleAttribute('data-keyboard', true);
+    render(<TextArea onEnter={onEnter} />);
 
-    expect(fireEvent.keyDown(field(), { code: 'Enter', key: 'Enter', keyCode: 13, shiftKey: true })).toBe(false);
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', shiftKey: true });
 
     expect(onEnter).toHaveBeenCalledOnce();
   });
 
-  it('leaves Enter to the keyboard that composes a character', () => {
+  it('should leave Enter to the keyboard when it composes a character', () => {
     const onEnter = vi.fn();
-    render(<Field onEnter={onEnter} />);
+    render(<TextArea onEnter={onEnter} />);
 
-    expect(fireEvent.keyDown(field(), { isComposing: true, key: 'Enter' })).toBe(true);
+    fireEvent.keyDown(screen.getByRole('textbox'), { isComposing: true, key: 'Enter' });
+
     expect(onEnter).not.toHaveBeenCalled();
   });
 
-  it('leaves every Enter to the browser without onEnter', () => {
-    render(<Field />);
+  it('should let the browser make a line when it has no onEnter', () => {
+    render(<TextArea />);
 
-    expect(fireEvent.keyDown(field(), { key: 'Enter' })).toBe(true);
+    const makesLine = fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+
+    expect(makesLine).toBe(true);
   });
 });

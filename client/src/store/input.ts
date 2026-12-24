@@ -1,28 +1,28 @@
+/** What the visitor types: a question, a command, or the fields of the contact form. */
 import { atom } from 'jotai';
 
 import type { ChatInput } from '@cv-assistant/contract/payloads.ts';
 
-import { INPUT_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
+import { DEFAULT_INPUT, INPUT_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 
-import { currentExchangeState } from './exchanges';
+import { lastVisitorMessageTypeState } from './exchanges';
 
-export const currentInputState = atom<ChatInput>({ data: {}, type: INPUT_TYPE.DEFAULT });
+export const currentInputState = atom<ChatInput>(DEFAULT_INPUT);
 
-/** Alone in the field of the question, it opens the menu: what follows names a command. */
+/** Alone in the field of the question, it opens the menu of the commands. */
 export const COMMAND_PREFIX = '/';
 
 type InputValue = {
-  /** The field holds the name of a command. A slash put in front of a question leaves it a question. */
+  /** A slash put in front of a question leaves it a question. */
   isCommand?: boolean | undefined;
   /** Of the link that filled the field. */
   payload?: string | undefined;
   value: string;
 };
 
-/** What the field of the question holds. */
 export const questionValueState = atom<InputValue>({ value: '' });
 
-/** Write-only: what the visitor types is no longer the text of the link that filled the field, whose payload goes. */
+/** Write-only: a text typed by hand is no longer the one of a link, so the payload of that link goes. */
 export const typeTextState = atom(null, (get, set, value: string) => {
   const isCommand =
     value === COMMAND_PREFIX || (get(questionValueState).isCommand === true && value.startsWith(COMMAND_PREFIX));
@@ -31,32 +31,31 @@ export const typeTextState = atom(null, (get, set, value: string) => {
 
 export const EMPTY_CONTACT = { body: '', email: '', name: '' };
 
-/** Fields typed in the contact form. They stay when the visitor cancels it, until the message is sent: a draft. */
+/** What the visitor typed in the contact form: a draft, kept until the message is sent. */
 export const contactInputValueState = atom(EMPTY_CONTACT);
 
-/** Whether there is nothing to lose in the contact form. */
 export const isContactEmptyState = atom((get) =>
   Object.values(get(contactInputValueState)).every((text) => text.trim() === ''),
 );
 
-/** Write-only: shows a form without a word of the server. What the visitor typed in both stays. */
+/** Write-only: shows the form that the visitor asks for. What they typed in both stays. */
 export const chooseInputState = atom(null, (_get, set, type: ChatInput['type']) => {
   set(currentInputState, { data: {}, type });
 });
 
-/** Shows the form the server asks for. */
+/** Write-only: shows the form that the server asks for. */
 export const showInputState = atom(null, (get, set, input: ChatInput) => {
-  const lastMessage = get(currentExchangeState)?.question?.content.type;
-  // the page closed the form without waiting for this answer: the visitor can have opened it again since
+  const lastMessage = get(lastVisitorMessageTypeState);
+  // the page closed the form without waiting for this answer: the visitor may have opened it again since
   if (lastMessage === USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL) return;
 
   if (input.type !== INPUT_TYPE.CONTACT_SIMPLE) {
     // the server took the message: the next one starts empty
     if (lastMessage === USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND) set(contactInputValueState, EMPTY_CONTACT);
   } else if (get(isContactEmptyState)) {
-    // only then: a refusal that comes late would erase what the visitor corrects
-    const knownFields = Object.fromEntries(Object.entries(input.data).filter(([, text]) => text));
-    set(contactInputValueState, { ...EMPTY_CONTACT, ...knownFields });
+    // a refusal that comes late must not erase what the visitor corrects
+    const { body = '', email = '', name = '' } = input.data;
+    set(contactInputValueState, { body, email, name });
   }
   set(currentInputState, input);
 });

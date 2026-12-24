@@ -1,9 +1,6 @@
 import styled from 'styled-components';
 
-/**
- * It covers the page, whose ground is the wall behind the head. The engine writes data-activity with its first image:
- * the head and its shadows fade in then, over a page that already has its text.
- */
+/** The page paints the wall until the engine sets data-activity, with its first image, which then fades in. */
 export const Host = styled.div`
   position: absolute;
   inset: 0;

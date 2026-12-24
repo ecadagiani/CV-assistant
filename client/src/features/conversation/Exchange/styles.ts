@@ -13,7 +13,7 @@ export const Exchange = styled.section<{ $isOpening: boolean }>`
       --text-width: none;
     `}
 
-  /* the opening of the first conversation shown draws no line, and can have no answer */
+  /* the first conversation has no start line, and can have no greeting: its empty exchange takes no gap */
   &:empty + & {
     margin-top: calc(-1 * var(--gap-exchange));
   }

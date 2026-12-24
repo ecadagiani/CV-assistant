@@ -7,11 +7,11 @@ import { stillPage } from 'src/styles/still';
 import NoticeLine from 'src/ui/NoticeLine';
 
 /**
- * The page: the text beside the head or under it. The parts of the page read these properties:
- * --top-line, --inline-start, --inline-end: where the text can stand, between the edges and the notch of the screen.
- * --band-space: what the conversation keeps free above its first line. It follows the layout alone, so the width, and the
- *   height only where it crosses 30rem: a space that followed the height would move the text when a keyboard opens.
- * --text-bottom, --foot-gap: what stays free under the last line of the text, and between the replies and the input.
+ * The text beside the head, or under it. The parts of the page read these properties:
+ * --top-line, --inline-start, --inline-end: the edges of the text, clear of the notch.
+ * --band-space: the room above the first line. Fixed for each layout: if it followed the height of the page, a keyboard
+ *   that opens would move the text.
+ * --text-bottom, --foot-gap: the room under the last line, and between the replies and the input.
  */
 export const Page = styled.main`
   --page-height: var(--app-height, 100dvh);
@@ -25,10 +25,10 @@ export const Page = styled.main`
   --foot-gap: 12px;
   --foot-bottom: max(36px, env(safe-area-inset-bottom) + 8px);
 
-  position: absolute; /* in #root: fixed and shorter than the window, over a keyboard, it would color the bars of Safari */
+  position: absolute; /* not fixed: shorter than the window, above a keyboard, it would color the bars of Safari */
   inset: var(--app-top, 0) 0 auto;
   height: var(--page-height);
-  overflow: clip; /* not hidden, which lets a script or the focus scroll it: its parts are placed from its corner */
+  overflow: clip; /* not hidden: the focus could still scroll it, and take every part out of place */
   container: page / size;
   background: var(--wall);
 
@@ -63,7 +63,7 @@ export const Page = styled.main`
 
   ${stillPage}
 
-  /* on paper, a plain text as long as the conversation: its parts leave their places over each other */
+  /* on paper, the parts follow each other, on as many sheets as the conversation needs */
   @media print {
     position: static;
     height: auto;
@@ -72,7 +72,7 @@ export const Page = styled.main`
   }
 `;
 
-/** The text. Beside the head, the room fades into its plain color behind it, so that no edge crosses a line. */
+/** The text. Beside the head, the room behind it fades to a plain color, so that no edge crosses a line. */
 export const Column = styled.div`
   position: absolute;
   inset: 0 auto 0 var(--side);
@@ -113,13 +113,12 @@ export const Column = styled.div`
 `;
 
 /**
- * The conversation and the place of the head, both measured from the height that the foot leaves. They read:
+ * The conversation and the place of the head, in the height that the footer leaves. They read:
  * --band: the height of the head above the text.
- * --veil-target: where the text starts to show, over the height of --fade. The veil of the conversation moves to it.
- * --veil-at-last-answer: the same for a visitor who is at the last answer. The scroll of the chat stops under it.
- *   Once they read far above, --veil-target alone goes up, for no line of text to move. For a layout, both do: its
- *   question starts at the top.
- * --covered: the end of the text, under a notice.
+ * --veil-target: where the text starts to show, faded over --fade.
+ * --veil-at-last-answer: the same at the last answer. The chat scrolls the question right under it. For a visitor far
+ *   above, only --veil-target goes up, so that no line moves. For a layout, both do: its question starts at the top.
+ * --covered: the height of the text that a notice covers.
  */
 export const ConversationArea = styled.div`
   position: relative;
@@ -127,7 +126,7 @@ export const ConversationArea = styled.div`
   min-height: 0;
   container: list / size;
 
-  /* the ring of the conversation, which its own mask would hide */
+  /* the focus ring of the conversation, which its own mask would hide */
   &:has(> :focus-visible) {
     outline: 2px solid var(--signal);
     outline-offset: -2px;
@@ -136,7 +135,7 @@ export const ConversationArea = styled.div`
   > * {
     --line-end: calc(var(--top-line) + var(--target));
 
-    /* the space of the band also holds its fade and 4 px, so that nothing hides the first line of the conversation */
+    /* leaves room for the fade and 4 px more, so that nothing hides the first line */
     --band: min(${BAND.height}, var(--band-space) - var(--fade) - 4px);
     --veil-at-last-answer: var(--line-end);
     --veil-target: var(--veil-at-last-answer);
@@ -154,7 +153,7 @@ export const ConversationArea = styled.div`
     }
   }
 
-  /* the name starts beside the language, or right under the head */
+  /* on arrival, the name starts beside the language, or right under the head */
   ${Page}[data-arrival] & > * {
     --veil-at-last-answer: 0px;
     --fade: 4px;
@@ -173,7 +172,7 @@ export const ConversationArea = styled.div`
       --veil-target: var(--line-end);
     }
 
-    /* the welcome is as high as the page, unless it does not fit: the head then has its smallest height */
+    /* the welcome fills the page. Where it is longer, the head takes its smallest height */
     ${NO_KEYBOARD} ${Page}[data-arrival] & > * {
       --veil-at-last-answer: ${BAND.minHeight};
     }
@@ -182,14 +181,14 @@ export const ConversationArea = styled.div`
   @media print {
     container: none;
 
-    /* the dialog takes its place */
+    /* an open dialog is printed instead */
     :root:has(dialog[open]) & {
       display: none;
     }
   }
 `;
 
-/** The place of the head: empty, it only gives the head its rectangle. On arrival, the welcome holds the one above it. */
+/** An empty box that gives the head its rectangle. On arrival, on a narrow page, the welcome has its own. */
 export const HeadSlot = styled.div`
   --margin: max(56px, var(--page-height) * 0.14);
 
@@ -205,7 +204,7 @@ export const HeadSlot = styled.div`
   }
 
   ${whenBandFits(css`
-    /* the head folds behind a dialog, which is in the body and not in the page */
+    /* the head folds behind a dialog, which is in the body, outside the page */
     ${NO_KEYBOARD}:not(:has(dialog[open])) ${Page}:not([data-arrival], [data-reading]) & {
       --slot-top: max(${BAND.above}, env(safe-area-inset-top));
 
@@ -226,7 +225,7 @@ export const HeadSlot = styled.div`
   }
 `;
 
-/** As high as the top line, which it follows: in a low page, the menu of the input goes over the language. */
+/** With the z-index of the top bar, and after it: on a low page, the menu of the input goes over the language. */
 export const Footer = styled.footer`
   position: relative;
   z-index: var(--z-line);

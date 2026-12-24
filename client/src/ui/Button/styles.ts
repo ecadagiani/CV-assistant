@@ -2,7 +2,7 @@ import styled from 'styled-components';
 
 import { DISABLED, disabledColors, ENABLED, hoverColors, pressedColors } from 'src/styles/controls';
 
-/** As high as a finger needs, around a box that looks less high. */
+/** As high as a finger needs, around a box that looks lower. */
 export const Button = styled.button`
   display: inline-flex;
   align-items: stretch;

@@ -4,65 +4,45 @@ import { atomWithDefault } from 'jotai/utils';
 
 import { safeLocalStorage } from 'src/utils/safeLocalStorage';
 
-import { isReadOnlyState, readUrlFlag } from './urlFlags';
+import { isReadOnlyState } from './urlFlags';
 
-/**
- * Reads the initial value of a chat id: from the query string when it names a user or a conversation
- * (and saves it to local storage), otherwise from local storage.
- * `key` is the query string parameter and the local storage key.
- */
-function readInitialChatId(key: 'conversationId' | 'userId'): null | string {
-  const urlParams = new URLSearchParams(window.location.search);
-  const incognitoMode = readUrlFlag(window.location.search, 'incognito');
-  // if we have query string, use it
-  if (urlParams.get('userId') || urlParams.get('conversationId')) {
-    const queryValue = urlParams.get(key);
-    if (queryValue) {
-      // if userId is in query string
-      try {
-        // Typed as the string an id is meant to be: the value is whatever JSON the URL holds
-        const value = JSON.parse(queryValue) as string;
-        if (!incognitoMode) safeLocalStorage.setItem(key, JSON.stringify(value)); // save to local storage
-        return value;
-      } catch {
-        /* empty */
-      }
-    } else if (!incognitoMode) {
-      // if userId is not in query string remove from local storage
-      safeLocalStorage.removeItem(key);
-    }
-    return null;
-  }
+type VisitorIds = { conversationId: null | string; userId: null | string };
 
-  // if no query string, get local storage key value
-  const storedValue = safeLocalStorage.getItem(key);
-  if (storedValue) {
-    try {
-      // Written by chatIdAtom below, as a JSON string or null
-      return JSON.parse(storedValue) as null | string;
-    } catch {
-      /* empty */
-    }
-  }
-  return null;
+/** Reads an id with or without its quotes. Past versions saved the text `null` when there was none. */
+function parseId(text: null | string): null | string {
+  const id = /^"?([\w-]+)"?$/.exec(text ?? '')?.[1];
+  return id === undefined || id === 'null' ? null : id;
 }
 
-/**
- * Creates the atom of a chat id, initialized by readInitialChatId and saved to local storage on every set,
- * except in incognito mode. Takes a value, not an updater function.
- * Where the storage is not usable, the id lives in the atom alone, until the page is closed.
- */
-function chatIdAtom(key: 'conversationId' | 'userId') {
-  const valueAtom = atomWithDefault(() => readInitialChatId(key));
+/** Takes both ids from the link as soon as it holds one: a user never gets the conversation of another. */
+export function chooseIds(search: string, saved: VisitorIds): VisitorIds {
+  const params = new URLSearchParams(search);
+  const linked = { conversationId: parseId(params.get('conversationId')), userId: parseId(params.get('userId')) };
+  if (linked.conversationId ?? linked.userId) return linked;
+  return { conversationId: parseId(saved.conversationId), userId: parseId(saved.userId) };
+}
+
+const initialIdsState = atom(() =>
+  chooseIds(window.location.search, {
+    conversationId: safeLocalStorage.getItem('conversationId'),
+    userId: safeLocalStorage.getItem('userId'),
+  }),
+);
+
+/** An atom that saves in the browser each id it is given, except in a conversation that is only read. */
+function savedIdAtom(key: keyof VisitorIds) {
+  const idState = atomWithDefault((get) => get(initialIdsState)[key]);
   return atom(
-    (get) => get(valueAtom),
-    (get, set, value: null | string) => {
-      set(valueAtom, value);
-      if (!get(isReadOnlyState)) safeLocalStorage.setItem(key, JSON.stringify(value));
+    (get) => get(idState),
+    (get, set, id: null | string) => {
+      set(idState, id);
+      if (get(isReadOnlyState)) return;
+      if (id === null) safeLocalStorage.removeItem(key);
+      else safeLocalStorage.setItem(key, JSON.stringify(id));
     },
   );
 }
 
-export const userIdState = chatIdAtom('userId');
+export const userIdState = savedIdAtom('userId');
 
-export const conversationIdState = chatIdAtom('conversationId');
+export const conversationIdState = savedIdAtom('conversationId');
