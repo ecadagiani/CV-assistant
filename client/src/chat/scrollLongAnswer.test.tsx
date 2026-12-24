@@ -189,6 +189,15 @@ describe('useCreateContextChatScroll, during its smooth scroll to a new question
     expect(layout.chatScrolls).toStrictEqual([{ behavior: 'instant', top: START + 30 }]);
   });
 
+  it('goes back to the question when Safari lands past it, and tells the end of the scroll before its last move', () => {
+    askLongQuestion();
+    layout.scrollTop = START + 10;
+
+    fireEvent(list(), new Event('scrollend'));
+
+    expect(layout.chatScrolls).toStrictEqual([{ behavior: 'instant', top: START }]);
+  });
+
   it('lets it land when the page changes its size meanwhile', () => {
     askLongQuestion();
     layout.exchangeTop += 100;

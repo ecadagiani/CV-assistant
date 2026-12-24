@@ -137,6 +137,8 @@ export const useCreateContextChatScroll = () => {
 
   /** Catches up with what came during a smooth scroll of the chat. */
   const onListScrollEnd = useEffectEvent((messageList: HTMLElement) => {
+    // first: Safari can tell the end before the last move, which would pass for one of the visitor once the chat follows
+    readPosition(messageList);
     if (modeRef.current === 'gliding') modeRef.current = 'following';
     follow(messageList, { behavior: 'instant' });
   });
