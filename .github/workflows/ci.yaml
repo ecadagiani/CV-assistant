@@ -75,13 +75,14 @@ jobs:
         run: npm run build --workspace client
 
   client-browser:
-    name: Client in ${{ matrix.browser }}
+    name: Client in ${{ matrix.browser }}, ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
+        part: [1/2, 2/2]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -99,7 +100,7 @@ jobs:
         run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Browser tests
-        run: npm run test:e2e --workspace client -- --project=${{ matrix.browser }}
+        run: npm run test:e2e --workspace client -- --project=${{ matrix.browser }} --shard=${{ matrix.part }}
 
   # the check that the ruleset of main requires. It always runs: GitHub takes a job that is skipped for a success
   client:

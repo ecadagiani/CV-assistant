@@ -1,8 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from 'vite';
 
-/** How many tests run at once, each in a worker of Playwright with a site and a fake API of its own. */
-export const NB_WORKERS = 4;
+/** How many files of tests run at once, each in a worker of Playwright with a site and a fake API of its own. */
+export const NB_WORKERS = process.env['CI'] ? 2 : 4; // the CI has four processors, for the pages and the tests
 /** Between the ports of two workers: the ports next to those of the first one belong to other servers and worktrees. */
 const STRIDE = 5000;
 

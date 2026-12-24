@@ -20,7 +20,6 @@ const baseURL = urlOf(CLIENT_PORT);
 // Not the dev server: its StrictMode double mount sends two start requests per page load.
 export default defineConfig({
   forbidOnly: isCi,
-  fullyParallel: true,
   projects: [
     {
       name: 'chromium',

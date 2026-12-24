@@ -21,12 +21,12 @@ const PAPER = { height: 1000, width: 718 };
 const BLACK = 'rgb(0, 0, 0)';
 const WHITE = 'rgb(255, 255, 255)';
 
-let api: FakeApi;
+let api: FakeApi | undefined;
 
 test.use({ colorScheme: 'dark' });
 
 test.afterEach(async () => {
-  await api.close();
+  await api?.close(); // a test that is skipped has none
 });
 
 /** The media before the size: the page is never as narrow as a sheet on the screen. */
