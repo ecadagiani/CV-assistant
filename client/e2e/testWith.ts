@@ -1,6 +1,6 @@
-import { test } from '@playwright/test';
-
 import type { FakeApi } from './fakeApi.ts';
+
+import { test } from './test.ts';
 
 /**
  * The `test` of a spec whose page talks to a fake API. Each test has an API of its own, which it can take as `api`: it

@@ -1,7 +1,7 @@
 /** What the page tells by its colors, in those that the visitor chose for every page (the high contrast of Windows). */
 import type { Locator, Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import type { FakeApi } from './fakeApi.ts';
 
@@ -11,6 +11,7 @@ import { openPage, startFormApi } from './formApi.ts';
 import { DESKTOP, openAnswer } from './layoutApi.ts';
 import { askLongQuestion, openPage as openLongPage, startPageApi } from './pageApi.ts';
 import { wheel } from './scroll.ts';
+import { test } from './test.ts';
 
 let api: FakeApi;
 

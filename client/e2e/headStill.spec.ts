@@ -15,6 +15,7 @@ import {
 import { readImage } from './headPixels.ts';
 import { askAndWait, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 import { wheel } from './scroll.ts';
+import { removeWebgl2 } from './test.ts';
 import { testWith } from './testWith.ts';
 
 const SIZE = [620, 340] as const;
@@ -23,6 +24,7 @@ const test = testWith(startPageApi);
 let errors: string[];
 
 test.describe.configure(HEAD_TEST_TIMEOUT);
+test.use({ hasWebgl2: true });
 
 test.beforeEach(async ({ page }) => {
   errors = collectErrors(page);
@@ -113,17 +115,7 @@ test('is hidden from a visitor who chose the colors of the pages', async ({ brow
 });
 
 for (const [reason, breakWebgl] of [
-  [
-    'has no WebGL2',
-    () => {
-      type GetContext = (this: HTMLCanvasElement, kind: string) => unknown;
-      const getContext = Reflect.get(HTMLCanvasElement.prototype, 'getContext') as GetContext;
-      const getOther: GetContext = function getOther(kind) {
-        return kind === 'webgl2' ? null : getContext.call(this, kind);
-      };
-      Reflect.set(HTMLCanvasElement.prototype, 'getContext', getOther);
-    },
-  ],
+  ['has no WebGL2', removeWebgl2],
   [
     'refuses its shaders',
     () => {

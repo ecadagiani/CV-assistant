@@ -7,19 +7,10 @@ const isCi = Boolean(process.env['CI']);
 const chromiumPath = process.env['PLAYWRIGHT_CHROMIUM_PATH'];
 
 /**
- * Without a graphics card, the processor draws the head, and works ten seconds for the first image of a page: the specs of
- * the head have a Chromium of their own, and the other one shows the flat image that needs no graphics card.
- */
-const HEAD_SPECS = '**/head*.spec.ts';
-/**
  * On Linux, the Chromium of the tests fits each letter to whole pixels unless told otherwise, 8 px wide instead of 7.5,
  * and every line grows by 7 %. With the usual settings of Linux, the Chrome of a visitor keeps the width of the font.
  */
 const LETTER_WIDTHS = '--font-render-hinting=slight';
-const chromium = (...args: string[]) => ({
-  ...devices['Desktop Chrome'],
-  launchOptions: { args: [LETTER_WIDTHS, ...args], ...(chromiumPath ? { executablePath: chromiumPath } : {}) },
-});
 
 const baseURL = `http://localhost:${String(CLIENT_PORT)}`;
 
@@ -29,8 +20,13 @@ const baseURL = `http://localhost:${String(CLIENT_PORT)}`;
 export default defineConfig({
   forbidOnly: isCi,
   projects: [
-    { name: 'chromium', testIgnore: HEAD_SPECS, use: chromium('--disable-3d-apis') },
-    { name: 'chromium-head', testMatch: HEAD_SPECS, use: chromium() },
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        launchOptions: { args: [LETTER_WIDTHS], ...(chromiumPath ? { executablePath: chromiumPath } : {}) },
+      },
+    },
     { name: 'firefox', use: devices['Desktop Firefox'] },
     { name: 'webkit', use: devices['Desktop Safari'] },
   ],

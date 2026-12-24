@@ -12,6 +12,7 @@ import { testWith } from './testWith.ts';
 const test = testWith(startPageApi);
 
 test.describe.configure(HEAD_TEST_TIMEOUT);
+test.use({ hasWebgl2: true });
 
 test.beforeEach(async ({ browserName, page }) => {
   await needWebgl2(page, browserName);

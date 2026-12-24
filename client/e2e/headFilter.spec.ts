@@ -16,7 +16,7 @@ import { testWith } from './testWith.ts';
 const test = testWith(startPageApi);
 
 test.describe.configure(HEAD_TEST_TIMEOUT);
-test.use({ storageState: { cookies: [], origins: [] } }); // a head that moves
+test.use({ hasWebgl2: true, storageState: { cookies: [], origins: [] } }); // a head that moves
 
 /** The share of the image that has edges around a place: the cells have some everywhere, the large ones have fewer. */
 async function readFineness(page: Page, { x, y }: Point): Promise<number> {

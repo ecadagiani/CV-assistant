@@ -1,7 +1,7 @@
 /** The page on paper: the conversation alone, whole, and nothing that only a screen can use. */
 import type { Locator, Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
@@ -11,9 +11,10 @@ import { DENSE_TIMELINE, DENSE_TIMELINE_NOW } from '../test/helpers/denseTimelin
 import { DATE, serverText } from '../test/helpers/textMessages.ts';
 import { chat, chatInput, reply } from './chatPage.ts';
 import { deck, startDeckApi } from './deck.ts';
-import { head, HEAD_TEST_TIMEOUT, HEAD_WAIT } from './headPage.ts';
+import { head, HEAD_WAIT } from './headPage.ts';
 import { openAnswer, startLayoutApi } from './layoutApi.ts';
 import { askAndWait, askLongQuestion, GREETING, NAME, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
+import { test } from './test.ts';
 
 /** A sheet of A4 between its margins. */
 const PAPER = { height: 1000, width: 718 };
@@ -51,7 +52,6 @@ async function expectOneUnderTheOther(parts: Locator) {
 test('prints the conversation alone, in black on white, under the name and the address of the site', async ({
   page,
 }) => {
-  test.setTimeout(HEAD_TEST_TIMEOUT.timeout);
   api = await startPageApi();
   await openPage(page, 1440, 900);
   await askAndWait(page, SHORT_QUESTION);

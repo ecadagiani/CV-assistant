@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
@@ -14,6 +14,7 @@ import { chat, reply } from './chatPage.ts';
 import { expectFront, startDeckApi } from './deck.ts';
 import { openPage, startFormApi } from './formApi.ts';
 import { DESKTOP, openAnswer, startLayoutApi } from './layoutApi.ts';
+import { test } from './test.ts';
 
 const TITLE = 'Acme Robotics';
 const EVENT: TimelineEvent = {

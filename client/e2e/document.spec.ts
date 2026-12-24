@@ -1,7 +1,9 @@
 /** What the page gives besides the application: its icons, the card of a shared link, the licenses, and no JavaScript. */
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+
+import { test } from './test.ts';
 
 /** The type of a file of the site. A missing file would answer too, with the page itself. */
 async function typeOf(page: Page, path: string): Promise<string | undefined> {

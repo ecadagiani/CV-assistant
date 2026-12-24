@@ -122,16 +122,18 @@ test('shows when a question was sent under the pointer', async ({ api, page }) =
   await expect(sentTime(page)).toHaveText(/^\d{1,2}:\d{2}\s[AP]M$/);
 });
 
-test('shows when a question was sent after a tap, until the next one', async ({ api, browser, browserName }) => {
-  test.skip(browserName === 'firefox', 'Playwright gives Firefox no screen without a pointer');
-  const page = await browser.newPage({ hasTouch: true, isMobile: true, viewport: { height: 844, width: 390 } });
-  await openAndAsk(page, api);
-  await expect(sentTime(page)).toBeHidden();
-  await lastExchange(page).getByRole('heading', { name: QUESTION }).tap();
-  await expect(sentTime(page)).toBeVisible();
-  await lastExchange(page).getByRole('heading', { name: QUESTION }).tap();
-  await expect(sentTime(page)).toBeHidden();
-  await page.close();
+test.describe('on a phone', () => {
+  test.skip(({ browserName }) => browserName === 'firefox', 'Playwright gives Firefox no screen without a pointer');
+  test.use({ hasTouch: true, isMobile: true, viewport: { height: 844, width: 390 } });
+
+  test('shows when a question was sent after a tap, until the next one', async ({ api, page }) => {
+    await openAndAsk(page, api);
+    await expect(sentTime(page)).toBeHidden();
+    await lastExchange(page).getByRole('heading', { name: QUESTION }).tap();
+    await expect(sentTime(page)).toBeVisible();
+    await lastExchange(page).getByRole('heading', { name: QUESTION }).tap();
+    await expect(sentTime(page)).toBeHidden();
+  });
 });
 
 test('leaves out of a copy what only a screen reader says', async ({ api, page }) => {

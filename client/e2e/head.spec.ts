@@ -30,6 +30,7 @@ const test = testWith(startPageApi);
 let errors: string[];
 
 test.describe.configure(HEAD_TEST_TIMEOUT);
+test.use({ hasWebgl2: true });
 
 test.beforeEach(async ({ page }) => {
   errors = collectErrors(page);
