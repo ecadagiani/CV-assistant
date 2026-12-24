@@ -17,14 +17,14 @@ const DRAWINGS: Record<ColorScheme, Drawing> = {
   light: { accent: '#c4140a', head: '#ffffff', headShade: '#3e4249', line: '#2b2e33' },
 };
 
-/** The head that steps back: halfway to the wall. In light, an even mix would flatten it: its shadows stay darker. */
+/** The head without a connection: halfway to the wall. In light, an even mix would flatten it: its shadows stay darker. */
 const DIMMED_DRAWINGS: Record<ColorScheme, Drawing> = {
   dark: { accent: '#ff2a1f', head: '#989897', headShade: '#2f3035', line: '#26272b' },
   light: { accent: '#c4140a', head: '#f4f5f6', headShade: '#a3a6ac', line: '#8f9298' },
 };
 
 type Look = {
-  /** The head steps back: the visitor reads beside it, or the connection is lost. */
+  /** The connection is lost. Nothing else dims the head: its colors never depend on what the visitor reads. */
   isDimmed: boolean;
   /** The head stands beside the text, not above it. */
   isSide: boolean;

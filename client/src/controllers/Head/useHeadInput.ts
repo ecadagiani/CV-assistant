@@ -38,21 +38,19 @@ export function useHeadInput(refs: PageRefs, isReadingPage: boolean): HeadInput 
   if (!places) return null;
 
   const { dialog, field, footer, list, slot } = places;
-  const isReading = isReadingPage || dialog !== null;
   const caret = field && !isContactFormOpen ? caretPoint(field, question) : centerOf(field ?? footer);
 
   return {
     activity: pageActivity({
       isOffline,
-      isReading,
+      isReading: isReadingPage || dialog !== null,
       isReadOnly,
       // a draft is not enough: the visitor may have left it, for a dialog for example
       isTyping: field !== null && (isContactFormOpen || question !== ''),
       isWaiting,
     }),
     isCalm: isFaceFrozen || hasReducedMotion,
-    // above the text, the head leaves a visitor who reads instead of stepping back
-    palette: headPalette({ isDimmed: isOffline || (isSide && isReading), isSide, scheme }),
+    palette: headPalette({ isDimmed: isOffline, isSide, scheme }),
     places: { caret, slot, text: centerOf(dialog ?? list) },
     speech: isReadOnly ? null : speechOf(exchange, { isWhole: isAnswerWhole, language }),
   };

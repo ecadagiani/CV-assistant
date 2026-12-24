@@ -139,18 +139,20 @@ describe('Head', () => {
     expect(lastInput()).toMatchObject({ activity: 'listening', places: { caret: { x: 40, y: 520 } } });
   });
 
-  it('steps back beside a visitor who reads the page, and keeps its colors above them', async () => {
+  it.each([
+    ['above', false],
+    ['beside', true],
+  ])('keeps its colors %s a visitor who reads the page', async (_place, isSide) => {
     await openPage({ isReading: true });
+    if (isSide) matchQueries(MEDIA.side);
+
     expect(lastInput()).toMatchObject({
       activity: 'reading',
-      palette: headPalette({ isDimmed: false, isSide: false, scheme: 'light' }),
+      palette: headPalette({ isDimmed: false, isSide, scheme: 'light' }),
     });
-
-    matchQueries(MEDIA.side);
-    expect(lastInput()?.palette).toStrictEqual(headPalette({ isDimmed: true, isSide: true, scheme: 'light' }));
   });
 
-  it('looks at the dialog that is open beside it, and steps back, even over a draft', async () => {
+  it('looks at the dialog that is open beside it, and keeps its colors, even over a draft', async () => {
     await openPage();
     matchQueries(MEDIA.side);
     setStoreValue(defaultInputValueState, { value: 'Who' });
@@ -160,7 +162,7 @@ describe('Head', () => {
 
     expect(lastInput()).toMatchObject({
       activity: 'reading',
-      palette: headPalette({ isDimmed: true, isSide: true, scheme: 'light' }),
+      palette: headPalette({ isDimmed: false, isSide: true, scheme: 'light' }),
       places: { text: { x: 200, y: 300 } },
     });
   });

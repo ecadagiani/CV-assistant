@@ -46,6 +46,10 @@ export async function readImage(page: Page): Promise<Block[]> {
 
 export const meanLight = (blocks: Block[]) => blocks.reduce((sum, { light }) => sum + light, 0) / blocks.length;
 
+/** How much the light changes from one image to another of the same size, in the block where it changes most. */
+export const largestChange = (before: Block[], after: Block[]) =>
+  Math.max(...before.map(({ light }, index) => Math.abs(light - (after[index]?.light ?? NaN))));
+
 type Box = { bottom: number; left: number; right: number; top: number };
 
 /** The part of the page that these blocks cover. */

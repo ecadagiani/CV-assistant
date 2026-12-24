@@ -3,7 +3,7 @@ import { expect } from '@playwright/test';
 
 import { boxOf } from './chatPage.ts';
 import { expectActivity, HEAD_TEST_TIMEOUT, HEAD_WAIT, needWebgl2 } from './headPage.ts';
-import { boundsOf, meanLight, readImage } from './headPixels.ts';
+import { boundsOf, largestChange, meanLight, readImage } from './headPixels.ts';
 import { headSlot } from './headSlot.ts';
 import {
   askAndWait,
@@ -80,6 +80,22 @@ test('stands behind the text of the page', async ({ page }) => {
 
 const isCells = ({ isCells: isDrawn }: { isCells: boolean }) => isDrawn;
 
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`keeps its colors beside a timeline, in ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await openPage(page, 1440, 900);
+    await expectActivity(page, 'idle');
+    await page.waitForTimeout(700); // it fades in
+    const welcome = await readImage(page);
+
+    await askAndWait(page, LONG_QUESTION);
+    await expectActivity(page, 'reading');
+    await page.waitForTimeout(700); // its colors would fade
+
+    expect(largestChange(welcome, await readImage(page))).toBeLessThan(1);
+  });
+}
+
 test('leaves the room of a phone to a timeline, then comes back', async ({ page }) => {
   await openPage(page, 390, 844);
   await askAndWait(page, LONG_QUESTION);
@@ -111,9 +127,5 @@ test('leaves the same room behind it on a phone that has turned as on a page tha
   await expect.poll(async () => (await readImage(page)).some(isCells), HEAD_WAIT).toBe(true);
   await page.setViewportSize({ height: 844, width: 390 });
 
-  const largestChange = async () => {
-    const turned = await readImage(page);
-    return Math.max(...opened.map(({ light }, index) => Math.abs(light - (turned[index]?.light ?? NaN))));
-  };
-  await expect.poll(largestChange, HEAD_WAIT).toBeLessThan(1);
+  await expect.poll(async () => largestChange(opened, await readImage(page)), HEAD_WAIT).toBeLessThan(1);
 });
