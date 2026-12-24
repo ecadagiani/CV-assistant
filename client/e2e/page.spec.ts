@@ -74,7 +74,7 @@ test('follows the theme of the system, also when it changes', async ({ page }) =
  * The elements at the middle of the top and of the bottom of the window that Safari can take the color of its bars from:
  * a fixed or sticky one, unless it is as large as the window and under the zero layer.
  */
-const colorsOfTheBars = (page: Page) =>
+const elementsThatColorTheBars = (page: Page) =>
   page.evaluate(() =>
     [1, window.innerHeight - 1].flatMap((y) =>
       document
@@ -95,14 +95,14 @@ test('leaves the bars of Safari to the color of the page, the only one that they
   await page.setViewportSize({ height: 844, width: 390 });
   await page.goto('/');
   await expect(chat(page).getByText(WELCOME)).toBeVisible();
-  expect(await colorsOfTheBars(page)).toStrictEqual([]);
+  expect(await elementsThatColorTheBars(page)).toStrictEqual([]);
 
   // over a keyboard, the page is shorter than the window
   await page.locator('html').evaluate((html) => {
     html.style.setProperty('--app-height', '400px');
   });
   await expect(page.locator('#chat-container')).toHaveCSS('height', '400px');
-  expect(await colorsOfTheBars(page)).toStrictEqual([]);
+  expect(await elementsThatColorTheBars(page)).toStrictEqual([]);
 });
 
 test('keeps the two values of each color, for a part of the page that has a scheme of its own', async ({ page }) => {
