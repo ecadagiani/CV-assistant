@@ -7,7 +7,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import apiManifest from '../../../package.json' with { type: 'json' };
 import { useApp } from '../../../test/helpers/httpServer.ts';
+import { readJson } from '../../utils/files/index.ts';
 import createApp from './index.ts';
 
 vi.mock('../../routes/index.ts', () => {
@@ -96,6 +98,13 @@ describe('the app', () => {
     expect(response.headers.get('Content-Security-Policy')?.split(';')).toStrictEqual(
       directives.map(([name, sources]) => [name, ...sources].join(' ')),
     );
+  });
+
+  // the browser tests import the helmet of the root: an upgrade in the API alone would leave them on the old directives
+  it('takes these directives from the same version of helmet as the browser tests', () => {
+    const { helmet: version } = apiManifest.dependencies;
+
+    expect(readJson('../package.json')).toMatchObject({ devDependencies: { helmet: version } });
   });
 
   it('gives the routes the JSON of a request', async () => {
