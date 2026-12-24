@@ -106,6 +106,32 @@ test('goes back to a short answer that the visitor has touched once their phone 
   expect(Math.abs((await boxOf(exchange)).y - y)).toBeLessThanOrEqual(1);
 });
 
+test('stays at the question that the visitor has touched when Safari shows the start of the conversation in a turn', async ({
+  api,
+  page,
+}) => {
+  // on an iPhone, a text that was as high as the page is already back at its start when the page learns that it has
+  // turned: Safari must lay it out at its new width before its new height
+  await page.addInitScript(() => {
+    window.addEventListener('resize', () => {
+      document.querySelector('#message-list')?.scrollTo({ behavior: 'instant', top: 0 });
+    });
+  });
+  await openPage(page, PORTRAIT.width, PORTRAIT.height);
+  const answer = holdAnswer(api);
+  await ask(page, LAST);
+  await answer.finish(8); // it fits in the page of a phone that is straight, and not in the other one
+  await expect(reply(page, 'Skills')).toBeVisible();
+  await expectAtTop(page, LAST);
+  await exchangeOf(page, LAST).click();
+
+  for (const size of [LANDSCAPE, PORTRAIT]) {
+    await page.setViewportSize(size);
+    await restingPlace(page);
+    await expectAtTop(page, LAST);
+  }
+});
+
 test('keeps in place what a visitor reads above a short answer while their phone turns', async ({ api, page }) => {
   await openPage(page, PORTRAIT.width, PORTRAIT.height);
   await askLongQuestion(page, api, FIRST);
