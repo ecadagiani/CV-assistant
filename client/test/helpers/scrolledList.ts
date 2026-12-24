@@ -16,6 +16,7 @@ import { DATE, storedText } from './textMessages.ts';
 export const LIST_ID = 'list';
 export const EXCHANGE_ID = 'exchange';
 const LIST_HEIGHT = 600;
+const LIST_WIDTH = 390;
 
 export const layout = {
   /** The scrolls that the chat asked for: none moves the list, the test does it with moveTo. */
@@ -24,6 +25,7 @@ export const layout = {
   /** Where the last exchange starts in the content. Out of reach unless a test says so: it fits in the screen. */
   exchangeTop: Infinity,
   listHeight: LIST_HEIGHT,
+  listWidth: LIST_WIDTH,
   scrollTop: 0,
 };
 
@@ -37,9 +39,11 @@ export function stubLayout(): void {
     contentHeight: 0,
     exchangeTop: Infinity,
     listHeight: LIST_HEIGHT,
+    listWidth: LIST_WIDTH,
     scrollTop: 0,
   });
   vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => layout.listHeight);
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => layout.listWidth);
   vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(() => layout.contentHeight);
   vi.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(() => layout.scrollTop);
   vi.spyOn(Element.prototype, 'scrollTop', 'set').mockImplementation((top) => {

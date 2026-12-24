@@ -2,6 +2,7 @@
 import { expect } from '@playwright/test';
 
 import { ask, boxOf, chat, chatInput, exchangeOf, reply } from './chatPage.ts';
+import { pretendTouchScreen } from './formApi.ts';
 import { headSlot } from './headSlot.ts';
 import { askAndWait, askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 import { expectAtTop, restingPlace, wheel } from './scroll.ts';
@@ -157,6 +158,31 @@ test('keeps in sight the question that a visitor has started to pass when their 
   await page.setViewportSize({ height: 292, width: 844 });
   await restingPlace(page);
   await expect(chat(page).getByText(LAST)).toBeInViewport({ ratio: 1 });
+});
+
+test('keeps in place an answer that a visitor has started to read when a keyboard makes the window shorter', async ({
+  api,
+  page,
+}) => {
+  await pretendTouchScreen(page);
+  await openPage(page, PORTRAIT.width, PORTRAIT.height);
+  await askLongQuestion(page, api, FIRST);
+  await askLongQuestion(page, api, LAST);
+  await wheel(page, 150);
+  const question = chat(page).getByText(LAST);
+  const { y } = await boxOf(question);
+  await chatInput(page).focus();
+
+  // the text takes the place of the head, then gives it back
+  for (const [height, nbHeads] of [
+    [430, 0],
+    [PORTRAIT.height, 1],
+  ] as const) {
+    await page.setViewportSize({ height, width: PORTRAIT.width });
+    await expect(headSlot(page)).toHaveCount(nbHeads);
+    await restingPlace(page);
+    expect(Math.abs((await boxOf(question)).y - y)).toBeLessThanOrEqual(1);
+  }
 });
 
 test('does not take the turn of a phone for a visitor who leaves the answer that they read', async ({ api, page }) => {

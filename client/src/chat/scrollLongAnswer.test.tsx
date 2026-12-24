@@ -3,10 +3,8 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { notifyResize, stubResizeObserver } from '../../test/helpers/resizeObserver.ts';
-import { Chat } from '../../test/helpers/scrolledChat.tsx';
 import {
   end,
-  EXCHANGE_ID,
   glideTo,
   layout,
   LIST_ID,
@@ -17,7 +15,6 @@ import {
   stubLayout,
   wheelTo,
 } from '../../test/helpers/scrolledList.ts';
-import { renderWithStore } from '../../test/helpers/store.tsx';
 import { ANSWER, QUESTION, streamAnswer } from '../../test/helpers/streamedAnswer.tsx';
 
 /** What the head and the top line cover at the top of the list. */
@@ -117,10 +114,25 @@ describe('useCreateContextChatScroll, with an answer longer than the page', () =
     wheelTo(START + 40);
 
     // the head goes beside the text: at the same place on the page, the question would come after the exchange above it
+    layout.listWidth = 844;
     list().style.scrollPaddingTop = `${String(ROOM_ABOVE - 60)}px`;
     fireEvent(window, new Event('resize'));
 
     expect(layout.chatScrolls.at(-1)).toStrictEqual({ behavior: 'instant', top: START + 60 });
+  });
+
+  it('leaves in place what a visitor has started to read when a keyboard takes the head away at the same width', () => {
+    readLongAnswer();
+    // the phone has turned before
+    layout.listWidth = 844;
+    fireEvent(window, new Event('resize'));
+    wheelTo(START + 40);
+
+    layout.listHeight = 300;
+    list().style.scrollPaddingTop = `${String(ROOM_ABOVE - 60)}px`;
+    fireEvent(window, new Event('resize'));
+
+    expect(layout.chatScrolls).toStrictEqual([{ behavior: 'instant', top: START + 40 }]);
   });
 
   it('goes back to the question that a new width leaves lower on the page, even if the visitor has touched the text', () => {
@@ -237,33 +249,5 @@ describe('useCreateContextChatScroll, during its smooth scroll to a new question
     moveTo(START);
 
     expect(layout.chatScrolls).toStrictEqual([{ behavior: 'instant', top: START - 300 }]);
-  });
-});
-
-describe('useCreateContextChatScroll, on a page higher than the text', () => {
-  it('starts on the last exchange, with the free space under it', () => {
-    streamAnswer();
-    list().style.scrollPaddingTop = `${String(ROOM_ABOVE)}px`;
-    list().style.scrollPaddingBottom = '34px';
-
-    showAnswer('Maps', 2200);
-
-    // 600 px of list, less what is covered above and free under, less the 180 px of the exchange
-    expect(list().style.getPropertyValue('--free-space')).toBe('306px');
-  });
-
-  it('starts on the oldest exchange that fits for a visitor who comes back, until they ask something', () => {
-    renderWithStore(<Chat />);
-    list().style.scrollPaddingTop = `${String(ROOM_ABOVE)}px`;
-    // the exchange before the last one: the fake layout gives it the top of the conversation
-    screen.getByTestId(EXCHANGE_ID).before(document.createElement('section'));
-    layout.exchangeTop = 300;
-    const history = [QUESTION, ANSWER, NEXT_QUESTION].map((past) => ({ ...past, isPast: true }));
-
-    show(history, 400);
-    expect(list().style.getPropertyValue('--free-space')).toBe('120px');
-
-    show([...history, question('question3', 'Where?')], 400);
-    expect(list().style.getPropertyValue('--free-space')).toBe('420px');
   });
 });

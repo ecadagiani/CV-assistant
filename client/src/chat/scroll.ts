@@ -4,9 +4,11 @@
  * is the start of this exchange: the answer grows under the page, and no line that is read moves. Until the first
  * question, it is the top of the page.
  * The chat follows this target up and down, when a message comes or grows, and when the text or the list changes its
- * size. It leaves the visitor where they scroll to, above the target or under it, and a new width keeps in place what
- * they read there. It follows again once they are back at the target, ask something, or change the conversation, and when
- * the page asks for the last exchange (showCurrentExchange), like the contact form when it opens.
+ * size. It leaves the visitor where they scroll to, above the target or under it, and a new size of the window keeps in
+ * place what they read there. One exception: a new width can leave above the question a visitor who has just started to
+ * read down from it, and the chat then goes back to the question.
+ * It follows again once they are back at the target, ask something, or change the conversation, and when the page asks
+ * for the last exchange (showCurrentExchange), like the contact form when it opens.
  * scrollMode.ts tells the moves of the visitor from the others, scrollTarget.ts computes the target, listGeometry.ts
  * measures the page, and anchor.ts holds the text in place.
  */
@@ -219,9 +221,7 @@ export const useCreateContextChatScroll = () => {
   );
 
   // a new width gives other lines to the text, and can move the head above it or beside it
-  const followResize = useEffectEvent(() => {
-    const messageList = messageListRef.current;
-    if (!messageList) return;
+  const followResize = useEffectEvent((messageList: HTMLElement, isNewWidth: boolean) => {
     // first: the space left for the former width can be too short for the text to go back to its place
     fitFreeSpace(messageList);
     const isReading = modeRef.current === 'above' || modeRef.current === 'under';
@@ -229,15 +229,23 @@ export const useCreateContextChatScroll = () => {
     // a move of the chat, or of the browser when the text got shorter: not one of the visitor
     lastPosition.current = getScrollPosition(messageList);
     // the text starts higher beside the head than under it: the same place on the page can be above the question for a
-    // visitor who had started to read down from it, and even leave it under the page of a phone that turns
+    // visitor who had started to read down from it, and even leave it under the page of a phone that turns.
+    // Not at the same width: a keyboard that makes the window shorter takes the head away until it closes
     const { end, top } = lastPosition.current;
-    if (modeRef.current === 'under' && top < getTarget(messageList, end)) modeRef.current = 'following';
+    const isAboveQuestion = top < getTarget(messageList, end);
+    if (isNewWidth && modeRef.current === 'under' && isAboveQuestion) modeRef.current = 'following';
     follow(messageList, { behavior: 'instant' });
   });
 
   useEffect(function watchResize() {
+    const messageList = messageListRef.current;
+    if (!messageList) return undefined;
+
+    let width = messageList.clientWidth;
     const onResize = () => {
-      followResize();
+      const isNewWidth = messageList.clientWidth !== width;
+      width = messageList.clientWidth;
+      followResize(messageList, isNewWidth);
     };
     window.addEventListener('resize', onResize);
     return () => {
