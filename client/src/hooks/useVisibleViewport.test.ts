@@ -131,6 +131,22 @@ describe('useVisibleViewport', () => {
     expect(state()).toStrictEqual(NOTHING);
   });
 
+  it('keeps the page whole on a phone that turns under a field with no keyboard on the screen', () => {
+    const pageHeight = vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(338);
+    renderHook(useVisibleViewport);
+    show({ height: 338 }, { innerHeight: 338, pageHeight: 338 });
+    field.focus();
+
+    pageHeight.mockReturnValue(FULL);
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(state()).toStrictEqual(NOTHING);
+
+    show({ height: FULL });
+    expect(state()).toStrictEqual(NOTHING);
+  });
+
   // the events of Safari 27.3 on an iPhone that goes back to portrait right after its keyboard closed
   it('keeps the page whole when the browser still counts a keyboard that closed', () => {
     renderHook(useVisibleViewport);

@@ -62,6 +62,14 @@ export function useVisibleViewport(): void {
       fitPage();
     };
 
+    /**
+     * A phone that turns: Safari resizes the visual viewport up to half a second after the window. Until then, it gives the
+     * height of the former side: enough to give a shorter page its height back, not to say that a keyboard covers the page.
+     */
+    const onWindowResize = () => {
+      if (root.style.getPropertyValue('--app-height')) update();
+    };
+
     /** The browser shows the field that opens the keyboard before the page gets shorter, which can cover it again. */
     const onResize = () => {
       update();
@@ -81,8 +89,7 @@ export function useVisibleViewport(): void {
     const { signal } = listeners;
     viewport.addEventListener('resize', onResize, { signal });
     viewport.addEventListener('scroll', update, { signal });
-    // a phone that turns: Safari resizes the visual viewport up to half a second after the window
-    window.addEventListener('resize', update, { signal });
+    window.addEventListener('resize', onWindowResize, { signal });
     document.addEventListener('focusin', onFocusChange, { signal });
     document.addEventListener('focusout', onFocusChange, { signal });
     update();
