@@ -57,7 +57,7 @@ test('sends with the key of a touch screen, even with Shift', async ({ api, page
   await page.keyboard.press('Shift+Enter');
 
   await expect(chatInput(page)).toHaveValue('');
-  expect(api.userMessages.at(-1)).toMatchObject({ content: { text: 'Do you draw maps?' } });
+  await expect.poll(() => api.userMessages.at(-1)).toMatchObject({ content: { text: 'Do you draw maps?' } });
 });
 
 // no engine here moves the page as Safari does on an iPhone: only the gestures that it reads can be checked
