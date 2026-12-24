@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
+import type { Size } from './placement.ts';
+
 import { createPlacement, measureInCells, placeHead } from './placement.ts';
 
 const PAGE = { height: 900, width: 1440 };
 const PHONE = { height: 844, width: 390 };
-const RIGHT = { height: 648, width: 600, x: 820, y: 126 };
+const RIGHT = { canvasWidth: PAGE.width, height: 648, width: 600, x: 820, y: 126 };
 const LEFT = { ...RIGHT, x: 20 };
+const ABOVE = { canvasWidth: PHONE.width, height: 219, width: 180, x: 122, y: 28 };
 const FRAME = 1 / 60;
 
 type Stage = Parameters<ReturnType<typeof createPlacement>['step']>[1];
@@ -15,6 +18,12 @@ function play(placement: ReturnType<typeof createPlacement>, seconds: number, st
   let placed = placement.step(FRAME, full);
   for (let time = FRAME; time < seconds; time += FRAME) placed = placement.step(FRAME, full);
   return placed;
+}
+
+/** Where the head is for the room of a page that opens without a slot. */
+function awayIn(canvas: Size) {
+  const { focus } = play(createPlacement(), FRAME, { canvas, slot: null });
+  return { focus, isMoving: false };
 }
 
 describe('placeHead', () => {
@@ -116,6 +125,36 @@ describe('the placement', () => {
 
     expect(Math.abs(focus.center.y - leaving.center.y)).toBeLessThan(80);
     expect(focus.center.y).not.toBeCloseTo(placeHead(RIGHT, PAGE).center.y, 0);
+  });
+
+  it.each([
+    { change: 'narrower', from: PAGE, slot: RIGHT, to: PHONE },
+    { change: 'wider', from: PHONE, slot: ABOVE, to: PAGE },
+  ])('is away at once from a $change canvas that gives it no slot', ({ from, slot, to }) => {
+    const placement = createPlacement();
+    play(placement, 1, { canvas: from, slot });
+    play(placement, FRAME, { canvas: to, slot }); // the page has not measured itself again yet
+
+    expect(play(placement, FRAME, { canvas: to, slot: null })).toMatchObject(awayIn(to));
+  });
+
+  it('forgets the place that it left when the canvas changes its width', () => {
+    const placement = createPlacement();
+    play(placement, 1, { slot: RIGHT });
+    play(placement, 3, { slot: null });
+
+    expect(play(placement, FRAME, { canvas: PHONE, slot: null })).toMatchObject(awayIn(PHONE));
+  });
+
+  it.each([
+    { before: 'in its slot', slot: ABOVE },
+    { before: 'away since the start', slot: null },
+  ])('leaves the room as it is when a keyboard changes the height of the canvas, $before', ({ slot }) => {
+    const placement = createPlacement();
+    play(placement, 1, { canvas: PHONE, slot });
+    const { focus } = play(placement, 3, { canvas: PHONE, slot: null });
+
+    expect(play(placement, 1, { canvas: { ...PHONE, height: 470 }, slot: null }).focus).toStrictEqual(focus);
   });
 
   it('jumps when it is calm', () => {

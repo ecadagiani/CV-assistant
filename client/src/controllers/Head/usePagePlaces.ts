@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 
 import { useEffect, useState } from 'react';
 
-import type { Rect } from 'src/head/types';
+import type { Rect, Slot } from 'src/head/types';
 
 import { observeSizes } from 'src/utils/observeSizes';
 
@@ -28,7 +28,7 @@ type PagePlaces = {
   footer: Rect;
   list: Rect;
   /** Null where the layout gives the head no place. */
-  slot: null | Rect;
+  slot: null | Slot;
 };
 
 function rectIn(page: Element, element: Element): Rect {
@@ -44,6 +44,12 @@ const topDialog = () => [...document.querySelectorAll('dialog[open]')].at(-1);
 function shownRectIn(page: Element, element: Element | null | undefined): null | Rect {
   const rect = element && rectIn(page, element);
   return rect && rect.height > 0 && rect.width > 0 ? rect : null;
+}
+
+function slotIn(page: Element, element: Element): null | Slot {
+  const rect = shownRectIn(page, element);
+  // rounded, as the engine reads the width of its canvas
+  return rect && { ...rect, canvasWidth: page.clientWidth };
 }
 
 /** A field without the padding on its sides, where its lines end. */
@@ -75,7 +81,7 @@ export function usePagePlaces({ footerRef, listRef, pageRef, slotRef }: PageRefs
           field: fieldIn(page, footer.querySelector('input:focus, textarea:focus')),
           footer: rectIn(page, footer),
           list: rectIn(page, list),
-          slot: shownRectIn(page, slot),
+          slot: slotIn(page, slot),
         });
       };
       const stopObserving = observeSizes([footer, list, page, slot], measure);

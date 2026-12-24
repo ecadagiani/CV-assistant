@@ -24,7 +24,7 @@ const PRIVACY = `This conversation stays in a drawer. The number painted on your
 export const LONG_QUESTION = 'What did Alex do before?';
 export const SHORT_QUESTION = 'Where does Alex live?';
 
-const TIMELINE: ServerMessage = {
+export const TIMELINE: ServerMessage = {
   content: {
     events: [
       {
@@ -42,7 +42,7 @@ const TIMELINE: ServerMessage = {
   type: 'TIMELINE',
 };
 
-const BUTTONS = ['Skills', 'Experience', 'Write to Alex'].map((label) => ({ text: { en: label, fr: label } }));
+export const BUTTONS = ['Skills', 'Experience', 'Write to Alex'].map((label) => ({ text: { en: label, fr: label } }));
 
 /** Answers the long question with a timeline, which takes the place of the head, and any other one with a line. */
 export function startPageApi(): Promise<FakeApi> {

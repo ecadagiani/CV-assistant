@@ -1,5 +1,5 @@
 /** Where the head stands in the canvas, and how many cells high it is. */
-import type { Point, Rect } from './types';
+import type { Point, Rect, Slot } from './types';
 
 import { atRest, clamp, follow } from './math';
 
@@ -54,7 +54,7 @@ export const measureInCells = ({ size }: Focus, canvas: Size): number =>
 /** Without a slot, the head leaves by the top of the canvas. */
 const outOfSight = ({ center, size }: Focus): Focus => ({ center: { x: center.x, y: -size }, size });
 
-/** The room is drawn to the measure of the head: until there is a slot, it takes the usual one, a third of the canvas. */
+/** The room is drawn to the measure of the head: until it has a slot at this width, it takes the usual one. */
 const usualSlot = ({ height, width }: Size): Rect => ({ height: height / 3, width, x: 0, y: 0 });
 
 const isSame = (a: Focus | null, b: Focus): boolean =>
@@ -66,21 +66,33 @@ const ARRIVED = 0.1;
 /** The grid is built again once the slot has stood still for this long, in seconds: every cell changes at once. */
 const REGRID_DELAY = 0.26;
 
-type Stage = { canvas: Size; isCalm: boolean; slot: null | Rect };
+type Stage = { canvas: Size; isCalm: boolean; slot: null | Slot };
 
-/** Keeps the head in its slot: it glides there when the slot moves, and leaves when there is none. */
+/**
+ * Keeps the head in its slot: it glides there when the slot moves, and leaves when there is none. The room stays then as
+ * the head left it, even when a keyboard or a bar of the browser changes the height of the canvas.
+ */
 export function createPlacement(): { step: (dt: number, stage: Stage) => Placement } {
   let x = atRest(0);
   let y = atRest(0);
   let size = atRest(0);
   let target: Focus | null = null;
+  /** The place that the head leaves, for the room to stay as it is, and the width of the canvas that it belongs to. */
+  let home: { canvasWidth: number; focus: Focus } | null = null;
   let heightInCells = HEIGHT_IN_CELLS.min;
   let sinceMove = 0;
   let isGone = true;
 
   return {
     step: (dt, { canvas, isCalm, slot }) => {
-      const goal = slot ? placeHead(slot, canvas) : outOfSight(target ?? placeHead(usualSlot(canvas), canvas));
+      if (slot) {
+        home = { canvasWidth: slot.canvasWidth, focus: placeHead(slot, canvas) };
+      } else if (home?.canvasWidth !== canvas.width) {
+        // a place of another canvas can be outside the room of this one: the head does not leave from there
+        home = { canvasWidth: canvas.width, focus: placeHead(usualSlot(canvas), canvas) };
+        isGone = true;
+      }
+      const goal = slot ? home.focus : outOfSight(home.focus);
       sinceMove = isSame(target, goal) ? sinceMove + dt : 0;
       target = goal;
 

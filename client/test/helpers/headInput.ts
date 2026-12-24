@@ -18,7 +18,7 @@ export const HEAD_INPUT: HeadInput = {
   palette: plainPalette('#000000'),
   places: {
     caret: { x: 200, y: 850 },
-    slot: { height: 600, width: 500, x: 850, y: 150 },
+    slot: { canvasWidth: 1440, height: 600, width: 500, x: 850, y: 150 },
     text: { x: 300, y: 400 },
   },
   speech: null,

@@ -10,12 +10,18 @@ export type PageActivity = 'idle' | 'listening' | 'off' | 'reading' | 'thinking'
 /** A text to say. A streamed answer keeps its id while its text grows: the engine goes on with the new letters. */
 export type Speech = { id: string; text: string };
 
+/**
+ * The place that the page gives to the head, and the width of the canvas that it belongs to. The page measures it again a
+ * frame after the canvas has changed, when a phone turns for example.
+ */
+export type Slot = { canvasWidth: number } & Rect;
+
 /** Where things are, in CSS pixels from the top left corner of the canvas. */
 export type HeadPlaces = {
   /** Where the visitor writes. */
   caret: Point;
   /** The place given to the head; null when the layout gives it none, and the engine sleeps. */
-  slot: null | Rect;
+  slot: null | Slot;
   /** The answer that the visitor reads. */
   text: Point;
 };

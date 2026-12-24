@@ -53,7 +53,7 @@ describe('the updates', () => {
   it('draw a calm head again when its image changes', async () => {
     const calm = { ...HEAD_INPUT, isCalm: true };
     const white = { ...calm, palette: plainPalette('#ffffff') };
-    const slot = { height: 600, width: 500, x: 0, y: 150 };
+    const slot = { canvasWidth: 1440, height: 600, width: 500, x: 0, y: 150 };
     await stage.start(calm);
     stage.frames.play(1);
     const changes = [

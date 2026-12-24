@@ -58,6 +58,7 @@ describe('usePagePlaces', () => {
     render(<Page />);
     expect(measured()).toBeNull();
 
+    vi.spyOn(screen.getByRole('main'), 'clientWidth', 'get').mockReturnValue(400);
     resize({ height: 200, width: 100 });
     resizeElement(screen.getByRole('main'), { height: 900, width: 400, x: 0, y: 30 });
     resizeElement(screen.getByTestId('welcome'), { height: 300, width: 200, x: 100, y: 60 });
@@ -68,7 +69,7 @@ describe('usePagePlaces', () => {
       field: null,
       footer: { height: 120, width: 400, x: 0, y: 780 },
       list: { height: 200, width: 100, x: 0, y: -30 },
-      slot: { height: 300, width: 200, x: 100, y: 30 },
+      slot: { canvasWidth: 400, height: 300, width: 200, x: 100, y: 30 },
     });
   });
 

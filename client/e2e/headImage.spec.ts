@@ -2,10 +2,21 @@
 import { expect } from '@playwright/test';
 
 import { boxOf } from './chatPage.ts';
-import { expectActivity, HEAD_TEST_TIMEOUT, needWebgl2 } from './headPage.ts';
+import { expectActivity, HEAD_TEST_TIMEOUT, HEAD_WAIT, needWebgl2 } from './headPage.ts';
 import { boundsOf, meanLight, readImage } from './headPixels.ts';
 import { headSlot } from './headSlot.ts';
-import { askAndWait, LONG_QUESTION, NAME, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
+import {
+  askAndWait,
+  BUTTONS,
+  GREETING,
+  LONG_QUESTION,
+  NAME,
+  openPage,
+  SHORT_QUESTION,
+  startPageApi,
+  TIMELINE,
+} from './pageApi.ts';
+import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
 import { testWith } from './testWith.ts';
 
 const test = testWith(startPageApi);
@@ -67,12 +78,13 @@ test('stands behind the text of the page', async ({ page }) => {
   expect(withName.equals(withoutName)).toBe(false);
 });
 
+const isCells = ({ isCells: isDrawn }: { isCells: boolean }) => isDrawn;
+
 test('leaves the room of a phone to a timeline, then comes back', async ({ page }) => {
   await openPage(page, 390, 844);
   await askAndWait(page, LONG_QUESTION);
   await expectActivity(page, 'reading');
 
-  const isCells = ({ isCells: isDrawn }: { isCells: boolean }) => isDrawn;
   expect((await readImage(page)).filter(isCells)).toStrictEqual([]);
 
   await askAndWait(page, SHORT_QUESTION);
@@ -82,4 +94,26 @@ test('leaves the room of a phone to a timeline, then comes back', async ({ page 
   const slot = await boxOf(headSlot(page));
   expect(Math.abs(top - slot.y)).toBeLessThan(25);
   expect(Math.abs(bottom - slot.bottom)).toBeLessThan(25);
+});
+
+test('leaves the same room behind it on a phone that has turned as on a page that opens there', async ({
+  api,
+  page,
+}) => {
+  const visit = [{ answers: [TIMELINE], question: LONG_QUESTION }];
+  serveHistory(api, pastMessages(pastText('greeting', GREETING), [visit]), BUTTONS);
+  await openPage(page, 390, 844);
+  await expectActivity(page, 'reading');
+  await page.waitForTimeout(700); // it fades in
+  const opened = await readImage(page);
+
+  await page.setViewportSize({ height: 390, width: 844 });
+  await expect.poll(async () => (await readImage(page)).some(isCells), HEAD_WAIT).toBe(true);
+  await page.setViewportSize({ height: 844, width: 390 });
+
+  const largestChange = async () => {
+    const turned = await readImage(page);
+    return Math.max(...opened.map(({ light }, index) => Math.abs(light - (turned[index]?.light ?? NaN))));
+  };
+  await expect.poll(largestChange, HEAD_WAIT).toBeLessThan(1);
 });
