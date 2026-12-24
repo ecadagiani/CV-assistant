@@ -7,7 +7,6 @@ import type { Focus } from '../placement';
 import type { Pointer } from '../pointer';
 import type { HeadActivity, HeadInput } from '../types';
 import type { Filter } from './filter';
-import type { Occupation } from './looks';
 import type { Pose } from './posture';
 
 import { paint } from '../colors';
@@ -56,10 +55,6 @@ const ARRIVAL_TIME = 2.2;
 const SETTLING_TIME = 0.5;
 /** The still face is the one of this moment: the holes of its neck depend on the time. */
 const STILL_TIME = 3;
-
-/** The filter closes on a pointer while the head has nothing else to show: neither a voice, nor a text to read. */
-const isFilterReactive = (occupation: null | Occupation): boolean =>
-  occupation === 'idle' || occupation === 'listening' || occupation === 'thinking';
 
 /** What a calm face forgets. */
 const createParts = (random: () => number, isOff: boolean) => ({
@@ -128,7 +123,8 @@ export function createFace(random: () => number): Face {
       voiceNod: mouth.nod,
     });
     isNodding = posture.isNodding;
-    const filter = parts.filter.step(dt, { arrival, focus, pointer: isFilterReactive(occupation) ? place : null });
+    // whatever the head does, as long as there is one to hide
+    const filter = parts.filter.step(dt, { arrival, focus, pointer: isOff ? null : place });
     const fade = parts.fade.step(dt, palette);
 
     const isChanging = arrival > 0 || [filter, moods, mouth, posture].some(({ isMoving }) => isMoving);

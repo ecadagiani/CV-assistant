@@ -65,16 +65,34 @@ describe('a lost connection', () => {
 });
 
 describe('the filter', () => {
-  it.each(['idle', 'listening', 'thinking'] as const)('closes on the mouse when the head is %s', (activity) => {
-    expect(last(play(arrived(), 1, { activity }, ON_THE_BROW)).filter.coarse).toBeGreaterThan(0.2);
+  it.each(['idle', 'listening', 'reading', 'thinking'] as const)(
+    'closes on the mouse when the head is %s',
+    (activity) => {
+      expect(last(play(arrived(), 1, { activity }, ON_THE_BROW)).filter.coarse).toBeGreaterThan(0.2);
+    },
+  );
+
+  it('closes on the mouse while the head speaks', () => {
+    const { activity, filter } = last(play(arrived(), 1, { speech: SPEECH }, ON_THE_BROW));
+
+    expect(activity).toBe('speaking');
+    expect(filter.coarse).toBeGreaterThan(0.2);
   });
 
-  it.each(['off', 'reading'] as const)('stays open when the head is %s', (activity) => {
-    expect(last(play(arrived(), 1, { activity }, ON_THE_BROW)).filter.coarse).toBe(0);
+  it('stays closed on a mouse that does not move, from the question to the timeline of its answer', () => {
+    const face = arrived();
+    play(face, 1, {}, ON_THE_BROW);
+    const frames = [
+      ...play(face, 2, { activity: 'thinking' }, ON_THE_BROW),
+      ...play(face, 10, { activity: 'reading', speech: SPEECH }, ON_THE_BROW),
+    ];
+
+    expect(new Set(frames.map(({ activity }) => activity))).toStrictEqual(new Set(['reading', 'speaking', 'thinking']));
+    expect(Math.min(...frames.map(({ filter }) => filter.coarse))).toBeGreaterThan(0.2);
   });
 
-  it('stays open while it speaks', () => {
-    expect(last(play(arrived(), 1, { speech: SPEECH }, ON_THE_BROW)).filter.coarse).toBe(0);
+  it('stays open when there is no head to hide', () => {
+    expect(last(play(arrived(), 1, { activity: 'off' }, ON_THE_BROW)).filter.coarse).toBe(0);
   });
 });
 
