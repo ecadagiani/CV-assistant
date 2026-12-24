@@ -69,6 +69,10 @@ test('leaves nothing to scroll to a finger over the keyboard, but a text longer 
   await expect(field).toHaveCSS('touch-action', 'auto');
   await expect(field).toHaveCSS('pointer-events', 'auto');
   await expect(field).toHaveCSS('overscroll-behavior-y', 'contain');
+
+  await field.fill('/');
+  await field.fill('/zzz');
+  await expect(page.getByText('No command with this name')).toHaveCSS('touch-action', 'pan-x pinch-zoom');
 });
 
 test.describe('under a finger', () => {

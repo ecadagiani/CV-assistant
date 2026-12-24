@@ -15,6 +15,7 @@ const HELD_PAGE = ':root[data-keyboard]:not([data-zoomed])';
 /** All but up and down. Sideways, a finger moves the caret of a field in Chrome on Android. */
 const STILL = 'pan-x pinch-zoom';
 
+/** For the page, and for what has a pointer-events of its own: it does not inherit the one that changes. */
 export const stillPage = css`
   ${HELD_PAGE} & {
     pointer-events: visiblepainted;

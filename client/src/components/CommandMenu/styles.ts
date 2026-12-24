@@ -28,12 +28,14 @@ export const Panel = styled.div`
   font-size: var(--t-ui);
   line-height: 1.5rem;
   animation: ${unroll} var(--d-menu);
+
+  > * {
+    ${stillContent}
+  }
 `;
 
 /** Its active row shows the focus. */
 export const Menu = styled.div`
-  ${stillContent}
-
   &:focus-visible {
     outline: none;
   }

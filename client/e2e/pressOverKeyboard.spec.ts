@@ -25,7 +25,11 @@ test('the way down leads to the last answer at its first press', async ({ api, p
   await openKeyboard(page, chatInput(page), OVER_KEYBOARD);
   await wheel(page, -5000);
 
-  await page.getByRole('button', { name: 'Latest answer' }).tap();
+  const wayDown = page.getByRole('button', { name: 'Latest answer' });
+  // under a finger that slides from its text, the page keeps its place in Safari: see still.ts
+  await expect(wayDown).toHaveCSS('pointer-events', /^visiblePainted$/i);
+
+  await wayDown.tap();
 
   await expect(exchangeOf(page, LAST)).toBeFocused();
   await expect(reply(page, 'Skills')).toBeVisible();

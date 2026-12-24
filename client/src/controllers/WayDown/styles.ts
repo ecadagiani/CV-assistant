@@ -1,6 +1,7 @@
 import styled from 'styled-components';
 
 import { fullColors } from 'src/styles/controls';
+import { stillPage } from 'src/styles/still';
 
 /** Over the end of the conversation, on the right of the input. */
 export const WayDown = styled.div`
@@ -13,6 +14,7 @@ export const WayDown = styled.div`
 
   > * {
     pointer-events: auto;
+    ${stillPage}
   }
 `;
 
