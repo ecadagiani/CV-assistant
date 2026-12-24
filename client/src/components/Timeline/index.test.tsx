@@ -15,7 +15,6 @@ const JOB: TimelineEvent = {
   id: 'job',
   start: '2012-02-01T00:00:00.000Z',
   text: 'Built **robots**.',
-  timelinePosition: 1,
   title: 'Acme Robotics',
 };
 

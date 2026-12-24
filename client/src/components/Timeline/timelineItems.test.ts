@@ -14,7 +14,6 @@ const event = (months: string, rest: Partial<TimelineEvent> = {}): TimelineEvent
     id: months,
     start: `${start}-01T00:00:00.000Z`,
     text: '',
-    timelinePosition: 1,
     title: months,
     ...rest,
   };

@@ -32,7 +32,6 @@ export const TIMELINE: ServerMessage = {
         id: 'acme',
         start: '2018-09-01T00:00:00.000Z',
         text: 'Alex built fictional robots.',
-        timelinePosition: 1,
         title: 'Acme Robotics',
       },
     ],

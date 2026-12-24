@@ -167,7 +167,6 @@ test('prints the open detail of an event in place of the conversation, with ever
     skills: [{ id: 'react', name: 'React', text: 'The dashboard of the robots.', usageRatio: 1 }],
     start: '2020-01-01T00:00:00.000Z',
     text: 'Alex built fictional robots, one after the other. '.repeat(60),
-    timelinePosition: 0,
     title: 'Acme Robotics',
   };
   api = await startLayoutApi({ content: event, date: DATE, id: 'event', type: 'EVENT' });

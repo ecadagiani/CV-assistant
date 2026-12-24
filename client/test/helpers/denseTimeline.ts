@@ -23,55 +23,53 @@ const event = (
   skills: skills('Botany Drawing Grafting'),
   start: date(start),
   text: TEXT,
-  timelinePosition: 1,
   title,
   ...rest,
 });
 
-const side = { timelinePosition: 0 };
 const study = { kind: 'study' } as const;
 
 /** Two lists of short steps, each less than a year from the next one. */
 const FIRST_STEPS = [
-  event('bonsai', ['2011-05'], 'A bonsai for the town hall', side),
-  event('latin', ['2011-12', '2012-01'], 'Latin of the plants', { ...study, timelinePosition: 2 }),
-  event('hedge', ['2012-09'], 'A hedge in the shape of a whale', side),
-  event('truffles', ['2013-02'], 'How to walk a truffle pig', { ...study, ...side }),
-  event('roof', ['2013-10'], 'Grass on the roof of the school', { timelinePosition: 1 }),
-  event('pollen', ['2014-06'], 'A calendar of the pollens', side),
+  event('bonsai', ['2011-05'], 'A bonsai for the town hall'),
+  event('latin', ['2011-12', '2012-01'], 'Latin of the plants', study),
+  event('hedge', ['2012-09'], 'A hedge in the shape of a whale'),
+  event('truffles', ['2013-02'], 'How to walk a truffle pig', study),
+  event('roof', ['2013-10'], 'Grass on the roof of the school'),
+  event('pollen', ['2014-06'], 'A calendar of the pollens'),
 ];
 const LAST_STEPS = [
-  event('nettles', ['2018-03'], 'A shirt of nettles', side),
-  event('brambles', ['2018-04'], 'Truce with the brambles', side),
-  event('stamps', ['2018-08', '2018-09'], 'Six flowers for the stamps of the island', side),
-  event('cactus', ['2019-02'], 'Rescue of the frozen cacti', side),
-  event('thistles', ['2019-10'], 'Thistles of the railway', side),
-  event('tea', ['2020-02'], 'A tea of forgotten leaves', side),
-  event('stage', ['2020-03'], 'A forest for the stage of the theater', side),
-  event('labels', ['2020-12', '2021-01'], 'Labels of the public gardens', side),
+  event('nettles', ['2018-03'], 'A shirt of nettles'),
+  event('brambles', ['2018-04'], 'Truce with the brambles'),
+  event('stamps', ['2018-08', '2018-09'], 'Six flowers for the stamps of the island'),
+  event('cactus', ['2019-02'], 'Rescue of the frozen cacti'),
+  event('thistles', ['2019-10'], 'Thistles of the railway'),
+  event('tea', ['2020-02'], 'A tea of forgotten leaves'),
+  event('stage', ['2020-03'], 'A forest for the stage of the theater'),
+  event('labels', ['2020-12', '2021-01'], 'Labels of the public gardens'),
 ];
 
 /** Four lists of short steps, of 1, 6, 8 and 2 steps from the oldest one, 16 periods, and two times skipped. */
 export const DENSE_TIMELINE: TimelineEvent[] = [
   event('herbarium', ['2006-03', '2006-04'], 'A herbarium of the school yard'),
   event('orchard', ['2008-12', '2009-06'], 'Acme Orchards, a season of grafts'),
-  event('seeds', ['2009-04', '2010-01'], 'Catalog of the seeds of the valley', side),
+  event('seeds', ['2009-04', '2010-01'], 'Catalog of the seeds of the valley'),
   event('nursery', ['2009-10', '2010-11'], 'Globex Nurseries'),
-  event('evening', ['2010-02', '2013-07'], 'Evening classes of botany', { ...study, ...side }),
+  event('evening', ['2010-02', '2013-07'], 'Evening classes of botany', study),
   event('greenhouse', ['2011-01', '2013-06'], 'Greenhouses of the old station'),
   ...FIRST_STEPS,
   event('thesis', ['2013-06', '2015-09'], 'Thesis on the mosses of the north', study),
-  event('paths', ['2014-08', '2015-05'], 'Signs of the botanical paths', side),
+  event('paths', ['2014-08', '2015-05'], 'Signs of the botanical paths'),
   event('expedition', ['2015-12', '2016-05'], 'Expedition to the island of ferns'),
-  event('mushrooms', ['2016-02', '2016-07'], 'Inventory of the mushrooms of the hill', side),
+  event('mushrooms', ['2016-02', '2016-07'], 'Inventory of the mushrooms of the hill'),
   event('initech', ['2016-05', '2020-07'], 'Initech Seeds'),
-  event('radio', ['2017-03', '2017-08'], 'The weeds of the week, on the radio', side),
+  event('radio', ['2017-03', '2017-08'], 'The weeds of the week, on the radio'),
   ...LAST_STEPS,
   event('museum', ['2020-09', '2022-01'], 'Museum of the useful plants'),
-  event('kiosk', ['2021-07', '2022-01'], 'Kiosk of the medicinal plants', side),
+  event('kiosk', ['2021-07', '2022-01'], 'Kiosk of the medicinal plants'),
   event('orchids', ['2022-06', '2023-03'], 'Atlas of the wild orchids, in two volumes and a map'),
-  event('oak', ['2022-07'], 'The oldest oak, measured again', side),
+  event('oak', ['2022-07'], 'The oldest oak, measured again'),
   { ...event('umbrella', ['2023-04'], 'Umbrella Botanical Garden'), ongoing: true },
-  event('talk', ['2023-05'], 'A talk on the plants that travel', side),
-  event('maze', ['2023-09', '2024-08'], 'A maze of yews', side),
+  event('talk', ['2023-05'], 'A talk on the plants that travel'),
+  event('maze', ['2023-09', '2024-08'], 'A maze of yews'),
 ];
