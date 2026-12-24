@@ -3,7 +3,7 @@ import type { MouthMark } from './speech';
 
 import { mouthMarks, speakingTime } from './speech';
 
-/** Two words, whatever the page says to welcome the visitor, and the time that they take in seconds. */
+/** A short hello, whatever the page says to welcome the visitor, and the time that it takes in seconds. */
 const HELLO = mouthMarks('Bonjour à vous', 1);
 
 /** The first word starts when this share of the turn is left... */

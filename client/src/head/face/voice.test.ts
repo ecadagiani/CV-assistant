@@ -41,7 +41,7 @@ describe('the voice', () => {
     expect(silence).toBeCloseTo(seconds, 1);
   });
 
-  it('greets in two words, however long the welcome of the page is', () => {
+  it('says a short hello, however long the welcome of the page is', () => {
     const speech = { ...say(LONG), isGreeting: true };
 
     expect(timeUntil(createVoice(), ({ isSpeaking }) => !isSpeaking, { speech })).toBeCloseTo(1, 1);

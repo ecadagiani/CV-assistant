@@ -29,10 +29,12 @@ describe('a question', () => {
 
   it('starts and ends the nod without a jolt', () => {
     const pitches = play(arrived(), 1, { activity: 'thinking' }).map(({ pose }) => pose.pitch);
-    const speeds = pitches.slice(1).map((pitch, i) => (pitch - (pitches[i] ?? NaN)) / FRAME);
+    // from a head at rest
+    const speeds = [0, ...pitches.slice(1).map((pitch, i) => (pitch - (pitches[i] ?? NaN)) / FRAME)];
+    const jolts = speeds.slice(1).map((speed, i) => Math.abs(speed - (speeds[i] ?? NaN)));
 
-    expect(Math.abs(speeds[0] ?? NaN)).toBeLessThan(0.2);
     expect(Math.max(...speeds)).toBeGreaterThan(0.3);
+    expect(Math.max(...jolts)).toBeLessThan(0.15);
   });
 });
 
