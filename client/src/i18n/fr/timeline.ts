@@ -14,6 +14,7 @@ export default {
   'Share of the work': 'Part du travail',
   studies: 'études',
   'this month': 'ce mois-ci',
-  work: 'travail',
-  x_short_steps: '{{nbSteps}} étapes courtes',
+  x_activities_in_month_one: '{{count}} activité dans le mois',
+  x_activities_in_month_other: '{{count}} activités dans le mois',
+  x_or_more_activities_in_month: '{{count}} activités ou plus dans le mois',
 } satisfies Record<keyof typeof en, string>;

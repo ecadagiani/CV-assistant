@@ -13,6 +13,7 @@ export default {
   'Share of the work': 'Share of the work',
   studies: 'studies',
   'this month': 'this month',
-  work: 'work',
-  x_short_steps: '{{nbSteps}} short steps',
+  x_activities_in_month_one: '{{count}} activity in the month',
+  x_activities_in_month_other: '{{count}} activities in the month',
+  x_or_more_activities_in_month: '{{count}} or more activities in the month',
 };

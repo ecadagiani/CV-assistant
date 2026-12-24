@@ -446,7 +446,7 @@ Create JSON files in both `en` and `fr` folders, with i18next format.
 
 5. Component Testing
    - Turn the cards of the skills (buttons, arrow keys, drag) and press a skill that has another one on its back
-   - Open an event of the timeline and a group of short steps
+   - Open an event of the timeline and a short step
    - Check the experience view: the captures, their viewer and the detail
    - Verify CV display in French and English
    - Ask for a joke and for a photo: the LLM displays them

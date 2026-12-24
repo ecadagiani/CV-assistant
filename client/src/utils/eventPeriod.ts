@@ -52,6 +52,12 @@ export function getMonthRangeText(language: string, first: Month, last: Month): 
   return `${start} – ${formatMonth(language, last, { month: 'short', year: 'numeric' })}`;
 }
 
+/** The same in a column of dates, where a month alone is short too: "Apr 2012". */
+export const getShortRangeText = (language: string, first: Month, last: Month): string =>
+  first === last
+    ? formatMonth(language, first, { month: 'short', year: 'numeric' })
+    : getMonthRangeText(language, first, last);
+
 /**
  * A number of months in words, such as "2 years and 1 month", which stay on one line: a narrow card would leave a number
  * at the end of a line and its unit on the next one.

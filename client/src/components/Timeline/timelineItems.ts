@@ -3,37 +3,31 @@ import type { EventPeriod, Month } from 'src/utils/eventPeriod';
 
 import { getEventPeriod } from 'src/utils/eventPeriod';
 
-/** The square of a month. `now` is the current month of an event that goes on. */
-export type MonthCell = { kind: 'now' | 'study' | 'work'; month: Month };
-
-/** The column of the squares: the main path on the left, what happened beside it on the right. */
-export type Lane = 'main' | 'side';
-
-/** What the timeline draws with one card: its squares, most recent first, and what the card says. */
-export type TimelineItem = {
-  cells: readonly MonthCell[];
-  id: string;
-  lane: Lane;
-} & (
-  | {
-      event: TimelineEvent;
-      /** A longer event covers all of its months. */
-      isParallel: boolean;
-      period: EventPeriod;
-      type: 'period';
-    }
-  | { event: TimelineEvent; period: EventPeriod; type: 'step' }
-  | { steps: readonly DatedEvent[]; type: 'group' }
-);
-
 export type DatedEvent = { event: TimelineEvent; period: EventPeriod };
 
-/** An event of so many months or fewer is a step: its card has no room for more than a date and a title. */
+/** What stands beside the squares, from its first to its last month: the card of a period, or a list of short steps. */
+export type TimelineItem = (
+  | {
+      /** From the most recent one. */
+      steps: readonly DatedEvent[];
+      type: 'steps';
+    }
+  | {
+      dated: DatedEvent;
+      /** A longer period covers all of its months. */
+      isParallel: boolean;
+      type: 'period';
+    }
+) & {
+  first: Month;
+  id: string;
+  last: Month;
+};
+
+/** An event of so many months or fewer is a step: one line says it, where a period has a card. */
 const STEP_MAX_MONTHS = 2;
-/** Steps that follow each other closely share one card, from this number on. */
-const GROUP_MIN_STEPS = 4;
-/** How close: fewer months than this between the starts of two steps. */
-const GROUP_MAX_DISTANCE = 12;
+/** Steps closer than this, in months between their starts, share one list. */
+const LIST_MAX_DISTANCE = 12;
 
 const nbMonths = ({ first, last }: EventPeriod) => last - first + 1;
 const isStep = ({ period }: DatedEvent) => !period.isOngoing && nbMonths(period) <= STEP_MAX_MONTHS;
@@ -41,63 +35,66 @@ const isStep = ({ period }: DatedEvent) => !period.isOngoing && nbMonths(period)
 const isInside = (period: EventPeriod, other: EventPeriod) =>
   other.first <= period.first && period.last <= other.last && nbMonths(period) < nbMonths(other);
 
-function toCells({ event, period }: DatedEvent): MonthCell[] {
-  const kind = event.kind ?? 'work';
-  return Array.from({ length: nbMonths(period) }, (_, index) => ({
-    kind: period.isOngoing && index === 0 ? 'now' : kind,
-    month: period.last - index,
-  }));
-}
+/** The months of an event, or of an item, most recent first. */
+export const toMonths = ({ first, last }: Pick<EventPeriod, 'first' | 'last'>): Month[] =>
+  Array.from({ length: last - first + 1 }, (_, index) => last - index);
 
-/** The squares of a group: the months of its steps, each once, without those in between. */
-function toGroupCells(steps: readonly DatedEvent[]): MonthCell[] {
-  const cells = new Map(steps.flatMap(toCells).map((cell) => [cell.month, cell]));
-  return [...cells.values()].sort((a, b) => b.month - a.month);
+/** The events with their months, from the most recent start. `now` is on the clock of the visitor. */
+export const toDatedEvents = (events: readonly TimelineEvent[], now: Date): DatedEvent[] =>
+  events
+    .map((event) => ({ event, period: getEventPeriod(event, now) }))
+    .toSorted((a, b) => b.period.first - a.period.first || b.period.last - a.period.last);
+
+/** The months where something happened and those in between, most recent first, cut at each long time without any event. */
+export function toStretches(datedEvents: readonly DatedEvent[], skipMinLength = 3): Month[][] {
+  const busyMonths = new Set(datedEvents.flatMap(({ period }) => toMonths(period)));
+  const stretches: Month[][] = [];
+  for (const month of [...busyMonths].sort((a, b) => b - a)) {
+    const stretch = stretches.at(-1);
+    const nbEmptyMonths = (stretch?.at(-1) ?? Infinity) - month - 1;
+    if (stretch && nbEmptyMonths < skipMinLength)
+      stretch.push(...toMonths({ first: month, last: month + nbEmptyMonths }));
+    else stretches.push([month]);
+  }
+  return stretches;
 }
 
 /** Cuts the steps, most recent first, where two of them are far from each other. */
-function toRuns(steps: readonly DatedEvent[]): DatedEvent[][] {
-  const runs: DatedEvent[][] = [];
+function toLists(steps: readonly DatedEvent[]): DatedEvent[][] {
+  const lists: DatedEvent[][] = [];
   for (const step of steps) {
-    const run = runs.at(-1);
-    const previous = run?.at(-1);
-    if (run && previous && previous.period.first - step.period.first < GROUP_MAX_DISTANCE) run.push(step);
-    else runs.push([step]);
+    const list = lists.at(-1);
+    const previous = list?.at(-1);
+    if (list && previous && previous.period.first - step.period.first < LIST_MAX_DISTANCE) list.push(step);
+    else lists.push([step]);
   }
-  return runs;
+  return lists;
 }
 
-/** What the timeline draws, from the most recent start. `now` is on the clock of the visitor. */
-export function toTimelineItems(events: readonly TimelineEvent[], now: Date): TimelineItem[] {
-  const datedEvents = events
-    .map((event) => ({ event, period: getEventPeriod(event, now) }))
-    .toSorted((a, b) => b.period.first - a.period.first);
+/** What the timeline shows. A list of steps never goes over a skipped time: each item is whole in one stretch. */
+export function toTimelineItems(
+  datedEvents: readonly DatedEvent[],
+  stretches: readonly (readonly Month[])[],
+): TimelineItem[] {
   const periods = datedEvents.filter((dated) => !isStep(dated));
-  const runs = toRuns(datedEvents.filter(isStep));
+  const steps = datedEvents.filter(isStep);
+  const lists = stretches.flatMap((months) => toLists(steps.filter(({ period }) => months.includes(period.last))));
 
-  const base = (dated: DatedEvent) => ({
-    ...dated,
-    cells: toCells(dated),
-    id: dated.event.id,
-    lane: dated.event.timelinePosition === 1 ? ('main' as const) : ('side' as const),
-  });
-  const periodItems = periods.map((dated): TimelineItem => ({
-    ...base(dated),
-    isParallel: periods.some(({ period }) => isInside(dated.period, period)),
-    type: 'period',
-  }));
-  const stepItems = runs.flatMap((steps): TimelineItem[] =>
-    steps.length < GROUP_MIN_STEPS
-      ? steps.map((step) => ({ ...base(step), type: 'step' }))
-      : [
-          {
-            cells: toGroupCells(steps),
-            id: `group-${steps.map(({ event }) => event.id).join('-')}`,
-            lane: 'side',
-            steps,
-            type: 'group',
-          },
-        ],
-  );
-  return [...periodItems, ...stepItems];
+  return [
+    ...periods.map((dated): TimelineItem => ({
+      dated,
+      first: dated.period.first,
+      id: dated.event.id,
+      isParallel: periods.some(({ period }) => isInside(dated.period, period)),
+      last: dated.period.last,
+      type: 'period',
+    })),
+    ...lists.map((list): TimelineItem => ({
+      first: Math.min(...list.map(({ period }) => period.first)),
+      id: `steps-${list.map(({ event }) => event.id).join('-')}`,
+      last: Math.max(...list.map(({ period }) => period.last)),
+      steps: list,
+      type: 'steps',
+    })),
+  ];
 }

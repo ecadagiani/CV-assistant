@@ -47,6 +47,11 @@ describe('the card of an event', () => {
     expect(screen.queryByRole('link')).toBeNull();
   });
 
+  it('says in words that it was studies', () => {
+    render(<Event event={{ ...EVENT, kind: 'study' }} />);
+    expect(screen.getByText('Jan 2020 – Mar 2021 · 1 year and 3 months · studies')).toBeDefined();
+  });
+
   it('shows the short version of the text when there is one, and the whole text in the detail', () => {
     const detail = openDetail({ summarizedText: 'Robots.' });
 

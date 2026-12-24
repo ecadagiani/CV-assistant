@@ -1,13 +1,12 @@
-import styled from 'styled-components';
+import styled, { css } from 'styled-components';
 
 import { MEDIA } from 'src/styles/breakpoints';
 import { noteStyle } from 'src/styles/note';
 import { notOnPaper } from 'src/styles/print';
 
-import type { MonthCell } from './timelineItems';
+import type { Level } from './monthLevels';
 
-/** The color of a square: a study one is hollow. */
-const COLORS: Record<MonthCell['kind'], string> = { now: 'var(--signal)', study: 'var(--ink-1)', work: 'var(--ink-1)' };
+import { levelStyle } from './levelStyles';
 
 export const Legend = styled.p`
   display: flex;
@@ -18,7 +17,7 @@ export const Legend = styled.p`
   ${notOnPaper}
 `;
 
-export const LegendEntry = styled.span<{ $kind: MonthCell['kind'] }>`
+export const LegendEntry = styled.span<{ $level: Level }>`
   display: inline-flex;
   gap: 1ch;
   align-items: center;
@@ -27,9 +26,7 @@ export const LegendEntry = styled.span<{ $kind: MonthCell['kind'] }>`
     content: '';
     width: var(--cell);
     height: var(--cell);
-    border: 1px solid ${({ $kind }) => COLORS[$kind]};
-    background: ${({ $kind }) => ($kind === 'study' ? 'none' : COLORS[$kind])};
-    forced-color-adjust: none;
+    ${levelStyle}
   }
 `;
 
@@ -41,7 +38,7 @@ export const Board = styled.div`
   }
 `;
 
-/** Not on paper, where no page can end in the middle of a drawing: the cards alone tell their dates. */
+/** Not on paper, where no page can end in the middle of a drawing: the items alone tell their dates. */
 export const Axis = styled.div`
   display: flex;
   flex: none;
@@ -84,23 +81,36 @@ export const Skip = styled.span`
   line-height: 28px;
 `;
 
-export const Line = styled.path`
+export const Months = styled.div`
+  position: relative;
+`;
+
+/** Behind what the visitor is on. By the opacity, which also shows in the colors that the visitor forces. */
+const fadedStyle = css<{ $isFaded: boolean }>`
+  opacity: ${({ $isFaded }) => ($isFaded ? 0.3 : 1)};
+`;
+
+export const Month = styled.i<{ $isFaded: boolean; $level: Level }>`
+  position: absolute;
+  ${fadedStyle}
+  ${levelStyle}
+`;
+
+/** Over the current month of an event that goes on. */
+export const FadingMonth = styled.i<{ $isFaded: boolean }>`
+  position: absolute;
+  ${fadedStyle}
+  background: var(--ink-1);
+  forced-color-adjust: none;
+`;
+
+export const Bracket = styled.path<{ $isFaded: boolean }>`
+  ${fadedStyle}
   fill: none;
   stroke: var(--ink-2);
 `;
 
-export const Squares = styled.g<{ $isFaded: boolean }>`
-  --faded: ${({ $isFaded }) => ($isFaded ? 0.3 : 1)};
-  --faded-now: ${({ $isFaded }) => ($isFaded ? 0.4 : 1)};
-`;
-
-export const Square = styled.rect<{ $kind: MonthCell['kind'] }>`
-  opacity: ${({ $kind }) => ($kind === 'now' ? 'var(--faded-now)' : 'var(--faded)')};
-  fill: ${({ $kind }) => ($kind === 'study' ? 'none' : COLORS[$kind])};
-  stroke: ${({ $kind }) => ($kind === 'study' ? COLORS[$kind] : 'none')};
-`;
-
-export const Cards = styled.ol`
+export const Items = styled.ol`
   --event-lines: 2;
   --event-skills: nowrap;
 
@@ -125,12 +135,4 @@ export const Place = styled.li`
     margin-bottom: 0.75rem;
     break-inside: avoid;
   }
-`;
-
-/** A step in the detail of a group. */
-export const Step = styled.section`
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
-  text-wrap: pretty;
 `;

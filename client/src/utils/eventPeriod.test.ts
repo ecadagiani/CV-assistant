@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { getDurationText, getEventPeriod, getEventPeriodText, getMonthRangeText, yearOf } from './eventPeriod.ts';
+import {
+  getDurationText,
+  getEventPeriod,
+  getEventPeriodText,
+  getMonthRangeText,
+  getShortRangeText,
+  yearOf,
+} from './eventPeriod.ts';
 
 const date = (month: string) => `${month}-01T00:00:00.000Z`;
 /** A month as the module counts them. */
@@ -68,6 +75,13 @@ describe('getMonthRangeText', () => {
   it('names the year once when both months are in it', () => {
     expect(getMonthRangeText('en', month(2012, 1), month(2012, 6))).toBe('Feb – Jul 2012');
     expect(getMonthRangeText('fr', month(2010, 9), month(2013, 3))).toBe('oct. 2010 – avr. 2013');
+  });
+});
+
+describe('getShortRangeText', () => {
+  it('shortens one month too', () => {
+    expect(getShortRangeText('en', month(2012, 3), month(2012, 3))).toBe('Apr 2012');
+    expect(getShortRangeText('en', month(2012, 1), month(2012, 2))).toBe('Feb – Mar 2012');
   });
 });
 

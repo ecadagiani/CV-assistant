@@ -5,8 +5,8 @@ import { linkStyle } from 'src/styles/link';
 import { noteStyle } from 'src/styles/note';
 import { notOnPaper } from 'src/styles/print';
 
-export const Card = styled.article<{ $canOpen: boolean; $isShort: boolean }>`
-  padding: ${({ $isShort }) => ($isShort ? '0.5625rem 1rem 0.6875rem' : '0.75rem 1rem 0.875rem')};
+export const Card = styled.article<{ $canOpen: boolean }>`
+  padding: 0.75rem 1rem 0.875rem;
   border: 1px solid var(--rule);
   background: var(--panel);
   color: var(--ink-1);
@@ -28,7 +28,7 @@ export const Card = styled.article<{ $canOpen: boolean; $isShort: boolean }>`
     `}
 
   @media ${MEDIA.phone} {
-    padding: ${({ $isShort }) => ($isShort ? '0.5rem 0.75rem 0.625rem' : '0.625rem 0.75rem 0.75rem')};
+    padding: 0.625rem 0.75rem 0.75rem;
   }
 `;
 
@@ -40,12 +40,6 @@ export const Title = styled.h3`
   font-size: inherit;
   font-weight: 700;
   line-height: 1.5rem;
-`;
-
-export const TitleButton = styled.button`
-  ${linkStyle}
-  font-weight: inherit;
-  text-align: start;
 `;
 
 export const Text = styled.p`

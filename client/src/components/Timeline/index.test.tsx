@@ -20,7 +20,9 @@ const JOB: TimelineEvent = {
 };
 
 const cardOf = (title: string) => screen.getByRole('heading', { name: title }).closest('li') ?? document.body;
-const squares = (container: HTMLElement) => [...container.querySelectorAll('rect')];
+/** The line of a step, by its date and its title. */
+const stepLine = (name: string) => screen.getByRole('button', { name });
+const squares = (container: HTMLElement) => [...container.querySelectorAll<HTMLElement>('[data-level]')];
 
 describe('Timeline', () => {
   // the timeline reads the clock for its ongoing events: a fixed day keeps the tests away from a month change
@@ -36,6 +38,33 @@ describe('Timeline', () => {
 
     expect(within(cardOf('Acme Robotics')).getByText('Feb 2012 – Mar 2013 · 1 year and 2 months')).toBeDefined();
     expect(squares(container)).toHaveLength(14);
+  });
+
+  it('puts the squares one under the other, and three smaller ones over the current month of an event that goes on', () => {
+    const tops = (event: TimelineEvent) => {
+      const { container, unmount } = render(<Timeline content={{ events: [event] }} />);
+      const topsOf = (selector: string) =>
+        [...container.querySelectorAll<HTMLElement>(selector)].map(({ style }) => style.top);
+      const all = { fading: topsOf('i:not([data-level])'), months: topsOf('i[data-level]') };
+      unmount();
+      return all;
+    };
+
+    const threeMonths = { end: '2012-04-01T00:00:00.000Z', start: '2012-02-01T00:00:00.000Z' };
+    expect(tops({ ...JOB, ...threeMonths })).toStrictEqual({ fading: [], months: ['0px', '14px', '28px'] });
+    expect(tops({ ...JOB, end: undefined, ongoing: true, start: '2024-10-01T00:00:00.000Z' })).toStrictEqual({
+      fading: ['31px', '18px', '5px'],
+      months: ['42px', '56px'],
+    });
+  });
+
+  it('keeps no room for the smaller squares when an event ends after the current month', () => {
+    const later = { ...JOB, end: '2025-03-01T00:00:00.000Z', id: 'later', start: '2024-09-01T00:00:00.000Z' };
+    const goesOn = { ...JOB, end: undefined, ongoing: true, start: '2024-10-01T00:00:00.000Z' };
+    const { container } = render(<Timeline content={{ events: [later, goesOn] }} />);
+
+    expect(squares(container)[0]?.style.top).toBe('0px');
+    expect(container.querySelectorAll('i:not([data-level])')).toHaveLength(0);
   });
 
   it('says it in the language of the page', async () => {
@@ -77,7 +106,7 @@ describe('Timeline', () => {
     const region = screen.getByRole('region', { name: 'Career, most recent first' });
     expect(within(region).getAllByRole('listitem').length).toBeGreaterThan(10);
     expect(container.querySelector('svg')?.closest('[aria-hidden="true"]')).not.toBeNull();
-    expect(screen.getByText('studies').closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(screen.getByText('1 cell = 1 month').closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
   it('dates an ongoing event from its start, and says that it goes on', () => {
@@ -96,39 +125,34 @@ describe('Timeline', () => {
     expect(within(cardOf('Side project')).getByText('Feb – Jul 2012 · 6 months')).toBeDefined();
   });
 
-  it('gives a step of one month its date and its title, which opens the rest', () => {
-    render(<Timeline content={{ events: [{ ...JOB, end: undefined }] }} />);
-    const card = cardOf('Acme Robotics');
-    expect(card.textContent).toBe('February 2012Acme Robotics');
-
-    fireEvent.click(within(card).getByRole('button', { name: 'Acme Robotics' }));
-
-    expect(within(screen.getByRole('dialog', { name: 'Acme Robotics' })).getByText('robots')).toBeDefined();
+  it('says in words that a period was studies', () => {
+    render(<Timeline content={{ events: [{ ...JOB, kind: 'study' }] }} />);
+    expect(within(cardOf('Acme Robotics')).getByText(/· studies$/)).toBeDefined();
   });
 
-  it('gathers four close steps in one card, whose detail gives each of them whole', () => {
-    const steps = [1, 4, 6, 8].map((month) => ({
+  it('gives each short step one line, its date and its title, which opens its own detail', () => {
+    const steps = [1, 3, 6].map((month) => ({
       ...JOB,
       end: undefined,
       id: String(month),
+      kind: 'study' as const,
       start: `2011-0${month}-01T00:00:00.000Z`,
       text: `The text of step ${month}.`,
       title: `Step ${month}`,
     }));
-    const { container } = render(<Timeline content={{ events: steps }} />);
+    render(<Timeline content={{ events: steps }} />);
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toStrictEqual([
+      'Jun 2011 Step 6',
+      'Mar 2011 Step 3',
+      'Jan 2011 Step 1',
+    ]);
 
-    const card = cardOf('4 short steps');
-    expect(within(card).getByText('Jan – Aug 2011')).toBeDefined();
-    expect(card.textContent).toContain('Step 8\u00A0· Step 6\u00A0· Step 4\u00A0· Step 1');
-    expect(squares(container)).toHaveLength(4);
+    fireEvent.click(stepLine('Mar 2011 Step 3'));
 
-    fireEvent.click(within(card).getByRole('button', { name: 'Read more: 4 short steps' }));
-    const dialog = screen.getByRole('dialog', { name: '4 short steps' });
-    for (const month of [1, 4, 6, 8]) {
-      expect(within(dialog).getByRole('heading', { name: `Step ${month}` })).toBeDefined();
-      expect(within(dialog).getByText(`The text of step ${month}.`)).toBeDefined();
-    }
-    expect(within(dialog).getByText('April 2011')).toBeDefined();
+    const dialog = within(screen.getByRole('dialog', { name: 'Step 3' }));
+    expect(dialog.getByText('March 2011 · studies')).toBeDefined();
+    expect(dialog.getByText('The text of step 3.')).toBeDefined();
+    expect(dialog.queryByText('The text of step 6.')).toBeNull();
   });
 
   it('opens the site and the captures, which the card leaves out', () => {
@@ -145,83 +169,54 @@ describe('Timeline', () => {
   });
 });
 
-describe('the squares of the other cards', () => {
-  /** Two events, each with a detail: 14 squares for the first one, 6 for the other one. */
-  function renderTwoCards() {
-    const job = { ...JOB, captures: ['/a.png'] };
-    const other = { ...job, end: '2010-08-01T00:00:00.000Z', id: 'other', start: '2010-03-01T00:00:00.000Z' };
-    const { container } = render(<Timeline content={{ events: [job, { ...other, title: 'Other' }] }} />);
-    const card = cardOf('Other');
-    return {
-      button: within(card).getByRole('button'),
-      card,
-      nbFaded: () =>
-        squares(container).filter((square) => {
-          const group = square.closest('g');
-          return group && getComputedStyle(group).getPropertyValue('--faded') !== '1';
-        }).length,
-    };
-  }
+describe('the shades of the squares', () => {
+  const date = (month: string) => `${month}-01T00:00:00.000Z`;
+  /** `nbEvents` events in January 2012, one of them until February. */
+  const together = (nbEvents: number) =>
+    Array.from({ length: nbEvents }, (_, index) => ({
+      ...JOB,
+      end: date(index === 0 ? '2012-02' : '2012-01'),
+      id: String(index),
+      start: date('2012-01'),
+    }));
+  const levels = (container: HTMLElement) => squares(container).map((square) => square.dataset['level']);
+  const legend = () =>
+    [...(screen.getByText('1 cell = 1 month').parentElement?.children ?? [])].map((entry) => entry.textContent);
 
-  it('fade while a mouse is over a card, and not under a finger', () => {
-    const { card, nbFaded } = renderTwoCards();
-    expect(nbFaded()).toBe(0);
-
-    fireEvent.pointerOver(card, { pointerType: 'mouse' });
-    expect(nbFaded()).toBe(14);
-    fireEvent.pointerLeave(card);
-    expect(nbFaded()).toBe(0);
-
-    fireEvent.pointerOver(card, { pointerType: 'touch' });
-    expect(nbFaded()).toBe(0);
+  it('say how many events a month holds, and the legend explains only those of the page', () => {
+    const { container } = render(<Timeline content={{ events: together(2) }} />);
+    expect(levels(container)).toStrictEqual(['1', '2']);
+    expect(legend()).toStrictEqual(['1 cell = 1 month', '1', '2 activities in the month']);
   });
 
-  it('fade while a card holds the focus, unless a mouse is over another one', () => {
-    const { button, nbFaded } = renderTwoCards();
-    act(() => {
-      button.focus();
-    });
-    expect(nbFaded()).toBe(14);
-
-    fireEvent.pointerOver(cardOf('Acme Robotics'), { pointerType: 'mouse' });
-    expect(nbFaded()).toBe(6);
-    fireEvent.pointerLeave(cardOf('Acme Robotics'));
-    expect(nbFaded()).toBe(14);
-
-    act(() => {
-      button.blur();
-    });
-    expect(nbFaded()).toBe(0);
+  it('are explained without "or more" when the busiest month holds exactly three', () => {
+    render(<Timeline content={{ events: together(3) }} />);
+    expect(legend()).toStrictEqual(['1 cell = 1 month', '1', '3 activities in the month']);
   });
 
-  it('stay faded behind the detail that the keyboard opens', () => {
-    const { button, nbFaded } = renderTwoCards();
-    act(() => {
-      button.focus();
-    });
-    fireEvent.click(button);
-
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close' }));
-    expect(nbFaded()).toBe(14);
+  it('are the same from three events, and the legend says it', () => {
+    const { container } = render(<Timeline content={{ events: together(4) }} />);
+    expect(levels(container)).toStrictEqual(['1', '3']);
+    expect(legend()).toStrictEqual(['1 cell = 1 month', '1', '3 or more activities in the month']);
   });
 
-  it('never fade for a finger that opens a detail and closes it', () => {
-    const { button, nbFaded } = renderTwoCards();
-    // as in Safari: the focus that a finger gives to the button is not visible, the one that the dialog gives back is
-    const matches = vi.spyOn(button, 'matches').mockReturnValue(false);
-    fireEvent.click(button);
-    matches.mockRestore();
-    const close = screen.getByRole('button', { name: 'Close' });
-    expect(document.activeElement).toBe(close);
-    expect(nbFaded()).toBe(0);
+  it('leave the current month out of what the legend counts', () => {
+    vi.useFakeTimers({ now: new Date(2012, 0, 15), toFake: ['Date'] });
+    const goesOn = { ...JOB, end: undefined, id: 'goes on', ongoing: true, start: date('2011-12') };
+    const thisMonth = [1, 2, 3].map((id) => ({ ...JOB, end: undefined, id: String(id), start: date('2012-01') }));
+    const { container } = render(<Timeline content={{ events: [goesOn, ...thisMonth] }} />);
+    vi.useRealTimers();
+    expect(levels(container)).toStrictEqual(['now', '1']);
+    expect(legend()).toStrictEqual(['1 cell = 1 month', '1 activity in the month', 'this month']);
+  });
 
-    // the detail is not the card, even under a mouse
-    fireEvent.pointerOver(close, { pointerType: 'mouse' });
-    expect(nbFaded()).toBe(0);
-
-    act(() => {
-      button.focus();
-    });
-    expect(nbFaded()).toBe(0);
+  it('tell the current month of an event that goes on', () => {
+    vi.useFakeTimers({ now: new Date(2012, 1, 15), toFake: ['Date'] });
+    const { container } = render(
+      <Timeline content={{ events: [{ ...JOB, end: undefined, ongoing: true, start: date('2012-01') }] }} />,
+    );
+    vi.useRealTimers();
+    expect(levels(container)).toStrictEqual(['now', '1']);
+    expect(legend()).toStrictEqual(['1 cell = 1 month', '1 activity in the month', 'this month']);
   });
 });
