@@ -1,9 +1,9 @@
 import type { AdminDayIds, AdminStats } from '@cv-assistant/contract/admin.ts';
 import type { LineChartData, LineSeries } from 'src/utils/chartData';
 
-import { getMultipleLines } from 'src/features/dashboard/multipleLineRows';
-
 import type { StatsChart } from './types';
+
+import { getMultipleLines } from './multipleLineRows';
 
 /** The running total of daily values; a day without a value adds 0. */
 export function cumulate(values: readonly (null | number | undefined)[]): number[] {

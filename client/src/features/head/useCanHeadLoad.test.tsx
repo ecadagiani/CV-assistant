@@ -1,9 +1,9 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { incognitoState } from 'src/store/chat';
 import { connectionPhaseState, isOpeningSlowState } from 'src/store/connection';
 import { messagesState } from 'src/store/messages';
+import { isReadOnlyState } from 'src/store/urlFlags';
 
 import { renderWithStore, setStoreValue } from '../../../test/helpers/store';
 import { storedText } from '../../../test/helpers/textMessages';
@@ -58,7 +58,7 @@ describe('useCanHeadLoad', () => {
   it('waits for no greeting where the visitor only reads', () => {
     renderWithStore(<Answer />);
     setStoreValue(connectionPhaseState, 'starting');
-    setStoreValue(incognitoState, true);
+    setStoreValue(isReadOnlyState, true);
     expect(answer()).toBe('not yet');
 
     connect();

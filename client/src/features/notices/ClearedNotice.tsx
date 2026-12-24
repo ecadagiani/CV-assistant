@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next';
 
-import { useUndoRestart } from 'src/features/notices/useUndoRestart';
-
 import NoticeButton from './NoticeButton';
 import * as Styled from './styles';
 import UndoCountdown from './UndoCountdown';
+import { useUndoRestart } from './useUndoRestart';
 
 /** Offers to undo a restart. The time to do so stands still while the visitor points at the line, or has the focus in it. */
 function ClearedNotice({ conversationId }: { conversationId: string }) {

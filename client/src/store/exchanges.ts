@@ -4,8 +4,8 @@ import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 
 import type { ShownMessage } from './messages';
 
-import { showAllConversationsState } from './chat';
 import { shownMessagesState } from './messages';
+import { showAllConversationsState } from './urlFlags';
 
 /** A message of the visitor: a question, the contact form they sent or cancelled, or the opening of a conversation. */
 export type VisitorMessage = Extract<ShownMessage, { type: typeof RESPONSE_TYPE.USER_MESSAGE }>;

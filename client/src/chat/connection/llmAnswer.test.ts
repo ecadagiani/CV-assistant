@@ -3,11 +3,11 @@ import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
-import { buttonsState } from 'src/store/buttons';
-import { answerState, isChatLoaderVisibleState } from 'src/store/chat';
+import { answerState, isWaitingVisibleState } from 'src/store/answer';
 import { connectionPhaseState } from 'src/store/connection';
-import { contactInputValueState, inputTypeState, showInputState } from 'src/store/input';
+import { contactInputValueState, currentInputState, showInputState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
+import { repliesState } from 'src/store/replies';
 
 import { ERROR_PAYLOAD, SERVER_MESSAGES, WAITING_PAYLOAD } from '../../../test/helpers/serverPayloads';
 import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store';
@@ -59,7 +59,7 @@ const complete = (parts: object) => ({
 
 /** What the visitor sees of the progress of the answer. */
 const progress = () => ({
-  isLoaderVisible: getStoreValue(isChatLoaderVisibleState),
+  isLoaderVisible: getStoreValue(isWaitingVisibleState),
   isPending: getStoreValue(answerState) === 'pending',
 });
 
@@ -77,7 +77,7 @@ beforeEach(() => {
       type: RESPONSE_TYPE.USER_MESSAGE,
     },
   ]);
-  setStoreValue(buttonsState, OLD_REPLIES);
+  setStoreValue(repliesState, OLD_REPLIES);
   setStoreValue(answerState, 'pending');
   setStoreValue(connectionPhaseState, 'open');
 });
@@ -94,7 +94,7 @@ describe('an answer of the LLM', () => {
     await startStream();
     expect(progress()).toStrictEqual({ isLoaderVisible: true, isPending: true });
     // hidden until the end of the wait, they hold the place of the next ones
-    expect(getStoreValue(buttonsState)).toStrictEqual(OLD_REPLIES);
+    expect(getStoreValue(repliesState)).toStrictEqual(OLD_REPLIES);
 
     stream('Alex', false);
     expect(progress()).toStrictEqual({ isLoaderVisible: false, isPending: true });
@@ -113,7 +113,7 @@ describe('an answer of the LLM', () => {
       { content: { text: 'Alex worked <b>here</b>' }, id: 'q1_response0' },
       { id: 'q1_response1', type: RESPONSE_TYPE.TIMELINE },
     ]);
-    expect(getStoreValue(buttonsState)).toMatchObject(REPLIES);
+    expect(getStoreValue(repliesState)).toMatchObject(REPLIES);
   });
 
   it('brings its replies and its input back after its last layout, with the end of the wait', async () => {
@@ -127,9 +127,9 @@ describe('an answer of the LLM', () => {
     );
     const end = () => [
       shownMessages().length,
-      getStoreValue(isChatLoaderVisibleState),
-      getStoreValue(buttonsState),
-      (getStoreValue(inputTypeState) as { type: string }).type,
+      getStoreValue(isWaitingVisibleState),
+      getStoreValue(repliesState),
+      (getStoreValue(currentInputState) as { type: string }).type,
     ];
     await act(() => vi.advanceTimersByTimeAsync(500));
     expect(end()).toMatchObject([2, true, OLD_REPLIES, INPUT_TYPE.DEFAULT]);
@@ -158,18 +158,18 @@ describe('an answer of the LLM', () => {
       { id: waiting?.id },
       { type: RESPONSE_TYPE.TIMELINE },
     ]);
-    expect(getStoreValue(buttonsState)).toMatchObject(REPLIES);
+    expect(getStoreValue(repliesState)).toMatchObject(REPLIES);
   });
 
   it('opens the contact form with the complete message only', async () => {
     await startStream();
     stream('Write to Alex below.', true);
-    expect(getStoreValue(inputTypeState)).toStrictEqual(DEFAULT_INPUT);
+    expect(getStoreValue(currentInputState)).toStrictEqual(DEFAULT_INPUT);
 
     const input = { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE };
     await receive(complete({ buttons: [], input, responses: [llmText('Write to Alex below.')] }));
 
-    expect(getStoreValue(inputTypeState)).toStrictEqual(input);
+    expect(getStoreValue(currentInputState)).toStrictEqual(input);
     expect(getStoreValue(answerState)).toBe('none');
   });
 
@@ -202,7 +202,7 @@ describe('an answer of the LLM', () => {
 
     expect(progress()).toStrictEqual({ isLoaderVisible: false, isPending: false });
     expect(shownMessages()).toMatchObject([{ id: 'q1_response0' }, { id: 'q1_response1' }]);
-    expect(getStoreValue(buttonsState)).toMatchObject(REPLIES);
+    expect(getStoreValue(repliesState)).toMatchObject(REPLIES);
   });
 
   it('shows the loader again for the next question', async () => {
@@ -227,9 +227,9 @@ describe('an answer of the LLM', () => {
     await receive(complete({}));
 
     expect(shownMessages()).toMatchObject([{ content: { text: 'Alex worked here.' } }, { id: 'question-2' }]);
-    expect(getStoreValue(inputTypeState)).toMatchObject({ type: INPUT_TYPE.CONTACT_SIMPLE });
+    expect(getStoreValue(currentInputState)).toMatchObject({ type: INPUT_TYPE.CONTACT_SIMPLE });
     expect(getStoreValue(contactInputValueState)).toStrictEqual(typed);
-    expect(getStoreValue(buttonsState)).toStrictEqual(OLD_REPLIES);
+    expect(getStoreValue(repliesState)).toStrictEqual(OLD_REPLIES);
     expect(getStoreValue(answerState)).toBe('pending');
   });
 });

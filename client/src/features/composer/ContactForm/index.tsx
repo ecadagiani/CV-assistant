@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { ContactDelivery } from 'src/store/delivery';
 
-import { useSocket } from 'src/chat/connection/useSocket';
+import { useConversationActions } from 'src/chat/connection/useConversationActions';
 import { useFocusAfterPress } from 'src/chat/inputFocus';
 import { CONTACT_BODY_MAX_LENGTH, CONTACT_INPUT_MAX_LENGTH, INPUT_TYPE } from 'src/constants';
 import { refusedAddressState } from 'src/store/contact';
@@ -43,7 +43,7 @@ function ContactForm() {
   const delivery = useAtomValue(contactDeliveryState);
   const refusedAddress = useAtomValue(refusedAddressState);
   const chooseInput = useSetAtom(chooseInputState);
-  const { sendCancelContactMessage, sendContactMessage } = useSocket();
+  const { sendCancelContactMessage, sendContactMessage } = useConversationActions();
   const focusAfterPress = useFocusAfterPress();
   const [isAddressLeft, setIsAddressLeft] = useState(false);
   const [isSendTried, setIsSendTried] = useState(false);

@@ -1,4 +1,4 @@
-import { RESUME_NAME } from 'src/constants';
+import { OWNER_NAME } from 'src/constants';
 import en from 'src/i18n/en';
 import fr from 'src/i18n/fr';
 import 'src/styles/appError.css';
@@ -11,7 +11,7 @@ function AppError() {
   return (
     <main>
       <div className="app-error" role="alert">
-        <h1>{RESUME_NAME}</h1>
+        <h1>{OWNER_NAME}</h1>
         <div>
           <p lang="fr">{fr['The page encountered an error']}</p>
           <p lang="en">{en['The page encountered an error']}</p>

@@ -1,10 +1,10 @@
 import { Provider } from 'jotai';
 
-import AppError from 'src/app/AppError';
 import { useVisibleViewport } from 'src/hooks/useVisibleViewport';
 import ErrorBoundary from 'src/ui/ErrorBoundary';
 
-import Chat from './ChatPage';
+import AppError from './AppError';
+import ChatPage from './ChatPage';
 import { useApplyTheme } from './useApplyTheme';
 import { useDocumentLanguage } from './useDocumentLanguage';
 
@@ -13,7 +13,7 @@ function Page() {
   useApplyTheme();
   useDocumentLanguage();
   useVisibleViewport();
-  return <Chat />;
+  return <ChatPage />;
 }
 
 function App() {

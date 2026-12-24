@@ -7,8 +7,8 @@ import type { ChatMessage } from './messages';
 
 import { storedText } from '../../test/helpers/textMessages';
 import { isArrivalState } from './arrival';
-import { conversationIdState } from './chat';
 import { connectionPhaseState } from './connection';
+import { conversationIdState } from './identity';
 import { messagesState } from './messages';
 
 const DATE = new Date('2026-12-07T10:00:00.000Z');

@@ -3,7 +3,7 @@ import { act } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { leaveConversation, restartConversation } from 'src/chat/connection/conversation';
-import { answerState } from 'src/store/chat';
+import { answerState } from 'src/store/answer';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket';
 import { HeadPage } from '../../../test/helpers/headPage';

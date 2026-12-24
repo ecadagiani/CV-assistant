@@ -5,7 +5,7 @@ import { atom } from 'jotai';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 
-import { answerState } from './chat';
+import { answerState } from './answer';
 import { isOfflineState } from './connection';
 import { currentExchangeState } from './exchanges';
 import { waitingMessageState } from './messages';

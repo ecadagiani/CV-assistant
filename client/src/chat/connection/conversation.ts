@@ -1,11 +1,12 @@
 /** The life of the conversation on the page: one at a time, on the one socket of the client. */
-import type { AppStore } from 'src/store/chat';
+import type { AppStore } from 'src/store/types';
 import type { PausableTimeout } from 'src/utils/pausableTimeout';
 
-import { DISABLED_INPUT_TIMEOUT, UNDO_DURATION } from 'src/constants';
-import { answerState, streamingMessageIdState, userIdState } from 'src/store/chat';
+import { SERVER_SILENCE_DELAY, UNDO_DURATION } from 'src/constants';
+import { answerState, streamingMessageIdState } from 'src/store/answer';
 import { connectionPhaseState, isOpeningSlowState, isOpeningState } from 'src/store/connection';
 import { conversationState, EMPTY_CONVERSATION, undoableConversationState } from 'src/store/conversation';
+import { userIdState } from 'src/store/identity';
 import { delay } from 'src/utils/delay';
 import { startPausableTimeout } from 'src/utils/pausableTimeout';
 
@@ -50,7 +51,7 @@ function enterConversation(store: AppStore, phase: 'joining' | 'starting'): Conv
   store.set(streamingMessageIdState, null);
   const slowTimer = setTimeout(() => {
     if (store.get(isOpeningState)) store.set(isOpeningSlowState, true);
-  }, DISABLED_INPUT_TIMEOUT);
+  }, SERVER_SILENCE_DELAY);
   current.signal.addEventListener('abort', () => {
     clearTimeout(slowTimer);
   });

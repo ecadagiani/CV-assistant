@@ -11,7 +11,7 @@ import { getStore, renderWithStore, setStoreValue } from '../../../test/helpers/
 import { storedLlmText, storedText } from '../../../test/helpers/textMessages';
 import Conversation from './Conversation';
 
-const CONVERSATION = <Conversation currentExchangeRef={null} ref={null} slotRef={null} />;
+const CONVERSATION = <Conversation currentExchangeRef={null} ref={null} welcomeSlotRef={null} />;
 
 /** Makes every text throw while it renders, whatever it holds. */
 const textChat = vi.hoisted(() => ({ isFailing: false }));

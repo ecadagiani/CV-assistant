@@ -3,7 +3,7 @@ import { act, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { leaveConversation } from 'src/chat/connection/conversation';
-import { answerState } from 'src/store/chat';
+import { answerState } from 'src/store/answer';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket';
 import { ask, llmMessage, openGreetedConversation, textMessage } from '../../../test/helpers/openedConversation';
@@ -20,7 +20,7 @@ const receiveText = (content: string, isDone: boolean) =>
   receive('send_stream', { content, isDone, messageId: 'answer' });
 
 beforeEach(async () => {
-  ({ container } = renderWithStore(<Conversation currentExchangeRef={null} ref={null} slotRef={null} />));
+  ({ container } = renderWithStore(<Conversation currentExchangeRef={null} ref={null} welcomeSlotRef={null} />));
   await openGreetedConversation(getStore());
 });
 

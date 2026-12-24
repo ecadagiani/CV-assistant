@@ -6,7 +6,7 @@ import { INPUT_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 
 import { currentExchangeState } from './exchanges';
 
-export const inputTypeState = atom<ChatInput>({ data: {}, type: INPUT_TYPE.DEFAULT });
+export const currentInputState = atom<ChatInput>({ data: {}, type: INPUT_TYPE.DEFAULT });
 
 /** Alone in the field of the question, it opens the menu: what follows names a command. */
 export const COMMAND_PREFIX = '/';
@@ -20,13 +20,13 @@ type InputValue = {
 };
 
 /** What the field of the question holds. */
-export const defaultInputValueState = atom<InputValue>({ value: '' });
+export const questionValueState = atom<InputValue>({ value: '' });
 
 /** Write-only: what the visitor types is no longer the text of the link that filled the field, whose payload goes. */
 export const typeTextState = atom(null, (get, set, value: string) => {
   const isCommand =
-    value === COMMAND_PREFIX || (get(defaultInputValueState).isCommand === true && value.startsWith(COMMAND_PREFIX));
-  set(defaultInputValueState, { isCommand, value });
+    value === COMMAND_PREFIX || (get(questionValueState).isCommand === true && value.startsWith(COMMAND_PREFIX));
+  set(questionValueState, { isCommand, value });
 });
 
 export const EMPTY_CONTACT = { body: '', email: '', name: '' };
@@ -41,7 +41,7 @@ export const isContactEmptyState = atom((get) =>
 
 /** Write-only: shows a form without a word of the server. What the visitor typed in both stays. */
 export const chooseInputState = atom(null, (_get, set, type: ChatInput['type']) => {
-  set(inputTypeState, { data: {}, type });
+  set(currentInputState, { data: {}, type });
 });
 
 /** Shows the form the server asks for. */
@@ -58,5 +58,5 @@ export const showInputState = atom(null, (get, set, input: ChatInput) => {
     const knownFields = Object.fromEntries(Object.entries(input.data).filter(([, text]) => text));
     set(contactInputValueState, { ...EMPTY_CONTACT, ...knownFields });
   }
-  set(inputTypeState, input);
+  set(currentInputState, input);
 });

@@ -1,4 +1,4 @@
-import type { AppStore } from 'src/store/chat';
+import type { AppStore } from 'src/store/types';
 
 /**
  * What the handlers of a conversation need to act on it. Given by conversation.ts, which they cannot import: it imports

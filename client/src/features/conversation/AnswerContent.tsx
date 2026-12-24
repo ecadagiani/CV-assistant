@@ -7,7 +7,7 @@ import AnswerFile from 'src/answers/AnswerFile';
 import AnswerImage from 'src/answers/AnswerImage';
 import AnswerText from 'src/answers/AnswerText';
 import { RESPONSE_TYPE, UNREADABLE } from 'src/constants';
-import { streamingMessageIdState } from 'src/store/chat';
+import { streamingMessageIdState } from 'src/store/answer';
 
 import type { Layouts } from './useLayouts';
 

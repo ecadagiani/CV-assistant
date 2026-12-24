@@ -1,9 +1,9 @@
 import { useAtomValue } from 'jotai';
 import { useState } from 'react';
 
-import { incognitoState } from 'src/store/chat';
 import { connectionState } from 'src/store/connection';
 import { currentExchangeState } from 'src/store/exchanges';
+import { isReadOnlyState } from 'src/store/urlFlags';
 
 /**
  * Whether the code of the head can load: the page has shown its first text, or has none to wait for, because it is late,
@@ -13,7 +13,7 @@ import { currentExchangeState } from 'src/store/exchanges';
 export function useCanHeadLoad(): boolean {
   const connection = useAtomValue(connectionState);
   const hasText = useAtomValue(currentExchangeState) !== undefined;
-  const isReadOnly = useAtomValue(incognitoState);
+  const isReadOnly = useAtomValue(isReadOnlyState);
   const [canLoad, setCanLoad] = useState(false);
 
   const isTextComing = connection === 'opening' || (connection === 'open' && !isReadOnly);

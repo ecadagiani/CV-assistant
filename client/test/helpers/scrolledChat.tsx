@@ -1,5 +1,5 @@
 /** A chat with the real scroll of the conversation, around the list of scrolledList.ts. */
-import { ScrollChatContext, useChatScroll, useCreateContextChatScroll } from '../../src/chat/scroll/scroll';
+import { ChatScrollContext, useChatScroll, useCreateContextChatScroll } from '../../src/chat/scroll/scroll';
 import { EXCHANGE_ID, LIST_ID } from './scrolledList';
 
 export function ScrollButtons() {
@@ -20,7 +20,7 @@ export function ScrollButtons() {
 export function Chat() {
   const { chatScroll, currentExchangeRef, messageListRef } = useCreateContextChatScroll();
   return (
-    <ScrollChatContext value={chatScroll}>
+    <ChatScrollContext value={chatScroll}>
       <div data-testid={LIST_ID} ref={messageListRef}>
         <img alt="A capture" src="capture.png" />
         <div>
@@ -28,6 +28,6 @@ export function Chat() {
         </div>
       </div>
       <ScrollButtons />
-    </ScrollChatContext>
+    </ChatScrollContext>
   );
 }

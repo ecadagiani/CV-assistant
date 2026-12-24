@@ -8,7 +8,7 @@ import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 import type { OutgoingMessage } from './messages';
 
 import { storedLlmText } from '../../test/helpers/textMessages';
-import { answerState } from './chat';
+import { answerState } from './answer';
 import { connectionPhaseState } from './connection';
 import { contactDeliveryState, isAnswerMissingState } from './delivery';
 import { addMessageState, waitingMessageState } from './messages';

@@ -1,9 +1,9 @@
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DISABLED_INPUT_TIMEOUT } from 'src/constants';
+import { SERVER_SILENCE_DELAY } from 'src/constants';
 import { postStart } from 'src/services/api';
-import { answerState, isChatLoaderVisibleState, isChatWaitingState } from 'src/store/chat';
+import { answerState, isSendingBlockedState, isWaitingVisibleState } from 'src/store/answer';
 import { isAnswerMissingState } from 'src/store/delivery';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket';
@@ -28,11 +28,11 @@ vi.mock('src/services/api');
 const LAST_LOOK_TIMEOUT = 2000;
 
 const receive = (event: string, payload?: unknown) => act(() => fakeSocket.receive(event, payload));
-const isWaiting = () => getStoreValue(isChatWaitingState);
+const isWaiting = () => getStoreValue(isSendingBlockedState);
 
 /** Checks that the chat still waits 1 ms before the timeout, and stops waiting at the timeout. */
 async function expectTimeout() {
-  await wait(DISABLED_INPUT_TIMEOUT - 1);
+  await wait(SERVER_SILENCE_DELAY - 1);
   expect(isWaiting()).toBe(true);
   await wait(1);
   expect(isWaiting()).toBe(false);
@@ -50,16 +50,16 @@ describe('useWatchServerSilence', () => {
 
     await receive('send_responses', textPayload('answer', 'Alex builds robots.'));
     expect(isWaiting()).toBe(false);
-    await wait(DISABLED_INPUT_TIMEOUT);
+    await wait(SERVER_SILENCE_DELAY);
     expect(getStoreValue(isAnswerMissingState)).toBe(false);
   });
 
-  it(`gives the answer up after ${String(DISABLED_INPUT_TIMEOUT)} ms of silence, for each question`, async () => {
+  it(`gives the answer up after ${String(SERVER_SILENCE_DELAY)} ms of silence, for each question`, async () => {
     ask('What does Alex do?');
-    expect(getStoreValue(isChatLoaderVisibleState)).toBe(true);
+    expect(getStoreValue(isWaitingVisibleState)).toBe(true);
     await expectTimeout();
     expect(getStoreValue(isAnswerMissingState)).toBe(true);
-    expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
+    expect(getStoreValue(isWaitingVisibleState)).toBe(false);
 
     ask('And before?');
     expect(getStoreValue(isAnswerMissingState)).toBe(false);
@@ -74,7 +74,7 @@ describe('useWatchServerSilence', () => {
       keepWaiting: true,
       responses: [llmMessage('streamed', '')],
     });
-    await wait(DISABLED_INPUT_TIMEOUT - 1);
+    await wait(SERVER_SILENCE_DELAY - 1);
 
     await text('Alex');
     await expectTimeout();
@@ -88,11 +88,11 @@ describe('useWatchServerSilence', () => {
 
   it('counts only while the connection is open, from its start when it comes back', async () => {
     ask('What does Alex do?');
-    await wait(DISABLED_INPUT_TIMEOUT - 1);
+    await wait(SERVER_SILENCE_DELAY - 1);
     cutConnection();
     // they can ask something else meanwhile
     expect(isWaiting()).toBe(false);
-    await wait(DISABLED_INPUT_TIMEOUT * 2);
+    await wait(SERVER_SILENCE_DELAY * 2);
     expect(getStoreValue(isAnswerMissingState)).toBe(false);
 
     serveConversation('conversation-1');
@@ -106,7 +106,7 @@ describe('an answer that does not come', () => {
   it('is missing when the last look for it lasts too long', async () => {
     ask('What does Alex do?');
     vi.mocked(postStart).mockReturnValue(new Promise(() => undefined));
-    await wait(DISABLED_INPUT_TIMEOUT);
+    await wait(SERVER_SILENCE_DELAY);
     expect(getStoreValue(answerState)).toBe('pending');
 
     await wait(LAST_LOOK_TIMEOUT);
@@ -119,7 +119,7 @@ describe('an answer that does not come', () => {
     ask('What does Alex do?');
     vi.mocked(postStart).mockRejectedValue(error);
 
-    await wait(DISABLED_INPUT_TIMEOUT);
+    await wait(SERVER_SILENCE_DELAY);
 
     expect(getStoreValue(answerState)).toBe('missing');
     expect(consoleError).toHaveBeenCalledExactlyOnceWith('recover the answer', error);
@@ -129,7 +129,7 @@ describe('an answer that does not come', () => {
     ask('What does Alex do?');
     const start = Promise.withResolvers<unknown>();
     vi.mocked(postStart).mockReturnValue(start.promise);
-    await wait(DISABLED_INPUT_TIMEOUT);
+    await wait(SERVER_SILENCE_DELAY);
 
     // an error has another id in the history
     await act(() => fakeSocket.receive('send_responses', { ...textPayload('error_1', 'Sorry.'), keepWaiting: true }));
@@ -148,7 +148,7 @@ describe('an answer that does not come', () => {
     ask('What does Alex do?');
     const start = Promise.withResolvers<unknown>();
     vi.mocked(postStart).mockReturnValue(start.promise);
-    await wait(DISABLED_INPUT_TIMEOUT);
+    await wait(SERVER_SILENCE_DELAY);
 
     await receive('send_responses', { responses: [] });
     start.resolve({ conversationId: 'conversation-1', responses: [], userId: 'user-1' });
@@ -161,7 +161,7 @@ describe('an answer that does not come', () => {
     const question = 'What does Alex do?';
     ask(question);
     vi.mocked(postStart).mockReturnValue(new Promise(() => undefined));
-    await wait(DISABLED_INPUT_TIMEOUT);
+    await wait(SERVER_SILENCE_DELAY);
     cutConnection();
     serveConversation('conversation-1', [historyQuestion(question)]);
     await beReady();
@@ -173,7 +173,7 @@ describe('an answer that does not come', () => {
       historyQuestion(question),
       textMessage('q1_response0', 'Alex builds robots.'),
     ]);
-    await wait(DISABLED_INPUT_TIMEOUT - LAST_LOOK_TIMEOUT);
+    await wait(SERVER_SILENCE_DELAY - LAST_LOOK_TIMEOUT);
     expect(answerIds()).toStrictEqual(['greeting', 'q1_response0']);
   });
 
@@ -182,7 +182,7 @@ describe('an answer that does not come', () => {
     ask('What does Alex do?');
     const start = Promise.withResolvers<unknown>();
     vi.mocked(postStart).mockReturnValue(start.promise);
-    await wait(DISABLED_INPUT_TIMEOUT);
+    await wait(SERVER_SILENCE_DELAY);
 
     leaveConversation();
     start.resolve({

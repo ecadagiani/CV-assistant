@@ -1,14 +1,14 @@
 import { act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { AppStore } from 'src/store/chat';
+import type { AppStore } from 'src/store/types';
 
 import { INPUT_TYPE, RESPONSE_TYPE } from 'src/constants';
-import { buttonsState } from 'src/store/buttons';
-import { answerState, isChatLoaderVisibleState } from 'src/store/chat';
+import { answerState, isWaitingVisibleState } from 'src/store/answer';
 import { connectionPhaseState } from 'src/store/connection';
-import { contactInputValueState, inputTypeState } from 'src/store/input';
+import { contactInputValueState, currentInputState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
+import { repliesState } from 'src/store/replies';
 
 import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store';
 import { DATE, serverLlmText, serverText } from '../../../test/helpers/textMessages';
@@ -55,7 +55,7 @@ describe('onSendResponseSocket', () => {
       { content: 'Ask me', date: new Date(DATE), id: 'm2', isOwn: false, type: 'TEXT_RESPONSE' },
     ]);
     expect(getStoreValue(answerState)).toBe('none');
-    expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
+    expect(getStoreValue(isWaitingVisibleState)).toBe(false);
   });
 
   it('keeps the input disabled and the loader visible for a waiting message', async () => {
@@ -63,7 +63,7 @@ describe('onSendResponseSocket', () => {
     await receive({ keepWaiting: true, responses: [text('w1', 'Thinking...')] });
 
     expect(getStoreValue(answerState)).toBe('pending');
-    expect(getStoreValue(isChatLoaderVisibleState)).toBe(true);
+    expect(getStoreValue(isWaitingVisibleState)).toBe(true);
   });
 
   it('sets the buttons, each with a unique id, and the input', async () => {
@@ -77,21 +77,21 @@ describe('onSendResponseSocket', () => {
       responses: [],
     });
 
-    const buttons = getStoreValue(buttonsState) as { id: string; payload: string }[];
+    const buttons = getStoreValue(repliesState) as { id: string; payload: string }[];
     expect(buttons.map((button) => button.payload)).toStrictEqual(['skills', 'degree']);
     expect(new Set(buttons.map((button) => button.id)).size).toBe(2);
-    expect(getStoreValue(inputTypeState)).toStrictEqual(input);
+    expect(getStoreValue(currentInputState)).toStrictEqual(input);
     expect(getStoreValue(contactInputValueState)).toStrictEqual({ body: '', email: 'visitor@example.test', name: '' });
   });
 
   it('keeps the buttons and the input when the server sends none', async () => {
     const buttons = [{ id: 'button-1', payload: 'skills', text: 'Skills' }];
-    setStoreValue(buttonsState, buttons);
+    setStoreValue(repliesState, buttons);
 
     await receive({ responses: [text('m1', 'Hello')] });
 
-    expect(getStoreValue(buttonsState)).toStrictEqual(buttons);
-    expect(getStoreValue(inputTypeState)).toStrictEqual({ data: {}, type: INPUT_TYPE.DEFAULT });
+    expect(getStoreValue(repliesState)).toStrictEqual(buttons);
+    expect(getStoreValue(currentInputState)).toStrictEqual({ data: {}, type: INPUT_TYPE.DEFAULT });
   });
 
   it('replaces a message the server sends again with the same id', async () => {
@@ -123,7 +123,7 @@ describe('onSendResponseSocket', () => {
     consoleError.mockRestore();
     expect(getStoreValue(messagesState)).toStrictEqual([]);
     expect(getStoreValue(answerState)).toBe('none');
-    expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
+    expect(getStoreValue(isWaitingVisibleState)).toBe(false);
   });
 
   it('restarts the conversation on a RESTART response, without adding it', async () => {

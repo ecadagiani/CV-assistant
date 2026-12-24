@@ -3,8 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { restartConversation } from 'src/chat/connection/conversation';
 import i18n from 'src/i18n';
-import { answerState, incognitoState } from 'src/store/chat';
+import { answerState } from 'src/store/answer';
 import { isFaceFrozenState, themePreferenceState } from 'src/store/settings';
+import { isReadOnlyState } from 'src/store/urlFlags';
 import { MEDIA } from 'src/styles/breakpoints';
 
 import { fakeSocket } from '../../../../test/helpers/fakeSocket';
@@ -202,7 +203,7 @@ describe('a command that does nothing for now', () => {
     expect(reasonOf(/Write to Eden/)).toBe('after the answer');
     expect(command('Start over').getAttribute('aria-disabled')).toBeNull();
 
-    setStoreValue(incognitoState, true);
+    setStoreValue(isReadOnlyState, true);
     expect(reasonOf(/Start over/)).toBe('read only');
     expect(reasonOf(/Write to Eden/)).toBe('read only');
   });

@@ -4,10 +4,10 @@ import { useAtomValue, useSetAtom } from 'jotai';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useSocket } from 'src/chat/connection/useSocket';
+import { useConversationActions } from 'src/chat/connection/useConversationActions';
 import { DEFAULT_INPUT_MAX_LENGTH } from 'src/constants';
-import { isChatWaitingState } from 'src/store/chat';
-import { COMMAND_PREFIX, defaultInputValueState, typeTextState } from 'src/store/input';
+import { isSendingBlockedState } from 'src/store/answer';
+import { COMMAND_PREFIX, questionValueState, typeTextState } from 'src/store/input';
 import { keepTextState } from 'src/store/notices';
 import Glyph from 'src/ui/Glyph';
 
@@ -21,11 +21,11 @@ function MessageForm() {
   const { t } = useTranslation();
   const formRef = useRef<HTMLFormElement>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
-  const { isCommand = false, payload = '', value } = useAtomValue(defaultInputValueState);
+  const { isCommand = false, payload = '', value } = useAtomValue(questionValueState);
   const setText = useSetAtom(typeTextState);
-  const isChatWaiting = useAtomValue(isChatWaitingState);
+  const isChatWaiting = useAtomValue(isSendingBlockedState);
   const keepText = useSetAtom(keepTextState);
-  const { sendDefaultMessage } = useSocket();
+  const { sendDefaultMessage } = useConversationActions();
   const focusField = useQuestionFieldFocus(fieldRef, isChatWaiting);
   const menu = useCommandMenu({
     barRef: formRef,

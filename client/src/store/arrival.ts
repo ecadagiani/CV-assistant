@@ -1,8 +1,8 @@
 import { atom } from 'jotai';
 
-import { conversationIdState } from './chat';
 import { connectionPhaseState } from './connection';
 import { exchangesState, isAsked } from './exchanges';
+import { conversationIdState } from './identity';
 
 /**
  * Whether the visitor has asked nothing yet: the page shows its title and the greeting.

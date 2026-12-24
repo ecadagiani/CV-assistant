@@ -41,7 +41,7 @@ export type ChatScroll = {
   showCurrentExchange: () => void;
 };
 
-export const ScrollChatContext = createContext<ChatScroll | null>(null);
+export const ChatScrollContext = createContext<ChatScroll | null>(null);
 
 type Follow = {
   behavior: ScrollBehavior;
@@ -59,7 +59,7 @@ const SCROLL_INPUTS = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
 /**
  * Creates the scroll of the conversation.
  * @returns the refs of the scrolled element and of the last exchange in it, who moves the conversation, and the value of
- *   ScrollChatContext
+ *   ChatScrollContext
  */
 export const useCreateContextChatScroll = () => {
   const messageListRef = useRef<HTMLDivElement>(null);
@@ -268,7 +268,7 @@ export const useCreateContextChatScroll = () => {
 };
 
 export const useChatScroll = (): ChatScroll => {
-  const chatScroll = useContext(ScrollChatContext);
-  if (!chatScroll) throw new Error('useChatScroll must be used within ScrollChatContext');
+  const chatScroll = useContext(ChatScrollContext);
+  if (!chatScroll) throw new Error('useChatScroll must be used within ChatScrollContext');
   return chatScroll;
 };

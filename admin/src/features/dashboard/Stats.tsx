@@ -1,12 +1,13 @@
 import type { AdminStats } from '@cv-assistant/contract/admin.ts';
 
-import { getStatsBoxes } from 'src/features/dashboard/statsBoxes';
 import { routeHref } from 'src/hooks/useRoute';
 import { CardGrid, CardGridItem } from 'src/ui/CardGrid';
 import Chart from 'src/ui/Chart';
 import Notice from 'src/ui/Notice';
 import Panel from 'src/ui/Panel';
 import StatCard from 'src/ui/StatCard';
+
+import { getStatsBoxes } from './statsBoxes';
 
 /**
  * The figures, then the charts, of GET /api/admin/stats.

@@ -1,12 +1,13 @@
 import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
-import type { AppStore } from 'src/store/chat';
+import type { AppStore } from 'src/store/types';
 
 import { RESPONSE_TYPE } from 'src/constants';
 import { letAnswerChangeLanguage } from 'src/i18n';
 import { emitSendUserMessage } from 'src/services/socket';
-import { answerState, incognitoState } from 'src/store/chat';
+import { answerState } from 'src/store/answer';
 import { connectionState } from 'src/store/connection';
 import { addMessageState, waitingMessageState } from 'src/store/messages';
+import { isReadOnlyState } from 'src/store/urlFlags';
 import { uniqueId } from 'src/utils/uniqueId';
 
 /** Sends the message that waits, if any, once the conversation is open. */
@@ -26,7 +27,7 @@ export function sendWaitingMessage(store: AppStore): void {
  * being written to, it is dropped.
  */
 export function sendMessage(store: AppStore, content: UserMessage): void {
-  if (store.get(incognitoState)) return;
+  if (store.get(isReadOnlyState)) return;
 
   letAnswerChangeLanguage();
   // the answer to an earlier message is no longer awaited

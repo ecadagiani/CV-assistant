@@ -3,10 +3,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 
-import { answerState, incognitoState } from './chat';
+import { answerState } from './answer';
 import { isContactFormOpenState, refusedAddressState } from './contact';
 import { showInputState } from './input';
 import { addMessageState } from './messages';
+import { isReadOnlyState } from './urlFlags';
 
 const SENT = { body: 'Hello', email: 'sam@example.test', name: 'Sam' };
 
@@ -31,7 +32,7 @@ describe('isContactFormOpenState', () => {
   it('is false where nothing is sent, whatever the server asks for', () => {
     expect(store.get(isContactFormOpenState)).toBe(true);
 
-    store.set(incognitoState, true);
+    store.set(isReadOnlyState, true);
     expect(store.get(isContactFormOpenState)).toBe(false);
   });
 });

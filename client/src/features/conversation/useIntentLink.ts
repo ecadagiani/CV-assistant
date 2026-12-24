@@ -1,10 +1,11 @@
 import { useAtomValue, useSetAtom } from 'jotai';
 
-import { useSocket } from 'src/chat/connection/useSocket';
+import { useConversationActions } from 'src/chat/connection/useConversationActions';
 import { useChatInputFocus } from 'src/chat/inputFocus';
 import { INPUT_TYPE } from 'src/constants';
-import { incognitoState, isChatWaitingState } from 'src/store/chat';
-import { chooseInputState, defaultInputValueState } from 'src/store/input';
+import { isSendingBlockedState } from 'src/store/answer';
+import { chooseInputState, questionValueState } from 'src/store/input';
+import { isReadOnlyState } from 'src/store/urlFlags';
 
 /** The link that was clicked: the attributes of the `:intent-link[...]{...}` markdown directive. */
 type IntentLink = {
@@ -23,12 +24,12 @@ type IntentLink = {
  * @returns the handler of the clicks, or null in incognito mode
  */
 export function useIntentLink(): ((link: IntentLink) => void) | null {
-  const setInput = useSetAtom(defaultInputValueState);
+  const setInput = useSetAtom(questionValueState);
   const chooseInput = useSetAtom(chooseInputState);
   const focusChatInput = useChatInputFocus();
-  const { sendDefaultMessage } = useSocket();
-  const isChatWaiting = useAtomValue(isChatWaitingState);
-  const isIncognito = useAtomValue(incognitoState);
+  const { sendDefaultMessage } = useConversationActions();
+  const isChatWaiting = useAtomValue(isSendingBlockedState);
+  const isIncognito = useAtomValue(isReadOnlyState);
 
   if (isIncognito) return null;
 

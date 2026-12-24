@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 
 import { INPUT_TYPE } from 'src/constants';
 import i18n from 'src/i18n';
-import { buttonsState } from 'src/store/buttons';
-import { answerState, incognitoState } from 'src/store/chat';
-import { inputTypeState } from 'src/store/input';
+import { answerState } from 'src/store/answer';
+import { currentInputState } from 'src/store/input';
 import { messagesState, waitingMessageState } from 'src/store/messages';
+import { repliesState } from 'src/store/replies';
+import { isReadOnlyState } from 'src/store/urlFlags';
 import { MEDIA } from 'src/styles/breakpoints';
 
 import Replies from '.';
@@ -24,7 +25,7 @@ const group = () => screen.getByRole('group', { name: /^(Suggested replies|Répo
 
 function renderButtons(options: { isConnected?: boolean } = {}) {
   renderWithStore(<Replies />, options);
-  setStoreValue(buttonsState, BUTTONS);
+  setStoreValue(repliesState, BUTTONS);
 }
 
 describe('Replies', () => {
@@ -53,7 +54,7 @@ describe('Replies', () => {
     ['summary', 'Summary', 'Résumé'],
   ])('says "%s" in a few words: "%s", "%s"', async (payload, en, fr) => {
     renderWithStore(<Replies />);
-    setStoreValue(buttonsState, [{ id: 'button-1', payload, text: 'A long question of the server?' }]);
+    setStoreValue(repliesState, [{ id: 'button-1', payload, text: 'A long question of the server?' }]);
     expect(screen.getByRole('button').textContent).toBe(en);
 
     await act(() => i18n.changeLanguage('fr'));
@@ -73,7 +74,7 @@ describe('Replies', () => {
   it('sends the text alone of a reply without payload, and shows it as a message of the visitor', () => {
     renderButtons();
     const text = 'What did Alex do before?';
-    setStoreValue(buttonsState, [{ id: 'button-3', text: { en: text, fr: text } }]);
+    setStoreValue(repliesState, [{ id: 'button-3', text: { en: text, fr: text } }]);
 
     fireEvent.click(screen.getByRole('button', { name: text }));
 
@@ -100,7 +101,7 @@ describe('Replies', () => {
   it('leaves its place to the contact form', () => {
     renderButtons();
 
-    setStoreValue(inputTypeState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
+    setStoreValue(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
 
     expect(screen.queryAllByRole('button')).toStrictEqual([]);
   });
@@ -119,7 +120,7 @@ describe('Replies', () => {
   it('has no button in incognito mode, where nothing is sent', () => {
     renderButtons();
 
-    setStoreValue(incognitoState, true);
+    setStoreValue(isReadOnlyState, true);
 
     expect(screen.queryAllByRole('button')).toStrictEqual([]);
   });
@@ -132,7 +133,7 @@ describe('Replies', () => {
         <MessageForm />
       </>,
     );
-    setStoreValue(buttonsState, BUTTONS);
+    setStoreValue(repliesState, BUTTONS);
     const reply = screen.getByRole('button', { name: 'Skills' });
     reply.focus();
 

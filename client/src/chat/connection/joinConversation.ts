@@ -1,11 +1,12 @@
 import type { StartResponse } from '@cv-assistant/contract/payloads.ts';
-import type { AppStore } from 'src/store/chat';
+import type { AppStore } from 'src/store/types';
 
 import i18n from 'src/i18n';
 import { parseRetryDelay } from 'src/services/serverSchemas';
 import { connect, emitInitializeConversation, socket } from 'src/services/socket';
-import { answerState, incognitoState, streamingMessageIdState } from 'src/store/chat';
+import { answerState, streamingMessageIdState } from 'src/store/answer';
 import { connectionPhaseState } from 'src/store/connection';
+import { isReadOnlyState } from 'src/store/urlFlags';
 
 import type { ConversationControls } from './conversationControls';
 
@@ -47,7 +48,7 @@ export function joinConversation(
       // the greeting was sent to the lost connection: reopening gets it from the history
       controls.reopen(store);
     } else {
-      const isIncognito = store.get(incognitoState);
+      const isIncognito = store.get(isReadOnlyState);
       emitInitializeConversation(userId, conversationId, i18n.language, isIncognito);
       greeting = 'asked';
       // the server gives none in incognito mode

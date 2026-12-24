@@ -2,12 +2,8 @@ import { act, renderHook } from '@testing-library/react';
 import { Provider, useAtom, useAtomValue } from 'jotai';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  conversationIdState as conversationId,
-  incognitoState as incognito,
-  showAllConversationsState as showAllConversations,
-  userIdState as userId,
-} from './chat';
+import { conversationIdState as conversationId, userIdState as userId } from './identity';
+import { isReadOnlyState as incognito, showAllConversationsState as showAllConversations } from './urlFlags';
 
 function visit(search: string): void {
   window.history.replaceState(null, '', `/${search}`);

@@ -7,9 +7,9 @@ import { onSendResponseSocket } from 'src/chat/connection/onSendResponseSocket';
 import { toChatMessage } from 'src/chat/connection/toChatMessage';
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 import { parseServerResponses } from 'src/services/serverSchemas';
-import { showAllConversationsState } from 'src/store/chat';
-import { defaultInputValueState, inputTypeState } from 'src/store/input';
+import { currentInputState, questionValueState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
+import { showAllConversationsState } from 'src/store/urlFlags';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket';
 import { SERVER_MESSAGES } from '../../../test/helpers/serverPayloads';
@@ -17,7 +17,7 @@ import { getStore, getStoreValue, renderWithStore, setStoreValue } from '../../.
 import { storedText } from '../../../test/helpers/textMessages';
 import Conversation from './Conversation';
 
-const CONVERSATION = <Conversation currentExchangeRef={null} ref={null} slotRef={null} />;
+const CONVERSATION = <Conversation currentExchangeRef={null} ref={null} welcomeSlotRef={null} />;
 
 /** These messages of the server, or one of each response type, as the socket handler stores them. */
 function storedMessages(responses: unknown[] = Object.values(SERVER_MESSAGES)): ChatMessage[] {
@@ -94,8 +94,8 @@ describe('Conversation', () => {
 
   it('sends the input of an intent link, and empties the chat input', () => {
     renderWithStore(CONVERSATION);
-    setStoreValue(defaultInputValueState, { payload: 'draft', value: 'A draft' });
-    setStoreValue(inputTypeState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
+    setStoreValue(questionValueState, { payload: 'draft', value: 'A draft' });
+    setStoreValue(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
     setStoreValue(messagesState, [
       storedText('text', 'See :intent-link[the skills]{input="Show skills" payload=skills autoSend=true}'),
     ]);
@@ -105,8 +105,8 @@ describe('Conversation', () => {
     expect(fakeSocket.emittedPayloads('send_userMessage')).toStrictEqual([
       { content: { payload: 'skills', text: 'Show skills' }, language: 'en', type: USER_MESSAGE_TYPE.DEFAULT },
     ]);
-    expect(getStoreValue(defaultInputValueState)).toStrictEqual({ payload: '', value: '' });
-    expect(getStoreValue(inputTypeState)).toStrictEqual({ data: {}, type: INPUT_TYPE.DEFAULT });
+    expect(getStoreValue(questionValueState)).toStrictEqual({ payload: '', value: '' });
+    expect(getStoreValue(currentInputState)).toStrictEqual({ data: {}, type: INPUT_TYPE.DEFAULT });
   });
 
   it('gives a verified answer of the LLM no other button than the one that says its origin', () => {
@@ -129,7 +129,7 @@ describe('Conversation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'experience' }));
 
     expect(fakeSocket.emitted).toStrictEqual([]);
-    expect(getStoreValue(defaultInputValueState)).toStrictEqual({ payload: 'experience', value: 'Show experience' });
+    expect(getStoreValue(questionValueState)).toStrictEqual({ payload: 'experience', value: 'Show experience' });
   });
 
   it('marks the start of each past conversation but the first', () => {

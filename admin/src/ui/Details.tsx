@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 import { Box, Grid, Text } from '@mantine/core';
 
-import Panel from 'src/ui/Panel';
+import Panel from './Panel';
 
 type SectionProps = { children: ReactNode; title?: string | undefined };
 

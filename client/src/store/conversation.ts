@@ -5,18 +5,19 @@ import { atom } from 'jotai';
 
 import { INPUT_TYPE } from 'src/constants';
 
-import { buttonsState } from './buttons';
-import { answerState, conversationIdState } from './chat';
-import { contactInputValueState, defaultInputValueState, EMPTY_CONTACT, inputTypeState } from './input';
+import { answerState } from './answer';
+import { conversationIdState } from './identity';
+import { contactInputValueState, currentInputState, EMPTY_CONTACT, questionValueState } from './input';
 import { messagesState, waitingMessageState } from './messages';
+import { repliesState } from './replies';
 
 const readConversation = (get: Getter) => ({
   answer: get(answerState),
-  buttons: get(buttonsState),
+  buttons: get(repliesState),
   contactFields: get(contactInputValueState),
-  draft: get(defaultInputValueState),
+  draft: get(questionValueState),
   id: get(conversationIdState),
-  input: get(inputTypeState),
+  input: get(currentInputState),
   messages: get(messagesState),
   waitingMessage: get(waitingMessageState),
 });
@@ -36,11 +37,11 @@ export const EMPTY_CONVERSATION: PageConversation = {
 
 export const conversationState = atom(readConversation, (_get, set, conversation: PageConversation) => {
   set(answerState, conversation.answer);
-  set(buttonsState, conversation.buttons);
+  set(repliesState, conversation.buttons);
   set(contactInputValueState, conversation.contactFields);
-  set(defaultInputValueState, conversation.draft);
+  set(questionValueState, conversation.draft);
   set(conversationIdState, conversation.id);
-  set(inputTypeState, conversation.input);
+  set(currentInputState, conversation.input);
   set(messagesState, conversation.messages);
   set(waitingMessageState, conversation.waitingMessage);
 });

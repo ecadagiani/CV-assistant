@@ -5,11 +5,11 @@ import type { ChatMessage } from 'src/store/messages';
 
 import { INPUT_TYPE, RESPONSE_TYPE } from 'src/constants';
 import i18n from 'src/i18n';
-import { incognitoState } from 'src/store/chat';
 import { connectionPhaseState } from 'src/store/connection';
-import { defaultInputValueState, inputTypeState } from 'src/store/input';
+import { currentInputState, questionValueState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
 import { isFaceFrozenState } from 'src/store/settings';
+import { isReadOnlyState } from 'src/store/urlFlags';
 import { MEDIA } from 'src/styles/breakpoints';
 import { headPalette } from 'src/styles/headPalettes';
 
@@ -102,7 +102,7 @@ describe('Head', () => {
     await act(() => i18n.changeLanguage('fr'));
     expect(lastInput()?.speech).toStrictEqual({ id: 'greeting', isGreeting: true, text: 'Bonjour' });
 
-    setStoreValue(incognitoState, true);
+    setStoreValue(isReadOnlyState, true);
     expect(lastInput()?.speech).toBeNull();
   });
 
@@ -111,17 +111,17 @@ describe('Head', () => {
     focusField({ height: 54, width: 160, x: 20, y: 700 });
     expect(lastInput()).toMatchObject({ activity: 'idle', places: { caret: { x: 20, y: 730 } } });
 
-    setStoreValue(defaultInputValueState, { value: 'Who is Alex?' });
+    setStoreValue(questionValueState, { value: 'Who is Alex?' });
     expect(lastInput()).toMatchObject({ activity: 'listening', places: { caret: { x: 116, y: 730 } } });
 
     // the last word goes to the next line
-    setStoreValue(defaultInputValueState, { value: 'Who is Alex? And where' });
+    setStoreValue(questionValueState, { value: 'Who is Alex? And where' });
     expect(lastInput()).toMatchObject({ activity: 'listening', places: { caret: { x: 60, y: 730 } } });
   });
 
   it('forgets a draft that the visitor has left', async () => {
     await openPage();
-    setStoreValue(defaultInputValueState, { value: 'Who' });
+    setStoreValue(questionValueState, { value: 'Who' });
     const field = focusField({ height: 54, width: 160 });
     expect(lastInput()?.activity).toBe('listening');
 
@@ -133,7 +133,7 @@ describe('Head', () => {
 
   it('looks at the field of the contact form that the visitor fills', async () => {
     await openPage();
-    setStoreValue(inputTypeState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
+    setStoreValue(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
     expect(lastInput()?.activity).toBe('idle');
 
     focusField({ height: 40, width: 60, x: 10, y: 500 });
@@ -156,7 +156,7 @@ describe('Head', () => {
   it('looks at the dialog that is open beside it, and keeps its colors, even over a draft', async () => {
     await openPage();
     matchQueries(MEDIA.side);
-    setStoreValue(defaultInputValueState, { value: 'Who' });
+    setStoreValue(questionValueState, { value: 'Who' });
     focusField({ height: 54, width: 160 });
 
     await openDialog({ height: 400, width: 300, x: 50, y: 100 });

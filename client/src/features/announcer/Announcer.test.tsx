@@ -6,7 +6,7 @@ import type { ChatMessage } from 'src/store/messages';
 
 import { leaveConversation, openConversation } from 'src/chat/connection/conversation';
 import { UNREADABLE } from 'src/constants';
-import { answerState } from 'src/store/chat';
+import { answerState } from 'src/store/answer';
 import { messagesState } from 'src/store/messages';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket';

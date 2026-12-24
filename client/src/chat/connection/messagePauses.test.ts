@@ -2,7 +2,7 @@
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { answerState } from 'src/store/chat';
+import { answerState } from 'src/store/answer';
 import { connectionPhaseState } from 'src/store/connection';
 import { messagesState } from 'src/store/messages';
 

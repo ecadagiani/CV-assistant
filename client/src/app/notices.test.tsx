@@ -2,16 +2,17 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { openConversation } from 'src/chat/connection/conversation';
-import { ScrollChatContext, useCreateContextChatScroll } from 'src/chat/scroll/scroll';
+import { ChatScrollContext, useCreateContextChatScroll } from 'src/chat/scroll/scroll';
 import { INPUT_TYPE, RESPONSE_TYPE, UNDO_DURATION, USER_MESSAGE_TYPE } from 'src/constants';
 import MessageForm from 'src/features/composer/MessageForm';
 import Conversation from 'src/features/conversation/Conversation';
 import Notices from 'src/features/notices/Notices';
-import { conversationIdState, incognitoState, userIdState } from 'src/store/chat';
 import { connectionPhaseState } from 'src/store/connection';
 import { EMPTY_CONVERSATION, undoableConversationState } from 'src/store/conversation';
-import { contactInputValueState, defaultInputValueState, inputTypeState } from 'src/store/input';
+import { conversationIdState, userIdState } from 'src/store/identity';
+import { contactInputValueState, currentInputState, questionValueState } from 'src/store/input';
 import { addMessageState } from 'src/store/messages';
+import { isReadOnlyState } from 'src/store/urlFlags';
 import { MEDIA } from 'src/styles/breakpoints';
 
 import { matchQueries } from '../../test/helpers/matchMedia';
@@ -25,17 +26,17 @@ vi.mock('src/chat/connection/conversation', async (importOriginal) => ({
 const line = () => screen.getByRole('status');
 const button = (name: string) => screen.getByRole('button', { name });
 const typeLetters = (count: number) => {
-  setStoreValue(defaultInputValueState, { value: 'a'.repeat(count) });
+  setStoreValue(questionValueState, { value: 'a'.repeat(count) });
 };
 
 /** The line under a conversation that takes the focus as on the page. */
 function ConversationAndNotices() {
   const { chatScroll, currentExchangeRef, messageListRef } = useCreateContextChatScroll();
   return (
-    <ScrollChatContext value={chatScroll}>
-      <Conversation currentExchangeRef={currentExchangeRef} ref={messageListRef} slotRef={null} />
+    <ChatScrollContext value={chatScroll}>
+      <Conversation currentExchangeRef={currentExchangeRef} ref={messageListRef} welcomeSlotRef={null} />
       <Notices />
-    </ScrollChatContext>
+    </ChatScrollContext>
   );
 }
 
@@ -87,7 +88,7 @@ describe('Notices', () => {
 
     fireEvent.click(button('Resume'));
 
-    expect(getStoreValue(inputTypeState)).toMatchObject({ type: INPUT_TYPE.CONTACT_SIMPLE });
+    expect(getStoreValue(currentInputState)).toMatchObject({ type: INPUT_TYPE.CONTACT_SIMPLE });
     expect(getStoreValue(contactInputValueState)).toMatchObject({ body: 'Hello' });
     expect(line().textContent).toBe('');
   });
@@ -139,7 +140,7 @@ describe('Notices', () => {
         return Promise.resolve();
       });
       const { container } = renderWithStore(<ConversationAndNotices />);
-      setStoreValue(incognitoState, isReadOnly);
+      setStoreValue(isReadOnlyState, isReadOnly);
       setStoreValue(connectionPhaseState, 'failed');
       button('Try again').focus();
 

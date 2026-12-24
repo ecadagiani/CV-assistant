@@ -1,30 +1,30 @@
 import { act, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import TopBar from 'src/app/TopBar';
-import { RESUME_NAME } from 'src/constants';
+import { OWNER_NAME } from 'src/constants';
 import Conversation from 'src/features/conversation/Conversation';
 import i18n from 'src/i18n';
-import { conversationIdState } from 'src/store/chat';
 import { connectionPhaseState } from 'src/store/connection';
 import { headlineState } from 'src/store/headline';
+import { conversationIdState } from 'src/store/identity';
 import { messagesState } from 'src/store/messages';
 
 import { question } from '../../test/helpers/scrolledList';
 import { renderWithStore, setStoreValue } from '../../test/helpers/store';
 import { storedText } from '../../test/helpers/textMessages';
+import TopBar from './TopBar';
 
 const GREETING = storedText('greeting', 'Hello, I am the assistant of Alex Martin.');
 
 /** Where the only title of the page stands: in the welcome, or in the line over the conversation. */
 const titlePlace = () =>
-  screen.getByRole('heading', { level: 1, name: RESUME_NAME }).closest('header') ? 'top line' : 'welcome';
+  screen.getByRole('heading', { level: 1, name: OWNER_NAME }).closest('header') ? 'top line' : 'welcome';
 
 beforeEach(() => {
   renderWithStore(
     <>
       <TopBar />
-      <Conversation currentExchangeRef={null} ref={null} slotRef={null} />
+      <Conversation currentExchangeRef={null} ref={null} welcomeSlotRef={null} />
     </>,
   );
   setStoreValue(connectionPhaseState, 'starting');

@@ -7,7 +7,7 @@ import type { PageRefs } from './usePagePlaces';
 import { useCanHeadLoad } from './useCanHeadLoad';
 import { useHeadInput } from './useHeadInput';
 
-const HeadCanvas = lazy(() => import('src/features/head/HeadCanvas'));
+const HeadCanvas = lazy(() => import('./HeadCanvas'));
 
 type HeadProps = {
   /** Whether the visitor reads something that the head makes room for: a layout, or a text far from the last answer. */

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-import AnswerNote from 'src/answers/AnswerNote';
+import AnswerNote from './AnswerNote';
 
 /** Stands for a message that failed to render: a plain sentence, without the Markdown, which may be what failed. */
 function AnswerError() {

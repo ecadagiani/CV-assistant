@@ -5,18 +5,13 @@ import { Provider } from 'jotai';
 import { createElement, useEffect, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { incognitoState } from 'src/store/chat';
+import { isReadOnlyState } from 'src/store/urlFlags';
 import { MEDIA } from 'src/styles/breakpoints';
 
 import { matchQueries } from '../../test/helpers/matchMedia';
 import { getStore, resetStore, setStoreValue } from '../../test/helpers/store';
-import {
-  ChatInputFocusContext,
-  useChatInputFocus,
-  useCreateContextChatInputFocus,
-  useFocusAfterPress,
-} from './inputFocus';
-import { ScrollChatContext } from './scroll/scroll';
+import { ChatInputFocusContext, useChatInputFocus, useFocusAfterPress, useInputFocusOwner } from './inputFocus';
+import { ChatScrollContext } from './scroll/scroll';
 
 describe('useChatInputFocus', () => {
   it('refuses to run outside the chat input focus context', () => {
@@ -27,9 +22,9 @@ describe('useChatInputFocus', () => {
   });
 });
 
-describe('useCreateContextChatInputFocus', () => {
+describe('useInputFocusOwner', () => {
   it('focuses the last form that registered, and nothing before the first one', () => {
-    const { result } = renderHook(() => useCreateContextChatInputFocus());
+    const { result } = renderHook(() => useInputFocusOwner());
     expect(() => {
       result.current.focusChatInput();
     }).not.toThrow();
@@ -55,7 +50,7 @@ describe('useFocusAfterPress', () => {
       Provider,
       { store: getStore() },
       createElement(
-        ScrollChatContext,
+        ChatScrollContext,
         { value: { focusCurrentExchange: step('focus the last exchange'), showCurrentExchange: step('scroll') } },
         createElement(
           ChatInputFocusContext,
@@ -76,7 +71,7 @@ describe('useFocusAfterPress', () => {
     ['the last exchange of a conversation that is only read', [MEDIA.fine], true, 'focus the last exchange'],
   ])('gives the focus to %s, once the page shows what the press does', (_case, queries, isReadOnly, focus) => {
     matchQueries(...queries);
-    setStoreValue(incognitoState, isReadOnly);
+    setStoreValue(isReadOnlyState, isReadOnly);
     const { result } = renderHook(
       () => {
         const [isSent, setIsSent] = useState(false);

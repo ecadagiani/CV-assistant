@@ -1,6 +1,6 @@
 import type { ReceivedMessage } from 'src/services/serverSchemas';
-import type { AppStore } from 'src/store/chat';
 import type { ChatMessage } from 'src/store/messages';
+import type { AppStore } from 'src/store/types';
 
 import { RESPONSE_TYPE } from 'src/constants';
 import { lastMessageState, messagesState } from 'src/store/messages';

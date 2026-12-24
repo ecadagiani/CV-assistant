@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { Notice } from 'src/store/notices';
 
-import { useSocket } from 'src/chat/connection/useSocket';
+import { useConversationActions } from 'src/chat/connection/useConversationActions';
 import { DEFAULT_INPUT_MAX_LENGTH, INPUT_TYPE } from 'src/constants';
 import { chooseInputState } from 'src/store/input';
 import { CHARACTERS_LEFT_SHOWN, currentNoticeState } from 'src/store/notices';
@@ -20,7 +20,7 @@ const SPOKEN_COUNTS = new Set([0, 10, CHARACTERS_LEFT_SHOWN]);
 
 function NoticeContent({ notice }: { notice: Notice }): ReactNode {
   const { t } = useTranslation();
-  const { retryStart } = useSocket();
+  const { retryStart } = useConversationActions();
   const chooseInput = useSetAtom(chooseInputState);
 
   switch (notice.type) {

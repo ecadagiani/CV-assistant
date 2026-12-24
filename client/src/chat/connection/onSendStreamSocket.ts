@@ -1,8 +1,8 @@
-import type { AppStore } from 'src/store/chat';
+import type { AppStore } from 'src/store/types';
 
 import { RESPONSE_TYPE } from 'src/constants';
 import { parseStreamChunk } from 'src/services/serverSchemas';
-import { answerState, streamingMessageIdState } from 'src/store/chat';
+import { answerState, streamingMessageIdState } from 'src/store/answer';
 import { messagesState } from 'src/store/messages';
 
 /**

@@ -21,7 +21,10 @@ const SKILLS: ChatMessage = {
 };
 
 function showSkills(options?: Parameters<typeof renderWithStore>[1]) {
-  const { container } = renderWithStore(<Conversation currentExchangeRef={null} ref={null} slotRef={null} />, options);
+  const { container } = renderWithStore(
+    <Conversation currentExchangeRef={null} ref={null} welcomeSlotRef={null} />,
+    options,
+  );
   setStoreValue(messagesState, [SKILLS]);
   return { cells: () => [...container.querySelectorAll('[aria-hidden="true"] > i')] };
 }

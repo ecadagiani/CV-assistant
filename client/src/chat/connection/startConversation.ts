@@ -1,16 +1,18 @@
 import type { StartResponse } from '@cv-assistant/contract/payloads.ts';
 import type { ReceivedStart } from 'src/services/serverSchemas';
-import type { AppStore } from 'src/store/chat';
+import type { AppStore } from 'src/store/types';
 
 import { ORIGIN_QUERY_PARAM } from 'src/constants';
 import i18n from 'src/i18n';
 import { postStart } from 'src/services/api';
 import { parseStartResponse } from 'src/services/serverSchemas';
-import { showButtonsState } from 'src/store/buttons';
-import { answerState, conversationIdState, showAllConversationsState, userIdState } from 'src/store/chat';
+import { answerState } from 'src/store/answer';
 import { headlineState } from 'src/store/headline';
+import { conversationIdState, userIdState } from 'src/store/identity';
 import { showInputState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
+import { showRepliesState } from 'src/store/replies';
+import { showAllConversationsState } from 'src/store/urlFlags';
 
 import { toChatMessage } from './toChatMessage';
 
@@ -58,7 +60,7 @@ export async function startConversation(
   );
   // the history holds what an earlier connection owed
   store.set(answerState, 'none');
-  if (buttons) store.set(showButtonsState, buttons);
+  if (buttons) store.set(showRepliesState, buttons);
   if (input) store.set(showInputState, input);
   return { conversationId, userId };
 }

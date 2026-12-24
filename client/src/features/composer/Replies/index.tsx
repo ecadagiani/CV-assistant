@@ -3,15 +3,16 @@ import type { FocusEvent } from 'react';
 import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 
-import type { StoredButton } from 'src/store/buttons';
+import type { StoredReply } from 'src/store/replies';
 
-import { useSocket } from 'src/chat/connection/useSocket';
+import { useConversationActions } from 'src/chat/connection/useConversationActions';
 import { useFocusAfterPress } from 'src/chat/inputFocus';
 import { useLanguage } from 'src/i18n';
-import { buttonsState } from 'src/store/buttons';
-import { incognitoState, isChatWaitingState } from 'src/store/chat';
+import { isSendingBlockedState } from 'src/store/answer';
 import { isOfflineState } from 'src/store/connection';
 import { isContactFormOpenState } from 'src/store/contact';
+import { repliesState } from 'src/store/replies';
+import { isReadOnlyState } from 'src/store/urlFlags';
 import { localize } from 'src/utils/localize';
 
 import { replyLabelKey } from './replyLabel';
@@ -23,9 +24,9 @@ function showWholeReply({ currentTarget }: FocusEvent<HTMLElement>) {
 }
 
 /** Shows a short label where one exists. The press sends the whole text of the server, which the conversation keeps. */
-function Reply({ payload, text }: Omit<StoredButton, 'id'>) {
+function Reply({ payload, text }: Omit<StoredReply, 'id'>) {
   const { t } = useTranslation();
-  const { sendDefaultMessage } = useSocket();
+  const { sendDefaultMessage } = useConversationActions();
   const isOffline = useAtomValue(isOfflineState);
   const focusAfterPress = useFocusAfterPress();
   const fullText = localize(text, useLanguage());
@@ -53,9 +54,9 @@ function Reply({ payload, text }: Omit<StoredButton, 'id'>) {
  */
 function Replies() {
   const { t } = useTranslation();
-  const buttons = useAtomValue(buttonsState);
-  const isChatWaiting = useAtomValue(isChatWaitingState);
-  const isIncognito = useAtomValue(incognitoState);
+  const buttons = useAtomValue(repliesState);
+  const isChatWaiting = useAtomValue(isSendingBlockedState);
+  const isIncognito = useAtomValue(isReadOnlyState);
   const isContactFormOpen = useAtomValue(isContactFormOpenState);
 
   if (isContactFormOpen || isIncognito) return null;

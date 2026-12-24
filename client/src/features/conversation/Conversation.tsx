@@ -4,45 +4,46 @@ import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 
 import AnswerNote from 'src/answers/AnswerNote';
-import { RESUME_NAME, USER_MESSAGE_TYPE } from 'src/constants';
-import ConversationStart from 'src/features/conversation/ConversationStart';
-import Exchange from 'src/features/conversation/Exchange';
-import Question from 'src/features/conversation/Question';
-import { useIntentLink } from 'src/features/conversation/useIntentLink';
-import Welcome from 'src/features/conversation/Welcome';
+import { OWNER_NAME, USER_MESSAGE_TYPE } from 'src/constants';
 import { useScrollBox } from 'src/hooks/useScrollBox';
 import { useLanguage } from 'src/i18n';
+import { isWaitingVisibleState } from 'src/store/answer';
 import { isArrivalState } from 'src/store/arrival';
-import { isChatLoaderVisibleState, showAllConversationsState } from 'src/store/chat';
 import { isOpeningState } from 'src/store/connection';
 import { isAnswerMissingState } from 'src/store/delivery';
 import { exchangesState, isAsked } from 'src/store/exchanges';
 import { headlineState } from 'src/store/headline';
+import { showAllConversationsState } from 'src/store/urlFlags';
 import { IntentLinkContext } from 'src/ui/Markdown/intentLinkContext';
 import Waiting from 'src/ui/Waiting';
 import { localize } from 'src/utils/localize';
 
 import AnswerContent from './AnswerContent';
+import ConversationStart from './ConversationStart';
+import Exchange from './Exchange';
 import MessageBoundary from './MessageBoundary';
+import Question from './Question';
 import * as Styled from './styles';
+import { useIntentLink } from './useIntentLink';
 import { useLayouts } from './useLayouts';
+import Welcome from './Welcome';
 
 type ConversationProps = {
   currentExchangeRef: Ref<HTMLElement>;
   /** The element that scrolls. */
   ref: Ref<HTMLDivElement>;
   /** The place of the head above the welcome. */
-  slotRef: Ref<HTMLDivElement>;
+  welcomeSlotRef: Ref<HTMLDivElement>;
 };
 
 /** The exchanges of the visitor and the assistant, under the title of the page until the first question. */
-function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
+function Conversation({ currentExchangeRef, ref, welcomeSlotRef }: ConversationProps) {
   const { t } = useTranslation();
   const language = useLanguage();
   const exchanges = useAtomValue(exchangesState);
   const headline = useAtomValue(headlineState);
   const isArrival = useAtomValue(isArrivalState);
-  const isAnswerAwaited = useAtomValue(isChatLoaderVisibleState);
+  const isAnswerAwaited = useAtomValue(isWaitingVisibleState);
   const isAnswerMissing = useAtomValue(isAnswerMissingState);
   const isOpening = useAtomValue(isOpeningState);
   const showAllConversations = useAtomValue(showAllConversationsState);
@@ -56,11 +57,11 @@ function Conversation({ currentExchangeRef, ref, slotRef }: ConversationProps) {
       <Styled.Flow $isArrival={isArrival} id="messages-container" ref={contentRef}>
         {isArrival && (
           <>
-            <Styled.WelcomeHeadSlot aria-hidden="true" ref={slotRef} />
+            <Styled.WelcomeHeadSlot aria-hidden="true" ref={welcomeSlotRef} />
             <Welcome
               isOpening={isOpening}
               lines={headline ? localize(headline, language).split('\n') : []}
-              name={RESUME_NAME}
+              name={OWNER_NAME}
             />
           </>
         )}

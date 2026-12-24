@@ -262,6 +262,6 @@ describe('useChatScroll', () => {
 
   it('refuses to run outside the scroll context', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); // React logs the error it rethrows
-    expect(() => render(<ScrollButtons />)).toThrow('useChatScroll must be used within ScrollChatContext');
+    expect(() => render(<ScrollButtons />)).toThrow('useChatScroll must be used within ChatScrollContext');
   });
 });

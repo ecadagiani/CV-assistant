@@ -1,15 +1,15 @@
 import type { ReceivedResponses } from 'src/services/serverSchemas';
-import type { AppStore } from 'src/store/chat';
 import type { ChatMessage } from 'src/store/messages';
+import type { AppStore } from 'src/store/types';
 
 import { RESPONSE_TYPE } from 'src/constants';
 import { followAnswerLanguage } from 'src/i18n';
 import { parseServerResponses } from 'src/services/serverSchemas';
-import { showButtonsState } from 'src/store/buttons';
-import { answerState } from 'src/store/chat';
+import { answerState } from 'src/store/answer';
 import { connectionPhaseState } from 'src/store/connection';
 import { showInputState } from 'src/store/input';
 import { addMessageState, messagesState, setQuestionLanguageState } from 'src/store/messages';
+import { showRepliesState } from 'src/store/replies';
 import { delay } from 'src/utils/delay';
 
 import type { ConversationControls } from './conversationControls';
@@ -77,7 +77,7 @@ export async function showServerResponses(
   if (input) store.set(showInputState, input);
   if (keepWaiting) return;
   // not before the end of the wait: the replies on the page are hidden until then, and keep their place
-  if (buttons) store.set(showButtonsState, buttons);
+  if (buttons) store.set(showRepliesState, buttons);
   store.set(answerState, 'none');
 }
 

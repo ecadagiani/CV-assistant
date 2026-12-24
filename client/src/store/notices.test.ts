@@ -5,10 +5,10 @@ import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
 
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 
-import { answerState } from './chat';
+import { answerState } from './answer';
 import { connectionPhaseState } from './connection';
 import { EMPTY_CONVERSATION, undoableConversationState } from './conversation';
-import { contactInputValueState, defaultInputValueState, inputTypeState } from './input';
+import { contactInputValueState, currentInputState, questionValueState } from './input';
 import { addMessageState } from './messages';
 import { currentNotice, currentNoticeState, keepTextState } from './notices';
 
@@ -78,14 +78,14 @@ describe('currentNoticeState', () => {
   it('says that the text is kept until its answer comes, or until the field is empty', () => {
     ask('question-1');
     store.set(answerState, 'pending');
-    store.set(defaultInputValueState, { value: 'And before?' });
+    store.set(questionValueState, { value: 'And before?' });
     expect(noticeType()).toBeUndefined();
 
     store.set(keepTextState);
     expect(noticeType()).toBe('textKept');
-    store.set(defaultInputValueState, { value: '' });
+    store.set(questionValueState, { value: '' });
     expect(noticeType()).toBeUndefined();
-    store.set(defaultInputValueState, { value: 'And before?' });
+    store.set(questionValueState, { value: 'And before?' });
 
     store.set(answerState, 'none');
     expect(noticeType()).toBeUndefined();
@@ -97,17 +97,17 @@ describe('currentNoticeState', () => {
   });
 
   it('says that the draft of the contact form is kept, from its cancellation to the next question', () => {
-    store.set(inputTypeState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
+    store.set(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
     store.set(contactInputValueState, { body: '', email: '', name: 'Sam' });
     expect(noticeType()).toBeUndefined();
 
     send('cancel-1', { content: {}, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL });
-    store.set(inputTypeState, { data: {}, type: INPUT_TYPE.DEFAULT });
+    store.set(currentInputState, { data: {}, type: INPUT_TYPE.DEFAULT });
     expect(noticeType()).toBe('draftKept');
 
-    store.set(inputTypeState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
+    store.set(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
     expect(noticeType()).toBeUndefined();
-    store.set(inputTypeState, { data: {}, type: INPUT_TYPE.DEFAULT });
+    store.set(currentInputState, { data: {}, type: INPUT_TYPE.DEFAULT });
 
     ask('question-1');
     expect(noticeType()).toBeUndefined();
@@ -126,10 +126,10 @@ describe('currentNoticeState', () => {
   });
 
   it('does not count the characters of the question under the contact form', () => {
-    store.set(defaultInputValueState, { value: 'a'.repeat(250) });
+    store.set(questionValueState, { value: 'a'.repeat(250) });
     expect(store.get(currentNoticeState)).toStrictEqual({ charactersLeft: 6, type: 'charactersLeft' });
 
-    store.set(inputTypeState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
+    store.set(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
     expect(noticeType()).toBeUndefined();
   });
 });

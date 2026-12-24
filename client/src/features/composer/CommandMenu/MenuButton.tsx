@@ -1,9 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
-import CommandMenu from 'src/features/composer/CommandMenu';
-
 import type { useCommandMenu } from './useCommandMenu';
 
+import CommandMenu from '.';
 import * as Styled from '../MessageForm/styles';
 
 const takeFocus = (menu: HTMLElement | null) => {

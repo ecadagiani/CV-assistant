@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 import { postStart as callApi } from 'src/services/api';
-import { buttonsState } from 'src/store/buttons';
-import { answerState, conversationIdState, userIdState } from 'src/store/chat';
+import { answerState } from 'src/store/answer';
 import { headlineState } from 'src/store/headline';
-import { contactInputValueState, inputTypeState } from 'src/store/input';
+import { conversationIdState, userIdState } from 'src/store/identity';
+import { contactInputValueState, currentInputState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
+import { repliesState } from 'src/store/replies';
 
 import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store';
 import { startConversation } from './startConversation';
@@ -82,8 +83,8 @@ describe('startConversation', () => {
         type: RESPONSE_TYPE.TEXT_RESPONSE,
       },
     ]);
-    expect(getStoreValue(buttonsState)).toMatchObject([{ payload: 'skills' }]);
-    expect(getStoreValue(inputTypeState)).toStrictEqual(START_DATA.input);
+    expect(getStoreValue(repliesState)).toMatchObject([{ payload: 'skills' }]);
+    expect(getStoreValue(currentInputState)).toStrictEqual(START_DATA.input);
     expect(getStoreValue(answerState)).toBe('none');
   });
 
@@ -104,7 +105,7 @@ describe('startConversation', () => {
 
     await act(() => startConversation(getStore(), signal));
 
-    expect(getStoreValue(inputTypeState)).toStrictEqual(input);
+    expect(getStoreValue(currentInputState)).toStrictEqual(input);
     expect(getStoreValue(contactInputValueState)).toStrictEqual({ body: '', email: '', name: 'Sam' });
   });
 

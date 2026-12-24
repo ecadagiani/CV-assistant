@@ -2,7 +2,7 @@ import { useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 
 import { RESPONSE_TYPE } from 'src/constants';
-import { isChatLoaderVisibleState, streamingMessageIdState } from 'src/store/chat';
+import { isWaitingVisibleState, streamingMessageIdState } from 'src/store/answer';
 import { isAnswerMissingState } from 'src/store/delivery';
 import { currentExchangeState } from 'src/store/exchanges';
 import ErrorBoundary from 'src/ui/ErrorBoundary';
@@ -20,7 +20,7 @@ import { newAnswers } from './newAnswers';
 function Announcer() {
   const { t } = useTranslation();
   const answers = newAnswers(useAtomValue(currentExchangeState), useAtomValue(streamingMessageIdState));
-  const isAnswerAwaited = useAtomValue(isChatLoaderVisibleState);
+  const isAnswerAwaited = useAtomValue(isWaitingVisibleState);
   const isAnswerMissing = useAtomValue(isAnswerMissingState);
 
   return (

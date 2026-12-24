@@ -9,12 +9,12 @@ import { atom } from 'jotai';
  */
 export const connectionPhaseState = atom<'failed' | 'joining' | 'lost' | 'open' | 'starting'>('starting');
 
-/** Whether the last opening has lasted more than DISABLED_INPUT_TIMEOUT ms. */
+/** Whether the last opening has lasted more than SERVER_SILENCE_DELAY ms. */
 export const isOpeningSlowState = atom(false);
 
 /**
  * What the page shows of the connection: `starting` and `joining` both show as `opening`, then as `slow` once they last
- * more than DISABLED_INPUT_TIMEOUT.
+ * more than SERVER_SILENCE_DELAY.
  */
 export type Connection = 'failed' | 'lost' | 'open' | 'opening' | 'slow';
 

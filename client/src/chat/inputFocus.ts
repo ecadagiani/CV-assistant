@@ -3,7 +3,7 @@ import { createContext, useContext, useRef } from 'react';
 import { flushSync } from 'react-dom';
 
 import { useMediaQuery } from 'src/hooks/useMediaQuery';
-import { incognitoState } from 'src/store/chat';
+import { isReadOnlyState } from 'src/store/urlFlags';
 import { MEDIA } from 'src/styles/breakpoints';
 
 import { useChatScroll } from './scroll/scroll';
@@ -15,14 +15,14 @@ type ChatInputFocus = {
 
 export const ChatInputFocusContext = createContext<ChatInputFocus | null>(null);
 
-/** Reads the focus of the chat input that the Chat controller gives. */
+/** Reads the focus of the chat input that the page gives. */
 const useChatInputFocusContext = (): ChatInputFocus => {
   const context = useContext(ChatInputFocusContext);
   if (!context) throw new Error('useChatInputFocusContext must be used within ChatInputFocusContext');
   return context;
 };
 
-export const useCreateContextChatInputFocus = (): ChatInputFocus => {
+export const useInputFocusOwner = (): ChatInputFocus => {
   const focusMethod = useRef<(() => void) | null>(null);
 
   return {
@@ -49,7 +49,7 @@ export const useFocusAfterPress = () => {
   const { focusChatInput } = useChatInputFocusContext();
   const { focusCurrentExchange } = useChatScroll();
   const hasFinePointer = useMediaQuery(MEDIA.fine);
-  const isReadOnly = useAtomValue(incognitoState);
+  const isReadOnly = useAtomValue(isReadOnlyState);
 
   return (press: () => void) => {
     // the last exchange can be the one that the press adds

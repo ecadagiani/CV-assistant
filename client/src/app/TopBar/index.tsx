@@ -1,9 +1,9 @@
 import { useAtomValue } from 'jotai';
 
-import LanguageSwitch from 'src/app/LanguageSwitch';
-import { RESUME_NAME } from 'src/constants';
+import { OWNER_NAME } from 'src/constants';
 import { isArrivalState } from 'src/store/arrival';
 
+import LanguageSwitch from '../LanguageSwitch';
 import * as Styled from './styles';
 
 /** The line over the conversation: the language, and the name once the welcome has left the page. */
@@ -12,7 +12,7 @@ function TopBar() {
 
   return (
     <Styled.TopBar>
-      {!isArrival && <Styled.Name>{RESUME_NAME}</Styled.Name>}
+      {!isArrival && <Styled.Name>{OWNER_NAME}</Styled.Name>}
       <Styled.Address>{window.location.host}</Styled.Address>
       <LanguageSwitch />
     </Styled.TopBar>

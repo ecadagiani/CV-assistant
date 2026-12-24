@@ -17,7 +17,7 @@ export type UndoRestart = {
   undoTimeLeft: () => number;
 };
 
-/** The offer to undo a restart: see `restart` of useSocket. */
+/** The offer to undo a restart: see `restart` of useConversationActions. */
 export function useUndoRestart(): UndoRestart {
   const store = useStore();
   const [isUndoHeld, setUndoHeld] = useState(false);

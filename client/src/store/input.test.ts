@@ -5,7 +5,7 @@ import type { UserMessage } from '@cv-assistant/contract/payloads.ts';
 
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 
-import { contactInputValueState, inputTypeState, showInputState } from './input';
+import { contactInputValueState, currentInputState, showInputState } from './input';
 import { addMessageState } from './messages';
 
 const contact = (data: { body?: string; email?: string; name?: string }) => ({
@@ -35,7 +35,7 @@ describe('showInputState', () => {
   it('opens the contact form with the fields the server knows, the others empty', () => {
     store.set(showInputState, contact({ email: 'sam@example.test' }));
 
-    expect(store.get(inputTypeState)).toStrictEqual(contact({ email: 'sam@example.test' }));
+    expect(store.get(currentInputState)).toStrictEqual(contact({ email: 'sam@example.test' }));
     expect(store.get(contactInputValueState)).toStrictEqual({ body: '', email: 'sam@example.test', name: '' });
   });
 
@@ -49,12 +49,12 @@ describe('showInputState', () => {
 
   it('leaves the form that the visitor opened again before the answer to its cancellation', () => {
     store.set(contactInputValueState, TYPED);
-    store.set(inputTypeState, contact({}));
+    store.set(currentInputState, contact({}));
     send({ content: {}, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL });
 
     store.set(showInputState, DEFAULT_INPUT);
 
-    expect(store.get(inputTypeState)).toStrictEqual(contact({}));
+    expect(store.get(currentInputState)).toStrictEqual(contact({}));
     expect(store.get(contactInputValueState)).toStrictEqual(TYPED);
   });
 

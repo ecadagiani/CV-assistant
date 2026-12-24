@@ -6,12 +6,13 @@ import { useColorScheme } from 'src/hooks/useColorScheme';
 import { useMediaQuery } from 'src/hooks/useMediaQuery';
 import { useReducedMotion } from 'src/hooks/useReducedMotion';
 import { useLanguage } from 'src/i18n';
-import { answerState, incognitoState, isChatLoaderVisibleState } from 'src/store/chat';
+import { answerState, isWaitingVisibleState } from 'src/store/answer';
 import { isOfflineState } from 'src/store/connection';
 import { isContactFormOpenState } from 'src/store/contact';
 import { currentExchangeState } from 'src/store/exchanges';
-import { defaultInputValueState } from 'src/store/input';
+import { questionValueState } from 'src/store/input';
 import { isFaceFrozenState, themePreferenceState } from 'src/store/settings';
+import { isReadOnlyState } from 'src/store/urlFlags';
 import { MEDIA } from 'src/styles/breakpoints';
 import { headPalette } from 'src/styles/headPalettes';
 
@@ -29,9 +30,9 @@ export function useHeadInput(refs: PageRefs, isReadingPage: boolean): HeadInput 
   const isContactFormOpen = useAtomValue(isContactFormOpenState);
   const isFaceFrozen = useAtomValue(isFaceFrozenState);
   const isOffline = useAtomValue(isOfflineState);
-  const isReadOnly = useAtomValue(incognitoState);
-  const isWaiting = useAtomValue(isChatLoaderVisibleState);
-  const question = useAtomValue(defaultInputValueState).value;
+  const isReadOnly = useAtomValue(isReadOnlyState);
+  const isWaiting = useAtomValue(isWaitingVisibleState);
+  const question = useAtomValue(questionValueState).value;
   const hasReducedMotion = useReducedMotion();
   const isSide = useMediaQuery(MEDIA.side);
   const scheme = useColorScheme(useAtomValue(themePreferenceState));

@@ -3,8 +3,8 @@ import { Profiler } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DEFAULT_INPUT_MAX_LENGTH } from 'src/constants';
-import { answerState } from 'src/store/chat';
-import { defaultInputValueState } from 'src/store/input';
+import { answerState } from 'src/store/answer';
+import { questionValueState } from 'src/store/input';
 import { addMessageState, waitingMessageState } from 'src/store/messages';
 import { currentNoticeState } from 'src/store/notices';
 import { MEDIA } from 'src/styles/breakpoints';
@@ -61,11 +61,11 @@ describe('MessageForm', () => {
 
   it('sends the payload of the link that filled the field, until the visitor changes its text', () => {
     renderForm();
-    setStoreValue(defaultInputValueState, { payload: 'skills', value: 'Your skills?' });
+    setStoreValue(questionValueState, { payload: 'skills', value: 'Your skills?' });
     fireEvent.keyDown(input(), { key: 'Enter' });
     setStoreValue(answerState, 'none');
 
-    setStoreValue(defaultInputValueState, { payload: 'skills', value: 'Your skills?' });
+    setStoreValue(questionValueState, { payload: 'skills', value: 'Your skills?' });
     type('Your skills in 2020?');
     fireEvent.keyDown(input(), { key: 'Enter' });
 

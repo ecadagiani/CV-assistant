@@ -1,10 +1,11 @@
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { answerState, incognitoState, isChatLoaderVisibleState } from 'src/store/chat';
+import { answerState, isWaitingVisibleState } from 'src/store/answer';
 import { isAnswerMissingState } from 'src/store/delivery';
 import { exchangesState } from 'src/store/exchanges';
 import { waitingMessageState } from 'src/store/messages';
+import { isReadOnlyState } from 'src/store/urlFlags';
 
 import {
   ask,
@@ -47,13 +48,13 @@ describe('sendMessage', () => {
       [{ text: 'What does Alex do?' }, 0],
     ]);
     expect(getStoreValue(answerState)).toBe('pending');
-    expect(getStoreValue(isChatLoaderVisibleState)).toBe(true);
+    expect(getStoreValue(isWaitingVisibleState)).toBe(true);
   });
 
   it('keeps a question asked before the server answers, and sends it once, after the greeting', async () => {
     ask('What does Alex do?');
     expect(exchanges()).toStrictEqual([[{ text: 'What does Alex do?' }, 0]]);
-    expect(getStoreValue(isChatLoaderVisibleState)).toBe(true);
+    expect(getStoreValue(isWaitingVisibleState)).toBe(true);
 
     serveConversation('conversation-1');
     await act(() => openConversation(getStore()));
@@ -91,7 +92,7 @@ describe('sendMessage', () => {
     ask('And before?');
 
     expect(getStoreValue(isAnswerMissingState)).toBe(false);
-    expect(getStoreValue(isChatLoaderVisibleState)).toBe(true);
+    expect(getStoreValue(isWaitingVisibleState)).toBe(true);
   });
 
   it('sends only the last question that the visitor pressed while the connection was lost, once', async () => {
@@ -106,7 +107,7 @@ describe('sendMessage', () => {
   });
 
   it('drops every message in incognito mode, now and later', async () => {
-    setStoreValue(incognitoState, true);
+    setStoreValue(isReadOnlyState, true);
     ask('What does Alex do?');
     expect(getStoreValue(waitingMessageState)).toBeNull();
 

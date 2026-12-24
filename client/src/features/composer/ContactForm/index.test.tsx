@@ -2,8 +2,8 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
-import { answerState } from 'src/store/chat';
-import { contactInputValueState, inputTypeState, showInputState } from 'src/store/input';
+import { answerState } from 'src/store/answer';
+import { contactInputValueState, currentInputState, showInputState } from 'src/store/input';
 import { MEDIA } from 'src/styles/breakpoints';
 
 import ContactForm from '.';
@@ -140,7 +140,7 @@ describe('the sending of the contact form', () => {
     expect(button('Sending').getAttribute('aria-disabled')).toBe('true');
     expect(button('Cancel').getAttribute('aria-disabled')).toBe('true');
     expect(field('body')).toHaveProperty('readOnly', true);
-    expect(getStoreValue(inputTypeState)).toMatchObject({ type: INPUT_TYPE.CONTACT_SIMPLE });
+    expect(getStoreValue(currentInputState)).toMatchObject({ type: INPUT_TYPE.CONTACT_SIMPLE });
   });
 
   it('says that no confirmation came, keeps the fields, and sends again', () => {
@@ -176,7 +176,7 @@ describe('the cancellation of the contact form', () => {
     fireEvent.click(button('Cancel'));
 
     expect(sent()).toStrictEqual([{ content: {}, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL }]);
-    expect(getStoreValue(inputTypeState)).toStrictEqual({ data: {}, type: INPUT_TYPE.DEFAULT });
+    expect(getStoreValue(currentInputState)).toStrictEqual({ data: {}, type: INPUT_TYPE.DEFAULT });
     expect(getStoreValue(contactInputValueState)).toMatchObject({ body: 'Hello' });
   });
 
@@ -188,7 +188,7 @@ describe('the cancellation of the contact form', () => {
 
     fireEvent.click(button('Cancel'));
 
-    expect(getStoreValue(inputTypeState)).toStrictEqual({ data: {}, type: INPUT_TYPE.DEFAULT });
+    expect(getStoreValue(currentInputState)).toStrictEqual({ data: {}, type: INPUT_TYPE.DEFAULT });
     expect(getStoreValue(contactInputValueState)).toStrictEqual(VALID);
   });
 

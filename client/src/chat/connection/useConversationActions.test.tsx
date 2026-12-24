@@ -5,10 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 import i18n from 'src/i18n';
 import { postStart } from 'src/services/api';
-import { answerState } from 'src/store/chat';
+import { answerState } from 'src/store/answer';
 import { connectionState } from 'src/store/connection';
 import { contactDeliveryState } from 'src/store/delivery';
-import { inputTypeState, showInputState } from 'src/store/input';
+import { currentInputState, showInputState } from 'src/store/input';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket';
 import {
@@ -20,12 +20,12 @@ import {
 } from '../../../test/helpers/openedConversation';
 import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store';
 import { leaveConversation, openConversation } from './conversation';
-import { useSocket } from './useSocket';
+import { useConversationActions } from './useConversationActions';
 
 vi.mock('src/services/api');
 
 const renderSocket = () =>
-  renderHook(() => useSocket(), {
+  renderHook(() => useConversationActions(), {
     wrapper: ({ children }) => <Provider store={getStore()}>{children}</Provider>,
   });
 
@@ -35,7 +35,7 @@ beforeEach(() => {
 
 afterEach(leaveConversation);
 
-describe('useSocket', () => {
+describe('useConversationActions', () => {
   it('sends what each control asks, in the language of the page', async () => {
     await openGreetedConversation(getStore());
     const { result } = renderSocket();
@@ -82,7 +82,7 @@ describe('useSocket', () => {
     );
 
     expect(delivery()).toBe('idle');
-    expect(getStoreValue(inputTypeState)).toMatchObject({ type: INPUT_TYPE.DEFAULT });
+    expect(getStoreValue(currentInputState)).toMatchObject({ type: INPUT_TYPE.DEFAULT });
   });
 
   it('opens the conversation on the second try, after a failure', async () => {

@@ -2,8 +2,8 @@ import { act, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { expect, it, vi } from 'vitest';
 
-import { DISABLED_INPUT_TIMEOUT } from 'src/constants';
-import { isChatWaitingState } from 'src/store/chat';
+import { SERVER_SILENCE_DELAY } from 'src/constants';
+import { isSendingBlockedState } from 'src/store/answer';
 import { connectionState } from 'src/store/connection';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket';
@@ -48,10 +48,10 @@ it('frees the chat once the server has been silent for too long', async () => {
   vi.useFakeTimers();
   try {
     ask('What does Alex do?');
-    expect(getStoreValue(isChatWaitingState)).toBe(true);
+    expect(getStoreValue(isSendingBlockedState)).toBe(true);
 
-    await act(() => vi.advanceTimersByTimeAsync(DISABLED_INPUT_TIMEOUT));
-    expect(getStoreValue(isChatWaitingState)).toBe(false);
+    await act(() => vi.advanceTimersByTimeAsync(SERVER_SILENCE_DELAY));
+    expect(getStoreValue(isSendingBlockedState)).toBe(false);
   } finally {
     vi.useRealTimers();
   }

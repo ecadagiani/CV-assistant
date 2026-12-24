@@ -2,9 +2,9 @@
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { AppStore } from 'src/store/chat';
+import type { AppStore } from 'src/store/types';
 
-import { answerState, isChatLoaderVisibleState, streamingMessageIdState } from 'src/store/chat';
+import { answerState, isWaitingVisibleState, streamingMessageIdState } from 'src/store/answer';
 import { connectionState } from 'src/store/connection';
 import { waitingMessageState } from 'src/store/messages';
 
@@ -98,7 +98,7 @@ describe('undoRestart', () => {
     await press(undoRestart);
 
     expect(getStoreValue(streamingMessageIdState)).toBeNull();
-    expect(getStoreValue(isChatLoaderVisibleState)).toBe(true);
+    expect(getStoreValue(isWaitingVisibleState)).toBe(true);
   });
 
   it('lets the next question leave, and its answer come', async () => {

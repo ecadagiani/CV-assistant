@@ -1,13 +1,12 @@
 import { useAtomValue } from 'jotai';
 import { useRef } from 'react';
 
-import TopBar from 'src/app/TopBar';
 import ChatConnection from 'src/chat/connection/ChatConnection';
-import { ChatInputFocusContext, useCreateContextChatInputFocus } from 'src/chat/inputFocus';
-import { ScrollChatContext } from 'src/chat/scroll/scroll';
+import { ChatInputFocusContext, useInputFocusOwner } from 'src/chat/inputFocus';
+import { ChatScrollContext } from 'src/chat/scroll/scroll';
 import { useConversationScroll } from 'src/chat/scroll/useConversationScroll';
 import Announcer from 'src/features/announcer/Announcer';
-import ChatForm from 'src/features/composer/Composer';
+import Composer from 'src/features/composer/Composer';
 import Replies from 'src/features/composer/Replies';
 import Conversation from 'src/features/conversation/Conversation';
 import WayDown from 'src/features/conversation/WayDown';
@@ -18,9 +17,10 @@ import { isArrivalState } from 'src/store/arrival';
 import { currentExchangeState, hasLayoutAnswer } from 'src/store/exchanges';
 import { MEDIA } from 'src/styles/breakpoints';
 
+import TopBar from '../TopBar';
 import * as Styled from './styles';
 
-function Chat() {
+function ChatPage() {
   const pageRef = useRef<HTMLElement>(null);
   const footerRef = useRef<HTMLElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
@@ -28,7 +28,7 @@ function Chat() {
 
   const { chatScroll, currentExchangeRef, goToLastAnswer, hasUnseenAnswer, isFarAbove, messageListRef, needsWayDown } =
     useConversationScroll();
-  const chatInputFocusContextValue = useCreateContextChatInputFocus();
+  const chatInputFocusContextValue = useInputFocusOwner();
 
   const isArrival = useAtomValue(isArrivalState);
   const isStacked = useMediaQuery(MEDIA.stacked);
@@ -38,7 +38,7 @@ function Chat() {
 
   return (
     <ChatConnection>
-      <ScrollChatContext value={chatScroll}>
+      <ChatScrollContext value={chatScroll}>
         <ChatInputFocusContext value={chatInputFocusContextValue}>
           <Styled.Page data-arrival={isArrival || undefined} data-reading={reading} id="chat-container" ref={pageRef}>
             <Head
@@ -52,21 +52,25 @@ function Chat() {
               <TopBar />
               <Styled.ConversationArea>
                 <Styled.HeadSlot aria-hidden="true" ref={slotRef} />
-                <Conversation currentExchangeRef={currentExchangeRef} ref={messageListRef} slotRef={welcomeSlotRef} />
+                <Conversation
+                  currentExchangeRef={currentExchangeRef}
+                  ref={messageListRef}
+                  welcomeSlotRef={welcomeSlotRef}
+                />
               </Styled.ConversationArea>
               <Styled.Footer ref={footerRef}>
                 {needsWayDown && <WayDown hasUnseenAnswer={hasUnseenAnswer} onPress={goToLastAnswer} />}
                 <Notices />
                 <Replies />
-                <ChatForm />
+                <Composer />
               </Styled.Footer>
             </Styled.Column>
             <Announcer />
           </Styled.Page>
         </ChatInputFocusContext>
-      </ScrollChatContext>
+      </ChatScrollContext>
     </ChatConnection>
   );
 }
 
-export default Chat;
+export default ChatPage;

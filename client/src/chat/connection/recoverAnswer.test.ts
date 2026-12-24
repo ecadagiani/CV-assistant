@@ -2,13 +2,13 @@
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DISABLED_INPUT_TIMEOUT, INPUT_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
+import { INPUT_TYPE, SERVER_SILENCE_DELAY, USER_MESSAGE_TYPE } from 'src/constants';
 import { postStart } from 'src/services/api';
-import { buttonsState } from 'src/store/buttons';
-import { answerState, isChatLoaderVisibleState, streamingMessageIdState } from 'src/store/chat';
+import { answerState, isWaitingVisibleState, streamingMessageIdState } from 'src/store/answer';
 import { isAnswerMissingState } from 'src/store/delivery';
-import { inputTypeState, showInputState } from 'src/store/input';
+import { currentInputState, showInputState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
+import { repliesState } from 'src/store/replies';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket';
 import {
@@ -51,7 +51,7 @@ async function startStream(): Promise<void> {
 async function cutText(): Promise<void> {
   await startStream();
   await act(() => fakeSocket.receive('send_stream', { content: 'Alex', isDone: false, messageId: ANSWER.id }));
-  expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
+  expect(getStoreValue(isWaitingVisibleState)).toBe(false);
   cutConnection();
 }
 
@@ -64,7 +64,7 @@ describe('an answer whose connection is lost', () => {
     ask(QUESTION);
     cutConnection();
     expect(getStoreValue(isAnswerMissingState)).toBe(false);
-    expect(getStoreValue(isChatLoaderVisibleState)).toBe(true);
+    expect(getStoreValue(isWaitingVisibleState)).toBe(true);
     vi.mocked(postStart).mockResolvedValue({
       buttons: [{ text: { en: 'And before?', fr: 'And before?' } }],
       conversationId: 'conversation-1',
@@ -81,7 +81,7 @@ describe('an answer whose connection is lost', () => {
     });
     expect(getStore().get(messagesState).slice(1)).toMatchObject([{ isOwn: true }, { content: ANSWER.content }]);
     expect(getStore().get(messagesState).at(-1)?.isPast).toBeUndefined();
-    expect(getStoreValue(buttonsState)).toHaveLength(1);
+    expect(getStoreValue(repliesState)).toHaveLength(1);
     expect(getStoreValue(answerState)).toBe('none');
     // the visitor is not greeted again
     expect(fakeSocket.emittedPayloads('send_init')).toHaveLength(1);
@@ -96,7 +96,7 @@ describe('an answer whose connection is lost', () => {
     expect(getStoreValue(answerState)).toBe('pending');
 
     serveHistory(historyQuestion(QUESTION), ANSWER);
-    await wait(DISABLED_INPUT_TIMEOUT);
+    await wait(SERVER_SILENCE_DELAY);
 
     // the opening, the connection that comes back, the end of the silence
     expect(postStart).toHaveBeenCalledTimes(3);
@@ -109,7 +109,7 @@ describe('an answer whose connection is lost', () => {
     cutConnection();
     serveHistory(historyQuestion(QUESTION));
     await comeBack();
-    await wait(DISABLED_INPUT_TIMEOUT - 1);
+    await wait(SERVER_SILENCE_DELAY - 1);
     expect(getStoreValue(isAnswerMissingState)).toBe(false);
     await wait(1);
     expect(getStoreValue(isAnswerMissingState)).toBe(true);
@@ -126,7 +126,7 @@ describe('an answer whose connection is lost', () => {
     await cutText();
     // nothing writes the end of it any more
     expect(getStoreValue(streamingMessageIdState)).toBeNull();
-    expect(getStoreValue(isChatLoaderVisibleState)).toBe(true);
+    expect(getStoreValue(isWaitingVisibleState)).toBe(true);
     serveHistory(
       historyQuestion(QUESTION),
       llmMessage(ANSWER.id, 'Alex built robots.'),
@@ -185,11 +185,11 @@ describe('an answer whose connection is lost', () => {
 
     serveAnswer(USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL);
     await comeBack();
-    expect(getStoreValue(inputTypeState)).toMatchObject({ type: INPUT_TYPE.CONTACT_SIMPLE });
+    expect(getStoreValue(currentInputState)).toMatchObject({ type: INPUT_TYPE.CONTACT_SIMPLE });
 
     serveAnswer(USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND);
-    await wait(DISABLED_INPUT_TIMEOUT);
-    expect(getStoreValue(inputTypeState)).toMatchObject({ type: INPUT_TYPE.DEFAULT });
+    await wait(SERVER_SILENCE_DELAY);
+    expect(getStoreValue(currentInputState)).toMatchObject({ type: INPUT_TYPE.DEFAULT });
     expect(answerIds()).toStrictEqual(['greeting', ANSWER.id]);
   });
 
@@ -199,7 +199,7 @@ describe('an answer whose connection is lost', () => {
     serveHistory(historyQuestion('And before?', 'q0'), textMessage('q0_response0', 'Alex studied.'));
 
     await comeBack();
-    await wait(DISABLED_INPUT_TIMEOUT);
+    await wait(SERVER_SILENCE_DELAY);
 
     expect(answerIds()).toStrictEqual(['greeting']);
     expect(getStoreValue(isAnswerMissingState)).toBe(true);
@@ -213,7 +213,7 @@ describe('an answer whose connection is lost', () => {
     serveHistory(historyQuestion(QUESTION), ANSWER);
 
     await comeBack();
-    await wait(DISABLED_INPUT_TIMEOUT);
+    await wait(SERVER_SILENCE_DELAY);
 
     expect(answerIds()).toStrictEqual(['greeting', ANSWER.id]);
     expect(getStoreValue(isAnswerMissingState)).toBe(true);

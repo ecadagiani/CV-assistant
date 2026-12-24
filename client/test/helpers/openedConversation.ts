@@ -5,7 +5,7 @@
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';
 
-import type { AppStore } from '../../src/store/chat';
+import type { AppStore } from '../../src/store/types';
 
 import { openConversation } from '../../src/chat/connection/conversation';
 import { sendMessage } from '../../src/chat/connection/sendMessage';

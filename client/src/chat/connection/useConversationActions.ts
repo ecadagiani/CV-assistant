@@ -12,7 +12,7 @@ import { sendMessage } from './sendMessage';
 type DistributiveOmit<Union, Key extends PropertyKey> = Union extends unknown ? Omit<Union, Key> : never;
 
 /** What the controls of the page do with the server. A message sent while it is not connected waits for the connection. */
-export function useSocket() {
+export function useConversationActions() {
   const store = useStore();
   const { i18n } = useTranslation();
 

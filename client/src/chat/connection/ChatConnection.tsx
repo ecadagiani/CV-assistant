@@ -3,9 +3,8 @@ import type { ReactNode } from 'react';
 import { useStore } from 'jotai';
 import { useEffect } from 'react';
 
-import { useWatchServerSilence } from 'src/chat/connection/useWatchServerSilence';
-
 import { leaveConversation, openConversation } from './conversation';
+import { useWatchServerSilence } from './useWatchServerSilence';
 
 /**
  * Ties the conversation of the visitor to the page it wraps: opens it when the page shows, leaves it when the page goes,

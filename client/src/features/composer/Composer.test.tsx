@@ -1,32 +1,32 @@
 import { act, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ScrollChatContext } from 'src/chat/scroll/scroll';
+import { ChatScrollContext } from 'src/chat/scroll/scroll';
 import { INPUT_TYPE } from 'src/constants';
-import { incognitoState } from 'src/store/chat';
-import { inputTypeState, showInputState } from 'src/store/input';
+import { currentInputState, showInputState } from 'src/store/input';
 import { themePreferenceState } from 'src/store/settings';
+import { isReadOnlyState } from 'src/store/urlFlags';
 import { MEDIA } from 'src/styles/breakpoints';
 
 import { matchQueries } from '../../../test/helpers/matchMedia';
 import { isMenuOpen, menuButton, openMenu, press } from '../../../test/helpers/openMenu';
 import { getStoreValue, renderWithStore, setStoreValue } from '../../../test/helpers/store';
-import ChatForm from './Composer';
+import Composer from './Composer';
 
 const CONTACT = { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE };
 
-describe('ChatForm', () => {
+describe('Composer', () => {
   it('shows the form that the server asks for, and the answer that comes with it', () => {
     const showCurrentExchange = vi.fn();
     renderWithStore(
-      <ScrollChatContext value={{ focusCurrentExchange: vi.fn(), showCurrentExchange }}>
-        <ChatForm />
-      </ScrollChatContext>,
+      <ChatScrollContext value={{ focusCurrentExchange: vi.fn(), showCurrentExchange }}>
+        <Composer />
+      </ChatScrollContext>,
     );
     expect(screen.getByRole('textbox', { name: 'Your question' })).toBeDefined();
     expect(showCurrentExchange).not.toHaveBeenCalled();
 
-    setStoreValue(inputTypeState, CONTACT);
+    setStoreValue(currentInputState, CONTACT);
 
     expect(screen.getByRole('form', { name: 'Write to Eden' })).toBeDefined();
     expect(screen.queryByRole('textbox', { name: 'Your question' })).toBeNull();
@@ -35,7 +35,7 @@ describe('ChatForm', () => {
 
   it('opens on the address that the server refused, among the fields that it gives back after a reload', () => {
     matchQueries(MEDIA.fine);
-    renderWithStore(<ChatForm />);
+    renderWithStore(<Composer />);
 
     setStoreValue(showInputState, {
       data: { body: 'Are you available in January?', email: 'sam@example.test', name: 'Sam Visitor' },
@@ -51,10 +51,10 @@ describe('ChatForm', () => {
 
   it('has nothing to write in while the conversation is only read, and a menu whose settings work', () => {
     matchQueries(MEDIA.fine);
-    renderWithStore(<ChatForm />);
-    setStoreValue(inputTypeState, CONTACT);
+    renderWithStore(<Composer />);
+    setStoreValue(currentInputState, CONTACT);
 
-    setStoreValue(incognitoState, true);
+    setStoreValue(isReadOnlyState, true);
 
     expect(screen.getByText('Read only: nothing is sent.')).toBeDefined();
     expect(screen.queryAllByRole('textbox')).toStrictEqual([]);

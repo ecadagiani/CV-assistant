@@ -2,14 +2,14 @@ import type { KeyboardEvent, RefObject } from 'react';
 
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 
-import type { MenuItem } from 'src/features/composer/CommandMenu/menuItems';
-
 import { useFocusAfterPress } from 'src/chat/inputFocus';
-import { filterCommands } from 'src/features/composer/CommandMenu/filterCommands';
-import { entryOf, itemsOf, menuItemId, nextItem } from 'src/features/composer/CommandMenu/menuItems';
 import { COMMAND_PREFIX } from 'src/store/input';
 import { isComposing } from 'src/utils/keyboard';
 
+import type { MenuItem } from './menuItems';
+
+import { filterCommands } from './filterCommands';
+import { entryOf, itemsOf, menuItemId, nextItem } from './menuItems';
 import { useCommands } from './useCommands';
 
 type CommandMenuOptions = {

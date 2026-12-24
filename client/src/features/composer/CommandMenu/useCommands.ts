@@ -2,17 +2,19 @@ import { useAtom, useAtomValue } from 'jotai';
 import { useTranslation } from 'react-i18next';
 
 import type { ThemePreference } from 'src/constants/theme';
-import type { Command } from 'src/features/composer/CommandMenu/menuItems';
 
-import { useSocket } from 'src/chat/connection/useSocket';
+import { useConversationActions } from 'src/chat/connection/useConversationActions';
 import { LANGUAGES } from 'src/constants/languages';
 import { PAYLOADS } from 'src/constants/payloads';
 import { THEME_PREFERENCES } from 'src/constants/theme';
 import { useReducedMotion } from 'src/hooks/useReducedMotion';
 import { chooseLanguage } from 'src/i18n';
-import { incognitoState, isChatWaitingState } from 'src/store/chat';
+import { isSendingBlockedState } from 'src/store/answer';
 import { isOfflineState } from 'src/store/connection';
 import { isFaceFrozenState, themePreferenceState } from 'src/store/settings';
+import { isReadOnlyState } from 'src/store/urlFlags';
+
+import type { Command } from './menuItems';
 
 /** What the visitor can do with the page, in the order of the menu. */
 export function useCommands(): Command[] {
@@ -20,10 +22,10 @@ export function useCommands(): Command[] {
   const [themePreference, setThemePreference] = useAtom(themePreferenceState);
   const [isFaceFrozen, setIsFaceFrozen] = useAtom(isFaceFrozenState);
   const hasReducedMotion = useReducedMotion();
-  const isIncognito = useAtomValue(incognitoState);
+  const isIncognito = useAtomValue(isReadOnlyState);
   const isOffline = useAtomValue(isOfflineState);
-  const isChatWaiting = useAtomValue(isChatWaitingState);
-  const { restart, sendDefaultMessage } = useSocket();
+  const isChatWaiting = useAtomValue(isSendingBlockedState);
+  const { restart, sendDefaultMessage } = useConversationActions();
 
   let noServerReason: string | undefined;
   if (isIncognito) noServerReason = t('read only');

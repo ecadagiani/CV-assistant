@@ -7,19 +7,20 @@ import { describe, expect, it, vi } from 'vitest';
 import { sendMessage } from 'src/chat/connection/sendMessage';
 import { ChatInputFocusContext } from 'src/chat/inputFocus';
 import { INPUT_TYPE } from 'src/constants';
-import { answerState, incognitoState } from 'src/store/chat';
+import { answerState } from 'src/store/answer';
 import { connectionPhaseState } from 'src/store/connection';
-import { contactInputValueState, defaultInputValueState, inputTypeState } from 'src/store/input';
+import { contactInputValueState, currentInputState, questionValueState } from 'src/store/input';
 import { waitingMessageState } from 'src/store/messages';
+import { isReadOnlyState } from 'src/store/urlFlags';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket';
 import { useIntentLink } from './useIntentLink';
 
 function renderIntentLink({ isIncognito = false } = {}) {
   const store = createStore();
-  store.set(incognitoState, isIncognito);
+  store.set(isReadOnlyState, isIncognito);
   store.set(connectionPhaseState, 'open');
-  store.set(inputTypeState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
+  store.set(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
   const focusChatInput = vi.fn();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <Provider store={store}>
@@ -43,8 +44,8 @@ describe('useIntentLink', () => {
     expect(fakeSocket.emittedPayloads('send_userMessage')).toStrictEqual([
       { content: { payload: 'skills', text: 'Show skills' }, language: 'en', type: 'DEFAULT' },
     ]);
-    expect(store.get(inputTypeState).type).toBe(INPUT_TYPE.DEFAULT);
-    expect(store.get(defaultInputValueState)).toStrictEqual({ payload: '', value: '' });
+    expect(store.get(currentInputState).type).toBe(INPUT_TYPE.DEFAULT);
+    expect(store.get(questionValueState)).toStrictEqual({ payload: '', value: '' });
   });
 
   it('puts the input of an auto-send link in the chat input while the chat waits, and keeps the question', () => {
@@ -59,7 +60,7 @@ describe('useIntentLink', () => {
     });
 
     expect(store.get(waitingMessageState)?.content.content).toStrictEqual({ text: 'What does Alex do?' });
-    expect(store.get(defaultInputValueState)).toStrictEqual({ payload: 'skills', value: 'Show skills' });
+    expect(store.get(questionValueState)).toStrictEqual({ payload: 'skills', value: 'Show skills' });
     expect(focusChatInput).toHaveBeenCalledOnce();
   });
 
@@ -71,7 +72,7 @@ describe('useIntentLink', () => {
     });
 
     expect(fakeSocket.emitted).toStrictEqual([]);
-    expect(store.get(defaultInputValueState)).toStrictEqual({ payload: 'skills', value: 'Show skills' });
+    expect(store.get(questionValueState)).toStrictEqual({ payload: 'skills', value: 'Show skills' });
     expect(focusChatInput).toHaveBeenCalledOnce();
   });
 
@@ -88,7 +89,7 @@ describe('useIntentLink', () => {
       result.current?.({ autoSend: true, input: 'Show skills', payload: 'skills' });
     });
 
-    expect(store.get(inputTypeState).type).toBe(INPUT_TYPE.DEFAULT);
+    expect(store.get(currentInputState).type).toBe(INPUT_TYPE.DEFAULT);
     expect(store.get(contactInputValueState)).toStrictEqual(typed);
   });
 

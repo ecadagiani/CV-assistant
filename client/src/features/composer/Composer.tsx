@@ -2,16 +2,17 @@ import { useAtomValue } from 'jotai';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
 import { useChatScroll } from 'src/chat/scroll/scroll';
-import ContactForm from 'src/features/composer/ContactForm';
-import MessageForm from 'src/features/composer/MessageForm';
-import ReadOnlyBar from 'src/features/composer/ReadOnlyBar';
-import { incognitoState } from 'src/store/chat';
 import { isContactFormOpenState } from 'src/store/contact';
+import { isReadOnlyState } from 'src/store/urlFlags';
+
+import ContactForm from './ContactForm';
+import MessageForm from './MessageForm';
+import ReadOnlyBar from './ReadOnlyBar';
 
 /** The form that the server asks for, unless the conversation is only read. */
-function ChatForm() {
+function Composer() {
   const isContactFormOpen = useAtomValue(isContactFormOpenState);
-  const isIncognito = useAtomValue(incognitoState);
+  const isIncognito = useAtomValue(isReadOnlyState);
   const wasContactFormOpen = useRef(isContactFormOpen);
   const showCurrentExchange = useEffectEvent(useChatScroll().showCurrentExchange);
 
@@ -28,4 +29,4 @@ function ChatForm() {
   return isContactFormOpen ? <ContactForm /> : <MessageForm />;
 }
 
-export default ChatForm;
+export default Composer;

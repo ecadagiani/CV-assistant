@@ -1,7 +1,7 @@
 import { act } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { answerState, streamingMessageIdState } from 'src/store/chat';
+import { answerState, streamingMessageIdState } from 'src/store/answer';
 import { addMessageState, messagesState } from 'src/store/messages';
 
 import { getStore, getStoreValue, resetStore, setStoreValue } from '../../../test/helpers/store';

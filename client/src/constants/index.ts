@@ -4,7 +4,7 @@ export { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '@cv-assistant/cont
 export const UNREADABLE = 'UNREADABLE';
 
 /** The name on the page: a proper noun, the same in each language. */
-export const RESUME_NAME = 'Eden Cadagiani';
+export const OWNER_NAME = 'Eden Cadagiani';
 
 export const DEFAULT_INPUT_MAX_LENGTH = 256;
 export const CONTACT_INPUT_MAX_LENGTH = 256;
@@ -15,7 +15,7 @@ export const ORIGIN_QUERY_MAX_LENGTH = 256;
 /** How far a pointer goes sideways, in px, to turn a picture or a card: less is a press that slipped. */
 export const TURN_DISTANCE = 56;
 
-export const DISABLED_INPUT_TIMEOUT = 8000;
+export const SERVER_SILENCE_DELAY = 8000;
 
 /** How long the visitor can undo a restart, in ms. */
 export const UNDO_DURATION = 5000;

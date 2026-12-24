@@ -5,12 +5,12 @@ import { DEFAULT_INPUT_MAX_LENGTH, USER_MESSAGE_TYPE } from 'src/constants';
 
 import type { Connection } from './connection';
 
-import { isChatWaitingState } from './chat';
+import { isSendingBlockedState } from './answer';
 import { connectionState } from './connection';
 import { isContactFormOpenState } from './contact';
 import { undoableConversationState } from './conversation';
 import { currentExchangeState } from './exchanges';
-import { defaultInputValueState, isContactEmptyState } from './input';
+import { isContactEmptyState, questionValueState } from './input';
 
 export type Notice =
   | { charactersLeft: number; type: 'charactersLeft' }
@@ -55,8 +55,8 @@ const isTextKeptState = atom((get) => {
   return (
     exchangeId !== undefined &&
     exchangeId === get(textKeptInExchangeState) &&
-    get(isChatWaitingState) &&
-    get(defaultInputValueState).value.trim() !== ''
+    get(isSendingBlockedState) &&
+    get(questionValueState).value.trim() !== ''
   );
 });
 
@@ -69,7 +69,7 @@ const isDraftKeptState = atom((get) => {
 export const currentNoticeState = atom((get) => {
   const hasQuestionField = !get(isContactFormOpenState);
   return currentNotice({
-    charactersLeft: hasQuestionField ? DEFAULT_INPUT_MAX_LENGTH - get(defaultInputValueState).value.length : Infinity,
+    charactersLeft: hasQuestionField ? DEFAULT_INPUT_MAX_LENGTH - get(questionValueState).value.length : Infinity,
     connection: get(connectionState),
     isDraftKept: hasQuestionField && get(isDraftKeptState),
     isTextKept: hasQuestionField && get(isTextKeptState),

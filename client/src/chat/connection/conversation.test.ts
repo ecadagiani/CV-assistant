@@ -1,17 +1,13 @@
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DISABLED_INPUT_TIMEOUT } from 'src/constants';
+import { SERVER_SILENCE_DELAY } from 'src/constants';
 import { postStart } from 'src/services/api';
+import { isSendingBlockedState, isWaitingVisibleState } from 'src/store/answer';
 import { isArrivalState } from 'src/store/arrival';
-import {
-  conversationIdState,
-  incognitoState,
-  isChatLoaderVisibleState,
-  isChatWaitingState,
-  showAllConversationsState,
-} from 'src/store/chat';
 import { connectionState, isOpeningSlowState } from 'src/store/connection';
+import { conversationIdState } from 'src/store/identity';
+import { isReadOnlyState, showAllConversationsState } from 'src/store/urlFlags';
 
 import { fakeSocket } from '../../../test/helpers/fakeSocket';
 import {
@@ -58,7 +54,7 @@ describe('openConversation', () => {
   });
 
   it('is open as soon as the server is ready in incognito mode, where it greets nobody', async () => {
-    setStoreValue(incognitoState, true);
+    setStoreValue(isReadOnlyState, true);
     serveConversation('conversation-1');
     await act(() => openConversation(getStore()));
 
@@ -80,7 +76,7 @@ describe('openConversation', () => {
     const start = Promise.withResolvers<unknown>();
     vi.mocked(postStart).mockReturnValue(start.promise);
     const opening = openConversation(getStore());
-    await act(() => vi.advanceTimersByTimeAsync(DISABLED_INPUT_TIMEOUT - 1));
+    await act(() => vi.advanceTimersByTimeAsync(SERVER_SILENCE_DELAY - 1));
     // a question that waits changes nothing to it
     ask('What does Alex do?');
     expect(connection()).toBe('opening');
@@ -93,7 +89,7 @@ describe('openConversation', () => {
     serveConversation('conversation-1');
     await act(() => openConversation(getStore()));
     expect(connection()).toBe('opening');
-    await act(() => vi.advanceTimersByTimeAsync(DISABLED_INPUT_TIMEOUT));
+    await act(() => vi.advanceTimersByTimeAsync(SERVER_SILENCE_DELAY));
     expect(connection()).toBe('slow');
     await beReady();
     await greet();
@@ -103,7 +99,7 @@ describe('openConversation', () => {
   it('was not slow when it opened at once, however long the conversation is then', async () => {
     vi.useFakeTimers();
     await openGreetedConversation(getStore());
-    await act(() => vi.advanceTimersByTimeAsync(DISABLED_INPUT_TIMEOUT));
+    await act(() => vi.advanceTimersByTimeAsync(SERVER_SILENCE_DELAY));
     expect(getStoreValue(isOpeningSlowState)).toBe(false);
   });
 
@@ -111,10 +107,10 @@ describe('openConversation', () => {
     vi.useFakeTimers();
     vi.mocked(postStart).mockReturnValue(new Promise(() => undefined));
     void openConversation(getStore());
-    await act(() => vi.advanceTimersByTimeAsync(DISABLED_INPUT_TIMEOUT - 1));
+    await act(() => vi.advanceTimersByTimeAsync(SERVER_SILENCE_DELAY - 1));
 
     void openConversation(getStore());
-    await act(() => vi.advanceTimersByTimeAsync(DISABLED_INPUT_TIMEOUT - 1));
+    await act(() => vi.advanceTimersByTimeAsync(SERVER_SILENCE_DELAY - 1));
     expect(connection()).toBe('opening');
   });
 
@@ -133,11 +129,11 @@ describe('openConversation', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.mocked(postStart).mockRejectedValue(new Error('/api/start answered 500'));
     ask('What does Alex do?');
-    expect(getStoreValue(isChatLoaderVisibleState)).toBe(true);
+    expect(getStoreValue(isWaitingVisibleState)).toBe(true);
 
     await act(() => openConversation(getStore()));
-    expect(getStoreValue(isChatLoaderVisibleState)).toBe(false);
-    expect(getStoreValue(isChatWaitingState)).toBe(true);
+    expect(getStoreValue(isWaitingVisibleState)).toBe(false);
+    expect(getStoreValue(isSendingBlockedState)).toBe(true);
 
     await openGreetedConversation(getStore());
     expect(sentTexts()).toStrictEqual(['What does Alex do?']);

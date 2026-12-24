@@ -5,8 +5,9 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import Event from 'src/answers/Event';
+
 import Timeline from '.';
-import Event from '../Event';
 
 const JOB = {
   end: '2013-04-01T00:00:00.000Z',

@@ -3,15 +3,16 @@ import { Provider } from 'jotai';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { leaveConversation } from 'src/chat/connection/conversation';
-import { useSocket } from 'src/chat/connection/useSocket';
+import { useConversationActions } from 'src/chat/connection/useConversationActions';
 import { INPUT_TYPE, UNDO_DURATION } from 'src/constants';
 import { postStart } from 'src/services/api';
-import { buttonsState } from 'src/store/buttons';
-import { answerState, conversationIdState } from 'src/store/chat';
+import { answerState } from 'src/store/answer';
 import { connectionState } from 'src/store/connection';
 import { conversationState, EMPTY_CONVERSATION, undoableConversationState } from 'src/store/conversation';
-import { contactInputValueState, defaultInputValueState, inputTypeState } from 'src/store/input';
+import { conversationIdState } from 'src/store/identity';
+import { contactInputValueState, currentInputState, questionValueState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
+import { repliesState } from 'src/store/replies';
 
 import type { UndoRestart } from './useUndoRestart';
 
@@ -32,7 +33,7 @@ const isUndoable = () => getStoreValue(undoableConversationState) !== null;
 const shownIds = () => (getStoreValue(messagesState) as { id: string }[]).map(({ id }) => id);
 
 const renderRestart = () =>
-  renderHook(() => ({ restart: useSocket().restart, ...useUndoRestart() }), {
+  renderHook(() => ({ restart: useConversationActions().restart, ...useUndoRestart() }), {
     wrapper: ({ children }) => <Provider store={getStore()}>{children}</Provider>,
   });
 
@@ -63,10 +64,10 @@ beforeEach(async () => {
   vi.useFakeTimers();
   resetStore();
   await openGreetedConversation(getStore(), 'conversation-1');
-  setStoreValue(buttonsState, [{ id: 'button-1', payload: 'skills', text: 'Skills' }]);
-  setStoreValue(inputTypeState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
+  setStoreValue(repliesState, [{ id: 'button-1', payload: 'skills', text: 'Skills' }]);
+  setStoreValue(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
   setStoreValue(contactInputValueState, { body: 'Hello', email: '', name: 'Sam' });
-  setStoreValue(defaultInputValueState, { value: 'What did Alex' });
+  setStoreValue(questionValueState, { value: 'What did Alex' });
 });
 
 afterEach(() => {
