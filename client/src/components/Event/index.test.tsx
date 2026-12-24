@@ -12,7 +12,6 @@ const EVENT: TimelineEvent = {
   id: 'event',
   start: '2020-01-01T00:00:00.000Z',
   text: 'Built **robots**.\n\nThey [count](https://acme.test/screws) screws.',
-  timelinePosition: 0,
   title: 'Acme Robotics',
 };
 const READ_MORE = 'Read more: Acme Robotics';

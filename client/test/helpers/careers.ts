@@ -20,7 +20,6 @@ export const months = (start: number, nbMonths: number, rest: Partial<TimelineEv
   id: `${start}+${nbMonths}`,
   start: dateOf(start),
   text: '',
-  timelinePosition: 1,
   title: '',
   ...rest,
 });

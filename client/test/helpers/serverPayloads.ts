@@ -29,7 +29,6 @@ export const SERVER_MESSAGES = {
       start: '2018-09-01T00:00:00.000Z',
       summarizedText: 'Robots fictifs.',
       text: 'Robin a construit des tableaux de bord fictifs pour robots.',
-      timelinePosition: 1,
       title: 'Acme Robotics',
       withEventDetail: true,
       withSkillsDetails: true,

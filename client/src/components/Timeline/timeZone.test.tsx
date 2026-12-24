@@ -13,7 +13,6 @@ const JOB = {
   id: 'job',
   start: '2010-10-01T00:00:00.000Z',
   text: 'Built robots.',
-  timelinePosition: 0,
   title: 'Acme Robotics',
 };
 const MISSION = {
@@ -21,7 +20,6 @@ const MISSION = {
   ongoing: true,
   start: '2024-06-01T00:00:00.000Z',
   text: 'Still going on.',
-  timelinePosition: 0,
   title: 'Globex mission',
 };
 

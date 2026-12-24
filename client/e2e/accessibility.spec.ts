@@ -27,7 +27,6 @@ const EVENT: TimelineEvent = {
   ],
   start: '2020-01-01T00:00:00.000Z',
   text: 'Alex built fictional robots. '.repeat(30),
-  timelinePosition: 1,
   title: TITLE,
 };
 

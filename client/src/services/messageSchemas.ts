@@ -57,7 +57,6 @@ const timelineEventSchema = matches<TimelineEvent>()(
     start: z.string(),
     summarizedText: z.optional(z.string()),
     text: z.string(),
-    timelinePosition: z.number(),
     title: z.string(),
     withEventDetail: z.optional(z.boolean()),
     withSkillsDetails: z.optional(z.boolean()),

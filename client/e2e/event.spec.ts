@@ -35,7 +35,6 @@ const EVENT: TimelineEvent = {
   text: Array.from({ length: 6 }, (_, index) =>
     `Part ${String(index + 1)}: the robots that count screws. `.repeat(6),
   ).join('\n\n'),
-  timelinePosition: 0,
   title: TITLE,
 };
 

@@ -64,7 +64,6 @@ export type TimelineEvent<DateValue = string> = {
   start: DateValue;
   summarizedText?: string | undefined;
   text: string;
-  timelinePosition: number;
   title: string;
   withEventDetail?: boolean | undefined;
   withSkillsDetails?: boolean | undefined;
