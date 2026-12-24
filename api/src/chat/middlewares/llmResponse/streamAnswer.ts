@@ -1,10 +1,10 @@
-import type { LlmStreamItem } from '../../../controllers/llmController/chat/index.ts';
-import type { PopulatedConversation } from '../../../models/conversation/index.ts';
+import type { LlmStreamItem } from '../../../controllers/llmController/chat.ts';
+import type { PopulatedConversation } from '../../../models/conversation.ts';
 import type { ChatMessage, ChatSocket } from '../../types.ts';
 
 import { RESPONSE_TYPE } from '../../../constants.ts';
-import { formatStreamStartToFront, getMessageId } from '../../../controllers/formatController/index.ts';
-import { buildDisplayedLayouts } from '../../../controllers/llmController/tools/displayLayout/index.ts';
+import { formatStreamStartToFront, getMessageId } from '../../../controllers/formatController.ts';
+import { buildDisplayedLayouts } from '../../../controllers/llmController/tools/displayLayout.ts';
 
 /** The response that holds the text of the LLM: the first one of its message. */
 export const toTextResponse = (text: string) => ({

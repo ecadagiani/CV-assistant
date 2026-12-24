@@ -6,10 +6,10 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import { getStats } from '../../src/controllers/dbController/stats/index.ts';
-import Conversation from '../../src/models/conversation/index.ts';
+import { getStats } from '../../src/controllers/dbController/stats.ts';
+import Conversation from '../../src/models/conversation.ts';
 import Message from '../../src/models/message/index.ts';
-import User from '../../src/models/user/index.ts';
+import User from '../../src/models/user.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 
 useTestDatabase();

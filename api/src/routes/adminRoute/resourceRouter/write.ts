@@ -10,7 +10,7 @@ import type { Request, Response } from 'express';
 import type { AdminDocument, AdminResource } from '../../../controllers/adminController/resources/index.ts';
 
 import { bulkDeleteBody } from '../../../controllers/adminController/requestSchemas/index.ts';
-import { logError } from '../../../utils/logger/index.ts';
+import { logError } from '../../../utils/logger.ts';
 import { idOf, resourceOf, sendNotFound } from './params.ts';
 import { sendRequestError } from './writeErrors.ts';
 

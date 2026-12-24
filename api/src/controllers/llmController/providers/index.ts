@@ -4,8 +4,8 @@
  */
 import type { ChatProvider, EmbeddingProvider, ProviderName, ReasoningEffort } from './types.ts';
 
-import { anthropicProvider } from './anthropic/index.ts';
-import { openAiProvider } from './openai/index.ts';
+import { anthropicProvider } from './anthropic.ts';
+import { openAiProvider } from './openai.ts';
 import { openRouterProvider } from './openrouter/index.ts';
 
 const CHAT_PROVIDERS: Record<ProviderName, ChatProvider> = {

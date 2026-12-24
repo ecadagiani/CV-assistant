@@ -8,7 +8,7 @@ import type * as EmailController from '../../src/controllers/emailController/ind
 
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { sendContactSimpleMail } from '../../src/controllers/emailController/index.ts';
-import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
+import { DFdetectIntent } from '../../src/controllers/nluController.ts';
 import { getSetting } from '../../src/controllers/settingController/index.ts';
 import Message from '../../src/models/message/index.ts';
 import { ask, collectStream, connectVisitor, scriptFallbackIntent, useChatServer } from '../helpers/chatClient.ts';

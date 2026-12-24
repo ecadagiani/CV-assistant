@@ -2,8 +2,8 @@
 import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getEmbedding } from '../../src/controllers/llmController/embedding/index.ts';
-import SemanticCache from '../../src/models/semanticCache/index.ts';
+import { getEmbedding } from '../../src/controllers/llmController/embedding.ts';
+import SemanticCache from '../../src/models/semanticCache.ts';
 import { useAdminApi } from '../helpers/adminClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { fakeEmbedding, fakeRedisClient, storedKeys } from '../helpers/fakeVectorStore.ts';

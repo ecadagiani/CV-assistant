@@ -6,7 +6,7 @@ import { beforeAll, beforeEach } from 'vitest';
 
 import type { HttpResponse } from './httpServer.ts';
 
-import rateLimiters from '../../src/infra/rateLimiters/index.ts';
+import rateLimiters from '../../src/infra/rateLimiters.ts';
 import adminRouter from '../../src/routes/adminRoute/index.ts';
 import { useRouter } from './httpServer.ts';
 

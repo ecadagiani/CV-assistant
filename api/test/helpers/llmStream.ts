@@ -1,4 +1,4 @@
-/** A scripted LLM answer, in the shape streamLlmResponse yields (src/controllers/llmController/chat/index.ts). */
+/** A scripted LLM answer, in the shape streamLlmResponse yields (src/controllers/llmController/chat.ts). */
 export type LlmChunk = {
   isDone: boolean;
   response: string;

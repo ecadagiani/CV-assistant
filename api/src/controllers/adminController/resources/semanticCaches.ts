@@ -8,8 +8,8 @@ import { z } from 'zod';
 
 import type { AdminDocument, AdminResource } from './types.ts';
 
-import SemanticCacheModel from '../../../models/semanticCache/index.ts';
-import { updateSemanticCacheEmbedding } from '../../llmController/semanticCache/index.ts';
+import SemanticCacheModel from '../../../models/semanticCache.ts';
+import { updateSemanticCacheEmbedding } from '../../llmController/semanticCache.ts';
 import { matches, objectId } from '../requestSchemas/index.ts';
 import { DATE_FILTERS, readString } from './shared.ts';
 

@@ -8,18 +8,18 @@ import type { AdminWriteError } from '@cv-assistant/contract/admin.ts';
 import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getEmbedding } from '../../src/controllers/llmController/embedding/index.ts';
-import { reindexEmbeddings } from '../../src/controllers/llmController/reindex/index.ts';
+import { getEmbedding } from '../../src/controllers/llmController/embedding.ts';
+import { reindexEmbeddings } from '../../src/controllers/llmController/reindex.ts';
 import { clearSettingsCache, getAllSettings, getSetting } from '../../src/controllers/settingController/index.ts';
-import Ban from '../../src/models/ban/index.ts';
-import Knowledge from '../../src/models/knowledge/index.ts';
-import LlmLimiter from '../../src/models/llmLimiter/index.ts';
-import Setting from '../../src/models/setting/index.ts';
+import Ban from '../../src/models/ban.ts';
+import Knowledge from '../../src/models/knowledge.ts';
+import LlmLimiter from '../../src/models/llmLimiter.ts';
+import Setting from '../../src/models/setting.ts';
 import { useAdminApi } from '../helpers/adminClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { storedKeys } from '../helpers/fakeVectorStore.ts';
 
-vi.mock(import('../../src/controllers/llmController/reindex/index.ts'), () => ({
+vi.mock(import('../../src/controllers/llmController/reindex.ts'), () => ({
   reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),
 }));
 

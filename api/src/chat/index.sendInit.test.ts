@@ -8,14 +8,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeClientSocket, Handler } from '../../test/helpers/fakeSocketServer.ts';
 
 import { chains, clientSocket, FAKE_IDS } from '../../test/helpers/fakeSocketServer.ts';
-import allRateLimiters from '../infra/rateLimiters/index.ts';
-import Conversation from '../models/conversation/index.ts';
-import User from '../models/user/index.ts';
-import { logError } from '../utils/logger/index.ts';
+import allRateLimiters from '../infra/rateLimiters.ts';
+import Conversation from '../models/conversation.ts';
+import User from '../models/user.ts';
+import { logError } from '../utils/logger.ts';
 import createSocket from './index.ts';
 
 vi.mock('socket.io', async () => ({ Server: (await import('../../test/helpers/fakeSocketServer.ts')).FakeServer }));
-vi.mock(import('./middlewareSystem/index.ts'), async () => ({
+vi.mock(import('./middlewareSystem.ts'), async () => ({
   default: (await import('../../test/helpers/fakeSocketServer.ts')).FakeMiddlewareSystem as never,
 }));
 

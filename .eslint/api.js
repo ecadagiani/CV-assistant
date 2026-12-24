@@ -62,10 +62,10 @@ export const api = [
               target: 'src/utils',
             },
             {
-              except: ['./config', './constants.ts'],
+              except: ['./config.ts', './constants.ts'],
               from: 'src',
-              message: 'config, constants.ts and resourceShapes.ts import only each other and the contract.',
-              target: ['src/config', 'src/constants.ts', 'src/resourceShapes.ts'],
+              message: 'config.ts, constants.ts and resourceShapes.ts import only each other and the contract.',
+              target: ['src/config.ts', 'src/constants.ts', 'src/resourceShapes.ts'],
             },
           ],
         },
@@ -86,7 +86,7 @@ export const api = [
     files: [
       'api/resources.fixtures/**',
       'api/src/controllers/dbController/**',
-      'api/src/controllers/llmController/limiter/index.ts',
+      'api/src/controllers/llmController/limiter.ts',
       'api/src/models/**',
     ],
     rules: { 'perfectionist/sort-objects': 'off' },

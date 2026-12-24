@@ -1,9 +1,9 @@
 /** The registry of the providers and the parsing of the LLM settings. */
 import { describe, expect, it } from 'vitest';
 
-import { anthropicProvider } from './anthropic/index.ts';
+import { anthropicProvider } from './anthropic.ts';
 import { getChatProvider, getEmbeddingProvider, parseModelId, parseReasoningEffort } from './index.ts';
-import { openAiProvider } from './openai/index.ts';
+import { openAiProvider } from './openai.ts';
 import { openRouterProvider } from './openrouter/index.ts';
 
 describe('parseModelId', () => {

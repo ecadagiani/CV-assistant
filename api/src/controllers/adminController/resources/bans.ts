@@ -4,8 +4,8 @@ import { z } from 'zod';
 
 import type { AdminResource } from './types.ts';
 
-import BanModel from '../../../models/ban/index.ts';
-import { clearBanCache } from '../../ipController/index.ts';
+import BanModel from '../../../models/ban.ts';
+import { clearBanCache } from '../../ipController.ts';
 import { matches } from '../requestSchemas/index.ts';
 
 const BAN_TYPES = ['COUNTRY', 'IP', 'IP_REGEX'] as const;

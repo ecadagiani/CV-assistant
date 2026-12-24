@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ADMIN_AUTHORIZATION, useRouter } from '../../test/helpers/httpServer.ts';
 import { cleanDb } from '../controllers/dbController/cleanDb/index.ts';
 import { testMail } from '../controllers/emailController/index.ts';
-import rateLimiters from '../infra/rateLimiters/index.ts';
+import rateLimiters from '../infra/rateLimiters.ts';
 import router from './index.ts';
 
 vi.mock(import('../controllers/dbController/cleanDb/index.ts'), () => ({ cleanDb: vi.fn() }));

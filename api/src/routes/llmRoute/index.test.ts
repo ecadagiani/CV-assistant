@@ -10,7 +10,7 @@ import { TEST_SETTINGS } from '../../../test/helpers/fakeSettings.ts';
 import { ADMIN_AUTHORIZATION, useRouter } from '../../../test/helpers/httpServer.ts';
 import { answerTestQuestion, populateKnowledgeBase } from '../../controllers/llmController/index.ts';
 import * as settingController from '../../controllers/settingController/index.ts';
-import { logError } from '../../utils/logger/index.ts';
+import { logError } from '../../utils/logger.ts';
 import routerLLM from './index.ts';
 
 const { ANSWER } = vi.hoisted(() => ({

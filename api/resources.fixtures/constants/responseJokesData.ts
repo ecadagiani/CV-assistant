@@ -1,6 +1,6 @@
 import type { JokeData } from '../../src/resourceShapes.ts';
 
-// Joke images shape: see src/controllers/responsesController/layouts/joke/index.ts
+// Joke images shape: see src/controllers/responsesController/layouts/joke.ts
 const JOKES_DATA: Record<string, JokeData> = {
   placeholder_joke: {
     src: 'placeholder.png',

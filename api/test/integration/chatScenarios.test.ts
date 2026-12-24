@@ -13,7 +13,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { Visitor } from '../helpers/chatClient.ts';
 
-import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
+import { DFdetectIntent } from '../../src/controllers/nluController.ts';
 import Message from '../../src/models/message/index.ts';
 import {
   ask,

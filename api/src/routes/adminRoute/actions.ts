@@ -4,17 +4,14 @@ import type { Request, Response } from 'express';
 import express from 'express';
 import _ from 'lodash';
 
-import { FRONT_URL } from '../../config/index.ts';
-import { runInBackground } from '../../controllers/adminController/background/index.ts';
+import { FRONT_URL } from '../../config.ts';
+import { runInBackground } from '../../controllers/adminController/background.ts';
 import { declaredFilters } from '../../controllers/adminController/requestSchemas/index.ts';
 import { ADMIN_RESOURCES } from '../../controllers/adminController/resources/index.ts';
-import { getStats } from '../../controllers/dbController/stats/index.ts';
-import { reindexEmbeddings } from '../../controllers/llmController/reindex/index.ts';
-import {
-  getNearestSemanticCache,
-  reEmbedAllSemanticCache,
-} from '../../controllers/llmController/semanticCache/index.ts';
-import SemanticCacheModel from '../../models/semanticCache/index.ts';
+import { getStats } from '../../controllers/dbController/stats.ts';
+import { reindexEmbeddings } from '../../controllers/llmController/reindex.ts';
+import { getNearestSemanticCache, reEmbedAllSemanticCache } from '../../controllers/llmController/semanticCache.ts';
+import SemanticCacheModel from '../../models/semanticCache.ts';
 import { idOf, sendNotFound } from './resourceRouter/params.ts';
 
 // the cache itself comes back first: one more than the 5 nearest shown

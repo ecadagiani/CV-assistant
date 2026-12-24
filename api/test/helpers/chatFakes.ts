@@ -1,6 +1,6 @@
 /**
  * Fakes for the unit tests of the chat middlewares (src/chat/middlewares): a middleware is
- * `(socket, conversation) => (next) => async (message) => {}`, see src/chat/middlewareSystem/index.ts.
+ * `(socket, conversation) => (next) => async (message) => {}`, see src/chat/middlewareSystem.ts.
  * The fakes hold only what the middlewares read; MongoDB documents are replaced by plain objects
  * with a save() spy.
  */
@@ -9,7 +9,7 @@ import type { Mock } from 'vitest';
 import { vi } from 'vitest';
 
 import type { ChatMiddleware as TypedChatMiddleware } from '../../src/chat/types.ts';
-import type { PopulatedConversation } from '../../src/models/conversation/index.ts';
+import type { PopulatedConversation } from '../../src/models/conversation.ts';
 
 import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
 

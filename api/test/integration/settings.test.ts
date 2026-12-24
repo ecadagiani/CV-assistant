@@ -1,12 +1,12 @@
 /**
- * Settings stored in MongoDB (src/controllers/settingController/index.ts, defaults in src/controllers/settingController/defaults/index.ts):
+ * Settings stored in MongoDB (src/controllers/settingController/index.ts, defaults in src/controllers/settingController/defaults.ts):
  * edited in the admin, cached in memory for one hour.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import type { SettingKey } from '../../src/controllers/settingController/defaults/index.ts';
+import type { SettingKey } from '../../src/controllers/settingController/defaults.ts';
 
-import { DEFAULT_SETTINGS } from '../../src/controllers/settingController/defaults/index.ts';
+import { DEFAULT_SETTINGS } from '../../src/controllers/settingController/defaults.ts';
 import {
   clearSettingsCache,
   getAllSettings,
@@ -14,7 +14,7 @@ import {
   getSettings,
   saveNewSetting,
 } from '../../src/controllers/settingController/index.ts';
-import Setting from '../../src/models/setting/index.ts';
+import Setting from '../../src/models/setting.ts';
 import { initDatabase } from '../../src/startup/index.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { HOUR } from '../helpers/time.ts';

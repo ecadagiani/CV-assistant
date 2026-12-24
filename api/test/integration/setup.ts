@@ -7,22 +7,22 @@ import { vi } from 'vitest';
  * The fakes are vi.fn: a test scripts them with vi.mocked(...), and mockReset (vitest.config.ts)
  * restores the default behavior below after each test.
  */
-import type * as RedisModule from '../../src/infra/redis/index.ts';
+import type * as RedisModule from '../../src/infra/redis.ts';
 
 // Dialogflow and Google Translate: each test scripts DFdetectIntent
-vi.mock(import('../../src/controllers/nluController/index.ts'), async (importOriginal) => ({
+vi.mock(import('../../src/controllers/nluController.ts'), async (importOriginal) => ({
   ...(await importOriginal()),
   detectLanguageGT: vi.fn(() => Promise.resolve(null)),
   DFdetectIntent: vi.fn(),
 }));
 
 // Embedding API and Redis Stack: a deterministic in-memory vector store
-vi.mock(import('../../src/controllers/llmController/embedding/index.ts'), async (importOriginal) => {
+vi.mock(import('../../src/controllers/llmController/embedding.ts'), async (importOriginal) => {
   const { fakeGetEmbedding } = await import('../helpers/fakeVectorStore.ts');
   return { ...(await importOriginal()), getEmbedding: vi.fn(fakeGetEmbedding) };
 });
 // the string form: the fake client holds only the commands the code calls
-vi.mock('../../src/infra/redis/index.ts', async (importOriginal) => {
+vi.mock('../../src/infra/redis.ts', async (importOriginal) => {
   const { fakeDeleteVectorDocuments, fakeListVectorDocumentIds, fakeQuerySimilarVectorByKNN, fakeRedisClient } =
     await import('../helpers/fakeVectorStore.ts');
   const original = await importOriginal<typeof RedisModule>();
@@ -64,7 +64,7 @@ vi.mock('node:dns/promises', async (importOriginal) => {
 });
 
 // IP geolocation brokers (ipapi, ipinfo...): an unknown location
-vi.mock(import('../../src/controllers/ipController/index.ts'), async (importOriginal) => ({
+vi.mock(import('../../src/controllers/ipController.ts'), async (importOriginal) => ({
   ...(await importOriginal()),
   getIpData: vi.fn(() => Promise.resolve({ city: null, country: null, region: null })),
 }));

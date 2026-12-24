@@ -1,0 +1,28 @@
+import type { MessageDocument } from '../../models/message/index.ts';
+import type { ChatMessage, ChatMiddleware } from '../types.ts';
+import type { CleanedUserMessage } from './validateUserMessage.ts';
+
+import { isLanguage } from '../../constants.ts';
+import Message from '../../models/message/index.ts';
+import { addMessage } from '../addMessage.ts';
+
+/** Turns the validated payload of `send_userMessage` into the message the rest of the chain fills. */
+const createMessageMiddleware: ChatMiddleware<CleanedUserMessage, ChatMessage> =
+  (_socket, conversation) => (next) => async (userMessage) => {
+    await conversation.populateAll();
+
+    // the visitor can have changed the language of the page since the last message
+    if (isLanguage(userMessage.language)) conversation.language = userMessage.language;
+    const message = await Message.create({
+      conversation: conversation._id,
+      language: conversation.language,
+      // its type is any string here: the enum of the schema refuses an unknown one when the message is saved
+      userMessage: userMessage as NonNullable<MessageDocument['userMessage']>,
+    });
+    addMessage(conversation, message);
+    await conversation.save();
+    // created with its user message just above
+    await next(message as ChatMessage);
+  };
+
+export default createMessageMiddleware;

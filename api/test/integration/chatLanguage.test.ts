@@ -11,9 +11,9 @@ import { PAYLOADS } from '#resources/constants/payloads.ts';
 
 import type { Visitor } from '../helpers/chatClient.ts';
 
-import { detectLanguageGT, DFdetectIntent } from '../../src/controllers/nluController/index.ts';
-import rateLimiters from '../../src/infra/rateLimiters/index.ts';
-import Conversation from '../../src/models/conversation/index.ts';
+import { detectLanguageGT, DFdetectIntent } from '../../src/controllers/nluController.ts';
+import rateLimiters from '../../src/infra/rateLimiters.ts';
+import Conversation from '../../src/models/conversation.ts';
 import { askLlm, askLlmTurns } from '../helpers/askLlm.ts';
 import {
   ask,

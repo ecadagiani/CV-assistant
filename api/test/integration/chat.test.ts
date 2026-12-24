@@ -14,7 +14,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
-import LlmLimiter from '../../src/models/llmLimiter/index.ts';
+import LlmLimiter from '../../src/models/llmLimiter.ts';
 import Message from '../../src/models/message/index.ts';
 import {
   ask,

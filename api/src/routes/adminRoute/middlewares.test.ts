@@ -6,7 +6,7 @@ import express from 'express';
 import { describe, expect, it } from 'vitest';
 
 import { useRouter } from '../../../test/helpers/httpServer.ts';
-import { logError } from '../../utils/logger/index.ts';
+import { logError } from '../../utils/logger.ts';
 import { handleAdminError, readCookie, sameOriginWrites } from './middlewares.ts';
 
 const router = express.Router();

@@ -6,9 +6,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.ts';
-import Knowledge from '../../src/models/knowledge/index.ts';
-import LlmLimiter from '../../src/models/llmLimiter/index.ts';
+import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
+import Knowledge from '../../src/models/knowledge.ts';
+import LlmLimiter from '../../src/models/llmLimiter.ts';
 import Message from '../../src/models/message/index.ts';
 import { askLlm } from '../helpers/askLlm.ts';
 import {

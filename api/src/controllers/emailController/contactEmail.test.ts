@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FRONT_URL } from '../../config/index.ts';
+import { FRONT_URL } from '../../config.ts';
 import { renderContactEmail } from './contactEmail.ts';
 
 const contact = { body: 'Hello', email: 'visitor@example.test', name: 'Visitor', userId: 'user-1' };

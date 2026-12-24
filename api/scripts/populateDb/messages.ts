@@ -5,20 +5,20 @@ import _ from 'lodash';
 import { QUESTION_ID } from '#resources/constants/questionId.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import type { getResponse } from '../../src/controllers/responsesController/responses/index.ts';
-import type { ConversationDocument } from '../../src/models/conversation/index.ts';
-import type { LlmLimiter } from '../../src/models/llmLimiter/index.ts';
+import type { getResponse } from '../../src/controllers/responsesController/responses.ts';
+import type { ConversationDocument } from '../../src/models/conversation.ts';
+import type { LlmLimiter } from '../../src/models/llmLimiter.ts';
 
-import { selectRandomButtons, translateButtons } from '../../src/chat/middlewares/findButtons/index.ts';
+import { selectRandomButtons, translateButtons } from '../../src/chat/middlewares/findButtons.ts';
 import { INPUT_TYPE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import {
   getLlmUserLimit,
   getModelFromLimiter,
   incrementModelCount,
-} from '../../src/controllers/llmController/limiter/index.ts';
-import LlmLimiterModel from '../../src/models/llmLimiter/index.ts';
+} from '../../src/controllers/llmController/limiter.ts';
+import LlmLimiterModel from '../../src/models/llmLimiter.ts';
 import Message from '../../src/models/message/index.ts';
-import SemanticCache from '../../src/models/semanticCache/index.ts';
+import SemanticCache from '../../src/models/semanticCache.ts';
 
 export async function createMessage({
   conversation,

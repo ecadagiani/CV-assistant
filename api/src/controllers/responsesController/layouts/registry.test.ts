@@ -1,13 +1,13 @@
 import _ from 'lodash';
 import { describe, expect, it } from 'vitest';
 
-import { companyExperience } from './companyExperience/index.ts';
-import { contactForm } from './contactForm/index.ts';
-import { cv } from './cv/index.ts';
-import { joke } from './joke/index.ts';
-import { photo } from './photo/index.ts';
+import { companyExperience } from './companyExperience.ts';
+import { contactForm } from './contactForm.ts';
+import { cv } from './cv.ts';
+import { joke } from './joke.ts';
+import { photo } from './photo.ts';
 import { LAYOUTS } from './registry.ts';
-import { skills } from './skills/index.ts';
+import { skills } from './skills.ts';
 
 describe('LAYOUTS', () => {
   it('gives each layout a name of its own', () => {

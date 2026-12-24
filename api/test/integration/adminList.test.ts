@@ -7,10 +7,10 @@ import type { AdminListResponse, AdminMeta, AdminWriteError } from '@cv-assistan
 import mongoose from 'mongoose';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import Ban from '../../src/models/ban/index.ts';
-import Conversation from '../../src/models/conversation/index.ts';
+import Ban from '../../src/models/ban.ts';
+import Conversation from '../../src/models/conversation.ts';
 import Message from '../../src/models/message/index.ts';
-import User from '../../src/models/user/index.ts';
+import User from '../../src/models/user.ts';
 import { useAdminApi } from '../helpers/adminClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 

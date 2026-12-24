@@ -1,7 +1,7 @@
-import type { SettingKey, SettingValue } from './defaults/index.ts';
+import type { SettingKey, SettingValue } from './defaults.ts';
 
-import SettingModel from '../../models/setting/index.ts';
-import { logError } from '../../utils/logger/index.ts';
+import SettingModel from '../../models/setting.ts';
+import { logError } from '../../utils/logger.ts';
 
 /** Every setting of the database by its key: the defaults, and any key added since. */
 type Settings = Record<string, unknown>;

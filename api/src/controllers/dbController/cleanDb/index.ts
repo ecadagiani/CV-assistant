@@ -2,13 +2,13 @@ import type { Types } from 'mongoose';
 
 import type { RemovedDanglingIds } from './danglingIds.ts';
 
-import { MAX_DB_SIZE_GB } from '../../../config/index.ts';
-import Conversation from '../../../models/conversation/index.ts';
-import LlmLimiterModel from '../../../models/llmLimiter/index.ts';
+import { MAX_DB_SIZE_GB } from '../../../config.ts';
+import Conversation from '../../../models/conversation.ts';
+import LlmLimiterModel from '../../../models/llmLimiter.ts';
 import Message from '../../../models/message/index.ts';
-import User from '../../../models/user/index.ts';
-import { mapAsync } from '../../../utils/promise/index.ts';
-import { getDataSizeGB } from '../dbSize/index.ts';
+import User from '../../../models/user.ts';
+import { mapAsync } from '../../../utils/promise.ts';
+import { getDataSizeGB } from '../dbSize.ts';
 import { removeDanglingIds } from './danglingIds.ts';
 
 type DeletedCounts = {

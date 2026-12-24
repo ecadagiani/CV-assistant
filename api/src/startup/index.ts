@@ -1,23 +1,23 @@
-import { RESOURCES_DIR } from '../config/index.ts';
-import { populateKnowledgeBase } from '../controllers/llmController/knowledge/index.ts';
-import { reindexEmbeddings } from '../controllers/llmController/reindex/index.ts';
-import { DEFAULT_SETTINGS } from '../controllers/settingController/defaults/index.ts';
+import { RESOURCES_DIR } from '../config.ts';
+import { populateKnowledgeBase } from '../controllers/llmController/knowledge.ts';
+import { reindexEmbeddings } from '../controllers/llmController/reindex.ts';
+import { DEFAULT_SETTINGS } from '../controllers/settingController/defaults.ts';
 import { clearSettingsCache, getSettings, saveNewSetting } from '../controllers/settingController/index.ts';
-import { migrateLlmSettings } from '../controllers/settingController/migrateLlmSettings/index.ts';
-import initI18n from '../infra/i18n/index.ts';
-import connectToMongo from '../infra/mongo/index.ts';
-import { initRedis } from '../infra/redis/index.ts';
-import BanModel from '../models/ban/index.ts';
-import ConversationModel from '../models/conversation/index.ts';
-import KnowledgeModel from '../models/knowledge/index.ts';
-import LlmLimiterModel from '../models/llmLimiter/index.ts';
+import { migrateLlmSettings } from '../controllers/settingController/migrateLlmSettings.ts';
+import initI18n from '../infra/i18n.ts';
+import connectToMongo from '../infra/mongo.ts';
+import { initRedis } from '../infra/redis.ts';
+import BanModel from '../models/ban.ts';
+import ConversationModel from '../models/conversation.ts';
+import KnowledgeModel from '../models/knowledge.ts';
+import LlmLimiterModel from '../models/llmLimiter.ts';
 import MessageModel from '../models/message/index.ts';
-import SemanticCacheModel from '../models/semanticCache/index.ts';
-import SettingModel from '../models/setting/index.ts';
-import UserModel from '../models/user/index.ts';
-import { readJson } from '../utils/files/index.ts';
-import { logError, logInfo } from '../utils/logger/index.ts';
-import { mapAsync } from '../utils/promise/index.ts';
+import SemanticCacheModel from '../models/semanticCache.ts';
+import SettingModel from '../models/setting.ts';
+import UserModel from '../models/user.ts';
+import { readJson } from '../utils/files.ts';
+import { logError, logInfo } from '../utils/logger.ts';
+import { mapAsync } from '../utils/promise.ts';
 
 /**
  * Syncs the indexes, inserts the missing settings and the new knowledges.

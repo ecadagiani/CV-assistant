@@ -7,16 +7,16 @@ import type { AdminBulkDeleteResponse, AdminListResponse } from '@cv-assistant/c
 import mongoose from 'mongoose';
 import { describe, expect, it } from 'vitest';
 
-import { isIpBanned } from '../../src/controllers/ipController/index.ts';
-import { updateKnowledgeEmbedding } from '../../src/controllers/llmController/knowledge/index.ts';
+import { isIpBanned } from '../../src/controllers/ipController.ts';
+import { updateKnowledgeEmbedding } from '../../src/controllers/llmController/knowledge.ts';
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
-import Conversation from '../../src/models/conversation/index.ts';
-import Knowledge from '../../src/models/knowledge/index.ts';
-import LlmLimiter from '../../src/models/llmLimiter/index.ts';
+import Conversation from '../../src/models/conversation.ts';
+import Knowledge from '../../src/models/knowledge.ts';
+import LlmLimiter from '../../src/models/llmLimiter.ts';
 import Message from '../../src/models/message/index.ts';
-import SemanticCache from '../../src/models/semanticCache/index.ts';
-import Setting from '../../src/models/setting/index.ts';
-import User from '../../src/models/user/index.ts';
+import SemanticCache from '../../src/models/semanticCache.ts';
+import Setting from '../../src/models/setting.ts';
+import User from '../../src/models/user.ts';
 import { useAdminApi } from '../helpers/adminClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { storedKeys } from '../helpers/fakeVectorStore.ts';

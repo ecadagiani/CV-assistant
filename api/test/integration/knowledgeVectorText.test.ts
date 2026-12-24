@@ -1,13 +1,13 @@
 /**
- * The text that populateKnowledgeBase (src/controllers/llmController/knowledge/index.ts) embeds: the one MongoDB holds,
+ * The text that populateKnowledgeBase (src/controllers/llmController/knowledge.ts) embeds: the one MongoDB holds,
  * not the one of the list it receives. In MongoDB and in the fake vector store of test/helpers/fakeVectorStore.ts.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getEmbedding } from '../../src/controllers/llmController/embedding/index.ts';
-import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.ts';
-import { vectorStoreKeys } from '../../src/infra/redis/index.ts';
-import Knowledge from '../../src/models/knowledge/index.ts';
+import { getEmbedding } from '../../src/controllers/llmController/embedding.ts';
+import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
+import { vectorStoreKeys } from '../../src/infra/redis.ts';
+import Knowledge from '../../src/models/knowledge.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { fakeRedisClient } from '../helpers/fakeVectorStore.ts';
 

@@ -7,20 +7,17 @@ import type { AdminNearestResponse } from '@cv-assistant/contract/admin.ts';
 import mongoose from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 
-import { reindexEmbeddings } from '../../src/controllers/llmController/reindex/index.ts';
-import {
-  createSemanticCache,
-  reEmbedAllSemanticCache,
-} from '../../src/controllers/llmController/semanticCache/index.ts';
-import SemanticCache from '../../src/models/semanticCache/index.ts';
+import { reindexEmbeddings } from '../../src/controllers/llmController/reindex.ts';
+import { createSemanticCache, reEmbedAllSemanticCache } from '../../src/controllers/llmController/semanticCache.ts';
+import SemanticCache from '../../src/models/semanticCache.ts';
 import { useAdminApi } from '../helpers/adminClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { fakeEmbedding } from '../helpers/fakeVectorStore.ts';
 
-vi.mock(import('../../src/controllers/llmController/reindex/index.ts'), () => ({
+vi.mock(import('../../src/controllers/llmController/reindex.ts'), () => ({
   reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),
 }));
-vi.mock(import('../../src/controllers/llmController/semanticCache/index.ts'), async (importOriginal) => ({
+vi.mock(import('../../src/controllers/llmController/semanticCache.ts'), async (importOriginal) => ({
   ...(await importOriginal()),
   reEmbedAllSemanticCache: vi.fn(() => Promise.resolve(0)),
 }));

@@ -1,8 +1,8 @@
 import type { AdminWriteError } from '@cv-assistant/contract/admin.ts';
 import type { ErrorRequestHandler, Request, RequestHandler } from 'express';
 
-import { hasSession } from '../../controllers/adminController/auth/index.ts';
-import { logError } from '../../utils/logger/index.ts';
+import { hasSession } from '../../controllers/adminController/auth.ts';
+import { logError } from '../../utils/logger.ts';
 
 /** The session cookie, scoped to the admin routes. */
 export const ADMIN_SESSION_COOKIE = 'admin_session';

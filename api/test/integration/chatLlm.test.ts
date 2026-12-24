@@ -11,10 +11,10 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 import type { Visitor } from '../helpers/chatClient.ts';
 
 import { MODEL_SIZE, RESPONSE_TYPE } from '../../src/constants.ts';
-import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
-import LlmLimiter from '../../src/models/llmLimiter/index.ts';
+import { DFdetectIntent } from '../../src/controllers/nluController.ts';
+import LlmLimiter from '../../src/models/llmLimiter.ts';
 import Message from '../../src/models/message/index.ts';
-import SemanticCache from '../../src/models/semanticCache/index.ts';
+import SemanticCache from '../../src/models/semanticCache.ts';
 import { askLlm, askLlmTurns } from '../helpers/askLlm.ts';
 import {
   ask,

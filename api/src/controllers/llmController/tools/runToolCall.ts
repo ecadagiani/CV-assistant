@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { ToolCall } from '../providers/types.ts';
 import type { LlmTool, ToolContext } from './types.ts';
 
-import { logError, logInfo } from '../../../utils/logger/index.ts';
+import { logError, logInfo } from '../../../utils/logger.ts';
 
 export type ToolReply = { needsAnswer: boolean; text: string };
 

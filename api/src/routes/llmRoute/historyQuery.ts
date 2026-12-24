@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { PreviousExchange } from '../../controllers/llmController/chat/index.ts';
+import type { PreviousExchange } from '../../controllers/llmController/chat.ts';
 
 const historySchema = z.array(z.strictObject({ assistant: z.string().min(1), user: z.string().min(1) }));
 

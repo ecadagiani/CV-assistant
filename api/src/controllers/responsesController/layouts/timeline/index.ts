@@ -8,9 +8,9 @@ import TIMELINE_DATA from '#resources/constants/responseTimelineData.ts';
 
 import type { TimelineData, TimelineEventData } from '../../../../resourceShapes.ts';
 
-import { DEFAULT_LANGUAGE } from '../../../../config/index.ts';
+import { DEFAULT_LANGUAGE } from '../../../../config.ts';
 import { RESPONSE_TYPE } from '../../../../constants.ts';
-import { getImageUrl } from '../../../../utils/files/index.ts';
+import { getImageUrl } from '../../../../utils/files.ts';
 import { defineLayout } from '../types.ts';
 import { getEventKind } from './eventKind.ts';
 

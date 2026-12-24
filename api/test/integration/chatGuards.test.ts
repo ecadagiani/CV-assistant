@@ -9,8 +9,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 
 import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
-import { clearBanCache } from '../../src/controllers/ipController/index.ts';
-import Ban from '../../src/models/ban/index.ts';
+import { clearBanCache } from '../../src/controllers/ipController.ts';
+import Ban from '../../src/models/ban.ts';
 import Message from '../../src/models/message/index.ts';
 import {
   ask,

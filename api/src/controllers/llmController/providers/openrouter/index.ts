@@ -5,8 +5,8 @@ import { OpenRouter } from '@openrouter/sdk';
 
 import type { ChatEvent, ChatProvider, ChatRequest, EmbeddingProvider, EmbeddingResult } from '../types.ts';
 
-import { OPENROUTER_API_KEY } from '../../../../config/index.ts';
-import { parseToolInput } from '../toolInput/index.ts';
+import { OPENROUTER_API_KEY } from '../../../../config.ts';
+import { parseToolInput } from '../toolInput.ts';
 import { addReasoningPieces } from './reasoning.ts';
 
 let client: OpenRouter | undefined;

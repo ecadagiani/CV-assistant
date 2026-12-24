@@ -9,14 +9,14 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { createRandomChat } from '../../scripts/populateDb/chat.ts';
 import { MODEL_SIZE } from '../../src/constants.ts';
-import { getEmbedding } from '../../src/controllers/llmController/embedding/index.ts';
+import { getEmbedding } from '../../src/controllers/llmController/embedding.ts';
 import { getChatProvider } from '../../src/controllers/llmController/providers/index.ts';
-import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
-import getRedisClient from '../../src/infra/redis/index.ts';
-import Conversation from '../../src/models/conversation/index.ts';
-import LlmLimiter from '../../src/models/llmLimiter/index.ts';
+import { DFdetectIntent } from '../../src/controllers/nluController.ts';
+import getRedisClient from '../../src/infra/redis.ts';
+import Conversation from '../../src/models/conversation.ts';
+import LlmLimiter from '../../src/models/llmLimiter.ts';
 import Message from '../../src/models/message/index.ts';
-import SemanticCache from '../../src/models/semanticCache/index.ts';
+import SemanticCache from '../../src/models/semanticCache.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 
 const SEED_DATE = new Date('2026-06-10T10:00:00Z');

@@ -1,5 +1,5 @@
 /**
- * The semantic cache (src/controllers/llmController/semanticCache/index.ts), in MongoDB and in the fake vector store
+ * The semantic cache (src/controllers/llmController/semanticCache.ts), in MongoDB and in the fake vector store
  * of test/helpers/fakeVectorStore.ts. Default setting: LLM_SEMANTIC_CACHE_MAX_DISTANCE = 0.19, compared with
  * the score of Redis, the squared L2 distance.
  */
@@ -11,9 +11,9 @@ import {
   checkSemanticCache,
   createSemanticCache,
   getNearestSemanticCache,
-} from '../../src/controllers/llmController/semanticCache/index.ts';
-import { querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis/index.ts';
-import SemanticCache from '../../src/models/semanticCache/index.ts';
+} from '../../src/controllers/llmController/semanticCache.ts';
+import { querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis.ts';
+import SemanticCache from '../../src/models/semanticCache.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { fakeEmbedding, fakeRedisClient, storedKeys } from '../helpers/fakeVectorStore.ts';
 import { newCache } from '../helpers/semanticCache.ts';

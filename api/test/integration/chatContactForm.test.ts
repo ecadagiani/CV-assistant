@@ -10,10 +10,10 @@ import type { Visitor } from '../helpers/chatClient.ts';
 
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { sendContactSimpleMail } from '../../src/controllers/emailController/index.ts';
-import { formatConversationToFront } from '../../src/controllers/formatController/index.ts';
-import Conversation from '../../src/models/conversation/index.ts';
+import { formatConversationToFront } from '../../src/controllers/formatController.ts';
+import Conversation from '../../src/models/conversation.ts';
 import Message from '../../src/models/message/index.ts';
-import { TooManyEmailsSendedAtTime } from '../../src/utils/errors/index.ts';
+import { TooManyEmailsSendedAtTime } from '../../src/utils/errors.ts';
 import { ask, connectVisitor, contentOf, EVENT_TIMEOUT_MS, nextEvent, useChatServer } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 

@@ -2,9 +2,9 @@ import type { Collection, mongo, Types } from 'mongoose';
 
 import mongoose from 'mongoose';
 
-import Conversation from '../../../models/conversation/index.ts';
+import Conversation from '../../../models/conversation.ts';
 import Message, { unsetSemanticCacheMessages } from '../../../models/message/index.ts';
-import User from '../../../models/user/index.ts';
+import User from '../../../models/user.ts';
 
 export type RemovedDanglingIds = {
   removedDanglingCacheMessageIds: number;

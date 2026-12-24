@@ -3,17 +3,17 @@ import type { Request, Response } from 'express';
 
 import _ from 'lodash';
 
-import type { IpData } from '../../controllers/ipController/index.ts';
-import type { PopulatedConversation } from '../../models/conversation/index.ts';
+import type { IpData } from '../../controllers/ipController.ts';
+import type { PopulatedConversation } from '../../models/conversation.ts';
 
-import { formatConversationToFront } from '../../controllers/formatController/index.ts';
-import { getIpData, isCountryBanned, isIpBanned } from '../../controllers/ipController/index.ts';
+import { formatConversationToFront } from '../../controllers/formatController.ts';
+import { getIpData, isCountryBanned, isIpBanned } from '../../controllers/ipController.ts';
 import { getSetting } from '../../controllers/settingController/index.ts';
-import rateLimiters from '../../infra/rateLimiters/index.ts';
-import Conversation from '../../models/conversation/index.ts';
-import User from '../../models/user/index.ts';
-import { logError, logInfo } from '../../utils/logger/index.ts';
-import { validObjectId } from '../../utils/objectId/index.ts';
+import rateLimiters from '../../infra/rateLimiters.ts';
+import Conversation from '../../models/conversation.ts';
+import User from '../../models/user.ts';
+import { logError, logInfo } from '../../utils/logger.ts';
+import { validObjectId } from '../../utils/objectId.ts';
 import { getHeadline } from './headline.ts';
 
 const USER_CONVERSATIONS = {

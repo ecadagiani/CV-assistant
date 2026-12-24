@@ -3,12 +3,12 @@ import type { Types } from 'mongoose';
 
 import _ from 'lodash';
 
-import type { SemanticCacheDocument } from '../../../models/semanticCache/index.ts';
+import type { SemanticCacheDocument } from '../../../models/semanticCache.ts';
 import type { ChatMessage } from '../../types.ts';
 
 import { RESPONSE_TYPE } from '../../../constants.ts';
-import { createSemanticCache } from '../../../controllers/llmController/semanticCache/index.ts';
-import { buildDisplayedLayouts } from '../../../controllers/llmController/tools/displayLayout/index.ts';
+import { createSemanticCache } from '../../../controllers/llmController/semanticCache.ts';
+import { buildDisplayedLayouts } from '../../../controllers/llmController/tools/displayLayout.ts';
 import { getAnswerText } from './streamAnswer.ts';
 
 type CachedResponse = SemanticCacheDocument['responses'][number];

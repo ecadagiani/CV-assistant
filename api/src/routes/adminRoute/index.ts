@@ -3,16 +3,16 @@ import type { CookieOptions, Request, Response } from 'express';
 
 import express from 'express';
 
-import { IS_PRODUCTION } from '../../config/index.ts';
+import { IS_PRODUCTION } from '../../config.ts';
 import {
   createSession,
   destroySession,
   isSessionLoginEnabled,
   SESSION_DURATION_MS,
-} from '../../controllers/adminController/auth/index.ts';
+} from '../../controllers/adminController/auth.ts';
 import { loginBody } from '../../controllers/adminController/requestSchemas/index.ts';
-import { logError } from '../../utils/logger/index.ts';
-import { attemptAdminLogin } from '../shared/index.ts';
+import { logError } from '../../utils/logger.ts';
+import { attemptAdminLogin } from '../shared.ts';
 import actionsRouter from './actions.ts';
 import {
   ADMIN_COOKIE_PATH,

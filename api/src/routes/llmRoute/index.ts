@@ -2,8 +2,8 @@ import express from 'express';
 
 import { answerTestQuestion, populateKnowledgeBase } from '../../controllers/llmController/index.ts';
 import { getSettings } from '../../controllers/settingController/index.ts';
-import { logError } from '../../utils/logger/index.ts';
-import { adminAuth, errorMessage } from '../shared/index.ts';
+import { logError } from '../../utils/logger.ts';
+import { adminAuth, errorMessage } from '../shared.ts';
 import { parseHistory } from './historyQuery.ts';
 import { parseKnowledgeQuery } from './knowledgeQuery.ts';
 

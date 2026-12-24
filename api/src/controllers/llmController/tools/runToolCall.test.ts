@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { fakeContext, lookup, mark, runLookup, runMark } from '../../../../test/helpers/fakeTools.ts';
-import { logError } from '../../../utils/logger/index.ts';
+import { logError } from '../../../utils/logger.ts';
 import { runToolCall } from './runToolCall.ts';
 
 /** Runs one call, and returns its context, the reply, and the calls recorded on the message. */

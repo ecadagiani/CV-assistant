@@ -1,11 +1,11 @@
 import type { Layout } from './types.ts';
 
-import { companyExperience } from './companyExperience/index.ts';
-import { contactForm } from './contactForm/index.ts';
-import { cv } from './cv/index.ts';
-import { joke } from './joke/index.ts';
-import { photo } from './photo/index.ts';
-import { skills } from './skills/index.ts';
+import { companyExperience } from './companyExperience.ts';
+import { contactForm } from './contactForm.ts';
+import { cv } from './cv.ts';
+import { joke } from './joke.ts';
+import { photo } from './photo.ts';
+import { skills } from './skills.ts';
 import { timeline } from './timeline/index.ts';
 
 /**

@@ -13,10 +13,10 @@ import { afterAll, afterEach, beforeAll, expect, vi } from 'vitest';
 
 import createSocket from '../../src/chat/index.ts';
 import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
-import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
-import rateLimiters from '../../src/infra/rateLimiters/index.ts';
-import Conversation from '../../src/models/conversation/index.ts';
-import User from '../../src/models/user/index.ts';
+import { DFdetectIntent } from '../../src/controllers/nluController.ts';
+import rateLimiters from '../../src/infra/rateLimiters.ts';
+import Conversation from '../../src/models/conversation.ts';
+import User from '../../src/models/user.ts';
 
 export type Visitor = {
   conversationId: string;

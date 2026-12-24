@@ -7,8 +7,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { Visitor } from '../helpers/chatClient.ts';
 
-import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.ts';
-import Knowledge from '../../src/models/knowledge/index.ts';
+import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
+import Knowledge from '../../src/models/knowledge.ts';
 import Message from '../../src/models/message/index.ts';
 import { askLlm } from '../helpers/askLlm.ts';
 import { ask, connectVisitor, scriptFallbackIntent, useChatServer } from '../helpers/chatClient.ts';

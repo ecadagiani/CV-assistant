@@ -2,10 +2,10 @@ import dotenv from 'dotenv';
 import { createServer } from 'http';
 
 import createSocket from './src/chat/index.ts';
-import { PORT } from './src/config/index.ts';
-import createApp from './src/startup/app/index.ts';
+import { PORT } from './src/config.ts';
+import createApp from './src/startup/app.ts';
 import { startServices } from './src/startup/index.ts';
-import { logError, logInfo } from './src/utils/logger/index.ts';
+import { logError, logInfo } from './src/utils/logger.ts';
 
 dotenv.config({ quiet: true });
 

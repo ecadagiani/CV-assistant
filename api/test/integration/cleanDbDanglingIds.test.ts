@@ -7,9 +7,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { removeDanglingIds } from '../../src/controllers/dbController/cleanDb/danglingIds.ts';
 import { cleanDb } from '../../src/controllers/dbController/cleanDb/index.ts';
-import Conversation from '../../src/models/conversation/index.ts';
+import Conversation from '../../src/models/conversation.ts';
 import Message from '../../src/models/message/index.ts';
-import User from '../../src/models/user/index.ts';
+import User from '../../src/models/user.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { DAY } from '../helpers/time.ts';
 

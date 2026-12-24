@@ -1,5 +1,5 @@
-import type { SentResponses } from '../controllers/formatController/index.ts';
-import type { PopulatedConversation } from '../models/conversation/index.ts';
+import type { SentResponses } from '../controllers/formatController.ts';
+import type { PopulatedConversation } from '../models/conversation.ts';
 import type { Message, MessageDocument } from '../models/message/index.ts';
 
 /** What the middlewares use of the socket of a visitor. */

@@ -1,13 +1,13 @@
 /**
- * The reindex of every embedding (src/controllers/llmController/reindex/index.ts), in MongoDB and in the fake vector
+ * The reindex of every embedding (src/controllers/llmController/reindex.ts), in MongoDB and in the fake vector
  * store of test/helpers/fakeVectorStore.ts.
  */
 import { describe, expect, it } from 'vitest';
 
-import { reindexEmbeddings } from '../../src/controllers/llmController/reindex/index.ts';
+import { reindexEmbeddings } from '../../src/controllers/llmController/reindex.ts';
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
-import { ensureVectorIndexes, vectorStoreKeys } from '../../src/infra/redis/index.ts';
-import Knowledge from '../../src/models/knowledge/index.ts';
+import { ensureVectorIndexes, vectorStoreKeys } from '../../src/infra/redis.ts';
+import Knowledge from '../../src/models/knowledge.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { fakeRedisClient } from '../helpers/fakeVectorStore.ts';
 import { newCache } from '../helpers/semanticCache.ts';

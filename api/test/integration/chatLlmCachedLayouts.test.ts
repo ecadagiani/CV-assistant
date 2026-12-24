@@ -7,9 +7,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 
 import { INPUT_TYPE, RESPONSE_TYPE } from '../../src/constants.ts';
-import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.ts';
-import Knowledge from '../../src/models/knowledge/index.ts';
-import SemanticCache from '../../src/models/semanticCache/index.ts';
+import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
+import Knowledge from '../../src/models/knowledge.ts';
+import SemanticCache from '../../src/models/semanticCache.ts';
 import { askLlm, askLlmTurns } from '../helpers/askLlm.ts';
 import { connectVisitor, useChatServer } from '../helpers/chatClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';

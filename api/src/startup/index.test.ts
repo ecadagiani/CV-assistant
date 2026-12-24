@@ -6,32 +6,32 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TEST_SETTINGS } from '../../test/helpers/fakeSettings.ts';
-import { populateKnowledgeBase } from '../controllers/llmController/knowledge/index.ts';
-import { reindexEmbeddings } from '../controllers/llmController/reindex/index.ts';
-import { DEFAULT_SETTINGS } from '../controllers/settingController/defaults/index.ts';
+import { populateKnowledgeBase } from '../controllers/llmController/knowledge.ts';
+import { reindexEmbeddings } from '../controllers/llmController/reindex.ts';
+import { DEFAULT_SETTINGS } from '../controllers/settingController/defaults.ts';
 import { saveNewSetting } from '../controllers/settingController/index.ts';
-import { migrateLlmSettings } from '../controllers/settingController/migrateLlmSettings/index.ts';
-import initI18n from '../infra/i18n/index.ts';
-import connectToMongo from '../infra/mongo/index.ts';
-import { initRedis } from '../infra/redis/index.ts';
-import BanModel from '../models/ban/index.ts';
-import ConversationModel from '../models/conversation/index.ts';
-import KnowledgeModel from '../models/knowledge/index.ts';
-import LlmLimiterModel from '../models/llmLimiter/index.ts';
+import { migrateLlmSettings } from '../controllers/settingController/migrateLlmSettings.ts';
+import initI18n from '../infra/i18n.ts';
+import connectToMongo from '../infra/mongo.ts';
+import { initRedis } from '../infra/redis.ts';
+import BanModel from '../models/ban.ts';
+import ConversationModel from '../models/conversation.ts';
+import KnowledgeModel from '../models/knowledge.ts';
+import LlmLimiterModel from '../models/llmLimiter.ts';
 import MessageModel from '../models/message/index.ts';
-import SemanticCacheModel from '../models/semanticCache/index.ts';
-import SettingModel from '../models/setting/index.ts';
-import UserModel from '../models/user/index.ts';
+import SemanticCacheModel from '../models/semanticCache.ts';
+import SettingModel from '../models/setting.ts';
+import UserModel from '../models/user.ts';
 import { initDatabase, startServices } from './index.ts';
 
-vi.mock('../infra/i18n/index.ts', () => ({ default: vi.fn() }));
-vi.mock('../infra/mongo/index.ts', () => ({ default: vi.fn() }));
-vi.mock('../infra/redis/index.ts', () => ({ initRedis: vi.fn(() => Promise.resolve({ created: false })) }));
-vi.mock(import('../controllers/llmController/knowledge/index.ts'), () => ({ populateKnowledgeBase: vi.fn() }));
-vi.mock(import('../controllers/llmController/reindex/index.ts'), () => ({
+vi.mock('../infra/i18n.ts', () => ({ default: vi.fn() }));
+vi.mock('../infra/mongo.ts', () => ({ default: vi.fn() }));
+vi.mock('../infra/redis.ts', () => ({ initRedis: vi.fn(() => Promise.resolve({ created: false })) }));
+vi.mock(import('../controllers/llmController/knowledge.ts'), () => ({ populateKnowledgeBase: vi.fn() }));
+vi.mock(import('../controllers/llmController/reindex.ts'), () => ({
   reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),
 }));
-vi.mock(import('../controllers/settingController/migrateLlmSettings/index.ts'), () => ({
+vi.mock(import('../controllers/settingController/migrateLlmSettings.ts'), () => ({
   migrateLlmSettings: vi.fn(() => Promise.resolve([])),
 }));
 vi.mock(import('../controllers/settingController/index.ts'), async () => {

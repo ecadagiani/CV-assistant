@@ -2,7 +2,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { ChatMiddleware } from '../../types.ts';
 
-import { getMessageId } from '../../../controllers/formatController/index.ts';
+import { getMessageId } from '../../../controllers/formatController.ts';
 import {
   checkSemanticCache,
   findUsableResponse,
@@ -13,12 +13,12 @@ import {
   getLlmLimiterForConversation,
   getModelFromLimiter,
   incrementModelCount,
-} from '../../../controllers/llmController/limiter/index.ts';
-import { getResponse } from '../../../controllers/responsesController/responses/index.ts';
+} from '../../../controllers/llmController/limiter.ts';
+import { getResponse } from '../../../controllers/responsesController/responses.ts';
 import { getSetting } from '../../../controllers/settingController/index.ts';
-import { logError, logInfo } from '../../../utils/logger/index.ts';
-import { TimeoutError, withTimeout } from '../../../utils/promise/index.ts';
-import { handleError } from '../errorChat/index.ts';
+import { logError, logInfo } from '../../../utils/logger.ts';
+import { TimeoutError, withTimeout } from '../../../utils/promise.ts';
+import { handleError } from '../errorChat.ts';
 import { answerFromCache, cacheAnswer } from './cachedAnswer.ts';
 import { hasText, streamAnswer, toTextResponse } from './streamAnswer.ts';
 

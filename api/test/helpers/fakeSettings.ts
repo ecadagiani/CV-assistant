@@ -1,13 +1,13 @@
 /**
  * Stand-in for src/controllers/settingController/index.ts in unit tests: the defaults of
- * src/controllers/settingController/defaults/index.ts, as a database freshly initialized would hold them, with a short prompt
+ * src/controllers/settingController/defaults.ts, as a database freshly initialized would hold them, with a short prompt
  * template. Mocked for every unit test in test/unit/setup.ts.
  *
  * A test may change TEST_SETTINGS; restore the value afterwards.
  */
-import type { SettingKey, SettingValue } from '../../src/controllers/settingController/defaults/index.ts';
+import type { SettingKey, SettingValue } from '../../src/controllers/settingController/defaults.ts';
 
-import { DEFAULT_SETTINGS } from '../../src/controllers/settingController/defaults/index.ts';
+import { DEFAULT_SETTINGS } from '../../src/controllers/settingController/defaults.ts';
 
 type Settings = { [Key in SettingKey]: SettingValue<Key> } & Record<string, unknown>;
 

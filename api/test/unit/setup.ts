@@ -5,4 +5,4 @@
 import { vi } from 'vitest';
 
 vi.mock(import('../../src/controllers/settingController/index.ts'), () => import('../helpers/fakeSettings.ts'));
-vi.mock(import('../../src/utils/logger/index.ts'));
+vi.mock(import('../../src/utils/logger.ts'));

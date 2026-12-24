@@ -1,13 +1,13 @@
 /**
- * The knowledge base (src/controllers/llmController/knowledge/index.ts), in MongoDB and in the fake vector store of
+ * The knowledge base (src/controllers/llmController/knowledge.ts), in MongoDB and in the fake vector store of
  * test/helpers/fakeVectorStore.ts. The reindex of every embedding is in reindexEmbeddings.test.ts.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getEmbedding } from '../../src/controllers/llmController/embedding/index.ts';
-import { getKnowledges, populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.ts';
-import { deleteVectorDocuments, querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis/index.ts';
-import Knowledge from '../../src/models/knowledge/index.ts';
+import { getEmbedding } from '../../src/controllers/llmController/embedding.ts';
+import { getKnowledges, populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
+import { deleteVectorDocuments, querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis.ts';
+import Knowledge from '../../src/models/knowledge.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { fakeGetEmbedding, fakeRedisClient, storedKeys } from '../helpers/fakeVectorStore.ts';
 import { withSetting } from '../helpers/liveSettings.ts';

@@ -10,7 +10,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 import type { Visitor } from '../helpers/chatClient.ts';
 
 import { RESPONSE_TYPE } from '../../src/constants.ts';
-import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
+import { DFdetectIntent } from '../../src/controllers/nluController.ts';
 import Message from '../../src/models/message/index.ts';
 import { askLlmTurns } from '../helpers/askLlm.ts';
 import { ask, connectVisitor, eventsAfter, scriptIntent, useChatServer } from '../helpers/chatClient.ts';

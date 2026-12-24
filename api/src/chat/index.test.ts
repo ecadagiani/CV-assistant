@@ -12,34 +12,34 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeClientSocket, Handler } from '../../test/helpers/fakeSocketServer.ts';
 
 import { chains, clientSocket, FAKE_IDS, FakeServer as Server } from '../../test/helpers/fakeSocketServer.ts';
-import allRateLimiters from '../infra/rateLimiters/index.ts';
-import Conversation from '../models/conversation/index.ts';
-import User from '../models/user/index.ts';
-import { logError } from '../utils/logger/index.ts';
+import allRateLimiters from '../infra/rateLimiters.ts';
+import Conversation from '../models/conversation.ts';
+import User from '../models/user.ts';
+import { logError } from '../utils/logger.ts';
 import createSocket from './index.ts';
-import changeLanguageMiddleware from './middlewares/changeLanguage/index.ts';
-import checkBanIpSocketMiddleware from './middlewares/checkBanIp/index.ts';
-import checkUserMessageMiddleware from './middlewares/checkUserMessage/index.ts';
-import createInitMessageMiddleware from './middlewares/createInitMessage/index.ts';
-import createMessageMiddleware from './middlewares/createMessage/index.ts';
-import errorChatMiddleware from './middlewares/errorChat/index.ts';
-import execActionsMiddleware from './middlewares/execActions/index.ts';
-import findButtonsMiddleware from './middlewares/findButtons/index.ts';
-import findInputMiddleware from './middlewares/findInput/index.ts';
-import findIntentMiddleware from './middlewares/findIntent/index.ts';
-import findTextResponsesMiddleware from './middlewares/findTextResponses/index.ts';
+import changeLanguageMiddleware from './middlewares/changeLanguage.ts';
+import checkBanIpSocketMiddleware from './middlewares/checkBanIp.ts';
+import checkUserMessageMiddleware from './middlewares/checkUserMessage.ts';
+import createInitMessageMiddleware from './middlewares/createInitMessage.ts';
+import createMessageMiddleware from './middlewares/createMessage.ts';
+import errorChatMiddleware from './middlewares/errorChat.ts';
+import execActionsMiddleware from './middlewares/execActions.ts';
+import findButtonsMiddleware from './middlewares/findButtons.ts';
+import findInputMiddleware from './middlewares/findInput.ts';
+import findIntentMiddleware from './middlewares/findIntent.ts';
+import findTextResponsesMiddleware from './middlewares/findTextResponses.ts';
 import llmResponseMiddleware from './middlewares/llmResponse/index.ts';
-import populateConversationMiddleware from './middlewares/populateConversation/index.ts';
-import { rateLimiteOneReplyAtTimeMiddleware, rateLimitSocketMiddleware } from './middlewares/rateLimit/index.ts';
-import sendResponseMiddleware from './middlewares/sendResponse/index.ts';
-import setInitBooleanMiddleware from './middlewares/setInitBoolean/index.ts';
-import setQuestionIdMiddleware from './middlewares/setQuestionId/index.ts';
-import setResponseIdMiddleware from './middlewares/setResponseId/index.ts';
-import validateUserMessageMiddleware from './middlewares/validateUserMessage/index.ts';
-import waitingMessageMiddleware from './middlewares/waitingMessage/index.ts';
+import populateConversationMiddleware from './middlewares/populateConversation.ts';
+import { rateLimiteOneReplyAtTimeMiddleware, rateLimitSocketMiddleware } from './middlewares/rateLimit.ts';
+import sendResponseMiddleware from './middlewares/sendResponse.ts';
+import setInitBooleanMiddleware from './middlewares/setInitBoolean.ts';
+import setQuestionIdMiddleware from './middlewares/setQuestionId.ts';
+import setResponseIdMiddleware from './middlewares/setResponseId.ts';
+import validateUserMessageMiddleware from './middlewares/validateUserMessage.ts';
+import waitingMessageMiddleware from './middlewares/waitingMessage.ts';
 
 vi.mock('socket.io', async () => ({ Server: (await import('../../test/helpers/fakeSocketServer.ts')).FakeServer }));
-vi.mock(import('./middlewareSystem/index.ts'), async () => ({
+vi.mock(import('./middlewareSystem.ts'), async () => ({
   default: (await import('../../test/helpers/fakeSocketServer.ts')).FakeMiddlewareSystem as never,
 }));
 

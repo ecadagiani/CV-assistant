@@ -1,17 +1,17 @@
 /**
- * The vectors whose MongoDB document is gone (src/controllers/llmController/orphanVectors/index.ts), deleted by the
+ * The vectors whose MongoDB document is gone (src/controllers/llmController/orphanVectors.ts), deleted by the
  * reindex and by a sync with deleteMissing, in MongoDB and in the fake vector store of test/helpers/fakeVectorStore.ts.
  */
 import { Types } from 'mongoose';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge/index.ts';
-import { deleteOrphanVectors } from '../../src/controllers/llmController/orphanVectors/index.ts';
-import { reindexEmbeddings } from '../../src/controllers/llmController/reindex/index.ts';
-import { getNearestSemanticCache } from '../../src/controllers/llmController/semanticCache/index.ts';
-import { deleteVectorDocuments, vectorStoreKeys } from '../../src/infra/redis/index.ts';
-import Knowledge from '../../src/models/knowledge/index.ts';
-import SemanticCache from '../../src/models/semanticCache/index.ts';
+import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
+import { deleteOrphanVectors } from '../../src/controllers/llmController/orphanVectors.ts';
+import { reindexEmbeddings } from '../../src/controllers/llmController/reindex.ts';
+import { getNearestSemanticCache } from '../../src/controllers/llmController/semanticCache.ts';
+import { deleteVectorDocuments, vectorStoreKeys } from '../../src/infra/redis.ts';
+import Knowledge from '../../src/models/knowledge.ts';
+import SemanticCache from '../../src/models/semanticCache.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 import { fakeEmbedding, fakeRedisClient, storedKeys } from '../helpers/fakeVectorStore.ts';
 import { withSetting } from '../helpers/liveSettings.ts';

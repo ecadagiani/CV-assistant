@@ -1,7 +1,7 @@
 import _ from 'lodash';
 import { readFileSync } from 'node:fs';
 
-import { FRONT_URL } from '../../config/index.ts';
+import { FRONT_URL } from '../../config.ts';
 
 /** Built from `email/emails/NewContactSimple.tsx` by `npm run build` in `email/`, and committed. */
 // eslint-disable-next-line security/detect-non-literal-fs-filename -- path built by the code, not by a visitor

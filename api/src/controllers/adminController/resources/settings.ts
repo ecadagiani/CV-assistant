@@ -4,10 +4,10 @@ import { z } from 'zod';
 
 import type { AdminDocument, AdminResource } from './types.ts';
 
-import SettingModel from '../../../models/setting/index.ts';
-import { reindexEmbeddings } from '../../llmController/reindex/index.ts';
+import SettingModel from '../../../models/setting.ts';
+import { reindexEmbeddings } from '../../llmController/reindex.ts';
 import { clearSettingsCache } from '../../settingController/index.ts';
-import { runInBackground } from '../background/index.ts';
+import { runInBackground } from '../background.ts';
 import { matches, mixedValue } from '../requestSchemas/index.ts';
 
 // the embedding settings name the Redis index of the vectors: a change fills the index of the new model

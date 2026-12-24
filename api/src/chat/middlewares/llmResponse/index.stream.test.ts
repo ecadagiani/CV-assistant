@@ -17,23 +17,21 @@ import {
   scriptStream,
 } from '../../../../test/helpers/llmResponseScripts.ts';
 import { MODEL_SIZE, RESPONSE_TYPE } from '../../../constants.ts';
-import { incrementModelCount } from '../../../controllers/llmController/limiter/index.ts';
-import { createSemanticCache } from '../../../controllers/llmController/semanticCache/index.ts';
+import { incrementModelCount } from '../../../controllers/llmController/limiter.ts';
+import { createSemanticCache } from '../../../controllers/llmController/semanticCache.ts';
 import llmResponseMiddleware from './index.ts';
 
 const mocks = vi.hoisted(() => import('../../../../test/helpers/llmResponseMocks.ts'));
-vi.mock(import('../errorChat/index.ts'), async () => (await mocks).errorChatMock());
-vi.mock(import('../../../controllers/responsesController/responses/index.ts'), async () =>
-  (await mocks).responsesMock(),
-);
+vi.mock(import('../errorChat.ts'), async () => (await mocks).errorChatMock());
+vi.mock(import('../../../controllers/responsesController/responses.ts'), async () => (await mocks).responsesMock());
 // The string form of vi.mock accepts fakes that do not return documents.
 vi.mock('../../../controllers/llmController/index.ts', async (importOriginal) =>
   (await mocks).llmControllerMock(importOriginal),
 );
-vi.mock('../../../controllers/llmController/limiter/index.ts', async (importOriginal) =>
+vi.mock('../../../controllers/llmController/limiter.ts', async (importOriginal) =>
   (await mocks).limiterMock(importOriginal),
 );
-vi.mock('../../../controllers/llmController/semanticCache/index.ts', async (importOriginal) =>
+vi.mock('../../../controllers/llmController/semanticCache.ts', async (importOriginal) =>
   (await mocks).semanticCacheMock(importOriginal),
 );
 

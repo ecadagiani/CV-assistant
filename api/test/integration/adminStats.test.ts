@@ -10,9 +10,9 @@ import { describe, expect, it } from 'vitest';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
-import Conversation from '../../src/models/conversation/index.ts';
+import Conversation from '../../src/models/conversation.ts';
 import Message from '../../src/models/message/index.ts';
-import User from '../../src/models/user/index.ts';
+import User from '../../src/models/user.ts';
 import { useAdminApi } from '../helpers/adminClient.ts';
 import { useTestDatabase } from '../helpers/database.ts';
 

@@ -3,10 +3,10 @@ import type Mail from 'nodemailer/lib/mailer/index.js';
 
 import nodemailer from 'nodemailer';
 
-import { EMAIL_ADDRESS, EMAIL_APP_PASSWORD, EMAIL_APP_USER } from '../../config/index.ts';
-import rateLimiters from '../../infra/rateLimiters/index.ts';
-import { TooManyEmailsSendedAtTime } from '../../utils/errors/index.ts';
-import { delay } from '../../utils/promise/index.ts';
+import { EMAIL_ADDRESS, EMAIL_APP_PASSWORD, EMAIL_APP_USER } from '../../config.ts';
+import rateLimiters from '../../infra/rateLimiters.ts';
+import { TooManyEmailsSendedAtTime } from '../../utils/errors.ts';
+import { delay } from '../../utils/promise.ts';
 import { renderContactEmail } from './contactEmail.ts';
 
 // eslint-disable-next-line @typescript-eslint/require-await -- async as before: its callers await it

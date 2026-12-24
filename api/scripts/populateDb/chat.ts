@@ -4,15 +4,15 @@ import { PAYLOADS } from '#resources/constants/payloads.ts';
 import { QUESTION_ID } from '#resources/constants/questionId.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import type { UserDocument } from '../../src/models/user/index.ts';
+import type { UserDocument } from '../../src/models/user.ts';
 
-import { selectRandomButtons, translateButtons } from '../../src/chat/middlewares/findButtons/index.ts';
+import { selectRandomButtons, translateButtons } from '../../src/chat/middlewares/findButtons.ts';
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
-import { getResponse } from '../../src/controllers/responsesController/responses/index.ts';
+import { getResponse } from '../../src/controllers/responsesController/responses.ts';
 import { getSettings } from '../../src/controllers/settingController/index.ts';
-import Conversation from '../../src/models/conversation/index.ts';
+import Conversation from '../../src/models/conversation.ts';
 import Message from '../../src/models/message/index.ts';
-import User from '../../src/models/user/index.ts';
+import User from '../../src/models/user.ts';
 import { createLLMMessage, createMessage } from './messages.ts';
 
 async function createRandomUser(date: Date) {
