@@ -112,6 +112,17 @@ describe('useCreateContextChatScroll, with an answer longer than the page', () =
     }
   });
 
+  it('goes back to the question when a new width leaves less above it than what a visitor has read of it', () => {
+    readLongAnswer();
+    wheelTo(START + 40);
+
+    // the head goes beside the text: at the same place on the page, the question would come after the exchange above it
+    list().style.scrollPaddingTop = `${String(ROOM_ABOVE - 60)}px`;
+    fireEvent(window, new Event('resize'));
+
+    expect(layout.chatScrolls.at(-1)).toStrictEqual({ behavior: 'instant', top: START + 60 });
+  });
+
   it('goes back to the question that a new width leaves lower on the page, even if the visitor has touched the text', () => {
     readLongAnswer();
     fireEvent.pointerDown(list());

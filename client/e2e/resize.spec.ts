@@ -147,6 +147,18 @@ test('keeps in place what a visitor reads above a short answer while their phone
   }
 });
 
+test('keeps in sight the question that a visitor has started to pass when their phone turns', async ({ api, page }) => {
+  await openPage(page, PORTRAIT.width, PORTRAIT.height);
+  await askLongQuestion(page, api, FIRST);
+  await askLongQuestion(page, api, LAST);
+  await wheel(page, 40);
+
+  // under the head, the question starts lower than the whole text of a phone that is turned, between the bars of Safari
+  await page.setViewportSize({ height: 292, width: 844 });
+  await restingPlace(page);
+  await expect(chat(page).getByText(LAST)).toBeInViewport({ ratio: 1 });
+});
+
 test('does not take the turn of a phone for a visitor who leaves the answer that they read', async ({ api, page }) => {
   await openPage(page, PORTRAIT.width, PORTRAIT.height);
   // little text above the question: the page moves up in landscape, where the head needs less room

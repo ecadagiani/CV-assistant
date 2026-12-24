@@ -226,6 +226,10 @@ export const useCreateContextChatScroll = () => {
     if (isReading && lastAnchor.current) restoreAnchor(messageList, lastAnchor.current);
     // a move of the chat, or of the browser when the text got shorter: not one of the visitor
     lastPosition.current = getScrollPosition(messageList);
+    // the text starts higher beside the head than under it: the same place on the page can be above the question for a
+    // visitor who had started to read down from it, and even leave it under the page of a phone that turns
+    const { end, top } = lastPosition.current;
+    if (modeRef.current === 'under' && top < getTarget(messageList, end)) modeRef.current = 'following';
     follow(messageList, { behavior: 'instant' });
   });
 
