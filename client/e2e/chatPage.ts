@@ -5,6 +5,8 @@ import { expect } from '@playwright/test';
 
 /** The messages, without the replies and the input under them. */
 export const chat = (page: Page) => page.locator('#messages-container');
+/** A question and its answers. Two answers can hold the same line: look for it in the exchange of its question. */
+export const exchangeOf = (page: Page, question: string) => chat(page).getByRole('group', { name: question });
 export const chatInput = (page: Page) => page.getByRole('textbox', { name: 'Your question' });
 export const sendButton = (page: Page) => page.getByRole('button', { exact: true, name: 'Send' });
 /** A reply that the page proposes, by its text. */

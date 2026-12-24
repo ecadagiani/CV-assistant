@@ -2,7 +2,7 @@
 import { expect } from '@playwright/test';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { ask, chat } from './chatPage.ts';
+import { ask, chat, exchangeOf } from './chatPage.ts';
 import { headSlot } from './headSlot.ts';
 import { askAndWait, askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 import { distanceToEnd, expectAtTop, restingPlace, scrollTop, wheel } from './scroll.ts';
@@ -59,7 +59,7 @@ test('comes for an answer that grows after the smallest move up', async ({ api, 
   const answer = holdAnswer(api);
   await ask(page, QUESTION);
   await answer.write(3);
-  await expect(chat(page).getByText('Buoy 3.').last()).toBeInViewport();
+  await expect(exchangeOf(page, QUESTION).getByText('Buoy 3.')).toBeInViewport();
   await restingPlace(page);
 
   const top = await wheel(page, -5);

@@ -6,7 +6,7 @@ import { expect } from '@playwright/test';
 import type { ChatSocket, FakeApi } from './fakeApi.ts';
 
 import { DATE, serverLlmText, serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, reply } from './chatPage.ts';
+import { ask, chat, exchangeOf, reply } from './chatPage.ts';
 import { holdNextMessage, startFakeApi } from './fakeApi.ts';
 import { testWith } from './testWith.ts';
 
@@ -35,7 +35,7 @@ async function openAndAsk(page: Page, api: FakeApi): Promise<ChatSocket> {
   return question;
 }
 
-const lastExchange = (page: Page) => chat(page).getByRole('group', { name: QUESTION });
+const lastExchange = (page: Page) => exchangeOf(page, QUESTION);
 /** The five cells of a wait. */
 const waitingCells = (page: Page) => lastExchange(page).locator('[aria-hidden] > i').filter({ visible: true });
 

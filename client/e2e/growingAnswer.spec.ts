@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { ask, chat } from './chatPage.ts';
+import { ask, chat, exchangeOf } from './chatPage.ts';
 import { askAndWait, askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 import { distanceToEnd, expectAtTop, restingPlace, scrollTop, wheel } from './scroll.ts';
 import { testWith } from './testWith.ts';
@@ -83,9 +83,7 @@ test('jumps to a new question, then follows its answer, for a visitor who asks f
   expect(await places()).toHaveLength(2);
 
   await answer.write(10);
-  // the previous answer has the same line
-  const exchange = chat(page).getByRole('group', { name: QUESTION });
-  await expect(exchange.getByText('Buoy 10.', { exact: true })).toBeAttached();
+  await expect(exchangeOf(page, QUESTION).getByText('Buoy 10.', { exact: true })).toBeAttached();
   await expect.poll(() => distanceToEnd(page)).toBeLessThanOrEqual(1);
 });
 

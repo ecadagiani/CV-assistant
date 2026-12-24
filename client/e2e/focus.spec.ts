@@ -5,7 +5,7 @@ import { expect } from '@playwright/test';
 
 import type { FakeApi } from './fakeApi.ts';
 
-import { ask, chat, chatInput, reply } from './chatPage.ts';
+import { ask, chat, chatInput, exchangeOf, reply } from './chatPage.ts';
 import { pretendTouchScreen } from './formApi.ts';
 import { askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
 import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
@@ -16,9 +16,6 @@ const QUESTIONS = ['How does Alex draw a harbor?', 'With which compass?'];
 const [, QUESTION = ''] = QUESTIONS;
 
 const test = testWith(startPageApi);
-
-/** The last question and its answer. */
-const exchange = (page: Page, question: string) => chat(page).locator('section').filter({ hasText: question }).last();
 
 const pressReply = async (page: Page, api: FakeApi) => {
   await openPage(page, 390, 844);
@@ -51,7 +48,7 @@ for (const [name, press] of [
 
     const question = await press(page, api);
 
-    await expect(exchange(page, question)).toBeFocused();
+    await expect(exchangeOf(page, question)).toBeFocused();
   });
 }
 
@@ -67,7 +64,7 @@ test('the way down gives the focus to the last question of a conversation that i
 
   await page.getByRole('button', { name: 'Latest answer' }).click();
 
-  await expect(exchange(page, QUESTION)).toBeFocused();
+  await expect(exchangeOf(page, QUESTION)).toBeFocused();
 });
 
 test('a press beside a short conversation lets the input take the focus again, once the answer comes', async ({

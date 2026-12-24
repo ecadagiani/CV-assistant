@@ -1,7 +1,7 @@
 /** The text of an answer while the AI writes it, played against the real client: nothing that is read moves. */
 import { expect } from '@playwright/test';
 
-import { ask, chat, reply } from './chatPage.ts';
+import { ask, chat, exchangeOf, reply } from './chatPage.ts';
 import { holdAnswer, openPage, startPageApi } from './pageApi.ts';
 import { testWith } from './testWith.ts';
 
@@ -23,7 +23,7 @@ for (const [name, mark] of [
     const textOf = (count: number) => words.slice(0, count).join(' ');
     const answer = holdAnswer(api, (count) => mark + textOf(count));
     await ask(page, QUESTION);
-    const line = chat(page).getByRole('group', { name: QUESTION }).locator('p, h3').first();
+    const line = exchangeOf(page, QUESTION).locator('p, h3').first();
     /** The place in the text of each word that has another one after it: the last one can still go to the next line. */
     const places = () =>
       line.evaluate((element) => {
