@@ -99,7 +99,7 @@ export function NewContactSimple({ body, conversationsLink, email, name }: NewCo
   );
 }
 
-// shown by `npm run email:dev`
+// shown by `npm run dev --workspace email`
 NewContactSimple.PreviewProps = {
   body: 'Bonjour,\n\nJe cherche un développeur pour un projet de six mois.\nPouvons-nous en parler cette semaine ?',
   conversationsLink: 'http://localhost:3001?userId="123456"&allConversations=true&incognito=true',
