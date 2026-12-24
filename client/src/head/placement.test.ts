@@ -157,6 +157,24 @@ describe('the placement', () => {
     expect(play(placement, 1, { canvas: { ...PHONE, height: 470 }, slot: null }).focus).toStrictEqual(focus);
   });
 
+  it.each([
+    { canvases: [{ ...PHONE, height: 388 }], when: 'opens' },
+    // the height above the keyboard in landscape lasts for a moment in portrait
+    {
+      canvases: [
+        { height: 50, width: 844 },
+        { ...PHONE, height: 50 },
+        { ...PHONE, height: 388 },
+      ],
+      when: 'turns',
+    },
+  ])('has the room of the whole page once the keyboard closes, for a page that $when above it', ({ canvases }) => {
+    const placement = createPlacement();
+    for (const canvas of canvases) play(placement, 1, { canvas, slot: null });
+
+    expect(play(placement, FRAME, { canvas: PHONE, slot: null })).toMatchObject(awayIn(PHONE));
+  });
+
   it('jumps when it is calm', () => {
     const placement = createPlacement();
     play(placement, 1, { slot: RIGHT });

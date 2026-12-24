@@ -54,8 +54,12 @@ export const measureInCells = ({ size }: Focus, canvas: Size): number =>
 /** Without a slot, the head leaves by the top of the canvas. */
 const outOfSight = ({ center, size }: Focus): Focus => ({ center: { x: center.x, y: -size }, size });
 
-/** The room is drawn to the measure of the head: until it has a slot at this width, it takes the usual one. */
-const usualSlot = ({ height, width }: Size): Rect => ({ height: height / 3, width, x: 0, y: 0 });
+/**
+ * The room is drawn to the measure of the head: until it has a slot at this width, it takes the usual one. Its height, in
+ * pixels, is between the slot of a phone and the one of a tablet. It is no share of the canvas: a page that opens or turns
+ * above a keyboard is shorter, and the room would keep that measure once the keyboard closes.
+ */
+const usualSlot = ({ width }: Size): Rect => ({ height: 240, width, x: 0, y: 0 });
 
 const isSame = (a: Focus | null, b: Focus): boolean =>
   a?.size === b.size && a.center.x === b.center.x && a.center.y === b.center.y;
