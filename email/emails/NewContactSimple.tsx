@@ -52,11 +52,11 @@ type NewContactSimpleProps = {
 };
 
 /**
- * The email that tells the owner of the CV about a message of the contact form. `npm run build`
- * renders it once, with a `{{placeholder}}` in each prop, into `dist/NewContactSimple.html`: the API
- * fills that file (`api/src/controllers/emailController/contactEmail.ts`) and never loads React.
+ * The email that tells the owner of the CV about a message of the contact form. `npm run build` renders it once, with a
+ * `{{placeholder}}` in each prop, into `dist/NewContactSimple.html`: the API fills that file
+ * (`api/src/controllers/emailController/contactEmail.ts`) and never loads React.
  */
-export function NewContactSimple({ body, conversationsLink, email, name }: NewContactSimpleProps) {
+function NewContactSimple({ body, conversationsLink, email, name }: NewContactSimpleProps) {
   return (
     <Html>
       <Head />
