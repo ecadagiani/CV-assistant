@@ -1,5 +1,5 @@
 /** A chat that gives the contact form, takes its message, and answers any question, for the tests of the input. */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
@@ -75,4 +75,11 @@ export async function pretendTouchScreen(page: Page): Promise<void> {
       return matchMedia(query.includes('(pointer: fine)') ? 'not all' : query);
     };
   });
+}
+
+/** Presses a field, then opens the keyboard: it leaves this height to the page. */
+export async function openKeyboard(page: Page, field: Locator, height: number): Promise<void> {
+  await field.click();
+  await page.setViewportSize({ height, width: page.viewportSize()?.width ?? 0 });
+  await expect(page.locator('html')).toHaveAttribute('data-keyboard');
 }

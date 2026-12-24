@@ -77,12 +77,23 @@ export function useVisibleViewport(): void {
     };
 
     /**
-     * A press on a button takes the focus from the field before the click, and the keyboard closes after it: the page keeps
-     * its height until then, or the button would leave the finger.
+     * A press on a button takes the focus from the field before the click: the page stays as it is until the press is over,
+     * or the button would leave the finger. It then keeps its height until the keyboard closes.
+     * A tap gives these events of a mouse all at once, when the finger leaves the screen: a finger that slides away gives
+     * none, and takes no focus.
      */
+    let isPressed = false;
     const onFocusChange = () => {
+      if (isPressed) return;
       updateStates();
       if (isWriting()) fitPage();
+    };
+    const onMouseDown = () => {
+      isPressed = true;
+    };
+    const onMouseUp = () => {
+      isPressed = false;
+      onFocusChange();
     };
 
     const listeners = new AbortController();
@@ -92,6 +103,8 @@ export function useVisibleViewport(): void {
     window.addEventListener('resize', onWindowResize, { signal });
     document.addEventListener('focusin', onFocusChange, { signal });
     document.addEventListener('focusout', onFocusChange, { signal });
+    document.addEventListener('mousedown', onMouseDown, { signal });
+    document.addEventListener('mouseup', onMouseUp, { signal });
     update();
     return () => {
       listeners.abort();

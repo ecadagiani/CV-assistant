@@ -1,11 +1,11 @@
 /** The input and the contact form in a window that a keyboard makes low. */
-import type { Locator, Page } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
 import { ask, boxOf, chat, chatInput, reply, sendButton } from './chatPage.ts';
 import { slideFinger } from './finger.ts';
-import { openPage, pretendTouchScreen, startFormApi } from './formApi.ts';
+import { openKeyboard, openPage, pretendTouchScreen, startFormApi } from './formApi.ts';
 import { restingPlaceOf } from './scroll.ts';
 import { testWith } from './testWith.ts';
 
@@ -18,13 +18,6 @@ const test = testWith(startFormApi);
 test.beforeEach(async ({ page }) => {
   await pretendTouchScreen(page);
 });
-
-/** Presses a field, then opens the keyboard: it leaves this height to the page. */
-async function openKeyboard(page: Page, field: Locator, height: number) {
-  await field.click();
-  await page.setViewportSize({ height, width: page.viewportSize()?.width ?? 0 });
-  await expect(page.locator('html')).toHaveAttribute('data-keyboard');
-}
 
 test('stands whole in the 50 px that a phone in landscape leaves above its keyboard', async ({ page }) => {
   await page.setViewportSize(LANDSCAPE);

@@ -103,13 +103,18 @@ describe('useVisibleViewport', () => {
     expect(state()).toStrictEqual(NOTHING);
   });
 
-  it('keeps a button under the finger that presses it, until the keyboard closes', () => {
+  it('moves nothing under the finger that presses a button, then stays above the keyboard until it closes', () => {
     const button = document.body.appendChild(document.createElement('button'));
     renderHook(useVisibleViewport);
     field.focus();
     show({ height: 384, offsetTop: 110 });
 
+    button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     button.focus();
+    expect(state()).toStrictEqual({ height: '384px', isKeyboardOpen: true, top: '110px' });
+
+    // beside the button: a pointer that leaves it gives no click
+    document.body.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
     expect(state()).toStrictEqual({ height: '384px', isKeyboardOpen: false, top: '110px' });
 
     show({ height: FULL, offsetTop: 0 });
