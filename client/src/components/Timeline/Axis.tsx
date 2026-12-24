@@ -1,22 +1,34 @@
+import type { Month } from 'src/utils/eventPeriod';
+
 import Glyph from 'src/components/Glyph';
 
-import type { AxisSize } from './axisDrawing';
+import type { BracketSize } from './brackets';
 import type { TimelineLayout } from './layoutTimeline';
+import type { Level } from './monthLevels';
 import type { TimelineItem } from './timelineItems';
 
-import { axisWidth, toLines, toSquares, toYears } from './axisDrawing';
+import { toBrackets } from './brackets';
+import { FADING_CELLS, toYears } from './layoutTimeline';
 import * as Styled from './styles';
+
+/** What the visitor is on: the bracket of its item and its own months stand out, the others fade. */
+export type Lit = { itemId: string; months: readonly Month[] };
 
 type AxisProps = {
   items: readonly TimelineItem[];
   layout: TimelineLayout;
-  /** The item whose squares stand out: the others fade. */
-  litId: null | string;
-  size: AxisSize;
+  /** In the order of the page. */
+  levels: ReadonlyMap<Month, Level>;
+  lit: Lit | undefined;
+  size: BracketSize;
 };
 
-/** The drawing on the left of the cards. The cards say the same in words: a screen reader ignores it. */
-function Axis({ items, layout, litId, size }: AxisProps) {
+/** The drawing on the left of the items. They say the same in words: a screen reader ignores it. */
+function Axis({ items, layout, levels, lit, size }: AxisProps) {
+  const { cellSize, height, monthTops, pitch, skipTops } = layout;
+  const { paths, width } = toBrackets(items, layout, size);
+  const [[currentMonth, firstLevel] = []] = levels;
+
   return (
     <Styled.Axis aria-hidden="true">
       <Styled.Years>
@@ -26,22 +38,33 @@ function Axis({ items, layout, litId, size }: AxisProps) {
             {String(year % 100).padStart(2, '0')}
           </Styled.Year>
         ))}
-        {layout.skipTops.map((top) => (
+        {skipTops.map((top) => (
           <Styled.Skip key={top} style={{ top }}>
             <Glyph name="skip" />
           </Styled.Skip>
         ))}
       </Styled.Years>
-      <svg height={layout.height} width={axisWidth(size)}>
-        {toLines(items, layout, size).map(({ id, path }) => (
-          <Styled.Line d={path} key={id} />
+      <Styled.Months style={{ width: cellSize }}>
+        {currentMonth !== undefined &&
+          firstLevel === 'now' &&
+          FADING_CELLS.map((side, index) => {
+            const margin = (cellSize - side) / 2;
+            const top = (monthTops.get(currentMonth) ?? 0) - (index + 1) * pitch + margin;
+            return <Styled.FadingMonth key={side} style={{ height: side, left: margin, top, width: side }} />;
+          })}
+        {[...levels].map(([month, level]) => (
+          <Styled.Month
+            $isFaded={lit !== undefined && !lit.months.includes(month)}
+            $level={level}
+            data-month={level}
+            key={month}
+            style={{ height: cellSize, top: monthTops.get(month), width: cellSize }}
+          />
         ))}
-        {items.map((item) => (
-          <Styled.Squares $isFaded={litId !== null && litId !== item.id} key={item.id}>
-            {toSquares(item, items, layout, size).map(({ kind, ...square }) => (
-              <Styled.Square {...square} $kind={kind} key={square.y} />
-            ))}
-          </Styled.Squares>
+      </Styled.Months>
+      <svg height={height} width={width}>
+        {paths.map(({ id, path }) => (
+          <Styled.Bracket $isFaded={lit !== undefined && lit.itemId !== id} d={path} key={id} />
         ))}
       </svg>
     </Styled.Axis>

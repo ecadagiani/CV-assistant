@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
-import { toTimelineItems } from './timelineItems.ts';
+import { toDatedEvents, toMonths, toStretches, toTimelineItems } from './timelineItems.ts';
 
 const NOW = new Date(2013, 4, 20);
 
@@ -20,55 +20,54 @@ const event = (months: string, rest: Partial<TimelineEvent> = {}): TimelineEvent
   };
 };
 
-/** The squares as `2012-02 work`, for the reader. */
-const cellsOf = (item: ReturnType<typeof toTimelineItems>[number] | undefined) =>
-  item?.cells.map(({ kind, month }) => {
-    const text = `${Math.floor(month / 12)}-${String((month % 12) + 1).padStart(2, '0')}`;
-    return `${text} ${kind}`;
-  });
+const toItems = (events: TimelineEvent[]) => {
+  const datedEvents = toDatedEvents(events, NOW);
+  return toTimelineItems(datedEvents, toStretches(datedEvents));
+};
 
+/** The id of a period, and the ids of the steps of a list. */
 const summary = (events: TimelineEvent[]) =>
-  toTimelineItems(events, NOW).map((item) =>
-    item.type === 'group' ? item.steps.map((step) => step.event.id) : `${item.type} ${item.id}`,
-  );
+  toItems(events).map((item) => (item.type === 'steps' ? item.steps.map((step) => step.event.id) : item.id));
 
-describe('toTimelineItems', () => {
-  it('gives one square to each month, both ends included, most recent first', () => {
-    const [item] = toTimelineItems([event('2012-02 2013-03')], NOW);
-
-    expect(item?.cells).toHaveLength(14);
-    expect(cellsOf(item)?.at(0)).toBe('2013-03 work');
-    expect(cellsOf(item)?.at(-1)).toBe('2012-02 work');
-  });
-
-  it('tells studies from work, and the current month of an ongoing event from the others', () => {
-    const [ongoing, study] = toTimelineItems(
-      [event('2010-01 2010-04', { kind: 'study' }), event('2013-04', { ongoing: true })],
-      NOW,
-    );
-
-    expect(cellsOf(ongoing)).toStrictEqual(['2013-05 now', '2013-04 work']);
-    expect(cellsOf(study)).toStrictEqual(['2010-04 study', '2010-03 study', '2010-02 study', '2010-01 study']);
-  });
-
-  it('puts position 1 in the first column, and the others in the second one', () => {
-    const items = toTimelineItems(
-      [0, 1, 2].map((timelinePosition) =>
-        event(`201${timelinePosition}-01 201${timelinePosition}-06`, { timelinePosition }),
-      ),
-      NOW,
-    );
-
-    expect(items.map(({ id, lane }) => `${id} ${lane}`)).toStrictEqual([
-      '2012-01 2012-06 side',
-      '2011-01 2011-06 main',
-      '2010-01 2010-06 side',
+describe('toDatedEvents', () => {
+  it('starts with the most recent event', () => {
+    const ids = (events: TimelineEvent[]) => toDatedEvents(events, NOW).map((dated) => dated.event.id);
+    expect(ids([event('2010-01 2012-01'), event('2011-01'), event('2010-01 2010-06')])).toStrictEqual([
+      '2011-01',
+      '2010-01 2012-01',
+      '2010-01 2010-06',
     ]);
   });
+});
 
-  it('says that an event runs in parallel when a longer one covers it, whatever their columns', () => {
+describe('toMonths', () => {
+  it('counts both ends, most recent first', () => {
+    const [dated] = toDatedEvents([event('2012-11 2013-02')], NOW);
+    expect(dated && toMonths(dated.period)).toStrictEqual([1, 0, -1, -2].map((month) => 2013 * 12 + month));
+  });
+});
+
+describe('toStretches', () => {
+  const lengths = (events: TimelineEvent[], skipMinLength?: number) =>
+    toStretches(toDatedEvents(events, NOW), skipMinLength).map((months) => months.length);
+
+  it('keeps a short time without any event, and cuts at a long one', () => {
+    // two months, then three, without any event
+    const events = [event('2010-01 2010-03'), event('2010-06 2010-08'), event('2010-12 2011-02')];
+    expect(lengths(events)).toStrictEqual([3, 8]);
+  });
+
+  it('cuts from the length that the API asks for', () => {
+    const events = [event('2010-01 2010-03'), event('2010-06 2010-08')];
+    expect(lengths(events, 2)).toStrictEqual([3, 3]);
+    expect(lengths(events, 3)).toStrictEqual([8]);
+  });
+});
+
+describe('toTimelineItems', () => {
+  it('says that an event runs in parallel when a longer one covers it', () => {
     const isParallel = (events: TimelineEvent[]) =>
-      toTimelineItems(events, NOW).map((item) => item.type === 'period' && item.isParallel);
+      toItems(events).map((item) => item.type === 'period' && item.isParallel);
 
     expect(isParallel([event('2010-01 2010-12'), event('2010-03 2010-12')])).toStrictEqual([true, false]);
     expect(isParallel([event('2010-01', { ongoing: true }), event('2013-01 2013-04')])).toStrictEqual([true, false]);
@@ -83,41 +82,28 @@ describe('toTimelineItems', () => {
   it('makes a step of one or two months, but not of an event that has just started and goes on', () => {
     expect(
       summary([event('2010-01 2010-02'), event('2010-06 2010-08'), event('2013-05', { ongoing: true })]),
-    ).toStrictEqual(['period 2013-05', 'period 2010-06 2010-08', 'step 2010-01 2010-02']);
+    ).toStrictEqual(['2013-05', '2010-06 2010-08', ['2010-01 2010-02']]);
   });
 
-  it('gathers four close steps, and not three', () => {
-    const steps = [event('2010-01'), event('2010-12'), event('2011-06 2011-07'), event('2011-09')];
-
-    expect(summary(steps)).toStrictEqual([['2011-09', '2011-06 2011-07', '2010-12', '2010-01']]);
-    expect(summary(steps.slice(1))).toStrictEqual(['step 2011-09', 'step 2011-06 2011-07', 'step 2010-12']);
+  it('lists the steps that are less than a year from each other, most recent first', () => {
+    const around = event('2009-01 2012-12');
+    const steps = ['2010-01', '2011-01', '2011-02', '2011-12'].map((month) => event(month));
+    expect(summary([around, ...steps])).toStrictEqual([around.id, ['2011-12', '2011-02', '2011-01'], ['2010-01']]);
   });
 
-  it('gathers no step that is a year from the next one', () => {
-    const steps = ['2010-01', '2011-01', '2011-02', '2011-03', '2011-04'].map((month) => event(month));
-
-    expect(summary(steps)).toStrictEqual([['2011-04', '2011-03', '2011-02', '2011-01'], 'step 2010-01']);
-  });
-
-  it('gives a group one square for each month of its steps, and none in between', () => {
-    const steps = [
-      event('2010-01 2010-02', { kind: 'study' }),
-      event('2010-02', { id: 'same month' }),
-      event('2010-06'),
-      event('2010-08', { timelinePosition: 1 }),
-    ];
-    const [group] = toTimelineItems(steps, NOW);
-
-    expect(cellsOf(group)?.map((cell) => cell.split(' ')[0])).toStrictEqual([
-      '2010-08',
-      '2010-06',
-      '2010-02',
-      '2010-01',
+  it('cuts a list where the page skips some time', () => {
+    expect(summary([event('2010-01'), event('2010-03'), event('2010-08')])).toStrictEqual([
+      ['2010-08'],
+      ['2010-03', '2010-01'],
     ]);
-    expect(group?.lane).toBe('side');
+  });
+
+  it('spans a list from its first to its last month', () => {
+    const [list] = toItems([event('2010-01 2010-02'), event('2010-03'), event('2010-04 2010-05')]);
+    expect(list && toMonths(list)).toHaveLength(5);
   });
 
   it('has nothing to draw without an event', () => {
-    expect(toTimelineItems([], NOW)).toStrictEqual([]);
+    expect(toItems([])).toStrictEqual([]);
   });
 });

@@ -21,8 +21,8 @@ type EventCardProps = {
   period: string;
   projectLink?: string | undefined;
   skills?: readonly string[];
-  /** Cut after a few lines. Without it, the title opens the detail. */
-  text?: ReactNode;
+  /** Cut after a few lines. */
+  text: ReactNode;
   title: string;
 };
 
@@ -51,27 +51,29 @@ function EventCard({ captures = [], detail, hasMore, period, projectLink, skills
     if (!isOnControl && !isSelecting) open(openerRef.current);
   };
 
-  const opener = { 'aria-haspopup': 'dialog', onClick: openFromButton, ref: openerRef, type: 'button' } as const;
-
   return (
     <>
-      <Styled.Card $canOpen={canOpen} $isShort={!text} onClick={canOpen ? openFromCard : undefined}>
+      <Styled.Card $canOpen={canOpen} onClick={canOpen ? openFromCard : undefined}>
         <Styled.Period>{period}</Styled.Period>
-        <Styled.Title>
-          {!text && canOpen ? <Styled.TitleButton {...opener}>{title}</Styled.TitleButton> : title}
-        </Styled.Title>
-        {text && <Styled.Text ref={textRef}>{text}</Styled.Text>}
+        <Styled.Title>{title}</Styled.Title>
+        <Styled.Text ref={textRef}>{text}</Styled.Text>
         {projectLink && (
           <Styled.Site>
             <ProjectLink href={projectLink} />
           </Styled.Site>
         )}
         {captures.length > 0 && <Captures captures={captures} onShowAll={openFromButton} title={title} />}
-        {text && (skills.length > 0 || canOpen) && (
+        {(skills.length > 0 || canOpen) && (
           <Styled.End>
             <Styled.CardSkills>{skills.join('\u00A0· ')}</Styled.CardSkills>
             {canOpen && (
-              <Styled.ReadMore {...opener} aria-label={t('read_more_about_x', { event: title })}>
+              <Styled.ReadMore
+                aria-haspopup="dialog"
+                aria-label={t('read_more_about_x', { event: title })}
+                onClick={openFromButton}
+                ref={openerRef}
+                type="button"
+              >
                 {t('read more')}
               </Styled.ReadMore>
             )}

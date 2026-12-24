@@ -52,6 +52,14 @@
   /* the wall of the scene, where the text stands over it: the renderer draws the same color */
   --wall: light-dark(#e4e5e7, #44464c);
 
+  /* what is behind the text of the conversation: the page, or the wall when the head stands above the text */
+  --behind-text: var(--ground);
+
+  /* a month of the timeline, by how much happened in it: each shade is told from its neighbors, on both grounds */
+  --level-0: color-mix(in oklab, var(--ink-1) 13%, var(--behind-text));
+  --level-1: color-mix(in oklab, var(--ink-1) 46%, var(--behind-text));
+  --level-2: color-mix(in oklab, var(--ink-1) 70%, var(--behind-text));
+
   /* ---------------------------------------------------------------- type: each size with its line height */
   --font: 'Iosevka Charon Mono', 'Narrow Consolas', 'Narrow Menlo', ui-monospace, monospace;
   --t-small: 0.8125rem;
@@ -127,6 +135,7 @@
 @media (width < 37.5rem), (width < 52.5rem) and (height >= 30rem) {
   :root {
     --wall: light-dark(#e4e5e7, #35363a);
+    --behind-text: var(--wall);
     --t-name: 1.75rem;
     --t-name-line: 2rem;
     --pad: max(1.5rem, (100vw - 40rem) / 2);
@@ -188,5 +197,8 @@
     --scrim: Canvas;
     --picture-shade: transparent;
     --wall: Canvas;
+    --level-0: Canvas;
+    --level-1: CanvasText;
+    --level-2: CanvasText;
   }
 }

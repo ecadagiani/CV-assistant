@@ -137,19 +137,20 @@ test('prints every card of the skills, one under the other', async ({ page }) =>
   await expect(deck(page).getByRole('button', { name: 'Next card' })).toBeHidden();
 });
 
-test('prints the cards of a career in the order of the screen, with their whole text', async ({ page }) => {
+test('prints a career in the order of the screen, with the whole text of its cards', async ({ page }) => {
   await page.clock.setFixedTime(DENSE_TIMELINE_NOW);
   api = await startLayoutApi({ content: { events: DENSE_TIMELINE }, date: DATE, id: 'timeline', type: 'TIMELINE' });
   await openAnswer(page, { height: 900, width: 1440 });
   const career = page.getByRole('region', { name: 'Career, most recent first' });
   const cards = career.locator('article');
-  const order = () => cards.getByRole('heading').allTextContents();
+  const items = career.locator('[data-id]'); // the cards, and the lists of the short steps
+  const order = () => items.evaluateAll((all) => all.map((item) => item.getAttribute('data-id')));
   await expect(career).toBeVisible();
   const orderOnScreen = await order();
-  expect(orderOnScreen).toHaveLength(21);
+  expect(orderOnScreen).toHaveLength(20);
   await print(page);
 
-  await expectOneUnderTheOther(cards);
+  await expectOneUnderTheOther(items);
   for (const text of await cards.locator('p').all()) {
     expect(await text.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
   }

@@ -25,16 +25,15 @@ const MISSION = {
   title: 'Globex mission',
 };
 
-/** How many months are drawn, without the three squares over the current month of an ongoing event. */
-const nbMonths = (container: HTMLElement, isOngoing = false) =>
-  container.querySelectorAll('rect').length - (isOngoing ? 3 : 0);
+/** How many months are drawn. */
+const nbMonths = (container: HTMLElement) => container.querySelectorAll('[data-month]').length;
 
 describe.each([
   {
     clock: { day: 31, hour: 21, monthIndex: 4 }, // 1 June, 01:00 in UTC
     monthsSinceJune2024: 24,
     offsetMinutes: 240,
-    startOfJune: 'June 2026',
+    startOfJune: 'Jun 2026',
     timeZone: 'America/New_York',
   },
   {
@@ -77,7 +76,7 @@ describe.each([
   it("runs an ongoing event to the month of the visitor's clock", () => {
     const { container } = render(<Timeline content={{ events: [MISSION] }} />);
 
-    expect(nbMonths(container, true)).toBe(monthsSinceJune2024);
+    expect(nbMonths(container)).toBe(monthsSinceJune2024);
   });
 
   it("compares the start of an ongoing event with the month of the visitor's clock", () => {
