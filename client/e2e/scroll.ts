@@ -32,12 +32,16 @@ export const restingPlace = (page: Page): Promise<number> => restingPlaceOf(page
 /** Scrolls by the wheel of the visitor, up when deltaY is negative, and returns the position where it stops. */
 export async function wheel(page: Page, deltaY: number): Promise<number> {
   await page.locator('#message-list').hover();
+  const isPast = (start: number, top: number) => (top - start) * Math.sign(deltaY) > 0;
+  let start = await scrollTop(page);
   // a smooth scroll of the chat, or a chunk that comes just after the wheel, can cancel it: try again
   await expect(async () => {
-    const start = await scrollTop(page);
+    const top = await scrollTop(page);
+    // the wheel before was only late: without a graphics card, the first image of the head holds the page for seconds
+    if (isPast(start, top)) return;
+    start = top;
     await page.mouse.wheel(0, deltaY);
-    const moved = async () => ((await scrollTop(page)) - start) * Math.sign(deltaY);
-    await expect.poll(moved, { timeout: 2000 }).toBeGreaterThan(0);
+    await expect.poll(async () => isPast(start, await scrollTop(page)), { timeout: 2000 }).toBe(true);
   }).toPass();
   return restingPlace(page);
 }

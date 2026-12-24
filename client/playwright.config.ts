@@ -11,9 +11,14 @@ const chromiumPath = process.env['PLAYWRIGHT_CHROMIUM_PATH'];
  * the head have a Chromium of their own, and the other one shows the flat image that needs no graphics card.
  */
 const HEAD_SPECS = '**/head*.spec.ts';
+/**
+ * On Linux, the Chromium of the tests fits each letter to whole pixels unless told otherwise, 8 px wide instead of 7.5,
+ * and every line grows by 7 %. With the usual settings of Linux, the Chrome of a visitor keeps the width of the font.
+ */
+const LETTER_WIDTHS = '--font-render-hinting=slight';
 const chromium = (...args: string[]) => ({
   ...devices['Desktop Chrome'],
-  launchOptions: { args, ...(chromiumPath ? { executablePath: chromiumPath } : {}) },
+  launchOptions: { args: [LETTER_WIDTHS, ...args], ...(chromiumPath ? { executablePath: chromiumPath } : {}) },
 });
 
 const baseURL = `http://localhost:${String(CLIENT_PORT)}`;
