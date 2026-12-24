@@ -1,4 +1,4 @@
-/** The page itself, around the conversation: its theme from the first paint, and the hosts it talks to. */
+/** The page itself, around the conversation: its theme from the first paint, its failure, and the hosts it talks to. */
 import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
@@ -103,6 +103,25 @@ test('leaves the bars of Safari to the color of the page, the only one that they
   });
   await expect(page.locator('#chat-container')).toHaveCSS('height', '400px');
   expect(await elementsThatColorTheBars(page)).toStrictEqual([]);
+});
+
+test('lets the visitor scroll to the button that reloads a page that failed, in a low window', async ({ page }) => {
+  await page.setViewportSize({ height: 150, width: 320 });
+  // the page asks for it as it starts: the page itself fails then, and not one of its messages
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'visualViewport', {
+      get: () => {
+        throw new Error('The page cannot render');
+      },
+    });
+  });
+  await page.goto('/');
+  const reload = page.getByRole('button', { name: 'Reload the page' });
+  await expect(reload).not.toBeInViewport();
+
+  await page.mouse.move(160, 75);
+  await page.mouse.wheel(0, 1000);
+  await expect(reload).toBeInViewport({ ratio: 1 });
 });
 
 test('keeps the two values of each color, for a part of the page that has a scheme of its own', async ({ page }) => {
