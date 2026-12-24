@@ -44,6 +44,23 @@ describe('useCreateContextChatScroll, when the content changes its height withou
     expect(layout.chatScrolls).toStrictEqual([{ behavior: 'instant', top: 2500 }]);
   });
 
+  it('goes back to a long answer that Safari misses when it holds the text in place under a timeline', () => {
+    // measured on an iPhone, as the timeline takes the place of the cells that wait for its code
+    layout.listHeight = 590;
+    layout.exchangeTop = 572;
+    screen.getByTestId(LIST_ID).style.scrollPaddingTop = '246px';
+    growTo(2348);
+    moveTo(326);
+    layout.chatScrolls = [];
+
+    layout.exchangeTop = 4352;
+    layout.contentHeight = 6128;
+    glideTo(4146);
+    resizeText();
+
+    expect(layout.chatScrolls).toStrictEqual([{ behavior: 'instant', top: 4106 }]);
+  });
+
   it('gives back the free space that the content takes', () => {
     layout.exchangeTop = 1800;
     growTo(2000);

@@ -39,11 +39,25 @@ describe('readScroll', () => {
     ['a smooth scroll past a target that moved up', 'gliding', 10, -300, { hasVisitorInput: false }],
     ['a move up of the browser', 'following', 0, 60, { hasVisitorInput: false }],
     ['a move up with a shorter content', 'following', 0, 60, { endMove: -100 }],
+    [
+      'a move down of the browser with a longer content',
+      'following',
+      0,
+      -40,
+      { endMove: 3780, hasVisitorInput: false },
+    ],
     ['a longer content under a page that does not move', 'following', 60, 60, { endMove: 500 }],
     ['a target that moves up', 'following', -300, -300, {}],
     ['a target that moves up with a shorter content', 'following', -300, -250, { endMove: -100 }],
   ])('takes no visitor for %s', (_move, mode, from, to, options) => {
     expect(scroll(mode, from, to, options)).toBe(mode);
+  });
+
+  it.each([
+    ['whose moves send no event, as with a screen reader', { hasVisitorInput: false }],
+    ['while the content gets longer', { endMove: 500 }],
+  ])('knows a visitor who reads down from the target, %s', (_case, options) => {
+    expect(scroll('following', 0, -300, options)).toBe('under');
   });
 
   it('leaves in place a visitor who reads above when the target comes above them', () => {

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Chat } from '../../test/helpers/scrolledChat.tsx';
-import { end, layout, message, question, show, stubLayout, wheelTo } from '../../test/helpers/scrolledList.ts';
+import { end, layout, message, moveTo, question, show, stubLayout, wheelTo } from '../../test/helpers/scrolledList.ts';
 import { renderWithStore } from '../../test/helpers/store.tsx';
 import { ANSWER, QUESTION, streamAnswer } from '../../test/helpers/streamedAnswer.tsx';
 
@@ -56,5 +56,20 @@ describe('useCreateContextChatScroll, when the conversation changes', () => {
     );
 
     expect(layout.chatScrolls).toStrictEqual([{ behavior: 'instant', top: 2000 }]);
+  });
+
+  it('does not take a move of the browser for one of a visitor who scrolled the welcome', () => {
+    renderWithStore(<Chat />);
+    show([GREETING], 900);
+    wheelTo(200);
+    show([{ ...QUESTION, isPast: true }], 2000);
+    layout.chatScrolls = [];
+
+    // a timeline above the last question gets its height, and Safari goes too far to hold the question in place
+    layout.exchangeTop = 1500;
+    layout.contentHeight = 3000;
+    moveTo(1540);
+
+    expect(layout.chatScrolls).toStrictEqual([{ behavior: 'instant', top: 1500 }]);
   });
 });

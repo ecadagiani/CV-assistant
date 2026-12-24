@@ -3,10 +3,14 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
+import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
+
+import { DENSE_TIMELINE } from '../test/helpers/denseTimeline.ts';
+import { DATE } from '../test/helpers/textMessages.ts';
 import { chat, reply } from './chatPage.ts';
 import { GREETING, openPage, startPageApi } from './pageApi.ts';
 import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
-import { expectAtTop } from './scroll.ts';
+import { expectAtTop, restingPlace } from './scroll.ts';
 import { testWith } from './testWith.ts';
 
 const FIRST_VISIT = Array.from({ length: 20 }, (_exchange, index) => ({
@@ -16,6 +20,13 @@ const FIRST_VISIT = Array.from({ length: 20 }, (_exchange, index) => ({
 const LAST_QUESTION = 'And at night?';
 /** Longer than the page: nothing of it would show if the page went to its end. */
 const LAST_ANSWER = 'Follow the lighthouse.\n\nIt turns.\n\n'.repeat(20);
+const LAST_EXCHANGE = { answers: [pastText('last-answer', LAST_ANSWER)], question: LAST_QUESTION };
+const CAREER: ServerMessage = {
+  content: { events: DENSE_TIMELINE },
+  date: DATE,
+  id: 'career',
+  type: 'TIMELINE',
+};
 
 const test = testWith(startPageApi);
 
@@ -43,8 +54,7 @@ for (const [width, height] of [
     page,
   }) => {
     await openPage(page, width, height);
-    const lastExchange = { answers: [pastText('last-answer', LAST_ANSWER)], question: LAST_QUESTION };
-    serveHistory(api, pastMessages(pastText('greeting', GREETING), [FIRST_VISIT, [lastExchange], [], []]), [
+    serveHistory(api, pastMessages(pastText('greeting', GREETING), [FIRST_VISIT, [LAST_EXCHANGE], [], []]), [
       { text: { en: 'Skills', fr: 'Compétences' } },
     ]);
     const readPlaces = await watchFirstImages(page);
@@ -58,3 +68,46 @@ for (const [width, height] of [
     expect(Math.max(...places) - Math.min(...places)).toBeLessThanOrEqual(1);
   });
 }
+
+test('goes back to the last question when Safari misses it, under a timeline that comes late', async ({
+  api,
+  page,
+}) => {
+  // when the text above grows, the browser moves the page to hold in place what shows. On an iPhone, Safari can go 40 px
+  // too far as a timeline takes the place of the cells that wait for its code
+  await page.addInitScript(() => {
+    const missThePlace = new MutationObserver(() => {
+      if (!document.querySelector('#message-list li')) return;
+      missThePlace.disconnect();
+      document.querySelector('#message-list')?.scrollBy({ behavior: 'instant', top: 40 });
+    });
+    missThePlace.observe(document, { childList: true, subtree: true });
+  });
+  await openPage(page, 390, 844);
+  serveHistory(
+    api,
+    pastMessages(pastText('greeting', GREETING), [[{ answers: [CAREER], question: 'And before?' }], [LAST_EXCHANGE]]),
+    [{ text: { en: 'Skills', fr: 'Compétences' } }],
+  );
+  const questionIsShown = Promise.withResolvers<undefined>();
+  await page.route('**/assets/layouts-*.js', async (route) => {
+    await questionIsShown.promise;
+    await route.continue();
+  });
+  await page.reload({ waitUntil: 'commit' }); // the page has loaded only once it has this code
+  await expectAtTop(page, LAST_QUESTION);
+
+  questionIsShown.resolve(undefined);
+  await expect(chat(page).getByRole('listitem').first()).toBeAttached();
+  await restingPlace(page);
+  await expectAtTop(page, LAST_QUESTION);
+
+  for (const size of [
+    { height: 390, width: 844 },
+    { height: 844, width: 390 },
+  ]) {
+    await page.setViewportSize(size);
+    await restingPlace(page);
+    await expectAtTop(page, LAST_QUESTION);
+  }
+});

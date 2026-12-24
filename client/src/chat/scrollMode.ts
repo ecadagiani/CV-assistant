@@ -21,7 +21,7 @@ export const AT_TARGET_TOLERANCE = 2; // px
 type Scroll = {
   /** Where the conversation was the last time that this function counted a move, and where it is now. */
   from: ScrollPosition;
-  /** Whether the visitor did something to the list since the last smooth scroll of the chat. */
+  /** Whether the visitor did something to the list since the chat last glided, or was asked for its target. */
   hasVisitorInput: boolean;
   target: number;
   to: ScrollPosition;
@@ -30,8 +30,10 @@ type Scroll = {
 /**
  * Tells what a scroll changes, or null for a move too short to count: the short moves of a slow scroll add up.
  * The distance to the target is not enough to tell that the visitor left it: an image that loads moves the target away.
- * The browser also moves the content by itself, when an image loads or when the content gets shorter: only a visitor who
- * did something to the list can leave the target, and not by a move that comes with a shorter content.
+ * The browser also moves the content by itself: when it gets shorter, and when the text above changes its height, to hold
+ * in place what shows. Safari can miss that place by 40 px. So a move that comes with a shorter content is never one of
+ * the visitor, and one that comes with a longer content is theirs only if they did something to the list. Without a sign
+ * of them, a move down can still be theirs, as with a screen reader, but not a move up.
  */
 export function readScroll(mode: ScrollMode, { from, hasVisitorInput, target, to }: Scroll): null | ScrollMode {
   const distance = target - to.top;
@@ -40,9 +42,9 @@ export function readScroll(mode: ScrollMode, { from, hasVisitorInput, target, to
   if (isAboveTarget && to.end === from.end && Math.abs(move) <= POSITION_TOLERANCE) return null;
   if (mode === 'gliding' && !hasVisitorInput) return mode;
 
-  const isContentShorter = to.end < from.end;
-  if (isAboveTarget) return move < -POSITION_TOLERANCE && !isContentShorter && hasVisitorInput ? 'above' : mode;
+  const canBeVisitor = hasVisitorInput ? to.end >= from.end : to.end === from.end;
+  if (isAboveTarget) return move < -POSITION_TOLERANCE && canBeVisitor && hasVisitorInput ? 'above' : mode;
   if (distance >= -POSITION_TOLERANCE) return 'following';
   // a target that moves up leaves them under it too: the chat goes up with it for those who follow
-  return mode === 'above' || (move !== 0 && !isContentShorter) ? 'under' : mode;
+  return mode === 'above' || (move !== 0 && canBeVisitor) ? 'under' : mode;
 }

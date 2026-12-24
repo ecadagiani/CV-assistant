@@ -68,7 +68,7 @@ export const useCreateContextChatScroll = () => {
   const isHistory = !messages.some(({ isOwn, isPast }) => isOwn && !isPast);
   const shownMessages = useRef<ChatMessage[]>([]);
   const modeRef = useRef<ScrollMode>('following');
-  /** The visitor did something to the list since the last smooth scroll of the chat: a move can be theirs. */
+  /** The visitor did something to the list since the chat last glided, or was asked for its target: a move can be theirs. */
   const hasVisitorInput = useRef(false);
   const lastPosition = useRef<ScrollPosition>({ end: 0, top: 0 });
   const lastAnchor = useRef<Anchor | null>(null);
@@ -106,7 +106,10 @@ export const useCreateContextChatScroll = () => {
     fitFreeSpace(messageList);
     // WebKit has not always sent the event of the last scroll of the visitor yet
     readPosition(messageList);
-    if (isAsked) modeRef.current = 'following';
+    if (isAsked) {
+      modeRef.current = 'following';
+      hasVisitorInput.current = false;
+    }
     if (modeRef.current === 'above' || modeRef.current === 'under') return;
 
     const { end, top } = getScrollPosition(messageList);
