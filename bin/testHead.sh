@@ -9,6 +9,7 @@ if [ -n "$(git status --porcelain client contract)" ]; then
   exit 1
 fi
 commit=$(git rev-parse HEAD)
+gh api "repos/{owner}/{repo}/commits/$commit" --silent # fails now, not after the tests, when it is not pushed
 npm run test:e2e --workspace client -- e2e/head
 gh api "repos/{owner}/{repo}/statuses/$commit" --silent \
   -f state=success -f context='Head tests (local)' -f description='Played on a computer with npm run test_head'

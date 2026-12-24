@@ -5,6 +5,8 @@ name: Head tests
 # gets the status here.
 on:
   pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited] # edited: its base becomes main
 
 permissions:
   pull-requests: read
