@@ -68,6 +68,21 @@ describe('layoutTimeline', () => {
     expect(longestDetour(layout.items)).toBe(39);
   });
 
+  it.each([
+    ['takes months that leave an item 44 px under its own', [months(0, 4), months(4, 4)], 16, 44],
+    [
+      'takes months that leave an item 46 px under its own',
+      [0, 1, 2, 3, 4].map((index) => months(index * 7, 7)),
+      17,
+      46,
+    ],
+    // with a height of 15, the second item of the first career would be 51 px under its months
+  ])('%s, and not 51 px', (_, events, pitch, detour) => {
+    const { layout } = layOut(events);
+    expect(layout.pitch).toBe(pitch);
+    expect(longestDetour(layout.items)).toBe(detour);
+  });
+
   it('takes the height that keeps the items the nearest when none keeps them within 48 px', () => {
     const { layout } = layOut(Array.from({ length: 5 }, (_, index) => months(index * 3, 3)));
     expect(layout.pitch).toBe(18);

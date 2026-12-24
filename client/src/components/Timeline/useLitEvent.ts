@@ -5,8 +5,8 @@ import { useState } from 'react';
 const isInDialog = (element: EventTarget | null) => element instanceof Element && element.closest('dialog') !== null;
 
 /**
- * Whether the focus goes from a card or a line to its detail, moves there or comes back: the card stays as it was before. Safari
- * makes the focus that comes back visible even for a finger, and the card would stay lit until the next tap.
+ * Whether the focus goes from a card or a line to its detail, moves there or comes back: the card stays as it was before.
+ * Safari makes the focus that comes back visible even for a finger, and the card would stay lit until the next tap.
  */
 const isAboutDetail = ({ relatedTarget, target }: FocusEvent) => isInDialog(target) || isInDialog(relatedTarget);
 

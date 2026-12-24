@@ -145,4 +145,10 @@ describe.each(SCHEMES)('the contrast in %s', (scheme) => {
   it.each(['ground', 'wall'])('lets a month with one event be seen on %s', (ground) => {
     expect(contrast(mixWithInk('level-1', ground, scheme), ground, scheme)).toBeGreaterThanOrEqual(3);
   });
+
+  it.each(['ground', 'wall'])('takes a month further from %s with each of its events', (ground) => {
+    const shades = ['level-0', 'level-1', 'level-2'].map((level) => mixWithInk(level, ground, scheme));
+    const contrasts = [...shades, 'ink-1'].map((shade) => contrast(shade, ground, scheme));
+    expect(contrasts).toStrictEqual(contrasts.toSorted((a, b) => a - b));
+  });
 });

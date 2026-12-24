@@ -183,8 +183,8 @@ test('goes through every period and step with the keyboard, from the top', async
   }
 });
 
-/** What tells the squares apart, for each number of events: one look for all the squares of the same number. */
-async function expectOneLookByLevel(page: Page, property: 'backgroundColor' | 'backgroundImage') {
+/** What the squares of each number of events look like: the same for all of them, and unlike the others. */
+async function looksOfLevels(page: Page, property: 'backgroundColor' | 'backgroundImage') {
   await openAnswer(page, DESKTOP);
   await expect(items(page).first()).toBeVisible();
   const looks = await timeline(page)
@@ -198,10 +198,22 @@ async function expectOneLookByLevel(page: Page, property: 'backgroundColor' | 'b
   expect([...lookOf.keys()].sort()).toStrictEqual(['0', '1', '2', '3', 'now']);
   expect(new Set(lookOf.values()).size).toBe(5);
   expect(looks.filter(([level, look]) => lookOf.get(level) !== look)).toStrictEqual([]);
+  return lookOf;
 }
 
 test('gives a month a shade for its number of events', async ({ page }) => {
-  await expectOneLookByLevel(page, 'backgroundColor');
+  await looksOfLevels(page, 'backgroundColor');
+});
+
+test('cuts the text of a card after two lines, which keeps the cards near their months', async ({ page }) => {
+  await openAnswer(page, DESKTOP);
+  await expect(items(page).first()).toBeVisible();
+  const nbLines = await timeline(page)
+    .locator('article h3 + p')
+    .evaluateAll((texts) => texts.map((text) => text.clientHeight / parseFloat(getComputedStyle(text).lineHeight)));
+
+  expect(nbLines).toHaveLength(16);
+  expect(new Set(nbLines)).toStrictEqual(new Set([2]));
 });
 
 test.describe('in the colors of the visitor', () => {
@@ -209,6 +221,8 @@ test.describe('in the colors of the visitor', () => {
   test.skip(({ browserName }) => browserName === 'webkit', 'WebKit has no forced colors');
 
   test('fills a month up with its number of events', async ({ page }) => {
-    await expectOneLookByLevel(page, 'backgroundImage');
+    const looks = await looksOfLevels(page, 'backgroundImage');
+    const heights = ['0', '1', '2', '3'].map((level) => /[\d.]+%/.exec(looks.get(level) ?? '')?.[0]);
+    expect(heights).toStrictEqual(['0%', '33%', '67%', '100%']);
   });
 });

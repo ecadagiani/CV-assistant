@@ -155,6 +155,7 @@ test('prints a career in the order of the screen, with the whole text of its car
     expect(await text.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
   }
   await expect(cards.getByRole('button', { name: /^Read more/ }).first()).toBeHidden();
+  await expect(career.locator('svg')).toBeHidden();
   // read last: a whole text makes its card higher, and the page learns it a moment after the change of media
   expect(await order()).toStrictEqual(orderOnScreen);
 });
