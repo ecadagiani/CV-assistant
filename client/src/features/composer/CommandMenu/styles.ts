@@ -1,7 +1,7 @@
 import styled, { css, keyframes } from 'styled-components';
 
 import { DISABLED, disabledColors, fullColors, invertedColors } from 'src/styles/controls';
-import { stillContent } from 'src/styles/still';
+import { noPageDragFromContent } from 'src/styles/noPageDrag';
 import { unselectable } from 'src/styles/unselectable';
 import GlyphButton from 'src/ui/GlyphButton';
 
@@ -47,7 +47,7 @@ export const Panel = styled.div`
   animation: ${unroll} var(--d-menu);
 
   > * {
-    ${stillContent}
+    ${noPageDragFromContent}
   }
 `;
 

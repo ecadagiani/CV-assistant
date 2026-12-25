@@ -69,11 +69,11 @@ export function getDurationText(language: string, monthCount: number): string {
 
 /** When an event took place: since a month, in one month, or from one month to another, with the duration. */
 export function getEventPeriodText(
-  t: (key: 'eventSince', options: { date: string }) => string,
+  t: (key: 'event_since', options: { date: string }) => string,
   language: string,
   { first, isOngoing, last }: EventPeriod,
 ): string {
-  if (isOngoing) return t('eventSince', { date: getMonthText(language, first) });
+  if (isOngoing) return t('event_since', { date: getMonthText(language, first) });
   if (first === last) return getMonthText(language, first);
   return joinFacts([getMonthRangeText(language, first, last), getDurationText(language, last - first + 1)]);
 }

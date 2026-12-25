@@ -35,7 +35,7 @@ function shownRectIn(page: Element, element: Element | null | undefined): null |
   return rect && rect.height > 0 && rect.width > 0 ? rect : null;
 }
 
-/** Without its side padding, which its lines do not enter. */
+/** Measures the space of the text in a field. Its side padding is left out: no line enters it. */
 function fieldIn(page: Element, element: Element | null): null | TextField {
   const rect = shownRectIn(page, element);
   if (!element || !rect) return null;

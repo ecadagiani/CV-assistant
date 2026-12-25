@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 
-import { stillBox } from 'src/styles/still';
+import { noPageDragFromBox } from 'src/styles/noPageDrag';
 
 /** The box around the field shows its focus: a ring here would cross the edges of that box. */
 export const TextArea = styled.textarea`
@@ -19,7 +19,7 @@ export const TextArea = styled.textarea`
   field-sizing: content;
   resize: none;
   scrollbar-width: none;
-  ${stillBox}
+  ${noPageDragFromBox}
 
   &:focus-visible {
     outline: none;

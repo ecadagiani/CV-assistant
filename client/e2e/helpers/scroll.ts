@@ -18,7 +18,7 @@ export const waitForScrollEndOf = (scroller: Locator): Promise<number> =>
     let stillFrameCount = 0;
     while (stillFrameCount < 10) {
       await new Promise(requestAnimationFrame);
-      // over a keyboard, the box also has an animation on the timeline of its scroll (still.ts), which never ends
+      // over a keyboard, the box also has an animation on the timeline of its scroll (noPageDrag.ts), which never ends
       const isAnimated = box.getAnimations().some(({ timeline }) => timeline instanceof DocumentTimeline);
       stillFrameCount = box.scrollTop === top && !isAnimated ? stillFrameCount + 1 : 0;
       top = box.scrollTop;

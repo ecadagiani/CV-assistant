@@ -23,6 +23,7 @@ function StepLine({ dated: { event, period } }: { dated: DatedEvent }) {
         }}
         type="button"
       >
+        {/* data-date: the line of the timeline arrives at the first one of the list, measured by useItemSizes.ts */}
         <Styled.StepDate data-date>{getShortRangeText(i18n.language, period.first, period.last)}</Styled.StepDate>{' '}
         <Styled.StepTitle>{event.title}</Styled.StepTitle>
       </Styled.StepButton>

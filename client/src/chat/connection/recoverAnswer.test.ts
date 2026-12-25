@@ -21,7 +21,7 @@ import { findAnswers, recoverAnswer } from './recoverAnswer';
 vi.mock('src/services/api');
 
 /** A question as the server keeps it: with an id of its own. */
-const asked = (text: string) =>
+const serverQuestion = (text: string) =>
   ({
     content: { content: { text }, language: 'en', type: USER_MESSAGE_TYPE.DEFAULT },
     date: '2026-12-07T10:00:00.000Z',
@@ -32,14 +32,14 @@ const asked = (text: string) =>
 
 describe('findAnswers', () => {
   it('should give what follows the last question of the page in the history', () => {
-    const history = [serverText('greeting', 'Hello'), asked('Who is Alex?'), serverText('a1', 'A developer.')];
+    const history = [serverText('greeting', 'Hello'), serverQuestion('Who is Alex?'), serverText('a1', 'A developer.')];
     const messages = [storedText('greeting', 'Hello'), storedQuestion('q1', 'Who is Alex?')];
 
     expect(findAnswers(history, messages)).toStrictEqual([serverText('a1', 'A developer.')]);
   });
 
   it('should find the question when the server trimmed its text', () => {
-    const history = [asked('Who is Alex?'), serverText('a1', 'A developer.')];
+    const history = [serverQuestion('Who is Alex?'), serverText('a1', 'A developer.')];
 
     expect(findAnswers(history, [storedQuestion('q1', ' Who is Alex? ')])).toStrictEqual([
       serverText('a1', 'A developer.'),
@@ -47,25 +47,29 @@ describe('findAnswers', () => {
   });
 
   it.each([
-    ['the answer is not ready', [asked('Who is Alex?')], [storedQuestion('q1', 'Who is Alex?')]],
+    ['the answer is not ready', [serverQuestion('Who is Alex?')], [storedQuestion('q1', 'Who is Alex?')]],
     [
       'the last question of the server is another one',
-      [asked('Hi'), serverText('a1', 'Hello')],
+      [serverQuestion('Hi'), serverText('a1', 'Hello')],
       [storedQuestion('q1', 'Who is Alex?')],
     ],
     [
       'the server only knows the first of two equal questions',
-      [asked('Who is Alex?'), serverText('a1', 'A developer.')],
+      [serverQuestion('Who is Alex?'), serverText('a1', 'A developer.')],
       [storedQuestion('q1', 'Who is Alex?'), storedText('a1', 'A developer.'), storedQuestion('q2', 'Who is Alex?')],
     ],
-    ['the visitor has asked nothing', [asked('Hi'), serverText('a1', 'Hello')], [storedText('greeting', 'Hello')]],
+    [
+      'the visitor has asked nothing',
+      [serverQuestion('Hi'), serverText('a1', 'Hello')],
+      [storedText('greeting', 'Hello')],
+    ],
   ])('should give nothing when %s', (_case, history, messages) => {
     expect(findAnswers(history, messages)).toStrictEqual([]);
   });
 
   it('should not take the answer to a canceled contact form for the one to a sent form', () => {
     const canceled = {
-      ...asked(''),
+      ...serverQuestion(''),
       content: { content: {}, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL },
     };
     const sent = {
@@ -81,24 +85,10 @@ describe('findAnswers', () => {
   });
 
   it('should complete the text that the visitor was reading in its place', () => {
-    const history = [asked('Who is Alex?'), serverLlmText('a1', 'A developer.')];
+    const history = [serverQuestion('Who is Alex?'), serverLlmText('a1', 'A developer.')];
     const messages = [storedQuestion('q1', 'Who is Alex?'), storedLlmText('a1', 'A dev')];
 
     expect(findAnswers(history, messages)).toStrictEqual([serverLlmText('a1', 'A developer.')]);
-  });
-
-  it('should put an error after the text that the visitor was reading', () => {
-    const history = [asked('Who is Alex?'), serverText('a1', 'An error occurred.')];
-    const messages = [storedQuestion('q1', 'Who is Alex?'), storedLlmText('a1', 'A dev')];
-
-    expect(findAnswers(history, messages)).toStrictEqual([serverText('a1_end', 'An error occurred.')]);
-  });
-
-  it('should put an error in the place of a text that had not started', () => {
-    const history = [asked('Who is Alex?'), serverText('a1', 'An error occurred.')];
-    const messages = [storedQuestion('q1', 'Who is Alex?'), storedLlmText('a1', '')];
-
-    expect(findAnswers(history, messages)).toStrictEqual([serverText('a1', 'An error occurred.')]);
   });
 });
 
@@ -108,7 +98,7 @@ describe('recoverAnswer', () => {
   const START = {
     buttons: [{ payload: 'skills', text: 'Skills' }],
     conversationId: 'conversation-1',
-    responses: [asked('Who is Alex?'), serverText('a1', 'A developer.')],
+    responses: [serverQuestion('Who is Alex?'), serverText('a1', 'A developer.')],
     userId: 'user-1',
   };
 
@@ -128,6 +118,43 @@ describe('recoverAnswer', () => {
     expect(store.get(answerState)).toBe('none');
   });
 
+  it('should show the error below the text that the visitor was reading when the LLM broke off', async () => {
+    vi.mocked(postStart).mockResolvedValue({
+      ...START,
+      responses: [
+        serverQuestion('Who is Alex?'),
+        serverLlmText('a1', 'A developer and'),
+        serverText('a2', 'An error occurred.'),
+      ],
+    });
+    const store = createStore();
+    store.set(messagesState, [storedQuestion('q1', 'Who is Alex?'), storedLlmText('a1', 'A dev')]);
+
+    await recoverAnswer(store, HANDLERS);
+
+    expect(store.get(messagesState)).toStrictEqual([
+      storedQuestion('q1', 'Who is Alex?'),
+      storedLlmText('a1', 'A developer and'),
+      storedText('a2', 'An error occurred.'),
+    ]);
+  });
+
+  it('should show the error in place of the text when the LLM failed before its first word', async () => {
+    vi.mocked(postStart).mockResolvedValue({
+      ...START,
+      responses: [serverQuestion('Who is Alex?'), serverText('a1', 'An error occurred.')],
+    });
+    const store = createStore();
+    store.set(messagesState, [storedQuestion('q1', 'Who is Alex?'), storedLlmText('a1', '')]);
+
+    await recoverAnswer(store, HANDLERS);
+
+    expect(store.get(messagesState)).toStrictEqual([
+      storedQuestion('q1', 'Who is Alex?'),
+      storedText('a1', 'An error occurred.'),
+    ]);
+  });
+
   it('should give the question the language of the answer that it finds', async () => {
     vi.mocked(postStart).mockResolvedValue({ ...START, language: 'fr' });
     const store = createStore();
@@ -139,7 +166,7 @@ describe('recoverAnswer', () => {
   });
 
   it('should go on waiting when the answer is not in the history', async () => {
-    vi.mocked(postStart).mockResolvedValue({ ...START, responses: [asked('Who is Alex?')] });
+    vi.mocked(postStart).mockResolvedValue({ ...START, responses: [serverQuestion('Who is Alex?')] });
     const store = createStore();
     store.set(messagesState, [storedQuestion('q1', 'Who is Alex?')]);
     store.set(answerState, 'pending');

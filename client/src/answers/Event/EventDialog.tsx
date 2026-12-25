@@ -39,7 +39,7 @@ function EventDialog({ event, onClose, periodText }: EventDialogProps) {
       {otherNames && <Styled.OtherSkills>{otherNames}</Styled.OtherSkills>}
       {captures.length > 0 && (
         <Styled.Section>
-          <Styled.Heading>{t('Captures')}</Styled.Heading>
+          <Styled.Heading>{t('Screenshots')}</Styled.Heading>
           <Captures captures={captures} eventTitle={title} />
         </Styled.Section>
       )}

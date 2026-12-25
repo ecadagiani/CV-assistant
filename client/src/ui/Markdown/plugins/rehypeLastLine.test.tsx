@@ -1,4 +1,4 @@
-/** The style shows a cell after the marked element, at the end of a text that the AI is writing. */
+/** The style shows a small square after the marked element, at the end of a text that the AI is writing. */
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 

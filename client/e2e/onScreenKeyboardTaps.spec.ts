@@ -32,7 +32,7 @@ test('scrolls to the last answer at the first tap on "Latest answer"', async ({ 
   await askForLongAnswer(page, api, LAST_QUESTION);
   await openKeyboard(page, chatInput(page), HEIGHT_ABOVE_KEYBOARD);
   await wheel(page, -5000);
-  // keeps the page still in Safari when the finger slides from the text of the button: still.ts says how
+  // keeps the page in place in Safari when the finger slides from the text of the button: noPageDrag.ts says how
   await expect(latestAnswerButton(page)).toHaveCSS('pointer-events', /^visiblePainted$/i);
 
   await latestAnswerButton(page).tap();

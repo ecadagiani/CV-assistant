@@ -37,6 +37,7 @@ function Conversation({ currentExchangeRef, ref, welcomeSlotRef }: ConversationP
   const tallAnswers = useTallAnswers();
 
   return (
+    // the ids are for the browser tests alone: message-list is what scrolls, messages-container is its content
     <Styled.Scroller id="message-list" ref={ref} {...boxProps}>
       <Styled.Flow $isArrival={isArrival} id="messages-container" ref={contentRef}>
         {isArrival && (

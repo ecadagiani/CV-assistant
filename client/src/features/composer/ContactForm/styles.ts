@@ -3,7 +3,7 @@ import styled from 'styled-components';
 import { MEDIA } from 'src/styles/breakpoints';
 import { DISABLED, disabledColors, ENABLED, fullColors } from 'src/styles/controls';
 import { underline } from 'src/styles/link';
-import { stillBox } from 'src/styles/still';
+import { noPageDragFromBox } from 'src/styles/noPageDrag';
 
 import { errorStyle, FIELD_ALONE } from './fieldStyles';
 
@@ -50,7 +50,7 @@ export const Fields = styled.div`
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  ${stillBox}
+  ${noPageDragFromBox}
 
   @media ${MEDIA.phone} {
     grid-template-columns: minmax(0, 1fr);

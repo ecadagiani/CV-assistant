@@ -1,4 +1,4 @@
-/** What the visitor types: a question, a command, or the fields of the contact form. */
+/** The form under the conversation, and what the visitor types in it: a question, a command, or the contact fields. */
 import { atom } from 'jotai';
 
 import type { ChatInput } from '@cv-assistant/contract/payloads.ts';
@@ -7,6 +7,7 @@ import { DEFAULT_INPUT, INPUT_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 
 import { lastVisitorMessageTypeState } from './exchanges';
 
+/** The form that shows, the question field or the contact form, with the values that the server sent back for it. */
 export const currentInputState = atom<ChatInput>(DEFAULT_INPUT);
 
 /** Typed alone in the question field, it opens the menu of commands. */

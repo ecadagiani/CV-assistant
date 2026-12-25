@@ -11,14 +11,14 @@ import { css, keyframes } from 'styled-components';
  */
 const HELD_PAGE = ':root[data-keyboard]:not([data-zoomed])';
 
-/** Everything but up and down: in Chrome on Android, a finger that goes sideways moves the caret of a field. */
-const STILL = 'pan-x pinch-zoom';
+/** Only up and down are forbidden: in Chrome on Android, a finger that goes sideways moves the caret of a field. */
+const NO_VERTICAL_DRAG = 'pan-x pinch-zoom';
 
 /** For the page, and for what sets its own pointer-events. */
-export const stillPage = css`
+export const noPageDrag = css`
   ${HELD_PAGE} & {
     pointer-events: visiblepainted;
-    touch-action: ${STILL};
+    touch-action: ${NO_VERTICAL_DRAG};
   }
 `;
 
@@ -36,10 +36,10 @@ const freeFinger = keyframes`
  * animation on a scroll timeline tells: it only runs when there is something to scroll, and then frees the finger.
  * A browser without these timelines leaves the finger free in every box.
  */
-const stillUnlessScrolls = (scroller: 'nearest' | 'self') => css`
+const noPageDragUnlessScrolls = (scroller: 'nearest' | 'self') => css`
   @supports (animation-timeline: scroll()) {
     ${HELD_PAGE} & {
-      touch-action: var(--touch-action, ${STILL});
+      touch-action: var(--touch-action, ${NO_VERTICAL_DRAG});
       animation: ${freeFinger} linear;
       animation-timeline: scroll(${scroller});
     }
@@ -47,7 +47,7 @@ const stillUnlessScrolls = (scroller: 'nearest' | 'self') => css`
 `;
 
 /** For a scrollable box without another animation. */
-export const stillBox = stillUnlessScrolls('self');
+export const noPageDragFromBox = noPageDragUnlessScrolls('self');
 
 /** For the content of a scrollable box that has an animation of its own. */
-export const stillContent = stillUnlessScrolls('nearest');
+export const noPageDragFromContent = noPageDragUnlessScrolls('nearest');

@@ -91,7 +91,10 @@ export const Text = styled.div`
     margin-top: 0;
   }
 
-  /* more text is coming. The cell takes no space: it never wraps to its own line, and nothing moves when it leaves */
+  /*
+    A small square shows that more text is coming. It takes no space: it never wraps to its own line, and nothing moves
+    when it leaves.
+  */
   [data-last-line]::after {
     content: '';
     display: inline-block;
@@ -198,7 +201,7 @@ export const Table = styled.table`
 
   th,
   td {
-    /* the right side also leaves room for the cell that ends a text being written */
+    /* the right side also leaves room for the small square that ends a text being written */
     padding: 8px 2ch 8px 0;
     text-align: start;
     vertical-align: top;

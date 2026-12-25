@@ -23,8 +23,8 @@ function NoticeContent({ notice }: { notice: Notice }) {
   switch (notice.type) {
     case 'charactersLeft':
       return notice.charactersLeft > 0
-        ? t('charactersLeft', { count: notice.charactersLeft })
-        : t('charactersLimit', { max: DEFAULT_INPUT_MAX_LENGTH });
+        ? t('characters_left', { count: notice.charactersLeft })
+        : t('characters_limit', { max: DEFAULT_INPUT_MAX_LENGTH });
     case 'cleared':
       return <ClearedNotice conversationId={notice.conversationId} />;
     case 'draftKept':

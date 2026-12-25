@@ -70,7 +70,7 @@ test('lets a finger scroll nothing above the keyboard, except a text longer than
 
   await openKeyboard(page, field, 430);
   await expect(page.getByRole('main')).toHaveCSS('touch-action', 'pan-x pinch-zoom');
-  // makes Safari apply the new touch-action to the texts: still.ts says why
+  // makes Safari apply the new touch-action to the texts: noPageDrag.ts says why
   await expect(page.getByRole('main')).toHaveCSS('pointer-events', /^visiblePainted$/i);
   await expect(field).toHaveCSS('touch-action', 'pan-x pinch-zoom');
 

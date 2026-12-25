@@ -13,7 +13,7 @@ const FACING = 0.05;
 /** ...or after this time, in seconds, if something keeps the head from turning. */
 const LONGEST_TURN = 1.4;
 
-type VoiceStage = {
+type VoiceSituation = {
   /** The angle between the head and the visitor, once it turns to them to speak. */
   angleLeft: null | number;
   /** False while the head is away or offline: a text that comes then is never said, not even later. */
@@ -55,7 +55,7 @@ const start = (speech: Speech): Saying => ({
   widestAngle: 0,
 });
 
-function turn(saying: Saying, dt: number, { angleLeft, isReady }: VoiceStage): Saying {
+function turn(saying: Saying, dt: number, { angleLeft, isReady }: VoiceSituation): Saying {
   const widestAngle = Math.max(saying.widestAngle, angleLeft ?? 0);
   const hasTurned = angleLeft !== null && angleLeft < Math.max(FACING, TURN_LEFT * widestAngle);
   const canTalk = isReady && (hasTurned || saying.turningFor > LONGEST_TURN);
@@ -87,16 +87,16 @@ export function createVoice() {
 
   return {
     skip,
-    step: (dt: number, stage: VoiceStage): Voice => {
-      if (stage.speech && stage.canSpeak) listenTo(stage.speech);
-      else skip(stage.speech);
+    step: (dt: number, situation: VoiceSituation): Voice => {
+      if (situation.speech && situation.canSpeak) listenTo(situation.speech);
+      else skip(situation.speech);
       // once done it lets the visitor read, even if the text still grows
       if (!saying || saying.talkingFor >= (saying.marks.at(-1)?.at ?? 0)) {
         saying = null;
         return { opening: 0, phase: 'silent' };
       }
 
-      if (saying.phase === 'turning') saying = turn(saying, dt, stage);
+      if (saying.phase === 'turning') saying = turn(saying, dt, situation);
       if (saying.phase === 'turning') return { opening: 0, phase: 'turning' };
       const talkingFor = saying.talkingFor + dt;
       saying = { ...saying, talkingFor };

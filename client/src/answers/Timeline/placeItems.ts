@@ -1,7 +1,10 @@
 /** Stacks the items of the timeline, each as near as possible to its months. */
 
 export const ITEM_GAP = 14;
-/** How many months lower an item can start and still go before one that is ready. All are tried, the best is kept. */
+/**
+ * How far below the next free place an item can stand and still come next, in months. No distance suits every career:
+ * `placeItems` tries them all, and keeps the stack that stands nearest to its months.
+ */
 const REACHES = [0, 1, 2, 3, 4];
 /** Between a line and the end of a bracket that it clears. */
 const CLEARANCE = 4;

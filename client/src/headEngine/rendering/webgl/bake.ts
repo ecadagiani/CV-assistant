@@ -44,7 +44,7 @@ function drawSlices(
   gl.deleteFramebuffer(framebuffer);
 }
 
-/** Otherwise the first frame would wait for the graphics card, and the page with it. */
+/** Waits for the graphics card to draw the textures: otherwise the first frame would wait for it, and the page too. */
 async function waitForDrawing(gl: WebGL2RenderingContext): Promise<void> {
   const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   if (!fence) return; // the context is lost

@@ -14,7 +14,7 @@ export const plainPalette = (color: `#${string}`): HeadPalette => ({
 /** The head on the right of a page of 1440 × 900 pixels, at rest. */
 export const HEAD_INPUT: HeadInput = {
   activity: 'idle',
-  isCalm: false,
+  isStill: false,
   palette: plainPalette('#000000'),
   places: {
     caret: { x: 200, y: 850 },

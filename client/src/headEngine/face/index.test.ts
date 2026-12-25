@@ -4,10 +4,10 @@ import { createFace } from '.';
 import { HEAD_INPUT, plainPalette } from '../../../test/helpers/headInput';
 
 const HEAD = { center: { x: 1100, y: 420 }, size: 500 };
-const STAGE = { head: HEAD, input: HEAD_INPUT, pointer: null };
-const OFFLINE = { ...STAGE, input: { ...HEAD_INPUT, activity: 'off' } } as const;
-const CALM = { ...STAGE, input: { ...HEAD_INPUT, isCalm: true } };
-const WITHOUT_SLOT = { ...STAGE, input: { ...HEAD_INPUT, places: { ...HEAD_INPUT.places, slot: null } } };
+const SITUATION = { head: HEAD, input: HEAD_INPUT, pointer: null };
+const OFFLINE = { ...SITUATION, input: { ...HEAD_INPUT, activity: 'off' } } as const;
+const STILL = { ...SITUATION, input: { ...HEAD_INPUT, isStill: true } };
+const WITHOUT_SLOT = { ...SITUATION, input: { ...HEAD_INPUT, places: { ...HEAD_INPUT.places, slot: null } } };
 const ON_THE_BROW = { isTouch: false, place: { x: 1100, y: 300 } };
 const SPEECH = { id: 'a', isGreeting: false, text: 'a'.repeat(5000) };
 
@@ -17,7 +17,7 @@ describe('createFace', () => {
       { absence: 0.5, seconds: 1.1 },
       { absence: 0, seconds: 2.2 },
     ])('should miss $absence of the head when $seconds s have passed', ({ absence, seconds }) => {
-      expect(createFace(() => 0.5).step(seconds, STAGE).absence).toBe(absence);
+      expect(createFace(() => 0.5).step(seconds, SITUATION).absence).toBe(absence);
     });
 
     it('should be over at once when the visitor could not see it', () => {
@@ -25,7 +25,7 @@ describe('createFace', () => {
 
       face.skipArrival();
 
-      expect(face.step(0.016, STAGE).absence).toBe(0);
+      expect(face.step(0.016, SITUATION).absence).toBe(0);
     });
 
     it('should not start when the page has no place for the head', () => {
@@ -37,7 +37,7 @@ describe('createFace', () => {
     it('should be gone when the connection was lost 1.1 s ago', () => {
       const face = createFace(() => 0.5);
       face.skipArrival();
-      face.step(0.016, STAGE);
+      face.step(0.016, SITUATION);
 
       expect(face.step(1.1, OFFLINE)).toMatchObject({ absence: 1, activity: 'off' });
     });
@@ -45,7 +45,7 @@ describe('createFace', () => {
     it('should hang when the connection is lost', () => {
       const face = createFace(() => 0.5);
       face.skipArrival();
-      face.step(0.016, STAGE);
+      face.step(0.016, SITUATION);
 
       expect(face.step(1.1, OFFLINE).pose.pitch).toBeCloseTo(0.39);
     });
@@ -63,7 +63,7 @@ describe('createFace', () => {
       face.skipArrival();
       face.step(1.1, OFFLINE);
 
-      expect(face.step(1.1, STAGE).absence).toBe(0);
+      expect(face.step(1.1, SITUATION).absence).toBe(0);
     });
 
     it('should show nothing when the page opens without a connection', () => {
@@ -107,26 +107,26 @@ describe('createFace', () => {
       const pointer = { isTouch: false, place: { x: 1800, y: 420 } };
       const face = createFace(() => 0.5);
       face.skipArrival();
-      face.step(0.016, STAGE);
-      face.step(0.016, { ...STAGE, pointer });
+      face.step(0.016, SITUATION);
+      face.step(0.016, { ...SITUATION, pointer });
 
-      expect(face.step(0.6, { ...STAGE, pointer }).pose.yaw).toBeGreaterThan(0);
+      expect(face.step(0.6, { ...SITUATION, pointer }).pose.yaw).toBeGreaterThan(0);
     });
 
     it('should stay on the visitor when a finger presses the page', () => {
       const pointer = { isTouch: true, place: { x: 1800, y: 420 } };
       const face = createFace(() => 0.5);
       face.skipArrival();
-      face.step(0.016, STAGE);
-      face.step(0.016, { ...STAGE, pointer });
+      face.step(0.016, SITUATION);
+      face.step(0.016, { ...SITUATION, pointer });
 
-      expect(face.step(0.6, { ...STAGE, pointer }).pose.yaw).toBeLessThan(-0.2);
+      expect(face.step(0.6, { ...SITUATION, pointer }).pose.yaw).toBeLessThan(-0.2);
     });
   });
 
-  describe('a calm face', () => {
-    it('should be whole and still when the page opens', () => {
-      const frame = createFace(() => 0.5).step(0.016, { ...CALM, pointer: ON_THE_BROW });
+  describe('a still face', () => {
+    it('should be whole and at rest when the page opens', () => {
+      const frame = createFace(() => 0.5).step(0.016, { ...STILL, pointer: ON_THE_BROW });
 
       expect(frame).toMatchObject({
         absence: 0,
@@ -141,33 +141,33 @@ describe('createFace', () => {
 
     it('should change its colors at once when the theme changes', () => {
       const face = createFace(() => 0.5);
-      face.step(0.016, CALM);
+      face.step(0.016, STILL);
 
-      const { palette } = face.step(0.016, { ...CALM, input: { ...CALM.input, palette: plainPalette('#ffffff') } });
+      const { palette } = face.step(0.016, { ...STILL, input: { ...STILL.input, palette: plainPalette('#ffffff') } });
 
       expect(palette.head).toStrictEqual([1, 1, 1]);
     });
 
     it('should not arrive a second time when it moves again', () => {
       const face = createFace(() => 0.5);
-      face.step(0.016, CALM);
+      face.step(0.016, STILL);
 
-      expect(face.step(0.016, STAGE)).toMatchObject({ absence: 0, isMoving: true });
+      expect(face.step(0.016, SITUATION)).toMatchObject({ absence: 0, isMoving: true });
     });
 
     it('should move again when it was asleep before', () => {
       const face = createFace(() => 0.5);
       face.step(5, OFFLINE);
-      face.step(0.016, CALM);
+      face.step(0.016, STILL);
 
       expect(face.step(0.016, OFFLINE).isMoving).toBe(true);
     });
 
     it('should never say a text when it came before it moves again', () => {
       const face = createFace(() => 0.5);
-      face.step(0.016, { ...CALM, input: { ...CALM.input, speech: SPEECH } });
+      face.step(0.016, { ...STILL, input: { ...STILL.input, speech: SPEECH } });
 
-      expect(face.step(0.016, { ...STAGE, input: { ...HEAD_INPUT, speech: SPEECH } }).activity).toBe('idle');
+      expect(face.step(0.016, { ...SITUATION, input: { ...HEAD_INPUT, speech: SPEECH } }).activity).toBe('idle');
     });
   });
 
@@ -175,7 +175,7 @@ describe('createFace', () => {
     it('should ask for no more frame when its colors stay the same', () => {
       const face = createFace(() => 0.5);
       face.skipArrival();
-      face.step(0.016, STAGE);
+      face.step(0.016, SITUATION);
 
       expect(face.step(0.016, WITHOUT_SLOT).isMoving).toBe(false);
     });
@@ -184,7 +184,7 @@ describe('createFace', () => {
       const white = { ...WITHOUT_SLOT.input, palette: plainPalette('#ffffff') };
       const face = createFace(() => 0.5);
       face.skipArrival();
-      face.step(0.016, STAGE);
+      face.step(0.016, SITUATION);
 
       expect(face.step(0.016, { ...WITHOUT_SLOT, input: white }).isMoving).toBe(true);
     });

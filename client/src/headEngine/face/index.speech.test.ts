@@ -4,18 +4,18 @@ import { describe, expect, it } from 'vitest';
 import { createFace } from '.';
 import { HEAD_INPUT } from '../../../test/helpers/headInput';
 
-const STAGE = { head: { center: { x: 1100, y: 420 }, size: 500 }, input: HEAD_INPUT, pointer: null };
-const QUESTION = { ...STAGE, input: { ...HEAD_INPUT, activity: 'thinking' } } as const;
+const SITUATION = { head: { center: { x: 1100, y: 420 }, size: 500 }, input: HEAD_INPUT, pointer: null };
+const QUESTION = { ...SITUATION, input: { ...HEAD_INPUT, activity: 'thinking' } } as const;
 /** Two seconds with the mouth wide open. */
 const SPEECH = { id: 'a', isGreeting: false, text: 'a'.repeat(100) };
-const ANSWER = { ...STAGE, input: { ...HEAD_INPUT, activity: 'reading', speech: SPEECH } } as const;
+const ANSWER = { ...SITUATION, input: { ...HEAD_INPUT, activity: 'reading', speech: SPEECH } } as const;
 
 describe('createFace', () => {
   describe('a question', () => {
     it('should make the head nod when it has just come', () => {
       const face = createFace(() => 0.5);
       face.skipArrival();
-      face.step(0.016, STAGE);
+      face.step(0.016, SITUATION);
 
       expect(face.step(0.31, QUESTION).pose.pitch).toBeGreaterThan(0.2);
     });
@@ -75,13 +75,13 @@ describe('createFace', () => {
       expect(face.step(0.1, ANSWER).jaw).toBe(0);
     });
 
-    it('should wait for another turn when a calm moment interrupted the previous one', () => {
+    it('should wait for another turn when the face froze during the previous one', () => {
       const next = { ...ANSWER, input: { ...ANSWER.input, speech: { ...SPEECH, id: 'b' } } };
       const face = createFace(() => 0.5);
       face.skipArrival();
       face.step(0.1, ANSWER);
       face.step(0.1, ANSWER);
-      face.step(0.016, { ...STAGE, input: { ...HEAD_INPUT, isCalm: true } });
+      face.step(0.016, { ...SITUATION, input: { ...HEAD_INPUT, isStill: true } });
 
       expect(face.step(0.05, next)).toMatchObject({ activity: 'speaking', talking: 0 });
     });

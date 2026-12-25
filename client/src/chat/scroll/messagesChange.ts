@@ -4,10 +4,10 @@ export type Messages = readonly Pick<ChatMessage, 'id' | 'isOwn' | 'isPast'>[];
 
 type MessagesChange = {
   behavior: ScrollBehavior;
+  /** Scroll even if the visitor reads elsewhere: they sent the last message, or opened another conversation. */
+  evenIfReading: boolean;
   /** An answer came, or grew: a streamed one is a new object each time, with the same id. */
   hasNewAnswer: boolean;
-  /** The visitor sent the last message, or opened another conversation: they want to see it, wherever they are. */
-  isAsked: boolean;
 };
 
 export function readMessagesChange(previous: Messages, messages: Messages): MessagesChange {
@@ -18,7 +18,7 @@ export function readMessagesChange(previous: Messages, messages: Messages): Mess
     // 'auto' follows the CSS of the list: a smooth scroll to a new message. At once to a conversation that comes back,
     // and to the next lines of a stream: during a smooth scroll, Chromium ignores the visitor's wheel and touches
     behavior: isNewMessage && !lastMessage?.isPast ? 'auto' : 'instant',
+    evenIfReading: isNewConversation || (isNewMessage && lastMessage?.isOwn === true),
     hasNewAnswer: lastMessage !== previous.at(-1) && lastMessage?.isOwn === false,
-    isAsked: isNewConversation || (isNewMessage && lastMessage?.isOwn === true),
   };
 }

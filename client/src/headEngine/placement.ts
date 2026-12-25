@@ -62,7 +62,7 @@ const usualSlot = ({ width }: Size): Rect => ({ height: 240, width, x: 0, y: 0 }
 const STIFFNESS = 7;
 /** Closer than this, in pixels, the head has arrived. */
 const ARRIVED = 0.1;
-/** A new grid changes every cell: it waits until the slot has stood still for this time, in seconds. */
+/** How long the slot must have settled before the head gets a new grid, in seconds: a new grid changes every cell. */
 const REGRID_DELAY = 0.26;
 
 const standAt = ({ center, size }: HeadBox) => ({ size: atRest(size), x: atRest(center.x), y: atRest(center.y) });
@@ -78,22 +78,22 @@ const glide = (from: Motion, { center, size }: HeadBox, dt: number): Motion => (
 const gapBetween = (a: HeadBox, b: HeadBox): number =>
   Math.max(Math.abs(a.center.x - b.center.x), Math.abs(a.center.y - b.center.y), Math.abs(a.size - b.size));
 
-type Stage = { canvas: Size; isCalm: boolean; slot: null | Slot };
+type PlacementSituation = { canvas: Size; isStill: boolean; slot: null | Slot };
 
 const NOWHERE: HeadBox = { center: { x: 0, y: 0 }, size: 0 };
 
 /** Glides the head to its slot when the slot moves, and out of sight when there is none. */
-export function createPlacement(): { step: (dt: number, stage: Stage) => Placement } {
+export function createPlacement(): { step: (dt: number, situation: PlacementSituation) => Placement } {
   /** The last place of the head and the width of its canvas: the room keeps this size once the head has left. */
   let home: { canvasWidth: number; head: HeadBox } | null = null;
   let previousGoal = NOWHERE;
   let motion = standAt(NOWHERE);
   let heightInCells = HEIGHT_IN_CELLS.min;
-  let stillFor = 0;
+  let settledFor = 0;
   let isGone = true;
 
   return {
-    step: (dt, { canvas, isCalm, slot }) => {
+    step: (dt, { canvas, isStill, slot }) => {
       if (slot) {
         home = { canvasWidth: slot.canvasWidth, head: placeHead(slot, canvas) };
       } else if (home?.canvasWidth !== canvas.width) {
@@ -102,17 +102,17 @@ export function createPlacement(): { step: (dt: number, stage: Stage) => Placeme
         isGone = true;
       }
       const goal = slot ? home.head : outOfSight(home.head);
-      stillFor = gapBetween(previousGoal, goal) === 0 ? stillFor + dt : 0;
+      settledFor = gapBetween(previousGoal, goal) === 0 ? settledFor + dt : 0;
       previousGoal = goal;
 
       // after an absence it is there at once, instead of crossing the page from its old place
-      const isJumping = isCalm || isGone;
+      const isJumping = isStill || isGone;
       motion = isJumping ? standAt(goal) : glide(motion, goal, dt);
       const head = { center: { x: motion.x.value, y: motion.y.value }, size: motion.size.value };
       const isGliding = gapBetween(head, goal) > ARRIVED;
       isGone = !slot && !isGliding;
 
-      const isRegridding = !isJumping && slot !== null && stillFor < REGRID_DELAY;
+      const isRegridding = !isJumping && slot !== null && settledFor < REGRID_DELAY;
       if (slot && !isRegridding) heightInCells = measureInCells(goal, canvas);
 
       return {

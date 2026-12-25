@@ -44,7 +44,7 @@ describe('createPlacement', () => {
   it('should stand in its slot at once when the page opens', () => {
     const placement = createPlacement();
 
-    const { head, heightInCells, isMoving } = placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
+    const { head, heightInCells, isMoving } = placement.step(0.016, { canvas: PAGE, isStill: false, slot: SLOT });
 
     expect(head.center.x).toBe(1100);
     expect(heightInCells).toBe(50);
@@ -53,10 +53,10 @@ describe('createPlacement', () => {
 
   it('should be on its way when the slot moved 0.3 s ago', () => {
     const placement = createPlacement();
-    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
-    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: { ...SLOT, x: 0 } });
+    placement.step(0.016, { canvas: PAGE, isStill: false, slot: SLOT });
+    placement.step(0.016, { canvas: PAGE, isStill: false, slot: { ...SLOT, x: 0 } });
 
-    const { head, isMoving } = placement.step(0.3, { canvas: PAGE, isCalm: false, slot: { ...SLOT, x: 0 } });
+    const { head, isMoving } = placement.step(0.3, { canvas: PAGE, isStill: false, slot: { ...SLOT, x: 0 } });
 
     expect(head.center.x).toBeGreaterThan(300);
     expect(head.center.x).toBeLessThan(1100);
@@ -65,20 +65,20 @@ describe('createPlacement', () => {
 
   it('should have arrived when the slot moved three seconds ago', () => {
     const placement = createPlacement();
-    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
-    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: { ...SLOT, x: 0 } });
+    placement.step(0.016, { canvas: PAGE, isStill: false, slot: SLOT });
+    placement.step(0.016, { canvas: PAGE, isStill: false, slot: { ...SLOT, x: 0 } });
 
-    const { head, isMoving } = placement.step(3, { canvas: PAGE, isCalm: false, slot: { ...SLOT, x: 0 } });
+    const { head, isMoving } = placement.step(3, { canvas: PAGE, isStill: false, slot: { ...SLOT, x: 0 } });
 
     expect(head.center.x).toBeCloseTo(300);
     expect(isMoving).toBe(false);
   });
 
-  it('should jump to its slot when it is calm', () => {
+  it('should jump to its slot when the face is still', () => {
     const placement = createPlacement();
-    placement.step(0.016, { canvas: PAGE, isCalm: true, slot: SLOT });
+    placement.step(0.016, { canvas: PAGE, isStill: true, slot: SLOT });
 
-    const { head, isMoving } = placement.step(0.016, { canvas: PAGE, isCalm: true, slot: { ...SLOT, x: 0 } });
+    const { head, isMoving } = placement.step(0.016, { canvas: PAGE, isStill: true, slot: { ...SLOT, x: 0 } });
 
     expect(head.center.x).toBe(300);
     expect(isMoving).toBe(false);
@@ -89,12 +89,12 @@ describe('createPlacement', () => {
     { cells: 30, seconds: 0.27 },
   ])('should have $cells cells when its slot became smaller $seconds s ago', ({ cells, seconds }) => {
     const placement = createPlacement();
-    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
-    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: { ...SLOT, height: 342 } });
+    placement.step(0.016, { canvas: PAGE, isStill: false, slot: SLOT });
+    placement.step(0.016, { canvas: PAGE, isStill: false, slot: { ...SLOT, height: 342 } });
 
     const { heightInCells } = placement.step(seconds, {
       canvas: PAGE,
-      isCalm: false,
+      isStill: false,
       slot: { ...SLOT, height: 342 },
     });
 
@@ -103,11 +103,11 @@ describe('createPlacement', () => {
 
   it('should ask for more frames when its cells have yet to change', () => {
     const placement = createPlacement();
-    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
+    placement.step(0.016, { canvas: PAGE, isStill: false, slot: SLOT });
 
     const { heightInCells, isMoving } = placement.step(3, {
       canvas: PAGE,
-      isCalm: false,
+      isStill: false,
       slot: { ...SLOT, height: 342 },
     });
 
@@ -117,9 +117,9 @@ describe('createPlacement', () => {
 
   it('should leave by the top when it loses its slot', () => {
     const placement = createPlacement();
-    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
+    placement.step(0.016, { canvas: PAGE, isStill: false, slot: SLOT });
 
-    const { head, isMoving } = placement.step(3, { canvas: PAGE, isCalm: false, slot: null });
+    const { head, isMoving } = placement.step(3, { canvas: PAGE, isStill: false, slot: null });
 
     expect(head.center.y).toBeCloseTo(-500);
     expect(isMoving).toBe(false);
@@ -127,30 +127,30 @@ describe('createPlacement', () => {
 
   it('should stay exactly where it is when it is out of sight', () => {
     const placement = createPlacement();
-    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
-    const { head: outOfSight } = placement.step(3, { canvas: PAGE, isCalm: false, slot: null });
+    placement.step(0.016, { canvas: PAGE, isStill: false, slot: SLOT });
+    const { head: outOfSight } = placement.step(3, { canvas: PAGE, isStill: false, slot: null });
 
-    const { head } = placement.step(0.016, { canvas: PAGE, isCalm: false, slot: null });
+    const { head } = placement.step(0.016, { canvas: PAGE, isStill: false, slot: null });
 
     expect(head).toStrictEqual(outOfSight);
   });
 
   it('should be in its slot at once when it comes back from out of sight', () => {
     const placement = createPlacement();
-    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
-    placement.step(3, { canvas: PAGE, isCalm: false, slot: null });
+    placement.step(0.016, { canvas: PAGE, isStill: false, slot: SLOT });
+    placement.step(3, { canvas: PAGE, isStill: false, slot: null });
 
-    const { head } = placement.step(0.016, { canvas: PAGE, isCalm: false, slot: { ...SLOT, x: 0 } });
+    const { head } = placement.step(0.016, { canvas: PAGE, isStill: false, slot: { ...SLOT, x: 0 } });
 
     expect(head.center).toStrictEqual({ x: 300, y: expect.closeTo(335) as number });
   });
 
   it('should glide back when its slot returns before it is out of sight', () => {
     const placement = createPlacement();
-    placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
-    placement.step(0.3, { canvas: PAGE, isCalm: false, slot: null });
+    placement.step(0.016, { canvas: PAGE, isStill: false, slot: SLOT });
+    placement.step(0.3, { canvas: PAGE, isStill: false, slot: null });
 
-    const { head, isMoving } = placement.step(0.016, { canvas: PAGE, isCalm: false, slot: SLOT });
+    const { head, isMoving } = placement.step(0.016, { canvas: PAGE, isStill: false, slot: SLOT });
 
     expect(head.center.y).toBeLessThan(300);
     expect(isMoving).toBe(true);
@@ -162,10 +162,10 @@ describe('createPlacement', () => {
     { canvas: PAGE, from: PHONE, slot: PHONE_SLOT, x: 720 },
   ])('should be away at once when the canvas goes from $from.width to $canvas.width', ({ canvas, from, slot, x }) => {
     const placement = createPlacement();
-    placement.step(0.016, { canvas: from, isCalm: false, slot });
-    placement.step(0.016, { canvas, isCalm: false, slot }); // the page has not measured itself again yet
+    placement.step(0.016, { canvas: from, isStill: false, slot });
+    placement.step(0.016, { canvas, isStill: false, slot }); // the page has not measured itself again yet
 
-    const { head, isMoving } = placement.step(0.016, { canvas, isCalm: false, slot: null });
+    const { head, isMoving } = placement.step(0.016, { canvas, isStill: false, slot: null });
 
     expect(head.center).toStrictEqual({ x, y: expect.closeTo(-210.5, 1) as number });
     expect(isMoving).toBe(false);
@@ -173,10 +173,10 @@ describe('createPlacement', () => {
 
   it('should keep the size of its last slot when a keyboard makes the canvas shorter', () => {
     const placement = createPlacement();
-    placement.step(0.016, { canvas: PHONE, isCalm: false, slot: PHONE_SLOT });
-    placement.step(3, { canvas: PHONE, isCalm: false, slot: null });
+    placement.step(0.016, { canvas: PHONE, isStill: false, slot: PHONE_SLOT });
+    placement.step(3, { canvas: PHONE, isStill: false, slot: null });
 
-    const { head } = placement.step(0.016, { canvas: { height: 470, width: 390 }, isCalm: false, slot: null });
+    const { head } = placement.step(0.016, { canvas: { height: 470, width: 390 }, isStill: false, slot: null });
 
     expect(head.size).toBeCloseTo(150);
   });
@@ -184,7 +184,7 @@ describe('createPlacement', () => {
   it('should have its usual size when the page opens without a slot above a keyboard', () => {
     const placement = createPlacement();
 
-    const { head } = placement.step(0.016, { canvas: { height: 50, width: 390 }, isCalm: false, slot: null });
+    const { head } = placement.step(0.016, { canvas: { height: 50, width: 390 }, isStill: false, slot: null });
 
     expect(head.size).toBeCloseTo(210.5, 1);
   });

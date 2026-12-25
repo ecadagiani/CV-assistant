@@ -122,17 +122,17 @@ export class ConversationScroll implements ChatScroll {
 
   /** Follows a change of the conversation, once it is on the page. */
   follow({ isArrival, isWaiting, messages }: Conversation): void {
-    const { behavior, hasNewAnswer, isAsked } = readMessagesChange(this.#messages, messages);
+    const { behavior, evenIfReading, hasNewAnswer } = readMessagesChange(this.#messages, messages);
     if (this.#isWaiting && !isWaiting) this.#undoSafariJump();
     this.#isArrival = isArrival;
     this.#isWaiting = isWaiting;
     this.#messages = messages;
-    this.#goToTarget({ behavior, isAsked });
+    this.#goToTarget({ behavior, evenIfReading });
     if (hasNewAnswer && this.#mode === 'above') this.#setPlace(withUnseenAnswer(this.#place));
   }
 
   readonly showCurrentExchange = () => {
-    this.#goToTarget({ behavior: 'auto', isAsked: true });
+    this.#goToTarget({ behavior: 'auto', evenIfReading: true });
   };
 
   readonly focusCurrentExchange = () => {
@@ -153,15 +153,15 @@ export class ConversationScroll implements ChatScroll {
   /** The same object as long as nothing changes in it, as useSyncExternalStore requires. */
   readonly getPlace = () => this.#place;
 
-  /** Scrolls to the last exchange, unless the visitor reads elsewhere and has not asked for it. */
-  #goToTarget({ behavior, isAsked = false }: { behavior: ScrollBehavior; isAsked?: boolean }) {
+  /** Scrolls to the last exchange. A visitor who reads elsewhere stays there, unless `evenIfReading`. */
+  #goToTarget({ behavior, evenIfReading = false }: { behavior: ScrollBehavior; evenIfReading?: boolean }) {
     const list = this.listRef.current;
     if (!list) return;
 
     this.#fitFreeSpace(list);
     // WebKit may not have sent the event of the visitor's last scroll yet
     this.#updateMode(list);
-    if (isAsked) this.#followAgain();
+    if (evenIfReading) this.#followAgain();
 
     const { target, top } = this.#measurePosition(list);
     const { mode, shouldScroll } = decideFollow(this.#mode, { behavior, distanceToTarget: target - top });

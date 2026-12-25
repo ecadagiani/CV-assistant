@@ -122,7 +122,7 @@ describe('createVoice', () => {
       expect(voice.step(0.1, { ...READY, speech: LONG })).toStrictEqual(SILENCE);
     });
 
-    it('should be the one that the head skipped when it was calm', () => {
+    it('should be the one that the head skipped when it was still', () => {
       const voice = createVoice();
       voice.skip(LONG);
 

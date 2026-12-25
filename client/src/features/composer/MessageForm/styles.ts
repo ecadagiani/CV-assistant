@@ -50,7 +50,7 @@ export const Question = styled(TextArea)`
   max-height: max(var(--inside), min(6 * var(--t-field-line) + 2 * var(--line-space), 40cqh));
   padding: var(--line-space) 8px var(--line-space) 0;
   overflow-y: auto;
-  overscroll-behavior: contain; /* past its last line, the finger would move the page: see still.ts */
+  overscroll-behavior: contain; /* past its last line, the finger would move the page: see noPageDrag.ts */
   scroll-padding-block: calc(var(--line-space) + 3px);
 `;
 

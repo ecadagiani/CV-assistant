@@ -10,7 +10,7 @@ export type Pose = {
 
 export const STILL_POSE: Pose = { ...FACING_VISITOR, lift: 0, roll: 0 };
 
-type PostureStage = {
+type PostureSituation = {
   /** From 0 to 1: a head that is not there does not float. */
   absence: number;
   isThinking: boolean;
@@ -47,7 +47,7 @@ export const nodAt = (seconds: number): number =>
   seconds < NOD.time ? NOD.angle * Math.sin((Math.PI * seconds) / NOD.time) ** 2 : 0;
 
 /** Adds to the turns of the neck what keeps a head alive: slow waves whose periods never meet, a nod, the voice. */
-function poseOf({ absence, mouthEcho, neck, talking, time }: PostureStage, nod: number): Pose {
+function poseOf({ absence, mouthEcho, neck, talking, time }: PostureSituation, nod: number): Pose {
   const presence = 1 - absence;
   return {
     lift: presence * wave(0.034, 0.71, time) + absence * HANGING.lift,
@@ -74,13 +74,13 @@ export function createPosture() {
   let agitation = atRest(0);
 
   return {
-    step: (dt: number, stage: PostureStage): Posture => {
+    step: (dt: number, situation: PostureSituation): Posture => {
       nodTime += dt;
-      const isNewQuestion = stage.isThinking && !wasThinking;
+      const isNewQuestion = situation.isThinking && !wasThinking;
       if (isNewQuestion && nodTime >= NOD.time) nodTime = dt;
-      wasThinking = stage.isThinking;
+      wasThinking = situation.isThinking;
 
-      const pose = poseOf(stage, nodAt(nodTime));
+      const pose = poseOf(situation, nodAt(nodTime));
       const speed = angleBetween(previous ?? pose, pose) / dt;
       previous = pose;
       agitation = follow(agitation, clamp(speed / SPARKLE.fullSpeed, 0, 1), SPARKLE.stiffness, dt);

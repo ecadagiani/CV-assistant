@@ -28,9 +28,9 @@ export function createHead(host: HTMLElement): HeadEngine {
     if (!input || !width || !height || !screen.isReady()) return false;
 
     const dt = timeStepOf(elapsed);
-    const isCalm = input.isCalm || screen.isFlat() || resolution.hasGivenUp();
-    const place = placement.step(dt, { canvas: { height, width }, isCalm, slot: input.places.slot });
-    const frame = face.step(dt, { head: place.head, input: { ...input, isCalm }, pointer });
+    const isStill = input.isStill || screen.isFlat() || resolution.hasGivenUp();
+    const place = placement.step(dt, { canvas: { height, width }, isStill, slot: input.places.slot });
+    const frame = face.step(dt, { head: place.head, input: { ...input, isStill }, pointer });
     const scale = resolution.scaleOn(devicePixelRatio);
     screen.draw({ canvas: { height, scale, width }, dt, face: frame, placement: place });
 

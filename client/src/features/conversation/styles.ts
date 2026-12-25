@@ -2,7 +2,7 @@ import styled, { css } from 'styled-components';
 
 import { BAND, NO_KEYBOARD, whenBandFits } from 'src/styles/band';
 import { MEDIA } from 'src/styles/breakpoints';
-import { stillBox } from 'src/styles/still';
+import { noPageDragFromBox } from 'src/styles/noPageDrag';
 import { appearLate } from 'src/ui/Waiting/styles';
 
 /**
@@ -29,7 +29,7 @@ export const Scroller = styled.div`
     transparent calc(100% - var(--covered))
   );
   transition: --veil var(--d-veil);
-  ${stillBox}
+  ${noPageDragFromBox}
 
   /* ChatPage draws the ring around it */
   &:focus-visible {
@@ -67,7 +67,10 @@ const arrivalStyle = css`
   }
 `;
 
-/** The column of the text: just above the input beside the head, right under the head on a narrow page. */
+/**
+ * The column of the text. A short conversation stands at its bottom, just above the input, when the head is beside the
+ * text; and at its top, right under the head, when the head is above it.
+ */
 export const Flow = styled.div<{ $isArrival: boolean }>`
   display: flex;
   flex-direction: column;

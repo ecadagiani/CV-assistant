@@ -46,6 +46,7 @@ function EventCard({ event, isCompact = false, periodText }: EventCardProps) {
   return (
     <>
       <Styled.Card $canOpen={canOpen} onClick={canOpen ? openFromCard : undefined}>
+        {/* data-date: the line of the timeline arrives at this date, measured by Timeline/useItemSizes.ts */}
         <Styled.Period data-date>{periodText}</Styled.Period>
         <Styled.Title>{title}</Styled.Title>
         <Styled.Text $isCompact={isCompact} ref={textRef}>

@@ -117,8 +117,9 @@ export function holdUndo(): () => void {
 }
 
 /**
- * After one last look for it. It can still arrive later. `waitSignal` aborts if the wait ends first: the server or the
- * visitor spoke, or the connection dropped.
+ * Looks for the answer one last time, in the history, and marks it as missing when it does not come in time. It can
+ * still arrive later. `waitSignal` aborts when the wait ends before that: the server or the visitor spoke, or the
+ * connection dropped.
  */
 export async function giveUpOnAnswer(store: AppStore, waitSignal: AbortSignal): Promise<void> {
   const lastLook = recoverAnswer(store, { onRestart: restartConversation, signal: conversationController.signal });

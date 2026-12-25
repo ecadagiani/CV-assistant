@@ -49,7 +49,7 @@ export function useHeadInput(places: null | PagePlaces, isReadingPage: boolean):
       isTyping: field !== null && (isContactFormOpen || question !== ''),
       isWaiting,
     }),
-    isCalm: isFaceFrozen || hasReducedMotion,
+    isStill: isFaceFrozen || hasReducedMotion,
     palette: headPalette({ isDimmed: isOffline, isSide, scheme }),
     places: {
       caret: field && !isContactFormOpen ? caretPoint(field, question) : centerOf(field ?? footer),

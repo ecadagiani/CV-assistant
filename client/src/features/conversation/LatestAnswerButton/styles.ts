@@ -1,7 +1,7 @@
 import styled from 'styled-components';
 
 import { fullColors } from 'src/styles/controls';
-import { stillPage } from 'src/styles/still';
+import { noPageDrag } from 'src/styles/noPageDrag';
 
 /** Over the end of the conversation, on the right of the input. */
 export const Overlay = styled.div`
@@ -14,7 +14,7 @@ export const Overlay = styled.div`
 
   > * {
     pointer-events: auto;
-    ${stillPage}
+    ${noPageDrag}
   }
 `;
 

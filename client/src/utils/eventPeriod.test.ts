@@ -134,6 +134,6 @@ describe('getEventPeriodText', () => {
     const text = getEventPeriodText(t, 'en', { first: 24_007, isOngoing: true, last: 24_016 });
 
     expect(text).toBe('Since August 2000');
-    expect(t).toHaveBeenCalledExactlyOnceWith('eventSince', { date: 'August 2000' });
+    expect(t).toHaveBeenCalledExactlyOnceWith('event_since', { date: 'August 2000' });
   });
 });

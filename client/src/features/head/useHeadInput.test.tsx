@@ -156,7 +156,7 @@ describe('useHeadInput', () => {
     expect(result.current?.activity).toBe('off');
   });
 
-  it('should be calm when the visitor froze the face', () => {
+  it('should be still when the visitor froze the face', () => {
     const store = createStore();
     store.set(isFaceFrozenState, true);
 
@@ -164,21 +164,21 @@ describe('useHeadInput', () => {
       wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
     });
 
-    expect(result.current?.isCalm).toBe(true);
+    expect(result.current?.isStill).toBe(true);
   });
 
-  it('should be calm when the system asks for less motion', () => {
+  it('should be still when the system asks for less motion', () => {
     matchQueries('(prefers-reduced-motion: reduce)');
 
     const { result } = renderHook(() => useHeadInput(PLACES, false), { wrapper: Provider });
 
-    expect(result.current?.isCalm).toBe(true);
+    expect(result.current?.isStill).toBe(true);
   });
 
-  it('should not be calm when nobody asks for it', () => {
+  it('should not be still when nobody asks for it', () => {
     const { result } = renderHook(() => useHeadInput(PLACES, false), { wrapper: Provider });
 
-    expect(result.current?.isCalm).toBe(false);
+    expect(result.current?.isStill).toBe(false);
   });
 
   it('should speak the language of the page when the visitor changes it', async () => {

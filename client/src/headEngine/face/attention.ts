@@ -13,7 +13,7 @@ import { createNeck } from './neck';
 
 type Direction = Omit<Angles, 'roll'>;
 
-type AttentionStage = {
+type AttentionSituation = {
   head: HeadBox;
   /** Null: nothing holds its attention, it faces the visitor. */
   occupation: null | Occupation;
@@ -43,7 +43,10 @@ const DEPTH = 1.4;
 /** The head tilts while it listens, and when it turns. */
 const TILT = { listening: 0.05, turning: -0.1 };
 
-/** Each move of the mouse keeps the head looking at it for this long, until the look is this old, in seconds. */
+/**
+ * How long the head looks at a mouse that moves, in seconds. Each move keeps it there for `afterMove`, until the look
+ * is `lastMoveAt` old.
+ */
 const MOUSE_LOOK = { afterMove: 0.7, lastMoveAt: 3.5 };
 /** Then the head leaves the mouse alone for a while, as when something new happens in the conversation. */
 const MOUSE_REST: Range = [1.2, 2.2];
@@ -149,7 +152,7 @@ export function createAttention(random: () => number) {
   }
 
   return {
-    step: (dt: number, { head, occupation: next, places, pointer }: AttentionStage): Attention => {
+    step: (dt: number, { head, occupation: next, places, pointer }: AttentionSituation): Attention => {
       mouse.follow(pointer, time);
       time += dt;
       choose(next, head.size);

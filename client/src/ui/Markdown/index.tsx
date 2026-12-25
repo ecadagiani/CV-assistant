@@ -19,7 +19,7 @@ import Table from './Table';
 import TextLink from './TextLink';
 
 type MarkdownProps = {
-  /** More text is coming: a cell ends the last line. */
+  /** More text is coming: a small square ends the last line. */
   isBeingWritten?: boolean | undefined;
   text: LocalizedText;
 };

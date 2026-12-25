@@ -3,8 +3,8 @@ import styled, { css } from 'styled-components';
 import { NoticeLine } from 'src/features/notices/styles';
 import { BAND, NO_KEYBOARD, whenBandFits } from 'src/styles/band';
 import { MEDIA } from 'src/styles/breakpoints';
+import { noPageDrag } from 'src/styles/noPageDrag';
 import { notOnPaper } from 'src/styles/print';
-import { stillPage } from 'src/styles/still';
 
 /**
  * The text beside the head, or under it. The parts of the page read these properties:
@@ -61,7 +61,7 @@ export const Page = styled.main`
     --foot-bottom: 8px;
   }
 
-  ${stillPage}
+  ${noPageDrag}
 
   /* on paper, the parts follow each other, on as many sheets as the conversation needs */
   @media print {

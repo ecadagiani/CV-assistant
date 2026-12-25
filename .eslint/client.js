@@ -147,7 +147,7 @@ export const client = [
       ],
     },
   },
-  // The texts: a key is a sentence, or a name that i18next completes with its context (eventDuration_YearOne)
+  // The keys of the texts are sentences, or names in snake_case
   {
     files: ['client/src/i18n/{en,fr}/*.ts'],
     rules: { '@typescript-eslint/naming-convention': 'off' },

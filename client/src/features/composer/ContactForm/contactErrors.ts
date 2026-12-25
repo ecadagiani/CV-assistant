@@ -1,6 +1,6 @@
 import type { ParseKeys } from 'i18next';
 
-import { emailRegex } from 'src/constants/regex';
+import * as z from 'zod/mini';
 
 export type ContactFieldName = 'body' | 'email' | 'name';
 
@@ -8,14 +8,14 @@ type ContactValues = Record<ContactFieldName, string>;
 
 export type ContactErrors = Partial<Record<ContactFieldName, ParseKeys | undefined>>;
 
-/** The whole text must be an address: the expression alone also finds one among other words. */
-const isAddress = (text: string): boolean => emailRegex.exec(text)?.[0] === text;
+/** The API makes the same check, then looks for the mail server of the address. */
+const addressSchema = z.email();
 
 export function validateContact({ body, email, name }: ContactValues): ContactErrors {
   const errors: ContactErrors = {};
   if (!name.trim()) errors.name = 'Enter your name';
   if (!email.trim()) errors.email = 'Enter your address';
-  else if (!isAddress(email.trim())) errors.email = 'This address is not valid';
+  else if (!addressSchema.safeParse(email.trim()).success) errors.email = 'This address is not valid';
   if (!body.trim()) errors.body = 'Write your message';
   return errors;
 }

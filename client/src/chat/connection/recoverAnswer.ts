@@ -2,8 +2,7 @@ import type { ReceivedMessage } from 'src/services/serverSchemas';
 import type { ChatMessage } from 'src/store/messages';
 import type { AppStore } from 'src/store/types';
 
-import { RESPONSE_TYPE } from 'src/constants';
-import { isFromVisitor, isTextStarted, lastMessageState, messagesState } from 'src/store/messages';
+import { isFromVisitor, lastMessageState, messagesState } from 'src/store/messages';
 
 import type { ConversationHandlers } from './showServerResponses';
 
@@ -11,30 +10,19 @@ import { showServerResponses } from './showServerResponses';
 import { fetchConversation } from './startConversation';
 
 /**
- * In the history, the error that ended a text has the id of that text: a new id puts it under what the visitor has
- * read, not in its place.
- */
-function keepReadText(answer: ReceivedMessage, messages: ChatMessage[]): ReceivedMessage {
-  if (answer.type === RESPONSE_TYPE.LLM_RESPONSE) return answer;
-  const isTextRead = messages.some((message) => message.id === answer.id && isTextStarted(message));
-  return isTextRead ? { ...answer, id: `${answer.id}_end` } : answer;
-}
-
-/**
  * Finds the answers to the last question of the page in the history of the server. None when the history ends with
  * another question, or with an earlier one of the same text: the last question never reached the server.
  */
 export function findAnswers(history: ReceivedMessage[], messages: ChatMessage[]): ReceivedMessage[] {
-  const asked = history.findLast(isFromVisitor);
-  const question = messages.findLast(isFromVisitor);
-  if (!asked || !question || asked.content.type !== question.content.type) return [];
+  const lastInHistory = history.findLast(isFromVisitor);
+  const lastOnPage = messages.findLast(isFromVisitor);
+  if (!lastInHistory || !lastOnPage || lastInHistory.content.type !== lastOnPage.content.type) return [];
   // the server trims the text that it keeps
-  if ((asked.content.content?.text ?? '') !== (question.content.content?.text ?? '').trim()) return [];
+  if ((lastInHistory.content.content?.text ?? '') !== (lastOnPage.content.content?.text ?? '').trim()) return [];
 
-  const answers = history.slice(history.indexOf(asked) + 1);
-  const earlierIds = new Set(messages.slice(0, messages.indexOf(question)).map(({ id }) => id));
-  if (answers.some(({ id }) => earlierIds.has(id))) return [];
-  return answers.map((answer) => keepReadText(answer, messages));
+  const answers = history.slice(history.indexOf(lastInHistory) + 1);
+  const earlierIds = new Set(messages.slice(0, messages.indexOf(lastOnPage)).map(({ id }) => id));
+  return answers.some(({ id }) => earlierIds.has(id)) ? [] : answers;
 }
 
 /**

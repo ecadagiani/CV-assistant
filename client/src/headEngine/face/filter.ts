@@ -14,7 +14,7 @@ export type Filter = {
 
 export const OPEN_FILTER: Filter = { center: { x: 0, y: 0 }, coarse: 0, medium: 0 };
 
-type FilterStage = {
+type FilterSituation = {
   /** From 1, before the head arrives, to 0 when it is there. */
   arrivalLeft: number;
   head: HeadBox;
@@ -54,7 +54,7 @@ export function createFilter() {
   let center: Point = { x: 0, y: 0 };
 
   return {
-    step: (dt: number, { arrivalLeft, head, pointer }: FilterStage): { filter: Filter; isMoving: boolean } => {
+    step: (dt: number, { arrivalLeft, head, pointer }: FilterSituation): { filter: Filter; isMoving: boolean } => {
       const spot = pointer && spotOf(pointer, head);
       if (spot) {
         const pursuit = tightness.value < OPEN ? 1 : 1 - Math.exp(-dt * PURSUIT);

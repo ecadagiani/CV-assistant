@@ -11,14 +11,17 @@ describe('validateContact', () => {
     });
   });
 
-  it.each(['sam@example.test', 'SAM@example.test', 'sam.visitor+cv@mail.example.test', '  sam@example.test '])(
-    'should find no error when the address is "%s"',
-    (email) => {
-      expect(validateContact({ body: 'Hello', email, name: 'Sam' })).toStrictEqual({});
-    },
-  );
+  it.each([
+    'sam@example.test',
+    'SAM@example.test',
+    "o'neil@example.test",
+    'sam.visitor+cv@mail.example.test',
+    '  sam@example.test ',
+  ])('should find no error when the address is "%s"', (email) => {
+    expect(validateContact({ body: 'Hello', email, name: 'Sam' })).toStrictEqual({});
+  });
 
-  it.each(['sam', 'sam@example', 'sam@@example.test', 'sam visitor@example.test'])(
+  it.each(['sam', 'sam@example', 'sam@example.t', 'sam@@example.test', 'sam visitor@example.test', 'sam@[192.0.2.1]'])(
     'should refuse the address when it is "%s"',
     (email) => {
       expect(validateContact({ body: 'Hello', email, name: 'Sam' })).toStrictEqual({

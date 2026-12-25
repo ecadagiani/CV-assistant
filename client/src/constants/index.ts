@@ -13,6 +13,11 @@ export const DEFAULT_INPUT: ChatInput = { data: {}, type: INPUT_TYPE.DEFAULT };
 /** The name on the page: a proper noun, the same in every language. */
 export const OWNER_NAME = 'Eden Cadagiani';
 
+/**
+ * The longest texts of the fields, in characters: the defaults of the API settings USER_TEXT_INTENT_MAX_LENGTH,
+ * USER_TEXT_MAX_LENGTH and USER_CONTACT_BODY_MAX_LENGTH. The API cuts a longer text, without an error (`textUpTo` in
+ * api/src/chat/userMessage.ts).
+ */
 export const DEFAULT_INPUT_MAX_LENGTH = 256;
 export const CONTACT_INPUT_MAX_LENGTH = 256;
 export const CONTACT_BODY_MAX_LENGTH = 8192;

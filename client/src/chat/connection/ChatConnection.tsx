@@ -7,8 +7,8 @@ import { leaveConversation, openConversation } from './conversation';
 import { useWatchServerSilence } from './useWatchServerSilence';
 
 /**
- * Opens the conversation with the page. useWatchServerSilence re-renders this component on every message, but not its
- * children.
+ * Opens the conversation when the page opens, and leaves it when the page goes away. useWatchServerSilence re-renders
+ * this component on every message, but not its children.
  */
 function ChatConnection({ children }: { children: ReactNode }) {
   const store = useStore();

@@ -36,7 +36,7 @@ export type HeadPalette = Record<'accent' | 'head' | 'headShade' | 'line' | 'roo
 export type HeadInput = {
   activity: PageActivity;
   /** No movement: the visitor froze the face, or asks for reduced motion. */
-  isCalm: boolean;
+  isStill: boolean;
   palette: HeadPalette;
   places: HeadPlaces;
   speech: null | Speech;

@@ -17,7 +17,7 @@ import { createPaletteFade } from './paletteFade';
 import { createPosture, STILL_POSE } from './posture';
 import { createVoice } from './voice';
 
-export type FaceStage = { head: HeadBox; input: HeadInput; pointer: null | Pointer };
+type FaceSituation = { head: HeadBox; input: HeadInput; pointer: null | Pointer };
 
 /** The face at one moment. A share goes from 0 to 1. */
 export type FaceFrame = {
@@ -45,7 +45,7 @@ export type FaceFrame = {
 export type Face = {
   /** The visitor could not see the head arrive: it is there at once. */
   skipArrival: () => void;
-  step: (dt: number, stage: FaceStage) => FaceFrame;
+  step: (dt: number, situation: FaceSituation) => FaceFrame;
 };
 
 /** In seconds. */
@@ -86,7 +86,7 @@ const stillFrame = ({ activity, palette }: HeadInput): FaceFrame => ({
 
 export function createFace(random: () => number): Face {
   const voice = createVoice();
-  /** Null while the face is calm: they start afresh when it moves again. */
+  /** Null while the face is still: they start afresh when it moves again. */
   let parts: null | ReturnType<typeof createParts> = null;
   /** From 1, before the head arrives, to 0. */
   let arrivalLeft = 1;
@@ -95,7 +95,7 @@ export function createFace(random: () => number): Face {
   let time = 0;
   let settling = 0;
 
-  function movingFrame(dt: number, { head, input, pointer }: FaceStage): FaceFrame {
+  function movingFrame(dt: number, { head, input, pointer }: FaceSituation): FaceFrame {
     const { activity, palette, places, speech } = input;
     const isAway = places.slot === null;
     const isOff = activity === 'off';
@@ -156,14 +156,14 @@ export function createFace(random: () => number): Face {
     skipArrival: () => {
       arrivalLeft = 0;
     },
-    step: (dt, stage) => {
-      if (!stage.input.isCalm) return movingFrame(dt, stage);
-      voice.skip(stage.input.speech); // the visitor is already reading it: said later, it would come too late
+    step: (dt, situation) => {
+      if (!situation.input.isStill) return movingFrame(dt, situation);
+      voice.skip(situation.input.speech); // the visitor is already reading it: said later, it would come too late
       arrivalLeft = 0;
       angleLeft = null;
       isNodding = false;
       parts = null;
-      return stillFrame(stage.input);
+      return stillFrame(situation.input);
     },
   };
 }

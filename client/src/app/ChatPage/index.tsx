@@ -38,6 +38,7 @@ function ChatPage() {
 
   return (
     <ChatProviders scroll={scroll}>
+      {/* the id is for the browser tests alone: the page never scrolls, the list of its messages does */}
       <Styled.Page data-arrival={isArrival || undefined} data-reading={reading} id="chat-container" ref={pageRef}>
         <Head
           footerRef={footerRef}
