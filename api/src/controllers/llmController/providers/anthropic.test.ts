@@ -15,20 +15,21 @@ const REQUEST: ChatRequest = {
 };
 
 /** What the SDK gives: the events of the stream, then the whole message. */
-function messageStream(events: object[] = [], content: object[] = []) {
-  const usage = { cache_creation_input_tokens: null, cache_read_input_tokens: 4, input_tokens: 10, output_tokens: 6 };
-  return Object.assign(Readable.from(events), { finalMessage: () => Promise.resolve({ content, usage }) }) as never;
+function messageStream({ events = [], usage = {} }: { events?: object[]; usage?: object } = {}) {
+  return Object.assign(Readable.from(events), { finalMessage: () => Promise.resolve({ content: [], usage }) }) as never;
 }
 
 describe('anthropicProvider.streamChat', () => {
   it('should give the text as it comes, without the thinking', async () => {
     vi.spyOn(getAnthropicClient().beta.messages, 'stream').mockReturnValue(
-      messageStream([
-        { message: {}, type: 'message_start' },
-        { delta: { thinking: 'hmm', type: 'thinking_delta' }, index: 0, type: 'content_block_delta' },
-        { delta: { text: 'Robin ', type: 'text_delta' }, index: 1, type: 'content_block_delta' },
-        { delta: { text: 'works.', type: 'text_delta' }, index: 1, type: 'content_block_delta' },
-      ]),
+      messageStream({
+        events: [
+          { message: {}, type: 'message_start' },
+          { delta: { thinking: 'hmm', type: 'thinking_delta' }, index: 0, type: 'content_block_delta' },
+          { delta: { text: 'Robin ', type: 'text_delta' }, index: 1, type: 'content_block_delta' },
+          { delta: { text: 'works.', type: 'text_delta' }, index: 1, type: 'content_block_delta' },
+        ],
+      }),
     );
 
     const events = await Readable.from(anthropicProvider.streamChat(REQUEST)).toArray();
@@ -41,11 +42,12 @@ describe('anthropicProvider.streamChat', () => {
   });
 
   it('should count the cached tokens of the prompt as input', async () => {
-    vi.spyOn(getAnthropicClient().beta.messages, 'stream').mockReturnValue(messageStream());
+    const usage = { cache_creation_input_tokens: 3, cache_read_input_tokens: 4, input_tokens: 10, output_tokens: 6 };
+    vi.spyOn(getAnthropicClient().beta.messages, 'stream').mockReturnValue(messageStream({ usage }));
 
     const events = await Readable.from(anthropicProvider.streamChat(REQUEST)).toArray();
 
-    expect(events).toStrictEqual([{ type: 'usage', usage: { inputTokens: 14, outputTokens: 6, totalTokens: 20 } }]);
+    expect(events).toStrictEqual([{ type: 'usage', usage: { inputTokens: 17, outputTokens: 6, totalTokens: 23 } }]);
   });
 
   it('should send the messages with the system prompt', async () => {

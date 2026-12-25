@@ -73,10 +73,8 @@ export function fakeFindNearestDocuments<Field extends string>(
   return Promise.resolve(nearest);
 }
 
-export function fakeDeleteVectorDocuments(collection: string, id: string): Promise<void> {
-  for (const key of [...documents.keys()]) {
-    if (key.startsWith('emb:') && key.endsWith(`:${collection}:${id}`)) documents.delete(key);
-  }
+export function fakeDeleteVectorDocuments(collection: VectorCollection, id: string): Promise<void> {
+  loseVector(collection, id);
   return Promise.resolve();
 }
 
@@ -92,17 +90,18 @@ export function storedKeys(): string[] {
   return [...documents.keys()];
 }
 
-/** The key of the vector of a MongoDB document, with the default embedding model and size. */
-function defaultKey(collection: VectorCollection, id: unknown): string {
-  return `emb:openai:text-embedding-3-large:3072:${collection}:${String(id)}`;
+/** The keys of the vectors of a MongoDB document: one for each embedding model. */
+function keysOf(collection: VectorCollection, id: unknown): string[] {
+  return storedKeys().filter((key) => key.startsWith('emb:') && key.endsWith(`:${collection}:${String(id)}`));
 }
 
 /** What Redis holds of a MongoDB document. */
 export function storedVector(collection: VectorCollection, id: unknown): StoredDocument | undefined {
-  return documents.get(defaultKey(collection, id));
+  const [key = ''] = keysOf(collection, id);
+  return documents.get(key);
 }
 
 /** Makes Redis lose what it holds of a MongoDB document. */
 export function loseVector(collection: VectorCollection, id: unknown): void {
-  documents.delete(defaultKey(collection, id));
+  for (const key of keysOf(collection, id)) documents.delete(key);
 }

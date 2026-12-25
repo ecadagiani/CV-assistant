@@ -85,7 +85,7 @@ describe('answerWithLlm', () => {
       yield { isDone: true, text: 'Too late.', totalTokens: 12 };
     }
     vi.mocked(createAnswerStream).mockResolvedValue({ ...ANSWER_STREAM, stream: stream() });
-    vi.mocked(getSetting).mockResolvedValue(5);
+    vi.mocked(getSetting).mockResolvedValue(5); // LLM_TIMEOUT, in ms
     const message = textMessage('Does Robin hike?', { responseId: 'R_FALLBACK' });
 
     await answerWithLlm(fakeContext({ message }), vi.fn());
@@ -103,7 +103,7 @@ describe('answerWithLlm', () => {
       toolCalls: [{ input: { query: 'hiking' }, name: 'search_knowledge' }],
     };
     vi.mocked(createAnswerStream).mockResolvedValue({ ...ANSWER_STREAM, stream: stream(), toolTrace });
-    vi.mocked(getSetting).mockResolvedValue(5);
+    vi.mocked(getSetting).mockResolvedValue(5); // LLM_TIMEOUT, in ms
     const message = textMessage('Does Robin hike?', { responseId: 'R_FALLBACK' });
 
     await answerWithLlm(fakeContext({ message }), vi.fn());
@@ -147,7 +147,7 @@ describe('answerWithLlm, in the logs', () => {
       yield { isDone: true, text: 'Too late.', totalTokens: 12 };
     }
     vi.mocked(createAnswerStream).mockResolvedValue({ ...ANSWER_STREAM, stream: stream() });
-    vi.mocked(getSetting).mockResolvedValue(5);
+    vi.mocked(getSetting).mockResolvedValue(5); // LLM_TIMEOUT, in ms
     const message = textMessage('Does Robin hike?', { responseId: 'R_FALLBACK' });
 
     await answerWithLlm(fakeContext({ message }), vi.fn());

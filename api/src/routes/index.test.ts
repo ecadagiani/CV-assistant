@@ -1,6 +1,4 @@
 /** The routes under /api, called over HTTP with their controllers mocked. */
-import type { Request, Response } from 'express';
-
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ADMIN_AUTHORIZATION, useRouter } from '../../test/helpers/httpServer.ts';
@@ -11,11 +9,6 @@ import { apiRouter } from './index.ts';
 
 vi.mock('../controllers/dbController/cleanDb/index.ts', () => ({ cleanDb: vi.fn() }));
 vi.mock('../controllers/emailController/index.ts', () => ({ sendTestEmail: vi.fn() }));
-vi.mock('./startRoute/index.ts', () => ({
-  startRoute: (_req: Request, res: Response) => {
-    res.send('started');
-  },
-}));
 
 const request = useRouter(apiRouter);
 const asAdmin = { headers: { authorization: ADMIN_AUTHORIZATION } };
@@ -29,12 +22,6 @@ describe('apiRouter', () => {
     const response = await request('/ping');
 
     expect(await response.text()).toBe('pong');
-  });
-
-  it('should open a conversation when the site starts', async () => {
-    const response = await request('/start', { method: 'POST' });
-
-    expect(await response.text()).toBe('started');
   });
 
   it.each([

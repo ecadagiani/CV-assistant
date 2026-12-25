@@ -2,7 +2,7 @@
  * The semantic cache: it keeps the answers of the LLM, and gives one again to a close question once the admin has approved
  * it. The same question always finds its own cache here (see helpers/fakeVectorStore.ts).
  */
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
@@ -21,9 +21,14 @@ import { ask, connectVisitor } from './helpers/visitor.ts';
 useTestDatabase();
 useChatServer();
 
+beforeEach(async () => {
+  await changeSetting('LLM_SEMANTIC_CACHE_MAX_DISTANCE', EXACT_TEXT_ONLY); // never the cache of another test
+});
+
 describe('an answer of the LLM', () => {
   it('should enter the cache, unapproved, when the question is a new one', async () => {
     const visitor = await connectVisitor();
+    await changeSetting('LLM_LARGE_MODEL', 'openai:large-test');
     const question = 'Does Robin like fictional mountains?';
     scriptLlm({ texts: ['Robin ', 'loves them.'] });
 
@@ -32,7 +37,7 @@ describe('an answer of the LLM', () => {
     const cache = await SemanticCacheModel.findOne({ question }).lean();
     expect(cache).toMatchObject({
       isVerified: false,
-      model: 'openai:gpt-6.2-sol',
+      model: 'openai:large-test',
       modelSize: MODEL_SIZE.LARGE,
       responses: [{ language: 'en', response: 'Robin loves them.' }],
       shouldUseCache: false,
@@ -101,7 +106,7 @@ describe('an approved answer', () => {
       generated: false,
       responseId: RESPONSE_ID.R_LLM,
       semanticCacheCreated: false,
-      tokens: { completion: 0, embedding: 4 },
+      tokens: { completion: 0, embedding: 4 }, // the fake embeddings cost a token a word
     });
   });
 

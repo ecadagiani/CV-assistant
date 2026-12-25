@@ -5,11 +5,11 @@ import { getStats } from '../../src/controllers/dbController/stats/index.ts';
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
 import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
-import { MONDAY, SATURDAY, useEmptyDashboard } from './helpers/dashboard.ts';
+import { MONDAY, SATURDAY, useEmptyDashboardOnMonday } from './helpers/dashboard.ts';
 import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
-useEmptyDashboard();
+useEmptyDashboardOnMonday();
 
 beforeAll(async () => {
   // for the whole file: the settings that the API keeps in memory

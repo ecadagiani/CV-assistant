@@ -9,7 +9,7 @@ import { reEmbedAllSemanticCache } from '../../src/controllers/llmController/sem
 import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
 import { useAdminApi } from './helpers/adminClient.ts';
 import { useTestDatabase } from './helpers/database.ts';
-import { createCache } from './helpers/semanticCache.ts';
+import { createCache, scriptNearestCaches } from './helpers/semanticCache.ts';
 
 vi.mock('../../src/controllers/llmController/reindex.ts', () => ({
   reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),
@@ -41,7 +41,7 @@ describe('GET /api/admin/meta', () => {
     expect(body.filters.bans['type']).toStrictEqual({ enum: ['COUNTRY', 'IP', 'IP_REGEX'] });
     expect(body.defaultSorts.conversations).toStrictEqual({ by: 'updatedAt', direction: 'desc' });
     expect(body.defaultSorts.settings).toStrictEqual({ by: 'key', direction: 'asc' });
-    expect(body.frontUrl).toBe('http://localhost:3000');
+    expect(body.frontUrl).toBe('http://localhost:3000'); // FRONT_URL, in vitest.config.ts
   });
 });
 
@@ -62,19 +62,22 @@ describe('an action that embeds every text again', () => {
 });
 
 describe('GET /api/admin/semantic-caches/:id/nearest', () => {
-  it('should give the caches with the closest questions, closest first, without the cache itself', async () => {
-    const cache = await createCache('what are your skills');
-    await createCache('what are your main skills');
-    await createCache('zzz');
+  it('should give the caches that Redis finds, in the same order, without the cache itself', async () => {
+    const far = await createCache('Where do you live?');
+    const near = await createCache('What are your main skills?');
+    const cache = await createCache('What are your skills?');
+    scriptNearestCaches({ cache, distance: 0 }, { cache: near, distance: 0.1 }, { cache: far, distance: 0.4 });
 
     const { body, status } = await admin.json<AdminNearestResponse>(`/semantic-caches/${String(cache._id)}/nearest`);
 
     expect(status).toBe(200);
-    expect(body.nearest.map(({ question }) => question)).toStrictEqual(['what are your main skills', 'zzz']);
-    const scores = body.nearest.map(({ score }) => score);
-    expect(scores.every((score) => typeof score === 'number')).toBe(true);
-    expect(scores).toStrictEqual(scores.toSorted((a, b) => a - b));
-    expect(body.totalTokens).toBeGreaterThan(0);
+    expect(body).toStrictEqual({
+      nearest: [
+        { _id: String(near._id), question: 'What are your main skills?', score: 0.1 },
+        { _id: String(far._id), question: 'Where do you live?', score: 0.4 },
+      ],
+      totalTokens: 4, // the fake embeddings cost a token a word
+    });
   });
 
   it('should answer 404 when no cache has this id, and 400 when the cache has no question', async () => {

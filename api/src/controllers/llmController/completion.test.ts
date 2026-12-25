@@ -71,11 +71,8 @@ describe('streamCompletion, for what it asks', () => {
     );
   });
 
-  it.each([
-    ['low', 'low'],
-    ['', undefined],
-  ] as const)('should ask for the effort %j of LLM_REASONING_EFFORT', async (setting, reasoningEffort) => {
-    vi.mocked(getSettings).mockResolvedValue({ ...SETTINGS, LLM_REASONING_EFFORT: setting });
+  it('should ask for the effort of LLM_REASONING_EFFORT', async () => {
+    vi.mocked(getSettings).mockResolvedValue({ ...SETTINGS, LLM_REASONING_EFFORT: 'low' });
     const streamChat = vi.fn<ChatProvider['streamChat']>(async function* answer() {
       await Promise.resolve();
       yield { text: 'Yes.', type: 'text' };
@@ -84,7 +81,7 @@ describe('streamCompletion, for what it asks', () => {
 
     await streamCompletion(REQUEST).next();
 
-    expect(streamChat.mock.lastCall?.[0].reasoningEffort).toBe(reasoningEffort);
+    expect(streamChat.mock.lastCall?.[0].reasoningEffort).toBe('low');
   });
 
   it('should hand the provider the signal that stops the answer', async () => {

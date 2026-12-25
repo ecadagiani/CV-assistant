@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { STATS_EMPTY, STATS_SAMPLE } from '../../../test/statsSample';
+import { STATS_EMPTY } from '../../../test/statsSample';
 import { getFigures } from './figures';
 
 describe('getFigures', () => {
   it('should give the 6 figures of the dashboard', () => {
-    expect(getFigures(STATS_SAMPLE)).toStrictEqual([
+    const figures = getFigures({
+      ...STATS_EMPTY,
+      averageConversationLength: 4.26,
+      conversationCount: 1234,
+      llmAnswersLeft: { large: 1480.4, slim: 9200 },
+      messageCount: 5260,
+      userCount: 987,
+    });
+
+    expect(figures).toStrictEqual([
       { resource: 'users', span: 'quarter', title: 'Number of users', value: '987' },
       { resource: 'conversations', span: 'quarter', title: 'Number of conversations', value: '1,234' },
       { resource: 'messages', span: 'quarter', title: 'Number of messages', value: '5,260' },

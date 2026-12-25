@@ -75,8 +75,8 @@ describe('connectVisitor', () => {
   it.each([
     ['no conversation id', { userId: '0000000000000000000000a1' }],
     ['no user id', { conversationId: '0000000000000000000000c1' }],
-    ['a query as user id', { conversationId: '0000000000000000000000c1', userId: { $ne: null } }],
-  ])('should disconnect the page without a query when it sends %s', async (_case, auth) => {
+    ['an object as user id', { conversationId: '0000000000000000000000c1', userId: { $ne: null } }],
+  ])('should disconnect the page, without reading the database, when it sends %s', async (_case, auth) => {
     const findUser = vi.spyOn(UserModel, 'exists');
     const { disconnect, socket } = fakeVisitorSocket(auth);
 
@@ -158,8 +158,8 @@ describe('enterConversation', () => {
   it.each([
     ['no payload', null],
     ['a malformed id', { conversationId: 'abc' }],
-    ['a query as id', { conversationId: { $ne: null } }],
-  ])('should disconnect the page without a query when it sends %s', async (_case, payload) => {
+    ['an object as id', { conversationId: { $ne: null } }],
+  ])('should disconnect the page, without reading the database, when it sends %s', async (_case, payload) => {
     const { disconnect, socket } = fakeVisitorSocket();
 
     await enterConversation(socket, { conversation: fakeConversation(), socket: fakeSocket() }, payload);

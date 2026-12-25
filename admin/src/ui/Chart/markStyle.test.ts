@@ -7,10 +7,14 @@ const LABELS = ['2026-11-01'];
 describe('markStyle', () => {
   it('should give the ninth line the color of the first one, with a dash', () => {
     const lines = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'].map((label) => ({ label, values: [1] }));
+    const chart = { labels: LABELS, lines, title: 'Ids', type: 'line' } as const;
 
-    const style = markStyle({ labels: LABELS, lines, title: 'Ids', type: 'line' }, 8);
+    const styles = [markStyle(chart, 0), markStyle(chart, 8)];
 
-    expect(style).toStrictEqual({ color: '#257de0', dash: [6, 4] });
+    expect(styles).toStrictEqual([
+      { color: '#257de0', dash: [] },
+      { color: '#257de0', dash: [6, 4] },
+    ]);
   });
 
   it('should dash a line of the right axis', () => {
@@ -18,7 +22,7 @@ describe('markStyle', () => {
 
     const style = markStyle({ labels: LABELS, lines, title: 'Price', type: 'line' }, 0);
 
-    expect(style).toStrictEqual({ color: '#257de0', dash: [6, 4] });
+    expect(style).toStrictEqual({ color: '#257de0', dash: [6, 4] }); // the color of any first line
   });
 
   it.each([

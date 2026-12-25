@@ -45,7 +45,7 @@ describe('the entries close to the question', () => {
     const prompt = await promptAfter(await connectVisitor(), SKILLS);
 
     expect(prompt).toContain(SKILLS);
-    expect(prompt).not.toContain('Robin Example enjoys fictional hiking');
+    expect(countOf('Robin Example', prompt)).toBe(1); // every entry starts with it
   });
 
   it('should leave no trace in the prompt when there is none', async () => {

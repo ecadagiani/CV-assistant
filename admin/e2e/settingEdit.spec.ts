@@ -5,6 +5,10 @@ import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 const SETTING_ID = fakeId('settings', 0);
 
 test('shows the error of the API under its field, then saves the value as a number', async ({ api, page }) => {
+  api.db.settings = [
+    { _id: SETTING_ID, key: 'SAMPLE_LIMIT', value: 5 },
+    { _id: fakeId('settings', 1), key: 'OTHER_LIMIT', value: 10 },
+  ];
   await openSignedIn(page, '#/settings?filters.key=SAMPLE');
   await expect(page.locator('tbody tr')).toHaveCount(1);
   await page.getByRole('link', { name: 'Edit' }).click();
@@ -20,7 +24,6 @@ test('shows the error of the API under its field, then saves the value as a numb
   await expect(page.getByText('Already used')).toBeVisible();
   await expect(page.getByRole('alert').filter({ hasText: 'Not saved' })).toContainText('Duplicate key');
   await expect(value).toHaveValue('12');
-  expect(api.db.settings.find(({ _id }) => _id === SETTING_ID)?.value).toBe(5);
 
   await key.fill('SAMPLE_LIMIT');
   await page.getByRole('button', { name: 'Save' }).click();

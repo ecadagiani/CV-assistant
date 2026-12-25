@@ -13,9 +13,9 @@ import type { AdminLoginInput, AdminResourceName, AdminStats } from '@cv-assista
 import type { FakeAnswer } from './fakeAnswer.ts';
 import type { FakeDb } from './fakeData.ts';
 
-import { STATS_SAMPLE } from '../../test/statsSample.ts';
+import { STATS_EMPTY } from '../../test/statsSample.ts';
 import { accept, refuse } from './fakeAnswer.ts';
-import { FAKE_META, seedDb } from './fakeData.ts';
+import { emptyDb, FAKE_META } from './fakeData.ts';
 import { answerResource } from './fakeResources.ts';
 import { FAKE_API_PORT } from './ports.ts';
 
@@ -38,7 +38,7 @@ export const FAKE_LOGIN: AdminLoginInput = { password: 'sample-password-1234', u
 export const SESSION_COOKIE = { name: 'admin_session', value: 'fake-session-token' };
 
 export async function startFakeApi(): Promise<{ api: FakeApi; close: () => Promise<unknown> }> {
-  const api: FakeApi = { db: seedDb(), loginMode: { type: 'credentials' }, requests: [], stats: STATS_SAMPLE };
+  const api: FakeApi = { db: emptyDb(), loginMode: { type: 'credentials' }, requests: [], stats: STATS_EMPTY };
   const server = createServer((request, response) => {
     void answerRequest(api, request, response);
   }).listen(FAKE_API_PORT);

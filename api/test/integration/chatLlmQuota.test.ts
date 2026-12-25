@@ -11,6 +11,7 @@ import { contentOf } from './helpers/chatEvents.ts';
 import { useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
 import { scriptLlm, streamChat } from './helpers/fakeChatProvider.ts';
+import { changeSetting } from './helpers/settings.ts';
 import { ask, connectVisitor } from './helpers/visitor.ts';
 
 useTestDatabase();
@@ -19,6 +20,7 @@ useChatServer();
 describe('the LLM quota of a visitor', () => {
   it('should give answers of the slim model when those of the large one are spent', async () => {
     const visitor = await connectVisitor();
+    await changeSetting('LLM_SLIM_MODEL', 'openai:slim-test');
     const question = 'Which slim model answers me?';
     await LlmLimiterModel.create({
       ipAddress: '10.20.0.99',
@@ -32,7 +34,7 @@ describe('the LLM quota of a visitor', () => {
     await ask(visitor, question);
 
     expect(await SemanticCacheModel.findOne({ question }).lean()).toMatchObject({
-      model: 'openai:gpt-6-luna',
+      model: 'openai:slim-test',
       modelSize: MODEL_SIZE.SLIM,
     });
     const limiter = await LlmLimiterModel.findOne({ user: visitor.userId }).lean();

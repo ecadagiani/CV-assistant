@@ -39,7 +39,7 @@ describe('readPage', () => {
 
 describe('countPages', () => {
   it.each([
-    { pages: 3, search: '', total: 45 },
+    { pages: 3, search: '', total: 45 }, // 20 a page by default
     { pages: 1, search: 'perPage=50', total: 45 },
     { pages: 1, search: '', total: 0 },
   ])('should give $pages to $total documents when the query is "$search"', ({ pages, search, total }) => {

@@ -48,8 +48,8 @@ describe('detectDialogflowIntent', () => {
     expect(google.makeSessionPath).toHaveBeenCalledExactlyOnceWith(
       'test-project',
       'test-environment',
-      '0000000000000000000000a1',
-      '0000000000000000000000c1',
+      '0000000000000000000000a1', // the id of the user
+      '0000000000000000000000c1', // the id of the conversation
     );
     expect(google.detectIntent).toHaveBeenCalledExactlyOnceWith({
       queryInput: { text: { languageCode: 'fr', text: 'Tes loisirs ?' } },

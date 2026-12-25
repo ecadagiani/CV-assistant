@@ -66,9 +66,10 @@ describe('streamAnswer', () => {
   });
 
   it('should send the whole text so far with each piece', async () => {
+    const message = fakeMessage({ _id: new Types.ObjectId('0000000000000000000000e1') });
     const socket = fakeSocket();
 
-    await streamAnswer(fakeContext({ socket }), {
+    await streamAnswer(fakeContext({ message, socket }), {
       items: [
         { isDone: false, text: 'Robin ' },
         { isDone: true, text: 'Robin hikes.', totalTokens: 12 },

@@ -9,7 +9,7 @@ export const SKILLS = 'Robin Example masters JavaScript and knows Python.';
 /** A question close to no entry: they have no z, and the fake embeddings count the letters (see fakeVectorStore.ts). */
 export const OFF_TOPIC = 'zzz zzz';
 
-/** As LLM_KNOWLEDGE_MAX_DISTANCE, a text finds only the entry that it repeats. By default, it finds almost all of them. */
+/** A maximum distance: with this one, a text finds only what repeats it. With the default one, it finds almost all. */
 export const EXACT_TEXT_ONLY = 0.001;
 
 /** Deletes the entries that a test added, with their vectors. Their keys start with `test_`. */

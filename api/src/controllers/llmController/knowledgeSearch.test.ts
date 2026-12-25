@@ -47,6 +47,10 @@ describe('searchKnowledges', () => {
     expect(findNearestDocuments).toHaveBeenCalledExactlyOnceWith([1, 0], expect.anything());
   });
 
+  it('should fail when it gets neither a question nor its embedding', async () => {
+    await expect(searchKnowledges({})).rejects.toThrow('Question or questionEmbedding must be provided');
+  });
+
   it('should ask Redis for LLM_KNOWLEDGE_COUNT entries when the caller gives no count', async () => {
     vi.mocked(getSettings).mockResolvedValue({ ...SETTINGS, LLM_KNOWLEDGE_COUNT: 12 });
 

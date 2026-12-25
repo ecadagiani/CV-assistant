@@ -46,6 +46,7 @@ describe('the sync of the knowledge base', () => {
   it('should add an entry, with its vector, when the base lacks it', async () => {
     const result = await populateKnowledgeBase([{ key: 'test_new', text: 'Robin owns a fictional cat.' }]);
 
+    // the fake embeddings cost a token a word
     expect(result).toStrictEqual({ ...NOTHING_DONE, created: 1, totalTokens: 5 });
     const entry = await findEntry('test_new');
     expect(storedVector('knowledges', entry?._id)).toMatchObject({
@@ -63,6 +64,7 @@ describe('the sync of the knowledge base', () => {
 
     const result = await populateKnowledgeBase(list, { updateIfTextChanged: true });
 
+    // the fake embeddings cost a token a word
     expect(result).toStrictEqual({ ...NOTHING_DONE, totalTokens: 2, updated: 1 });
     const entry = await findEntry('test_edit');
     expect(entry?.text).toBe('New text.');
@@ -109,6 +111,7 @@ describe('the sync of the knowledge base', () => {
     const entry = await findEntry('test_embed');
     loseVector('knowledges', entry?._id);
 
+    // 'Embedded text.' embedded once each time: the fake embeddings cost a token a word
     expect((await populateKnowledgeBase(list)).totalTokens).toBe(2);
     expect((await populateKnowledgeBase(list, { forceEmbedding: true })).totalTokens).toBe(2);
   });

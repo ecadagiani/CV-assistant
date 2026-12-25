@@ -16,6 +16,7 @@ import { useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
 import { lastLlmRequest, scriptLlm } from './helpers/fakeChatProvider.ts';
 import { scriptIntent } from './helpers/fakeDialogflow.ts';
+import { changeSetting } from './helpers/settings.ts';
 import { ask, click, connectVisitor, openPage } from './helpers/visitor.ts';
 
 useTestDatabase();
@@ -57,10 +58,11 @@ describe('a conversation', () => {
     expect(contentOf(hobbies.responses[0])).toBe('Robin enjoys fictional hiking.');
 
     // 4. they type another one: the LLM writes the answer, which fills an empty response as it comes
+    await changeSetting('LLM_PROMPT', 'You are the assistant of Robin Example.');
     scriptLlm({ texts: ['Robin ', 'works ', 'remotely.'], tokens: 42 });
     const { answer, saved, start, stream } = await ask(visitor, 'Where does Robin work from these days?');
 
-    expect(lastLlmRequest().system).toContain('You are a professional AI assistant');
+    expect(lastLlmRequest().system).toBe('You are the assistant of Robin Example.');
 
     const emptyResponse = start?.responses[0];
     expect(start).toMatchObject({ buttons: [], keepWaiting: true });
@@ -90,6 +92,6 @@ describe('a conversation', () => {
 
     expect(saved.responseId).toBe(RESPONSE_ID.R_LLM);
     expect(saved.responses[0]?.content).toStrictEqual({ isVerified: false, text: 'Robin works remotely.' });
-    expect(saved.tokens).toStrictEqual({ completion: 42, embedding: 7 });
+    expect(saved.tokens).toStrictEqual({ completion: 42, embedding: 7 }); // the fake embeddings cost a token a word
   });
 });

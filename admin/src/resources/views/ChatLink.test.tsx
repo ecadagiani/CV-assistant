@@ -14,7 +14,7 @@ describe('ChatLink', () => {
   ] as const)('should open the chat of a %s in a new tab', (parameter, href) => {
     render(
       <Theme>
-        <MetaContext value={SAMPLE_META}>
+        <MetaContext value={{ ...SAMPLE_META, frontUrl: 'https://chat.example' }}>
           <ChatLink id="64b7f0" parameter={parameter} />
         </MetaContext>
       </Theme>,

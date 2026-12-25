@@ -1,4 +1,5 @@
 /** The settings: stored in MongoDB, edited in the admin, and read by the API from a copy that it keeps for an hour. */
+import _ from 'lodash';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { SettingKey } from '../../src/controllers/settingController/defaults.ts';
@@ -22,17 +23,12 @@ const UNKNOWN_KEY = 'NOT_A_SETTING' as SettingKey;
 
 describe('a setting, when the API starts', () => {
   it('should get its default value when the database does not have it', async () => {
-    const settings = await getSettings('DIALOGFLOW_TIMEOUT', 'LLM_LARGE_MODEL', 'LLM_REASONING_EFFORT', 'LLM_TIMEOUT');
+    await SettingModel.deleteMany({});
 
-    expect(settings).toStrictEqual({
-      DIALOGFLOW_TIMEOUT: 5000,
-      LLM_LARGE_MODEL: 'openai:gpt-6.2-sol',
-      LLM_REASONING_EFFORT: '', // up to the provider
-      LLM_TIMEOUT: 10_000,
-    });
-    expect(await getSetting('LLM_PROMPT')).toContain('{{knowledges}}');
-    const keys = DEFAULT_SETTINGS.map(({ key }) => key);
-    expect(await SettingModel.countDocuments({ key: { $in: keys } })).toBe(keys.length);
+    await initDatabase();
+
+    const settings = await SettingModel.find().sort('key').lean();
+    expect(settings).toMatchObject(_.sortBy(DEFAULT_SETTINGS, 'key'));
   });
 
   it('should keep its value when the admin edited it', async () => {
@@ -45,6 +41,7 @@ describe('a setting, when the API starts', () => {
 
   it('should be renamed, with its value, when the database still has it as OPENAI_*', async () => {
     await SettingModel.deleteMany({ key: { $in: ['LLM_SLIM_MODEL', 'LLM_EMBEDDING_SIZE'] } });
+    await SettingModel.updateOne({ key: 'LLM_LARGE_MODEL' }, { value: 'openai:gpt-kept' });
     await SettingModel.create([
       { description: 'OpenAI slim model to use', key: 'OPENAI_SLIM_MODEL', value: 'gpt-edited' },
       { description: 'Size of OpenAI embeddings', key: 'OPENAI_EMBEDDING_SIZE', value: 1536 },
@@ -56,7 +53,7 @@ describe('a setting, when the API starts', () => {
 
     expect(await getSettings('LLM_SLIM_MODEL', 'LLM_EMBEDDING_SIZE', 'LLM_LARGE_MODEL')).toStrictEqual({
       LLM_EMBEDDING_SIZE: 1536,
-      LLM_LARGE_MODEL: 'openai:gpt-6.2-sol',
+      LLM_LARGE_MODEL: 'openai:gpt-kept',
       LLM_SLIM_MODEL: 'openai:gpt-edited',
     });
     expect(await SettingModel.findOne({ key: 'LLM_SLIM_MODEL' }).lean()).toMatchObject({
@@ -73,10 +70,10 @@ describe('a setting, when the API reads it', () => {
     onTestFinished(() => {
       vi.useRealTimers();
     });
-    await getAllSettings(); // the copy starts here
+    const oldValue = await getSetting('DETECT_LANGUAGE_MAX_CHAR'); // the copy starts here
     await SettingModel.updateOne({ key: 'DETECT_LANGUAGE_MAX_CHAR' }, { value: 99 });
 
-    expect(await getSetting('DETECT_LANGUAGE_MAX_CHAR')).toBe(40);
+    expect(await getSetting('DETECT_LANGUAGE_MAX_CHAR')).toBe(oldValue);
 
     vi.advanceTimersByTime(3_600_001);
     expect(await getSetting('DETECT_LANGUAGE_MAX_CHAR')).toBe(99);

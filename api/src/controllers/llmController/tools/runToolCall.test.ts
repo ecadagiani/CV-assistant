@@ -97,7 +97,9 @@ describe('runToolCall', () => {
   });
 
   it('should log the name of the tool, without its input', async () => {
-    await runToolCall({ id: '1', input: { animal: 'zebu' }, name: 'look_up' }, TOOLS, fakeToolContext());
+    const context = { ...fakeToolContext(), logContext: { userId: 'visitor' } };
+
+    await runToolCall({ id: '1', input: { animal: 'zebu' }, name: 'look_up' }, TOOLS, context);
 
     expect(logInfo).toHaveBeenCalledExactlyOnceWith({ userId: 'visitor' }, 'LLM tool', { name: 'look_up' });
   });
@@ -106,16 +108,19 @@ describe('runToolCall', () => {
     ['LLM tool refused: unknown name', { name: 'sing' }],
     ['LLM tool refused: invalid input', { name: 'look_up', reason: expect.any(String) as string }],
   ])('should log "%s" with %j', async (log, details) => {
-    await runToolCall({ id: '1', input: { animal: 3 }, name: details.name }, TOOLS, fakeToolContext());
+    const context = { ...fakeToolContext(), logContext: { userId: 'visitor' } };
+
+    await runToolCall({ id: '1', input: { animal: 3 }, name: details.name }, TOOLS, context);
 
     expect(logError).toHaveBeenCalledExactlyOnceWith({ userId: 'visitor' }, log, details);
   });
 
   it('should log the error of a tool, and hide it from the model', async () => {
+    const context = { ...fakeToolContext(), logContext: { userId: 'visitor' } };
     const error = new Error('Redis down at 10.0.0.1');
     lookUp.mockRejectedValue(error);
 
-    const reply = await runToolCall({ id: '1', input: { animal: 'zebu' }, name: 'look_up' }, TOOLS, fakeToolContext());
+    const reply = await runToolCall({ id: '1', input: { animal: 'zebu' }, name: 'look_up' }, TOOLS, context);
 
     expect(reply).toStrictEqual({ isLookup: true, text: 'Error: the tool failed. Answer without it.' });
     expect(logError).toHaveBeenCalledExactlyOnceWith({ userId: 'visitor' }, 'LLM tool failed', {

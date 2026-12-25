@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { fakeConversation, fakeMessage, fakeSocket } from '../../test/helpers/chatFakes.ts';
+import { CONVERSATION_ID, fakeConversation, fakeMessage, fakeSocket, USER_ID } from '../../test/helpers/chatFakes.ts';
 import { isCountryBanned, isIpBanned } from '../controllers/ipController.ts';
 import { initI18n } from '../infra/i18n.ts';
 import { rateLimiters } from '../infra/rateLimiters.ts';
@@ -81,15 +81,30 @@ describe('replyToVisitor', () => {
 });
 
 describe('replyToVisitor, in the logs', () => {
-  it('should leave out what the visitor wrote', async () => {
-    const contactForm = {
-      content: { body: 'Call me back', email: 'sam@example.test', name: 'Sam' },
-      type: 'CONTACT_SIMPLE_SEND',
-    };
+  it('should log only ids when it ignores a banned visitor', async () => {
+    vi.mocked(isIpBanned).mockResolvedValue(true);
 
-    await replyToVisitor({ conversation: fakeConversation(), socket: fakeSocket() }, contactForm);
+    await replyToVisitor({ conversation: fakeConversation(), socket: fakeSocket() }, HELLO);
 
-    expect(JSON.stringify(vi.mocked(logInfo).mock.calls)).not.toContain('sam@example.test');
+    expect(logInfo).toHaveBeenCalledExactlyOnceWith(
+      { conversationId: CONVERSATION_ID, userId: USER_ID },
+      'Message of a banned visitor ignored',
+    );
+  });
+
+  it('should log only an id when it ignores a message sent during an answer', async () => {
+    vi.spyOn(rateLimiters.replyPerUser, 'request').mockResolvedValue({
+      isAllowed: false,
+      isFirstRefusal: true,
+      retryAfterMs: 6000,
+    });
+
+    await replyToVisitor({ conversation: fakeConversation(), socket: fakeSocket() }, HELLO);
+
+    expect(logInfo).toHaveBeenCalledExactlyOnceWith(
+      { userId: '0000000000000000000000a1' },
+      'Message ignored: the one before is not answered yet',
+    );
   });
 });
 
@@ -173,7 +188,7 @@ describe('replyToVisitor, one answer at a time', () => {
 
     await replyToVisitor({ conversation: fakeConversation(), socket: fakeSocket() }, HELLO);
 
-    expect(giveBack).toHaveBeenCalledExactlyOnceWith('0000000000000000000000a1');
+    expect(giveBack).toHaveBeenCalledExactlyOnceWith('0000000000000000000000a1'); // the id of the user
   });
 
   it('should accept the next message when the answer to this one failed', async () => {
@@ -182,6 +197,6 @@ describe('replyToVisitor, one answer at a time', () => {
 
     await replyToVisitor({ conversation: fakeConversation(), socket: fakeSocket() }, HELLO);
 
-    expect(giveBack).toHaveBeenCalledExactlyOnceWith('0000000000000000000000a1');
+    expect(giveBack).toHaveBeenCalledExactlyOnceWith('0000000000000000000000a1'); // the id of the user
   });
 });

@@ -20,9 +20,8 @@ const TOOLS = [
 ];
 
 /** What the SDK gives: the events of the stream, then the whole message. */
-function messageStream(events: object[] = [], content: object[] = []) {
-  const usage = { cache_creation_input_tokens: null, cache_read_input_tokens: 4, input_tokens: 10, output_tokens: 6 };
-  return Object.assign(Readable.from(events), { finalMessage: () => Promise.resolve({ content, usage }) }) as never;
+function messageStream({ content = [], events = [] }: { content?: object[]; events?: object[] } = {}) {
+  return Object.assign(Readable.from(events), { finalMessage: () => Promise.resolve({ content, usage: {} }) }) as never;
 }
 
 describe('anthropicProvider.streamChat, for the tools', () => {
@@ -38,7 +37,7 @@ describe('anthropicProvider.streamChat, for the tools', () => {
       { id: 'b', input: { word: 'ze' }, name: 'lookup', type: 'tool_use' },
       { id: 'c', input: {}, name: 'mark', type: 'tool_use' },
     ];
-    vi.spyOn(getAnthropicClient().beta.messages, 'stream').mockReturnValue(messageStream(events, content));
+    vi.spyOn(getAnthropicClient().beta.messages, 'stream').mockReturnValue(messageStream({ content, events }));
 
     const first = await anthropicProvider.streamChat({ ...REQUEST, tools: TOOLS }).next();
 
@@ -57,7 +56,7 @@ describe('anthropicProvider.streamChat, for the tools', () => {
       { signature: 'signed', thinking: '', type: 'thinking' },
       { id: 'a', input: {}, name: 'mark', type: 'tool_use' },
     ];
-    vi.spyOn(getAnthropicClient().beta.messages, 'stream').mockReturnValue(messageStream([], content));
+    vi.spyOn(getAnthropicClient().beta.messages, 'stream').mockReturnValue(messageStream({ content }));
 
     const first = await anthropicProvider.streamChat({ ...REQUEST, tools: TOOLS }).next();
 

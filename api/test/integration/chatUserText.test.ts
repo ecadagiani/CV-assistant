@@ -5,11 +5,11 @@ import type * as EmailController from '../../src/controllers/emailController/ind
 
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { sendContactEmail } from '../../src/controllers/emailController/index.ts';
-import { getSetting } from '../../src/controllers/settingController/index.ts';
 import { useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
 import { ANY_ANSWER, lastLlmRequest, scriptLlm } from './helpers/fakeChatProvider.ts';
 import { detectDialogflowIntent } from './helpers/fakeDialogflow.ts';
+import { changeSetting } from './helpers/settings.ts';
 import { ask, connectVisitor, sendMessage } from './helpers/visitor.ts';
 
 const { sendMail } = vi.hoisted(() => ({ sendMail: vi.fn() }));
@@ -27,9 +27,9 @@ const CONTACT = {
 describe('the text of a visitor', () => {
   it('should reach Dialogflow, the LLM and MongoDB as typed', async () => {
     const visitor = await connectVisitor({ language: 'fr' });
+    await changeSetting('USER_TEXT_INTENT_MAX_LENGTH', 250);
+    // as long as the limit: once escaped, it would be longer, and cut
     const text = "Qu'est-ce que Robin a fait dans l'entreprise d'avant ? ".repeat(5).slice(0, 250);
-    expect(text).toHaveLength(250);
-    expect(text.length).toBeLessThanOrEqual(await getSetting('USER_TEXT_INTENT_MAX_LENGTH')); // or it would be cut
     scriptLlm(ANY_ANSWER);
 
     const { saved } = await ask(visitor, text);

@@ -8,6 +8,7 @@ import { MessageModel } from '../../src/models/message/index.ts';
 import { answersDuring, contentOf } from './helpers/chatEvents.ts';
 import { connectSocket, useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
+import { changeSetting } from './helpers/settings.ts';
 import { connectVisitor, openPage } from './helpers/visitor.ts';
 
 useTestDatabase();
@@ -38,6 +39,7 @@ describe('opening the page', () => {
   });
 
   it('should welcome the visitor back when their last message is more than 12 hours old', async () => {
+    await changeSetting('NO_SEE_DURATION', 12 * HOUR_MS);
     const visitor = await connectVisitor();
     await openPage(visitor);
     // the raw collection: Mongoose never changes the createdAt of a document

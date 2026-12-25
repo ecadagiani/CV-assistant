@@ -6,11 +6,11 @@ import { getStats } from '../../src/controllers/dbController/stats/index.ts';
 import { ConversationModel } from '../../src/models/conversation.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
 import { UserModel } from '../../src/models/user.ts';
-import { MONDAY, SATURDAY, useEmptyDashboard } from './helpers/dashboard.ts';
+import { MONDAY, SATURDAY, useEmptyDashboardOnMonday } from './helpers/dashboard.ts';
 import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
-useEmptyDashboard();
+useEmptyDashboardOnMonday();
 
 describe('the dashboard', () => {
   it('should count all the users, the conversations and the messages', async () => {

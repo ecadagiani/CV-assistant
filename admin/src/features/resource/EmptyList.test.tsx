@@ -9,13 +9,13 @@ describe('EmptyList', () => {
   it('should lead to the last page when the current one is past it', () => {
     render(
       <Theme>
-        <EmptyList label="bans" query={new URLSearchParams('page=99')} resource="bans" total={45} />
+        <EmptyList label="bans" query={new URLSearchParams('page=99&perPage=10')} resource="bans" total={45} />
       </Theme>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Go to the last page' }));
 
-    expect(window.location.hash).toBe('#/bans?page=3');
+    expect(window.location.hash).toBe('#/bans?page=5&perPage=10');
   });
 
   it('should clear only the filters when no document matches them', () => {

@@ -6,7 +6,7 @@ const CHART_COUNT = 14;
 
 test('draws the figures and the charts', async ({ api, page }) => {
   // null, as for a limit that is not a number
-  api.stats = { ...STATS_SAMPLE, llmAnswersLeft: { large: 1480, slim: null } };
+  api.stats = { ...STATS_SAMPLE, conversationCount: 1234, llmAnswersLeft: { large: 1480, slim: null } };
   await openSignedIn(page);
 
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
@@ -16,7 +16,12 @@ test('draws the figures and the charts', async ({ api, page }) => {
   await expect(page.getByRole('img', { name: 'Message compute time over the last month' })).toBeVisible();
 });
 
-test('hides a series, then shows it again, from the legend of its chart', async ({ page }) => {
+test('hides a series, then shows it again, from the legend of its chart', async ({ api, page }) => {
+  const originsPerDay = [
+    { date: '2026-11-01', origins: { github: 1, linkedin: 3 } },
+    { date: '2026-11-02', origins: { github: 2, linkedin: 4 } },
+  ];
+  api.stats = { ...STATS_EMPTY, originsPerDay };
   await openSignedIn(page);
   const origins = page.getByRole('region', { name: 'Conversation origins (cumulative) over the last 3 months' });
   const legendItem = origins.getByRole('button', { name: 'linkedin' });
@@ -32,10 +37,10 @@ test('hides a series, then shows it again, from the legend of its chart', async 
 
   await legendItem.click();
   await expect(legendItem).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(async () => (await canvas.screenshot()).equals(drawn)).toBe(true);
 });
 
-test('says that a new database has no conversation yet', async ({ api, page }) => {
-  api.stats = STATS_EMPTY;
+test('says that a new database has no conversation yet', async ({ page }) => {
   await openSignedIn(page);
 
   await expect(page.getByText('No conversation yet')).toBeVisible();

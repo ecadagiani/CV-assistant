@@ -1,7 +1,7 @@
 /** What the admin writes in the settings. The API keeps them in memory for an hour, but follows an edit at once. */
 import type { AdminWriteError } from '@cv-assistant/contract/admin.ts';
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { reindexEmbeddings } from '../../src/controllers/llmController/reindex.ts';
 import { clearSettingsCache, getAllSettings, getSetting } from '../../src/controllers/settingController/index.ts';
@@ -21,7 +21,7 @@ async function pathOf(key: string): Promise<string> {
 }
 
 describe('a setting', () => {
-  afterEach(async () => {
+  beforeEach(async () => {
     await SettingModel.updateOne({ key: 'LLM_EMBEDDING_SIZE' }, { value: 3072 });
     await SettingModel.updateOne({ key: 'WAITING_MESSAGE_TIMEOUT' }, { value: 3000 });
     clearSettingsCache();

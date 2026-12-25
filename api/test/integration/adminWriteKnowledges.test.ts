@@ -84,7 +84,7 @@ describe('an edited entry', () => {
     expect((await KnowledgeModel.findById(entry._id).lean())?.text).toBe('Old text');
   });
 
-  it('should keep its vector when it cannot be saved', async () => {
+  it('should stay in the search when its new text cannot be saved', async () => {
     const entry = { key: 'admin_kept', text: 'Old text' };
     const { body: saved } = await admin.json<Saved>('/knowledges', { body: entry, method: 'POST' });
     makeNextSaveFail();
@@ -92,6 +92,7 @@ describe('an edited entry', () => {
     const { status } = await admin.call(`/knowledges/${saved._id}`, { body: { text: 'New text' }, method: 'PATCH' });
 
     expect(status).toBe(500);
-    expect(storedVector('knowledges', saved._id)).toBeDefined();
+    // the text was embedded before the save: the LLM reads the new one until the entry is saved again
+    expect(storedVector('knowledges', saved._id)).toMatchObject({ knowledgeText: 'New text' });
   });
 });

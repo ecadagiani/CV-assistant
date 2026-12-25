@@ -10,6 +10,7 @@ import { KnowledgeModel } from '../../src/models/knowledge.ts';
 import { useTestDatabase } from './helpers/database.ts';
 import { loseVector, storedVector } from './helpers/fakeVectorStore.ts';
 import { deleteTestEntries } from './helpers/knowledgeBase.ts';
+import { changeSetting } from './helpers/settings.ts';
 
 useTestDatabase();
 
@@ -24,6 +25,7 @@ function embeddedText(): unknown {
 
 describe('the vector of an entry that the admin has edited', () => {
   beforeEach(async () => {
+    await changeSetting('LLM_EMBEDDING_MODEL', 'openai:embedding-test');
     await populateKnowledgeBase([{ key: 'test_text', text: 'Edited text.' }]);
     entryId = (await KnowledgeModel.findOne({ key: 'test_text' }))?._id;
     vi.mocked(getEmbedding).mockClear();
@@ -36,7 +38,7 @@ describe('the vector of an entry that the admin has edited', () => {
     expect(await populateKnowledgeBase(LIST)).toMatchObject({ errors: 0, updated: 0 });
 
     expect(embeddedText()).toBe('Edited text.');
-    expect(getEmbedding).toHaveBeenCalledExactlyOnceWith('Edited text.', 'openai:text-embedding-3-large');
+    expect(getEmbedding).toHaveBeenCalledExactlyOnceWith('Edited text.', 'openai:embedding-test');
   });
 
   it('should be made from the edited text when forceEmbedding asks for a new one', async () => {

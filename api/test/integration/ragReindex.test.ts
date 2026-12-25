@@ -11,12 +11,13 @@ import { changeSetting } from './helpers/settings.ts';
 
 useTestDatabase();
 
-const MODEL = 'openai:text-embedding-3-large';
+const MODEL = 'openai:embedding-test';
 
 describe('a reindex', () => {
   it('should embed every entry and every cached question for the current model and size', async () => {
     const cache = await createCache('Is Robin fictional?');
     const entry = await KnowledgeModel.findOne({ key: 'identity' });
+    await changeSetting('LLM_EMBEDDING_MODEL', MODEL);
     await changeSetting('LLM_EMBEDDING_SIZE', 26); // the size of the fake embeddings
 
     const tokens = await reindexEmbeddings();
@@ -34,7 +35,9 @@ describe('a reindex', () => {
   });
 
   it('should fail, and embed nothing, when LLM_EMBEDDING_SIZE is not the size of the vectors of the model', async () => {
-    await expect(reindexEmbeddings()).rejects.toThrow('LLM_EMBEDDING_SIZE is 3072: nothing reindexed');
+    await changeSetting('LLM_EMBEDDING_SIZE', 100); // the fake embeddings have 26
+
+    await expect(reindexEmbeddings()).rejects.toThrow('LLM_EMBEDDING_SIZE is 100: nothing reindexed');
     expect(ensureVectorIndexes).not.toHaveBeenCalled();
   });
 });

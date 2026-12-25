@@ -8,13 +8,13 @@ import { ConversationModel } from '../../src/models/conversation.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
 import { UserModel } from '../../src/models/user.ts';
 import { useAdminApi } from './helpers/adminClient.ts';
-import { MONDAY, SATURDAY, useEmptyDashboard } from './helpers/dashboard.ts';
+import { MONDAY, SATURDAY, useEmptyDashboardOnMonday } from './helpers/dashboard.ts';
 import { useTestDatabase } from './helpers/database.ts';
 import { changeSetting } from './helpers/settings.ts';
 
 useTestDatabase();
 const admin = useAdminApi();
-useEmptyDashboard();
+useEmptyDashboardOnMonday();
 
 const TWO_YEARS_AGO = new Date('2024-03-16T00:00:00.000Z');
 const SUNDAY = new Date('2026-03-15T10:00:00.000Z');
@@ -27,7 +27,7 @@ describe('GET /api/admin/stats', () => {
 
     expect(status).toBe(200);
     expect(body.userCount).toBe(1);
-    expect(body.newUsersPerDay).toBeInstanceOf(Array);
+    expect(body.newUsersPerDay.at(-1)).toStrictEqual({ count: 1, date: '2026-03-16' });
   });
 
   it('should give null durations for a day when its only message was never answered', async () => {

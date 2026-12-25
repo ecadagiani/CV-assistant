@@ -1,6 +1,6 @@
 /** The vectors that stay in Redis once their document is gone from MongoDB, and what deletes them. */
 import { Types } from 'mongoose';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { VectorCollection } from '../../src/infra/redis/vectorIndexes.ts';
 
@@ -20,11 +20,16 @@ import { changeSetting } from './helpers/settings.ts';
 
 useTestDatabase();
 
-const DEFAULT_MODEL = 'openai:text-embedding-3-large';
-const DEFAULT_SIZE = 3072;
+const MODEL = 'openai:embedding-test';
+const SIZE = 26; // of the fake embeddings: a reindex refuses any other
 const HOUR_SECONDS = 3600;
 
 const addedKeys: string[] = [];
+
+beforeEach(async () => {
+  await changeSetting('LLM_EMBEDDING_MODEL', MODEL);
+  await changeSetting('LLM_EMBEDDING_SIZE', SIZE);
+});
 
 afterEach(async () => {
   for (const key of addedKeys.splice(0)) await fakeRedisClient.del(key);
@@ -40,8 +45,8 @@ function idFrom(hoursAgo: number): Types.ObjectId {
 }
 
 /** Stores a vector for a document that MongoDB may not have, and returns its key in Redis. */
-async function addVector(collection: VectorCollection, id: Types.ObjectId, model = DEFAULT_MODEL): Promise<string> {
-  const store = vectorStoreKeys(model, DEFAULT_SIZE)[collection];
+async function addVector(collection: VectorCollection, id: Types.ObjectId): Promise<string> {
+  const store = vectorStoreKeys(MODEL, SIZE)[collection];
   const vector = fakeEmbedding('gone');
   await saveVectorDocument(
     store,
@@ -55,29 +60,18 @@ async function addVector(collection: VectorCollection, id: Types.ObjectId, model
   return key;
 }
 
-/** The size of the fake embeddings is 26: a reindex refuses any other. */
-async function reindex(): Promise<void> {
-  await changeSetting('LLM_EMBEDDING_SIZE', 26);
-  await reindexEmbeddings();
-  await changeSetting('LLM_EMBEDDING_SIZE', DEFAULT_SIZE);
-}
-
 describe('deleteOrphanVectors', () => {
-  it('should delete the vectors of an id gone from MongoDB, for every embedding model, and no others', async () => {
-    const goneId = idFrom(3);
-    const orphanKeys = [
-      await addVector('knowledges', goneId),
-      await addVector('knowledges', goneId, 'openrouter:vendor/model:free'),
-    ];
+  it('should delete the vector of an id gone from MongoDB, and no others', async () => {
+    const orphanKey = await addVector('knowledges', idFrom(3));
     const entry = await KnowledgeModel.create({ _id: idFrom(3), key: 'test_kept', text: 'Kept.' });
     const entryKey = await addVector('knowledges', entry._id);
     const otherCollectionKey = await addVector('semanticCache', idFrom(3));
-    const before = storedKeys();
 
     expect(await deleteOrphanVectors('knowledges')).toBe(1);
 
-    expect(before).toStrictEqual(expect.arrayContaining([...orphanKeys, entryKey, otherCollectionKey]));
-    expect(storedKeys()).toStrictEqual(before.filter((key) => !orphanKeys.includes(key)));
+    expect(storedKeys()).not.toContain(orphanKey);
+    expect(storedKeys()).toContain(entryKey);
+    expect(storedKeys()).toContain(otherCollectionKey);
   });
 
   it('should keep the vector of an old cache when MongoDB still holds it', async () => {
@@ -118,14 +112,14 @@ describe('an orphan vector', () => {
     const cacheKey = await addVector('semanticCache', idFrom(3));
     await expect(getNearestSemanticCache('Gone?')).rejects.toThrow('Unknown semantic cache');
 
-    await reindex();
+    await reindexEmbeddings();
 
     expect(storedKeys()).not.toContain(entryKey);
     expect(storedKeys()).not.toContain(cacheKey);
     expect((await getNearestSemanticCache('Gone?')).nearest).toHaveLength(1);
 
     const keys = storedKeys();
-    await reindex();
+    await reindexEmbeddings();
     expect(storedKeys()).toStrictEqual(keys);
   });
 

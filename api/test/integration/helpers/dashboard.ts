@@ -11,7 +11,7 @@ export const SATURDAY = new Date('2026-03-14T10:00:00.000Z');
 export const MONDAY = new Date('2026-03-16T10:00:00.000Z');
 
 /** Stops the clock on MONDAY at noon, and empties what the dashboard counts before each test. */
-export function useEmptyDashboard(): void {
+export function useEmptyDashboardOnMonday(): void {
   beforeAll(() => {
     vi.useFakeTimers({ now: new Date('2026-03-16T12:00:00.000Z'), toFake: ['Date'] });
   });

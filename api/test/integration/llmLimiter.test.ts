@@ -2,7 +2,7 @@
  * The quota of the LLM: 5 answers of the large model for each visitor, then 15 of the slim one. When the budget of the
  * month (1000 and 6000) runs short, the visitors share what is left: at least 2 answers each, and none once it is spent.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MODEL_SIZE } from '../../src/constants.ts';
 import {
@@ -12,6 +12,7 @@ import {
   getLlmUserLimit,
   incrementModelCount,
 } from '../../src/controllers/llmController/limiter.ts';
+import { getAllSettings } from '../../src/controllers/settingController/index.ts';
 import { ConversationModel } from '../../src/models/conversation.ts';
 import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
 import { UserModel } from '../../src/models/user.ts';
@@ -22,6 +23,18 @@ useTestDatabase();
 
 /** 20 days before the end of the month. */
 const NOW = new Date(2026, 2, 11, 12);
+
+beforeAll(async () => {
+  // for the whole file: the settings that the API keeps in memory
+  Object.assign(await getAllSettings(), {
+    LLM_LARGE_MODEL_GLOBAL_LIMIT: 1000,
+    LLM_LARGE_MODEL_USER_LIMIT: 5,
+    LLM_LARGE_MODEL_USER_MIN: 2,
+    LLM_SLIM_MODEL_GLOBAL_LIMIT: 6000,
+    LLM_SLIM_MODEL_USER_LIMIT: 15,
+    LLM_SLIM_MODEL_USER_MIN: 2,
+  });
+});
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date'] });

@@ -10,6 +10,7 @@ import { useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
 import { ANY_ANSWER, lastLlmRequest, scriptLlm, streamChat } from './helpers/fakeChatProvider.ts';
 import { scriptIntent } from './helpers/fakeDialogflow.ts';
+import { changeSetting } from './helpers/settings.ts';
 import { ask, connectVisitor } from './helpers/visitor.ts';
 
 useTestDatabase();
@@ -64,6 +65,7 @@ describe('the replies of the LLM', () => {
 
   it('should give way to an error, which the next answer does not read, when the LLM never writes', async () => {
     const visitor = await connectVisitor();
+    await changeSetting('LLM_TOOL_ROUNDS_MAX', 1); // then a last request, without any tool
     scriptLlm({ calls: [search('skating')] }, { calls: [suggest({ text: STUDIES })] }, {});
 
     const { answer, saved, start } = await ask(visitor, 'Does Robin skate?');

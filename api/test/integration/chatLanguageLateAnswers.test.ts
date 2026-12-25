@@ -23,12 +23,18 @@ import { connectVisitor } from './helpers/visitor.ts';
 useTestDatabase();
 useChatServer();
 
-const FRENCH_QUESTION = 'Quels sont les loisirs de Robin pendant le weekend ?';
-const ENGLISH_QUESTION = 'What does Robin do on weekends?';
+/** A question, and what Dialogflow understands of it. */
+type Question = { text: string; understanding: Understanding };
 
 const HOBBIES: Understanding = { intent: { displayName: 'question.hobbies' }, parameters: null };
-const FRENCH_PLEASE = changeLanguageTo('French');
-const ENGLISH_PLEASE = changeLanguageTo('English');
+
+const IN_FRENCH: Question = {
+  text: 'Quels sont les loisirs de Robin pendant le weekend ?',
+  understanding: UNKNOWN_INTENT, // Dialogflow gets it as English first
+};
+const IN_ENGLISH: Question = { text: 'What does Robin do on weekends?', understanding: HOBBIES };
+const FRENCH_PLEASE: Question = { text: 'Speak French', understanding: changeLanguageTo('French') };
+const ENGLISH_PLEASE: Question = { text: 'Speak English', understanding: changeLanguageTo('English') };
 
 function changeLanguageTo(name: string): Understanding {
   return { intent: { displayName: INTENTS.Q_CHANGE_LANGUAGE }, parameters: { language: { stringValue: name } } };
@@ -38,39 +44,46 @@ function languageOf(answer: ServerResponses | undefined) {
   return { language: answer?.language, languageSource: answer?.languageSource };
 }
 
-/** Sends a question that Dialogflow does not understand yet: it does when the test calls the function returned. */
-async function askSlowly({ socket, userId }: Visitor, question: string) {
-  const { promise, resolve: understand } = Promise.withResolvers<Understanding>();
-  const callCount = detectDialogflowIntent.mock.calls.length;
-  detectDialogflowIntent.mockReturnValueOnce(promise);
-  // while the chat still works on the first question, it takes another one only after 6 seconds
+/** Sends a question without waiting for its answer. */
+async function sendQuestion({ socket, userId }: Visitor, { text }: Question) {
+  // while the chat still works on a question, it takes another one only after 6 seconds
   await rateLimiters.replyPerUser.memory.delete(userId);
-  const message = { content: { text: question }, language: 'en', type: USER_MESSAGE_TYPE.DEFAULT };
-  socket.emit('send_userMessage', message);
+  socket.emit('send_userMessage', { content: { text }, language: 'en', type: USER_MESSAGE_TYPE.DEFAULT });
+}
+
+/** Sends a question whose answer waits. The function returned lets the chat answer, and gives that answer. */
+async function askSlowly(visitor: Visitor, question: Question) {
+  const dialogflow = Promise.withResolvers<Understanding>();
+  const callCount = detectDialogflowIntent.mock.calls.length;
+  detectDialogflowIntent.mockReturnValueOnce(dialogflow.promise);
+  await sendQuestion(visitor, question);
   await vi.waitFor(() => {
     expect(detectDialogflowIntent).toHaveBeenCalledTimes(callCount + 1);
   });
-  return understand;
+
+  return () => {
+    const answer = nextEvent(visitor.socket);
+    dialogflow.resolve(question.understanding);
+    return answer;
+  };
 }
 
 describe('a late answer', () => {
   it.each([
-    ['wrote in French, then in English', FRENCH_QUESTION, UNKNOWN_INTENT, HOBBIES, undefined],
-    ['asked for French, then for English', 'Speak French', FRENCH_PLEASE, ENGLISH_PLEASE, 'request'],
-    ['asked for French, then something else in English', 'Speak French', FRENCH_PLEASE, HOBBIES, undefined],
-  ])('should not change the page when the visitor %s', async (_case, firstQuestion, first, second, languageSource) => {
+    ['wrote in French, then in English', IN_FRENCH, IN_ENGLISH, undefined],
+    ['asked for French, then for English', FRENCH_PLEASE, ENGLISH_PLEASE, 'request'],
+    ['asked for French, then something else in English', FRENCH_PLEASE, IN_ENGLISH, undefined],
+  ])('should not change the page when the visitor %s', async (_case, first, second, lastSource) => {
     const visitor = await connectVisitor({ language: 'en' });
-    const understandFirst = await askSlowly(visitor, firstQuestion);
-    const understandSecond = await askSlowly(visitor, ENGLISH_QUESTION);
-    detectDialogflowIntent.mockResolvedValue(HOBBIES); // for the French question, tried a second time in French
+    const answerFirst = await askSlowly(visitor, first);
+    const answerSecond = await askSlowly(visitor, second);
+    detectDialogflowIntent.mockResolvedValue(HOBBIES); // for the question in French, tried again as French
 
-    const lateAnswer = nextEvent(visitor.socket);
-    understandFirst(first);
-    expect(languageOf(await lateAnswer)).toStrictEqual({ language: 'fr', languageSource: undefined });
+    const lateAnswer = await answerFirst();
+    const lastAnswer = await answerSecond();
 
-    const lastAnswer = nextEvent(visitor.socket);
-    understandSecond(second);
-    expect(languageOf(await lastAnswer)).toStrictEqual({ language: 'en', languageSource });
+    expect(languageOf(lateAnswer)).toStrictEqual({ language: 'fr', languageSource: undefined });
+    expect(languageOf(lastAnswer)).toStrictEqual({ language: 'en', languageSource: lastSource });
   });
 
   it.each([
@@ -83,15 +96,12 @@ describe('a late answer', () => {
       await started;
       for (const text of texts) yield { text, type: 'text' };
     });
-    const understandFirst = await askSlowly(visitor, FRENCH_QUESTION);
-    understandFirst(UNKNOWN_INTENT);
+    await sendQuestion(visitor, IN_FRENCH);
     await vi.waitFor(() => {
       expect(streamChat).toHaveBeenCalled();
     });
-    const understandSecond = await askSlowly(visitor, ENGLISH_QUESTION);
-    const lastAnswer = nextEvent(visitor.socket);
-    understandSecond(HOBBIES);
-    await lastAnswer;
+    const answerSecond = await askSlowly(visitor, IN_ENGLISH);
+    await answerSecond();
 
     const lateReply = nextReply(visitor.socket);
     startWriting(undefined);

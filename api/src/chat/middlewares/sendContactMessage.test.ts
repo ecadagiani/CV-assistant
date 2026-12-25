@@ -72,7 +72,7 @@ describe('sendContactMessage', () => {
 
     await sendContactMessage(fakeContext({ message }), vi.fn());
 
-    expect(giveBack).toHaveBeenCalledExactlyOnceWith('0000000000000000000000a1');
+    expect(giveBack).toHaveBeenCalledExactlyOnceWith('0000000000000000000000a1'); // the id of the user
   });
 
   it('should only go on to the next step when the message is not the contact form', async () => {

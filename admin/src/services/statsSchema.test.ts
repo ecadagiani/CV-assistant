@@ -4,9 +4,18 @@ import { STATS_EMPTY, STATS_SAMPLE } from '../../test/statsSample';
 import { statsSchema } from './statsSchema';
 
 describe('statsSchema', () => {
-  // the sample has a day without a duration nor a price, which MongoDB answers as null
-  it('should accept the nulls of a quiet day', () => {
+  it('should accept every series of the dashboard', () => {
     expect(statsSchema.parse(STATS_SAMPLE)).toStrictEqual(STATS_SAMPLE);
+  });
+
+  it('should accept the nulls of a day without answers', () => {
+    const stats = {
+      ...STATS_EMPTY,
+      answerDurationsPerDay: [{ date: '2026-11-01', max: null, min: null, quartiles: [null, null, null] }],
+      pricePerDay: [{ date: '2026-11-01', price: null }],
+    };
+
+    expect(statsSchema.parse(stats)).toStrictEqual(stats);
   });
 
   it('should accept a null when a limit is not a number', () => {

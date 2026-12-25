@@ -15,6 +15,7 @@ import { UserModel } from '../../src/models/user.ts';
 import { apiRouter } from '../../src/routes/index.ts';
 import { useRouter } from '../helpers/httpServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
+import { changeSetting } from './helpers/settings.ts';
 
 useTestDatabase();
 const request = useRouter(apiRouter, '/api');
@@ -67,17 +68,18 @@ const messagesOf = ({ responses }: StartResponse) => responses.map((message) => 
 describe('POST /api/start', () => {
   it('should open a conversation, and save where the visitor comes from, when they are new', async () => {
     vi.mocked(getIpData).mockResolvedValueOnce({ city: 'Testville', country: 'FR', region: 'Test' });
+    await changeSetting('ORIGIN_QUERY_MAX_LENGTH', 8);
 
-    const opened = await start({ language: 'fr', origin: `  linkedin${'x'.repeat(300)}` });
+    const opened = await start({ language: 'fr', origin: '  linkedin-post' });
 
     expect(opened).toMatchObject({ buttons: [], input: null, responses: [] });
     const conversation = await ConversationModel.findById(opened.conversationId).lean();
     expect(conversation).toMatchObject({
       ip: { city: 'Testville', country: 'FR', region: 'Test' },
       language: 'fr',
+      origin: 'linkedin', // trimmed, then cut at ORIGIN_QUERY_MAX_LENGTH
       userAgent: 'vitest',
     });
-    expect(conversation?.origin).toHaveLength(256); // trimmed, then cut at ORIGIN_QUERY_MAX_LENGTH
     expect(String(conversation?.user)).toBe(opened.userId);
   });
 
