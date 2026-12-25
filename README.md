@@ -4,9 +4,7 @@ A resume you talk to. Ask about my career in your own words, in French or in Eng
 
 **[Try it live on ecadagiani.fr](https://ecadagiani.fr?o=github)**
 
-_Shown here with the fictional resume used in the tests. The real one is on the site._
-
-[![A question, the cards of skills that answer it, and the 3D head beside them](./.github/assets/frontend.png)](https://ecadagiani.fr?o=github)
+[![The question "What are Eden's skills?", answered by a text and a deck of skill cards, with the 3D head beside them](./.github/assets/frontend.png)](https://ecadagiani.fr?o=github)
 
 ## What it does
 
@@ -39,7 +37,7 @@ One repository, five npm workspaces, all in TypeScript:
 ```
 api/        Express, Socket.IO, MongoDB, Redis   → api/README.md
 client/     React 19, Jotai, styled-components    → client/README.md
-admin/      React 19, Mantine: the back-office
+admin/      React 19, Mantine: the back-office     → admin/README.md
 contract/   what the three share: the payloads, the events, the constants
 email/      the emails, written with React Email
 ```
@@ -65,9 +63,13 @@ email/      the emails, written with React Email
 - **State outside React.** The conversation, its scroll and the 3D head are plain TypeScript, and React shows what they hold. React Compiler memoizes, so no component does it by hand.
 - **No build for the API.** Node.js runs its TypeScript as it is.
 
+## Made with AI agents
+
+I designed this project and wrote its first version. AI coding agents now write most of the code, under my rules: I decide the features, the architecture and the trade-offs. No change is merged before the linters, the tests and a review by separate agents.
+
 ## Run it
 
-You need Node.js 24 and Docker. [CONTRIBUTING.md](CONTRIBUTING.md) has the details, the checks and the conventions.
+The checks need Node.js 24 with npm 11.17 or later. To start the site, with Docker, follow [CONTRIBUTING.md](CONTRIBUTING.md), which also has the conventions.
 
 ```bash
 git clone https://github.com/ecadagiani/CV-assistant.git
