@@ -1,6 +1,6 @@
 import type { Command } from './menuItems';
 
-/** Without case or accents. */
+/** The words of a text, without case or accents. */
 const splitWords = (text: string): string[] =>
   text
     .normalize('NFD')

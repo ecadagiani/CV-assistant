@@ -9,20 +9,20 @@ import { lastVisitorMessageTypeState } from './exchanges';
 
 export const currentInputState = atom<ChatInput>(DEFAULT_INPUT);
 
-/** Alone in the field of the question, it opens the menu of the commands. */
+/** Typed alone in the question field, it opens the menu of commands. */
 export const COMMAND_PREFIX = '/';
 
 type InputValue = {
-  /** A slash put in front of a question leaves it a question. */
+  /** A slash added in front of a question does not make it a command. */
   isCommand?: boolean | undefined;
-  /** Of the link that filled the field. */
+  /** Given by the link that filled the field. */
   payload?: string | undefined;
   value: string;
 };
 
 export const questionValueState = atom<InputValue>({ value: '' });
 
-/** Write-only: a text typed by hand is no longer the one of a link, so the payload of that link goes. */
+/** Write-only: once the visitor types, the text is no longer that of a link, and loses its payload. */
 export const typeTextState = atom(null, (get, set, value: string) => {
   const isCommand =
     value === COMMAND_PREFIX || (get(questionValueState).isCommand === true && value.startsWith(COMMAND_PREFIX));
@@ -38,7 +38,7 @@ export const isContactEmptyState = atom((get) =>
   Object.values(get(contactInputValueState)).every((text) => text.trim() === ''),
 );
 
-/** Write-only: shows the form that the visitor asks for. What they typed in both stays. */
+/** Write-only: shows the form that the visitor asks for. What they typed in either form stays. */
 export const chooseInputState = atom(null, (_get, set, type: ChatInput['type']) => {
   set(currentInputState, { data: {}, type });
 });
@@ -53,7 +53,7 @@ export const showInputState = atom(null, (get, set, input: ChatInput) => {
     // the server took the message: the next one starts empty
     if (lastMessage === USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND) set(contactInputValueState, EMPTY_CONTACT);
   } else if (get(isContactEmptyState)) {
-    // a refusal that comes late must not erase what the visitor corrects
+    // a late refusal must not erase what the visitor is correcting
     const { body = '', email = '', name = '' } = input.data;
     set(contactInputValueState, { body, email, name });
   }

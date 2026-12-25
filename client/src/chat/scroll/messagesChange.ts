@@ -6,18 +6,18 @@ type MessagesChange = {
   behavior: ScrollBehavior;
   /** An answer came, or grew: a streamed one is a new object each time, with the same id. */
   hasNewAnswer: boolean;
-  /** The visitor sent the last message, or changed the conversation: they want to see it wherever they are. */
+  /** The visitor sent the last message, or opened another conversation: they want to see it, wherever they are. */
   isAsked: boolean;
 };
 
-/** Tells how the conversation goes from the messages that it showed to the next ones. */
+/** Compares the messages that the page showed with the next ones. */
 export function readMessagesChange(previous: Messages, messages: Messages): MessagesChange {
   const lastMessage = messages.at(-1);
   const isNewConversation = messages[0]?.id !== previous[0]?.id;
   const isNewMessage = lastMessage?.id !== previous.at(-1)?.id;
   return {
-    // smoothly to a new message (the CSS of the list). At once to a conversation that comes back, and to the next lines
-    // of a stream: Chromium ignores the wheel and the touches of the visitor during a smooth scroll
+    // 'auto' follows the CSS of the list: a smooth scroll to a new message. At once to a conversation that comes back,
+    // and to the next lines of a stream: during a smooth scroll, Chromium ignores the visitor's wheel and touches
     behavior: isNewMessage && !lastMessage?.isPast ? 'auto' : 'instant',
     hasNewAnswer: lastMessage !== previous.at(-1) && lastMessage?.isOwn === false,
     isAsked: isNewConversation || (isNewMessage && lastMessage?.isOwn === true),

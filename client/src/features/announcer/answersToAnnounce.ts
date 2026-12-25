@@ -3,7 +3,7 @@ import type { AnswerMessage, Exchange } from 'src/store/exchanges';
 import { RESPONSE_TYPE } from 'src/constants';
 import { isTextStarted } from 'src/store/messages';
 
-/** An answer of the LLM comes empty, before its first word. */
+/** An answer of the LLM starts empty, before its first word. */
 const hasSomethingToSay = (answer: AnswerMessage): boolean =>
   answer.type !== RESPONSE_TYPE.LLM_RESPONSE || isTextStarted(answer);
 

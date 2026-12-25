@@ -47,6 +47,12 @@ export const admin = [
               message: 'main.tsx imports only app.',
               target: './src/main.tsx',
             },
+            {
+              except: ['./app', './features', './hooks', './resources', './services', './ui', './utils'],
+              from: './src',
+              message: 'app chooses the screen.',
+              target: './src/app',
+            },
             ...readdirSync(path.join(ADMIN, 'src/features')).map((feature) => ({
               except: [`./features/${feature}`, './hooks', './resources', './services', './ui', './utils'],
               from: './src',

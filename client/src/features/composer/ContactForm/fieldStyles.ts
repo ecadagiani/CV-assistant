@@ -1,10 +1,9 @@
-/** The styles of one field of the form: its label, its value and its error. */
 import styled, { css } from 'styled-components';
 
 import { MEDIA } from 'src/styles/breakpoints';
 import TextArea from 'src/ui/TextArea';
 
-/** In a page this low, a phone in landscape with its keyboard open, only the field with the focus has room. */
+/** On a page this low (a phone in landscape with its keyboard open), only the field that has the focus fits. */
 export const FIELD_ALONE = '@container page (height < 10rem)';
 
 export const errorStyle = css`
@@ -14,7 +13,7 @@ export const errorStyle = css`
   font-size: var(--t-small);
 `;
 
-/** The second field of a row. On a phone, each field has its own. */
+/** The second field of a row. On a phone, each field has a row of its own. */
 const besideStyle = css`
   &:nth-child(2) {
     border-inline-start: 1px solid var(--rule);
@@ -49,7 +48,7 @@ export const Field = styled.div<{ $isWide: boolean; $isWrong: boolean }>`
     align-items: center;
     border: 0;
 
-    /* no height, and still in the way of the keys that go to the next field */
+    /* no height, rather than no display: the keyboard can still go to the next field */
     :focus-within > &:not(:focus-within) {
       height: 0;
       overflow: hidden;

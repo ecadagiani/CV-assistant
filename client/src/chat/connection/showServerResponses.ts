@@ -4,7 +4,7 @@ import type { AppStore } from 'src/store/types';
 
 import { RESPONSE_TYPE } from 'src/constants';
 import { followAnswerLanguage } from 'src/i18n';
-import { answerState, awaitLateAnswerState } from 'src/store/answer';
+import { answerState, awaitMissingAnswerState } from 'src/store/answer';
 import { connectionPhaseState } from 'src/store/connection';
 import { showInputState } from 'src/store/input';
 import { addMessageState, messagesState, setQuestionLanguageState } from 'src/store/messages';
@@ -13,35 +13,41 @@ import { delay } from 'src/utils/delay';
 
 import { toChatMessage } from './toChatMessage';
 
-/** What ends the conversation on the page. */
-export type ConversationEnd = {
+/** Given by conversation.ts, which these modules cannot import: it imports them. */
+export type ConversationHandlers = {
   /** The assistant asks for a new conversation. */
   onRestart: (store: AppStore) => void;
   /** Aborts when the visitor leaves the conversation. */
   signal: AbortSignal;
 };
 
-/** The time between two messages, for the visitor to see them come one by one. */
+/** The time between two messages, so that the visitor sees them come one by one. */
 const MESSAGE_PAUSE = 500; // ms
 
-/** What is left of the pause after a message of this date, in ms. The clock of the server can be ahead. */
+/** What is left of the pause after a message of this date, in ms. The server's clock can be ahead. */
 const pauseLeft = (lastDate: number): number =>
   Math.min(MESSAGE_PAUSE, Math.max(0, lastDate + MESSAGE_PAUSE - Date.now()));
 
 /**
- * Whether the visitor wrote again since the streamed text that this answer completes. The error of a failed stream
- * completes nothing: a late one passes for a new answer.
+ * Whether the visitor wrote again since the streamed text that this answer completes. An error that comes after some
+ * text has a new id and no completesResponseId: a late one is shown as a new answer.
  */
 function isLate(messages: ChatMessage[], completesResponseId: string): boolean {
   const textIndex = messages.findIndex(({ id }) => id === completesResponseId);
   return messages.slice(textIndex + 1).some(({ isOwn }) => isOwn);
 }
 
-/** Shows an answer: its messages one by one, then its form and its buttons once it is whole. */
+/**
+ * Shows an answer: its messages one by one, then its form and its buttons once it is whole.
+ *
+ * A streamed answer comes in three steps (ServerResponses, in the contract): an empty message with `keepWaiting`; its
+ * text, in `send_stream` chunks (showStreamedText); then the complete message, with the same id, which replaces the
+ * text without a pause. If the visitor has written again by then, it only updates the text.
+ */
 export async function showServerResponses(
   store: AppStore,
   { buttons, completesResponseId, input, keepWaiting, language, languageSource, responses }: ReceivedResponses,
-  { onRestart, signal }: ConversationEnd,
+  { onRestart, signal }: ConversationHandlers,
 ): Promise<void> {
   const messages = store.get(messagesState);
   const shownIds = new Set(messages.map(({ id }) => id));
@@ -52,7 +58,7 @@ export async function showServerResponses(
     return;
   }
 
-  store.set(awaitLateAnswerState);
+  store.set(awaitMissingAnswerState);
   if (language) store.set(setQuestionLanguageState, language);
   if (language && languageSource) followAnswerLanguage(language, languageSource);
 
@@ -64,7 +70,7 @@ export async function showServerResponses(
     if (signal.aborted) return;
 
     if (response.type === RESPONSE_TYPE.RESTART) {
-      // an undo must not wait for this answer again
+      // an undo must not await this answer again
       store.set(answerState, 'none');
       onRestart(store);
       return;

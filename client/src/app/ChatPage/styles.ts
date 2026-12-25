@@ -1,16 +1,16 @@
 import styled, { css } from 'styled-components';
 
+import { NoticeLine } from 'src/features/notices/styles';
 import { BAND, NO_KEYBOARD, whenBandFits } from 'src/styles/band';
 import { MEDIA } from 'src/styles/breakpoints';
 import { notOnPaper } from 'src/styles/print';
 import { stillPage } from 'src/styles/still';
-import NoticeLine from 'src/ui/NoticeLine';
 
 /**
  * The text beside the head, or under it. The parts of the page read these properties:
  * --top-line, --inline-start, --inline-end: the edges of the text, clear of the notch.
- * --band-space: the room above the first line. Fixed for each layout: if it followed the height of the page, a keyboard
- *   that opens would move the text.
+ * --band-space: the room above the first line. Fixed for each layout: if it followed the height of the page, opening a
+ *   keyboard would move the text.
  * --text-bottom, --foot-gap: the room under the last line, and between the replies and the input.
  */
 export const Page = styled.main`
@@ -25,10 +25,10 @@ export const Page = styled.main`
   --foot-gap: 12px;
   --foot-bottom: max(36px, env(safe-area-inset-bottom) + 8px);
 
-  position: absolute; /* not fixed: shorter than the window, above a keyboard, it would color the bars of Safari */
+  position: absolute; /* not fixed: Safari would tint its bars with a page shorter than the window, above a keyboard */
   inset: var(--app-top, 0) 0 auto;
   height: var(--page-height);
-  overflow: clip; /* not hidden: the focus could still scroll it, and take every part out of place */
+  overflow: clip; /* not hidden: the browser could still scroll it to the focus, and shift every part */
   container: page / size;
   background: var(--wall);
 
@@ -116,8 +116,9 @@ export const Column = styled.div`
  * The conversation and the place of the head, in the height that the footer leaves. They read:
  * --band: the height of the head above the text.
  * --veil-target: where the text starts to show, faded over --fade.
- * --veil-at-last-answer: the same at the last answer. The chat scrolls the question right under it. For a visitor far
- *   above, only --veil-target goes up, so that no line moves. For a layout, both do: its question starts at the top.
+ * --veil-at-last-answer: the same at the last answer, whose question the chat scrolls right under it. When the visitor
+ *   is far above, only --veil-target goes up, so that no line moves. For a layout, both do: its question starts at the
+ *   top.
  * --covered: the height of the text that a notice covers.
  */
 export const ConversationArea = styled.div`
@@ -225,12 +226,21 @@ export const HeadSlot = styled.div`
   }
 `;
 
-/** With the z-index of the top bar, and after it: on a low page, the menu of the input goes over the language. */
+/**
+ * The notices, the replies and the input. The contact form reads --notice-space: the height of the notice above it.
+ * Same z-index as the top bar, but later in the page: on a low page, the menu of the input covers the language switch.
+ */
 export const Footer = styled.footer`
+  --notice-space: 0px;
+
   position: relative;
   z-index: var(--z-line);
   min-width: 0;
   padding: 0 var(--inline-end) var(--foot-bottom) var(--inline-start);
+
+  &:has(> ${NoticeLine}:not(:empty)) {
+    --notice-space: var(--target);
+  }
 
   @container page (height < 320px) {
     padding-bottom: 8px;

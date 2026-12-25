@@ -11,7 +11,7 @@ export const isContactFormOpenState = atom(
   (get) => !get(isReadOnlyState) && get(currentInputState).type === INPUT_TYPE.CONTACT_SIMPLE,
 );
 
-/** The e-mail address that the server refused, or null: also null while a corrected message is on its way. */
+/** The email address that the server refused. Null without one, and while a corrected message is on its way. */
 export const refusedAddressState = atom((get) => {
   const input = get(currentInputState);
   const isAnswered = get(contactDeliveryState) === 'idle';

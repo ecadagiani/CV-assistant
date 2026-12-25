@@ -5,13 +5,13 @@ export type BarProps = { $isMenuOpen: boolean };
 
 /**
  * The frame, as tall as one line of text and its buttons, which sit inside its border.
- * A phone in landscape with its keyboard open leaves 50 px to the page: the bar takes 48, two of them from the foot.
+ * A phone in landscape with its keyboard open leaves 50 px to the page: 48 for the bar, and 2 under it.
  */
 export const barStyle = css<BarProps>`
   --inside: calc(var(--bar) - 2px);
   --line-space: calc((var(--inside) - var(--t-field-line)) / 2);
 
-  /* a share of the page at most: with a large font on a phone, the buttons would leave no room to the text */
+  /* at most a share of the page: with a large font on a phone, the buttons would leave no room for the text */
   --button-width: min(var(--bar) - 1px, 17.5cqw);
 
   position: relative;

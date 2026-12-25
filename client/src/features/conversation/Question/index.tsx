@@ -23,12 +23,13 @@ function getTitle({ content, type }: HistoryUserMessage, t: TFunction): string {
   switch (type) {
     case undefined:
     case USER_MESSAGE_TYPE.DEFAULT:
-    case USER_MESSAGE_TYPE.INITIATE:
       return unescapeHtml(content?.text ?? '');
     case USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL:
       return t('Cancel the message to Eden');
     case USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND:
       return t('Message to Eden');
+    case USER_MESSAGE_TYPE.INITIATE:
+      return ''; // the visitor has only opened the conversation
   }
 }
 
@@ -49,7 +50,7 @@ function Question({ message: { content, date }, titleId }: QuestionProps) {
           setIsTapped(!isTapped);
         }}
       >
-        {/* in the language of the page, which can differ from the one of the question */}
+        {/* in the language of the page: the question can have another one */}
         <HiddenText lang={i18n.language}>{t('speaker_visitor')} </HiddenText>
         <span>{title}</span>
         <Styled.Time aria-hidden="true">

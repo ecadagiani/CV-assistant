@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useScrollBox } from 'src/hooks/useScrollBox';
 import { isArrivalState } from 'src/store/arrival';
 import { isOpeningState } from 'src/store/connection';
-import { exchangesState } from 'src/store/exchanges';
+import { exchangesState, isConversationStart } from 'src/store/exchanges';
 import { showAllConversationsState } from 'src/store/urlFlags';
 import { IntentLinkContext } from 'src/ui/Markdown/intentLinkContext';
 import Waiting from 'src/ui/Waiting';
@@ -52,7 +52,7 @@ function Conversation({ currentExchangeRef, ref, welcomeSlotRef }: ConversationP
             {exchanges.map((exchange, index) => (
               <ExchangeItem
                 exchange={exchange}
-                hasStartLine={showAllConversations && index > 0}
+                hasStartLine={showAllConversations && index > 0 && isConversationStart(exchange)}
                 isCurrent={exchange === currentExchange}
                 key={exchange.id}
                 layouts={layouts}

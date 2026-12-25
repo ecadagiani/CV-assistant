@@ -10,7 +10,7 @@ const MONTHS_PER_YEAR = 12;
 
 export const yearOf = (month: Month): number => Math.floor(month / MONTHS_PER_YEAR);
 
-/** Reads a month of the API, its first day at midnight UTC: west of there, a local clock is still in the month before. */
+/** The API gives a month as its first day at midnight UTC: in America, the local date is still in the month before. */
 function toMonth(date: string): Month {
   const utcDate = new Date(date);
   return utcDate.getUTCFullYear() * MONTHS_PER_YEAR + utcDate.getUTCMonth();
@@ -24,7 +24,7 @@ export type EventPeriod = {
   last: Month;
 };
 
-/** An event without `end` lasts one month, unless it is `ongoing` and has started. `now` is on the clock of the visitor. */
+/** An event without `end` lasts one month, unless it is `ongoing` and has started. `now` is on the visitor's clock. */
 export function getEventPeriod(event: Pick<TimelineEvent, 'end' | 'ongoing' | 'start'>, now: Date): EventPeriod {
   const first = toMonth(event.start);
   if (event.end) return { first, isOngoing: false, last: Math.max(first, toMonth(event.end)) };
@@ -67,7 +67,7 @@ export function getDurationText(language: string, nbMonths: number): string {
   return new Intl.ListFormat(language).format(words).replaceAll(' ', '\u00A0');
 }
 
-/** When an event took place: since a month, in one month, or from a month to another and how long that is. */
+/** When an event took place: since a month, in one month, or from one month to another, with the duration. */
 export function getEventPeriodText(
   t: (key: 'eventSince', options: { date: string }) => string,
   language: string,

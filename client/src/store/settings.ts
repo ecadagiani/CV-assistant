@@ -1,4 +1,3 @@
-/** The settings of the visitor. */
 import { atomWithStorage, createJSONStorage } from 'jotai/utils';
 
 import type { ThemePreference } from 'src/constants/theme';
@@ -6,7 +5,7 @@ import type { ThemePreference } from 'src/constants/theme';
 import { THEME_PREFERENCES } from 'src/constants/theme';
 import { safeLocalStorage } from 'src/utils/safeLocalStorage';
 
-/** A setting that the browser keeps from one visit to the next. A saved value that is not one of `values` is ignored. */
+/** A setting that the browser keeps from one visit to the next. A saved value that is not in `values` is ignored. */
 function savedSetting<Value>(key: string, initialValue: Value, values: readonly Value[]) {
   const storage = createJSONStorage<Value>(() => safeLocalStorage);
   const getItem = (): Value => {

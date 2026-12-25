@@ -4,8 +4,8 @@ import AnswerError from 'src/answers/AnswerError';
 import Button from 'src/ui/Button';
 
 /**
- * Replaces an answer whose code did not load: the network failed, or a deploy removed the files of the open page. A new
- * page gets both the code and the conversation.
+ * Replaces an answer whose code did not load: the network failed, or a deploy removed the files of the open page.
+ * Reloading brings back both the code and the conversation.
  */
 function MissingLayout() {
   const { t } = useTranslation();

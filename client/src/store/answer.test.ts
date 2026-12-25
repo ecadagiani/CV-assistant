@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { storedLlmText, storedQuestion, storedText } from '../../test/helpers/textMessages';
 import {
   answerState,
-  awaitLateAnswerState,
+  awaitMissingAnswerState,
   isSendingBlockedState,
   isWaitingVisibleState,
   streamingMessageIdState,
@@ -14,7 +14,7 @@ import { messagesState, waitingMessageState } from './messages';
 
 const QUESTION = storedQuestion('question', 'What does Alex do?');
 
-describe('awaitLateAnswerState', () => {
+describe('awaitMissingAnswerState', () => {
   it.each([
     ['pending', 'missing'],
     ['pending', 'pending'],
@@ -23,7 +23,7 @@ describe('awaitLateAnswerState', () => {
     const store = createStore();
     store.set(answerState, answer);
 
-    store.set(awaitLateAnswerState);
+    store.set(awaitMissingAnswerState);
 
     expect(store.get(answerState)).toBe(expected);
   });

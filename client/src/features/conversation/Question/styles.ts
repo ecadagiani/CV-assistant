@@ -40,7 +40,7 @@ export const Title = styled.h2<{ $isTapped: boolean }>`
   font-size: inherit;
   font-weight: 700;
 
-  /* keeps the lines of the visitor, and breaks their long words. With text-wrap: pretty, Safari breaks short lines */
+  /* keeps the visitor's line breaks, and cuts long words. With text-wrap: pretty, Safari breaks short lines */
   white-space: pre-line;
   overflow-wrap: anywhere;
 

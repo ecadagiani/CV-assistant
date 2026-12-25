@@ -50,7 +50,7 @@ describe('userIdState', () => {
     expect(localStorage.getItem('userId')).toBe('"user-1"');
   });
 
-  it('should save nothing when the conversation is only read', () => {
+  it('should save nothing when the conversation is read-only', () => {
     const store = createStore();
     store.set(isReadOnlyState, true);
 

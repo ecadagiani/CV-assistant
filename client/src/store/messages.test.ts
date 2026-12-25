@@ -41,7 +41,7 @@ describe('addMessageState', () => {
     expect(store.get(messagesState)).toStrictEqual([storedText('a1', 'Edited'), storedText('a2', 'Two')]);
   });
 
-  it('should keep the same list when the message is already shown, for the chat not to scroll', () => {
+  it('should keep the same list when the message is already shown, so that the chat does not scroll', () => {
     const store = createStore();
     const messages = [storedLlmText('a1', 'Hello')];
     store.set(messagesState, messages);

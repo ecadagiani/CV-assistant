@@ -5,12 +5,12 @@ import type { ChatButton } from '@cv-assistant/contract/payloads.ts';
 
 import { uniqueId } from 'src/utils/uniqueId';
 
-/** The server gives its buttons no id, which the list of the page needs. */
+/** The server gives no id to its buttons, and the list of the page needs one. */
 export type StoredReply = { id: string } & ChatButton;
 
 export const repliesState = atom<StoredReply[]>([]);
 
-/** Write-only: replaces the buttons by those of the server. */
+/** Write-only: replaces the buttons with those of the server. */
 export const showRepliesState = atom(null, (_get, set, buttons: ChatButton[]) => {
   set(
     repliesState,

@@ -53,6 +53,12 @@ export const client = [
               message: 'main.tsx imports only app, services, styles and i18n.',
               target: './src/main.tsx',
             },
+            {
+              except: ['./app', './features', ...FEATURE_IMPORTS],
+              from: './src',
+              message: 'app puts the features together: the engine of the head loads after the first text.',
+              target: './src/app',
+            },
             ...readdirSync(path.join(CLIENT, 'src/features')).map((feature) => ({
               except: [...FEATURE_IMPORTS, `./features/${feature}`, ...(feature === 'head' ? ['./headEngine'] : [])],
               from: './src',

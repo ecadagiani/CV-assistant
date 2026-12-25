@@ -9,7 +9,7 @@ type LastExchange = {
 
 /**
  * Where the chat shows the last exchange: at the end of the conversation, or at the start of the exchange when it is
- * longer than the page. Its answer then grows under the page, and no line that is read moves.
+ * longer than the page. Its answer then grows below the page, and no line being read moves.
  */
 export const computeTarget = ({ end, exchangeTop, spaceAbove }: LastExchange): number =>
   Math.max(0, Math.min(end, exchangeTop - spaceAbove));
@@ -24,8 +24,8 @@ type Text = {
 };
 
 /**
- * What is missing under the text for the conversation to start, under the head, on a whole exchange: the first one from
- * which everything fits. Nothing when the last exchange alone does not fit: it is read from its start.
+ * The space missing under the text for a whole exchange to start right under the head: the first one from which
+ * everything fits. None when the last exchange alone does not fit: it is read from its start.
  */
 export function computeFreeSpace({ bottom, readableHeight, tops }: Text): number {
   const start = tops.find((top) => bottom - top <= readableHeight);

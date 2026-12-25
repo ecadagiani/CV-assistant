@@ -3,7 +3,7 @@ import { useStore } from 'jotai';
 import { USER_MESSAGE_TYPE } from 'src/constants';
 import i18n from 'src/i18n';
 
-import { openConversation, restartConversation } from './conversation';
+import { openConversation, restartConversation, undoRestart } from './conversation';
 import { sendMessage } from './sendMessage';
 
 /** What the controls of the page can do with the conversation. */
@@ -26,10 +26,14 @@ export function useConversationActions() {
     restartConversation(store);
   };
 
+  const undo = () => {
+    undoRestart(store);
+  };
+
   /** Opens the conversation again, after a failure. */
   const retryStart = () => {
     void openConversation(store);
   };
 
-  return { restart, retryStart, sendCancelContactMessage, sendContactMessage, sendDefaultMessage };
+  return { restart, retryStart, sendCancelContactMessage, sendContactMessage, sendDefaultMessage, undo };
 }

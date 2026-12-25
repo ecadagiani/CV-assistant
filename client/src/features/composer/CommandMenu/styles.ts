@@ -31,7 +31,7 @@ const unroll = keyframes`
   }
 `;
 
-/** Stands on the bar, as wide as its border. */
+/** Right above the bar, and as wide as its border. */
 export const Panel = styled.div`
   position: absolute;
   inset: auto -1px 100%;
@@ -51,7 +51,7 @@ export const Panel = styled.div`
   }
 `;
 
-/** Its active row shows the focus. */
+/** The active row shows the focus instead. */
 export const Menu = styled.div`
   &:focus-visible {
     outline: none;
@@ -61,7 +61,7 @@ export const Menu = styled.div`
 const activeStyle = css`
   background: var(--active);
 
-  /* where the tokens leave one color for every ground */
+  /* the tokens then give every background the same color */
   @media (forced-colors: active) {
     outline: 2px solid Highlight;
     outline-offset: -2px;

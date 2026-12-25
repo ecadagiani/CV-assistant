@@ -6,7 +6,7 @@ import { useMediaQuery } from 'src/hooks/useMediaQuery';
 import { isReadOnlyState } from 'src/store/urlFlags';
 import { MEDIA } from 'src/styles/breakpoints';
 
-import { useChatScroll } from './scroll/scroll';
+import { useChatScroll } from './scroll/chatScrollContext';
 
 type ChatInputFocus = {
   /** Focuses the form on the page, whichever it is. */
@@ -46,9 +46,9 @@ export const useChatInputFocus = () => useInputFocusContext().focusChatInput;
 export const useRegisterChatInputFocus = () => useInputFocusContext().registerFocusCallback;
 
 /**
- * For a control that leaves the page once it is pressed, such as a reply: does what it asks, then gives the focus its
- * next place. This is the input, where the visitor can type at once. On a touch screen, where the input would open the
- * keyboard over the answer, and in a conversation that is only read, it is the last exchange.
+ * For a control that leaves the page once it is pressed, such as a reply: runs its action, then gives the focus its
+ * next place. This is the input, where the visitor can type at once. It is the last exchange on a touch screen, where
+ * the input would open the keyboard over the answer, and in a read-only conversation.
  */
 export function useFocusAfterPress(): (press: () => void) => void {
   const focusChatInput = useChatInputFocus();

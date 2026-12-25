@@ -9,7 +9,7 @@ type ContactValues = Record<ContactFieldName, string>;
 /** The key of the text that says what is wrong, by field. */
 export type ContactErrors = Partial<Record<ContactFieldName, ParseKeys | undefined>>;
 
-/** The whole text is an address: the expression alone also finds one among other words. */
+/** The whole text must be an address: the expression alone also finds one among other words. */
 const isAddress = (text: string): boolean => emailRegex.exec(text)?.[0] === text;
 
 export function validateContact({ body, email, name }: ContactValues): ContactErrors {

@@ -6,8 +6,8 @@ import AnswerError from 'src/answers/AnswerError';
 import ErrorBoundary from 'src/ui/ErrorBoundary';
 
 /**
- * Keeps the other messages on the page when this one fails to render. A text that is being written is a new object at
- * each chunk, so it is tried again.
+ * Keeps the other messages on the page when this one fails to render. It tries again at the next chunk of a streamed
+ * text, which is a new message object.
  */
 function MessageBoundary({ children, message }: { children: ReactNode; message: ShownMessage }) {
   return (

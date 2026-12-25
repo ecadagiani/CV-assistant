@@ -1,4 +1,4 @@
-/** What became of the last message of the visitor. */
+/** What became of the visitor's last message. */
 import type { Atom } from 'jotai';
 
 import { atom } from 'jotai';
@@ -18,7 +18,7 @@ export const isAnswerMissingState = atom(
     !get(currentExchangeState)?.answers.some(isTextStarted),
 );
 
-/** `unconfirmed`: no answer came, or the connection is lost. The message may have left all the same. */
+/** `unconfirmed`: no answer came, or the connection is lost. The message may have arrived all the same. */
 export type ContactDelivery = 'idle' | 'sending' | 'unconfirmed';
 
 export const contactDeliveryState: Atom<ContactDelivery> = atom((get) => {

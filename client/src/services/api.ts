@@ -1,6 +1,6 @@
 import type { StartRequest } from '@cv-assistant/contract/payloads.ts';
 
-/** Calls /api/start. Its answer is not validated yet: see parseStartResponse. */
+/** The answer is not validated yet: see parseStartResponse. */
 export async function postStart(request: StartRequest, signal: AbortSignal): Promise<unknown> {
   const response = await fetch(new URL('/api/start', import.meta.env.VITE_API_URL), {
     body: JSON.stringify(request),

@@ -15,7 +15,7 @@ import { showAllConversationsState } from 'src/store/urlFlags';
 
 import { toChatMessage } from './toChatMessage';
 
-/** Asks /api/start for the conversation of the visitor: a new one when they have none. */
+/** Asks /api/start for the visitor's conversation, or for a new one when they have none. */
 export async function fetchConversation(
   store: AppStore,
   { allConversations, signal }: { allConversations: boolean; signal: AbortSignal },
@@ -36,7 +36,7 @@ export async function fetchConversation(
   return conversation;
 }
 
-/** Fills the page with the conversation of the visitor. When it rejects, the page stays as it is. */
+/** Fills the page with the visitor's conversation. When it rejects, the page stays as it is. */
 export async function startConversation(
   store: AppStore,
   signal: AbortSignal,
@@ -53,7 +53,7 @@ export async function startConversation(
     messagesState,
     responses.map((response) => ({ ...toChatMessage(response), isPast: true })),
   );
-  // the history holds the answer that an earlier connection owed
+  // if an earlier connection still owed an answer, the history has it
   store.set(answerState, 'none');
   if (buttons) store.set(showRepliesState, buttons);
   if (input) store.set(showInputState, input);

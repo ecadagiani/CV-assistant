@@ -12,7 +12,7 @@ import fr from './fr';
 
 /** Types `t`: a key without a text does not compile. */
 declare module 'i18next' {
-  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- only an interface can complete the one of i18next
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- only an interface can extend the one of i18next
   interface CustomTypeOptions {
     resources: { translation: typeof en };
   }
@@ -23,7 +23,7 @@ const DEFAULT_LANGUAGE: Language = 'en';
 /** Where the browser keeps the language that the visitor chose. */
 const CHOICE_KEY = 'chosenLanguage';
 
-// past versions saved there a language that the visitor had not chosen
+// past versions saved a language there that the visitor had not chosen
 safeLocalStorage.removeItem('i18nextLng');
 
 /** The choice of the last visit, or the first language of the browser that the page has: "fr" for "fr-CA". */
@@ -55,7 +55,7 @@ export function chooseLanguage(code: Language): void {
   void i18n.changeLanguage(code);
 }
 
-/** Called for each question: its answer can change the language, unless the visitor chooses one meanwhile. */
+/** Called for each question: its answer can change the language, unless the visitor chooses one in the meantime. */
 export function letAnswerChangeLanguage(): void {
   canAnswerChangeLanguage = true;
 }

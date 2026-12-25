@@ -7,8 +7,8 @@ import { lastMessageState, waitingMessageState } from './messages';
 /** `pending` until the whole answer is there. `missing` after a long silence of the server: it can still come. */
 export const answerState = atom<'missing' | 'none' | 'pending'>('none');
 
-/** Write-only: the server speaks again, it was only slow. */
-export const awaitLateAnswerState = atom(null, (_get, set) => {
+/** Write-only: the server was only slow, so a missing answer is awaited again. */
+export const awaitMissingAnswerState = atom(null, (_get, set) => {
   set(answerState, (answer) => (answer === 'missing' ? 'pending' : answer));
 });
 

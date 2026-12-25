@@ -14,7 +14,7 @@ function parseId(text: null | string): null | string {
   return id === undefined || id === 'null' ? null : id;
 }
 
-/** Takes both ids from the link as soon as it holds one: a user never gets the conversation of another. */
+/** When the link holds either id, both come from it: a user never gets the conversation of another. */
 export function chooseIds(search: string, saved: VisitorIds): VisitorIds {
   const params = new URLSearchParams(search);
   const linked = { conversationId: parseId(params.get('conversationId')), userId: parseId(params.get('userId')) };
@@ -29,7 +29,7 @@ const initialIdsState = atom(() =>
   }),
 );
 
-/** An atom that saves in the browser each id it is given, except in a conversation that is only read. */
+/** An atom that saves each id it is given in the browser, unless the conversation is read-only. */
 function savedIdAtom(key: keyof VisitorIds) {
   const idState = atomWithDefault((get) => get(initialIdsState)[key]);
   return atom(

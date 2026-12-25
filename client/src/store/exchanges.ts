@@ -1,7 +1,7 @@
-/** The conversation as the page shows it: each message of the visitor with what answered it. */
+/** The conversation as the page shows it: each message of the visitor with its answers. */
 import { atom } from 'jotai';
 
-import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
+import { RESPONSE_TYPE, UNREADABLE, USER_MESSAGE_TYPE } from 'src/constants';
 
 import type { ShownMessage } from './messages';
 
@@ -21,13 +21,16 @@ export type Exchange = {
   question: null | VisitorMessage;
 };
 
-/** Whether the visitor asked for the answers. The history can hold a message without its type, after an error. */
+/** Whether the visitor asked for the answers. The history can hold a message without a type, after an error. */
 export const isAsked = ({ question }: Exchange): boolean => {
   const type = question?.content.type;
   return type !== undefined && type !== USER_MESSAGE_TYPE.INITIATE;
 };
 
-/** Puts each answer under the message of the visitor that it follows. */
+export const isConversationStart = ({ question }: Exchange): boolean =>
+  question?.content.type === USER_MESSAGE_TYPE.INITIATE;
+
+/** Groups each message of the visitor with the answers that follow it. */
 export function groupExchanges(messages: readonly ShownMessage[]): Exchange[] {
   const exchanges: Exchange[] = [];
   for (const message of messages) {
@@ -44,30 +47,36 @@ export function groupExchanges(messages: readonly ShownMessage[]): Exchange[] {
 }
 
 /**
- * The history holds an opening for each visit, and most of them got no answer. Such an opening shows only among several
- * conversations, as the line above the first question that follows.
+ * The history holds an opening for each visit, most of them without an answer. Those show only when the page has every
+ * conversation, as the line above the first question that follows.
  */
 export const exchangesState = atom((get) => {
   const exchanges = groupExchanges(get(shownMessagesState));
   const showAllConversations = get(showAllConversationsState);
   return exchanges.filter((exchange, index) => {
     const next = exchanges[index + 1];
-    const startsConversation = showAllConversations && next !== undefined && isAsked(next);
-    return isAsked(exchange) || exchange.answers.length > 0 || startsConversation;
+    const isLineAboveQuestion = showAllConversations && next !== undefined && isAsked(next);
+    return isAsked(exchange) || exchange.answers.length > 0 || isLineAboveQuestion;
   });
 });
 
 export const currentExchangeState = atom((get) => get(exchangesState).at(-1));
 
-/** Whether the visitor last asked a question, or sent or cancelled the contact form. */
+/** What the visitor did last: ask a question, send the contact form, or cancel it. */
 export const lastVisitorMessageTypeState = atom((get) => get(currentExchangeState)?.question?.content.type);
 
-/** The answers that need the whole height of the page. */
-const LAYOUT_TYPES = new Set<AnswerMessage['type']>([
-  RESPONSE_TYPE.EVENT,
-  RESPONSE_TYPE.SKILLS,
-  RESPONSE_TYPE.TIMELINE,
-]);
+/** A layout needs the whole height of the page. */
+const IS_LAYOUT = {
+  [RESPONSE_TYPE.EVENT]: true,
+  [RESPONSE_TYPE.FILE]: false,
+  [RESPONSE_TYPE.IMAGE]: false,
+  [RESPONSE_TYPE.LLM_RESPONSE]: false,
+  [RESPONSE_TYPE.SKILLS]: true,
+  [RESPONSE_TYPE.TEXT_RESPONSE]: false,
+  [RESPONSE_TYPE.TEXT_WITH_IMAGE]: false,
+  [RESPONSE_TYPE.TIMELINE]: true,
+  [UNREADABLE]: false,
+} satisfies Record<AnswerMessage['type'], boolean>;
 
 export const hasLayoutAnswer = (exchange: Exchange | undefined): boolean =>
-  exchange?.answers.some(({ type }) => LAYOUT_TYPES.has(type)) ?? false;
+  exchange?.answers.some(({ type }) => IS_LAYOUT[type]) ?? false;

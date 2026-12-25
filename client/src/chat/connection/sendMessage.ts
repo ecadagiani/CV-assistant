@@ -10,7 +10,7 @@ import { addMessageState, waitingMessageState } from 'src/store/messages';
 import { isReadOnlyState } from 'src/store/urlFlags';
 import { uniqueId } from 'src/utils/uniqueId';
 
-/** Sends the message that waits, if any, once the conversation is open. */
+/** Sends the message that waits, if there is one and the conversation is open. */
 export function sendWaitingMessage(store: AppStore): void {
   const message = store.get(waitingMessageState);
   if (!message || store.get(connectionState) !== 'open') return;

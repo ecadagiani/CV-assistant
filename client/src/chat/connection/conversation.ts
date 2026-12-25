@@ -1,4 +1,4 @@
-/** The life of the conversation on the page: one at a time, on the one socket of the client. */
+/** The life of the conversation on the page: one at a time, on the client's only socket. */
 import type { AppStore } from 'src/store/types';
 import type { PausableTimeout } from 'src/utils/pausableTimeout';
 
@@ -17,19 +17,19 @@ import { startConversation } from './startConversation';
 /** How long the last look for a missing answer can take. */
 const LAST_LOOK_TIMEOUT = 2000; // ms
 
-/** Aborts when the visitor leaves the conversation: nothing of it must arrive in the next one. */
+/** Aborts when the visitor leaves the conversation, so that nothing of it lands in the next one. */
 let current = new AbortController();
 
 let undoTimeout: null | PausableTimeout = null;
 
-/** Kept from one restart to the next: the visitor can still be on the notice that offers the undo. */
+/** Outlives a restart: the visitor can still be on the notice that offers the undo. */
 let isUndoHeld = false;
 
 export function leaveConversation(): void {
   current.abort();
 }
 
-/** Leaves the conversation on the page for another one, and gives the signal that ends that one. */
+/** Leaves the current conversation for a new one, and returns the abort signal of the new one. */
 function enterConversation(store: AppStore, phase: 'joining' | 'starting'): AbortSignal {
   leaveConversation();
   current = new AbortController();
@@ -45,7 +45,9 @@ function enterConversation(store: AppStore, phase: 'joining' | 'starting'): Abor
   return current.signal;
 }
 
-/** Opens the conversation of the visitor, or a new one. A failure is logged, and connectionPhaseState tells it. */
+/**
+ * Opens the visitor's conversation, or a new one. On failure, logs the error and sets connectionPhaseState to `failed`.
+ */
 export async function openConversation(store: AppStore): Promise<void> {
   const signal = enterConversation(store, 'starting');
   try {
@@ -71,10 +73,10 @@ function startUndoTimeout(store: AppStore): void {
   if (isUndoHeld) undoTimeout.pause();
 }
 
-/** Empties the page, then opens a new conversation of the same visitor, who has UNDO_DURATION ms to undo it. */
+/** Empties the page, then opens a new conversation for the same visitor, who has UNDO_DURATION to undo it. */
 export function restartConversation(store: AppStore): void {
   const left = store.get(conversationState);
-  // a second press, before the new conversation has a message, must not lose the first one
+  // a second press, before the new conversation has a message, must not lose the one to undo
   if (left.messages.length > 0) {
     store.set(undoableConversationState, left);
     startUndoTimeout(store);
@@ -83,7 +85,7 @@ export function restartConversation(store: AppStore): void {
   void openConversation(store);
 }
 
-/** Gives back the conversation that the last restart took away. */
+/** Brings back the conversation that the last restart cleared. */
 export function undoRestart(store: AppStore): void {
   const undoable = store.get(undoableConversationState);
   const userId = store.get(userIdState);
@@ -105,7 +107,7 @@ export function undoRestart(store: AppStore): void {
 /** The time left to undo the last restart, in ms. */
 export const undoTimeLeft = (): number => undoTimeout?.timeLeft() ?? 0;
 
-/** Stops the time left to undo, and gives the function that lets it go on. */
+/** Pauses the time left to undo, and returns the function that resumes it. */
 export function holdUndo(): () => void {
   isUndoHeld = true;
   undoTimeout?.pause();
@@ -116,8 +118,8 @@ export function holdUndo(): () => void {
 }
 
 /**
- * Gives up an answer after a last look for it: it can still come later. `waitSignal` aborts when the wait is over before
- * that, because the server or the visitor spoke.
+ * Gives up on an answer after one last look for it. It can still arrive later. `waitSignal` aborts if the wait ends
+ * first: the server or the visitor spoke, or the connection dropped.
  */
 export async function endWait(store: AppStore, waitSignal: AbortSignal): Promise<void> {
   const lastLook = recoverAnswer(store, { onRestart: restartConversation, signal: current.signal });

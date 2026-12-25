@@ -6,15 +6,15 @@ import { stillBox } from 'src/styles/still';
 import { appearLate } from 'src/ui/Waiting/styles';
 
 /**
- * The conversation scrolls here, not in the page itself. ChatPage gives --veil-target, --veil-at-last-answer, --fade and
- * --covered.
+ * The conversation scrolls here, not in the page itself. ChatPage sets --veil-target, --veil-at-last-answer, --fade
+ * and --covered.
  */
 export const Scroller = styled.div`
   --veil: var(--veil-target);
 
   height: 100%;
   overflow: hidden auto;
-  overscroll-behavior: auto contain; /* sideways, a finger moves the page that it zoomed */
+  overscroll-behavior: auto contain; /* sideways, a finger can still move a zoomed page */
   scroll-behavior: smooth;
 
   /* where a scroll stops, by the chat or the browser: under the head, and above the end of the page */
@@ -105,7 +105,7 @@ export const WelcomeHeadSlot = styled.div`
       flex: 1 0 ${BAND.minHeadHeight};
       max-height: calc(var(--page-height) * 0.46 - ${BAND.margins});
       width: auto;
-      margin: 0 calc(1.5 * var(--target) - 10px + 1ch) 14px; /* up to the letters of the language, on the right */
+      margin: 0 calc(1.5 * var(--target) - 10px + 1ch) 14px; /* on the right, up to the letters of the language */
       pointer-events: none;
 
       /* with the gap of the column, the name is 28 px under the band, and 4 px on a short phone */
@@ -141,7 +141,7 @@ export const Exchanges = styled.div<{ $isArrival: boolean }>`
     `}
 `;
 
-/** Holds the cells back while the page opens: most often, the greeting comes before they show. */
+/** Holds the waiting cells back: most often, the greeting comes before they show. */
 export const Opening = styled.div`
   ${appearLate}
 `;

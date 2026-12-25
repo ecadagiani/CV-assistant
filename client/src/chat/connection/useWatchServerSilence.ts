@@ -9,8 +9,8 @@ import { lastMessageState } from 'src/store/messages';
 import { endWait } from './conversation';
 
 /**
- * Stops waiting for an answer after a silence of the server: a lost answer must not block the chat. Each news starts the
- * count again: a message, a piece of a text, a connection that comes back.
+ * Stops waiting for an answer after a silence of the server: a lost answer must not block the chat. Any sign of life
+ * restarts the timer: a message, a chunk of text, a restored connection.
  */
 export function useWatchServerSilence(): void {
   const store = useStore();
@@ -25,7 +25,7 @@ export function useWatchServerSilence(): void {
       const timer = setTimeout(() => {
         void endWait(store, wait.signal);
       }, SERVER_SILENCE_DELAY);
-      return function stopWaiting() {
+      return function stopWatching() {
         clearTimeout(timer);
         wait.abort();
       };

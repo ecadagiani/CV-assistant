@@ -18,7 +18,7 @@ function focusFirstFieldToFill(form: HTMLFormElement | null): void {
 /**
  * Puts the visitor on the first field to fill when the form opens, and on the address when the server refuses it. Never
  * by itself on a touch screen, where the keyboard would cover the answer that comes with the form.
- * Returns the function that focuses the first of some fields, by their names.
+ * Returns the function that focuses the first of the fields with these names.
  */
 export function useContactFormFocus(formRef: RefObject<HTMLFormElement | null>, isAddressRefused: boolean) {
   const registerFocusCallback = useRegisterChatInputFocus();

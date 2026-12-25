@@ -1,8 +1,8 @@
 import { createContext, useContext } from 'react';
 
-/** What the rest of the page asks of the conversation. */
+/** What the rest of the page can ask of the scroll of the conversation. */
 export type ChatScroll = {
-  /** Gives the focus a place when the button that the visitor pressed leaves the page. It scrolls nothing. */
+  /** Gives the focus a place when the button that has it leaves the page. It scrolls nothing. */
   focusCurrentExchange: () => void;
   /** Scrolls to the last exchange, wherever the visitor is. */
   showCurrentExchange: () => void;

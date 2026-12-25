@@ -1,4 +1,4 @@
-/** The conversation on the page as one value, for what replaces it whole: a restart, and its undo. */
+/** The conversation on the page as one value, for what replaces it as a whole: a restart, and its undo. */
 import type { Getter } from 'jotai';
 
 import { atom } from 'jotai';
@@ -46,5 +46,5 @@ export const conversationState = atom(readConversation, (_get, set, conversation
   set(waitingMessageState, conversation.waitingMessage);
 });
 
-/** What the last restart took away, for as long as the visitor can take it back. */
+/** The conversation that the last restart cleared, as long as the visitor can undo it. */
 export const undoableConversationState = atom<null | PageConversation>(null);

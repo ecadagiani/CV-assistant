@@ -128,7 +128,7 @@ describe('restartConversation', () => {
     expect(startConversation).toHaveBeenCalledOnce();
   });
 
-  it('should hold the next question until the new conversation is open', () => {
+  it('should go back to starting when the visitor restarts an open conversation', () => {
     const store = createStore();
     store.set(connectionPhaseState, 'open');
 

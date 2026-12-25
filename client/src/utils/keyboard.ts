@@ -1,4 +1,4 @@
-/** The only sign that Safari gives for the Enter that ends a composition: it says too early that the composition is over. */
+/** The Enter that ends a composition has this code in Safari, which sets `isComposing` back to false too early. */
 const COMPOSITION_KEY_CODE = 229;
 
 /** Whether a key composes a character, such as a Japanese one, rather than acts on the page. */

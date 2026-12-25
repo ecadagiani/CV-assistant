@@ -14,7 +14,7 @@ import { localize } from 'src/utils/localize';
 import { getReplyLabelKey } from './replyLabel';
 import * as Styled from './styles';
 
-/** For the keyboard alone: a browser only scrolls the row until a part of the reply shows. */
+/** Only for the keyboard: a browser stops scrolling the row as soon as a part of the reply shows. */
 function showWholeReply({ currentTarget }: FocusEvent<HTMLElement>) {
   if (currentTarget.matches(':focus-visible')) currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }

@@ -50,7 +50,7 @@ type Received<Payload> = { responses: ReceivedMessage[] } & Omit<Payload, 'respo
 export type ReceivedResponses = Received<ServerResponses>;
 export type ReceivedStart = Received<StartResponse>;
 
-/** Keeps the place of a message that the client cannot read, such as an old one, so that the visitor reads the others. */
+/** Keeps the place of a message that the client cannot read, such as an old one: the visitor still reads the others. */
 function toUnreadable(entry: unknown, issues: unknown): ReceivedMessage {
   console.error('Invalid message from the server', issues, entry);
   const identified = z.object({ id: z.string() }).safeParse(entry);

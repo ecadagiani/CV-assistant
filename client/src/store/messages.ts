@@ -19,7 +19,7 @@ export const isFromVisitor = <Message extends Pick<ChatMessage, 'type'>>(
 ): message is Extract<Message, { type: typeof RESPONSE_TYPE.USER_MESSAGE }> =>
   message.type === RESPONSE_TYPE.USER_MESSAGE;
 
-/** Whether the visitor can read the start of a text of the LLM: it is empty when its stream begins. */
+/** Whether a text of the LLM has something to read: it is empty when its stream begins. */
 export const isTextStarted = (message: ChatMessage): boolean =>
   message.type === RESPONSE_TYPE.LLM_RESPONSE && message.content.text.trim() !== '';
 
@@ -33,13 +33,13 @@ type OutgoingMessage = {
   type: typeof RESPONSE_TYPE.USER_MESSAGE;
 };
 
-/** What the visitor sent while the conversation was not open. It shows under the others, even those that arrive later. */
+/** What the visitor sent while the conversation was not open. It shows under the others, even those that come later. */
 export const waitingMessageState = atom<null | OutgoingMessage>(null);
 
-/** As JSON: both come from the server, through one schema that sets the order of their keys. */
+/** Compared as JSON: both come from the server, through one schema that sets the order of their keys. */
 const isSameMessage = (one: ChatMessage, other: ChatMessage): boolean => JSON.stringify(one) === JSON.stringify(other);
 
-/** Write-only: adds a message, or replaces the one with its id. An equal one changes nothing, or the chat would scroll. */
+/** Write-only: adds a message, or replaces the one with its id. An identical one changes nothing: nothing scrolls. */
 export const addMessageState = atom(null, (_get, set, message: ChatMessage) => {
   set(messagesState, (messages) => {
     const shown = messages.find(({ id }) => id === message.id);
@@ -49,7 +49,7 @@ export const addMessageState = atom(null, (_get, set, message: ChatMessage) => {
   });
 });
 
-/** Write-only: the last question takes the language of its answer. One of the history already has its own. */
+/** Write-only: gives the last question the language of its answer. A question of the history already has it. */
 export const setQuestionLanguageState = atom(null, (_get, set, language: string) => {
   set(messagesState, (messages) => {
     const question = messages.findLast(isFromVisitor);

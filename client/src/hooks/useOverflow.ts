@@ -10,7 +10,7 @@ type ScrollSizes = Pick<Element, 'clientHeight' | 'clientWidth' | 'scrollHeight'
 export const hasOverflow = ({ clientHeight, clientWidth, scrollHeight, scrollWidth }: ScrollSizes): boolean =>
   scrollHeight > clientHeight + 1 || scrollWidth > clientWidth + 1;
 
-/** Tells whether an element has something to scroll to. The ref goes to its only child. */
+/** The ref goes to the only child of the element that scrolls. */
 export function useOverflow(): [RefCallback<Element>, boolean] {
   const [isOverflowing, setIsOverflowing] = useState(false);
 

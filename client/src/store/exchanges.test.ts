@@ -6,7 +6,14 @@ import { USER_MESSAGE_TYPE } from 'src/constants';
 import type { AnswerMessage, VisitorMessage } from './exchanges';
 
 import { storedQuestion, storedText } from '../../test/helpers/textMessages';
-import { currentExchangeState, exchangesState, groupExchanges, hasLayoutAnswer, isAsked } from './exchanges';
+import {
+  currentExchangeState,
+  exchangesState,
+  groupExchanges,
+  hasLayoutAnswer,
+  isAsked,
+  isConversationStart,
+} from './exchanges';
 import { messagesState } from './messages';
 import { showAllConversationsState } from './urlFlags';
 
@@ -103,6 +110,16 @@ describe('isAsked', () => {
   });
 });
 
+describe('isConversationStart', () => {
+  it.each([
+    [true, 'the opening of a conversation', opening('visit')],
+    [false, 'a question', storedQuestion('q1', 'What does Alex do?')],
+    [false, 'nothing', null],
+  ])('should be %s when the answers follow %s', (expected, _message, visitorMessage) => {
+    expect(isConversationStart({ answers: [], id: 'exchange', question: visitorMessage })).toBe(expected);
+  });
+});
+
 describe('hasLayoutAnswer', () => {
   it.each([
     [true, 'EVENT'],
@@ -112,6 +129,8 @@ describe('hasLayoutAnswer', () => {
     [false, 'IMAGE'],
     [false, 'LLM_RESPONSE'],
     [false, 'TEXT_RESPONSE'],
+    [false, 'TEXT_WITH_IMAGE'],
+    [false, 'UNREADABLE'],
   ] as const)('should be %s when one of the answers is of type %s', (expected, type) => {
     // a cast, because the content of the answer does not matter
     const answer = { date: new Date('2026-12-07T10:00:00.000Z'), id: 'a2', isOwn: false, type } as AnswerMessage;

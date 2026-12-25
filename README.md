@@ -11,9 +11,9 @@ _The screenshot shows the fictional content of the tests. The real content is on
 ## What it does
 
 - **Answers with more than text**: the skills as a deck of cards, the career as a timeline, each experience with its pictures, the resume as a PDF, a contact form inside the chat.
-- **Uses the LLM only when it must**: Dialogflow recognizes the usual questions, a semantic cache gives again the answers I have approved, and each visitor has a quota.
+- **Uses the LLM only when it must**: Dialogflow recognizes the usual questions, a semantic cache reuses the answers I have approved, and each visitor has a quota.
 - **Streams** the answers of Anthropic, OpenAI or OpenRouter models, which can search the knowledge base and show a layout by calling tools.
-- **Survives a bad connection**: a lost socket, a late answer or a reload of the page never loses the conversation.
+- **Survives a bad connection**: a lost socket, a late answer or a page reload never loses the conversation.
 - **Draws a 3D head** that looks at what the visitor does, with WebGL2 shaders written by hand and no 3D library.
 - **Comes with a back-office** to read the conversations, correct the cache, edit the settings and follow the costs.
 
@@ -40,7 +40,7 @@ One repository, five npm workspaces, all in TypeScript:
 api/        Express, Socket.IO, MongoDB, Redis   → api/README.md
 client/     React 19, Jotai, styled-components    → client/README.md
 admin/      React 19, Mantine: the back-office
-contract/   the types and constants that the three share
+contract/   what the three share: the payloads, the events, the constants
 email/      the emails, written with React Email
 ```
 

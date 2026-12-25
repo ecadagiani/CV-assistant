@@ -8,13 +8,14 @@ import type { Layouts } from './useLayouts';
 
 import AnswerContent from './AnswerContent';
 import AnswerStatus from './AnswerStatus';
+import ConversationStart from './ConversationStart';
 import Exchange from './Exchange';
 import MessageBoundary from './MessageBoundary';
-import VisitorMessage from './VisitorMessage';
+import Question from './Question';
 
 type ExchangeItemProps = {
   exchange: StoredExchange;
-  /** Another conversation stands above: a line marks the start of this one. */
+  /** The exchange starts a conversation under another one: a line separates them. */
   hasStartLine: boolean;
   isCurrent: boolean;
   layouts: Layouts;
@@ -30,7 +31,11 @@ function ExchangeItem({ exchange, hasStartLine, isCurrent, layouts, ref }: Excha
     <Exchange lang={question?.content.language} ref={ref} titleId={hasTitle ? titleId : undefined}>
       {question && (
         <MessageBoundary message={question}>
-          <VisitorMessage hasStartLine={hasStartLine} message={question} titleId={titleId} />
+          {hasStartLine ? (
+            <ConversationStart date={question.date} />
+          ) : (
+            <Question message={question} titleId={titleId} />
+          )}
         </MessageBoundary>
       )}
       {answers.map((answer, index) => (

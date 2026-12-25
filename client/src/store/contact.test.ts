@@ -19,7 +19,7 @@ describe('isContactFormOpenState', () => {
     expect(store.get(isContactFormOpenState)).toBe(true);
   });
 
-  it('should be false when the conversation is only read', () => {
+  it('should be false when the conversation is read-only', () => {
     const store = createStore();
     store.set(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
     store.set(isReadOnlyState, true);

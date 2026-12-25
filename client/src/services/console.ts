@@ -1,4 +1,4 @@
-/** What a curious visitor finds in the console of the browser. */
+/** What a curious visitor finds in the browser console. */
 import i18next from 'i18next';
 
 import { OWNER_NAME } from 'src/constants';

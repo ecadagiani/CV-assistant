@@ -20,7 +20,7 @@ export const CONTACT_BODY_MAX_LENGTH = 8192;
 /** Says where the visitor comes from: `?o=linkedin`. */
 export const ORIGIN_QUERY_PARAM = 'o';
 
-/** How long the page waits for the server without a word from it, in ms. */
+/** How long the page waits for a silent server, in ms. */
 export const SERVER_SILENCE_DELAY = 8000;
 
 /** How long the visitor can undo a restart, in ms. */

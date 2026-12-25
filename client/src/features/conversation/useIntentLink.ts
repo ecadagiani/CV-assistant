@@ -11,8 +11,9 @@ import { chooseInputState, questionValueState } from 'src/store/input';
 import { isReadOnlyState } from 'src/store/urlFlags';
 
 /**
- * Sends the text of an intent link, or puts it in the field for the visitor to send. It also goes to the field while an
- * answer is awaited, as the chat sends one question at a time. Null when nothing can be sent: the links are plain text.
+ * Sends the text of an intent link, or puts it in the field for the visitor to send. While an answer is awaited, it
+ * always goes to the field: the chat sends one question at a time.
+ * Null when nothing can be sent: the links are then plain text.
  */
 export function useIntentLink(): IntentLinkHandler | null {
   const chooseInput = useSetAtom(chooseInputState);
@@ -31,7 +32,7 @@ export function useIntentLink(): IntentLinkHandler | null {
       setQuestion({ value: '' });
       return;
     }
-    // the field takes the place of the contact form first: the focus would leave the page with the form
+    // first, the field replaces the contact form, or the focus would leave the page with the form
     flushSync(() => {
       chooseInput(INPUT_TYPE.DEFAULT);
       setQuestion({ payload, value: input });

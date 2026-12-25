@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import LongWait from './LongWait';
 
@@ -11,15 +11,17 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it.each([
-  { ms: 999, said: '' },
-  { ms: 1000, said: 'One moment.' },
-])('should say "$said" when the visitor has waited $ms ms', ({ ms, said }) => {
-  const { container } = render(<LongWait />);
+describe('LongWait', () => {
+  it.each([
+    { ms: 999, said: '' },
+    { ms: 1000, said: 'One moment.' },
+  ])('should say "$said" when the visitor has waited $ms ms', ({ ms, said }) => {
+    const { container } = render(<LongWait />);
 
-  act(() => {
-    vi.advanceTimersByTime(ms);
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+
+    expect(container.textContent).toBe(said);
   });
-
-  expect(container.textContent).toBe(said);
 });

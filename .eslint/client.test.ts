@@ -17,6 +17,10 @@ describe('the zones of the 3D head', () => {
     },
   );
 
+  it('keep it out of the app, which would load it before the first text', async () => {
+    await expect(refusedByZones('client/src/app/Other.tsx', ENGINE)).resolves.toStrictEqual(ENGINE);
+  });
+
   it('let its canvas run it', async () => {
     const file = 'client/src/features/head/HeadCanvas/index.tsx';
     await expect(refusedByZones(file, [...ENGINE, LOOP, TYPES])).resolves.toStrictEqual([]);

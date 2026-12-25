@@ -21,7 +21,7 @@ export const Language = styled.label`
   height: var(--target);
   color: var(--ink-2);
 
-  /* the radio covers the letters: it takes the press, and the focus of a finger that explores the screen */
+  /* the radio covers the letters: it takes the press, and a screen reader finds it under the finger */
   input {
     position: absolute;
     inset: 0;
@@ -46,7 +46,7 @@ export const Language = styled.label`
   }
 `;
 
-/** The line is there only under the current one: forced colors would show a transparent line under the other too. */
+/** Only the current code has the line: with forced colors, a transparent one would show under the other code too. */
 export const Code = styled.span`
   padding: 2px 0 4px;
   text-transform: uppercase;

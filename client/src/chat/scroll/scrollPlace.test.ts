@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { nextPlace } from './scrollPlace';
+import { nextPlace, withUnseenAnswer } from './scrollPlace';
 
 describe('nextPlace', () => {
-  it('should offer the way down when the last question is under the page', () => {
+  it('should offer the way down when the last question is below the page', () => {
     const place = nextPlace(
       { hasUnseenAnswer: false, isFarAbove: false, needsWayDown: false },
       { distanceToEnd: 250, exchangeTop: 650, isAbove: true, pageHeight: 600 },
@@ -73,5 +73,13 @@ describe('nextPlace', () => {
     );
 
     expect(place).toStrictEqual({ hasUnseenAnswer: false, isFarAbove: false, needsWayDown: false });
+  });
+});
+
+describe('withUnseenAnswer', () => {
+  it('should offer the way down when an answer comes while the visitor reads above', () => {
+    const place = withUnseenAnswer({ hasUnseenAnswer: false, isFarAbove: true, needsWayDown: false });
+
+    expect(place).toStrictEqual({ hasUnseenAnswer: true, isFarAbove: true, needsWayDown: true });
   });
 });

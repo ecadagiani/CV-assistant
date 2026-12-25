@@ -5,8 +5,8 @@ import { exchangesState, isAsked } from './exchanges';
 import { conversationIdState } from './identity';
 
 /**
- * Whether the page shows its title and the greeting: the visitor has asked nothing yet. For one who comes back, the
- * title waits for the server, because an old conversation would push it away at once.
+ * Whether the page shows its title and the greeting: the visitor has asked nothing yet. For a returning visitor, the
+ * title waits for the server: an old conversation would push it away at once.
  */
 export const isArrivalState = atom((get) => {
   const exchanges = get(exchangesState);

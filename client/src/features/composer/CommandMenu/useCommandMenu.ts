@@ -56,7 +56,7 @@ export function useCommandMenu({ barRef, field }: CommandMenuOptions): CommandMe
   const isTyped = field !== undefined && field.query !== null;
   const query = field?.query ?? '';
   const isOpen = isOpenedByButton || isTyped;
-  // whatever closed the menu, the next one starts on its default item
+  // however the menu was closed, it opens again on its default item
   if (!isOpen && visitedId !== null) setVisitedId(null);
 
   const commands = filterCommands(allCommands, query);
@@ -106,7 +106,7 @@ export function useCommandMenu({ barRef, field }: CommandMenuOptions): CommandMe
       (field?.ref ?? buttonRef).current?.focus();
     } else if (isRunKey) {
       event.preventDefault();
-      // but not for the key that opened the menu and is still down
+      // not when the key that opened the menu is still held down
       if (activeItem && !event.repeat) run(activeItem);
     } else if (neighbor) {
       event.preventDefault();

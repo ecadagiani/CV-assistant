@@ -4,24 +4,17 @@ import { MEDIA } from 'src/styles/breakpoints';
 import { DISABLED, disabledColors, ENABLED, fullColors } from 'src/styles/controls';
 import { underline } from 'src/styles/link';
 import { stillBox } from 'src/styles/still';
-import NoticeLine from 'src/ui/NoticeLine';
 
 import { errorStyle, FIELD_ALONE } from './fieldStyles';
 
-/** Never as high as the page: it leaves the top line, and its fields scroll between its title and its buttons. */
+/** Never as tall as the page: the top line stays in sight, and the fields scroll between the title and the buttons. */
 export const Form = styled.form`
-  --notice-space: 0px;
-
   display: flex;
   flex-direction: column;
   max-height: calc(100cqh - var(--bar) - var(--foot-bottom) - var(--notice-space));
   border: 1px solid var(--ink-1);
   background: var(--panel);
   color: var(--ink-1);
-
-  ${NoticeLine}:not(:empty) ~ & {
-    --notice-space: var(--target);
-  }
 
   ${FIELD_ALONE} {
     max-height: calc(100cqh - 2px);

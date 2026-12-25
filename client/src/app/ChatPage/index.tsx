@@ -18,7 +18,7 @@ import TopBar from '../TopBar';
 import ChatProviders from './ChatProviders';
 import * as Styled from './styles';
 
-/** What the visitor reads that the head makes room for. */
+/** What the visitor is reading that the head must make room for. */
 function readingOf(hasLayout: boolean, isFarAbove: boolean): 'farAbove' | 'layout' | undefined {
   if (hasLayout) return 'layout';
   return isFarAbove ? 'farAbove' : undefined;

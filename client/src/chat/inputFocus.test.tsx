@@ -6,7 +6,7 @@ import { useMediaQuery } from 'src/hooks/useMediaQuery';
 import { isReadOnlyState } from 'src/store/urlFlags';
 
 import { ChatInputFocusContext, useChatInputFocus, useFocusAfterPress, useInputFocusOwner } from './inputFocus';
-import { ChatScrollContext } from './scroll/scroll';
+import { ChatScrollContext } from './scroll/chatScrollContext';
 
 vi.mock('src/hooks/useMediaQuery');
 

@@ -17,10 +17,10 @@ const MISSING_LAYOUTS: Layouts = { Event: MissingLayout, Skills: MissingLayout, 
 const importLayouts = () => import('./layouts');
 
 /**
- * The components of the answers that have a layout. Their code loads after the first text of the page, and is asked for
- * again when the connection comes back.
- * Not `lazy`: React would show its fallback for a moment at the first answer of each kind, even with the code there, and
- * what the visitor reads would move.
+ * The components of the answers that have a layout. Their code loads after the first render, and again when the
+ * connection comes back, in case it was missing.
+ * Not `lazy`: at the first answer of each kind, React would show its fallback for a moment, even with the code already
+ * loaded, and the text being read would move.
  */
 export function useLayouts(): Layouts {
   const [layouts, setLayouts] = useState(LOADING_LAYOUTS);

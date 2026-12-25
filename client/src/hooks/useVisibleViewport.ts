@@ -13,10 +13,10 @@ function opensKeyboard(element: Element | null): boolean {
 }
 
 /**
- * Tells the styles what the keyboard of a touch screen does to the page, on the root element: `data-keyboard` while it is
- * open, `--app-height` and `--app-top` while it covers the page, and `data-zoomed` while the visitor zooms.
+ * Tells the styles what the keyboard of a touch screen does to the page, on the root element: `data-keyboard` while it
+ * is open, `--app-height` and `--app-top` while it covers the page, and `data-zoomed` while the visitor zooms.
  *
- * index.html does not ask for `interactive-widget=resizes-content`: Safari 27.3 takes the height of its bars off twice.
+ * index.html does not ask for `interactive-widget=resizes-content`: Safari 27.3 would subtract its bars twice.
  */
 export function useVisibleViewport(): void {
   useEffect(function followVisibleViewport() {
@@ -64,19 +64,22 @@ export function useVisibleViewport(): void {
       if (isScreenKeyboardOpen()) document.activeElement?.scrollIntoView({ block: 'nearest' });
     };
 
-    /** Safari resizes the visual viewport up to half a second after a phone turns: only a short page is wrong until then. */
+    /**
+     * Safari resizes the visual viewport up to half a second after a phone turns. A page that the keyboard has
+     * shortened cannot wait that long.
+     */
     const giveHeightBack = () => {
       if (root.style.getPropertyValue('--app-height')) update();
     };
 
-    /** A page that loses its field keeps its height until the keyboard closes. */
+    /** When the field loses the focus, the page keeps its height until the keyboard closes. */
     const followFocus = () => {
       if (isPressed) return;
       markKeyboard();
       if (readPage().isWriting) fitPage();
     };
 
-    /** A press takes the focus from the field before the click: a page that moved then would take the button away. */
+    /** A press takes the focus from the field before the click: if the page moved then, the button would slip away. */
     const holdPage = () => {
       isPressed = true;
     };
@@ -92,7 +95,7 @@ export function useVisibleViewport(): void {
     window.addEventListener('resize', giveHeightBack, { signal });
     document.addEventListener('focusin', followFocus, { signal });
     document.addEventListener('focusout', followFocus, { signal });
-    // the mouse events of a tap all come when the finger leaves: a finger that slides away gives none
+    // the mouse events of a tap all come when the finger lifts: a finger that slides away sends none
     document.addEventListener('mousedown', holdPage, { signal });
     document.addEventListener('mouseup', releasePage, { signal });
     update();

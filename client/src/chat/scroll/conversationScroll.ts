@@ -1,8 +1,8 @@
 import { observeSizes } from 'src/utils/observeSizes';
 
 import type { Anchor } from './anchor';
+import type { ChatScroll } from './chatScrollContext';
 import type { Messages } from './messagesChange';
-import type { ChatScroll } from './scroll';
 import type { ScrollMode, TargetedPosition } from './scrollMode';
 import type { ScrollPlace } from './scrollPlace';
 
@@ -19,13 +19,13 @@ import { readMessagesChange } from './messagesChange';
 import { listenToScrollEnd } from './scrollEnd';
 import { listenToScrollInputs } from './scrollInputs';
 import { decideFollow, isVisitorReading, modeAfterResize, modeAfterScroll } from './scrollMode';
-import { AT_LAST_ANSWER, isSamePlace, nextPlace } from './scrollPlace';
+import { AT_LAST_ANSWER, isSamePlace, nextPlace, withUnseenAnswer } from './scrollPlace';
 import { computeTarget } from './scrollTarget';
 
 type Conversation = {
   /** The visitor has asked nothing yet: the page stays at its title. */
   isArrival: boolean;
-  /** The page shows the line that waits for an answer. */
+  /** The page shows that an answer is on its way. */
   isWaiting: boolean;
   messages: Messages;
 };
@@ -36,7 +36,7 @@ type Conversation = {
  * The decisions are pure functions: this class measures the page, asks them, and scrolls.
  */
 export class ConversationScroll implements ChatScroll {
-  /** The element that scrolls. The head looks at it too. */
+  /** The element that scrolls. The head measures it too. */
   readonly listRef: { current: HTMLElement | null } = { current: null };
   #currentExchange: HTMLElement | null = null;
   #isArrival = true;
@@ -46,7 +46,7 @@ export class ConversationScroll implements ChatScroll {
   #mode: ScrollMode = 'following';
   /** Where the conversation was at the last scroll that counted. */
   #position: TargetedPosition = { end: 0, target: 0, top: 0 };
-  /** The visitor did something that can scroll since the last smooth scroll of the chat. */
+  /** The visitor did something that can scroll since the chat last scrolled smoothly. */
   #hasVisitorInput = false;
   #anchor: Anchor | null = null;
 
@@ -59,33 +59,33 @@ export class ConversationScroll implements ChatScroll {
     let width = list.clientWidth;
 
     const onScroll = () => {
-      this.#readScroll(list);
+      this.#updateMode(list);
       this.#anchor = this.#currentExchange && getAnchor(list, this.#currentExchange);
-      this.#readPlace(list);
+      this.#updatePlace(list);
     };
     const onScrollEnd = () => {
-      // first: Safari can tell the end before the last move, which would then pass for one of the visitor
-      this.#readScroll(list);
+      // first: Safari can report the end before the last move, which would then pass for one of the visitor's
+      this.#updateMode(list);
       if (this.#mode === 'gliding') this.#mode = 'following';
-      // to what came during a smooth scroll
+      // catch up with what arrived during the smooth scroll
       this.#goToTarget({ behavior: 'instant' });
     };
     const onInput = () => {
       this.#hasVisitorInput = true;
     };
     const onListResize = () => {
-      // the replies that come under a streamed answer would cover its last lines, as a keyboard does
+      // the replies that appear under a streamed answer would cover its last lines, and so would a keyboard
       this.#goToTarget({ behavior: 'auto' });
-      // a higher list can show everything, without a scroll
-      this.#readPlace(list);
+      // a taller list can show everything, without a scroll
+      this.#updatePlace(list);
     };
     const onWindowResize = () => {
       const isNewWidth = list.clientWidth !== width;
       width = list.clientWidth;
-      // first: the space left for the former width can be too short for the text to go back to its place
+      // first: the free space of the former width can be too short for the text to go back to its place
       this.#fitFreeSpace(list);
       if (this.#anchor && isVisitorReading(this.#mode)) restoreAnchor(list, this.#anchor);
-      // a move of the chat, or of the browser when the text got shorter: not one of the visitor
+      // a move of the chat, or of the browser when the text got shorter: not one of the visitor's
       this.#position = this.#measurePosition(list);
       this.#mode = modeAfterResize(this.#mode, { isNewWidth, to: this.#position });
       this.#goToTarget({ behavior: 'instant' });
@@ -108,8 +108,8 @@ export class ConversationScroll implements ChatScroll {
   /** For the ref of the last exchange. */
   readonly attachCurrentExchange = (exchange: HTMLElement) => {
     this.#currentExchange = exchange;
-    // the text also changes its height without a new message: a picture that loads late, a timeline that measures its
-    // cards. Not the whole content of the list, whose height changes with --free-space
+    // the text also changes height without a new message: a picture that loads late, a timeline that measures its
+    // cards. Not the whole content of the list: its height changes with --free-space
     const text = exchange.parentElement ?? exchange;
     const stopObserving = observeSizes([text], () => {
       this.#goToTarget({ behavior: 'instant' });
@@ -120,7 +120,7 @@ export class ConversationScroll implements ChatScroll {
     };
   };
 
-  /** Shows what changed in the conversation, once the page has it. */
+  /** Follows a change of the conversation, once it is on the page. */
   follow({ isArrival, isWaiting, messages }: Conversation): void {
     const { behavior, hasNewAnswer, isAsked } = readMessagesChange(this.#messages, messages);
     if (this.#isWaiting && !isWaiting) this.#undoSafariJump();
@@ -128,8 +128,7 @@ export class ConversationScroll implements ChatScroll {
     this.#isWaiting = isWaiting;
     this.#messages = messages;
     this.#goToTarget({ behavior, isAsked });
-    if (hasNewAnswer && this.#mode === 'above')
-      this.#setPlace({ ...this.#place, hasUnseenAnswer: true, needsWayDown: true });
+    if (hasNewAnswer && this.#mode === 'above') this.#setPlace(withUnseenAnswer(this.#place));
   }
 
   readonly showCurrentExchange = () => {
@@ -139,7 +138,7 @@ export class ConversationScroll implements ChatScroll {
   readonly focusCurrentExchange = () => {
     const target = this.#currentExchange ?? this.listRef.current;
     if (!target) return;
-    // not before: a press beside the text of a list that does not scroll would keep the focus from the field
+    // not from the start: a click beside the text would then focus the list, and the field would not get the focus back
     if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
     target.focus({ preventScroll: true });
   };
@@ -151,7 +150,7 @@ export class ConversationScroll implements ChatScroll {
     };
   };
 
-  /** The same object as long as nothing changes in it. */
+  /** The same object as long as nothing changes in it, as useSyncExternalStore requires. */
   readonly getPlace = () => this.#place;
 
   /** Scrolls to the last exchange, unless the visitor reads elsewhere and has not asked for it. */
@@ -160,35 +159,36 @@ export class ConversationScroll implements ChatScroll {
     if (!list) return;
 
     this.#fitFreeSpace(list);
-    // WebKit can still owe the event of the last scroll of the visitor
-    this.#readScroll(list);
-    if (isAsked) this.#forgetVisitor();
+    // WebKit may not have sent the event of the visitor's last scroll yet
+    this.#updateMode(list);
+    if (isAsked) this.#followAgain();
 
     const { target, top } = this.#measurePosition(list);
     const { mode, shouldScroll } = decideFollow(this.#mode, { behavior, distance: target - top });
     this.#mode = mode;
     if (!shouldScroll) return;
     if (mode === 'gliding') this.#hasVisitorInput = false;
-    // scrollHeight, not the end, which comes from two rounded heights: past the end, the browser stops exactly at it
+    // scrollHeight, not `end`, which comes from two rounded heights: sent past the end, a browser stops exactly at it
     list.scrollTo({ behavior, top: this.#getTarget(list, list.scrollHeight) });
   }
 
   /**
-   * When an answer takes the place of the waiting line, Safari can lay the page out between the two. The text is shorter
-   * at that time, and a conversation at its end moves down by the height of the line.
+   * When an answer replaces the waiting line, Safari can lay out the page between the two. The text is then shorter,
+   * and a conversation at its end moves down by the height of the line.
    */
   #undoSafariJump() {
     const list = this.listRef.current;
     if (list && this.#mode === 'following') list.scrollTo({ behavior: 'instant', top: this.#position.top });
   }
 
-  #forgetVisitor() {
+  #followAgain() {
     this.#mode = 'following';
     this.#hasVisitorInput = false;
     this.#setPlace(AT_LAST_ANSWER);
   }
 
-  #readScroll(list: HTMLElement) {
+  /** Updates the position too, when the move counts: the next one is compared with it. */
+  #updateMode(list: HTMLElement) {
     const to = this.#measurePosition(list);
     const mode = modeAfterScroll(this.#mode, { from: this.#position, hasVisitorInput: this.#hasVisitorInput, to });
     if (mode === null) return;
@@ -196,7 +196,7 @@ export class ConversationScroll implements ChatScroll {
     this.#position = to;
   }
 
-  #readPlace(list: HTMLElement) {
+  #updatePlace(list: HTMLElement) {
     const { end, top } = getScrollPosition(list);
     this.#setPlace(
       nextPlace(this.#place, {
@@ -226,8 +226,8 @@ export class ConversationScroll implements ChatScroll {
   }
 
   /**
-   * Once the visitor has asked something, only the last exchange counts: the previous ones would leave the page in the
-   * middle of the answer that pushes them out, and move the line that is read.
+   * Once the visitor has asked something, only the last exchange counts. If the earlier ones did, the growing answer
+   * would push them out one by one, and move the line being read each time.
    */
   #fitFreeSpace(list: HTMLElement) {
     if (!this.#currentExchange) return;

@@ -11,7 +11,7 @@ export const Replies = styled.div<{ $isWaiting: boolean }>`
   margin-bottom: var(--foot-gap);
   ${({ $isWaiting }) => $isWaiting && 'visibility: hidden;'}
 
-  /* one row that scrolls sideways, where two would take the place of the conversation */
+  /* one row that scrolls sideways: two would take room from the conversation */
   @media ${MEDIA.phone}, ${MEDIA.short} {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -19,7 +19,7 @@ export const Replies = styled.div<{ $isWaiting: boolean }>`
     scrollbar-width: none;
   }
 
-  /* it goes to the edges of the screen, which cut the last reply: there is more to see */
+  /* up to the edges of the screen: a reply that they cut shows that there are more */
   @media ${MEDIA.phone} {
     margin-inline: calc(-1 * var(--inline-start)) calc(-1 * var(--inline-end));
     padding-inline: var(--inline-start) var(--inline-end);

@@ -22,22 +22,22 @@ A folder imports only what [.eslint/client.js](../.eslint/client.js) lists for i
 ## From the server to the screen
 
 1. [chat/connection/conversation.ts](src/chat/connection/conversation.ts) opens the conversation: `/api/start` gives its ids and its history, then the socket joins it.
-2. The events of the socket are parsed by [services/serverSchemas.ts](src/services/serverSchemas.ts), then change the atoms of [store/](src/store).
-3. The features read the atoms and render. They act through `useConversationActions`: send a message, start over, try again.
+2. The events of the socket are parsed by [services/serverSchemas.ts](src/services/serverSchemas.ts), then change the atoms of [store/](src/store). An answer of the LLM is streamed: an empty message, its text in chunks, then the complete message, which replaces it.
+3. The features read the atoms and render. They act through `useConversationActions`: send a message, start over, undo, try again.
 
-A message sent while the connection is down waits, and leaves when it comes back. An answer that got lost with the connection is found again in the history.
+A message sent while the connection is down waits, and goes out when it comes back. An answer lost with the connection is recovered from the history.
 
 ## The scroll
 
-[chat/scroll/](src/chat/scroll) keeps the last exchange in view while an answer grows, and leaves the visitor alone as soon as they scroll away. Browsers disagree on almost everything here, so the decisions are pure functions, tested with literal cases, and Playwright plays the whole thing in three engines.
+[chat/scroll/](src/chat/scroll) keeps the last exchange in view while an answer grows, and leaves the visitor alone as soon as they scroll away. Start with [conversationScroll.ts](src/chat/scroll/conversationScroll.ts), which measures the page and scrolls. Browsers disagree on almost everything here, so the decisions are pure functions, tested with literal cases, and Playwright plays the whole thing in three engines.
 
 ## The 3D head
 
-A mesh seen through a filter of coarse cells, drawn by WebGL2 shaders written for it, without a 3D library. The page tells the engine what happens (`HeadInput`, in [headEngine/types.ts](src/headEngine/types.ts)): an answer is awaited, a text is said, the visitor writes there. The engine alone chooses where the head looks, when it turns and how its mouth moves.
+A mesh seen through a filter of coarse cells, drawn by WebGL2 shaders written for it, without a 3D library. The page tells the engine what happens (`HeadInput`, in [headEngine/types.ts](src/headEngine/types.ts)): whether an answer is awaited, what the assistant says, where the visitor is typing. The engine alone chooses where the head looks, when it turns and how its mouth moves.
 
-Read [headEngine/index.ts](src/headEngine/index.ts) first, which plays one frame from end to end, then `face/` (what the head does), `rendering/` (how it is drawn) and `mesh/` (its shape).
+Start with [headEngine/index.ts](src/headEngine/index.ts), which plays one frame from end to end, then read `face/` (what the head does), `rendering/` (how it is drawn) and `mesh/` (its shape).
 
-It loads after the first text, in a chunk of its own, and the chat works without it. It asks for no frame when nothing moves or when nobody can see it. It stands still for a visitor who froze it or who prefers reduced motion, and on a computer too slow to move it. Without WebGL2, it is a flat image. The shader functions written after the work of others are credited in [public/licenses.txt](public/licenses.txt).
+It loads after the first text, in a chunk of its own, and the chat works without it. It requests no frame when nothing moves or when nobody can see it. It stands still for a visitor who froze it or who prefers reduced motion, and on a computer too slow to move it. Without WebGL2, it is a flat image. The shader functions based on the work of others are credited in [public/licenses.txt](public/licenses.txt).
 
 ## Tests
 

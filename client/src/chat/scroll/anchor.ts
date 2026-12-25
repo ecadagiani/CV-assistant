@@ -1,4 +1,4 @@
-/** The first exchange that the visitor can read, which stays in place when a new width gives other lines to the text. */
+/** The first exchange that the visitor can read: it stays in place when a new width wraps the text differently. */
 import { getAllExchanges, getTopInConversation, getTopOnPage } from './listGeometry';
 
 export type Anchor = {
@@ -17,6 +17,6 @@ export function getAnchor(list: HTMLElement, currentExchange: HTMLElement): Anch
 
 /** Puts the exchange back where it was on the page. */
 export function restoreAnchor(list: HTMLElement, { exchange, topOnPage }: Anchor): void {
-  // WebKit cuts the decimals of a position: while the visitor drags the edge of the window, the text would slide
+  // WebKit drops the decimals of a position: the text would slide while the visitor drags the edge of the window
   list.scrollTo({ behavior: 'instant', top: Math.round(getTopInConversation(list, exchange) - topOnPage) });
 }

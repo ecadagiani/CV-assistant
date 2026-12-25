@@ -5,12 +5,15 @@ import type { AppStore } from 'src/store/types';
 import { RESPONSE_TYPE } from 'src/constants';
 import { isFromVisitor, isTextStarted, lastMessageState, messagesState } from 'src/store/messages';
 
-import type { ConversationEnd } from './showServerResponses';
+import type { ConversationHandlers } from './showServerResponses';
 
 import { showServerResponses } from './showServerResponses';
 import { fetchConversation } from './startConversation';
 
-/** Puts an error that ends a text after what the visitor has read of it: the server gives both the same id. */
+/**
+ * In the history, the error that ended a text has the id of that text: a new id puts it under what the visitor has
+ * read, not in its place.
+ */
 function keepReadText(answer: ReceivedMessage, messages: ChatMessage[]): ReceivedMessage {
   if (answer.type === RESPONSE_TYPE.LLM_RESPONSE) return answer;
   const isTextRead = messages.some((message) => message.id === answer.id && isTextStarted(message));
@@ -18,14 +21,14 @@ function keepReadText(answer: ReceivedMessage, messages: ChatMessage[]): Receive
 }
 
 /**
- * Finds in the history of the server what answers the last question of the page. Nothing when the history ends with
- * another question, or with an earlier one of the same text: the last one never reached the server.
+ * Finds the answers to the last question of the page in the history of the server. None when the history ends with
+ * another question, or with an earlier one of the same text: the last question never reached the server.
  */
 export function findAnswers(history: ReceivedMessage[], messages: ChatMessage[]): ReceivedMessage[] {
   const asked = history.findLast(isFromVisitor);
   const question = messages.findLast(isFromVisitor);
   if (!asked || !question || asked.content.type !== question.content.type) return [];
-  // the server trims it
+  // the server trims the text that it keeps
   if ((asked.content.content?.text ?? '') !== (question.content.content?.text ?? '').trim()) return [];
 
   const answers = history.slice(history.indexOf(asked) + 1);
@@ -36,18 +39,18 @@ export function findAnswers(history: ReceivedMessage[], messages: ChatMessage[])
 
 /**
  * Looks for the awaited answer in the history of /api/start, and shows it as if it had just come. The server sends an
- * answer to the connection that asked, even a lost one, then keeps it.
+ * answer only to the connection that asked, even once it is lost, but its history keeps it.
  */
-export async function recoverAnswer(store: AppStore, end: ConversationEnd): Promise<void> {
+export async function recoverAnswer(store: AppStore, handlers: ConversationHandlers): Promise<void> {
   const lastMessage = store.get(lastMessageState);
   try {
-    const conversation = await fetchConversation(store, { allConversations: false, signal: end.signal });
-    // the server or the visitor spoke meanwhile: the answer comes by itself, or is no longer awaited
+    const conversation = await fetchConversation(store, { allConversations: false, signal: handlers.signal });
+    // the server or the visitor spoke in the meantime: the answer comes by itself, or is no longer awaited
     if (store.get(lastMessageState) !== lastMessage) return;
 
     const answers = findAnswers(conversation.responses, store.get(messagesState));
-    if (answers.length > 0) await showServerResponses(store, { ...conversation, responses: answers }, end);
+    if (answers.length > 0) await showServerResponses(store, { ...conversation, responses: answers }, handlers);
   } catch (err: unknown) {
-    if (!end.signal.aborted) console.error('recover the answer', err);
+    if (!handlers.signal.aborted) console.error('recover the answer', err);
   }
 }

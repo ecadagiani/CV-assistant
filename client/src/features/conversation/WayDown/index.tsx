@@ -13,7 +13,7 @@ type WayDownProps = {
   onPress: () => void;
 };
 
-/** The way back to the last answer, for a visitor who scrolled up. Not over the contact form, which they came to fill. */
+/** The way back to the last answer, for a visitor who scrolled up. Not while they fill in the contact form. */
 function WayDown({ hasUnseenAnswer, onPress }: WayDownProps) {
   const { t } = useTranslation();
   const isContactFormOpen = useAtomValue(isContactFormOpenState);

@@ -1,34 +1,36 @@
 import { render, screen } from '@testing-library/react';
 import { createStore, Provider } from 'jotai';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { messagesState } from 'src/store/messages';
 
 import TopBar from '.';
 import { storedQuestion, storedText } from '../../../test/helpers/textMessages';
 
-it('should leave the name to the welcome when the visitor has asked nothing', () => {
-  const store = createStore();
-  store.set(messagesState, [storedText('greeting', 'Hello, I am the assistant of Alex.')]);
+describe('TopBar', () => {
+  it('should leave the name to the welcome when the visitor has asked nothing', () => {
+    const store = createStore();
+    store.set(messagesState, [storedText('greeting', 'Hello, I am the assistant of Alex.')]);
 
-  render(
-    <Provider store={store}>
-      <TopBar />
-    </Provider>,
-  );
+    render(
+      <Provider store={store}>
+        <TopBar />
+      </Provider>,
+    );
 
-  expect(screen.queryByRole('heading')).toBeNull();
-});
+    expect(screen.queryByRole('heading')).toBeNull();
+  });
 
-it('should show the name when the visitor has asked a question', () => {
-  const store = createStore();
-  store.set(messagesState, [storedQuestion('question', 'What did Alex build?')]);
+  it('should show the name when the visitor has asked a question', () => {
+    const store = createStore();
+    store.set(messagesState, [storedQuestion('question', 'What did Alex build?')]);
 
-  render(
-    <Provider store={store}>
-      <TopBar />
-    </Provider>,
-  );
+    render(
+      <Provider store={store}>
+        <TopBar />
+      </Provider>,
+    );
 
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Eden Cadagiani');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Eden Cadagiani');
+  });
 });

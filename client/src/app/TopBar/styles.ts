@@ -38,7 +38,7 @@ export const Name = styled.h1`
   white-space: nowrap;
 `;
 
-/** Where the page comes from, for the reader of a sheet of paper. */
+/** The address of the site, for whoever reads the printed page. */
 export const Address = styled.p`
   display: none;
   font-size: var(--t-ui);

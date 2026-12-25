@@ -43,8 +43,8 @@ export const Prompt = styled.span`
 `;
 
 /**
- * Six lines at most, or 40 % of the page, but one line in any case. The buttons stay beside the last line: a longer text
- * scrolls to its padding, 3 px under the caret, for its last line to stand there too.
+ * At most six lines or 40 % of the page, and at least one line. Past that, the browser scrolls to the caret, which ends
+ * 3 px above the bottom of its line: the scroll padding keeps the last line beside the buttons.
  */
 export const Question = styled(TextArea)`
   max-height: max(var(--inside), min(6 * var(--t-field-line) + 2 * var(--line-space), 40cqh));

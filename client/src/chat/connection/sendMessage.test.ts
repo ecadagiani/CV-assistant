@@ -68,7 +68,7 @@ describe('sendMessage', () => {
     expect(i18n.language).toBe('fr');
   });
 
-  it('should drop the message when the conversation is only read', () => {
+  it('should drop the message when the conversation is read-only', () => {
     const store = createStore();
     store.set(connectionPhaseState, 'open');
     store.set(isReadOnlyState, true);

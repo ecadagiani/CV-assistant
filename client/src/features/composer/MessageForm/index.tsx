@@ -68,7 +68,7 @@ function MessageForm() {
         enterKeyHint="send"
         maxLength={DEFAULT_INPUT_MAX_LENGTH}
         onChange={(event: ChangeEvent<HTMLTextAreaElement>) => {
-          // maxLength does not count what a script or some keyboards write
+          // maxLength does not limit what a script or some keyboards write
           setText(event.target.value.slice(0, DEFAULT_INPUT_MAX_LENGTH));
         }}
         onEnter={menu.isOpen ? undefined : sendQuestion}

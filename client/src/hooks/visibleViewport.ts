@@ -1,14 +1,14 @@
 /** What the keyboard of a touch screen leaves of the page. Sizes are in px. */
 
-/** Under this share of the tallest page, a keyboard is open. */
+/** Below this share of the tallest page, a keyboard is open. */
 const KEYBOARD_RATIO = 0.75;
 
-/** What the browser can cover without a keyboard: a bar, or what some iOS 26 versions keep once theirs is closed. */
+/** What can be covered without a keyboard: a bar, or the room that some iOS 26 versions keep once theirs is closed. */
 const COVERED_TOLERANCE = 120;
 
 type Size = { height: number; width: number };
 
-/** Gives the tallest page seen at the current width: a phone that turns starts again. */
+/** Gives the tallest page seen at the current width: when a phone turns, it starts again. */
 export const keepTallest = (tallest: Size, page: Size): Size =>
   tallest.width === page.width && tallest.height > page.height ? tallest : page;
 
@@ -16,7 +16,7 @@ type KeyboardSigns = {
   isTouchScreen: boolean;
   /** A field that opens a keyboard has the focus. */
   isWriting: boolean;
-  /** Some browsers shorten the whole window: only its height before the keyboard tells. */
+  /** Some browsers shrink the whole page: only its height before the keyboard tells. */
   tallestHeight: number;
   visibleHeight: number;
 };
@@ -25,7 +25,7 @@ export const isKeyboardOpen = ({ isTouchScreen, isWriting, tallestHeight, visibl
   isTouchScreen && isWriting && visibleHeight < KEYBOARD_RATIO * tallestHeight;
 
 type CoveredPage = {
-  /** Without a field in focus, Safari 27.3 can still give the height above a keyboard that has closed. */
+  /** When no field has the focus, Safari 27.3 can still give the height above a keyboard that has closed. */
   isWriting: boolean;
   isZoomed: boolean;
   offsetTop: number;

@@ -7,7 +7,7 @@ import { answerState, streamingMessageIdState } from 'src/store/answer';
 import { connectionPhaseState } from 'src/store/connection';
 import { isReadOnlyState } from 'src/store/urlFlags';
 
-import type { ConversationEnd } from './showServerResponses';
+import type { ConversationHandlers } from './showServerResponses';
 
 import { recoverAnswer } from './recoverAnswer';
 import { sendWaitingMessage } from './sendMessage';
@@ -16,21 +16,21 @@ import { showStreamedText } from './showStreamedText';
 
 type JoinedConversation = {
   conversationId: string;
-  /** The server greets a visitor once: not again after an undo. */
+  /** The server greets once per conversation: not again after an undo. */
   isGreeted: boolean;
   userId: string;
 };
 
-type JoinOptions = {
-  /** The greeting went to a connection that is lost: only the history holds it. */
+type JoinHandlers = {
+  /** The greeting went to a lost connection: only the history has it. */
   onGreetingLost: (store: AppStore) => Promise<void>;
-} & ConversationEnd;
+} & ConversationHandlers;
 
-/** Connects the socket to a conversation. Each one has its own connection: a late answer never lands in the next one. */
+/** Connects the socket to a conversation. Each has its own connection: a late answer never lands in the next one. */
 export function joinConversation(
   store: AppStore,
   { conversationId, isGreeted, userId }: JoinedConversation,
-  { onGreetingLost, onRestart, signal }: JoinOptions,
+  { onGreetingLost, onRestart, signal }: JoinHandlers,
 ): void {
   let greeting: 'asked' | 'due' | 'given' = isGreeted ? 'given' : 'due';
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -38,7 +38,7 @@ export function joinConversation(
   const openToVisitor = () => {
     greeting = 'given';
     store.set(connectionPhaseState, 'open');
-    // before the waiting message leaves: its answer is awaited too, but there is none to recover
+    // before sendWaitingMessage, which sets answerState to 'pending' for a message that has no answer to recover
     if (store.get(answerState) !== 'none') void recoverAnswer(store, { onRestart, signal });
     sendWaitingMessage(store);
   };
@@ -47,7 +47,7 @@ export function joinConversation(
     const incognitoMode = store.get(isReadOnlyState);
     emitInitializeConversation({ conversationId, incognitoMode, language: i18n.language, userId });
     greeting = 'asked';
-    // the server greets nobody there
+    // the server sends no greeting in incognito mode
     if (incognitoMode) openToVisitor();
   };
 
@@ -61,8 +61,9 @@ export function joinConversation(
   socket.on('send_responses', async (payload) => {
     const responses = parseServerResponses(payload);
     if (responses) await showServerResponses(store, responses, { onRestart, signal });
-    // nothing to show: the visitor can write again
+    // unreadable: the visitor can write again
     else store.set(answerState, 'none');
+    // the greeting comes first, before a message that waits
     if (greeting === 'asked') openToVisitor();
   });
 
@@ -81,10 +82,10 @@ export function joinConversation(
   });
 
   socket.on('disconnect', (reason) => {
-    // Socket.IO connects again by itself, except when the server closed the connection
+    // Socket.IO reconnects by itself, except when the server closed the connection
     const isRefused = reason === 'io server disconnect' && retryTimer === undefined;
     store.set(connectionPhaseState, isRefused ? 'failed' : 'lost');
-    // the rest of a text goes to the connection that asked for it
+    // the server sends the rest of a streamed text only to the connection that asked for it
     store.set(streamingMessageIdState, null);
   });
 

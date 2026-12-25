@@ -107,7 +107,7 @@ describe('joinConversation, until the greeting', () => {
     expect(onGreetingLost).toHaveBeenCalledExactlyOnceWith(store);
   });
 
-  it('should open as soon as the server is ready when the conversation is only read', () => {
+  it('should open as soon as the server is ready when the conversation is read-only', () => {
     const store = createStore();
     store.set(isReadOnlyState, true);
     joinConversation(store, NEW_CONVERSATION, HANDLERS);

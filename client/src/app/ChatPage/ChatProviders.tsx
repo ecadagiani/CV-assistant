@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 
-import type { ChatScroll } from 'src/chat/scroll/scroll';
+import type { ChatScroll } from 'src/chat/scroll/chatScrollContext';
 
 import ChatConnection from 'src/chat/connection/ChatConnection';
 import { ChatInputFocusContext, useInputFocusOwner } from 'src/chat/inputFocus';
-import { ChatScrollContext } from 'src/chat/scroll/scroll';
+import { ChatScrollContext } from 'src/chat/scroll/chatScrollContext';
 
 type ChatProvidersProps = {
   children: ReactNode;

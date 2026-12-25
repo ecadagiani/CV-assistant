@@ -2,7 +2,7 @@
 import { computeFreeSpace } from './scrollTarget';
 
 type ScrollPosition = {
-  /** How far the content scrolls. */
+  /** How far the content can scroll. */
   end: number;
   top: number;
 };
@@ -36,7 +36,7 @@ export const getTopOnPage = (list: HTMLElement, element: Element): number =>
 export const getTopInConversation = (list: HTMLElement, element: Element): number =>
   getTopOnPage(list, element) + list.scrollTop;
 
-/** Gives the styles --free-space, for a conversation of these exchanges to start right under the head. */
+/** Sets --free-space so that a conversation made of these exchanges starts right under the head. */
 export function makeFreeSpace(list: HTMLElement, exchanges: readonly Element[]): void {
   const currentExchange = exchanges.at(-1);
   if (!currentExchange) return;

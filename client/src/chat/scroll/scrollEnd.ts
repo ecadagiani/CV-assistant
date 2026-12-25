@@ -1,7 +1,6 @@
-/** Safari has the scrollend event since its version 26.2. Before, a scroll has ended once it is still for this time. */
+/** Safari has the scrollend event since version 26.2. Before that, a scroll has ended once it stays still this long. */
 const STILL_TIME = 100; // ms
 
-/** Calls onEnd when a scroll of the element ends. */
 export function listenToScrollEnd(element: HTMLElement, onEnd: () => void, signal: AbortSignal): void {
   if ('onscrollend' in window) {
     element.addEventListener('scrollend', onEnd, { signal });

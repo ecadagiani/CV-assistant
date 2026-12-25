@@ -10,8 +10,8 @@ import Reply from './Reply';
 import * as Styled from './styles';
 
 /**
- * What the visitor can ask in one press. While an answer is awaited, the replies are hidden but keep their place, for the
- * text above them not to move.
+ * What the visitor can ask in one press. While an answer is awaited, the replies are hidden but keep their place, so
+ * that the text above them does not move.
  */
 function Replies() {
   const { t } = useTranslation();

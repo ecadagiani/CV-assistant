@@ -1,4 +1,3 @@
-/** The timeline and its events. */
 export default {
   '1 cell = 1 month': '1 cell = 1 month',
   Captures: 'Captures',

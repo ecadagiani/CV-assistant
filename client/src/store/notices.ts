@@ -28,10 +28,10 @@ type NoticeSituation = {
   undoableId: null | string;
 };
 
-/** From this number of characters left, the input counts them. */
+/** The page counts the characters left from this number down. */
 export const CHARACTERS_LEFT_SHOWN = 40;
 
-/** The line has room for one notice: the first that is true, the most urgent first. */
+/** The line has room for one notice: the most urgent. */
 export function chooseNotice(situation: NoticeSituation): Notice | null {
   const { charactersLeft, connection, isDraftKept, isTextKept, undoableId } = situation;
   if (connection === 'failed' || connection === 'lost' || connection === 'slow') return { type: connection };
@@ -60,7 +60,7 @@ const isTextKeptState = atom((get) => {
   );
 });
 
-/** Until the next question. The draft outlives this notice: the form opens with it again. */
+/** True until the next question. The draft outlives the notice: the form opens with it again. */
 const isDraftKeptState = atom((get) => {
   const isCancelled = get(lastVisitorMessageTypeState) === USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL;
   return isCancelled && !get(isContactEmptyState);
