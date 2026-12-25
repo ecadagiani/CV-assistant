@@ -21,11 +21,14 @@ import {
   setHidden,
   SMALL_PAGE,
 } from './helpers/headPage.ts';
-import { GREETING, SHORT_ANSWER_QUESTION, startRealisticApi, TIMELINE_QUESTION } from './helpers/realisticApi.ts';
+import {
+  GREETING,
+  SHORT_ANSWER,
+  SHORT_ANSWER_QUESTION,
+  startRealisticApi,
+  TIMELINE_QUESTION,
+} from './helpers/realisticApi.ts';
 import { testWith } from './helpers/test.ts';
-
-/** The first words of the short answer. */
-const ANSWER = 'Alex lives in a small harbor';
 
 const test = testWith(startRealisticApi);
 let errors: string[];
@@ -40,7 +43,7 @@ test.beforeEach(async ({ page }) => {
 
 async function askAndExpectAnswer(page: Page) {
   await ask(page, SHORT_ANSWER_QUESTION);
-  await expect(chat(page).getByText(ANSWER)).toBeVisible();
+  await expect(chat(page).getByText(SHORT_ANSWER)).toBeVisible();
 }
 
 test.describe('a head that moves', () => {
@@ -84,11 +87,11 @@ test.describe('a head that moves', () => {
     });
 
     await test.step('the answer', async () => {
-      socket.sendStream({ content: ANSWER, isDone: false, messageId: 'streamed' });
+      socket.sendStream({ content: SHORT_ANSWER, isDone: false, messageId: 'streamed' });
       await expectActivity(page, 'speaking');
       socket.sendResponses({
         completesResponseId: 'streamed',
-        responses: [serverLlmText('streamed', `${ANSWER}.`)],
+        responses: [serverLlmText('streamed', SHORT_ANSWER)],
       });
       await expectActivity(page, 'idle');
     });
@@ -121,7 +124,7 @@ test.describe('a head that moves', () => {
             if (element.dataset['activity'] === 'speaking') resolve(document.body.textContent.includes(answer));
           }).observe(element, { attributeFilter: ['data-activity'] });
         }),
-      ANSWER,
+      SHORT_ANSWER,
     );
 
     await askAndExpectAnswer(page);

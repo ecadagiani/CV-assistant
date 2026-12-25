@@ -3,10 +3,11 @@ import { expect } from '@playwright/test';
 
 import { boxOf, chat, openPageAt, ownerName } from './helpers/chatPage.ts';
 import { head, HEAD_WAIT } from './helpers/headPage.ts';
-import { expectTextBesideHead, headSlot } from './helpers/headSlot.ts';
+import { expectNoLineOverHead, headSlot } from './helpers/headSlot.ts';
 import {
   askAndWait,
   GREETING,
+  SHORT_ANSWER,
   SHORT_ANSWER_QUESTION,
   startRealisticApi,
   TIMELINE_QUESTION,
@@ -34,10 +35,10 @@ for (const [width, height] of [
     page,
   }) => {
     await openPageAt(page, width, height);
-    await expectTextBesideHead(page, width);
+    await expectNoLineOverHead(page, width);
 
     await askAndWait(page, SHORT_ANSWER_QUESTION);
-    await expectTextBesideHead(page, width);
+    await expectNoLineOverHead(page, width);
     await expectNoSidewaysScroll(page);
   });
 }
@@ -88,15 +89,15 @@ test('is at most 1600 px wide, in the middle of a wide screen', async ({ page })
   const margin = (2560 - 1600) / 2;
   const slot = await headSlot(page).boundingBox();
   const name = await ownerName(page).boundingBox();
-  expect(name?.x).toBe(margin + 80);
-  expect((slot?.x ?? 0) + (slot?.width ?? 0)).toBe(2560 - margin - 16);
+  expect(name?.x).toBe(margin + 80); // the padding of the text
+  expect((slot?.x ?? 0) + (slot?.width ?? 0)).toBe(2560 - margin - 16); // the space on the right of the head
 });
 
 test('moves no line when the head leaves for a timeline, then comes back', async ({ page }) => {
   await openPageAt(page, 768, 1024);
   await askAndWait(page, SHORT_ANSWER_QUESTION);
   await expect(headSlot(page)).toBeVisible();
-  const firstAnswer = chat(page).getByText('Alex lives in a small harbor').first();
+  const firstAnswer = chat(page).getByText(SHORT_ANSWER).first();
   const placeInText = async () => ((await firstAnswer.boundingBox())?.y ?? NaN) + (await scrollTop(page));
   const place = await placeInText();
 

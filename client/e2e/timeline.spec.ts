@@ -43,7 +43,7 @@ async function expectItemsInPlace(page: Page, width: number) {
   // the page measures the items again after a resize: the first reading can come too early
   await expect(async () => {
     const { boxes, bracketEnds, height } = await readLayout(page);
-    expect(boxes).toHaveLength(20);
+    expect(boxes).toHaveLength(20); // 16 cards and 4 lists
     for (const [index, { bottom, dateY, left, right, top }] of boxes.entries()) {
       expect(top).toBeGreaterThanOrEqual((boxes[index - 1]?.bottom ?? -14) + 13.5);
       expect(right).toBeLessThanOrEqual(width);
@@ -116,7 +116,7 @@ test('fades the squares of the other events while a card is hovered, but not onc
   const moveMouseAway = () => page.mouse.move(1200, 20);
 
   await card.hover();
-  await expect.poll(() => countFaded(page)).toBeGreaterThan(50);
+  await expect.poll(() => countFaded(page)).toBe(178); // 190 months, without the 12 of the card
   await moveMouseAway();
   await expect.poll(() => countFaded(page)).toBe(0);
 
@@ -167,7 +167,7 @@ test('goes through every event with the keyboard, from the top', async ({ page }
   await openAnswer(page, DESKTOP);
   await expectItemsInPlace(page, DESKTOP.width);
   const [first, ...others] = await timeline(page).getByRole('button').all();
-  expect(others).toHaveLength(32);
+  expect(others).toHaveLength(32); // 33 events, each with its button
 
   await first?.focus();
   for (const button of others) {
@@ -213,7 +213,7 @@ test('cuts the text of a card after two lines, which keeps the cards near their 
   const lineCounts = await timeline(page)
     .locator('article h3 + p')
     .evaluateAll((texts) => texts.map((text) => text.clientHeight / parseFloat(getComputedStyle(text).lineHeight)));
-  expect(lineCounts).toHaveLength(16);
+  expect(lineCounts).toHaveLength(16); // one per card
   expect(new Set(lineCounts)).toStrictEqual(new Set([2]));
 });
 

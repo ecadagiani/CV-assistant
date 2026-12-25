@@ -158,20 +158,27 @@ describe('giveUpOnAnswer', () => {
     expect(store.get(answerState)).toBe('missing');
   });
 
-  it('should give the answer up when the last look lasts more than 2 seconds', async () => {
+  it.each([
+    ['pending', 1999],
+    ['missing', 2000],
+  ])('should leave the answer %s when the last look has lasted %s ms', async (expected, ms) => {
     vi.mocked(recoverAnswer).mockReturnValueOnce(new Promise(() => undefined));
     const store = createStore();
     store.set(answerState, 'pending');
     void giveUpOnAnswer(store, new AbortController().signal);
 
-    await vi.advanceTimersByTimeAsync(2000);
+    await vi.advanceTimersByTimeAsync(ms);
 
-    expect(store.get(answerState)).toBe('missing');
+    expect(store.get(answerState)).toBe(expected);
   });
 
   it('should keep the answer when the last look finds it', async () => {
     const store = createStore();
-    store.set(answerState, 'none');
+    store.set(answerState, 'pending');
+    vi.mocked(recoverAnswer).mockImplementationOnce(() => {
+      store.set(answerState, 'none'); // the answer is on the page: nothing more to wait for
+      return Promise.resolve();
+    });
 
     await giveUpOnAnswer(store, new AbortController().signal);
 

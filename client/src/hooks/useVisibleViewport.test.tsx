@@ -175,20 +175,20 @@ describe('useVisibleViewport', () => {
     viewport.dispatchEvent(new Event('resize'));
     field.blur();
 
-    vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(338);
+    vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(338); // on its side
     window.dispatchEvent(new Event('resize'));
 
     expect(root.getAttribute('style')).toBe('');
   });
 
-  it('should not take the height before the turn for a keyboard', () => {
-    vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(338);
+  it('should not see a keyboard when a phone on its side turns upright, before Safari resizes the viewport', () => {
+    vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(338); // on its side
     viewport.height = 338;
     render(<textarea />);
     renderHook(useVisibleViewport);
     screen.getByRole('textbox').focus();
 
-    vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(714);
+    vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(714); // upright, while the viewport still says 338
     window.dispatchEvent(new Event('resize'));
 
     expect(root.getAttribute('style')).toBeNull();

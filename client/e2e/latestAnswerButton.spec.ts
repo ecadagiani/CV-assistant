@@ -2,7 +2,7 @@
 import { expect } from '@playwright/test';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { ask, chat, chatScroller, exchangeOf, latestAnswerButton, openPageAt } from './helpers/chatPage.ts';
+import { ask, boxOf, chat, chatScroller, exchangeOf, latestAnswerButton, openPageAt } from './helpers/chatPage.ts';
 import { headSlot } from './helpers/headSlot.ts';
 import {
   askAndWait,
@@ -48,17 +48,20 @@ test('shows only while the last question is below the page', async ({ api, page 
   await askForLongAnswer(page, api, FIRST_QUESTION);
   await askAndWait(page, SHORT_ANSWER_QUESTION);
   const lastQuestion = chat(page).getByText(SHORT_ANSWER_QUESTION).last();
-  const bottom = await chatScroller(page).evaluate((list) => list.getBoundingClientRect().bottom);
-  const top = (await lastQuestion.boundingBox())?.y ?? NaN;
+  const { y: top } = await boxOf(lastQuestion);
+  const { bottom } = await boxOf(chatScroller(page));
 
-  await wheel(page, top - bottom + 40);
+  // up, until the question stands 40 px above the bottom of the chat
+  await wheel(page, top + 40 - bottom);
   await expect(lastQuestion).toBeInViewport();
   await expect(latestAnswerButton(page)).toHaveCount(0);
 
+  // 60 px further up: the question is 20 px under the bottom
   await wheel(page, -60);
-  expect((await lastQuestion.boundingBox())?.y).toBeGreaterThan(bottom);
+  await expect(lastQuestion).not.toBeInViewport();
   await expect(latestAnswerButton(page)).toBeVisible();
 
+  // back to the question, before the end of the conversation: the page counts the last 8 px as the end
   await wheel(page, 60);
   await expect(latestAnswerButton(page)).toHaveCount(0);
   expect(await distanceToEnd(page)).toBeGreaterThan(8);
@@ -73,7 +76,7 @@ test('shows when an answer grows after the slightest scroll up, and nothing move
   await expect(exchangeOf(page, SECOND_QUESTION).getByText('Buoy 3.')).toBeInViewport();
   await waitForScrollEnd(page);
   const top = await wheel(page, -5);
-  expect(await distanceToEnd(page)).toBeLessThanOrEqual(8);
+  expect(await distanceToEnd(page)).toBeLessThanOrEqual(8); // the page still counts this as the end
 
   await answer.write(40);
 
@@ -127,6 +130,7 @@ test('gives the place of the head to the text that a visitor reads far above, wi
   const position = await scrollTop(page);
   await wheel(page, 900);
   await expect(headSlot(page)).toHaveCount(0);
+  // the line has moved with the scroll, and no more
   expect(((await line.boundingBox())?.y ?? NaN) + (await scrollTop(page)) - position).toBeCloseTo(place?.y ?? NaN, 0);
 
   await wheel(page, 5000);

@@ -20,12 +20,14 @@ describe('frameHead', () => {
   it('should put the walls around the canvas when the head stands on its right', () => {
     const { room } = frameHead({ center: { x: 945, y: 450 }, size: 450 }, CANVAS, 1);
 
+    // how far each side of the room is from the middle of the head, in halves of its height
     expect(room).toStrictEqual({
-      max: [expect.closeTo(2.705), expect.closeTo(2.885), expect.closeTo(6.304)],
-      min: [expect.closeTo(-5.911), expect.closeTo(-2.308), expect.closeTo(-3.8)],
+      max: [expect.closeTo(2.705), expect.closeTo(2.885), expect.closeTo(6.304)], // right, ceiling, camera
+      min: [expect.closeTo(-5.911), expect.closeTo(-2.308), expect.closeTo(-3.8)], // left, floor, back
     });
   });
 
+  // the shadow appears when the head fills 14 % of the 900 px of the canvas, and is whole at 40 %
   it.each([
     { size: 126, strength: 0 },
     { size: 243, strength: 0.5 },

@@ -14,7 +14,7 @@ import {
   suggestedReply,
 } from './helpers/chatPage.ts';
 import { head, HEAD_WAIT } from './helpers/headPage.ts';
-import { expectTextBesideHead, headSlot, pageHeadSlot } from './helpers/headSlot.ts';
+import { expectNoLineOverHead, headSlot, pageHeadSlot } from './helpers/headSlot.ts';
 import { holdRequests } from './helpers/network.ts';
 import { askForLongAnswer, GREETING, JOB, LAST_LINK, startRealisticApi } from './helpers/realisticApi.ts';
 import { scrollTop, waitForSmoothScroll, wheel } from './helpers/scroll.ts';
@@ -35,7 +35,7 @@ test('shows the whole welcome on a small phone, under the head', async ({ page }
   ];
   for (const part of welcome) await expect(part).toBeInViewport({ ratio: 1 });
   await expect(ownerName(page)).toBeInViewport({ ratio: 1 });
-  expect((await headSlot(page).boundingBox())?.height).toBeGreaterThanOrEqual(116);
+  expect((await headSlot(page).boundingBox())?.height).toBeGreaterThanOrEqual(116); // the page shows no smaller head
   await expect(head(page)).toBeVisible(HEAD_WAIT);
 });
 
@@ -119,7 +119,7 @@ for (const [width, height, isHeadBeside] of [
     await openPageAt(page, width, height);
 
     await expect(page.locator('html')).toHaveCSS('font-size', '32px');
-    await expectTextBesideHead(page, width);
+    await expectNoLineOverHead(page, width);
     expect(await pageHeadSlot(page).isVisible()).toBe(isHeadBeside);
     await expect(ownerName(page)).toBeInViewport({ ratio: 1 });
     await expect(chatInput(page)).toBeInViewport({ ratio: 1 });

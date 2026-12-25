@@ -138,18 +138,23 @@ describe('createScreen', () => {
       expect(dispose).toHaveBeenCalledOnce();
     });
 
-    it('should be thrown away when the context was lost, then given back, meanwhile', async () => {
-      const dispose = vi.fn();
-      vi.mocked(createWebglRenderer).mockResolvedValueOnce({ dispose, draw: vi.fn() });
-      vi.mocked(createWebglRenderer).mockResolvedValueOnce({ dispose: vi.fn(), draw: vi.fn() });
-      createScreen(document.createElement('div'), vi.fn());
+    it('should be ignored when a newer one is ready first', async () => {
+      const draw = vi.fn();
+      vi.mocked(createWebglRenderer).mockReturnValueOnce(
+        new Promise((resolve) => {
+          setTimeout(resolve, 10, { dispose: vi.fn(), draw: vi.fn() }); // the first build ends last
+        }),
+      );
+      vi.mocked(createWebglRenderer).mockResolvedValueOnce({ dispose: vi.fn(), draw });
+      const screen = createScreen(document.createElement('div'), vi.fn());
       const [canvas] = vi.mocked(createWebglRenderer).mock.lastCall ?? [];
 
       canvas?.dispatchEvent(new Event('webglcontextlost'));
-      canvas?.dispatchEvent(new Event('webglcontextrestored'));
+      canvas?.dispatchEvent(new Event('webglcontextrestored')); // starts the second build
       await vi.runAllTimersAsync();
+      screen.draw(STILL);
 
-      expect(dispose).toHaveBeenCalledOnce();
+      expect(draw).toHaveBeenCalledOnce();
     });
 
     it('should be shown when its first build ended with a lost context', async () => {
@@ -163,6 +168,7 @@ describe('createScreen', () => {
       await vi.runAllTimersAsync();
 
       expect(screen.isFlat()).toBe(false);
+      expect(loseContext).not.toHaveBeenCalled(); // the second build draws in the same context
     });
   });
 

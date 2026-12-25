@@ -7,6 +7,7 @@ import {
   askAndWait,
   askForLongAnswer,
   holdAnswer,
+  SHORT_ANSWER,
   SHORT_ANSWER_QUESTION,
   startRealisticApi,
 } from './helpers/realisticApi.ts';
@@ -59,7 +60,7 @@ test('keeps the end of the conversation in view when the page gets shorter or na
   ]) {
     await page.setViewportSize(size);
     await expect.poll(() => distanceToEnd(page)).toBeLessThanOrEqual(1);
-    await expect(chat(page).getByText('Alex lives in a small harbor').last()).toBeInViewport();
+    await expect(chat(page).getByText(SHORT_ANSWER).last()).toBeInViewport();
   }
 });
 

@@ -62,7 +62,7 @@ export type FakeApi = {
   handlers: Handlers;
   startRequests: StartRequest[];
   userMessages: UserMessage[];
-  /** Waits until everything that the page has sent is here, so that a test can say that nothing more came. */
+  /** Waits until all the messages already sent, both ways, have arrived: a test can then say that nothing else came. */
   waitForMessagesInFlight: () => Promise<void>;
 };
 
@@ -103,9 +103,9 @@ export async function startFakeApi(handlers: Partial<Handlers>): Promise<FakeApi
     startRequests: [],
     userMessages: [],
     waitForMessagesInFlight: async () => {
-      const latest = connectedSockets().at(-1);
-      if (!latest) throw new Error('No page is connected');
-      await pingPage(latest);
+      const sockets = connectedSockets();
+      if (sockets.length === 0) throw new Error('No page is connected');
+      await Promise.all(sockets.map(pingPage));
     },
   };
   io.on('connection', (socket) => {
@@ -167,7 +167,7 @@ function acceptConnection(api: FakeApi, socket: ServerSocket): void {
   socket.emit('ready', visitor);
 }
 
-/** Resolves on the answer to the next ping: it travels behind every message that the page sent before it. */
+/** Resolves on the answer to the next ping: both travel behind the messages that their side has already sent. */
 async function pingPage({ conn }: ServerSocket): Promise<void> {
   let packet: { type: string };
   do {

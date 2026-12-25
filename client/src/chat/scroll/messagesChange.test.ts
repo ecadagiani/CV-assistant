@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { storedLlmText, storedQuestion } from '../../../test/helpers/textMessages';
 import { readMessagesChange } from './messagesChange';
 
 describe('readMessagesChange', () => {
@@ -15,8 +16,8 @@ describe('readMessagesChange', () => {
     const question = { id: 'question', isOwn: true };
 
     const change = readMessagesChange(
-      [question, { id: 'answer', isOwn: false }],
-      [question, { id: 'answer', isOwn: false }],
+      [question, storedLlmText('answer', 'Alex')],
+      [question, storedLlmText('answer', 'Alex hikes.')],
     );
 
     expect(change).toStrictEqual({ behavior: 'instant', hasNewAnswer: true, isAsked: false });
@@ -31,18 +32,20 @@ describe('readMessagesChange', () => {
   });
 
   it('should find nothing new when the question takes the language of its answer', () => {
-    const change = readMessagesChange([{ id: 'question', isOwn: true }], [{ id: 'question', isOwn: true }]);
+    const question = storedQuestion('question', 'Que fait Alex ?');
+    const frenchQuestion = { ...question, content: { ...question.content, language: 'fr' } };
+
+    const change = readMessagesChange([question], [frenchQuestion]);
 
     expect(change).toStrictEqual({ behavior: 'instant', hasNewAnswer: false, isAsked: false });
   });
 
-  it('should find nothing new when only a message above the answer changes', () => {
+  it('should find nothing new when only the question above the answer changes', () => {
+    const question = storedQuestion('question', 'Que fait Alex ?');
+    const frenchQuestion = { ...question, content: { ...question.content, language: 'fr' } };
     const answer = { id: 'answer', isOwn: false };
 
-    const change = readMessagesChange(
-      [{ id: 'question', isOwn: true }, answer],
-      [{ id: 'question', isOwn: true }, answer],
-    );
+    const change = readMessagesChange([question, answer], [frenchQuestion, answer]);
 
     expect(change).toStrictEqual({ behavior: 'instant', hasNewAnswer: false, isAsked: false });
   });

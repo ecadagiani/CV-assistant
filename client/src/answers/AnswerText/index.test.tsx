@@ -85,15 +85,28 @@ describe('AnswerText', () => {
       expect(container.querySelector('[lang="fr"]')?.textContent).toBe('Assistant\u00A0: Un port.');
     });
 
-    it("should only be declared on the words around the text when it is in its question's language", () => {
-      const { container } = render(<AnswerText aiOrigin={{ date: DATE, isVerified: true }} text="Un port." />);
+    it("should be its question's when the text comes in one language", () => {
+      // the exchange of a question asked in French
+      render(
+        <section lang="fr">
+          <AnswerText text="Un port." />
+        </section>,
+      );
 
-      const elements = [...container.querySelectorAll('[lang]')];
-      expect(elements.map(({ textContent }) => textContent)).toStrictEqual([
-        'Assistant: ',
-        'Written by an AI, verified',
-        'Eden has checked this answer. Dec 7, 2025 at 10:30 AM',
-      ]);
+      expect(screen.getByText('Un port.').closest('[lang]')?.getAttribute('lang')).toBe('fr');
     });
+
+    it.each(['Assistant:', 'Written by an AI, verified', 'Eden has checked this answer. Dec 7, 2025 at 10:30 AM'])(
+      'should stay the one of the page for "%s" when the question is in another language',
+      (words) => {
+        render(
+          <section lang="fr">
+            <AnswerText aiOrigin={{ date: DATE, isVerified: true }} text="Un port." />
+          </section>,
+        );
+
+        expect(screen.getByText(words).closest('[lang]')?.getAttribute('lang')).toBe('en');
+      },
+    );
   });
 });

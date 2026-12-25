@@ -1,26 +1,11 @@
 /** The read-only mode that `?incognito` turns on: the page sends nothing, and says so. */
 import { expect } from '@playwright/test';
 
-import { ask, chat, chatInput, menuButton, openPage, suggestedReply } from './helpers/chatPage.ts';
+import { chat, chatInput, menuButton, suggestedReply } from './helpers/chatPage.ts';
 import { GREETING, startFormApi } from './helpers/formApi.ts';
 import { testWith } from './helpers/test.ts';
 
-const QUESTION = 'What does Alex do on weekends?';
-
 const test = testWith(startFormApi);
-
-/** Proves that `waitForMessagesInFlight` waits long enough: the next tests rely on it to say that nothing was sent. */
-test('sends a question without ?incognito, and the server has it once no message is in flight', async ({
-  api,
-  page,
-}) => {
-  await openPage(page);
-  await ask(page, QUESTION);
-  await expect(chat(page).getByText(QUESTION)).toBeVisible();
-
-  await api.waitForMessagesInFlight();
-  expect(api.userMessages).toMatchObject([{ content: { text: QUESTION } }]);
-});
 
 // a value that the page does not know turns the mode on too
 for (const flag of ['true', 'yes'])

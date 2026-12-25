@@ -6,7 +6,7 @@ import type { ChatInput } from '@cv-assistant/contract/payloads.ts';
 import { serverLlmText, serverText } from '../test/helpers/textMessages.ts';
 import { ask, button, chat, contactForm, menuButton, openPageAt } from './helpers/chatPage.ts';
 import { holdNextMessage } from './helpers/fakeApi.ts';
-import { askForLongAnswer, restartAndScrollGreeting, startRealisticApi } from './helpers/realisticApi.ts';
+import { askForLongAnswer, restartAndScrollGreeting, SHORT_ANSWER, startRealisticApi } from './helpers/realisticApi.ts';
 import { expectAtTop, scrollTop, wheel } from './helpers/scroll.ts';
 import { streamAnswer } from './helpers/streamedAnswer.ts';
 import { testWith } from './helpers/test.ts';
@@ -40,7 +40,8 @@ test('scrolls to the last answer when a visitor who reads above opens the contac
   (await message).sendResponses({ input: CONTACT_FORM, responses: [serverText('invitation', 'Write below.')] });
   await contactForm(page).getByRole('textbox', { name: 'Message' }).fill('Do you draw maps?');
   await button(page, 'Cancel').click();
-  const lastAnswer = chat(page).getByText('Alex lives in a small harbor');
+  // what this server answers to any message, the cancellation included
+  const lastAnswer = chat(page).getByText(SHORT_ANSWER);
   await expect(lastAnswer).toBeInViewport({ ratio: 1 });
   await wheel(page, -5000);
   await expect(lastAnswer).not.toBeInViewport();

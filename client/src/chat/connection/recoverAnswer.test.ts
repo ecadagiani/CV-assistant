@@ -56,7 +56,7 @@ describe('findAnswers', () => {
     [
       'the server only knows the first of two equal questions',
       [asked('Who is Alex?'), serverText('a1', 'A developer.')],
-      [storedQuestion('q1', 'Who is Alex?'), storedText('a1', 'A developer.'), storedQuestion('q1', 'Who is Alex?')],
+      [storedQuestion('q1', 'Who is Alex?'), storedText('a1', 'A developer.'), storedQuestion('q2', 'Who is Alex?')],
     ],
     ['the visitor has asked nothing', [asked('Hi'), serverText('a1', 'Hello')], [storedText('greeting', 'Hello')]],
   ])('should give nothing when %s', (_case, history, messages) => {

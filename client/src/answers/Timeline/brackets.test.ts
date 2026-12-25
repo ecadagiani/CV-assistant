@@ -177,24 +177,19 @@ describe('toColumns', () => {
     );
   });
 
-  it('should skip a free column when a line would go through fewer brackets from the next one', () => {
+  it('should skip a free column when a line would go through another bracket from there', () => {
     const columns = toColumns([
-      placed('upper long', { lineY: 0, newestY: 0, oldestY: 84 }),
-      placed('upper', { lineY: 50, newestY: 50, oldestY: 100 }),
-      placed('between', { lineY: 95, newestY: 90, oldestY: 120 }),
-      placed('lower', { lineY: 160, newestY: 110, oldestY: 160 }),
-      placed('lower long', { lineY: 130, newestY: 130, oldestY: 214 }),
+      placed('upper long', { lineY: 0, newestY: 0, oldestY: 80 }),
+      placed('upper', { lineY: 50, newestY: 50, oldestY: 100 }), // beside `upper long`
+      placed('between', { lineY: 95, newestY: 90, oldestY: 120 }), // beside `upper` and `lower`, no long one
+      placed('lower', { lineY: 160, newestY: 110, oldestY: 160 }), // beside `lower long`
+      placed('lower long', { lineY: 130, newestY: 130, oldestY: 210 }),
     ]);
 
-    // from the first column, the line of `between` would go through `upper`
-    expect(columns).toStrictEqual(
-      new Map([
-        ['between', 2],
-        ['lower', 1],
-        ['lower long', 0],
-        ['upper', 1],
-        ['upper long', 0],
-      ]),
-    );
+    expect(columns.get('upper long')).toBe(0);
+    expect(columns.get('upper')).toBe(1);
+    expect(columns.get('between')).toBe(2); // from column 0, which is free, its line at 95 would go through `upper`
+    expect(columns.get('lower')).toBe(1);
+    expect(columns.get('lower long')).toBe(0);
   });
 });

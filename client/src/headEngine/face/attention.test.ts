@@ -1,3 +1,7 @@
+/**
+ * The head faces the visitor at a yaw of -0.3 rad and a pitch of 0.09. From there, its neck turns it by 0.6 at most on
+ * each side, and by 0.42 at most downward.
+ */
 import { describe, expect, it } from 'vitest';
 
 import { createAttention, lookUntil } from './attention';
@@ -15,13 +19,10 @@ describe('lookUntil', () => {
   it.each([
     { movedAt: 12, until: 12.7 },
     { movedAt: 13.4, until: 14.1 },
-    { movedAt: 13.5, until: 11 },
-  ])(
-    'should end at $until s when the mouse moves at $movedAt s in a look that started at 10 s',
-    ({ movedAt, until }) => {
-      expect(lookUntil({ since: 10, until: 11 }, movedAt)).toBeCloseTo(until);
-    },
-  );
+    { movedAt: 13.5, until: 11 }, // 3.5 s after it started, a move no longer makes it last
+  ])('should end at $until s when the mouse moves at $movedAt s in a look from 10 to 11 s', ({ movedAt, until }) => {
+    expect(lookUntil({ since: 10, until: 11 }, movedAt)).toBeCloseTo(until);
+  });
 });
 
 describe('createAttention', () => {
@@ -74,6 +75,7 @@ describe('createAttention', () => {
     expect(neck.roll).toBeCloseTo(-0.07);
   });
 
+  // 0.07 beside the visitor, and a quarter of that when it speaks
   it.each([
     { occupation: 'thinking', yaw: -0.23 },
     { occupation: 'speaking', yaw: -0.2825 },
@@ -159,6 +161,7 @@ describe('createAttention', () => {
     });
   });
 
+  /** With `HALF`, the head looks at the mouse for 1.4 s, then leaves it alone for 1.7 s, as after a new occupation. */
   describe('a mouse that travels', () => {
     it('should be followed when the head is idle', () => {
       const attention = createAttention(HALF);
@@ -175,6 +178,7 @@ describe('createAttention', () => {
       attention.step(0.016, { ...STAGE, occupation: 'idle' });
       attention.step(0.016, { ...STAGE, occupation: 'idle', pointer: { x: 1800, y: 420 } });
       attention.step(1.3, { ...STAGE, occupation: 'idle', pointer: { x: 1800, y: 420 } });
+      // without this move, the look would end 0.1 s later, and the head would turn back to the visitor
       attention.step(0.016, { ...STAGE, occupation: 'idle', pointer: { x: 1900, y: 420 } });
       attention.step(0.3, { ...STAGE, occupation: 'idle', pointer: { x: 1900, y: 420 } });
 
@@ -187,7 +191,7 @@ describe('createAttention', () => {
       const attention = createAttention(HALF);
       attention.step(0.016, { ...STAGE, occupation: 'idle' });
       attention.step(0.016, { ...STAGE, occupation: 'idle', pointer: { x: 1800, y: 420 } });
-      attention.step(2, { ...STAGE, occupation: 'idle', pointer: { x: 1800, y: 420 } });
+      attention.step(2, { ...STAGE, occupation: 'idle', pointer: { x: 1800, y: 420 } }); // the look is over
       attention.step(0.016, { ...STAGE, occupation: 'idle', pointer: { x: 400, y: 420 } });
 
       const { neck } = attention.step(1, { ...STAGE, occupation: 'idle', pointer: { x: 400, y: 420 } });

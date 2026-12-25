@@ -48,7 +48,7 @@ export const visibleLines = async (page: Page) =>
   );
 
 /** Checks that the page shows the head, and that no line crosses it nor goes past the sides of the page. */
-export async function expectTextBesideHead(page: Page, width: number): Promise<void> {
+export async function expectNoLineOverHead(page: Page, width: number): Promise<void> {
   const lines = await visibleLines(page);
   expect(lines.length).toBeGreaterThan(3);
   // the suggested replies of a phone go past its side: their row scrolls

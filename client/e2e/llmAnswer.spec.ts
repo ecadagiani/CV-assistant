@@ -5,9 +5,11 @@ import { expect } from '@playwright/test';
 
 import type { ServerResponses } from '@cv-assistant/contract/payloads.ts';
 
+import type { FakeApi } from './helpers/fakeApi.ts';
+
 import { serverLlmText, serverText } from '../test/helpers/textMessages.ts';
 import { ask, chat, chatInput, restart, sendButton, suggestedReply } from './helpers/chatPage.ts';
-import { startFakeApi } from './helpers/fakeApi.ts';
+import { holdNextMessage, startFakeApi } from './helpers/fakeApi.ts';
 import { LONG_SUGGESTED_REPLIES, TIMELINE } from './helpers/realisticApi.ts';
 import { streamAnswer } from './helpers/streamedAnswer.ts';
 import { testWith } from './helpers/test.ts';
@@ -26,9 +28,6 @@ const CAREER: ServerResponses = {
   responses: [serverLlmText('q1_response0', ANSWER), TIMELINE],
 };
 
-/** Ends the answer that streams, with what comes after its text. */
-let finishAnswer: () => void;
-
 const test = testWith(() =>
   startFakeApi({
     init: (socket) => {
@@ -37,21 +36,21 @@ const test = testWith(() =>
         responses: [serverText('init', GREETING)],
       });
     },
-    userMessage: (_message, socket) => {
-      finishAnswer = streamAnswer(socket, CAREER);
-    },
   }),
 );
 
-async function openAndAsk(page: Page, question: string) {
+/** Opens the page, asks, and streams the text of the answer. Returns what ends it, with what comes after the text. */
+async function openAndAsk(page: Page, api: FakeApi, question: string, answer = CAREER) {
   await page.goto('/');
   await expect(chat(page).getByText(GREETING)).toBeVisible();
   await expect(suggestedReply(page, 'Skills')).toBeVisible();
+  const message = holdNextMessage(api);
   await ask(page, question);
+  return streamAnswer(await message, answer);
 }
 
 test('streams the text, then shows the timeline and the replies that the LLM suggests', async ({ api, page }) => {
-  await openAndAsk(page, QUESTION);
+  const finishAnswer = await openAndAsk(page, api, QUESTION);
 
   // the visitor cannot send anything while the text streams
   const streamed = await chat(page).getByText(ANSWER).elementHandle();
@@ -67,11 +66,10 @@ test('streams the text, then shows the timeline and the replies that the LLM sug
   expect(await streamed.evaluate((element) => element.isConnected && element.textContent)).toBe(ANSWER);
 
   // a suggested reply goes to the server as if the visitor had typed it
-  api.handlers.userMessage = (_message, socket) => {
-    finishAnswer = streamAnswer(socket, { responses: [serverLlmText('q2_response0', 'A robot that waters plants.')] });
-  };
+  const nextMessage = holdNextMessage(api);
   await suggestedReply(page, SUGGESTED_REPLY).click();
   await expect(chat(page).getByText(SUGGESTED_REPLY)).toBeVisible();
+  streamAnswer(await nextMessage, { responses: [serverLlmText('q2_response0', 'A robot that waters plants.')] });
   await expect(chat(page).getByText('A robot that waters plants.')).toBeVisible();
   expect(api.userMessages.at(-1)).toStrictEqual({
     content: { text: SUGGESTED_REPLY },
@@ -80,9 +78,9 @@ test('streams the text, then shows the timeline and the replies that the LLM sug
   });
 });
 
-test('fits the longest replies in the width of a phone', async ({ page }) => {
+test('fits the longest replies in the width of a phone', async ({ api, page }) => {
   await page.setViewportSize({ height: 667, width: 375 });
-  await openAndAsk(page, QUESTION);
+  const finishAnswer = await openAndAsk(page, api, QUESTION);
   await expect(chat(page).getByText(ANSWER)).toBeVisible();
 
   finishAnswer();
@@ -97,7 +95,7 @@ test('fits the longest replies in the width of a phone', async ({ page }) => {
 });
 
 test('keeps the end of a streamed answer out of the conversation started since', async ({ api, page }) => {
-  await openAndAsk(page, QUESTION);
+  const finishAnswer = await openAndAsk(page, api, QUESTION);
   await expect(chat(page).getByText(ANSWER)).toBeVisible();
 
   await restart(page);
@@ -113,14 +111,11 @@ test('keeps the end of a streamed answer out of the conversation started since',
 
 test('opens the contact form once the answer is complete', async ({ api, page }) => {
   const invitation = 'Write your message to Alex below.';
-  api.handlers.userMessage = (_message, socket) => {
-    finishAnswer = streamAnswer(socket, {
-      buttons: [],
-      input: { data: {}, type: 'CONTACT_SIMPLE' },
-      responses: [serverLlmText('q1_response0', invitation)],
-    });
-  };
-  await openAndAsk(page, 'I want to write to Alex');
+  const finishAnswer = await openAndAsk(page, api, 'I want to write to Alex', {
+    buttons: [],
+    input: { data: {}, type: 'CONTACT_SIMPLE' },
+    responses: [serverLlmText('q1_response0', invitation)],
+  });
 
   await expect(chat(page).getByText(invitation)).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveCount(0);

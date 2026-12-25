@@ -83,37 +83,44 @@ test('prints every column of a wide table', async ({ api, page }) => {
   await expect(scrollBox(page)).toHaveCount(0);
 });
 
-/** The place in the table of each cell that has another one after it. */
-const cellPlaces = (page: Page) =>
+/**
+ * Where the words of each finished cell stand, in px from the corner of the table. The last cell that has words is left
+ * out: the AI may still write in it.
+ */
+const wordPlaces = (page: Page) =>
   table(page).evaluate((element: HTMLTableElement) => {
-    const start = element.getBoundingClientRect();
-    const cells = [...element.rows].flatMap((row) => [...row.cells]);
-    const last = cells.findLastIndex(({ textContent }) => textContent !== '');
-    return cells.slice(0, last).map((cell) => {
-      const range = document.createRange();
-      range.selectNodeContents(cell);
-      const { left, right, top } = range.getBoundingClientRect();
-      const sides = [left - start.left, right - start.left, top - start.top].map(Math.round);
-      return `${cell.textContent} ${sides.join(' ')}`;
+    const corner = element.getBoundingClientRect();
+    const cells = [...element.rows].flatMap((row) => [...row.cells]).filter(({ textContent }) => textContent !== '');
+    return cells.slice(0, -1).map((cell) => {
+      const words = document.createRange();
+      words.selectNodeContents(cell);
+      const { left, right, top } = words.getBoundingClientRect();
+      return {
+        left: Math.round(left - corner.left),
+        right: Math.round(right - corner.left),
+        text: cell.textContent,
+        top: Math.round(top - corner.top),
+      };
     });
   });
 
 test('moves no word of a row while the AI writes the next ones, nor at the end', async ({ api, page }) => {
   await openPageAt(page, 1440, 900);
   // the last row has a word longer than its column
-  const words = `| Red | Alex | 2 |\n| Blue, from ${LONG_WORD} | Sam | 3 |`.split(/(?<=\s)/);
+  const words = `| Red | Alex | 2 |\n| Blue, from ${LONG_WORD} | Sam | 3 |`.split(/(?<=\s)/); // after each space
   const rowsOf = (count: number) => words.slice(0, count).join('');
   const answer = holdAnswer(api, (count) => `| Boat | Captain | Sails |\n|---|---|--:|\n${rowsOf(count)}`);
   await ask(page, QUESTION);
 
-  let places: string[] = [];
+  let places: unknown[] = [];
   for (let count = 1; count <= words.length; count += 1) {
     await answer.write(count);
     await expect(table(page)).toHaveText(`BoatCaptainSails${rowsOf(count).replaceAll(/\s*\|\s*/g, '')}`);
-    const newPlaces = await cellPlaces(page);
+    const newPlaces = await wordPlaces(page);
     expect(newPlaces.slice(0, places.length)).toStrictEqual(places);
     places = newPlaces;
   }
+  expect(places).toHaveLength(8); // nine cells, without the last one
   // the square that ends a streamed text is at the right of the last column: it must not make the table scroll
   await expect(chat(page).getByRole('cell', { name: '3' })).toHaveAttribute('data-last-line');
   expect(await hiddenWidth(table(page).locator('..'))).toBe(0);
@@ -121,6 +128,5 @@ test('moves no word of a row while the AI writes the next ones, nor at the end',
   await answer.finish(words.length);
 
   await expect(suggestedReply(page, 'Skills')).toBeVisible();
-  expect(places).toHaveLength(8);
-  expect(await cellPlaces(page)).toStrictEqual(places);
+  expect(await wordPlaces(page)).toStrictEqual(places);
 });

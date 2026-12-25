@@ -1,4 +1,7 @@
-/** Small careers and where they stand. A month is a plain number here: the highest one is the most recent. */
+/**
+ * Small careers and where they stand. A month is a plain number here: the highest one is the most recent. It takes
+ * 14 px at least, and the middle of its square is then 6 px under its top. Two cards are 14 px apart.
+ */
 import { describe, expect, it } from 'vitest';
 
 import { layoutTimeline, toThinningSquares, toYears } from './layoutTimeline';
@@ -123,6 +126,22 @@ describe('layoutTimeline', () => {
     ]);
   });
 
+  it('should leave 32 px to a skipped time when the card above it needs no more', () => {
+    const items = [
+      { first: 8, id: 'second', last: 9 },
+      { first: 1, id: 'first', last: 2 },
+    ];
+    const stretches = [
+      [9, 8],
+      [2, 1],
+    ];
+
+    const layout = layoutTimeline({ isOngoing: false, items, sizes: SIZES, stretches });
+
+    expect(layout.skipTops).toStrictEqual([32]);
+    expect(layout.monthTops.get(2)).toBe(64); // the first month under it
+  });
+
   it('should stretch a skipped time when the card above it needs the room', () => {
     const items = [
       { first: 8, id: 'tall', last: 9 },
@@ -154,7 +173,7 @@ describe('layoutTimeline', () => {
     });
   });
 
-  // the date of the lower card is `height` px below its month, minus what the month above it has gained
+  // months grow, 18 px at most, until the date of the lower card, `lineY`, is 48 px or less below its month, `oldestY`
   it.each([
     { height: 48, lineY: 72, oldestY: 24, pitch: 14 },
     { height: 49, lineY: 73, oldestY: 25, pitch: 15 },
@@ -184,18 +203,17 @@ describe('toYears', () => {
     const years = toYears(layout);
 
     expect(years).toStrictEqual([
-      { y: 6, year: 2001 },
-      { y: 34, year: 2000 },
+      { y: 6, year: 2001 }, // level with February
+      { y: 34, year: 2000 }, // level with December, two months lower
     ]);
   });
 });
 
 describe('toThinningSquares', () => {
   it('should put smaller and smaller squares above the current month', () => {
-    const layout = layoutTimeline({ isOngoing: true, items: [], sizes: SIZES, stretches: [[1]] });
+    const squares = toThinningSquares({ cellSize: 12, monthTops: new Map([[1, 42]]), pitch: 14 });
 
-    const squares = toThinningSquares(layout);
-
+    // each in the middle of a cell of 12 px: the cells start at 28, 14 and 0
     expect(squares).toStrictEqual([
       { left: 3, side: 6, top: 31 },
       { left: 4, side: 4, top: 18 },

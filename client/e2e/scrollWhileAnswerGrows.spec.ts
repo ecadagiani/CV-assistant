@@ -7,6 +7,7 @@ import {
   askAndWait,
   askForLongAnswer,
   holdAnswer,
+  SHORT_ANSWER,
   SHORT_ANSWER_QUESTION,
   startRealisticApi,
 } from './helpers/realisticApi.ts';
@@ -118,7 +119,7 @@ for (const [width, height] of [
 
     // like a timeline, which places its cards once it has measured them
     await chat(page)
-      .getByText('Alex lives in a small harbor')
+      .getByText(SHORT_ANSWER)
       .evaluate((answer: HTMLElement) => {
         answer.style.paddingBottom = '88px';
       });
