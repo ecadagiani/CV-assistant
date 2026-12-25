@@ -7,6 +7,7 @@
 import _ from 'lodash';
 
 import type { NearestDocument, NearestQuery } from '../../../src/infra/redis/vectorDocuments.ts';
+import type { VectorCollection } from '../../../src/infra/redis/vectorIndexes.ts';
 
 type StoredDocument = Record<string, unknown>;
 
@@ -89,4 +90,19 @@ export function fakeListVectorDocumentIds(collection: string): Promise<string[]>
 
 export function storedKeys(): string[] {
   return [...documents.keys()];
+}
+
+/** The key of the vector of a MongoDB document, with the default embedding model and size. */
+function defaultKey(collection: VectorCollection, id: unknown): string {
+  return `emb:openai:text-embedding-3-large:3072:${collection}:${String(id)}`;
+}
+
+/** What Redis holds of a MongoDB document. */
+export function storedVector(collection: VectorCollection, id: unknown): StoredDocument | undefined {
+  return documents.get(defaultKey(collection, id));
+}
+
+/** Makes Redis lose what it holds of a MongoDB document. */
+export function loseVector(collection: VectorCollection, id: unknown): void {
+  documents.delete(defaultKey(collection, id));
 }

@@ -1,137 +1,61 @@
-import type { AdminBulkDeleteResponse, AdminListResponse } from '@cv-assistant/contract/admin.ts';
+/** What goes with a document that the admin deletes, and what stays. The deletes of several at once have their own file. */
+import type { AdminListResponse } from '@cv-assistant/contract/admin.ts';
 
-/**
- * The removals of the admin (src/routes/adminRoute/resourceRouter/write.ts): one document at a time
- * through findOneAndDelete, so that the hooks of the models remove what depends on it.
- */
-import mongoose from 'mongoose';
+import { Types } from 'mongoose';
 import { describe, expect, it } from 'vitest';
 
 import { isIpBanned } from '../../src/controllers/ipController.ts';
-import { updateKnowledgeEmbedding } from '../../src/controllers/llmController/knowledge.ts';
+import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
 import { ConversationModel } from '../../src/models/conversation.ts';
 import { KnowledgeModel } from '../../src/models/knowledge.ts';
 import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
 import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
-import { SettingModel } from '../../src/models/setting.ts';
 import { UserModel } from '../../src/models/user.ts';
 import { useAdminApi } from './helpers/adminClient.ts';
 import { useTestDatabase } from './helpers/database.ts';
-import { storedKeys } from './helpers/fakeVectorStore.ts';
+import { storedVector } from './helpers/fakeVectorStore.ts';
 
 useTestDatabase();
 const admin = useAdminApi();
 
-/** A knowledge in MongoDB and its vector in Redis, as the admin creates it. */
-async function createKnowledge(key: string): Promise<string> {
-  const knowledge = await KnowledgeModel.create({ key, text: `Text of ${key}` });
-  await updateKnowledgeEmbedding(knowledge._id, key, `Text of ${key}`);
-  return knowledge._id.toString();
+/** Long before the deletions, so that a new date would show. */
+const LAST_UPDATE = new Date('2026-03-16T12:00:00.000Z');
+
+function deleteDocument(path: string) {
+  return admin.call(path, { method: 'DELETE' });
 }
 
-const hasVector = (id: string) => storedKeys().some((key) => key.endsWith(`:knowledges:${id}`));
+/** Stores a message, and gives its id. */
+async function createMessage(conversation?: Types.ObjectId): Promise<Types.ObjectId> {
+  const message = await MessageModel.create({ conversation, responses: [] });
+  return message._id;
+}
 
-describe('DELETE /api/admin/:resource/:id', () => {
-  it('removes a user, its conversations and their messages', async () => {
+/** The questions that led to a semantic cache, each with the id of its message. */
+async function questionsOf(cacheId: Types.ObjectId) {
+  const cache = await SemanticCacheModel.findById(cacheId).lean();
+  return cache?.queries.map(({ message, question }) => [question, message]);
+}
+
+describe('a deleted user', () => {
+  it('should go with their conversations and their messages', async () => {
     const user = new UserModel();
-    const messages = await MessageModel.create([{ responses: [] }, { responses: [] }]);
-    const conversation = await ConversationModel.create({ messages: messages.map((m) => m._id), user: user._id });
+    const messages = [await createMessage(), await createMessage()];
+    const conversation = await ConversationModel.create({ messages, user: user._id });
     user.conversations = [conversation._id];
     await user.save();
 
-    const response = await admin.call(`/users/${user._id.toString()}`, { method: 'DELETE' });
+    const { status } = await deleteDocument(`/users/${String(user._id)}`);
 
-    expect(response.status).toBe(204);
+    expect(status).toBe(204);
     expect(await UserModel.exists({ _id: user._id })).toBeNull();
     expect(await ConversationModel.exists({ _id: conversation._id })).toBeNull();
-    expect(await MessageModel.countDocuments({ _id: { $in: messages.map((m) => m._id) } })).toBe(0);
+    expect(await MessageModel.countDocuments({ _id: { $in: messages } })).toBe(0);
   });
 
-  it('removes a conversation and its messages', async () => {
-    const messages = await MessageModel.create([{ responses: [] }, { responses: [] }]);
-    const conversation = await ConversationModel.create({ messages: messages.map((m) => m._id) });
-
-    const response = await admin.call(`/conversations/${conversation._id.toString()}`, { method: 'DELETE' });
-
-    expect(response.status).toBe(204);
-    expect(await ConversationModel.exists({ _id: conversation._id })).toBeNull();
-    expect(await MessageModel.countDocuments({ _id: { $in: messages.map((m) => m._id) } })).toBe(0);
-  });
-
-  it('removes a message from its conversation, keeping the order, and from the queries of a semantic cache', async () => {
-    const conversation = new ConversationModel();
-    const messages = await MessageModel.create(
-      [0, 1, 2].map(() => ({ conversation: conversation._id, responses: [] })),
-      { ordered: true },
-    );
-    const [first, removed, last] = messages.map((m) => m._id);
-    conversation.messages = messages.map((m) => m._id);
-    await conversation.save();
-    const { updatedAt } = conversation;
-    const cache = await SemanticCacheModel.create({
-      queries: [
-        { message: removed, question: 'Who are you?' },
-        { message: last, question: 'Hello?' },
-      ],
-    });
-
-    const response = await admin.call(`/messages/${String(removed)}`, { method: 'DELETE' });
-
-    expect(response.status).toBe(204);
-    const stored = await ConversationModel.findById(conversation._id).lean();
-    expect(stored?.messages).toStrictEqual([first, last]);
-    expect(stored?.updatedAt).toStrictEqual(updatedAt); // removing a reference is no activity
-    const list = await admin.json<AdminListResponse<{ _id: string; messages: unknown[] }>>('/conversations');
-    expect(list.body.items.find((item) => item._id === conversation._id.toString())?.messages).toHaveLength(2);
-    const queries = (await SemanticCacheModel.findById(cache._id).lean())?.queries;
-    expect(queries?.map((query) => [query.question, query.message])).toStrictEqual([
-      ['Who are you?', undefined],
-      ['Hello?', last],
-    ]);
-  });
-
-  it('unsets the messages of a removed conversation in the semantic cache queries, and only them', async () => {
-    const [removed, kept] = await ConversationModel.create([{}, {}], { ordered: true });
-    const [removedMessage, keptMessage] = await MessageModel.create(
-      [
-        { conversation: removed?._id, responses: [] },
-        { conversation: kept?._id, responses: [] },
-      ],
-      { ordered: true },
-    );
-    await ConversationModel.updateOne({ _id: removed?._id }, { messages: [removedMessage?._id] });
-    await ConversationModel.updateOne({ _id: kept?._id }, { messages: [keptMessage?._id] });
-    const cache = await SemanticCacheModel.create({
-      queries: [
-        { message: removedMessage?._id, question: 'Who are you?' },
-        { message: keptMessage?._id, question: 'Hello?' },
-      ],
-    });
-
-    const response = await admin.call(`/conversations/${String(removed?._id)}`, { method: 'DELETE' });
-
-    expect(response.status).toBe(204);
-    const queries = (await SemanticCacheModel.findById(cache._id).lean())?.queries;
-    expect(queries?.map((query) => [query.question, query.message])).toStrictEqual([
-      ['Who are you?', undefined],
-      ['Hello?', keptMessage?._id],
-    ]);
-  });
-
-  it('removes a conversation from its user', async () => {
-    const user = new UserModel();
-    const [kept, removed] = await ConversationModel.create([{ user: user._id }, { user: user._id }], { ordered: true });
-    user.conversations = [kept?._id, removed?._id].filter((id) => id !== undefined);
-    await user.save();
-
-    await admin.call(`/conversations/${String(removed?._id)}`, { method: 'DELETE' });
-
-    expect((await UserModel.findById(user._id).lean())?.conversations).toStrictEqual([kept?._id]);
-  });
-
-  it('keeps the LLM limiter of a removed user, with its counts: the month usage and the IP quota', async () => {
+  it('should leave their LLM limiter, whose counts still weigh on the month and on their IP', async () => {
     const user = await UserModel.create({});
     const limiter = await LlmLimiterModel.create({
       ipAddress: '198.51.100.1',
@@ -142,81 +66,145 @@ describe('DELETE /api/admin/:resource/:id', () => {
       user: user._id,
     });
 
-    await admin.call(`/users/${user._id.toString()}`, { method: 'DELETE' });
+    await deleteDocument(`/users/${String(user._id)}`);
 
     expect(await UserModel.exists({ _id: user._id })).toBeNull();
     expect(await LlmLimiterModel.findById(limiter._id).lean()).toMatchObject({ largeModelCount: 3, slimModelCount: 2 });
   });
+});
 
-  it('removes the vector of a knowledge from Redis', async () => {
-    const id = await createKnowledge('admin_removed');
-    expect(hasVector(id)).toBe(true);
+describe('a deleted conversation', () => {
+  it('should go with its messages', async () => {
+    const messages = [await createMessage(), await createMessage()];
+    const conversation = await ConversationModel.create({ messages });
 
-    await admin.call(`/knowledges/${id}`, { method: 'DELETE' });
+    const { status } = await deleteDocument(`/conversations/${String(conversation._id)}`);
 
-    expect(await KnowledgeModel.exists({ _id: id })).toBeNull();
-    expect(hasVector(id)).toBe(false);
+    expect(status).toBe(204);
+    expect(await ConversationModel.exists({ _id: conversation._id })).toBeNull();
+    expect(await MessageModel.countDocuments({ _id: { $in: messages } })).toBe(0);
   });
 
-  it('empties the settings cache', async () => {
-    const setting = await SettingModel.create({ key: 'ADMIN_REMOVED_SETTING', value: 1 });
-    await getAllSettings(); // fills the one-hour cache, which now holds the setting
+  it('should be taken out of the conversations of its user', async () => {
+    const user = new UserModel();
+    const kept = await ConversationModel.create({ user: user._id });
+    const deleted = await ConversationModel.create({ user: user._id });
+    user.conversations = [kept._id, deleted._id];
+    await user.save();
 
-    await admin.call(`/settings/${setting._id.toString()}`, { method: 'DELETE' });
+    await deleteDocument(`/conversations/${String(deleted._id)}`);
 
-    expect(await getAllSettings()).not.toHaveProperty('ADMIN_REMOVED_SETTING');
+    expect((await UserModel.findById(user._id).lean())?.conversations).toStrictEqual([kept._id]);
   });
 
-  it('applies a ban as soon as it is created, and lifts it as soon as it is removed, through the ban cache', async () => {
-    const ip = '198.51.100.99';
-    expect(await isIpBanned(ip)).toBe(false);
+  it('should leave the last update of its user, by which the nightly clean deletes the users', async () => {
+    const user = new UserModel({ updatedAt: LAST_UPDATE });
+    const conversation = await ConversationModel.create({ user: user._id });
+    user.conversations = [conversation._id];
+    await user.save({ timestamps: false });
 
-    const body = { reason: 'spam', type: 'IP', value: ip };
-    const created = await admin.json<{ _id: string }>('/bans', { body, method: 'POST' });
-    expect(await isIpBanned(ip)).toBe(true);
+    await deleteDocument(`/conversations/${String(conversation._id)}`);
 
-    await admin.call(`/bans/${created.body._id}`, { method: 'DELETE' });
-    expect(await isIpBanned(ip)).toBe(false);
+    const stored = await UserModel.findById(user._id).lean();
+    expect(stored).toMatchObject({ conversations: [], updatedAt: LAST_UPDATE });
   });
 
-  it('answers 404 to an absent document, and 400 to an invalid id', async () => {
-    const absent = new mongoose.Types.ObjectId().toString();
+  it('should leave its questions in the semantic cache, without their message', async () => {
+    const deletedMessage = await createMessage();
+    const keptMessage = await createMessage();
+    const deleted = await ConversationModel.create({ messages: [deletedMessage] });
+    await ConversationModel.create({ messages: [keptMessage] });
+    const cache = await SemanticCacheModel.create({
+      queries: [
+        { message: deletedMessage, question: 'Who are you?' },
+        { message: keptMessage, question: 'Hello?' },
+      ],
+    });
 
-    expect((await admin.call(`/messages/${absent}`, { method: 'DELETE' })).status).toBe(404);
-    expect((await admin.call('/messages/123', { method: 'DELETE' })).status).toBe(400);
+    const { status } = await deleteDocument(`/conversations/${String(deleted._id)}`);
+
+    expect(status).toBe(204);
+    expect(await questionsOf(cache._id)).toStrictEqual([
+      ['Who are you?', undefined],
+      ['Hello?', keptMessage],
+    ]);
   });
 });
 
-describe('POST /api/admin/:resource/bulk-delete', () => {
-  it('removes each document through its hooks, and counts those that existed', async () => {
-    const ids = [await createKnowledge('admin_bulk_1'), await createKnowledge('admin_bulk_2')];
-    const absent = new mongoose.Types.ObjectId().toString();
-
-    const response = await admin.json<AdminBulkDeleteResponse>('/knowledges/bulk-delete', {
-      body: { ids: [...ids, absent] },
-      method: 'POST',
+describe('a deleted message', () => {
+  it('should be taken out of its conversation, whose last update stays, and out of the semantic cache', async () => {
+    const conversation = new ConversationModel({ updatedAt: LAST_UPDATE });
+    const first = await createMessage(conversation._id);
+    const deleted = await createMessage(conversation._id);
+    const last = await createMessage(conversation._id);
+    conversation.messages = [first, deleted, last];
+    await conversation.save({ timestamps: false });
+    const cache = await SemanticCacheModel.create({
+      queries: [
+        { message: deleted, question: 'Who are you?' },
+        { message: last, question: 'Hello?' },
+      ],
     });
 
-    expect(response).toStrictEqual({ body: { deleted: 2 }, status: 200 });
-    expect(await KnowledgeModel.countDocuments({ _id: { $in: ids } })).toBe(0);
-    expect(ids.filter(hasVector)).toStrictEqual([]);
+    const { status } = await deleteDocument(`/messages/${String(deleted)}`);
+
+    expect(status).toBe(204);
+    const stored = await ConversationModel.findById(conversation._id).lean();
+    expect(stored?.messages).toStrictEqual([first, last]);
+    expect(stored?.updatedAt).toStrictEqual(LAST_UPDATE);
+    const { body } = await admin.json<AdminListResponse<{ _id: string; messages: unknown[] }>>('/conversations');
+    expect(body.items.find(({ _id }) => _id === String(conversation._id))?.messages).toHaveLength(2);
+    expect(await questionsOf(cache._id)).toStrictEqual([
+      ['Who are you?', undefined],
+      ['Hello?', last],
+    ]);
   });
+});
 
-  it.each([
-    ['no id', { ids: [] }],
-    ['an invalid id', { ids: ['123'] }],
-    ['an operator', { ids: { $ne: null } }],
-    ['another key', { filter: {}, ids: [new mongoose.Types.ObjectId().toString()] }],
-  ])('answers 400 to %s, and removes nothing', async (_case, body) => {
-    const count = await KnowledgeModel.countDocuments();
+describe('a deleted knowledge entry', () => {
+  it('should go with its vector', async () => {
+    await populateKnowledgeBase([{ key: 'admin_deleted', text: 'A deleted entry.' }]);
+    const entry = await KnowledgeModel.findOne({ key: 'admin_deleted' });
+    expect(storedVector('knowledges', entry?._id)).toBeDefined();
 
-    expect((await admin.call('/knowledges/bulk-delete', { body, method: 'POST' })).status).toBe(400);
-    expect(await KnowledgeModel.countDocuments()).toBe(count);
+    await deleteDocument(`/knowledges/${String(entry?._id)}`);
+
+    expect(await KnowledgeModel.exists({ key: 'admin_deleted' })).toBeNull();
+    expect(storedVector('knowledges', entry?._id)).toBeUndefined();
   });
+});
 
-  it('answers 404 to an unknown resource', async () => {
-    const body = { ids: [new mongoose.Types.ObjectId().toString()] };
+describe('a deleted setting', () => {
+  it('should be forgotten at once, though the API keeps the settings in memory for an hour', async () => {
+    const setting = { key: 'ADMIN_DELETED_SETTING', value: 1 };
+    const { body } = await admin.json<{ _id: string }>('/settings', { body: setting, method: 'POST' });
+    expect(await getAllSettings()).toHaveProperty('ADMIN_DELETED_SETTING');
 
-    expect((await admin.call('/unknown/bulk-delete', { body, method: 'POST' })).status).toBe(404);
+    await deleteDocument(`/settings/${body._id}`);
+
+    expect(await getAllSettings()).not.toHaveProperty('ADMIN_DELETED_SETTING');
+  });
+});
+
+describe('a ban', () => {
+  it('should start as it is created and end as it is deleted, though the API keeps the bans in memory', async () => {
+    const ban = { reason: 'spam', type: 'IP', value: '198.51.100.99' };
+    expect(await isIpBanned(ban.value)).toBe(false);
+
+    const { body } = await admin.json<{ _id: string }>('/bans', { body: ban, method: 'POST' });
+    expect(await isIpBanned(ban.value)).toBe(true);
+
+    await deleteDocument(`/bans/${body._id}`);
+    expect(await isIpBanned(ban.value)).toBe(false);
+  });
+});
+
+describe('a deletion', () => {
+  it('should answer 404 when no document has the id, and 400 when the id is invalid', async () => {
+    const unknownId = await deleteDocument(`/messages/${String(new Types.ObjectId())}`);
+    const invalidId = await deleteDocument('/messages/123');
+
+    expect(unknownId.status).toBe(404);
+    expect(invalidId.status).toBe(400);
   });
 });

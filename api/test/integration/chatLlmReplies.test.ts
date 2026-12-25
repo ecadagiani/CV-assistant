@@ -1,4 +1,4 @@
-/** The replies that the LLM proposes under its answer, over a real socket: suggest_replies, then a click. */
+/** The replies that the LLM proposes under its answer, as buttons, with its tool `suggest_replies`. */
 import { describe, expect, it } from 'vitest';
 
 import { PAYLOADS } from '#resources/constants/payloads.ts';
@@ -6,27 +6,26 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { RESPONSE_TYPE } from '../../src/constants.ts';
 import { TEXT_MISSING } from '../../src/controllers/llmController/tools/index.ts';
-import { askLlmTurns } from './helpers/askLlm.ts';
-import { ask, connectVisitor, scriptIntent, useChatServer } from './helpers/chatClient.ts';
+import { useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
-import { lastLlmRequest, streamChat } from './helpers/fakeChatProvider.ts';
+import { ANY_ANSWER, lastLlmRequest, scriptLlm, streamChat } from './helpers/fakeChatProvider.ts';
+import { scriptIntent } from './helpers/fakeDialogflow.ts';
+import { ask, connectVisitor } from './helpers/visitor.ts';
 
 useTestDatabase();
 useChatServer();
 
 const STUDIES = 'What did Robin study?';
 
-/** Asks a question whose answer proposes these replies. */
-async function askWithReplies(question: string, replies: unknown[]) {
-  const visitor = await connectVisitor();
-  const calls = [{ input: { replies }, name: 'suggest_replies' }];
-  const result = await askLlmTurns(visitor, question, [{ calls, texts: ['An answer.'] }]);
-  return { ...result, visitor };
-}
+const suggest = (...replies: object[]) => ({ input: { replies }, name: 'suggest_replies' });
+const search = (query: string) => ({ input: { query }, name: 'search_knowledge' });
 
-describe('replies proposed by the LLM', () => {
-  it('sends them after the contact button, and saves them', async () => {
-    const { answer, saved } = await askWithReplies('Does Robin paint?', [{ text: STUDIES }, { button: 'PDF_CV' }]);
+describe('the replies of the LLM', () => {
+  it('should be sent after the contact button, and stored', async () => {
+    const visitor = await connectVisitor();
+    scriptLlm({ ...ANY_ANSWER, calls: [suggest({ text: STUDIES }, { button: 'PDF_CV' })] });
+
+    const { answer, saved } = await ask(visitor, 'Does Robin paint?');
 
     expect(answer.buttons).toMatchObject([
       { payload: PAYLOADS.CONTACT_SIMPLE },
@@ -41,38 +40,39 @@ describe('replies proposed by the LLM', () => {
     ]);
   });
 
-  it('has the LLM write the text when it searched, then only proposed its replies', async () => {
-    const buttons = [{ payload: PAYLOADS.CONTACT_SIMPLE }, { text: { en: STUDIES } }, { payload: PAYLOADS.PDF_CV }];
-    const replies = [{ text: STUDIES }, { button: 'PDF_CV' }];
-
-    const { answer, saved } = await askLlmTurns(await connectVisitor(), 'Does Robin juggle?', [
-      { calls: [{ input: { query: 'juggling' }, name: 'search_knowledge' }] },
-      { calls: [{ input: { replies }, name: 'suggest_replies' }] },
+  it('should wait for its text when the LLM proposes them before it writes', async () => {
+    const visitor = await connectVisitor();
+    scriptLlm(
+      { calls: [search('juggling')] },
+      { calls: [suggest({ text: STUDIES }, { button: 'PDF_CV' })] },
       { texts: ['He ', 'does not.'] },
-    ]);
+    );
+
+    const { answer, saved } = await ask(visitor, 'Does Robin juggle?');
 
     expect(streamChat).toHaveBeenCalledTimes(3);
     expect(lastLlmRequest().rounds?.at(-1)?.results).toStrictEqual([
       { callId: 'call-0', text: `Done.\n${TEXT_MISSING}` },
     ]);
-    expect(answer).toMatchObject({ buttons, responses: [{ content: { text: 'He does not.' } }] });
-    expect(saved.toObject()).toMatchObject({ buttons, responses: [{ content: { text: 'He does not.' } }] });
+    const wholeAnswer = {
+      buttons: [{ payload: PAYLOADS.CONTACT_SIMPLE }, { text: { en: STUDIES } }, { payload: PAYLOADS.PDF_CV }],
+      responses: [{ content: { text: 'He does not.' } }],
+    };
+    expect(answer).toMatchObject(wholeAnswer);
+    expect(saved).toMatchObject(wholeAnswer);
   });
 
-  it('replaces the empty text by the error answer when the LLM searched, proposed its replies, and never wrote', async () => {
+  it('should give way to an error, which the next answer does not read, when the LLM never writes', async () => {
     const visitor = await connectVisitor();
-    const { answer, events, saved } = await askLlmTurns(visitor, 'Does Robin skate?', [
-      { calls: [{ input: { query: 'skating' }, name: 'search_knowledge' }] },
-      { calls: [{ input: { replies: [{ text: STUDIES }] }, name: 'suggest_replies' }] },
-      {},
-    ]);
+    scriptLlm({ calls: [search('skating')] }, { calls: [suggest({ text: STUDIES })] }, {});
+
+    const { answer, saved, start } = await ask(visitor, 'Does Robin skate?');
 
     expect(streamChat).toHaveBeenCalledTimes(3);
     const textId = `${String(saved._id)}_response0`;
-    const start = events.find(([name, payload]) => name === 'send_responses' && payload.responses[0]?.id === textId);
-    expect(start?.[1]).toMatchObject({
+    expect(start).toMatchObject({
       keepWaiting: true,
-      responses: [{ content: { text: '' }, type: RESPONSE_TYPE.LLM_RESPONSE }],
+      responses: [{ content: { text: '' }, id: textId, type: RESPONSE_TYPE.LLM_RESPONSE }],
     });
     expect(answer).toMatchObject({
       buttons: [{ payload: PAYLOADS.SUMMARY }, { payload: PAYLOADS.EXPERIENCE }, { payload: PAYLOADS.SKILLS }],
@@ -82,16 +82,17 @@ describe('replies proposed by the LLM', () => {
     expect(answer).not.toHaveProperty('keepWaiting');
     expect(saved).toMatchObject({ responseId: RESPONSE_ID.R_ERROR, responses: [{ content: 'An error occurred.' }] });
 
-    // the next answer reads neither the error nor an empty turn
-    await askLlmTurns(visitor, 'And now?', [{ texts: ['Yes.'] }]);
+    scriptLlm(ANY_ANSWER);
+    await ask(visitor, 'And now?');
     expect(lastLlmRequest().messages.map(({ content }) => content)).toStrictEqual(['And now?']);
   });
 
-  it('never sends a payload that the LLM invents, and still sends three buttons', async () => {
-    const { answer, saved } = await askWithReplies('Does Robin sing?', [
-      { button: 'free_money' },
-      { payload: 'free_money', text: 'Free money' },
-    ]);
+  it('should be dropped, and replaced by the usual buttons, when the LLM invents their payload', async () => {
+    const visitor = await connectVisitor();
+    const invented = suggest({ button: 'free_money' }, { payload: 'free_money', text: 'Free money' });
+    scriptLlm({ ...ANY_ANSWER, calls: [invented] });
+
+    const { answer, saved } = await ask(visitor, 'Does Robin sing?');
 
     expect(answer.buttons).toHaveLength(3);
     expect(answer.buttons?.slice(0, 2)).toMatchObject([
@@ -102,12 +103,13 @@ describe('replies proposed by the LLM', () => {
     expect(JSON.stringify(saved)).not.toMatch(/free.money/i);
   });
 
-  it('answers a click on a question of the LLM as a message typed by the visitor', async () => {
-    const { visitor } = await askWithReplies('Does Robin dance?', [{ text: STUDIES }]);
-    scriptIntent('question.hobbies');
+  it('should be answered like a typed question when the visitor clicks on one', async () => {
+    const visitor = await connectVisitor();
+    scriptLlm({ ...ANY_ANSWER, calls: [suggest({ text: STUDIES })] });
+    await ask(visitor, 'Does Robin dance?');
 
-    // what the client sends for a button without payload
-    const answer = await ask(visitor, { text: STUDIES });
+    scriptIntent('question.hobbies');
+    const { answer } = await ask(visitor, STUDIES); // the page sends the text of a button that has no payload
 
     expect(answer.responses).toMatchObject([{ content: 'Robin enjoys fictional hiking.' }]);
   });

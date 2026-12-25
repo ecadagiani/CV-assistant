@@ -1,56 +1,69 @@
-/** The previous exchanges of the conversation that the LLM receives with a question, over a real socket. */
+/** What the LLM reads of the conversation, before the question that it answers. */
 import { describe, expect, it } from 'vitest';
 
 import { makePayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import { askLlm, askLlmTurns } from './helpers/askLlm.ts';
-import { ask, connectVisitor, useChatServer } from './helpers/chatClient.ts';
+import { useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
-import { lastLlmRequest, streamChat } from './helpers/fakeChatProvider.ts';
-import { withSetting } from './helpers/liveSettings.ts';
+import { ANY_ANSWER, lastLlmRequest, scriptBrokenLlm, scriptLlm } from './helpers/fakeChatProvider.ts';
+import { scriptIntent } from './helpers/fakeDialogflow.ts';
+import { changeSetting } from './helpers/settings.ts';
+import { ask, click, connectVisitor } from './helpers/visitor.ts';
 
 useTestDatabase();
 useChatServer();
 
-describe('history of the LLM', () => {
-  it('holds in full the long prepared answer that the visitor just read', async () => {
-    // every text of the fixtures is too long for a summarized answer
-    await withSetting('LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH', 10, async () => {
-      const visitor = await connectVisitor();
-      await ask(visitor, { payload: PAYLOADS.SUMMARY, text: 'Summary' });
+describe('the history that the LLM reads', () => {
+  it('should hold the questions and the answers, oldest first', async () => {
+    const visitor = await connectVisitor();
+    scriptIntent('question.hobbies');
+    await ask(visitor, 'What are your hobbies?');
 
-      await askLlm(visitor, 'Which software exactly?');
+    scriptLlm(ANY_ANSWER);
+    await ask(visitor, 'And on weekends?');
 
-      expect(lastLlmRequest().messages).toStrictEqual([
-        { content: 'Summary', role: 'user' },
-        { content: 'Robin Example builds fictional software.', role: 'assistant' },
-        { content: 'Which software exactly?', role: 'user' },
-      ]);
-    });
+    expect(lastLlmRequest().messages).toStrictEqual([
+      { content: 'What are your hobbies?', role: 'user' },
+      { content: 'Robin enjoys fictional hiking.', role: 'assistant' },
+      { content: 'And on weekends?', role: 'user' },
+    ]);
   });
 
-  it('holds the text of the company card that the visitor just read', async () => {
+  it('should hold a long prepared answer in full when the visitor has just read it', async () => {
     const visitor = await connectVisitor();
-    await ask(visitor, { payload: makePayloadCompanyExperience('acme_robotics'), text: 'Acme Robotics' });
+    await changeSetting('LLM_PREVIOUS_MESSAGE_SUMMARIZED_MAX_LENGTH', 10); // every answer is a long one
+    await click(visitor, { payload: PAYLOADS.SUMMARY, text: 'Summary' });
 
-    await askLlm(visitor, 'What did the dashboards show?');
+    scriptLlm(ANY_ANSWER);
+    await ask(visitor, 'Which software exactly?');
+
+    expect(lastLlmRequest().messages).toStrictEqual([
+      { content: 'Summary', role: 'user' },
+      { content: 'Robin Example builds fictional software.', role: 'assistant' },
+      { content: 'Which software exactly?', role: 'user' },
+    ]);
+  });
+
+  it('should hold the text of a company card when the visitor has just read it', async () => {
+    const visitor = await connectVisitor();
+    await click(visitor, { payload: makePayloadCompanyExperience('acme_robotics'), text: 'Acme Robotics' });
+
+    scriptLlm(ANY_ANSWER);
+    await ask(visitor, 'What did the dashboards show?');
 
     expect(lastLlmRequest().messages[1]?.content).toContain('Robin built fictional robot dashboards.');
   });
 
-  it('leaves out an answer that failed after its first words', async () => {
+  it('should leave out an answer that broke off', async () => {
     const visitor = await connectVisitor();
-    streamChat.mockImplementationOnce(async function* failingStream() {
-      yield { text: 'Robin was ', type: 'text' };
-      await Promise.resolve();
-      throw new Error('connection reset');
-    });
-    const { saved } = await askLlmTurns(visitor, 'What was Robin?');
-    expect(saved.responseId).toBe(RESPONSE_ID.R_ERROR);
+    scriptBrokenLlm('Robin was ');
+    const { saved: brokenAnswer } = await ask(visitor, 'What was Robin?');
 
-    await askLlm(visitor, 'Who is Robin today?');
+    scriptLlm(ANY_ANSWER);
+    await ask(visitor, 'Who is Robin today?');
 
+    expect(brokenAnswer.responseId).toBe(RESPONSE_ID.R_ERROR);
     expect(lastLlmRequest().messages).toStrictEqual([{ content: 'Who is Robin today?', role: 'user' }]);
   });
 });

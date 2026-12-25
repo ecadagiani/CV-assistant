@@ -1,55 +1,43 @@
+/** The dashboard of the admin through its route, over the old and incomplete documents that a database gathers. */
 import type { AdminStats } from '@cv-assistant/contract/admin.ts';
 
-/**
- * GET /api/admin/stats (src/controllers/dbController/stats): the figures of the dashboard, also over the old
- * incomplete documents that `strict: false` collections hold, and the nulls MongoDB answers for them.
- */
-import mongoose from 'mongoose';
+import { Types } from 'mongoose';
 import { describe, expect, it } from 'vitest';
 
-import { RESPONSE_ID } from '#resources/constants/responseId.ts';
-
-import { getAllSettings } from '../../src/controllers/settingController/index.ts';
 import { ConversationModel } from '../../src/models/conversation.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
 import { UserModel } from '../../src/models/user.ts';
 import { useAdminApi } from './helpers/adminClient.ts';
+import { MONDAY, SATURDAY, useEmptyDashboard } from './helpers/dashboard.ts';
 import { useTestDatabase } from './helpers/database.ts';
+import { changeSetting } from './helpers/settings.ts';
 
 useTestDatabase();
 const admin = useAdminApi();
+useEmptyDashboard();
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** The day of a date as the aggregations name it: YYYY-MM-DD in UTC. */
-const dayOf = (date: Date) => date.toISOString().slice(0, 10);
+const TWO_YEARS_AGO = new Date('2024-03-16T00:00:00.000Z');
+const SUNDAY = new Date('2026-03-15T10:00:00.000Z');
 
 describe('GET /api/admin/stats', () => {
-  it('answers the figures of the dashboard', async () => {
+  it('should give the figures of the dashboard', async () => {
     await UserModel.create({});
 
     const { body, status } = await admin.json<AdminStats>('/stats');
 
     expect(status).toBe(200);
-    expect(body.nbUsers).toBeGreaterThanOrEqual(1);
+    expect(body.nbUsers).toBe(1);
     expect(body.nbNewUserPerDayEvolution).toBeInstanceOf(Array);
   });
 
-  it('answers null durations for a day whose only message has no repliedAt', async () => {
-    const createdAt = new Date(Date.now() - 3 * DAY_MS);
-    // written past Mongoose, as an old document that the chat left incomplete
-    await MessageModel.collection.insertOne({
-      createdAt,
-      receivedAt: createdAt,
-      responseId: 'R_GREETING',
-      updatedAt: createdAt,
-    });
+  it('should give null durations for a day when its only message was never answered', async () => {
+    await MessageModel.collection.insertOne({ createdAt: SATURDAY, receivedAt: SATURDAY, responseId: 'R_GREETING' });
 
     const { body, status } = await admin.json<AdminStats>('/stats');
 
     expect(status).toBe(200);
-    expect(body.messageProcessDurationPerDayEvolution?.find((day) => day.date === dayOf(createdAt))).toStrictEqual({
-      date: dayOf(createdAt),
+    expect(body.messageProcessDurationPerDayEvolution?.at(-3)).toStrictEqual({
+      date: '2026-03-14',
       processDurationAvg: null,
       processDurationMax: null,
       processDurationMin: null,
@@ -57,126 +45,92 @@ describe('GET /api/admin/stats', () => {
     });
   });
 
-  it('counts a conversation without messages array as empty, and a user without conversations array', async () => {
-    const now = new Date();
-    await ConversationModel.collection.insertOne({ createdAt: now, updatedAt: now });
-    await UserModel.collection.insertOne({ createdAt: now, updatedAt: now });
+  it('should count a conversation as empty when it has no list of messages', async () => {
+    await ConversationModel.collection.insertOne({ createdAt: MONDAY, updatedAt: MONDAY });
+    // a user without a list of conversations must not break the route either
+    await UserModel.collection.insertOne({ createdAt: MONDAY, updatedAt: MONDAY });
 
     const { body, status } = await admin.json<AdminStats>('/stats');
 
     expect(status).toBe(200);
     expect(body.averageConversationLength).toBe(0);
-    expect(body.averageConversationLengthPerDayEvolution.find((day) => day.date === dayOf(now))).toStrictEqual({
-      average: 0,
-      date: dayOf(now),
-    });
+    expect(body.averageConversationLengthPerDayEvolution.at(-1)).toStrictEqual({ average: 0, date: '2026-03-16' });
   });
 
-  it('keeps each series to its window, leaving out older documents and those without date', async () => {
-    const now = new Date();
-    const twoYearsAgo = new Date(Date.UTC(now.getUTCFullYear() - 2, now.getUTCMonth(), now.getUTCDate()));
-    // the bound of the code: UTC midnight one month ago
-    const oneMonthAgo = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, now.getUTCDate()));
-    // the fields that the other conditions of the pipelines match on, so that only the date leaves them out
+  it('should leave out of every daily series the documents that are too old, and those without a date', async () => {
+    // only the date leaves these messages out: their other fields are those that the series look for
     const fields = { intent: { displayName: 'greeting' }, questionId: 'Q_GREETING' };
-    await MessageModel.collection.insertMany(
-      [RESPONSE_ID.R_CONTACT_SIMPLE, RESPONSE_ID.R_LLM].flatMap((responseId) => [
-        { ...fields, createdAt: twoYearsAgo, responseId, updatedAt: twoYearsAgo },
-        { ...fields, responseId },
-      ]),
-    );
-    await ConversationModel.collection.insertMany([{ createdAt: twoYearsAgo, updatedAt: twoYearsAgo }, {}]);
-    await UserModel.collection.insertMany([{ createdAt: twoYearsAgo, updatedAt: twoYearsAgo }, {}]);
+    await MessageModel.collection.insertMany([
+      { ...fields, createdAt: TWO_YEARS_AGO, responseId: 'R_CONTACT_SIMPLE' },
+      { ...fields, responseId: 'R_CONTACT_SIMPLE' },
+      { ...fields, createdAt: TWO_YEARS_AGO, responseId: 'R_LLM' },
+      { ...fields, responseId: 'R_LLM' },
+    ]);
+    await ConversationModel.collection.insertMany([{ createdAt: TWO_YEARS_AGO, updatedAt: TWO_YEARS_AGO }, {}]);
+    await UserModel.collection.insertMany([{ createdAt: TWO_YEARS_AGO, updatedAt: TWO_YEARS_AGO }, {}]);
 
     const { body, status } = await admin.json<AdminStats>('/stats');
 
     expect(status).toBe(200);
-    const series = [
-      body.averageConversationLengthPerDayEvolution,
-      body.originPerDayEvolution,
-      body.nbFallbackNErrorPerDayEvolution,
-      body.nbUserAskContactPerDayEvolution,
-      body.nbNewUserPerDayEvolution,
-      body.nbLiveConversationPerDayEvolutionLastYear,
-      body.nbLiveConversationPerDayEvolutionLastMonth,
-      body.nbQuestionIdPerDayEvolution,
-      body.nbResponseIdPerDayEvolution,
-      body.messageProcessDurationPerDayEvolution ?? [],
-      body.nbLlmResponsePerDayEvolution ?? [],
-      body.pricePerDayEvolution ?? [],
-    ];
-    for (const days of series) {
-      expect(days.map((day) => day.date)).not.toContain(dayOf(twoYearsAgo));
-      expect(days.map((day) => day.date)).not.toContain(null);
-    }
-    expect(body.nbLiveConversationPerDayEvolutionLastMonth.every((day) => day.date >= dayOf(oneMonthAgo))).toBe(true);
+    const series = Object.entries(body).filter(([name]) => name.includes('PerDay'));
+    expect(series).toHaveLength(12);
+    const dates = series.flatMap(([, days]) => (days as { date: string }[]).map(({ date }) => date));
+    expect(dates).not.toContain('2024-03-16');
+    expect(dates).not.toContain(null);
+    expect(body.nbLiveConversationPerDayEvolutionLastMonth[0]?.date).toBe('2026-02-16');
   });
 
-  it('counts as fallbacks of a day the answers of a spent LLM quota and the old fallback answers', async () => {
-    const createdAt = new Date(Date.now() - 5 * DAY_MS);
-    await MessageModel.collection.insertMany(
-      [RESPONSE_ID.R_LLM_QUOTA, RESPONSE_ID.R_FALLBACK, RESPONSE_ID.R_LLM_TIMEOUT, RESPONSE_ID.R_LLM].map(
-        (responseId) => ({ createdAt, responseId, updatedAt: createdAt }),
-      ),
-    );
+  it('should count as fallbacks the answers of a spent LLM quota, under their former id too', async () => {
+    await MessageModel.collection.insertMany([
+      { createdAt: SATURDAY, responseId: 'R_LLM_QUOTA' },
+      { createdAt: SATURDAY, responseId: 'R_FALLBACK' },
+      { createdAt: SATURDAY, responseId: 'R_LLM_TIMEOUT' },
+      { createdAt: SATURDAY, responseId: 'R_LLM' },
+    ]);
 
     const { body } = await admin.json<AdminStats>('/stats');
 
-    expect(body.nbFallbackNErrorPerDayEvolution.find((day) => day.date === dayOf(createdAt))).toStrictEqual({
-      date: dayOf(createdAt),
+    expect(body.nbFallbackNErrorPerDayEvolution.at(-3)).toStrictEqual({
+      date: '2026-03-14',
       isError: 0,
       isFallback: 2,
       isLlmTimeout: 1,
     });
   });
 
-  it('counts the distinct users who asked for contact each day', async () => {
-    await MessageModel.deleteMany({ responseId: RESPONSE_ID.R_CONTACT_SIMPLE }); // left by the tests above
-    const today = new Date();
-    const yesterday = new Date(today.getTime() - DAY_MS);
+  it('should count once in a day each user who asked for the contact form', async () => {
     const [first, second] = await UserModel.create([{}, {}]);
-    const [firstConversation, secondConversation] = await ConversationModel.create([
-      { user: first?._id },
-      { user: second?._id },
-    ]);
-    const gone = new mongoose.Types.ObjectId(); // a conversation deleted since
-    const contact = (conversation: mongoose.Types.ObjectId | undefined, createdAt: Date) => ({
-      conversation,
-      createdAt,
-      responseId: RESPONSE_ID.R_CONTACT_SIMPLE,
-      updatedAt: createdAt,
-    });
-    await MessageModel.collection.insertMany([
-      // today: two users, the first one twice
-      contact(firstConversation?._id, today),
-      contact(firstConversation?._id, today),
-      contact(secondConversation?._id, today),
-      // yesterday: the first user, and two messages whose conversation is gone
-      contact(firstConversation?._id, yesterday),
-      contact(gone, yesterday),
-      contact(gone, yesterday),
-    ]);
+    const ofFirst = await ConversationModel.create({ user: first?._id });
+    const ofSecond = await ConversationModel.create({ user: second?._id });
+    const deleted = new Types.ObjectId();
+    const requests = [
+      { conversation: ofFirst._id, createdAt: MONDAY },
+      { conversation: ofFirst._id, createdAt: MONDAY },
+      { conversation: ofSecond._id, createdAt: MONDAY },
+      { conversation: ofFirst._id, createdAt: SUNDAY },
+      // their users are unknown now: they count as one
+      { conversation: deleted, createdAt: SUNDAY },
+      { conversation: deleted, createdAt: SUNDAY },
+    ];
+    await MessageModel.collection.insertMany(
+      requests.map((request) => ({ ...request, responseId: 'R_CONTACT_SIMPLE' })),
+    );
 
     const { body } = await admin.json<AdminStats>('/stats');
 
-    const countOf = (date: Date) => body.nbUserAskContactPerDayEvolution.find((day) => day.date === dayOf(date))?.count;
-    expect(countOf(today)).toBe(2);
-    expect(countOf(yesterday)).toBe(2);
+    expect(body.nbUserAskContactPerDayEvolution.slice(-2)).toStrictEqual([
+      { count: 2, date: '2026-03-15' },
+      { count: 2, date: '2026-03-16' },
+    ]);
   });
 
-  it('answers null generations left when a global limit setting is not a number', async () => {
-    // the live one-hour cache that getSettings reads
-    const settings = (await getAllSettings()) as { LLM_LARGE_MODEL_GLOBAL_LIMIT?: unknown };
-    const limit = settings.LLM_LARGE_MODEL_GLOBAL_LIMIT;
-    settings.LLM_LARGE_MODEL_GLOBAL_LIMIT = 'unlimited';
-    try {
-      const { body, status } = await admin.json<AdminStats>('/stats');
+  it('should give null for the LLM answers left when their limit in the settings is not a number', async () => {
+    await changeSetting('LLM_LARGE_MODEL_GLOBAL_LIMIT', 'unlimited');
 
-      expect(status).toBe(200);
-      expect(body.nbLlmLargeGenerationRemaining).toBeNull();
-      expect(body.nbLlmSlimGenerationRemaining).toStrictEqual(expect.any(Number));
-    } finally {
-      settings.LLM_LARGE_MODEL_GLOBAL_LIMIT = limit;
-    }
+    const { body, status } = await admin.json<AdminStats>('/stats');
+
+    expect(status).toBe(200);
+    expect(body.nbLlmLargeGenerationRemaining).toBeNull();
+    expect(body.nbLlmSlimGenerationRemaining).toStrictEqual(expect.any(Number));
   });
 });

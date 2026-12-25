@@ -1,35 +1,19 @@
-/**
- * The users and the conversations of the dashboard (src/controllers/dbController/stats), over documents that each test
- * inserts on a Saturday and a Monday: the Sunday between them shows what a day without activity gives.
- */
+/** The users and the conversations in the dashboard of the admin. */
 import { Types } from 'mongoose';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { getStats } from '../../src/controllers/dbController/stats/index.ts';
 import { ConversationModel } from '../../src/models/conversation.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
 import { UserModel } from '../../src/models/user.ts';
+import { MONDAY, SATURDAY, useEmptyDashboard } from './helpers/dashboard.ts';
 import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
+useEmptyDashboard();
 
-const SATURDAY = new Date('2026-03-14T10:00:00.000Z');
-const MONDAY = new Date('2026-03-16T10:00:00.000Z');
-const FIRST_CONVERSATION = new Types.ObjectId('0000000000000000000000c1');
-const SECOND_CONVERSATION = new Types.ObjectId('0000000000000000000000c2');
-
-beforeAll(() => {
-  vi.useFakeTimers({ now: new Date('2026-03-16T12:00:00.000Z'), toFake: ['Date'] });
-});
-
-beforeEach(async () => {
-  await ConversationModel.collection.deleteMany();
-  await MessageModel.collection.deleteMany();
-  await UserModel.collection.deleteMany();
-});
-
-describe('getStats', () => {
-  it('should count the users, the conversations and the messages', async () => {
+describe('the dashboard', () => {
+  it('should count all the users, the conversations and the messages', async () => {
     await UserModel.collection.insertOne({});
     await ConversationModel.collection.insertMany([{}, {}]);
     await MessageModel.collection.insertMany([{}, {}, {}]);
@@ -53,7 +37,7 @@ describe('getStats', () => {
     expect(averageConversationLength).toBe(0);
   });
 
-  it('should give the average length of the conversations by the day of their last change', async () => {
+  it('should give the average length of the conversations of each day, by their last change', async () => {
     await ConversationModel.collection.insertMany([
       { messages: [1, 2, 3, 4], updatedAt: SATURDAY },
       { messages: [5], updatedAt: SATURDAY },
@@ -124,7 +108,7 @@ describe('getStats', () => {
     ]);
   });
 
-  it('should count an origin that holds a null byte', async () => {
+  it('should count an origin even when it holds a null byte, which MongoDB refuses in the name of a field', async () => {
     await ConversationModel.collection.insertOne({ createdAt: MONDAY, origin: 'linked\0in' });
 
     const { originPerDayEvolution } = await getStats();
@@ -132,7 +116,7 @@ describe('getStats', () => {
     expect(originPerDayEvolution.at(-1)).toStrictEqual({ date: '2026-03-16', origins: { 'linked\0in': 1 } });
   });
 
-  it('should give 0 users who asked for contact on a day without any', async () => {
+  it('should give 0 when no user asked for the contact form in a day', async () => {
     await MessageModel.collection.insertOne({ createdAt: SATURDAY, responseId: 'R_CONTACT_SIMPLE' });
 
     const { nbUserAskContactPerDayEvolution } = await getStats();
@@ -156,25 +140,24 @@ describe('getStats', () => {
     ]);
   });
 
-  it('should count a conversation once for each day when it has a message', async () => {
+  it('should count a conversation once in each day when it got messages', async () => {
+    const first = new Types.ObjectId();
+    const second = new Types.ObjectId();
     await MessageModel.collection.insertMany([
-      { conversation: FIRST_CONVERSATION, createdAt: SATURDAY },
-      { conversation: FIRST_CONVERSATION, createdAt: SATURDAY },
-      { conversation: SECOND_CONVERSATION, createdAt: SATURDAY },
-      { conversation: FIRST_CONVERSATION, createdAt: MONDAY },
+      { conversation: first, createdAt: SATURDAY },
+      { conversation: first, createdAt: SATURDAY },
+      { conversation: second, createdAt: SATURDAY },
+      { conversation: first, createdAt: MONDAY },
     ]);
 
     const stats = await getStats();
 
-    expect(stats.nbLiveConversationPerDayEvolutionLastMonth.slice(-3)).toStrictEqual([
+    const lastDays = [
       { count: 2, date: '2026-03-14' },
       { count: 0, date: '2026-03-15' },
       { count: 1, date: '2026-03-16' },
-    ]);
-    expect(stats.nbLiveConversationPerDayEvolutionLastYear.slice(-3)).toStrictEqual([
-      { count: 2, date: '2026-03-14' },
-      { count: 0, date: '2026-03-15' },
-      { count: 1, date: '2026-03-16' },
-    ]);
+    ];
+    expect(stats.nbLiveConversationPerDayEvolutionLastMonth.slice(-3)).toStrictEqual(lastDays);
+    expect(stats.nbLiveConversationPerDayEvolutionLastYear.slice(-3)).toStrictEqual(lastDays);
   });
 });

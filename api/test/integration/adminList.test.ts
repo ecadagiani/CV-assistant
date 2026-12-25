@@ -1,42 +1,36 @@
-import type { AdminListResponse, AdminMeta, AdminWriteError } from '@cv-assistant/contract/admin.ts';
+/** The lists of the admin: their filters, their order, their pages, and the queries that they refuse. */
+import type { AdminListResponse, AdminWriteError } from '@cv-assistant/contract/admin.ts';
 
-/**
- * The reads of the admin (src/routes/adminRoute/resourceRouter/read.ts): filters, computed filters of the
- * messages, sort, pagination, show with its populated references, and the refused queries.
- */
-import mongoose from 'mongoose';
+import { Types } from 'mongoose';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { BanModel } from '../../src/models/ban.ts';
-import { ConversationModel } from '../../src/models/conversation.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
-import { UserModel } from '../../src/models/user.ts';
 import { useAdminApi } from './helpers/adminClient.ts';
 import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
 const admin = useAdminApi();
 
-type Item = { _id: string } & Record<string, unknown>;
+const CONVERSATION = new Types.ObjectId();
 
-const CONVERSATION = new mongoose.Types.ObjectId();
-const free = (text: string) => ({ content: { payload: '', text }, type: 'DEFAULT' });
+const typed = (text: string) => ({ content: { payload: '', text }, type: 'DEFAULT' });
 
-/** The messages of one conversation, by name; inserted without Mongoose, so that the dates are kept. */
+/** The messages of one conversation, by the name that the tests give them. */
 const MESSAGES = {
   cached: {
     createdAt: '2026-11-05T10:00:00Z',
     generated: false,
     responseId: 'R_LLM',
     semanticCacheCreated: false,
-    userMessage: free('cached'),
+    userMessage: typed('cached'),
   },
   contact: {
     createdAt: '2026-11-03T23:30:00Z',
     responseId: 'R_SEND_CONTACT_SIMPLE',
     userMessage: { content: { email: 'sam@example.com' }, type: 'CONTACT_SIMPLE_SEND' },
   },
-  error: { createdAt: '2026-11-01T10:00:00Z', responseId: 'R_ERROR', userMessage: free('crash') },
+  error: { createdAt: '2026-11-01T10:00:00Z', responseId: 'R_ERROR', userMessage: typed('crash') },
   fallback: {
     createdAt: '2026-11-02T10:00:00Z',
     responseId: 'R_FALLBACK',
@@ -49,101 +43,82 @@ const MESSAGES = {
     semanticCacheCreated: true,
     userMessage: { content: { text: 'no payload key' }, type: 'DEFAULT' },
   },
-  quota: { createdAt: '2026-11-07T10:00:00Z', responseId: 'R_LLM_QUOTA', userMessage: free('one more') },
-  timeout: { createdAt: '2026-11-06T10:00:00Z', responseId: 'R_LLM_TIMEOUT', userMessage: free('slow') },
+  quota: { createdAt: '2026-11-07T10:00:00Z', responseId: 'R_LLM_QUOTA', userMessage: typed('one more') },
+  timeout: { createdAt: '2026-11-06T10:00:00Z', responseId: 'R_LLM_TIMEOUT', userMessage: typed('slow') },
 };
-type MessageName = keyof typeof MESSAGES;
-const ids = new Map<string, MessageName>();
-
-/** The names of the messages of CONVERSATION that a query lists, oldest first. */
-async function listMessages(query: string): Promise<MessageName[]> {
-  const path = `/messages?filters.conversation=${CONVERSATION.toString()}&sortBy=createdAt&direction=asc&${query}`;
-  const { body } = await admin.json<AdminListResponse<Item>>(path);
-  return body.items.map((item) => ids.get(item._id) ?? 'error');
-}
+const messageNames = new Map<string, string>();
 
 beforeAll(async () => {
-  const documents = Object.entries(MESSAGES).map(([name, { createdAt, ...fields }]) => {
-    const id = new mongoose.Types.ObjectId();
-    ids.set(id.toString(), name as MessageName);
+  const messages = Object.entries(MESSAGES).map(([name, { createdAt, ...fields }]) => {
+    const id = new Types.ObjectId();
+    messageNames.set(String(id), name);
     const date = new Date(createdAt);
     return { _id: id, conversation: CONVERSATION, createdAt: date, responses: [], updatedAt: date, ...fields };
   });
-  await MessageModel.collection.insertMany(documents);
+  await MessageModel.collection.insertMany(messages); // not through Mongoose, which would date them from now
   await BanModel.create([
     { active: true, reason: 'spam', type: 'IP', value: '10.0.0.1' },
+    { active: true, reason: 'spam', type: 'IP', value: '2001:db8::1000' },
     { active: false, reason: 'spam', type: 'IP_REGEX', value: String.raw`^10\.` },
     { active: true, reason: 'spam', type: 'COUNTRY', value: 'FR' },
   ]);
 });
 
-describe('GET /api/admin/meta', () => {
-  it('declares the filters and the default sort of the 8 resources, and the URL of the chat', async () => {
-    const { body } = await admin.json<AdminMeta>('/meta');
+/** Gives the names of the messages that match the filters, oldest first. */
+async function listMessages(filters: string) {
+  const path = `/messages?filters.conversation=${String(CONVERSATION)}&sortBy=createdAt&direction=asc&${filters}`;
+  const { body } = await admin.json<AdminListResponse<{ _id: string }>>(path);
+  return body.items.map(({ _id }) => messageNames.get(_id));
+}
 
-    expect(Object.keys(body.filters).sort()).toStrictEqual([
-      'bans',
-      'conversations',
-      'knowledges',
-      'llm-limiters',
-      'messages',
-      'semantic-caches',
-      'settings',
-      'users',
-    ]);
-    expect(body.filters.messages).toMatchObject({ createdAt: 'date', isError: 'boolean', isFreeText: 'boolean' });
-    expect(body.filters.messages['llm']).toStrictEqual({ enum: ['cached', 'generated', 'quota', 'timeout'] });
-    expect(body.filters.bans['type']).toStrictEqual({ enum: ['COUNTRY', 'IP', 'IP_REGEX'] });
-    expect(body.defaultSorts.conversations).toStrictEqual({ by: 'updatedAt', direction: 'desc' });
-    expect(body.defaultSorts.settings).toStrictEqual({ by: 'key', direction: 'asc' });
-    expect(body.frontUrl).toBe('http://localhost:3000');
-  });
-});
-
-describe('GET /api/admin/messages', () => {
+describe('the list of messages', () => {
   it.each([
     ['isError=true', ['error']],
     ['isError=false', ['fallback', 'contact', 'generated', 'cached', 'timeout', 'quota']],
     ['isFallback=true', ['fallback', 'quota']],
     ['isContact=true', ['contact']],
-    // the payload of a typed message is saved as '', or absent from an old message
+    // the payload of a typed message is empty, or absent from an old one
     ['isFreeText=true', ['error', 'generated', 'cached', 'timeout', 'quota']],
     ['llm=generated', ['generated']],
     ['llm=cached', ['cached']],
     ['llm=timeout', ['timeout']],
     ['llm=quota', ['quota']],
-  ])('applies the computed filter %s', async (filter, expected) => {
+  ])('should hold only the matching ones when filtered by %s', async (filter, expected) => {
     expect(await listMessages(`filters.${filter}`)).toStrictEqual(expected);
   });
 
-  it('applies both a computed filter and a direct filter on the same field', async () => {
-    expect(await listMessages('filters.isError=true&filters.responseId=R_FALLBACK')).toStrictEqual([]);
-    expect(await listMessages('filters.llm=generated&filters.responseId=R_LLM')).toStrictEqual(['generated']);
+  it('should hold only those that match both when two filters read the same field', async () => {
+    const errorAndFallback = await listMessages('filters.isError=true&filters.responseId=R_FALLBACK');
+    const generatedByLlm = await listMessages('filters.llm=generated&filters.responseId=R_LLM');
+
+    expect(errorAndFallback).toStrictEqual([]);
+    expect(generatedByLlm).toStrictEqual(['generated']);
   });
 
-  it('filters by an enumeration and by a range of days, the last day included', async () => {
-    expect(await listMessages('filters.responseId=R_LLM')).toStrictEqual(['generated', 'cached']);
-    expect(await listMessages('filters.createdAt.from=2026-11-02&filters.createdAt.to=2026-11-03')).toStrictEqual([
-      'fallback',
-      'contact',
-    ]);
+  it('should be filtered by answer, and by a range of days whose last one counts', async () => {
+    const answeredByLlm = await listMessages('filters.responseId=R_LLM');
+    const ofTwoDays = await listMessages('filters.createdAt.from=2026-11-02&filters.createdAt.to=2026-11-03');
+
+    expect(answeredByLlm).toStrictEqual(['generated', 'cached']);
+    expect(ofTwoDays).toStrictEqual(['fallback', 'contact']);
   });
 
-  it('sorts and paginates, and counts every matching message', async () => {
-    const path = `/messages?filters.conversation=${CONVERSATION.toString()}&sortBy=createdAt&direction=desc`;
-    const { body } = await admin.json<AdminListResponse<Item>>(`${path}&page=2&perPage=2`);
+  it('should give the page and the order asked for, and count the messages of every page', async () => {
+    const path = `/messages?filters.conversation=${String(CONVERSATION)}&sortBy=createdAt&direction=desc`;
+
+    const { body } = await admin.json<AdminListResponse<{ _id: string }>>(`${path}&page=2&perPage=2`);
 
     expect(body.total).toBe(7);
-    expect(body.items.map((item) => ids.get(item._id))).toStrictEqual(['cached', 'generated']);
+    expect(body.items.map(({ _id }) => messageNames.get(_id))).toStrictEqual(['cached', 'generated']);
   });
 
-  it('returns only the list fields', async () => {
-    const { body } = await admin.json<AdminListResponse<Item>>('/messages?filters.llm=generated');
-    const { _id: id, ...fields } = body.items[0] ?? { _id: '' };
+  it('should give only the fields that the admin shows in it', async () => {
+    const { body } = await admin.json<AdminListResponse<{ _id: string }>>('/messages?filters.llm=generated');
 
-    expect(ids.get(id)).toBe('generated');
+    const { _id: id, ...fields } = body.items[0] ?? { _id: '' };
+    expect(messageNames.get(id)).toBe('generated');
     expect(fields).toStrictEqual({
-      conversation: CONVERSATION.toString(),
+      conversation: String(CONVERSATION),
       createdAt: '2026-11-04T10:00:00.000Z',
       responseId: 'R_LLM',
       updatedAt: '2026-11-04T10:00:00.000Z',
@@ -152,78 +127,42 @@ describe('GET /api/admin/messages', () => {
   });
 });
 
-describe('GET /api/admin/bans', () => {
+describe('the list of bans', () => {
   it.each([
-    ['a text, case-insensitive and escaped', 'filters.value=fr', ['FR']],
-    ['a text with regex characters, matched as they are', 'filters.value=10.0', ['10.0.0.1']],
-    ['an enumeration', 'filters.type=IP_REGEX', [String.raw`^10\.`]],
-    ['a boolean', 'filters.active=false', [String.raw`^10\.`]],
-  ])('filters by %s', async (_case, query, expected) => {
-    const { body } = await admin.json<AdminListResponse<{ value: string } & Item>>(`/bans?${query}`);
+    ['a text, whatever its case', 'filters.value=fr', ['FR']],
+    // as a wildcard, the dot would match 1000 too
+    ['a text with a dot, taken as it is', 'filters.value=10.0', ['10.0.0.1']],
+    ['a type', 'filters.type=IP_REGEX', [String.raw`^10\.`]],
+    ['a state', 'filters.active=false', [String.raw`^10\.`]],
+  ])('should hold only the matching ones when filtered by %s', async (_filter, query, expected) => {
+    const { body } = await admin.json<AdminListResponse<{ value: string }>>(`/bans?${query}`);
 
-    expect(body.items.map((ban) => ban.value)).toStrictEqual(expected);
+    expect(body.items.map(({ value }) => value)).toStrictEqual(expected);
+  });
+
+  it('should count the bans that match the filter, on every page and not in the whole collection', async () => {
+    const { body } = await admin.json<AdminListResponse<unknown>>('/bans?filters.type=IP&perPage=1');
+
+    expect(body.total).toBe(2);
   });
 });
 
-describe('refused list queries', () => {
+describe('a list', () => {
   it.each([
-    ['an operator in a filter', '/knowledges?filters.key%5B%24ne%5D=x'],
-    ['an undeclared path', '/knowledges?filters.secret=x'],
-    ['a repeated parameter', '/knowledges?page=1&page=2'],
+    ['a MongoDB operator', '/knowledges?filters.key%5B%24ne%5D=x'],
+    ['an unknown filter', '/knowledges?filters.secret=x'],
+    ['the same parameter twice', '/knowledges?page=1&page=2'],
     ['an invalid id', '/messages?filters.conversation=123'],
-  ])('answers 400 to %s', async (_case, path) => {
+  ])('should be refused when its query holds %s', async (_problem, path) => {
     const { body, status } = await admin.json<AdminWriteError>(path);
 
     expect(status).toBe(400);
     expect(body.error).toBe('Invalid request');
   });
 
-  it('answers 404 to an unknown resource', async () => {
-    expect(await admin.json('/__proto__')).toStrictEqual({ body: { error: 'Unknown resource' }, status: 404 });
-  });
-});
+  it('should not exist when the collection is unknown, even under a name that every object has', async () => {
+    const response = await admin.json('/__proto__');
 
-describe('GET /api/admin/:resource/:id', () => {
-  it('populates the conversations of a user and the messages of a conversation', async () => {
-    const user = await UserModel.create({});
-    const message = await MessageModel.create({ questionId: 'Q_HELLO', responseId: 'R_HELLO', responses: [] });
-    const conversation = await ConversationModel.create({ messages: [message._id], user: user._id });
-    await UserModel.updateOne({ _id: user._id }, { conversations: [conversation._id] });
-
-    const shownUser = await admin.json<{ conversations: object[] }>(`/users/${user._id.toString()}`);
-    const shown = await admin.json<{ messages: object[] }>(`/conversations/${conversation._id.toString()}`);
-
-    expect(Object.keys(shownUser.body.conversations[0] ?? {}).sort()).toStrictEqual([
-      '_id',
-      'createdAt',
-      'messages',
-      'updatedAt',
-    ]);
-    expect(shown.body.messages).toStrictEqual([
-      { _id: message._id.toString(), questionId: 'Q_HELLO', responseId: 'R_HELLO' },
-    ]);
-  });
-
-  it('gives the ids of the knowledges of a message', async () => {
-    const knowledge = new mongoose.Types.ObjectId();
-    const message = await MessageModel.create({ knowledges: [knowledge], responseId: 'R_LLM' });
-
-    const { body } = await admin.json<Item>(`/messages/${message._id.toString()}`);
-
-    expect(body['knowledges']).toStrictEqual([knowledge.toString()]);
-  });
-
-  it('gives the tools called for a message', async () => {
-    const toolCalls = [{ input: { query: 'Robin' }, name: 'search_knowledge' }];
-    const message = await MessageModel.create({ responseId: 'R_LLM', toolCalls });
-
-    const { body } = await admin.json<Item>(`/messages/${message._id.toString()}`);
-
-    expect(body['toolCalls']).toStrictEqual(toolCalls);
-  });
-
-  it('answers 400 to an invalid id, and 404 to an absent document', async () => {
-    expect((await admin.call('/messages/not-an-id')).status).toBe(400);
-    expect((await admin.call(`/messages/${new mongoose.Types.ObjectId().toString()}`)).status).toBe(404);
+    expect(response).toStrictEqual({ body: { error: 'Unknown resource' }, status: 404 });
   });
 });

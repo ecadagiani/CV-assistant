@@ -2,18 +2,21 @@
  * Replaces every outside service of the integration tests: no network, no secret, no Docker. MongoDB runs in memory
  * (helpers/database.ts), and the rest is the real code.
  *
- * A test scripts a replacement with vi.mocked(...). mockReset (vitest.config.ts) then gives it back the answer below.
+ * A test can give a replacement another answer. The next test gets the one below again: see mockReset in vitest.config.ts.
  */
 import { vi } from 'vitest';
 
-// Dialogflow, whose intent each test scripts, and Google Translate
-vi.mock(import('../../src/controllers/nluController.ts'), async (importOriginal) => ({
-  ...(await importOriginal()),
-  detectDialogflowIntent: vi.fn(),
-  detectLanguageWithGoogle: vi.fn(() => Promise.resolve(null)),
-}));
+// Dialogflow, which recognizes nothing by default, and Google Translate, which finds no language
+vi.mock(import('../../src/controllers/nluController.ts'), async (importOriginal) => {
+  const { detectDialogflowIntent } = await import('./helpers/fakeDialogflow.ts');
+  return {
+    ...(await importOriginal()),
+    detectDialogflowIntent,
+    detectLanguageWithGoogle: vi.fn(() => Promise.resolve(null)),
+  };
+});
 
-// the LLM, whose answer each test scripts
+// the LLM, whose answers each test scripts
 vi.mock(import('../../src/controllers/llmController/providers/index.ts'), async (importOriginal) => {
   const { streamChat } = await import('./helpers/fakeChatProvider.ts');
   return { ...(await importOriginal()), getChatProvider: vi.fn(() => ({ streamChat })) };

@@ -1,10 +1,5 @@
-/**
- * The days of the dashboard (src/controllers/dbController/stats) on a server whose clock is not UTC: the
- * series name their days by UTC date, so their windows must start at UTC midnight.
- */
+/** The dashboard of a server that is not on UTC time: its daily series still hold whole UTC days. */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-
-import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { getStats } from '../../src/controllers/dbController/stats/index.ts';
 import { ConversationModel } from '../../src/models/conversation.ts';
@@ -14,11 +9,8 @@ import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
 
-type Stats = Awaited<ReturnType<typeof getStats>>;
-type Window = 'month' | 'threeMonths' | 'year';
-
-/** The series of the dashboard and the window each one covers. */
-const SERIES: [keyof Stats, Window][] = [
+/** The daily series, and how far back each one goes. */
+const SERIES = [
   ['averageConversationLengthPerDayEvolution', 'year'],
   ['originPerDayEvolution', 'threeMonths'],
   ['nbFallbackNErrorPerDayEvolution', 'month'],
@@ -31,16 +23,16 @@ const SERIES: [keyof Stats, Window][] = [
   ['messageProcessDurationPerDayEvolution', 'month'],
   ['nbLlmResponsePerDayEvolution', 'threeMonths'],
   ['pricePerDayEvolution', 'month'],
-];
+] as const;
 
-/** A document in every series at the current (fake) instant, so that each series has a real day to clash with. */
-async function insertActivity(): Promise<void> {
+/** Stores a visit of now that every series counts, so that each one holds a real day beside those that it fills. */
+async function storeVisit(): Promise<void> {
   const now = new Date();
   const dates = { createdAt: now, receivedAt: now, repliedAt: now, updatedAt: now };
   const conversation = await ConversationModel.collection.insertOne({ ...dates, messages: [], origin: 'linkedin' });
   await UserModel.collection.insertOne({ ...dates, conversations: [conversation.insertedId] });
   await MessageModel.collection.insertMany(
-    [RESPONSE_ID.R_CONTACT_SIMPLE, RESPONSE_ID.R_LLM, RESPONSE_ID.R_FALLBACK].map((responseId) => ({
+    ['R_CONTACT_SIMPLE', 'R_LLM', 'R_FALLBACK'].map((responseId) => ({
       ...dates,
       conversation: conversation.insertedId,
       intent: { displayName: 'greeting' },
@@ -51,47 +43,47 @@ async function insertActivity(): Promise<void> {
 }
 
 describe.each([
-  // UTC-11: local midnight is 11:00 UTC, so both clocks below fall on 16 March in UTC
+  // UTC-11, where both times below are on 16 March in UTC
   {
-    offsetMinutes: 660,
+    firstDays: { month: '2026-02-16', threeMonths: '2025-12-16', year: '2025-03-16' },
+    minutesBehindUtc: 660,
     timeZone: 'Pacific/Pago_Pago',
-    windows: { month: '2026-02-16', threeMonths: '2025-12-16', year: '2025-03-16' },
   },
-  // UTC+14: local midnight is 10:00 UTC the day before, so both clocks fall on 15 March in UTC
+  // UTC+14, where both are on 15 March in UTC
   {
-    offsetMinutes: -840,
+    firstDays: { month: '2026-02-15', threeMonths: '2025-12-15', year: '2025-03-15' },
+    minutesBehindUtc: -840,
     timeZone: 'Pacific/Kiritimati',
-    windows: { month: '2026-02-15', threeMonths: '2025-12-15', year: '2025-03-15' },
   },
-] as const)('getStats with the server clock in $timeZone', ({ offsetMinutes, timeZone, windows }) => {
-  const previousTimeZone = process.env['TZ'];
-
+])('the dashboard of a server in $timeZone', ({ firstDays, minutesBehindUtc, timeZone }) => {
   beforeAll(() => {
-    // Node applies a new TZ to the Dates created after it
-    process.env['TZ'] = timeZone;
+    vi.stubEnv('TZ', timeZone); // Node applies it to the dates created from now on
     vi.useFakeTimers({ toFake: ['Date'] });
   });
 
   afterAll(() => {
     vi.useRealTimers();
-    if (previousTimeZone === undefined) delete process.env['TZ'];
-    else process.env['TZ'] = previousTimeZone;
+    vi.unstubAllEnvs();
   });
 
-  // in local time, read once the time zone of the case is set
   it.each([
-    ['just after local midnight', () => new Date(2026, 2, 16, 0, 30)],
-    ['just before local midnight', () => new Date(2026, 2, 15, 23, 30)],
-  ])('starts each series on the first day of its window, each day once, %s', async (_case, clock) => {
-    vi.setSystemTime(clock());
-    expect(new Date().getTimezoneOffset()).toBe(offsetMinutes); // the time zone is the one of the case
-    await insertActivity();
+    ['just after midnight', '2026-03-16T00:30'],
+    ['just before midnight', '2026-03-15T23:30'],
+  ])(
+    'should start each series on its first UTC day, and give no day twice, when it is %s there',
+    async (_time, now) => {
+      vi.setSystemTime(new Date(now)); // without a Z, this is local time
+      expect(new Date().getTimezoneOffset()).toBe(minutesBehindUtc);
+      await storeVisit();
 
-    const stats = await getStats();
+      const stats = await getStats();
 
-    // per series: its first day, and how many of its days are repeated
-    const days = (name: keyof Stats) => (stats[name] as { date: string }[]).map((day) => day.date);
-    const actual = SERIES.map(([name]) => [name, days(name)[0], days(name).length - new Set(days(name)).size]);
-    expect(actual).toStrictEqual(SERIES.map(([name, window]) => [name, windows[window], 0]));
-  });
+      const actual = SERIES.map(([name]) => {
+        const days = stats[name]?.map(({ date }) => date) ?? [];
+        return { firstDay: days[0], hasEachDayOnce: new Set(days).size === days.length, name };
+      });
+      const expected = SERIES.map(([name, window]) => ({ firstDay: firstDays[window], hasEachDayOnce: true, name }));
+      expect(actual).toStrictEqual(expected);
+    },
+  );
 });

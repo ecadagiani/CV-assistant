@@ -1,166 +1,35 @@
+/**
+ * What the admin creates and edits: the bans and the LLM limiters, and the rules that every collection shares. The other
+ * collections write more than MongoDB: they have the adminWrite*.test.ts files.
+ */
 import type { AdminWriteError } from '@cv-assistant/contract/admin.ts';
 
-/**
- * The creations and updates of the admin (src/routes/adminRoute/resourceRouter/write.ts): body schemas,
- * validation errors, the settings cache, and the embedding written before a knowledge is saved. The semantic caches
- * are in adminWriteSemanticCaches.test.ts.
- */
-import mongoose from 'mongoose';
-import { describe, expect, it, vi } from 'vitest';
+import { Types } from 'mongoose';
+import { describe, expect, it } from 'vitest';
 
-import { getEmbedding } from '../../src/controllers/llmController/embedding.ts';
-import { reindexEmbeddings } from '../../src/controllers/llmController/reindex.ts';
-import { clearSettingsCache, getAllSettings, getSetting } from '../../src/controllers/settingController/index.ts';
 import { BanModel } from '../../src/models/ban.ts';
-import { KnowledgeModel } from '../../src/models/knowledge.ts';
 import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
-import { SettingModel } from '../../src/models/setting.ts';
 import { useAdminApi } from './helpers/adminClient.ts';
 import { useTestDatabase } from './helpers/database.ts';
-import { storedKeys } from './helpers/fakeVectorStore.ts';
-
-vi.mock(import('../../src/controllers/llmController/reindex.ts'), () => ({
-  reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),
-}));
 
 useTestDatabase();
 const admin = useAdminApi();
 
-type Saved = { _id: string } & Record<string, unknown>;
+const UNKNOWN_ID = '64b000000000000000000001';
 
-async function settingId(key: string): Promise<string> {
-  return String((await SettingModel.findOne({ key }, { _id: 1 }).lean())?._id);
-}
-
-/** Sets a setting back to its value, wherever the test left it. */
-async function restore(key: string, value: unknown): Promise<void> {
-  await SettingModel.updateOne({ key }, { value });
-  clearSettingsCache();
-}
-
-describe('settings', () => {
-  it('serves an updated value at once, through the settings cache', async () => {
-    await getAllSettings(); // fills the one-hour cache
-    try {
-      const { body, status } = await admin.json<Saved>(`/settings/${await settingId('WAITING_MESSAGE_TIMEOUT')}`, {
-        body: { value: 1234 },
-        method: 'PATCH',
-      });
-
-      expect(status).toBe(200);
-      expect(body['value']).toBe(1234);
-      expect(await getSetting('WAITING_MESSAGE_TIMEOUT')).toBe(1234);
-    } finally {
-      await restore('WAITING_MESSAGE_TIMEOUT', 3000);
-    }
-  });
-
-  it('refuses a value holding a key that starts with $, at any depth', async () => {
-    const id = await settingId('WAITING_MESSAGE_TIMEOUT');
-
-    const { body, status } = await admin.json<AdminWriteError>(`/settings/${id}`, {
-      body: { value: { list: [{ $where: 'sleep(1000)' }] } },
-      method: 'PATCH',
-    });
+describe('a ban', () => {
+  it.each([
+    ['has a field outside the schema', { extra: 1, reason: 'r', type: 'IP', value: 'v' }, 'extra'],
+    ['has a value outside the enumeration', { reason: 'r', type: 'MAC', value: 'v' }, 'type'],
+    ['lacks a field', { type: 'IP', value: 'v' }, 'reason'],
+  ])('should be refused, with the name of the field, when it %s', async (_problem, ban, field) => {
+    const { body, status } = await admin.json<AdminWriteError>('/bans', { body: ban, method: 'POST' });
 
     expect(status).toBe(400);
-    expect(body.fields).toStrictEqual({ value: 'An object key cannot start with $, at any depth' });
-    expect(await getSetting('WAITING_MESSAGE_TIMEOUT')).toBe(3000);
+    expect(Object.keys(body.fields ?? {})).toStrictEqual([field]);
   });
 
-  it('reindexes the embeddings only when the value of an embedding setting changes', async () => {
-    const path = `/settings/${await settingId('LLM_EMBEDDING_SIZE')}`;
-    try {
-      await admin.call(path, { body: { description: 'Same value', value: 3072 }, method: 'PATCH' });
-      expect(reindexEmbeddings).not.toHaveBeenCalled();
-
-      await admin.call(path, { body: { value: 1536 }, method: 'PATCH' });
-      expect(reindexEmbeddings).toHaveBeenCalledOnce();
-    } finally {
-      await restore('LLM_EMBEDDING_SIZE', 3072);
-    }
-  });
-
-  it('creates a setting holding any JSON value', async () => {
-    const value = { nested: [1, 'two', { three: true }] };
-
-    const { status } = await admin.json('/settings', { body: { key: 'ADMIN_TEST_SETTING', value }, method: 'POST' });
-
-    expect(status).toBe(201);
-    expect((await getAllSettings())['ADMIN_TEST_SETTING']).toStrictEqual(value);
-  });
-
-  it('answers 400 with the field Mongoose refused', async () => {
-    const { body, status } = await admin.json<AdminWriteError>('/settings', {
-      body: { key: 'ADMIN_NO_VALUE' },
-      method: 'POST',
-    });
-
-    expect(status).toBe(400);
-    expect(Object.keys(body.fields ?? {})).toStrictEqual(['value']);
-  });
-});
-
-describe('knowledges', () => {
-  it('embeds a new knowledge in Redis', async () => {
-    const { body, status } = await admin.json<Saved>('/knowledges', {
-      body: { key: 'admin_new', text: 'A new knowledge' },
-      method: 'POST',
-    });
-
-    expect(status).toBe(201);
-    expect(getEmbedding).toHaveBeenCalledWith('A new knowledge', expect.any(String));
-    expect(storedKeys().filter((key) => key.endsWith(`:knowledges:${body._id}`))).toHaveLength(1);
-  });
-
-  it('writes nothing when the embedding fails', async () => {
-    vi.mocked(getEmbedding).mockRejectedValueOnce(new Error('Embedding API down'));
-
-    const response = await admin.call('/knowledges', { body: { key: 'admin_failed', text: 'Lost' }, method: 'POST' });
-
-    expect(response.status).toBe(500);
-    expect(await KnowledgeModel.exists({ key: 'admin_failed' })).toBeNull();
-  });
-
-  it('embeds again only when the text changes, and keeps the old text when that embedding fails', async () => {
-    const knowledge = await KnowledgeModel.create({ key: 'admin_edit', text: 'Old text' });
-    const path = `/knowledges/${knowledge._id.toString()}`;
-
-    await admin.call(path, { body: { text: 'Old text' }, method: 'PATCH' });
-    expect(getEmbedding).not.toHaveBeenCalled();
-
-    vi.mocked(getEmbedding).mockRejectedValueOnce(new Error('Embedding API down'));
-    expect((await admin.call(path, { body: { text: 'New text' }, method: 'PATCH' })).status).toBe(500);
-    expect((await KnowledgeModel.findById(knowledge._id).lean())?.text).toBe('Old text');
-  });
-
-  it('removes the vector of a new knowledge when its save fails after the embedding', async () => {
-    const keysBefore = storedKeys();
-    vi.spyOn(KnowledgeModel.prototype, 'save').mockRejectedValueOnce(new Error('MongoDB down'));
-
-    const response = await admin.call('/knowledges', { body: { key: 'admin_unsaved', text: 'Lost' }, method: 'POST' });
-
-    expect(response.status).toBe(500);
-    expect(getEmbedding).toHaveBeenCalledOnce();
-    expect(storedKeys()).toStrictEqual(keysBefore);
-  });
-
-  it('refuses a duplicate key before paying for its embedding', async () => {
-    await KnowledgeModel.create({ key: 'admin_taken', text: 'First' });
-
-    const { body, status } = await admin.json<AdminWriteError>('/knowledges', {
-      body: { key: 'admin_taken', text: 'Second' },
-      method: 'POST',
-    });
-
-    expect(status).toBe(400);
-    expect(body.fields).toStrictEqual({ key: 'Already used' });
-    expect(getEmbedding).not.toHaveBeenCalled();
-  });
-});
-
-describe('bans and limiters', () => {
-  it('answers 400 to a duplicate of a unique index', async () => {
+  it('should be refused when the same one exists', async () => {
     const ban = { reason: 'spam', type: 'IP', value: '198.51.100.7' };
     await admin.call('/bans', { body: ban, method: 'POST' });
 
@@ -170,60 +39,61 @@ describe('bans and limiters', () => {
     expect(body).toStrictEqual({ error: 'Duplicate key', fields: { type: 'Already used', value: 'Already used' } });
   });
 
-  it.each([
-    ['a field outside the schema', { extra: 1, reason: 'r', type: 'IP', value: 'v' }, 'extra'],
-    ['a value outside the enumeration', { reason: 'r', type: 'MAC', value: 'v' }, 'type'],
-    ['a missing field', { type: 'IP', value: 'v' }, 'reason'],
-  ])('answers 400 to %s, naming the field', async (_case, ban, field) => {
-    const { body, status } = await admin.json<AdminWriteError>('/bans', { body: ban, method: 'POST' });
+  it('should be refused when its pattern is not a regular expression, however it becomes one', async () => {
+    const refusal = {
+      body: { error: 'Validation failed', fields: { value: 'Invalid regular expression' } },
+      status: 400,
+    };
+    const pattern = { reason: 'r', type: 'IP_REGEX', value: '^10\\.' };
+    const ip = { reason: 'r', type: 'IP', value: '(' };
+    const { body: storedPattern } = await admin.json<{ _id: string }>('/bans', { body: pattern, method: 'POST' });
+    const { body: storedIp } = await admin.json<{ _id: string }>('/bans', { body: ip, method: 'POST' });
 
-    expect(status).toBe(400);
-    expect(Object.keys(body.fields ?? {})).toStrictEqual([field]);
+    const created = await admin.json('/bans', { body: { ...pattern, value: '(' }, method: 'POST' });
+    const edited = await admin.json(`/bans/${storedPattern._id}`, { body: { value: '[' }, method: 'PATCH' });
+    const retyped = await admin.json(`/bans/${storedIp._id}`, { body: { type: 'IP_REGEX' }, method: 'PATCH' });
+
+    expect(created).toStrictEqual(refusal);
+    expect(edited).toStrictEqual(refusal);
+    expect(retyped).toStrictEqual(refusal);
+    expect(await BanModel.findById(storedIp._id).lean()).toMatchObject({ type: 'IP', value: '(' });
   });
+});
 
-  it('refuses an IP_REGEX value that is not a regular expression, on creation and update', async () => {
-    const invalid = { error: 'Validation failed', fields: { value: 'Invalid regular expression' } };
-    const ban = { reason: 'r', type: 'IP_REGEX', value: '(' };
-    expect((await admin.json('/bans', { body: ban, method: 'POST' })).body).toStrictEqual(invalid);
-
-    const created = await admin.json<Saved>('/bans', { body: { ...ban, value: '^10\\.' }, method: 'POST' });
-    const update = await admin.json(`/bans/${created.body._id}`, { body: { value: '[' }, method: 'PATCH' });
-    expect(update).toStrictEqual({ body: invalid, status: 400 });
-
-    const ip = await admin.json<Saved>('/bans', { body: { ...ban, type: 'IP' }, method: 'POST' });
-    const retyped = await admin.json(`/bans/${ip.body._id}`, { body: { type: 'IP_REGEX' }, method: 'PATCH' });
-    expect(retyped).toStrictEqual({ body: invalid, status: 400 });
-    expect(await BanModel.findById(ip.body._id).lean()).toMatchObject({ type: 'IP', value: '(' });
-  });
-
-  it('updates the counts of a limiter, and refuses any other field', async () => {
+describe('an LLM limiter', () => {
+  it('should take new counts, and nothing else', async () => {
     const limiter = await LlmLimiterModel.create({
       ipAddress: '::1',
       largeModelLimit: 5,
       slimModelLimit: 20,
-      user: new mongoose.Types.ObjectId(),
+      user: new Types.ObjectId(),
     });
-    const path = `/llm-limiters/${limiter._id.toString()}`;
+    const path = `/llm-limiters/${String(limiter._id)}`;
 
-    expect((await admin.call(path, { body: { user: null }, method: 'PATCH' })).status).toBe(400);
-    expect((await admin.call(path, { body: { largeModelCount: 4 }, method: 'PATCH' })).status).toBe(200);
-    expect((await LlmLimiterModel.findById(limiter._id).lean())?.largeModelCount).toBe(4);
+    const anotherUser = await admin.call(path, { body: { user: null }, method: 'PATCH' });
+    const anotherCount = await admin.call(path, { body: { largeModelCount: 4 }, method: 'PATCH' });
+
+    expect(anotherUser.status).toBe(400);
+    expect(anotherCount.status).toBe(200);
+    expect(await LlmLimiterModel.findById(limiter._id).lean()).toMatchObject({ largeModelCount: 4 });
   });
 });
 
-describe('undeclared operations', () => {
-  const id = new mongoose.Types.ObjectId().toString();
-
+describe('a write', () => {
   it.each([
     ['POST', '/users'],
     ['POST', '/semantic-caches'],
-    ['PATCH', `/messages/${id}`],
-    ['PATCH', `/conversations/${id}`],
-  ] as const)('answers 404 to %s %s', async (method, path) => {
-    expect((await admin.call(path, { body: {}, method })).status).toBe(404);
+    ['PATCH', `/messages/${UNKNOWN_ID}`],
+    ['PATCH', `/conversations/${UNKNOWN_ID}`],
+  ] as const)('should answer 404 when the collection does not allow it: %s %s', async (method, path) => {
+    const { status } = await admin.call(path, { body: {}, method });
+
+    expect(status).toBe(404);
   });
 
-  it('answers 400 to an invalid id', async () => {
-    expect((await admin.call('/bans/123', { body: {}, method: 'PATCH' })).status).toBe(400);
+  it('should answer 400 when the id is not one', async () => {
+    const { status } = await admin.call('/bans/123', { body: {}, method: 'PATCH' });
+
+    expect(status).toBe(400);
   });
 });

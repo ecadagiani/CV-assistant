@@ -1,23 +1,18 @@
-/**
- * The questions and the answers of the dashboard (src/controllers/dbController/stats), over documents that each test
- * inserts on a Saturday and a Monday: the Sunday between them shows what a day without activity gives.
- */
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+/** The questions, the answers and their cost in the dashboard of the admin. */
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { getStats } from '../../src/controllers/dbController/stats/index.ts';
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
 import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
+import { MONDAY, SATURDAY, useEmptyDashboard } from './helpers/dashboard.ts';
 import { useTestDatabase } from './helpers/database.ts';
 
 useTestDatabase();
-
-const SATURDAY = new Date('2026-03-14T10:00:00.000Z');
-const MONDAY = new Date('2026-03-16T10:00:00.000Z');
+useEmptyDashboard();
 
 beforeAll(async () => {
-  vi.useFakeTimers({ now: new Date('2026-03-16T12:00:00.000Z'), toFake: ['Date'] });
-  // the live settings, read by this test file alone
+  // for the whole file: the settings that the API keeps in memory
   Object.assign(await getAllSettings(), {
     LLM_LARGE_MODEL_GLOBAL_LIMIT: 1000,
     LLM_SLIM_MODEL_GLOBAL_LIMIT: 6000,
@@ -28,13 +23,8 @@ beforeAll(async () => {
   });
 });
 
-beforeEach(async () => {
-  await LlmLimiterModel.collection.deleteMany();
-  await MessageModel.collection.deleteMany();
-});
-
-describe('getStats', () => {
-  it('should give the generations left this month under the global limits', async () => {
+describe('the dashboard', () => {
+  it('should give how many answers each LLM can still write this month, for all the visitors', async () => {
     await LlmLimiterModel.collection.insertMany([
       { largeModelCount: 10, slimModelCount: 100, updatedAt: MONDAY },
       { largeModelCount: 20, slimModelCount: 200, updatedAt: SATURDAY },
@@ -65,7 +55,7 @@ describe('getStats', () => {
     ]);
   });
 
-  it('should count each question id of each day', async () => {
+  it('should count the questions of each day by id', async () => {
     await MessageModel.collection.insertMany([
       { createdAt: SATURDAY, questionId: 'Q_SKILLS' },
       { createdAt: SATURDAY, questionId: 'Q_SKILLS' },
@@ -84,7 +74,7 @@ describe('getStats', () => {
     ]);
   });
 
-  it('should count each response id of each day', async () => {
+  it('should count the answers of each day by id', async () => {
     await MessageModel.collection.insertMany([
       { createdAt: SATURDAY, responseId: 'R_SKILLS' },
       { createdAt: SATURDAY, responseId: 'R_LLM' },
@@ -121,7 +111,7 @@ describe('getStats', () => {
     ]);
   });
 
-  it('should give how long the answers of each day took, in ms, but not the emails of the contact form', async () => {
+  it('should give how long the answers of each day took, in ms, without those that wait for an email to be sent', async () => {
     await MessageModel.collection.insertMany([
       { createdAt: SATURDAY, receivedAt: SATURDAY, repliedAt: new Date('2026-03-14T10:00:00.100Z') },
       { createdAt: SATURDAY, receivedAt: SATURDAY, repliedAt: new Date('2026-03-14T10:00:00.200Z') },
@@ -165,32 +155,24 @@ describe('getStats', () => {
 
     const { pricePerDayEvolution } = await getStats();
 
-    expect(pricePerDayEvolution?.slice(-2)).toStrictEqual([
+    const emptyDay = {
+      embeddingTokens: 0,
+      largeCompletionTokens: 0,
+      nbIntentRequest: 0,
+      price: null,
+      slimCompletionTokens: 0,
+    };
+    expect(pricePerDayEvolution?.slice(-3)).toStrictEqual([
       {
-        date: '2026-03-15',
-        embeddingTokens: 0,
-        largeCompletionTokens: 0,
-        nbIntentRequest: 0,
-        price: null,
-        slimCompletionTokens: 0,
+        date: '2026-03-14',
+        embeddingTokens: 2_000_000,
+        largeCompletionTokens: 500_000,
+        nbIntentRequest: 2,
+        price: 12, // in $: 2 for the embeddings, 8 for the large model, 1 for the slim one, 1 for the intents
+        slimCompletionTokens: 250_000,
       },
-      {
-        date: '2026-03-16',
-        embeddingTokens: 0,
-        largeCompletionTokens: 0,
-        nbIntentRequest: 0,
-        price: null,
-        slimCompletionTokens: 0,
-      },
+      { ...emptyDay, date: '2026-03-15' },
+      { ...emptyDay, date: '2026-03-16' },
     ]);
-    expect(pricePerDayEvolution?.at(-3)).toStrictEqual({
-      date: '2026-03-14',
-      embeddingTokens: 2_000_000,
-      largeCompletionTokens: 500_000,
-      nbIntentRequest: 2,
-      // in $: 2 for the embeddings, 8 for the large model, 1 for the slim one, 1 for the intents
-      price: 12,
-      slimCompletionTokens: 250_000,
-    });
   });
 });
