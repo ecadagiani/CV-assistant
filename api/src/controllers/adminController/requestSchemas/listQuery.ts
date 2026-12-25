@@ -8,7 +8,7 @@ import _ from 'lodash';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 
-import type { AdminResource, MongoFilter } from '../resources/types.ts';
+import type { AdminCollection, MongoFilter } from '../collections/types.ts';
 
 import { objectId } from './index.ts';
 
@@ -22,14 +22,14 @@ const positiveInteger = z
   .regex(/^[1-9]\d{0,8}$/, 'Expected a positive integer')
   .transform(Number);
 
-/** Lists the filters of a resource, by their name in `filters.<name>`. */
-export function getFilterTypes(resource: AdminResource): Record<string, AdminFilterType> {
-  return { ...resource.filters, ..._.mapValues(resource.computedFilters, 'type') };
+/** Lists the filters of a collection, by their name in `filters.<name>`. */
+export function getFilterTypes(collection: AdminCollection): Record<string, AdminFilterType> {
+  return { ...collection.filters, ..._.mapValues(collection.computedFilters, 'type') };
 }
 
-/** The schema of the query string that lists a resource. It refuses any other parameter. */
-export const listQuerySchema = _.memoize((resource: AdminResource): z.ZodType<ListQuery> => {
-  const { computedFilters = {}, defaultSort, filters, listFields } = resource;
+/** The schema of the query string that lists a collection. It refuses any other parameter. */
+export const listQuerySchema = _.memoize((collection: AdminCollection): z.ZodType<ListQuery> => {
+  const { computedFilters = {}, defaultSort, filters, listFields } = collection;
   const sortableFields = ['_id', ...listFields, ...Object.keys(filters)];
 
   const conditions: Record<string, z.ZodType<MongoFilter | undefined>> = {};

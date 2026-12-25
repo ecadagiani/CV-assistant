@@ -1,26 +1,26 @@
 import type { Route } from 'src/services/route';
 
+import { getDescriptor } from 'src/collections';
+import DocumentEdit from 'src/features/collection/DocumentEdit';
+import DocumentList from 'src/features/collection/DocumentList';
+import DocumentNew from 'src/features/collection/DocumentNew';
+import DocumentPage from 'src/features/collection/DocumentPage';
 import Dashboard from 'src/features/dashboard/Dashboard';
-import ResourceEdit from 'src/features/resource/ResourceEdit';
-import ResourceList from 'src/features/resource/ResourceList';
-import ResourceNew from 'src/features/resource/ResourceNew';
-import ResourceShow from 'src/features/resource/ResourceShow';
-import { getDescriptor } from 'src/resources';
 
 /** The screen of a route. Its key gives it a new state for another collection or another document. */
 function Screen({ route }: { route: Route }) {
   if (route.page === 'dashboard') return <Dashboard />;
 
-  const descriptor = getDescriptor(route.resource);
+  const descriptor = getDescriptor(route.collection);
   switch (route.page) {
     case 'edit':
-      return <ResourceEdit descriptor={descriptor} id={route.id} key={route.id} listQuery={route.listQuery} />;
+      return <DocumentEdit descriptor={descriptor} id={route.id} key={route.id} listQuery={route.listQuery} />;
     case 'list':
-      return <ResourceList descriptor={descriptor} key={route.resource} query={route.query} />;
+      return <DocumentList descriptor={descriptor} key={route.collection} query={route.query} />;
     case 'new':
-      return <ResourceNew descriptor={descriptor} key={route.resource} />;
+      return <DocumentNew descriptor={descriptor} key={route.collection} />;
     case 'show':
-      return <ResourceShow descriptor={descriptor} id={route.id} key={route.id} listQuery={route.listQuery} />;
+      return <DocumentPage descriptor={descriptor} id={route.id} key={route.id} listQuery={route.listQuery} />;
   }
 }
 

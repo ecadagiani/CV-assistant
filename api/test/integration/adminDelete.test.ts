@@ -4,7 +4,7 @@ import type { AdminListResponse } from '@cv-assistant/contract/admin.ts';
 import { Types } from 'mongoose';
 import { describe, expect, it } from 'vitest';
 
-import { isIpBanned } from '../../src/controllers/ipController.ts';
+import { isIpBanned } from '../../src/controllers/banController.ts';
 import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
 import { getAllSettings } from '../../src/controllers/settingController/index.ts';
 import { ConversationModel } from '../../src/models/conversation.ts';

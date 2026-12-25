@@ -14,9 +14,14 @@ import {
 } from '../../src/controllers/settingController/index.ts';
 import { SettingModel } from '../../src/models/setting.ts';
 import { initDatabase } from '../../src/startup/index.ts';
+import { contentOf } from './helpers/chatEvents.ts';
+import { useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
+import { scriptLlm } from './helpers/fakeChatProvider.ts';
+import { ask, connectVisitor } from './helpers/visitor.ts';
 
 useTestDatabase();
+useChatServer();
 
 // the types forbid it, but not a typo in a script
 const UNKNOWN_KEY = 'NOT_A_SETTING' as SettingKey;
@@ -88,6 +93,13 @@ describe('a setting, when the API reads it', () => {
     expect(await getSetting('DETECT_LANGUAGE_TIMEOUT')).toBe(1500);
   });
 
+  it('should have its default value when the one of the database has the wrong type', async () => {
+    await SettingModel.updateOne({ key: 'LLM_SLIM_MODEL_GLOBAL_LIMIT' }, { value: '10 000' });
+    clearSettingsCache();
+
+    expect(await getSetting('LLM_SLIM_MODEL_GLOBAL_LIMIT')).toBe(6000);
+  });
+
   it('should throw when its key is unknown', async () => {
     await expect(getSetting(UNKNOWN_KEY)).rejects.toThrow("Setting 'NOT_A_SETTING' not found");
     await expect(getSettings('LLM_TIMEOUT', UNKNOWN_KEY)).rejects.toThrow("Setting 'NOT_A_SETTING' not found");
@@ -103,5 +115,18 @@ describe('a setting, when the API reads it', () => {
       description: 'A test setting',
       value: 'first',
     });
+  });
+});
+
+describe('the chat', () => {
+  it('should still give the answers of the LLM when every setting has a value of the wrong type', async () => {
+    const visitor = await connectVisitor();
+    await SettingModel.updateMany({}, { value: ['mistyped'] });
+    clearSettingsCache();
+    scriptLlm({ texts: ['Robin sails.'] });
+
+    const { answer } = await ask(visitor, 'Does Robin sail?');
+
+    expect(contentOf(answer.responses[0])).toStrictEqual({ isVerified: false, text: 'Robin sails.' });
   });
 });

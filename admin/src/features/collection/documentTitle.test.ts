@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getDescriptor } from 'src/resources';
+import { getDescriptor } from 'src/collections';
 
 import { documentTitle } from './documentTitle';
 
@@ -21,8 +21,8 @@ describe('documentTitle', () => {
     // an empty title, and a ban without a value
     ['settings', { _id: ID, key: ' ' }, 'Setting …e5f60718'],
     ['bans', { _id: ID, type: 'IP' }, 'Ban …e5f60718'],
-  ] as const)('should name a document of the %s %j', (resource, doc, title) => {
-    expect(documentTitle(getDescriptor(resource), ID, doc)).toBe(title);
+  ] as const)('should name a document of the %s %j', (collection, doc, title) => {
+    expect(documentTitle(getDescriptor(collection), ID, doc)).toBe(title);
   });
 
   it('should name a document by the end of its id while it loads', () => {

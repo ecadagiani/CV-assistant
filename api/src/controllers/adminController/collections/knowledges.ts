@@ -4,7 +4,7 @@ import { matches } from '@cv-assistant/contract/schema.ts';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 
-import type { AdminDocument, AdminResource } from './types.ts';
+import type { AdminCollection, AdminDocument } from './types.ts';
 
 import { deleteVectorDocuments } from '../../../infra/redis/vectorDocuments.ts';
 import { KnowledgeModel } from '../../../models/knowledge.ts';
@@ -15,7 +15,7 @@ import { DATE_FILTERS, readString } from './shared.ts';
 const knowledgeBodySchema = matches<AdminKnowledgeInput>()(z.strictObject(newKnowledgeSchema.shape));
 
 /** What the LLM knows, found by the embedding of each text. */
-export const knowledges: AdminResource = {
+export const knowledges: AdminCollection = {
   beforeSave: embedKnowledge,
   createBodySchema: knowledgeBodySchema,
   defaultSort: { by: 'key', direction: 'asc' },

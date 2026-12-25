@@ -18,7 +18,7 @@ export const admin = [
   {
     files: ['admin/**/*.{js,jsx,mjs,cjs,ts,tsx}'],
     rules: {
-      'check-file/folder-match-with-fex': ['error', { '*.tsx': '**/src/{app,features,resources,ui}/**/' }],
+      'check-file/folder-match-with-fex': ['error', { '*.tsx': '**/src/{app,collections,features,ui}/**/' }],
       // the dev tools are declared once, in the package.json of the root: only the tests and the configs import them
       'import-x/no-extraneous-dependencies': [
         'error',
@@ -28,8 +28,8 @@ export const admin = [
         },
       ],
       // The admin shares the contract with the API, and nothing else. In src, from top to bottom: app chooses the screen,
-      // features are the screens, resources describe each collection, ui holds the generic components and alone sees
-      // Mantine, hooks and services talk to the API, and utils know no UI.
+      // features are the screens, collections holds the descriptors that they read, ui holds the generic components and
+      // alone sees Mantine, hooks and services talk to the API, and utils know no UI.
       // Each zone lists what a layer may import, so a new folder is forbidden until a zone allows it.
       'import-x/no-restricted-paths': [
         'error',
@@ -48,22 +48,22 @@ export const admin = [
               target: './src/main.tsx',
             },
             {
-              except: ['./app', './features', './hooks', './resources', './services', './ui', './utils'],
+              except: ['./app', './collections', './features', './hooks', './services', './ui', './utils'],
               from: './src',
               message: 'app chooses the screen.',
               target: './src/app',
             },
             ...readdirSync(path.join(ADMIN, 'src/features')).map((feature) => ({
-              except: [`./features/${feature}`, './hooks', './resources', './services', './ui', './utils'],
+              except: ['./collections', `./features/${feature}`, './hooks', './services', './ui', './utils'],
               from: './src',
               message: 'a feature imports no other feature: app chooses between them.',
               target: `./src/features/${feature}`,
             })),
             {
-              except: ['./hooks', './resources', './services', './ui', './utils'],
+              except: ['./collections', './hooks', './services', './ui', './utils'],
               from: './src',
-              message: 'resources describe the collections: they know no screen.',
-              target: './src/resources',
+              message: 'a collection is described as data: it knows no screen.',
+              target: './src/collections',
             },
             {
               except: ['./hooks', './ui', './utils'],
@@ -101,7 +101,7 @@ export const admin = [
   },
   // a descriptor is data, not a component: its file is in camelCase, even with JSX
   {
-    files: ['admin/src/resources/*.{ts,tsx}'],
+    files: ['admin/src/collections/*.{ts,tsx}'],
     rules: {
       'check-file/filename-naming-convention': [
         'error',

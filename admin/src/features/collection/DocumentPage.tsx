@@ -1,4 +1,4 @@
-import type { AnyResourceDescriptor } from 'src/resources/descriptor';
+import type { AnyCollectionDescriptor } from 'src/collections/descriptor';
 import type { AdminShowDocument } from 'src/services/schemas';
 
 import { useAdminQuery } from 'src/hooks/useAdminQuery';
@@ -18,15 +18,15 @@ import Value from 'src/ui/Value';
 import { deleteWarning } from './deleteWarning';
 import { documentTitle } from './documentTitle';
 
-type ResourceShowProps = {
-  descriptor: AnyResourceDescriptor;
+type DocumentPageProps = {
+  descriptor: AnyCollectionDescriptor;
   id: string;
   /** The query of the list that the page was opened from: its way back, and where a deletion leads. */
   listQuery: undefined | URLSearchParams;
 };
 
 /** The sections of the descriptor, then the whole document as JSON. */
-function DocumentDetails({ descriptor, doc }: { descriptor: AnyResourceDescriptor; doc: AdminShowDocument }) {
+function DocumentDetails({ descriptor, doc }: { descriptor: AnyCollectionDescriptor; doc: AdminShowDocument }) {
   return (
     <>
       {descriptor.sections.map(({ fields, title }, index) => (
@@ -45,7 +45,7 @@ function DocumentDetails({ descriptor, doc }: { descriptor: AnyResourceDescripto
   );
 }
 
-function ResourceShow({ descriptor, id, listQuery }: ResourceShowProps) {
+function DocumentPage({ descriptor, id, listQuery }: DocumentPageProps) {
   const { deletionNote, form, label, name } = descriptor;
   const path = documentPath(name, id);
   const documentQuery = useAdminQuery(path, showDocumentSchema);
@@ -69,7 +69,7 @@ function ResourceShow({ descriptor, id, listQuery }: ResourceShowProps) {
               warning={deleteWarning('this document', deletionNote)}
             />
             {form && (
-              <Button href={routeHref({ id, listQuery, page: 'edit', resource: name })} variant="primary">
+              <Button href={routeHref({ collection: name, id, listQuery, page: 'edit' })} variant="primary">
                 Edit
               </Button>
             )}
@@ -92,4 +92,4 @@ function ResourceShow({ descriptor, id, listQuery }: ResourceShowProps) {
   );
 }
 
-export default ResourceShow;
+export default DocumentPage;

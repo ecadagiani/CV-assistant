@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { FormField } from 'src/resources/descriptor';
+import type { FormField } from 'src/collections/descriptor';
 
 import { AdminApiError, adminFetch } from 'src/services/api';
 import Theme from 'src/ui/Theme';
 
-import ResourceForm from './ResourceForm';
+import DocumentForm from './DocumentForm';
 
 vi.mock('src/services/api', { spy: true });
 
@@ -15,11 +15,11 @@ const FIELDS: FormField[] = [
   { input: 'textarea', label: 'Reason', name: 'reason', required: true },
 ];
 
-describe('ResourceForm', () => {
+describe('DocumentForm', () => {
   it('should ask for the empty required fields before it calls the API', () => {
     render(
       <Theme>
-        <ResourceForm cancelHref="#/bans" fields={FIELDS} onSaved={vi.fn()} resource="bans" />
+        <DocumentForm cancelHref="#/bans" collection="bans" fields={FIELDS} onSaved={vi.fn()} />
       </Theme>,
     );
 
@@ -32,7 +32,7 @@ describe('ResourceForm', () => {
   it('should drop only the error of the field that changes', () => {
     render(
       <Theme>
-        <ResourceForm cancelHref="#/bans" fields={FIELDS} onSaved={vi.fn()} resource="bans" />
+        <DocumentForm cancelHref="#/bans" collection="bans" fields={FIELDS} onSaved={vi.fn()} />
       </Theme>,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
@@ -48,7 +48,7 @@ describe('ResourceForm', () => {
     const onSaved = vi.fn();
     render(
       <Theme>
-        <ResourceForm cancelHref="#/bans" fields={FIELDS} onSaved={onSaved} resource="bans" />
+        <DocumentForm cancelHref="#/bans" collection="bans" fields={FIELDS} onSaved={onSaved} />
       </Theme>,
     );
     fireEvent.change(screen.getByRole('textbox', { name: /^Value/ }), { target: { value: '10.0.0.9' } });
@@ -68,7 +68,7 @@ describe('ResourceForm', () => {
     );
     render(
       <Theme>
-        <ResourceForm cancelHref="#/bans" fields={FIELDS} onSaved={vi.fn()} resource="bans" stored={stored} />
+        <DocumentForm cancelHref="#/bans" collection="bans" fields={FIELDS} onSaved={vi.fn()} stored={stored} />
       </Theme>,
     );
     fireEvent.change(screen.getByRole('textbox', { name: /^Value/ }), { target: { value: '10.0.0.2' } });

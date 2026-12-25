@@ -2,6 +2,9 @@ import type { SettingKey, SettingValue } from './defaults.ts';
 
 import { SettingModel } from '../../models/setting.ts';
 import { cacheRead } from '../../utils/cache.ts';
+import { logError } from '../../utils/logger.ts';
+import { getDefaultValue } from './defaults.ts';
+import { settingValueSchema } from './valueSchema.ts';
 
 /** Every setting of the database by its key: the defaults, and any key added since. */
 type Settings = Record<string, unknown>;
@@ -14,7 +17,15 @@ export const getAllSettings = settingsCache.get;
 
 async function readAllSettings(): Promise<Settings> {
   const settings = await SettingModel.find();
-  return Object.fromEntries(settings.map(({ key, value }) => [key, value]));
+  return Object.fromEntries(settings.map(({ key, value }) => [key, parseOrDefault(key, value)]));
+}
+
+/** Gives the default rather than throw: one bad value in the database must not silence the chat. */
+function parseOrDefault(key: string, value: unknown): unknown {
+  const { data, success } = settingValueSchema(key).safeParse(value);
+  if (success) return data;
+  logError({}, `Setting '${key}' has a value of the wrong type: its default is used instead`);
+  return getDefaultValue(key);
 }
 
 /** Inserts a setting, unless its key exists: a value edited in the admin stays. Tells whether it was inserted. */
@@ -43,6 +54,6 @@ export async function getSettings<Key extends SettingKey>(...keys: Key[]): Promi
 function readSetting<Key extends SettingKey>(settings: Settings, key: Key): SettingValue<Key> {
   const value = settings[key];
   if (value === undefined) throw new Error(`Setting '${key}' not found`);
-  // nothing checks a value edited in the admin: it is trusted to have kept the type of its default
+  // parseOrDefault gave it the type of its default
   return value as SettingValue<Key>;
 }

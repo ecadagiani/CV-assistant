@@ -4,7 +4,7 @@ import type { Column } from 'src/ui/DataTable/types';
 import DataTable from 'src/ui/DataTable';
 import TextCell from 'src/ui/TextCell';
 
-import type { ResourceDescriptor } from './descriptor';
+import type { CollectionDescriptor } from './descriptor';
 
 import { ROW_NUMBER, TIMESTAMP_COLUMNS, TIMESTAMP_FIELDS } from './shared';
 import ChatLink from './views/ChatLink';
@@ -15,18 +15,18 @@ type MessageRow = NonNullable<AdminConversationShow['messages']>[number];
 
 const MESSAGE_COLUMNS: Column<MessageRow>[] = [
   ROW_NUMBER,
-  { label: 'Message', value: (message) => <ReferenceCell id={message._id} resource="messages" /> },
+  { label: 'Message', value: (message) => <ReferenceCell collection="messages" id={message._id} /> },
   { label: 'Question ID', value: (message) => message.questionId },
   { label: 'Response ID', value: (message) => message.responseId },
 ];
 
 /** Created by the chat. */
-export const conversations: ResourceDescriptor<'conversations'> = {
+export const conversations: CollectionDescriptor<'conversations'> = {
   columns: [
     {
       label: 'User',
       sortBy: 'user',
-      value: (conversation) => <ReferenceCell id={conversation.user} resource="users" />,
+      value: (conversation) => <ReferenceCell collection="users" id={conversation.user} />,
     },
     { label: 'Language', sortBy: 'language', value: (conversation) => conversation.language },
     { label: 'Origin', sortBy: 'origin', value: (conversation) => <TextCell value={conversation.origin} /> },
@@ -41,7 +41,11 @@ export const conversations: ResourceDescriptor<'conversations'> = {
   sections: [
     {
       fields: [
-        { label: 'User', span: 6, value: (conversation) => <ReferenceLink id={conversation.user} resource="users" /> },
+        {
+          label: 'User',
+          span: 6,
+          value: (conversation) => <ReferenceLink collection="users" id={conversation.user} />,
+        },
         {
           label: 'Chat of the user',
           span: 6,

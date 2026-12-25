@@ -5,13 +5,12 @@ import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 const CHART_COUNT = 14;
 
 test('draws the figures and the charts', async ({ api, page }) => {
-  // null, as for a limit that is not a number
-  api.stats = { ...STATS_SAMPLE, conversationCount: 1234, llmAnswersLeft: { large: 1480, slim: null } };
+  api.stats = { ...STATS_SAMPLE, conversationCount: 1234, llmAnswersLeft: { large: 1480, slim: 9200 } };
   await openSignedIn(page);
 
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Number of conversations/ })).toContainText('1,234');
-  await expect(page.getByText('Slim LLM generations left this month').locator('..')).toContainText('—');
+  await expect(page.getByText('Slim LLM generations left this month').locator('..')).toContainText('9,200');
   await expect(page.getByRole('img')).toHaveCount(CHART_COUNT);
   await expect(page.getByRole('img', { name: 'Message compute time over the last month' })).toBeVisible();
 });

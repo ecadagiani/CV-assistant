@@ -8,7 +8,7 @@ import LongText from 'src/ui/LongText';
 import TextCell from 'src/ui/TextCell';
 import { formatDistance, shortText } from 'src/utils/format';
 
-import type { ResourceDescriptor } from './descriptor';
+import type { CollectionDescriptor } from './descriptor';
 
 import { TIMESTAMP_COLUMNS, TIMESTAMP_FIELDS } from './shared';
 import NearestCaches from './views/NearestCaches';
@@ -23,8 +23,8 @@ const RESPONSE_COLUMNS: Column<AdminSemanticCacheResponse>[] = [
   { label: 'Response', value: (response) => <LongText text={response.response} /> },
   { label: 'Tool calls', value: (response) => response.toolCalls },
   {
-    label: 'Searched knowledges',
-    value: (response) => <ReferenceLinks ids={response.searchedKnowledges} resource="knowledges" />,
+    label: 'Knowledge entries searched',
+    value: (response) => <ReferenceLinks collection="knowledges" ids={response.searchedKnowledges} />,
   },
 ];
 
@@ -32,11 +32,11 @@ const QUERY_COLUMNS: Column<AdminSemanticCacheQuery>[] = [
   { label: 'Question', value: (query) => query.question },
   { label: 'Distance', numeric: true, value: (query) => formatDistance(query.distance) },
   { label: 'Used', value: (query) => query.wasUsed },
-  { label: 'Message', value: (query) => <ReferenceCell id={query.message} resource="messages" /> },
+  { label: 'Message', value: (query) => <ReferenceCell collection="messages" id={query.message} /> },
 ];
 
 /** The answers of the LLM that the chat gives again. Created by the chat. */
-export const semanticCaches: ResourceDescriptor<'semantic-caches'> = {
+export const semanticCaches: CollectionDescriptor<'semantic-caches'> = {
   actions: [
     {
       label: 'Re-embed',
@@ -68,7 +68,13 @@ export const semanticCaches: ResourceDescriptor<'semantic-caches'> = {
       label: 'Use cache',
       name: 'shouldUseCache',
     },
-    { description: 'A new question is embedded again.', input: 'textarea', label: 'Question', name: 'question' },
+    {
+      description: 'A new question is embedded again.',
+      input: 'textarea',
+      label: 'Question',
+      name: 'question',
+      required: true,
+    },
     { description: LIST_DESCRIPTION, input: 'json', label: 'Responses', name: 'responses' },
     { description: LIST_DESCRIPTION, input: 'json', label: 'Queries', name: 'queries' },
   ],

@@ -3,32 +3,32 @@ import type { Request, Response } from 'express';
 
 import { listQuerySchema } from '../../../controllers/adminController/requestSchemas/listQuery.ts';
 import { sendNotFound, sendRequestError } from '../errors.ts';
-import { getIdOr400, getResourceOr404 } from './params.ts';
+import { getCollectionOr404, getIdOr400 } from './params.ts';
 
 /** Answers one page of documents, with only the fields that the list shows. */
 export async function listDocuments(req: Request, res: Response): Promise<void> {
-  const resource = getResourceOr404(req, res);
-  if (!resource) return;
-  const query = listQuerySchema(resource).safeParse(req.query);
+  const collection = getCollectionOr404(req, res);
+  if (!collection) return;
+  const query = listQuerySchema(collection).safeParse(req.query);
   if (!query.success) {
     sendRequestError(res, query.error);
     return;
   }
   const { filter, limit, skip, sort } = query.data;
   const [items, total] = await Promise.all([
-    resource.model.find(filter, resource.listFields.join(' ')).sort(sort).skip(skip).limit(limit).lean(),
-    resource.model.countDocuments(filter),
+    collection.model.find(filter, collection.listFields.join(' ')).sort(sort).skip(skip).limit(limit).lean(),
+    collection.model.countDocuments(filter),
   ]);
   res.json({ items, total } satisfies AdminListResponse<unknown>);
 }
 
 /** Answers a whole document, with the documents that its collection populates. */
 export async function showDocument(req: Request, res: Response): Promise<void> {
-  const resource = getResourceOr404(req, res);
-  const id = resource && getIdOr400(req, res);
-  if (!resource || !id) return;
-  const query = resource.model.findById(id);
-  if (resource.showPopulate) query.populate(resource.showPopulate);
+  const collection = getCollectionOr404(req, res);
+  const id = collection && getIdOr400(req, res);
+  if (!collection || !id) return;
+  const query = collection.model.findById(id);
+  if (collection.showPopulate) query.populate(collection.showPopulate);
   const doc: unknown = await query.lean();
   if (doc) res.json(doc);
   else sendNotFound(res);

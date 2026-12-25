@@ -5,63 +5,63 @@
 import type { AdminBulkDeleteResponse } from '@cv-assistant/contract/admin.ts';
 import type { Request, Response } from 'express';
 
-import type { AdminDocument, AdminResource } from '../../../controllers/adminController/resources/types.ts';
+import type { AdminCollection, AdminDocument } from '../../../controllers/adminController/collections/types.ts';
 
 import { bulkDeleteBodySchema } from '../../../controllers/adminController/requestSchemas/index.ts';
 import { logError } from '../../../utils/logger.ts';
 import { sendError, sendNotFound, sendRequestError } from '../errors.ts';
-import { getIdOr400, getResourceOr404 } from './params.ts';
+import { getCollectionOr404, getIdOr400 } from './params.ts';
 
 export async function createDocument(req: Request, res: Response): Promise<void> {
-  const resource = getResourceOr404(req, res);
-  if (!resource) return;
-  if (!resource.createBodySchema) {
-    sendError(res, 404, `No create on ${resource.name}`);
+  const collection = getCollectionOr404(req, res);
+  if (!collection) return;
+  if (!collection.createBodySchema) {
+    sendError(res, 404, `No create on ${collection.name}`);
     return;
   }
-  const body = resource.createBodySchema.safeParse(req.body);
+  const body = collection.createBodySchema.safeParse(req.body);
   if (!body.success) {
     sendRequestError(res, body.error);
     return;
   }
-  await saveDocument(res, resource, new resource.model(body.data) as AdminDocument);
+  await saveDocument(res, collection, new collection.model(body.data) as AdminDocument);
 }
 
 /** The body holds any part of the fields that the collection lets the admin write. */
 export async function updateDocument(req: Request, res: Response): Promise<void> {
-  const resource = getResourceOr404(req, res);
-  if (!resource) return;
-  if (!resource.updateBodySchema) {
-    sendError(res, 404, `No update on ${resource.name}`);
+  const collection = getCollectionOr404(req, res);
+  if (!collection) return;
+  if (!collection.updateBodySchema) {
+    sendError(res, 404, `No update on ${collection.name}`);
     return;
   }
   const id = getIdOr400(req, res);
   if (!id) return;
-  const body = resource.updateBodySchema.partial().safeParse(req.body);
+  const body = collection.updateBodySchema.partial().safeParse(req.body);
   if (!body.success) {
     sendRequestError(res, body.error);
     return;
   }
-  const doc = await resource.model.findById<AdminDocument>(id);
+  const doc = await collection.model.findById<AdminDocument>(id);
   if (!doc) {
     sendNotFound(res);
     return;
   }
-  await saveDocument(res, resource, doc.set(body.data));
+  await saveDocument(res, collection, doc.set(body.data));
 }
 
 export async function deleteDocument(req: Request, res: Response): Promise<void> {
-  const resource = getResourceOr404(req, res);
-  const id = resource && getIdOr400(req, res);
-  if (!resource || !id) return;
-  if (await deleteById(resource, id)) res.status(204).end();
+  const collection = getCollectionOr404(req, res);
+  const id = collection && getIdOr400(req, res);
+  if (!collection || !id) return;
+  if (await deleteById(collection, id)) res.status(204).end();
   else sendNotFound(res);
 }
 
 /** Answers how many of the documents existed. */
 export async function deleteDocuments(req: Request, res: Response): Promise<void> {
-  const resource = getResourceOr404(req, res);
-  if (!resource) return;
+  const collection = getCollectionOr404(req, res);
+  if (!collection) return;
   const body = bulkDeleteBodySchema.safeParse(req.body);
   if (!body.success) {
     sendRequestError(res, body.error);
@@ -69,50 +69,50 @@ export async function deleteDocuments(req: Request, res: Response): Promise<void
   }
   let deleted = 0;
   for (const id of body.data.ids) {
-    if (await deleteById(resource, id)) deleted++;
+    if (await deleteById(collection, id)) deleted++;
   }
   res.json({ deleted } satisfies AdminBulkDeleteResponse);
 }
 
 /** Validates, saves and answers the document, or answers why it is refused. */
-async function saveDocument(res: Response, resource: AdminResource, doc: AdminDocument): Promise<void> {
+async function saveDocument(res: Response, collection: AdminCollection, doc: AdminDocument): Promise<void> {
   const isCreation = doc.isNew;
   // a path set to the value it had is not one of them
   const modifiedPaths = doc.directModifiedPaths();
   try {
     await doc.validate();
-    await resource.beforeSave?.(doc);
-    await saveOrUndo(resource, doc);
+    await collection.beforeSave?.(doc);
+    await saveOrUndo(collection, doc);
   } catch (error) {
     if (sendRequestError(res, error)) return;
     throw error;
   }
-  resource.afterWrite?.(doc, modifiedPaths);
+  collection.afterWrite?.(doc, modifiedPaths);
   res.status(isCreation ? 201 : 200).json(doc);
 }
 
 /** Undoes what `beforeSave` wrote outside MongoDB when a new document cannot be saved. */
-async function saveOrUndo(resource: AdminResource, doc: AdminDocument): Promise<void> {
+async function saveOrUndo(collection: AdminCollection, doc: AdminDocument): Promise<void> {
   try {
     await doc.save();
   } catch (error) {
-    if (doc.isNew) await undoCreation(resource, doc);
+    if (doc.isNew) await undoCreation(collection, doc);
     throw error;
   }
 }
 
-async function undoCreation(resource: AdminResource, doc: AdminDocument): Promise<void> {
+async function undoCreation(collection: AdminCollection, doc: AdminDocument): Promise<void> {
   try {
-    await resource.onCreateFailed?.(doc);
+    await collection.onCreateFailed?.(doc);
   } catch (error) {
     logError({}, 'Admin create undo error', error);
   }
 }
 
 /** Returns false when the document does not exist. */
-async function deleteById(resource: AdminResource, id: string): Promise<boolean> {
-  const doc = await resource.model.findOneAndDelete<AdminDocument>({ _id: id });
+async function deleteById(collection: AdminCollection, id: string): Promise<boolean> {
+  const doc = await collection.model.findOneAndDelete<AdminDocument>({ _id: id });
   if (!doc) return false;
-  resource.afterWrite?.(doc, []);
+  collection.afterWrite?.(doc, []);
   return true;
 }

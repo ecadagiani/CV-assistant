@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { AnyResourceDescriptor } from 'src/resources/descriptor';
+import type { AnyCollectionDescriptor } from 'src/collections/descriptor';
 
 import { useAdminQuery } from 'src/hooks/useAdminQuery';
 import { useMeta } from 'src/hooks/useMeta';
@@ -20,9 +20,9 @@ import ListActions from './ListActions';
 const COMMON_FILTER_LABELS = { _id: 'ID', createdAt: 'Created at', updatedAt: 'Updated at' };
 const NO_SELECTION: ReadonlySet<string> = new Set();
 
-type ResourceListProps = { descriptor: AnyResourceDescriptor; query: URLSearchParams };
+type DocumentListProps = { descriptor: AnyCollectionDescriptor; query: URLSearchParams };
 
-function ResourceList({ descriptor, query }: ResourceListProps) {
+function DocumentList({ descriptor, query }: DocumentListProps) {
   const { filterLabels, filterOptionLabels, label, name } = descriptor;
   const { filters } = useMeta();
   const path = listPath(name, query);
@@ -102,4 +102,4 @@ function ResourceList({ descriptor, query }: ResourceListProps) {
   );
 }
 
-export default ResourceList;
+export default DocumentList;

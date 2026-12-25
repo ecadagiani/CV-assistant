@@ -1,4 +1,4 @@
-import type { AnyResourceDescriptor } from 'src/resources/descriptor';
+import type { AnyCollectionDescriptor } from 'src/collections/descriptor';
 
 import { routeHref } from 'src/services/route';
 import Button from 'src/ui/Button';
@@ -7,7 +7,7 @@ import ConfirmButton from 'src/ui/ConfirmButton';
 import { deleteWarning } from './deleteWarning';
 
 type ListActionsProps = {
-  descriptor: AnyResourceDescriptor;
+  descriptor: AnyCollectionDescriptor;
   filterCount: number;
   onActionStarted: (label: string) => void;
   onDeleteSelected: () => Promise<void>;
@@ -47,10 +47,10 @@ function ListActions({
         disabled={selectedCount === 0}
         label={withCount('Delete selection', selectedCount)}
         onConfirm={onDeleteSelected}
-        warning={deleteWarning(`${selectedCount} selected ${label.toLowerCase()}`, deletionNote)}
+        warning={deleteWarning(`the selected ${label.toLowerCase()} (${selectedCount})`, deletionNote)}
       />
       {canCreate && (
-        <Button href={routeHref({ page: 'new', resource: name })} variant="primary">
+        <Button href={routeHref({ collection: name, page: 'new' })} variant="primary">
           New
         </Button>
       )}

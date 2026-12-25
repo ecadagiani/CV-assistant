@@ -12,6 +12,6 @@ describe('useRoute', () => {
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     });
 
-    expect(result.current).toStrictEqual({ page: 'new', resource: 'bans' });
+    expect(result.current).toStrictEqual({ collection: 'bans', page: 'new' });
   });
 });

@@ -2,8 +2,8 @@ import type { SubmitEvent } from 'react';
 
 import { useState } from 'react';
 
-import type { AdminResourceName } from '@cv-assistant/contract/admin.ts';
-import type { FormField } from 'src/resources/descriptor';
+import type { AdminCollectionName } from '@cv-assistant/contract/admin.ts';
+import type { FormField } from 'src/collections/descriptor';
 
 import Button from 'src/ui/Button';
 import Field from 'src/ui/Field';
@@ -16,18 +16,18 @@ import type { FormErrors } from './saveDocument';
 import { buildBody, newDrafts } from './drafts';
 import { saveDocument, toFormErrors } from './saveDocument';
 
-type ResourceFormProps = {
+type DocumentFormProps = {
   cancelHref: string;
+  collection: AdminCollectionName;
   fields: readonly FormField[];
   /** Receives the id of the saved document. */
   onSaved: (id: string) => void;
-  resource: AdminResourceName;
   /** The document to edit, and the texts that its fields start from. Without it, the form creates one. */
   stored?: { drafts: Drafts; id: string };
 };
 
 /** The fields of a document. A refused save says what to correct, under each field or above them all. */
-function ResourceForm({ cancelHref, fields, onSaved, resource, stored }: ResourceFormProps) {
+function DocumentForm({ cancelHref, collection, fields, onSaved, stored }: DocumentFormProps) {
   const [drafts, setDrafts] = useState(stored?.drafts ?? newDrafts(fields));
   const [isSaving, setIsSaving] = useState(false);
   // kept with the drafts it was about: the error of a field shows until the field changes
@@ -45,7 +45,7 @@ function ResourceForm({ cancelHref, fields, onSaved, resource, stored }: Resourc
     setRefusal(undefined);
     setIsSaving(true);
     try {
-      onSaved(await saveDocument(resource, result.body, id));
+      onSaved(await saveDocument(collection, result.body, id));
     } catch (failure) {
       setRefusal({ drafts, errors: toFormErrors(failure, fields) });
       setIsSaving(false);
@@ -96,4 +96,4 @@ function ResourceForm({ cancelHref, fields, onSaved, resource, stored }: Resourc
   );
 }
 
-export default ResourceForm;
+export default DocumentForm;

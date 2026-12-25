@@ -1,10 +1,8 @@
-import type { AdminResourceName, AdminStats } from '@cv-assistant/contract/admin.ts';
-
-import { EMPTY } from 'src/utils/format';
+import type { AdminCollectionName, AdminStats } from '@cv-assistant/contract/admin.ts';
 
 type Figure = {
   /** The collection that it counts: its card links to the list. */
-  resource?: AdminResourceName;
+  collection?: AdminCollectionName;
   /** Its share of a wide screen. */
   span: 'half' | 'quarter';
   title: string;
@@ -14,19 +12,16 @@ type Figure = {
 const INTEGER = new Intl.NumberFormat('en', { maximumFractionDigits: 0 });
 const ONE_DECIMAL = new Intl.NumberFormat('en', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
-/** A null means that the limit is not a number: a 0 would mislead. */
-const formatRemaining = (count: null | number) => (count === null ? EMPTY : INTEGER.format(count));
-
 export function getFigures(stats: AdminStats): Figure[] {
   return [
-    { resource: 'users', span: 'quarter', title: 'Number of users', value: INTEGER.format(stats.userCount) },
+    { collection: 'users', span: 'quarter', title: 'Number of users', value: INTEGER.format(stats.userCount) },
     {
-      resource: 'conversations',
+      collection: 'conversations',
       span: 'quarter',
       title: 'Number of conversations',
       value: INTEGER.format(stats.conversationCount),
     },
-    { resource: 'messages', span: 'quarter', title: 'Number of messages', value: INTEGER.format(stats.messageCount) },
+    { collection: 'messages', span: 'quarter', title: 'Number of messages', value: INTEGER.format(stats.messageCount) },
     {
       span: 'quarter',
       title: 'Average number of messages per conversation',
@@ -35,12 +30,12 @@ export function getFigures(stats: AdminStats): Figure[] {
     {
       span: 'half',
       title: 'Large LLM generations left this month',
-      value: formatRemaining(stats.llmAnswersLeft.large),
+      value: INTEGER.format(stats.llmAnswersLeft.large),
     },
     {
       span: 'half',
       title: 'Slim LLM generations left this month',
-      value: formatRemaining(stats.llmAnswersLeft.slim),
+      value: INTEGER.format(stats.llmAnswersLeft.slim),
     },
   ];
 }

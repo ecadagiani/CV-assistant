@@ -5,23 +5,23 @@ import express from 'express';
 import _ from 'lodash';
 
 import { FRONT_URL } from '../../config.ts';
+import { ADMIN_COLLECTIONS } from '../../controllers/adminController/collections/index.ts';
 import { getFilterTypes } from '../../controllers/adminController/requestSchemas/listQuery.ts';
-import { ADMIN_RESOURCES } from '../../controllers/adminController/resources/index.ts';
 import { getStats } from '../../controllers/dbController/stats/index.ts';
 import { reindexEmbeddings } from '../../controllers/llmController/reindex.ts';
-import { getNearestSemanticCache, reEmbedAllSemanticCache } from '../../controllers/llmController/semanticCache.ts';
+import { getNearestSemanticCaches, reEmbedAllSemanticCache } from '../../controllers/llmController/semanticCache.ts';
 import { SemanticCacheModel } from '../../models/semanticCache.ts';
 import { runInBackground } from '../../utils/background.ts';
+import { getIdOr400 } from './collectionRouter/params.ts';
 import { sendError, sendNotFound } from './errors.ts';
-import { getIdOr400 } from './resourceRouter/params.ts';
 
 /** The routes of the admin that are not the generic ones of a collection. */
 export const actionsRouter = express.Router();
 
 actionsRouter.get('/meta', (_req, res) => {
   res.json({
-    defaultSorts: _.mapValues(ADMIN_RESOURCES, (resource) => resource.defaultSort),
-    filters: _.mapValues(ADMIN_RESOURCES, getFilterTypes),
+    defaultSorts: _.mapValues(ADMIN_COLLECTIONS, (collection) => collection.defaultSort),
+    filters: _.mapValues(ADMIN_COLLECTIONS, getFilterTypes),
     frontUrl: FRONT_URL,
   } satisfies AdminMeta);
 });
@@ -57,10 +57,10 @@ async function listNearestCaches(req: Request, res: Response): Promise<void> {
     return;
   }
   // one more than the 5 to show: the closest is the cache itself
-  const { nearest, totalTokens } = await getNearestSemanticCache(semanticCache.question, 6);
+  const { nearest, totalTokens } = await getNearestSemanticCaches(semanticCache.question, 6);
   const others = nearest.filter((cache) => cache._id.toString() !== id);
   res.json({
-    nearest: others.map(({ _id, question, score }) => ({ _id: _id.toString(), question: question ?? '', score })),
+    nearest: others.map(({ _id, distance, question }) => ({ _id: _id.toString(), distance, question: question ?? '' })),
     totalTokens,
   } satisfies AdminNearestResponse);
 }

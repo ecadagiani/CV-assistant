@@ -3,18 +3,18 @@ import { noContentSchema } from 'src/services/schemas';
 import LongText from 'src/ui/LongText';
 import TextCell from 'src/ui/TextCell';
 
-import type { ResourceDescriptor } from './descriptor';
+import type { CollectionDescriptor } from './descriptor';
 
 import { TIMESTAMP_COLUMNS, TIMESTAMP_FIELDS } from './shared';
 
 /** The knowledge base of the LLM. */
-export const knowledges: ResourceDescriptor<'knowledges'> = {
+export const knowledges: CollectionDescriptor<'knowledges'> = {
   actions: [
     {
       label: 'Reindex',
       run: () => adminFetch('/knowledges/reindex', noContentSchema, { method: 'POST' }),
       warning:
-        'This embeds again every knowledge and every semantic cache question with LLM_EMBEDDING_MODEL, into its own Redis index, and costs a little money. Are you sure?',
+        'This embeds again every knowledge entry and every semantic cache question with LLM_EMBEDDING_MODEL, into its own Redis index, and costs a little money. Are you sure?',
     },
   ],
   canCreate: true,
@@ -26,9 +26,15 @@ export const knowledges: ResourceDescriptor<'knowledges'> = {
   filterLabels: { key: 'Key', text: 'Text' },
   form: [
     { input: 'text', label: 'Key', name: 'key', required: true },
-    { description: 'Embedded again when the key or the text changes.', input: 'textarea', label: 'Text', name: 'text' },
+    {
+      description: 'Embedded again when the key or the text changes.',
+      input: 'textarea',
+      label: 'Text',
+      name: 'text',
+      required: true,
+    },
   ],
-  label: 'Knowledges',
+  label: 'Knowledge entries',
   name: 'knowledges',
   sections: [
     {
@@ -39,6 +45,6 @@ export const knowledges: ResourceDescriptor<'knowledges'> = {
       ],
     },
   ],
-  singular: 'Knowledge',
+  singular: 'Knowledge entry',
   title: (knowledge) => knowledge.key,
 };

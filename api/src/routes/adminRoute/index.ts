@@ -14,6 +14,7 @@ import { loginBodySchema } from '../../controllers/adminController/requestSchema
 import { logError } from '../../utils/logger.ts';
 import { attemptAdminLogin } from '../adminAuth.ts';
 import { actionsRouter } from './actions.ts';
+import { collectionRouter } from './collectionRouter/index.ts';
 import { sendError } from './errors.ts';
 import {
   handleAdminError,
@@ -23,7 +24,6 @@ import {
   requireAdmin,
   SESSION_COOKIE,
 } from './middlewares.ts';
-import { resourceRouter } from './resourceRouter/index.ts';
 
 const COOKIE_OPTIONS: CookieOptions = {
   httpOnly: true,
@@ -49,9 +49,9 @@ adminRouter.delete('/session', (req, res) => {
   res.status(204).end();
 });
 
-// before `/:resource`, which would catch /meta and /stats
+// before `/:collection`, which would catch /meta and /stats
 adminRouter.use(actionsRouter);
-adminRouter.use(resourceRouter);
+adminRouter.use(collectionRouter);
 
 adminRouter.use(handleAdminError);
 

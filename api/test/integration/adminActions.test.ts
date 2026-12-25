@@ -73,8 +73,8 @@ describe('GET /api/admin/semantic-caches/:id/nearest', () => {
     expect(status).toBe(200);
     expect(body).toStrictEqual({
       nearest: [
-        { _id: String(near._id), question: 'What are your main skills?', score: 0.1 },
-        { _id: String(far._id), question: 'Where do you live?', score: 0.4 },
+        { _id: String(near._id), distance: 0.1, question: 'What are your main skills?' },
+        { _id: String(far._id), distance: 0.4, question: 'Where do you live?' },
       ],
       totalTokens: 4, // the fake embeddings cost a token a word
     });

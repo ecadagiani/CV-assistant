@@ -18,12 +18,6 @@ describe('statsSchema', () => {
     expect(statsSchema.parse(stats)).toStrictEqual(stats);
   });
 
-  it('should accept a null when a limit is not a number', () => {
-    const stats = { ...STATS_EMPTY, llmAnswersLeft: { large: null, slim: null } };
-
-    expect(statsSchema.parse(stats)).toStrictEqual(stats);
-  });
-
   it('should leave out a key that it does not know', () => {
     expect(statsSchema.parse({ ...STATS_EMPTY, visitCount: 3 })).toStrictEqual(STATS_EMPTY);
   });

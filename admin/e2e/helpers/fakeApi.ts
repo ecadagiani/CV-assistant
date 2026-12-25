@@ -8,15 +8,15 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { text } from 'node:stream/consumers';
 
-import type { AdminLoginInput, AdminResourceName, AdminStats } from '@cv-assistant/contract/admin.ts';
+import type { AdminCollectionName, AdminLoginInput, AdminStats } from '@cv-assistant/contract/admin.ts';
 
 import type { FakeAnswer } from './fakeAnswer.ts';
 import type { FakeDb } from './fakeData.ts';
 
 import { STATS_EMPTY } from '../../test/statsSample.ts';
 import { accept, refuse } from './fakeAnswer.ts';
+import { answerCollectionRequest } from './fakeCollections.ts';
 import { emptyDb, FAKE_META } from './fakeData.ts';
-import { answerResource } from './fakeResources.ts';
 import { FAKE_API_PORT } from './ports.ts';
 
 /** `blocked` is the 429 of too many failures, `disabled` the 503 of a password too short for production. */
@@ -77,9 +77,9 @@ function route(
   if (path === '/session') return { status: 204 };
   if (path === '/meta') return accept(FAKE_META);
   if (path === '/stats') return accept(api.stats);
-  const [, resource = '', id] = path.split('/');
-  if (!Object.hasOwn(api.db, resource)) return refuse(404, 'Not found');
-  return answerResource(api.db, resource as AdminResourceName, { body: body ?? {}, id, method, query });
+  const [, collection = '', id] = path.split('/');
+  if (!Object.hasOwn(api.db, collection)) return refuse(404, 'Not found');
+  return answerCollectionRequest(api.db, collection as AdminCollectionName, { body: body ?? {}, id, method, query });
 }
 
 /** As in the real API: a proxy that rewrites Host fails the tests. */

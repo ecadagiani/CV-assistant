@@ -9,7 +9,7 @@ describe('EmptyList', () => {
   it('should lead to the last page when the current one is past it', () => {
     render(
       <Theme>
-        <EmptyList label="bans" query={new URLSearchParams('page=99&perPage=10')} resource="bans" total={45} />
+        <EmptyList collection="bans" label="bans" query={new URLSearchParams('page=99&perPage=10')} total={45} />
       </Theme>,
     );
 
@@ -21,7 +21,12 @@ describe('EmptyList', () => {
   it('should clear only the filters when no document matches them', () => {
     render(
       <Theme>
-        <EmptyList label="bans" query={new URLSearchParams('filters.type=IP&sortBy=value')} resource="bans" total={0} />
+        <EmptyList
+          collection="bans"
+          label="bans"
+          query={new URLSearchParams('filters.type=IP&sortBy=value')}
+          total={0}
+        />
       </Theme>,
     );
 
@@ -31,7 +36,7 @@ describe('EmptyList', () => {
   });
 
   it('should say that the collection has no document yet', () => {
-    render(<EmptyList label="bans" query={new URLSearchParams()} resource="bans" total={0} />);
+    render(<EmptyList collection="bans" label="bans" query={new URLSearchParams()} total={0} />);
 
     expect(screen.getByText('No bans yet.')).toBeDefined();
   });

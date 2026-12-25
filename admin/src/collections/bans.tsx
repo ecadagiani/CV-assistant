@@ -1,14 +1,14 @@
 import DateCell from 'src/ui/DateCell';
 import { formatDate } from 'src/utils/format';
 
-import type { ResourceDescriptor } from './descriptor';
+import type { CollectionDescriptor } from './descriptor';
 
 const TYPE_LABELS: Record<string, string> = { COUNTRY: 'Country', IP: 'IP address', IP_REGEX: 'IP regex' };
 
 /** A type unknown today shows as it is. */
 const typeLabel = (type = '') => TYPE_LABELS[type] ?? type;
 
-export const bans: ResourceDescriptor<'bans'> = {
+export const bans: CollectionDescriptor<'bans'> = {
   canCreate: true,
   columns: [
     { label: 'Type', sortBy: 'type', value: (ban) => typeLabel(ban.type) },

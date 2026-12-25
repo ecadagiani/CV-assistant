@@ -1,4 +1,4 @@
-import type { AdminDocuments, AdminResourceName, AdminShowDocuments } from '@cv-assistant/contract/admin.ts';
+import type { AdminCollectionName, AdminDocuments, AdminShowDocuments } from '@cv-assistant/contract/admin.ts';
 import type { Column } from 'src/ui/DataTable/types';
 import type { FormInput } from 'src/utils/formValues';
 
@@ -27,14 +27,14 @@ export type FormField = {
 };
 
 /** An action on the whole collection, which runs once its warning is confirmed. */
-export type ResourceAction = { label: string; run: () => Promise<unknown>; warning: string };
+export type CollectionAction = { label: string; run: () => Promise<unknown>; warning: string };
 
 /**
  * A collection described as data: the columns of its list, the sections of a page, the fields of its form. The screens
- * of `features/resource` read it.
+ * of `features/collection` read it.
  */
-export type ResourceDescriptor<Name extends AdminResourceName> = {
-  actions?: ResourceAction[];
+export type CollectionDescriptor<Name extends AdminCollectionName> = {
+  actions?: CollectionAction[];
   canCreate?: true;
   columns: Column<AdminDocuments[Name]>[];
   /** What a deletion takes along: "Its messages are deleted too." */
@@ -56,4 +56,4 @@ export type ResourceDescriptor<Name extends AdminResourceName> = {
 };
 
 /** The descriptor of any collection, as the screens see it. */
-export type AnyResourceDescriptor = ResourceDescriptor<AdminResourceName>;
+export type AnyCollectionDescriptor = CollectionDescriptor<AdminCollectionName>;

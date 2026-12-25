@@ -1,4 +1,4 @@
-import type { AdminFilterType, AdminResourceName, AdminSort } from '@cv-assistant/contract/admin.ts';
+import type { AdminCollectionName, AdminFilterType, AdminSort } from '@cv-assistant/contract/admin.ts';
 import type { Document, Model, PopulateOptions } from 'mongoose';
 import type { z } from 'zod';
 
@@ -15,11 +15,11 @@ export type ComputedFilter = { queries: Record<string, MongoFilter>; type: Admin
 type WriteBodySchema = z.ZodObject<z.core.$ZodLooseShape, z.core.$strict>;
 
 /** What the admin can do with a collection, besides showing and deleting its documents. */
-export type AdminResource = {
-  /** Runs after a creation, an update or a deletion, which modifies no path. */
+export type AdminCollection = {
+  /** Runs after a creation, an update or a deletion. After a deletion, `modifiedPaths` is empty. */
   afterWrite?: (doc: AdminDocument, modifiedPaths: readonly string[]) => void;
   /** Runs on a valid document before its save, which it cancels when it throws. */
-  beforeSave?: (doc: AdminDocument) => Promise<void>;
+  beforeSave?: (doc: AdminDocument) => Promise<void> | void;
   computedFilters?: Record<string, ComputedFilter>;
   /** Without it, the admin cannot create a document. */
   createBodySchema?: WriteBodySchema;
@@ -31,7 +31,7 @@ export type AdminResource = {
   listFields: readonly string[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the models have unrelated document types
   model: Model<any, object, any, any>;
-  name: AdminResourceName;
+  name: AdminCollectionName;
   /** Undoes what `beforeSave` wrote outside MongoDB, when the save of a new document then fails. */
   onCreateFailed?: (doc: AdminDocument) => Promise<void>;
   /** The documents that come with one document when it is shown. */

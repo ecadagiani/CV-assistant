@@ -56,7 +56,7 @@ test('deletes the selected bans once confirmed', async ({ api, page }) => {
   await page.getByRole('checkbox', { name: `Select ${fakeId('bans', 2)}` }).check();
   await deleteSelection.click();
   const dialog = page.getByRole('dialog', { name: 'Delete selection (2)' });
-  await expect(dialog).toContainText('Do you really want to delete 2 selected bans?');
+  await expect(dialog).toContainText('Do you really want to delete the selected bans (2)?');
   await dialog.getByRole('button', { name: 'Delete 2' }).click();
 
   await expect(page.getByRole('status').filter({ hasText: '2 deleted.' })).toBeVisible();

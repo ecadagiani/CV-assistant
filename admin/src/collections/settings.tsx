@@ -1,7 +1,7 @@
 import TextCell from 'src/ui/TextCell';
 import { toValueText } from 'src/utils/parseValue';
 
-import type { ResourceDescriptor } from './descriptor';
+import type { CollectionDescriptor } from './descriptor';
 
 import { TIMESTAMP_FIELDS } from './shared';
 
@@ -9,7 +9,7 @@ import { TIMESTAMP_FIELDS } from './shared';
 const asTyped = (value: unknown) => (typeof value === 'object' && value !== null ? value : toValueText(value));
 
 /** The configuration of the chat. */
-export const settings: ResourceDescriptor<'settings'> = {
+export const settings: CollectionDescriptor<'settings'> = {
   canCreate: true,
   columns: [
     { label: 'Key', sortBy: 'key', value: (setting) => setting.key },

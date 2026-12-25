@@ -3,7 +3,7 @@
  * exports them again: import them from there.
  *
  * Every field but `_id` is optional: 6 collections of 8 are `strict: false`, so an old document may lack
- * any field, and a list item carries only the list fields of its resource. A value stored with a type enum
+ * any field, and a list item carries only the fields of the list. A value stored with a type enum
  * (type, responseId, modelSize...) is a plain string: nothing checked it against today's values.
  */
 
@@ -171,7 +171,7 @@ export type AdminUser = {
   conversations?: string[] | undefined;
 } & AdminBaseDocument;
 
-/** The document of each resource, as a list item, a write response and, except two, a show response. */
+/** The document of each collection, as a list item, a write response and, except two, a show response. */
 export type AdminDocuments = {
   bans: AdminBan;
   conversations: AdminConversation;
@@ -193,7 +193,7 @@ export type AdminUserShow = {
   conversations?: Pick<AdminConversation, '_id' | 'createdAt' | 'messages' | 'updatedAt'>[] | undefined;
 } & Omit<AdminUser, 'conversations'>;
 
-/** GET /api/admin/:resource/:id */
+/** GET /api/admin/:collection/:id */
 export type AdminShowDocuments = {
   conversations: AdminConversationShow;
   users: AdminUserShow;

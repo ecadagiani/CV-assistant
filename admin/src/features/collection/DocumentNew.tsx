@@ -1,12 +1,12 @@
-import type { AnyResourceDescriptor } from 'src/resources/descriptor';
+import type { AnyCollectionDescriptor } from 'src/collections/descriptor';
 
 import { listRoute, navigate, routeHref } from 'src/services/route';
 import Notice from 'src/ui/Notice';
 import Page from 'src/ui/Page';
 
-import ResourceForm from './ResourceForm';
+import DocumentForm from './DocumentForm';
 
-function ResourceNew({ descriptor }: { descriptor: AnyResourceDescriptor }) {
+function DocumentNew({ descriptor }: { descriptor: AnyCollectionDescriptor }) {
   const { canCreate, form, label, name } = descriptor;
   const listHref = routeHref(listRoute(name));
 
@@ -19,16 +19,16 @@ function ResourceNew({ descriptor }: { descriptor: AnyResourceDescriptor }) {
   }
   return (
     <Page back={{ href: listHref, label }} title="New">
-      <ResourceForm
+      <DocumentForm
         cancelHref={listHref}
+        collection={name}
         fields={form}
         onSaved={(id) => {
-          navigate({ id, page: 'show', resource: name });
+          navigate({ collection: name, id, page: 'show' });
         }}
-        resource={name}
       />
     </Page>
   );
 }
 
-export default ResourceNew;
+export default DocumentNew;

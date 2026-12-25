@@ -3,11 +3,11 @@ import { z } from 'zod';
 
 import type {
   AdminBulkDeleteResponse,
+  AdminCollectionName,
   AdminDocuments,
   AdminFilterType,
   AdminMeta,
   AdminNearestResponse,
-  AdminResourceName,
   AdminShowDocuments,
   AdminSort,
   AdminWriteError,
@@ -15,7 +15,7 @@ import type {
 
 import { matches } from '@cv-assistant/contract/schema.ts';
 
-export const resourceNameSchema = matches<AdminResourceName>()(
+export const collectionNameSchema = matches<AdminCollectionName>()(
   z.enum(['bans', 'conversations', 'knowledges', 'llm-limiters', 'messages', 'semantic-caches', 'settings', 'users']),
 );
 
@@ -30,8 +30,8 @@ const sortSchema = matches<AdminSort>()(z.strictObject({ by: z.string(), directi
 
 export const metaSchema = matches<AdminMeta>()(
   z.strictObject({
-    defaultSorts: z.record(resourceNameSchema, sortSchema),
-    filters: z.record(resourceNameSchema, z.record(z.string(), filterTypeSchema)),
+    defaultSorts: z.record(collectionNameSchema, sortSchema),
+    filters: z.record(collectionNameSchema, z.record(z.string(), filterTypeSchema)),
     frontUrl: z.string(),
   }),
 );
@@ -42,7 +42,7 @@ export const writeErrorSchema = matches<AdminWriteError>()(
 
 export const nearestSchema = matches<AdminNearestResponse>()(
   z.strictObject({
-    nearest: z.array(z.strictObject({ _id: z.string(), question: z.string(), score: z.number() })),
+    nearest: z.array(z.strictObject({ _id: z.string(), distance: z.number(), question: z.string() })),
     totalTokens: z.number(),
   }),
 );
@@ -53,9 +53,9 @@ export const bulkDeleteSchema = matches<AdminBulkDeleteResponse>()(z.strictObjec
 export const noContentSchema = z.undefined();
 
 /** A document of a list, or the answer to a write. */
-export type AdminDocument = AdminDocuments[AdminResourceName];
+export type AdminDocument = AdminDocuments[AdminCollectionName];
 /** A document on its page: a user holds its conversations, a conversation its messages. */
-export type AdminShowDocument = AdminShowDocuments[AdminResourceName];
+export type AdminShowDocument = AdminShowDocuments[AdminCollectionName];
 
 // a document older than its model may lack a field, and must still show. The casts give it the type of the contract,
 // where every field but `_id` is optional

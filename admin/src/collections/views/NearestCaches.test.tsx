@@ -22,7 +22,7 @@ describe('NearestCaches', () => {
 
   it('should show the closest questions when the visitor loads them', async () => {
     vi.mocked(adminFetch).mockResolvedValue({
-      nearest: [{ _id: '64b7f1', question: 'Which languages are spoken?', score: 0.0123456 }],
+      nearest: [{ _id: '64b7f1', distance: 0.0123456, question: 'Which languages are spoken?' }],
       totalTokens: 7,
     });
     render(

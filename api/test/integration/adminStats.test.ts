@@ -10,7 +10,6 @@ import { UserModel } from '../../src/models/user.ts';
 import { useAdminApi } from './helpers/adminClient.ts';
 import { MONDAY, SATURDAY, useEmptyDashboardOnMonday } from './helpers/dashboard.ts';
 import { useTestDatabase } from './helpers/database.ts';
-import { changeSetting } from './helpers/settings.ts';
 
 useTestDatabase();
 const admin = useAdminApi();
@@ -121,15 +120,5 @@ describe('GET /api/admin/stats', () => {
       { count: 2, date: '2026-03-15' },
       { count: 2, date: '2026-03-16' },
     ]);
-  });
-
-  it('should give null for the LLM answers left when their limit in the settings is not a number', async () => {
-    await changeSetting('LLM_LARGE_MODEL_GLOBAL_LIMIT', 'unlimited');
-
-    const { body, status } = await admin.json<AdminStats>('/stats');
-
-    expect(status).toBe(200);
-    expect(body.llmAnswersLeft.large).toBeNull();
-    expect(body.llmAnswersLeft.slim).toStrictEqual(expect.any(Number));
   });
 });

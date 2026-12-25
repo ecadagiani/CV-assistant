@@ -1,14 +1,14 @@
 /** The database and the filters of the fake API, in the shapes of the contract. */
-import type { AdminDocuments, AdminFilterType, AdminMeta, AdminResourceName } from '@cv-assistant/contract/admin.ts';
+import type { AdminCollectionName, AdminDocuments, AdminFilterType, AdminMeta } from '@cv-assistant/contract/admin.ts';
 
 import { DEFAULT_SORTS } from '../../test/defaultSorts.ts';
 
-export type FakeDb = { [Name in AdminResourceName]: AdminDocuments[Name][] };
+export type FakeDb = { [Name in AdminCollectionName]: AdminDocuments[Name][] };
 
 /** A MongoDB-like id: 16 characters for the collection, then 8 for the number of the document. */
-export function fakeId(resource: AdminResourceName, index: number): string {
-  const collection = Object.keys(DEFAULT_SORTS).indexOf(resource);
-  return String(collection).repeat(16) + String(index).padStart(8, '0');
+export function fakeId(collection: AdminCollectionName, index: number): string {
+  const collectionDigit = String(Object.keys(DEFAULT_SORTS).indexOf(collection));
+  return collectionDigit.repeat(16) + String(index).padStart(8, '0');
 }
 
 /** Every collection, without a document: each test adds those that it needs. */

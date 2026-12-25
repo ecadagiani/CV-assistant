@@ -71,7 +71,7 @@ describe('a request without a session', () => {
     ['PATCH', `/bans/${ID}`],
     ['DELETE', `/bans/${ID}`],
     ['POST', '/bans/bulk-delete'],
-    ['GET', '/unknown-resource'],
+    ['GET', '/unknown-collection'],
   ] as const)('should be refused by every route: %s %s', async (method, path) => {
     const response = await admin.json(path, { body: method === 'GET' ? undefined : {}, cookie: null, method });
 

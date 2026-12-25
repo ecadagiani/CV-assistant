@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { AdminResourceName } from '@cv-assistant/contract/admin.ts';
+import type { AdminCollectionName } from '@cv-assistant/contract/admin.ts';
 
 import { writeErrorSchema } from './schemas';
 import { endSession } from './session';
@@ -84,5 +84,5 @@ export async function adminFetch<Data>(
 }
 
 /** The path of a document in the API. */
-export const documentPath = (resource: AdminResourceName, id: string): string =>
-  `/${resource}/${encodeURIComponent(id)}`;
+export const documentPath = (collection: AdminCollectionName, id: string): string =>
+  `/${collection}/${encodeURIComponent(id)}`;

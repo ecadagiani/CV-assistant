@@ -2,7 +2,7 @@
 import { fakeId } from './helpers/fakeData.ts';
 import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
-test('shows the tools that the LLM called for a cached answer, and links the knowledges it searched for', async ({
+test('shows the tools that the LLM called for a cached answer, and links the knowledge entries it searched for', async ({
   api,
   page,
 }) => {

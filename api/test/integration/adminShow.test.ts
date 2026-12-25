@@ -11,7 +11,7 @@ import { useTestDatabase } from './helpers/database.ts';
 useTestDatabase();
 const admin = useAdminApi();
 
-describe('GET /api/admin/:resource/:id', () => {
+describe('GET /api/admin/:collection/:id', () => {
   it('should give a user with their conversations, and a conversation with its messages', async () => {
     const user = await UserModel.create({});
     const message = await MessageModel.create({ questionId: 'Q_HELLO', responseId: 'R_HELLO', responses: [] });

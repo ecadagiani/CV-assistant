@@ -15,21 +15,12 @@ describe('getFigures', () => {
     });
 
     expect(figures).toStrictEqual([
-      { resource: 'users', span: 'quarter', title: 'Number of users', value: '987' },
-      { resource: 'conversations', span: 'quarter', title: 'Number of conversations', value: '1,234' },
-      { resource: 'messages', span: 'quarter', title: 'Number of messages', value: '5,260' },
+      { collection: 'users', span: 'quarter', title: 'Number of users', value: '987' },
+      { collection: 'conversations', span: 'quarter', title: 'Number of conversations', value: '1,234' },
+      { collection: 'messages', span: 'quarter', title: 'Number of messages', value: '5,260' },
       { span: 'quarter', title: 'Average number of messages per conversation', value: '4.3' },
       { span: 'half', title: 'Large LLM generations left this month', value: '1,480' },
       { span: 'half', title: 'Slim LLM generations left this month', value: '9,200' },
     ]);
-  });
-
-  it.each([
-    [null, '—'],
-    [0, '0'],
-  ])('should show %s generations left as "%s"', (large, value) => {
-    const figures = getFigures({ ...STATS_EMPTY, llmAnswersLeft: { large, slim: 5 } });
-
-    expect(figures).toContainEqual({ span: 'half', title: 'Large LLM generations left this month', value });
   });
 });

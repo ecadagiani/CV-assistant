@@ -3,7 +3,7 @@ import type { Column } from 'src/ui/DataTable/types';
 
 import DataTable from 'src/ui/DataTable';
 
-import type { ResourceDescriptor } from './descriptor';
+import type { CollectionDescriptor } from './descriptor';
 
 import { ROW_NUMBER, TIMESTAMP_COLUMNS, TIMESTAMP_FIELDS } from './shared';
 import ChatLink from './views/ChatLink';
@@ -13,15 +13,18 @@ type ConversationRow = NonNullable<AdminUserShow['conversations']>[number];
 
 const CONVERSATION_COLUMNS: Column<ConversationRow>[] = [
   ROW_NUMBER,
-  { label: 'Conversation', value: (conversation) => <ReferenceCell id={conversation._id} resource="conversations" /> },
+  {
+    label: 'Conversation',
+    value: (conversation) => <ReferenceCell collection="conversations" id={conversation._id} />,
+  },
   { label: 'Messages', numeric: true, value: (conversation) => conversation.messages?.length },
   ...TIMESTAMP_COLUMNS,
 ];
 
 /** Created by the chat. */
-export const users: ResourceDescriptor<'users'> = {
+export const users: CollectionDescriptor<'users'> = {
   columns: [
-    { label: 'ID', sortBy: '_id', value: (user) => <ReferenceCell id={user._id} resource="users" /> },
+    { label: 'ID', sortBy: '_id', value: (user) => <ReferenceCell collection="users" id={user._id} /> },
     { label: 'Conversations', numeric: true, value: (user) => user.conversations?.length },
     ...TIMESTAMP_COLUMNS,
   ],

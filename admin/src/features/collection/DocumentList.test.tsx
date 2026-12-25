@@ -1,25 +1,25 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { getDescriptor } from 'src/collections';
 import { MetaContext } from 'src/hooks/useMeta';
-import { getDescriptor } from 'src/resources';
 import { AdminApiError, adminFetch } from 'src/services/api';
 import { noContentSchema } from 'src/services/schemas';
 import Theme from 'src/ui/Theme';
 
 import { SAMPLE_META } from '../../../test/sampleMeta';
-import ResourceList from './ResourceList';
+import DocumentList from './DocumentList';
 
 vi.mock('src/services/api', { spy: true });
 
-describe('ResourceList', () => {
+describe('DocumentList', () => {
   it('should count the filters of the list on their button', async () => {
     vi.mocked(adminFetch).mockResolvedValue({ items: [], total: 0 });
 
     render(
       <Theme>
         <MetaContext value={SAMPLE_META}>
-          <ResourceList descriptor={getDescriptor('bans')} query={new URLSearchParams('filters.value=10.0.0.1')} />
+          <DocumentList descriptor={getDescriptor('bans')} query={new URLSearchParams('filters.value=10.0.0.1')} />
         </MetaContext>
       </Theme>,
     );
@@ -32,7 +32,7 @@ describe('ResourceList', () => {
     render(
       <Theme>
         <MetaContext value={SAMPLE_META}>
-          <ResourceList descriptor={getDescriptor('bans')} query={new URLSearchParams('page=2')} />
+          <DocumentList descriptor={getDescriptor('bans')} query={new URLSearchParams('page=2')} />
         </MetaContext>
       </Theme>,
     );
@@ -51,7 +51,7 @@ describe('ResourceList', () => {
     render(
       <Theme>
         <MetaContext value={SAMPLE_META}>
-          <ResourceList descriptor={getDescriptor('bans')} query={new URLSearchParams('page=3')} />
+          <DocumentList descriptor={getDescriptor('bans')} query={new URLSearchParams('page=3')} />
         </MetaContext>
       </Theme>,
     );
@@ -68,16 +68,17 @@ describe('ResourceList', () => {
     const { rerender } = render(
       <Theme>
         <MetaContext value={SAMPLE_META}>
-          <ResourceList descriptor={getDescriptor('bans')} query={new URLSearchParams()} />
+          <DocumentList descriptor={getDescriptor('bans')} query={new URLSearchParams()} />
         </MetaContext>
       </Theme>,
     );
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Select 64b7f0' }));
+    expect(screen.getByRole('button', { name: 'Delete selection (1)' })).toBeDefined();
 
     rerender(
       <Theme>
         <MetaContext value={SAMPLE_META}>
-          <ResourceList descriptor={getDescriptor('bans')} query={new URLSearchParams('page=2')} />
+          <DocumentList descriptor={getDescriptor('bans')} query={new URLSearchParams('page=2')} />
         </MetaContext>
       </Theme>,
     );
@@ -90,7 +91,7 @@ describe('ResourceList', () => {
     render(
       <Theme>
         <MetaContext value={SAMPLE_META}>
-          <ResourceList descriptor={getDescriptor('knowledges')} query={new URLSearchParams()} />
+          <DocumentList descriptor={getDescriptor('knowledges')} query={new URLSearchParams()} />
         </MetaContext>
       </Theme>,
     );

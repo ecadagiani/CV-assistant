@@ -7,7 +7,7 @@ import type {
 import { matches } from '@cv-assistant/contract/schema.ts';
 import { z } from 'zod';
 
-import type { AdminDocument, AdminResource } from './types.ts';
+import type { AdminCollection, AdminDocument } from './types.ts';
 
 import { SemanticCacheModel } from '../../../models/semanticCache.ts';
 import { updateSemanticCacheEmbedding } from '../../llmController/semanticCache.ts';
@@ -35,7 +35,7 @@ const responseSchema = matches<AdminSemanticCacheResponse>()(
 );
 
 /** Created by the chat: the admin verifies, corrects or disables an answer. */
-export const semanticCaches: AdminResource = {
+export const semanticCaches: AdminCollection = {
   beforeSave: embedQuestion,
   defaultSort: { by: 'createdAt', direction: 'desc' },
   filters: {

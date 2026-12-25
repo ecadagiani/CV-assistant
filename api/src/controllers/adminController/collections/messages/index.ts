@@ -3,7 +3,7 @@ import { PAYLOADS } from '#resources/constants/payloads.ts';
 import { QUESTION_ID } from '#resources/constants/questionId.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import type { AdminResource } from '../types.ts';
+import type { AdminCollection } from '../types.ts';
 
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../../../constants.ts';
 import { MessageModel } from '../../../../models/message/index.ts';
@@ -11,7 +11,7 @@ import { DATE_FILTERS, enumOf } from '../shared.ts';
 import { MESSAGE_COMPUTED_FILTERS } from './computedFilters.ts';
 
 /** Written by the chat only. */
-export const messages: AdminResource = {
+export const messages: AdminCollection = {
   computedFilters: MESSAGE_COMPUTED_FILTERS,
   defaultSort: { by: 'createdAt', direction: 'desc' },
   filters: {

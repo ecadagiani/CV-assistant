@@ -69,8 +69,8 @@ export function withFilters(query: URLSearchParams, filters: Record<string, stri
 }
 
 /** The path of a list in the API. A page or a size that is not a count is replaced: the API refuses it. */
-export function listPath(resource: string, query: URLSearchParams): string {
+export function listPath(collection: string, query: URLSearchParams): string {
   const parameters = withPage(query, readPage(query));
   parameters.set('perPage', String(readPerPage(query)));
-  return `/${resource}?${parameters.toString()}`;
+  return `/${collection}?${parameters.toString()}`;
 }

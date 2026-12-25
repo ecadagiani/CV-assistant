@@ -3,16 +3,16 @@ import type { AdminBanInput } from '@cv-assistant/contract/admin.ts';
 import { matches } from '@cv-assistant/contract/schema.ts';
 import { z } from 'zod';
 
-import type { AdminResource } from './types.ts';
+import type { AdminCollection } from './types.ts';
 
 import { BAN_TYPES, BanModel } from '../../../models/ban.ts';
-import { clearBanCache } from '../../ipController.ts';
+import { clearBanCache } from '../../banController.ts';
 
 const banBodySchema = matches<AdminBanInput>()(
   z.strictObject({ active: z.boolean().optional(), reason: z.string(), type: z.enum(BAN_TYPES), value: z.string() }),
 );
 
-export const bans: AdminResource = {
+export const bans: AdminCollection = {
   afterWrite: clearBanCache,
   createBodySchema: banBodySchema,
   defaultSort: { by: 'createdAt', direction: 'desc' },

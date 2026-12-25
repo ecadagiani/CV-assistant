@@ -1,4 +1,4 @@
-import type { AnyResourceDescriptor } from 'src/resources/descriptor';
+import type { AnyCollectionDescriptor } from 'src/collections/descriptor';
 import type { Route } from 'src/services/route';
 
 import { useAdminQuery } from 'src/hooks/useAdminQuery';
@@ -9,18 +9,18 @@ import Notice from 'src/ui/Notice';
 import Page from 'src/ui/Page';
 import QueryView from 'src/ui/QueryView';
 
+import DocumentForm from './DocumentForm';
 import { documentTitle } from './documentTitle';
 import { toDrafts } from './drafts';
-import ResourceForm from './ResourceForm';
 
-type ResourceEditProps = {
-  descriptor: AnyResourceDescriptor;
+type DocumentEditProps = {
+  descriptor: AnyCollectionDescriptor;
   id: string;
   /** The query of the list that the document was opened from, kept for the way back. */
   listQuery: undefined | URLSearchParams;
 };
 
-function ResourceEdit({ descriptor, id, listQuery }: ResourceEditProps) {
+function DocumentEdit({ descriptor, id, listQuery }: DocumentEditProps) {
   const { form, label, name } = descriptor;
   const documentQuery = useAdminQuery(documentPath(name, id), showDocumentSchema);
 
@@ -32,18 +32,18 @@ function ResourceEdit({ descriptor, id, listQuery }: ResourceEditProps) {
     );
   }
   const title = documentTitle(descriptor, id, documentQuery.data);
-  const documentPage: Route = { id, listQuery, page: 'show', resource: name };
+  const documentRoute: Route = { collection: name, id, listQuery, page: 'show' };
   return (
-    <Page back={{ href: routeHref(documentPage), label: title }} title={`Edit ${title}`}>
+    <Page back={{ href: routeHref(documentRoute), label: title }} title={`Edit ${title}`}>
       <QueryView errorTitle="The document cannot load" query={documentQuery}>
         {(doc) => (
-          <ResourceForm
-            cancelHref={routeHref(documentPage)}
+          <DocumentForm
+            cancelHref={routeHref(documentRoute)}
+            collection={name}
             fields={form}
             onSaved={() => {
-              navigate(documentPage);
+              navigate(documentRoute);
             }}
-            resource={name}
             stored={{ drafts: toDrafts(form, doc), id }}
           />
         )}
@@ -52,4 +52,4 @@ function ResourceEdit({ descriptor, id, listQuery }: ResourceEditProps) {
   );
 }
 
-export default ResourceEdit;
+export default DocumentEdit;

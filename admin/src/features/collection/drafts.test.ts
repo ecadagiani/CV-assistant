@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { FormField } from 'src/resources/descriptor';
+import type { FormField } from 'src/collections/descriptor';
 
 import { buildBody, newDrafts, toDrafts } from './drafts';
 

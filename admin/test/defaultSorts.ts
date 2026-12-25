@@ -1,6 +1,6 @@
 /**
  * The sort that the API applies to each collection when the query has none: keep it in step with the `defaultSort` of
- * `api/src/controllers/adminController/resources/`.
+ * `api/src/controllers/adminController/collections/`.
  */
 import type { AdminMeta } from '@cv-assistant/contract/admin.ts';
 

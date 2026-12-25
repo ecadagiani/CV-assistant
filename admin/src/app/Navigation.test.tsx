@@ -29,7 +29,7 @@ describe('Navigation', () => {
   it('should mark the collection of the current page', () => {
     render(
       <Theme>
-        <Navigation route={{ id: '64b7f0', page: 'show', resource: 'bans' }} />
+        <Navigation route={{ collection: 'bans', id: '64b7f0', page: 'show' }} />
       </Theme>,
     );
 

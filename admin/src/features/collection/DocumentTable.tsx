@@ -1,6 +1,6 @@
 import type { AdminListResponse } from '@cv-assistant/contract/admin.ts';
+import type { AnyCollectionDescriptor } from 'src/collections/descriptor';
 import type { AdminQuery } from 'src/hooks/useAdminQuery';
-import type { AnyResourceDescriptor } from 'src/resources/descriptor';
 import type { AdminDocument } from 'src/services/schemas';
 import type { Selection } from 'src/ui/DataTable/types';
 
@@ -13,7 +13,7 @@ import { countPages, readPage, readSort, withPage, withSort } from 'src/utils/li
 import EmptyList from './EmptyList';
 
 type DocumentTableProps = {
-  descriptor: AnyResourceDescriptor;
+  descriptor: AnyCollectionDescriptor;
   list: AdminQuery<AdminListResponse<AdminDocument>>;
   query: URLSearchParams;
   selection: Selection;
@@ -35,7 +35,7 @@ function DocumentTable({ descriptor, list, query, selection }: DocumentTableProp
   return (
     <DataTable
       columns={columns}
-      empty={data && <EmptyList label={label.toLowerCase()} query={query} resource={name} total={data.total} />}
+      empty={data && <EmptyList collection={name} label={label.toLowerCase()} query={query} total={data.total} />}
       isLoading={list.isLoading}
       onSort={(by) => {
         navigate(listRoute(name, withSort(query, by, defaultSort)));
@@ -43,11 +43,15 @@ function DocumentTable({ descriptor, list, query, selection }: DocumentTableProp
       pagination={list.error ? undefined : { onChange: goToPage, page, pageCount }}
       rowActions={({ _id: id }) => (
         <>
-          <Button href={routeHref({ id, listQuery: query, page: 'show', resource: name })} size="xs" variant="subtle">
+          <Button href={routeHref({ collection: name, id, listQuery: query, page: 'show' })} size="xs" variant="subtle">
             Show
           </Button>
           {form && (
-            <Button href={routeHref({ id, listQuery: query, page: 'edit', resource: name })} size="xs" variant="subtle">
+            <Button
+              href={routeHref({ collection: name, id, listQuery: query, page: 'edit' })}
+              size="xs"
+              variant="subtle"
+            >
               Edit
             </Button>
           )}

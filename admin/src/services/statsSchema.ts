@@ -32,7 +32,7 @@ export const statsSchema = matches<AdminStats>()(
     ),
     liveConversationsPerDayLastMonth: z.array(dayCountSchema),
     liveConversationsPerDayLastYear: z.array(dayCountSchema),
-    llmAnswersLeft: z.object({ large: z.number().nullable(), slim: z.number().nullable() }),
+    llmAnswersLeft: z.object({ large: z.number(), slim: z.number() }),
     llmAnswersPerDay: z.array(
       z.object({ date: z.string(), fromCache: z.number(), large: z.number(), slim: z.number() }),
     ),

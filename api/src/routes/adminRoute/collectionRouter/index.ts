@@ -7,11 +7,11 @@ import express from 'express';
 import { listDocuments, showDocument } from './read.ts';
 import { createDocument, deleteDocument, deleteDocuments, updateDocument } from './write.ts';
 
-export const resourceRouter = express.Router();
+export const collectionRouter = express.Router();
 
-resourceRouter.get('/:resource', listDocuments);
-resourceRouter.post('/:resource', createDocument);
-resourceRouter.post('/:resource/bulk-delete', deleteDocuments);
-resourceRouter.get('/:resource/:id', showDocument);
-resourceRouter.patch('/:resource/:id', updateDocument);
-resourceRouter.delete('/:resource/:id', deleteDocument);
+collectionRouter.get('/:collection', listDocuments);
+collectionRouter.post('/:collection', createDocument);
+collectionRouter.post('/:collection/bulk-delete', deleteDocuments);
+collectionRouter.get('/:collection/:id', showDocument);
+collectionRouter.patch('/:collection/:id', updateDocument);
+collectionRouter.delete('/:collection/:id', deleteDocument);

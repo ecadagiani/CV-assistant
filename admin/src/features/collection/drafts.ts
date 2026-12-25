@@ -1,5 +1,5 @@
 /** The text typed in each field of a form: from a document, then back to the body that the API receives. */
-import type { FormField } from 'src/resources/descriptor';
+import type { FormField } from 'src/collections/descriptor';
 
 import { fromDraft, toDraft } from 'src/utils/formValues';
 

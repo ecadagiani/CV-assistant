@@ -4,7 +4,7 @@ import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
 const MESSAGE_ID = fakeId('messages', 0);
 
-test('links the knowledges retrieved for the question', async ({ api, page }) => {
+test('links the knowledge entries retrieved for the question', async ({ api, page }) => {
   const knowledges = [fakeId('knowledges', 0), fakeId('knowledges', 1)];
   api.db.messages = [{ _id: MESSAGE_ID, knowledges }];
   await openSignedIn(page, `#/messages/${MESSAGE_ID}`);

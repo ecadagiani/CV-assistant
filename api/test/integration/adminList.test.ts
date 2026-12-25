@@ -163,6 +163,6 @@ describe('a list', () => {
   it('should not exist when the collection is unknown, even under a name that every object has', async () => {
     const response = await admin.json('/__proto__');
 
-    expect(response).toStrictEqual({ body: { error: 'Unknown resource' }, status: 404 });
+    expect(response).toStrictEqual({ body: { error: 'Unknown collection' }, status: 404 });
   });
 });

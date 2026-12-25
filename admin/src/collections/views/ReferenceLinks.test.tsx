@@ -9,7 +9,7 @@ describe('ReferenceLinks', () => {
   it('should link each document to its page', () => {
     render(
       <Theme>
-        <ReferenceLinks ids={['64b7f0', '64b7f1']} resource="knowledges" />
+        <ReferenceLinks collection="knowledges" ids={['64b7f0', '64b7f1']} />
       </Theme>,
     );
 
@@ -22,7 +22,7 @@ describe('ReferenceLinks', () => {
   it.each([[undefined], [[]]])('should show a dash when the ids are %j', (ids) => {
     render(
       <Theme>
-        <ReferenceLinks ids={ids} resource="knowledges" />
+        <ReferenceLinks collection="knowledges" ids={ids} />
       </Theme>,
     );
 

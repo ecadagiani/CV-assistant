@@ -15,7 +15,7 @@ const admin = useAdminApi();
 
 const UNKNOWN_ID = String(new Types.ObjectId());
 
-describe('POST /api/admin/:resource/bulk-delete', () => {
+describe('POST /api/admin/:collection/bulk-delete', () => {
   it('should delete each document with what depends on it, and count those that existed', async () => {
     const keys = ['admin_bulk_1', 'admin_bulk_2'];
     await populateKnowledgeBase(keys.map((key) => ({ key, text: `Text of ${key}.` })));

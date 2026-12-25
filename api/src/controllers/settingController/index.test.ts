@@ -1,6 +1,7 @@
 /** The real setting controller, which test/unit/setup.ts replaces in the other tests. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { logError } from '../../utils/logger.ts';
 import { clearSettingsCache, getSetting, saveNewSetting } from './index.ts';
 
 const SettingModel = vi.hoisted(() => ({ create: vi.fn(), exists: vi.fn(), find: vi.fn() }));
@@ -19,6 +20,17 @@ describe('getSetting', () => {
     await getSetting('LLM_TIMEOUT');
 
     expect(SettingModel.find).toHaveBeenCalledOnce();
+  });
+
+  it('should log its key, but not its value, when the stored one has the wrong type', async () => {
+    SettingModel.find.mockResolvedValue([{ key: 'LLM_TIMEOUT', value: '10 000' }]);
+
+    await getSetting('LLM_TIMEOUT');
+
+    expect(logError).toHaveBeenCalledExactlyOnceWith(
+      {},
+      "Setting 'LLM_TIMEOUT' has a value of the wrong type: its default is used instead",
+    );
   });
 });
 

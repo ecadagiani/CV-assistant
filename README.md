@@ -4,9 +4,9 @@ A resume you talk to. Ask about my career in your own words, in French or in Eng
 
 **[Try it live on ecadagiani.fr](https://ecadagiani.fr?o=github)**
 
-[![A question, the cards of skills that answer it, and the 3D head beside them](./.github/assets/frontend.png)](https://ecadagiani.fr?o=github)
+_Shown here with the fictional resume used in the tests. The real one is on the site._
 
-_The screenshot shows the fictional content of the tests. The real content is on the site._
+[![A question, the cards of skills that answer it, and the 3D head beside them](./.github/assets/frontend.png)](https://ecadagiani.fr?o=github)
 
 ## What it does
 
@@ -55,12 +55,12 @@ email/      the emails, written with React Email
 | a feature, from its state to its markup                             | [client/src/features/composer/](client/src/features/composer)                               |
 | the layout of the timeline, in pure functions                       | [client/src/answers/Timeline/](client/src/answers/Timeline)                                 |
 | the engine of the 3D head                                           | [client/src/headEngine/index.ts](client/src/headEngine/index.ts)                            |
-| a back-office described as data                                     | [admin/src/resources/](admin/src/resources)                                                 |
+| a back-office described as data                                     | [admin/src/collections/](admin/src/collections)                                             |
 
 ## Choices
 
 - **Layers that a tool enforces.** A folder imports only the layers below it, and a feature of the client never imports another one. ESLint refuses the rest ([.eslint/](.eslint)).
-- **One contract.** The payloads are typed once, in [contract/](contract/src). What comes from outside is parsed with zod, never cast.
+- **One contract.** The payloads are typed once, in [contract/](contract/src), and parsed with zod when they arrive.
 - **Three levels of tests.** Unit tests read from top to bottom, with literal values. Integration tests play whole conversations over a real socket. Browser tests play the production build in Chromium, Firefox and WebKit, accessibility included.
 - **State outside React.** The conversation, its scroll and the 3D head are plain TypeScript, and React shows what they hold. React Compiler memoizes, so no component does it by hand.
 - **No build for the API.** Node.js runs its TypeScript as it is.

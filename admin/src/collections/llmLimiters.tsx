@@ -1,6 +1,6 @@
 import type { AdminLlmLimiter } from '@cv-assistant/contract/admin.ts';
 
-import type { ResourceDescriptor } from './descriptor';
+import type { CollectionDescriptor } from './descriptor';
 
 import { TIMESTAMP_COLUMNS, TIMESTAMP_FIELDS } from './shared';
 import ReferenceCell from './views/ReferenceCell';
@@ -15,9 +15,9 @@ const COUNTERS = [
 ] as const;
 
 /** Created by the chat, for each user or IP address. */
-export const llmLimiters: ResourceDescriptor<'llm-limiters'> = {
+export const llmLimiters: CollectionDescriptor<'llm-limiters'> = {
   columns: [
-    { label: 'User', sortBy: 'user', value: (limiter) => <ReferenceCell id={limiter.user} resource="users" /> },
+    { label: 'User', sortBy: 'user', value: (limiter) => <ReferenceCell collection="users" id={limiter.user} /> },
     { label: 'IP address', sortBy: 'ipAddress', value: (limiter) => limiter.ipAddress },
     ...COUNTERS.map(({ label, name }) => ({
       label,
@@ -39,7 +39,7 @@ export const llmLimiters: ResourceDescriptor<'llm-limiters'> = {
     {
       fields: [
         ...TIMESTAMP_FIELDS,
-        { label: 'User', span: 6, value: (limiter) => <ReferenceLink id={limiter.user} resource="users" /> },
+        { label: 'User', span: 6, value: (limiter) => <ReferenceLink collection="users" id={limiter.user} /> },
         { label: 'IP address', span: 6, value: (limiter) => limiter.ipAddress },
       ],
     },

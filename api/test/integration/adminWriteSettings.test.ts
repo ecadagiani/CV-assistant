@@ -79,6 +79,25 @@ describe('a setting', () => {
     expect(await getSetting('WAITING_MESSAGE_TIMEOUT')).toBe(3000);
   });
 
+  it('should be refused, with what is expected, when its value does not have the type of its default', async () => {
+    const path = await pathOf('WAITING_MESSAGE_TIMEOUT');
+
+    const { body, status } = await admin.json<AdminWriteError>(path, { body: { value: '10 000' }, method: 'PATCH' });
+
+    expect(status).toBe(400);
+    expect(body.fields).toStrictEqual({ value: 'Expected a number' });
+    expect(await getSetting('WAITING_MESSAGE_TIMEOUT')).toBe(3000);
+  });
+
+  it('should read as an empty text when it is a text that the admin empties', async () => {
+    const path = await pathOf('LLM_LARGE_MODEL');
+
+    const { status } = await admin.call(path, { body: { value: 0 }, method: 'PATCH' }); // what the form sends
+
+    expect(status).toBe(200);
+    expect(await getSetting('LLM_LARGE_MODEL')).toBe('');
+  });
+
   it('should be refused, with the name of the field, when it has no value', async () => {
     const setting = { key: 'ADMIN_NO_VALUE' };
 

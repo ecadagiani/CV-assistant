@@ -6,21 +6,21 @@ import { parseHash, routeHref } from './route';
 
 const ROUTES: [hash: string, route: Route][] = [
   ['#/', { page: 'dashboard' }],
-  ['#/bans', { page: 'list', query: new URLSearchParams(), resource: 'bans' }],
+  ['#/bans', { collection: 'bans', page: 'list', query: new URLSearchParams() }],
   [
     '#/messages?page=2&filters.responseId=R_LLM',
-    { page: 'list', query: new URLSearchParams('page=2&filters.responseId=R_LLM'), resource: 'messages' },
+    { collection: 'messages', page: 'list', query: new URLSearchParams('page=2&filters.responseId=R_LLM') },
   ],
-  ['#/bans/new', { page: 'new', resource: 'bans' }],
-  ['#/semantic-caches/64b7f0', { id: '64b7f0', page: 'show', resource: 'semantic-caches' }],
-  ['#/llm-limiters/64b7f0/edit', { id: '64b7f0', page: 'edit', resource: 'llm-limiters' }],
+  ['#/bans/new', { collection: 'bans', page: 'new' }],
+  ['#/semantic-caches/64b7f0', { collection: 'semantic-caches', id: '64b7f0', page: 'show' }],
+  ['#/llm-limiters/64b7f0/edit', { collection: 'llm-limiters', id: '64b7f0', page: 'edit' }],
   [
     '#/bans/64b7f0?filters.type=IP&page=2',
-    { id: '64b7f0', listQuery: new URLSearchParams('filters.type=IP&page=2'), page: 'show', resource: 'bans' },
+    { collection: 'bans', id: '64b7f0', listQuery: new URLSearchParams('filters.type=IP&page=2'), page: 'show' },
   ],
   [
     '#/bans/64b7f0/edit?sortBy=value',
-    { id: '64b7f0', listQuery: new URLSearchParams('sortBy=value'), page: 'edit', resource: 'bans' },
+    { collection: 'bans', id: '64b7f0', listQuery: new URLSearchParams('sortBy=value'), page: 'edit' },
   ],
 ];
 

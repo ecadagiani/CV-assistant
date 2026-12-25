@@ -1,26 +1,26 @@
-import type { AdminResourceName } from '@cv-assistant/contract/admin.ts';
+import type { AdminCollectionName } from '@cv-assistant/contract/admin.ts';
 
 import { listRoute, navigate } from 'src/services/route';
 import Button from 'src/ui/Button';
 import { countFilters, countPages, withFilters, withPage } from 'src/utils/listQuery';
 
 type EmptyListProps = {
+  collection: AdminCollectionName;
   /** In the plural. */
   label: string;
   query: URLSearchParams;
-  resource: AdminResourceName;
   total: number;
 };
 
 /** Why a page of a list has no row, and the way out of it. */
-function EmptyList({ label, query, resource, total }: EmptyListProps) {
+function EmptyList({ collection, label, query, total }: EmptyListProps) {
   if (total > 0) {
     return (
       <>
         Nothing on this page.{' '}
         <Button
           onClick={() => {
-            navigate(listRoute(resource, withPage(query, countPages(total, query))));
+            navigate(listRoute(collection, withPage(query, countPages(total, query))));
           }}
           size="xs"
           variant="subtle"
@@ -36,7 +36,7 @@ function EmptyList({ label, query, resource, total }: EmptyListProps) {
         No {label} match these filters.{' '}
         <Button
           onClick={() => {
-            navigate(listRoute(resource, withFilters(query, {})));
+            navigate(listRoute(collection, withFilters(query, {})));
           }}
           size="xs"
           variant="subtle"

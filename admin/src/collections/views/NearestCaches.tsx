@@ -17,8 +17,8 @@ import ReferenceCell from './ReferenceCell';
 
 const COLUMNS: Column<AdminNearestResponse['nearest'][number]>[] = [
   ROW_NUMBER,
-  { label: 'Semantic cache', value: (cache) => <ReferenceCell id={cache._id} resource="semantic-caches" /> },
-  { label: 'Distance', numeric: true, value: (cache) => formatDistance(cache.score) },
+  { label: 'Semantic cache', value: (cache) => <ReferenceCell collection="semantic-caches" id={cache._id} /> },
+  { label: 'Distance', numeric: true, value: (cache) => formatDistance(cache.distance) },
   { label: 'Question', value: (cache) => cache.question },
 ];
 

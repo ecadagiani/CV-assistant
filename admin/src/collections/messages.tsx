@@ -2,7 +2,7 @@ import LongText from 'src/ui/LongText';
 import TextCell from 'src/ui/TextCell';
 import { formatDate } from 'src/utils/format';
 
-import type { ResourceDescriptor } from './descriptor';
+import type { CollectionDescriptor } from './descriptor';
 
 import { TIMESTAMP_COLUMNS, TIMESTAMP_FIELDS } from './shared';
 import ChatLink from './views/ChatLink';
@@ -11,12 +11,12 @@ import ReferenceLink from './views/ReferenceLink';
 import ReferenceLinks from './views/ReferenceLinks';
 
 /** Created by the chat: what the visitor sent, how the NLU and the LLM read it, and the answer. */
-export const messages: ResourceDescriptor<'messages'> = {
+export const messages: CollectionDescriptor<'messages'> = {
   columns: [
     {
       label: 'Conversation',
       sortBy: 'conversation',
-      value: (message) => <ReferenceCell id={message.conversation} resource="conversations" />,
+      value: (message) => <ReferenceCell collection="conversations" id={message.conversation} />,
     },
     {
       label: 'User message',
@@ -70,7 +70,7 @@ export const messages: ResourceDescriptor<'messages'> = {
         {
           label: 'Conversation',
           span: 6,
-          value: (message) => <ReferenceLink id={message.conversation} resource="conversations" />,
+          value: (message) => <ReferenceLink collection="conversations" id={message.conversation} />,
         },
         {
           label: 'Chat of the conversation',
@@ -107,7 +107,7 @@ export const messages: ResourceDescriptor<'messages'> = {
         {
           label: 'Semantic cache',
           span: 6,
-          value: (message) => <ReferenceLink id={message.semanticCache} resource="semantic-caches" />,
+          value: (message) => <ReferenceLink collection="semantic-caches" id={message.semanticCache} />,
         },
         { label: 'Semantic cache created', span: 3, value: (message) => message.semanticCacheCreated },
         { label: 'Generated', span: 3, value: (message) => message.generated },
@@ -116,9 +116,9 @@ export const messages: ResourceDescriptor<'messages'> = {
         { label: 'Completion tokens', span: 3, value: (message) => message.tokens?.completion },
         { label: 'Embedding tokens', span: 3, value: (message) => message.tokens?.embedding },
         {
-          label: 'Knowledges',
+          label: 'Knowledge entries',
           span: 12,
-          value: (message) => <ReferenceLinks ids={message.knowledges} resource="knowledges" />,
+          value: (message) => <ReferenceLinks collection="knowledges" ids={message.knowledges} />,
         },
         { label: 'Tool calls', span: 12, value: (message) => message.toolCalls },
       ],

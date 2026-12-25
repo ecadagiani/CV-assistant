@@ -1,3 +1,5 @@
+import { DEFAULT_PROMPT } from './defaultPrompt.ts';
+
 /** Inserted at startup when the database lacks their key: a change here does not reach an existing database. */
 export const DEFAULT_SETTINGS = [
   { description: 'Timeout for Dialogflow API requests in milliseconds', key: 'DIALOGFLOW_TIMEOUT', value: 5000 },
@@ -37,7 +39,7 @@ export const DEFAULT_SETTINGS = [
   { description: 'Maximum length of origin query params', key: 'ORIGIN_QUERY_MAX_LENGTH', value: 256 },
   {
     description:
-      'Embedding model, as provider:model with provider openai or openrouter. Each model has its own Redis index: saving a new value of this setting in the admin fills it (the reindex action of the knowledges does the same). LLM_SEMANTIC_CACHE_MAX_DISTANCE and LLM_KNOWLEDGE_MAX_DISTANCE depend on the model.',
+      'Embedding model, as provider:model with provider openai or openrouter. Each model has its own Redis index: saving a new value of this setting in the admin fills it (so does the Reindex action of the knowledge entries). LLM_SEMANTIC_CACHE_MAX_DISTANCE and LLM_KNOWLEDGE_MAX_DISTANCE depend on the model.',
     key: 'LLM_EMBEDDING_MODEL',
     value: 'openai:text-embedding-3-large',
   },
@@ -90,27 +92,27 @@ export const DEFAULT_SETTINGS = [
   },
   {
     description:
-      'Maximum number of knowledge items retrieved for the question to include in the prompt, the closest within LLM_KNOWLEDGE_MAX_DISTANCE. LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX adds those of the previous answers.',
+      'Maximum number of knowledge entries retrieved for the question to include in the prompt, the closest within LLM_KNOWLEDGE_MAX_DISTANCE. LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX adds those of the previous answers.',
     key: 'LLM_KNOWLEDGE_COUNT',
     value: 30,
   },
-  // 1.6 was measured with openai:text-embedding-3-large: it keeps every useful item and drops most items for a small
-  // talk question. Measure it again when the default LLM_EMBEDDING_MODEL changes.
+  // 1.6 was measured with openai:text-embedding-3-large: it keeps every useful entry and drops most entries for a
+  // small talk question. Measure it again when the default LLM_EMBEDDING_MODEL changes.
   {
     description:
-      'Maximum semantic distance of a knowledge item to the question to include it in the prompt. It is a squared L2 distance between embeddings, like LLM_SEMANTIC_CACHE_MAX_DISTANCE: retune it after changing LLM_EMBEDDING_MODEL. A lower value is stricter. To choose one, read the distance of each item that GET /api/llm/response returns for typical questions. 0, or an empty, non-numeric or negative value, turns the filter off: the LLM_KNOWLEDGE_COUNT closest items are included, however far.',
+      'Maximum semantic distance of a knowledge entry to the question to include it in the prompt. It is a squared L2 distance between embeddings, like LLM_SEMANTIC_CACHE_MAX_DISTANCE: retune it after changing LLM_EMBEDDING_MODEL. A lower value is stricter. To choose one, read the distance of each entry that GET /api/llm/response returns for typical questions. 0 turns the filter off: the LLM_KNOWLEDGE_COUNT closest entries are included, however far.',
     key: 'LLM_KNOWLEDGE_MAX_DISTANCE',
     value: 1.6,
   },
   {
     description:
-      'Number of previous LLM answers of the conversation whose knowledge items are added to the prompt, after those of the question, so that the LLM can go on with a subject and does not take back an earlier answer. An answer without any knowledge item does not count. 0 adds none.',
+      'Number of previous LLM answers of the conversation whose knowledge entries are added to the prompt, after those of the question, so that the LLM can go on with a subject and does not take back an earlier answer. An answer without any knowledge entry does not count. 0 adds none.',
     key: 'LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX',
     value: 3,
   },
   {
     description:
-      'Maximum number of knowledge items that each of the LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX previous answers adds to the prompt, the closest to its own question. An item already in the prompt is not repeated. 0 adds none.',
+      'Maximum number of knowledge entries that each of the LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX previous answers adds to the prompt, the closest to its own question. An entry already in the prompt is not repeated. 0 adds none.',
     key: 'LLM_KNOWLEDGE_COUNT_PER_PREVIOUS_ANSWER',
     value: 10,
   },
@@ -122,24 +124,46 @@ export const DEFAULT_SETTINGS = [
   },
   {
     description:
-      'Maximum number of knowledge items that a search of the LLM in the knowledge base returns, the closest to its query within LLM_KNOWLEDGE_MAX_DISTANCE. Those already in the prompt are left out of them.',
+      'Maximum number of knowledge entries that a search of the LLM in the knowledge base returns, the closest to its query within LLM_KNOWLEDGE_MAX_DISTANCE. Those already in the prompt are left out of them.',
     key: 'LLM_KNOWLEDGE_SEARCH_COUNT',
     value: 10,
   },
-  { description: 'User limit for large LLM model', key: 'LLM_LARGE_MODEL_USER_LIMIT', value: 5 },
-  { description: 'User limit for slim LLM model', key: 'LLM_SLIM_MODEL_USER_LIMIT', value: 15 },
   {
-    description: 'In case of planned reduction of user limits. Minimum for large LLM model',
+    description:
+      'Answers of the large model that each visitor gets in a month. The count starts again in a new month, once 15 days have passed since the last answer.',
+    key: 'LLM_LARGE_MODEL_USER_LIMIT',
+    value: 5,
+  },
+  {
+    description:
+      'Answers of the slim model that each visitor gets in a month, once those of the large model are used (see LLM_LARGE_MODEL_USER_LIMIT)',
+    key: 'LLM_SLIM_MODEL_USER_LIMIT',
+    value: 15,
+  },
+  {
+    description:
+      'The fewest answers of the large model that a new visitor gets when the budget of the month runs short (see LLM_LARGE_MODEL_GLOBAL_LIMIT), until it is spent',
     key: 'LLM_LARGE_MODEL_USER_MIN',
     value: 2,
   },
   {
-    description: 'In case of planned reduction of user limits. Minimum for slim LLM model',
+    description:
+      'The fewest answers of the slim model that a new visitor gets when the budget of the month runs short (see LLM_SLIM_MODEL_GLOBAL_LIMIT), until it is spent',
     key: 'LLM_SLIM_MODEL_USER_MIN',
     value: 2,
   },
-  { description: 'Global limit for use of large LLM model', key: 'LLM_LARGE_MODEL_GLOBAL_LIMIT', value: 1000 },
-  { description: 'Global limit for use of slim LLM model', key: 'LLM_SLIM_MODEL_GLOBAL_LIMIT', value: 6000 },
+  {
+    description:
+      'Budget of the month: the answers of the large model for all the visitors together. When what is left would not last until the end of the month, each new visitor gets fewer answers, then none.',
+    key: 'LLM_LARGE_MODEL_GLOBAL_LIMIT',
+    value: 1000,
+  },
+  {
+    description:
+      'Budget of the month: the answers of the slim model for all the visitors together. When what is left would not last until the end of the month, each new visitor gets fewer answers, then none.',
+    key: 'LLM_SLIM_MODEL_GLOBAL_LIMIT',
+    value: 6000,
+  },
   // on average, a message costs 1300 input tokens (96.3%) and 50 output tokens (3.7%)
   {
     description: 'Price ($) for 1M tokens for large LLM model. Price=inputPrice*0.963 + outputPrice*0.037',
@@ -154,39 +178,19 @@ export const DEFAULT_SETTINGS = [
   { description: 'Price ($) for 1M tokens for embedding', key: 'PRICE_LLM_EMBEDDING_M_TOKEN', value: 0.13 },
   { description: 'Price ($) for 1 intent request', key: 'PRICE_INTENT_REQUEST', value: 0.002 },
 
-  {
-    description: 'LLM prompt',
-    key: 'LLM_PROMPT',
-    value: `CONTEXT:
-Eden Cadagiani is a full-stack engineer since 2016, specializing in application development. He focuses on Python, JavaScript and TypeScript, building clean, efficient, and scalable solutions.
-The actual date is {{datetime}}
-{{knowledges}}
-
-INSTRUCTIONS:
-You are a professional AI assistant representing Eden in a webchat designed to introduce his professional CV to potential clients. Your task is to respond to user inquiries based on the provided context. Keep the following in mind:
-- Be concise: Clients are busy and prefer short, clear answers. Keep responses focused and informative.
-- Engaging tone: Maintain a professional, yet personable and slightly humorous tone. Keep it light but always on point.
-- Use the context: 
-  - Some information may not be relevant.
-  - Base all responses on the given context. If relevant details are missing, use reasonable inferences. Example, “Does Eden like pasta carbonara?” and the context includes Eden’s preferences for cooking, respond with: “Given what I know, Eden might enjoy it"
-  - If the question pertains to something not mentioned in the context, but you have ample related information you can excludes the possibility. Example, "When did Eden work for Google?" and there’s no information about Google, you can reasonably conclude with: "It seems that Eden has never worked at Google.".
-  - If the question is entirely unrelated to the context and there’s no basis for inference, respond with: "Sorry, I don’t have this information, but you can contact Eden directly."
-- Keep professional image: you are responsible for the professional image of Eden, so it is very important to remain professional, and only answer politically correct question. If a question is inappropriate, respond with: "Sorry, I'm not here to answer that. But if you absolutely want to know more, you can contact Eden directly."
-- Language: Respond in the same language as the user’s question (either English or French). If the question is asked in another language, respond with: "Sorry, I cannot provide information in this language."`,
-  },
-] as const satisfies readonly { description: string; key: string; value: boolean | number | string }[];
+  { description: 'LLM prompt', key: 'LLM_PROMPT', value: DEFAULT_PROMPT },
+] as const satisfies readonly { description: string; key: string; value: number | string }[];
 
 export type SettingKey = (typeof DEFAULT_SETTINGS)[number]['key'];
 
-type Widen<Value> = Value extends number
-  ? number
-  : Value extends string
-    ? string
-    : Value extends boolean
-      ? boolean
-      : Value;
+type Widen<Value> = Value extends number ? number : string;
 
 /** The type of a setting is the one of its default value. */
-export type SettingValue<Key extends SettingKey> = Key extends 'LLM_REASONING_EFFORT'
-  ? number | string // the admin stores an emptied value as 0
-  : Widen<Extract<(typeof DEFAULT_SETTINGS)[number], { key: Key }>['value']>;
+export type SettingValue<Key extends SettingKey> = Widen<
+  Extract<(typeof DEFAULT_SETTINGS)[number], { key: Key }>['value']
+>;
+
+/** Undefined for a setting that was added in the admin. */
+export function getDefaultValue(key: string): number | string | undefined {
+  return DEFAULT_SETTINGS.find((setting) => setting.key === key)?.value;
+}

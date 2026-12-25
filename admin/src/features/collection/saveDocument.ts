@@ -1,5 +1,5 @@
-import type { AdminResourceName } from '@cv-assistant/contract/admin.ts';
-import type { FormField } from 'src/resources/descriptor';
+import type { AdminCollectionName } from '@cv-assistant/contract/admin.ts';
+import type { FormField } from 'src/collections/descriptor';
 
 import { AdminApiError, adminFetch, documentPath } from 'src/services/api';
 import { documentSchema } from 'src/services/schemas';
@@ -7,16 +7,16 @@ import { errorMessage } from 'src/utils/errorMessage';
 
 /** Creates a document, or changes the one of this id. Gives the id of the saved document. */
 export async function saveDocument(
-  resource: AdminResourceName,
+  collection: AdminCollectionName,
   body: Record<string, unknown>,
   id?: string,
 ): Promise<string> {
   if (id === undefined) {
-    const created = await adminFetch(`/${resource}`, documentSchema, { body, method: 'POST' });
+    const created = await adminFetch(`/${collection}`, documentSchema, { body, method: 'POST' });
     return created._id;
   }
   const hasChanges = Object.keys(body).length > 0;
-  if (hasChanges) await adminFetch(documentPath(resource, id), documentSchema, { body, method: 'PATCH' });
+  if (hasChanges) await adminFetch(documentPath(collection, id), documentSchema, { body, method: 'PATCH' });
   return id;
 }
 

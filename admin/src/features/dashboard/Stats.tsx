@@ -18,9 +18,9 @@ function Stats({ stats }: { stats: AdminStats }) {
         <Notice title="No conversation yet">The charts fill in as visitors chat with the assistant.</Notice>
       )}
       <CardGrid>
-        {getFigures(stats).map(({ resource, span, title, value }) => (
+        {getFigures(stats).map(({ collection, span, title, value }) => (
           <CardGridItem key={title} span={span}>
-            <StatCard href={resource && routeHref(listRoute(resource))} title={title} value={value} />
+            <StatCard href={collection && routeHref(listRoute(collection))} title={title} value={value} />
           </CardGridItem>
         ))}
         {getCharts(stats).map((chart) => (
