@@ -11,8 +11,8 @@ vi.mock('../../controllers/emailController/index.ts', () => ({ sendContactEmail:
 
 const FORM = { body: 'Hello', email: 'sam@example.test', name: 'Sam' };
 
-beforeEach(() => {
-  vi.spyOn(rateLimiters.contactPerUser, 'request').mockResolvedValue({ isAllowed: true });
+beforeEach(async () => {
+  await rateLimiters.contactPerUser.forget('0000000000000000000000a1'); // the user of every test
 });
 
 describe('sendContactMessage', () => {
@@ -40,16 +40,13 @@ describe('sendContactMessage', () => {
   });
 
   it('should email nothing when the visitor has just sent another message', async () => {
-    vi.spyOn(rateLimiters.contactPerUser, 'request').mockResolvedValue({
-      isAllowed: false,
-      isFirstRefusal: true,
-      retryAfterMs: 30_000,
-    });
+    const firstMessage = fakeMessage({ userMessage: { content: FORM, type: 'CONTACT_SIMPLE_SEND' } });
     const message = fakeMessage({ userMessage: { content: FORM, type: 'CONTACT_SIMPLE_SEND' } });
 
+    await sendContactMessage(fakeContext({ message: firstMessage }), vi.fn());
     await sendContactMessage(fakeContext({ message }), vi.fn());
 
-    expect(sendContactEmail).not.toHaveBeenCalled();
+    expect(sendContactEmail).toHaveBeenCalledOnce(); // for the first message
     expect(message.error).toMatchObject({ name: 'TooManyContactsError' });
   });
 
@@ -66,13 +63,13 @@ describe('sendContactMessage', () => {
   });
 
   it('should let the visitor try again at once when the email was not sent', async () => {
-    const giveBack = vi.spyOn(rateLimiters.contactPerUser, 'giveBack');
-    vi.mocked(sendContactEmail).mockRejectedValue(new Error('SMTP down'));
+    vi.mocked(sendContactEmail).mockRejectedValueOnce(new Error('SMTP down'));
     const message = fakeMessage({ userMessage: { content: FORM, type: 'CONTACT_SIMPLE_SEND' } });
 
     await sendContactMessage(fakeContext({ message }), vi.fn());
+    await sendContactMessage(fakeContext({ message }), vi.fn());
 
-    expect(giveBack).toHaveBeenCalledExactlyOnceWith('0000000000000000000000a1'); // the id of the user
+    expect(sendContactEmail).toHaveBeenCalledTimes(2);
   });
 
   it('should only go on to the next step when the message is not the contact form', async () => {

@@ -80,8 +80,7 @@ export function formatConversationToFront(conversation: FormattedConversation): 
   const lastAnswer = _.findLast(messages, ({ responses }) => responses.length > 0);
   return {
     buttons: (lastAnswer?.buttons ?? []) as ChatButton[],
-    // the answer of an error has no input: Mongoose gives an object without type
-    input: (lastAnswer?.input?.type ? lastAnswer.input : null) as ChatInput | null,
+    input: (lastAnswer?.input ?? null) as ChatInput | null,
     language: lastAnswer?.language,
     languageSource: lastAnswer?.languageSource,
     responses: messages.flatMap((message) => [formatUserMessage(message), ...formatResponses(message)]),
@@ -146,7 +145,7 @@ export function formatErrorResponseToFront({
 }
 
 /** A message that asks for patience: the answer follows. */
-export function formatWaitingMessageToFront(responses: ChatResponse[]): SentResponses {
+export function formatPatienceRequestToFront(responses: ChatResponse[]): SentResponses {
   return {
     keepWaiting: true,
     responses: responses.map((response) => ({

@@ -47,13 +47,35 @@ describe('request', () => {
   });
 });
 
-describe('giveBack', () => {
-  it('should allow another request at once', async () => {
+describe('forget', () => {
+  it('should allow another request at once, even after a refused one', async () => {
+    await rateLimiters.replyPerUser.request('user-6');
     await rateLimiters.replyPerUser.request('user-6');
 
-    await rateLimiters.replyPerUser.giveBack('user-6');
+    await rateLimiters.replyPerUser.forget('user-6');
 
     expect(await rateLimiters.replyPerUser.request('user-6')).toStrictEqual({ isAllowed: true });
+  });
+
+  it('should not allow more than the limit when the requests had already expired', async () => {
+    await rateLimiters.replyPerUser.request('user-7');
+    vi.advanceTimersByTime(7000);
+
+    await rateLimiters.replyPerUser.forget('user-7');
+    await rateLimiters.replyPerUser.request('user-7');
+
+    expect(await rateLimiters.replyPerUser.request('user-7')).toMatchObject({ isAllowed: false });
+  });
+});
+
+describe('replyPerUser', () => {
+  it('should expire 6 seconds after the message being answered, whatever was refused since', async () => {
+    await rateLimiters.replyPerUser.request('user-8');
+    vi.advanceTimersByTime(5000);
+    await rateLimiters.replyPerUser.request('user-8');
+    vi.advanceTimersByTime(1000);
+
+    expect(await rateLimiters.replyPerUser.request('user-8')).toStrictEqual({ isAllowed: true });
   });
 });
 

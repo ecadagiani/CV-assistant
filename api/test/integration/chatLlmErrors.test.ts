@@ -1,11 +1,17 @@
 /** What the visitor gets when the LLM stays silent, writes nothing, or breaks off. */
-import { describe, expect, it } from 'vitest';
+import type { StartResponse } from '@cv-assistant/contract/payloads.ts';
+
+import { describe, expect, it, vi } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
+
+import type { Visitor } from './helpers/visitor.ts';
 
 import { RESPONSE_TYPE } from '../../src/constants.ts';
 import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
 import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
+import { apiRouter } from '../../src/routes/index.ts';
+import { useRouter } from '../helpers/httpServer.ts';
 import { contentOf } from './helpers/chatEvents.ts';
 import { useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
@@ -16,6 +22,17 @@ import { ask, connectVisitor } from './helpers/visitor.ts';
 
 useTestDatabase();
 useChatServer();
+const request = useRouter(apiRouter, '/api');
+
+/** Gives the conversation that the page shows once reloaded. */
+async function reloadPage({ conversationId, userId }: Visitor): Promise<StartResponse> {
+  const response = await request('/start', {
+    body: JSON.stringify({ conversationId, language: 'en', userId }),
+    headers: { 'content-type': 'application/json' },
+    method: 'POST',
+  });
+  return (await response.json()) as StartResponse;
+}
 
 function limiterOf(userId: string) {
   return LlmLimiterModel.findOne({ user: userId }).lean();
@@ -74,5 +91,39 @@ describe('a question that the LLM fails to answer', () => {
     expect(contentOf(answer.responses[0])).toBe('An error occurred.');
     expect(answer.responses[0]?.id).not.toBe(start?.responses[0]?.id);
     expect(saved.responseId).toBe(RESPONSE_ID.R_ERROR);
+    expect(saved.responses).toMatchObject([
+      { content: { isVerified: false, text: 'Robin was ' }, type: RESPONSE_TYPE.LLM_RESPONSE },
+      { content: 'An error occurred.', type: RESPONSE_TYPE.TEXT_RESPONSE },
+    ]);
+  });
+
+  it('should show the text, then the error, when the LLM broke off and the page is reloaded', async () => {
+    const visitor = await connectVisitor();
+    scriptBrokenLlm('Robin ', 'was ');
+    const { saved, start } = await ask(visitor, 'Tell me another long story about Robin');
+
+    const { buttons, input, responses } = await reloadPage(visitor);
+
+    expect(responses).toMatchObject([
+      { content: { content: { text: 'Tell me another long story about Robin' } }, isUser: true },
+      { content: { isVerified: false, text: 'Robin was ' }, id: start?.responses[0]?.id },
+      { content: 'An error occurred.', id: `${String(saved._id)}_response1` },
+    ]);
+    expect(buttons).toHaveLength(3);
+    expect(input).toBeNull();
+  });
+});
+
+describe('a question that the LLM answers', () => {
+  it('should get the whole answer when it cannot be cached', async () => {
+    const visitor = await connectVisitor();
+    vi.spyOn(SemanticCacheModel, 'create').mockRejectedValue(new Error('MongoDB down'));
+    scriptLlm({ texts: ['Robin ', 'paints.'] });
+
+    const { answer, saved } = await ask(visitor, 'Does Robin paint?');
+
+    expect(answer.responses.map(contentOf)).toStrictEqual([{ isVerified: false, text: 'Robin paints.' }]);
+    expect(answer.buttons).toHaveLength(3);
+    expect(saved.responseId).toBe(RESPONSE_ID.R_LLM);
   });
 });

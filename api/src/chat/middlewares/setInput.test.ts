@@ -73,7 +73,7 @@ describe('chooseInput', () => {
 
   it('should show the text field when the page is opened again after an error, which has no input', () => {
     const message = fakeMessage({ responseId: 'R_EMPTY' });
-    const previousMessage = fakeMessage({ input: { data: {} }, responseId: 'R_ERROR' });
+    const previousMessage = fakeMessage({ responseId: 'R_ERROR' });
 
     expect(chooseInput(message, previousMessage)).toStrictEqual({ data: {}, type: 'DEFAULT' });
   });

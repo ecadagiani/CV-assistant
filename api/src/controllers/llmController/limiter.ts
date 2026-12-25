@@ -113,7 +113,10 @@ export async function getAverageLlmUserPerDay(date = new Date()): Promise<number
   return newLimiters / DAYS_OBSERVED;
 }
 
-/** The answers that each model gave this month. */
+/**
+ * The answers that each model gave this month, or a few more: a visitor who comes back within 15 days keeps the count of
+ * the month before (see isTooOld). The budget can only be spent sooner, and deleting messages does not give it back.
+ */
 export async function countAnswersOfMonth(date = new Date()): Promise<{ large: number; slim: number }> {
   const [answers] = await LlmLimiterModel.aggregate<{ large: number; slim: number }>([
     { $match: { updatedAt: { $gte: startOfMonth(date) } } },

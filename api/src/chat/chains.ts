@@ -2,11 +2,11 @@
 import type { ChatMiddleware } from './types.ts';
 
 import { answerWithLlm } from './middlewares/answerWithLlm/index.ts';
+import { askForPatience } from './middlewares/askForPatience.ts';
 import { changeLanguage } from './middlewares/changeLanguage.ts';
 import { detectIntent } from './middlewares/detectIntent.ts';
 import { sendContactMessage } from './middlewares/sendContactMessage.ts';
 import { sendResponse } from './middlewares/sendResponse.ts';
-import { sendWaitingMessage } from './middlewares/sendWaitingMessage.ts';
 import { setButtons } from './middlewares/setButtons.ts';
 import { setGreetingFlags } from './middlewares/setGreetingFlags.ts';
 import { setInput } from './middlewares/setInput.ts';
@@ -16,7 +16,7 @@ import { setResponses } from './middlewares/setResponses.ts';
 
 /** What happens to a message of the visitor. */
 export const REPLY_CHAIN: readonly ChatMiddleware[] = [
-  sendWaitingMessage, // asks for patience if the steps below take more than a few seconds
+  askForPatience, // asks for patience if the steps below take more than a few seconds
   detectIntent, // asks Dialogflow what the text means, and finds its language
   setQuestionId, // names the question, from the button clicked or from the intent
   changeLanguage, // follows the language that the visitor asks for, or writes in

@@ -4,6 +4,7 @@ import { startOfDay, startOfMonth, subDays } from 'date-fns';
 import mongoose from 'mongoose';
 
 import type { ModelSize } from '../constants.ts';
+import type { SchemaFields } from './schemaFields.ts';
 
 import { MODEL_SIZE } from '../constants.ts';
 
@@ -36,11 +37,13 @@ const llmLimiterSchema = new Schema<LlmLimiter, Model<LlmLimiter, object, LlmLim
     slimModelLimit: { type: Number, required: true },
     largeModelCount: { type: Number, default: 0 },
     slimModelCount: { type: Number, default: 0 },
-  },
-  { timestamps: true, strict: false },
+  } satisfies SchemaFields<LlmLimiter>,
+  { timestamps: true },
 );
 
-llmLimiterSchema.index({ user: 1, ipAddress: 1 });
+// one index each: a visitor is found by their user or by their IP, and MongoDB searches each side of an $or apart
+llmLimiterSchema.index({ user: 1 });
+llmLimiterSchema.index({ ipAddress: 1 });
 llmLimiterSchema.index({ updatedAt: 1 });
 
 llmLimiterSchema.methods.incrementModelCount = function incrementModelCount(this: LlmLimiterDocument, modelSize) {

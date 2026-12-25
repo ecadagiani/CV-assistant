@@ -9,7 +9,7 @@ const knowledgeSchema = new mongoose.Schema(
     key: { type: String, required: true, unique: true },
     text: { type: String },
   },
-  { timestamps: true, strict: false },
+  { timestamps: true },
 );
 
 export type KnowledgeDocument = HydratedDocumentFromSchema<typeof knowledgeSchema>;

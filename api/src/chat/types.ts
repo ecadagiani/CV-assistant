@@ -4,7 +4,8 @@ import type { Message, MessageDocument } from '../models/message/index.ts';
 
 /** What the chat uses of the socket of a visitor. */
 export type ChatSocket = {
-  handshake: { address: string };
+  /** The IP of the visitor, behind the proxy in production. */
+  address: string;
   sendResponses: (serverResponses: SentResponses) => void;
   /** Sends the text of an LLM response so far; `isDone` with the last piece. */
   sendStream: (sentResponseId: string, content: string, isDone: boolean) => void;

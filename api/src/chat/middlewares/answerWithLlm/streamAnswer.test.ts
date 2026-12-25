@@ -11,7 +11,7 @@ import { recordToolTrace, streamAnswer, waitForFirstText } from './streamAnswer.
 const EMPTY_TOOL_TRACE = { embeddingTokens: 0, searchedKnowledges: [], toolCalls: [] };
 
 describe('waitForFirstText', () => {
-  it('should give the items that follow the first one', async () => {
+  it('should give the whole stream, its first item included', async () => {
     async function* stream(): AsyncGenerator<LlmStreamItem> {
       yield { isDone: false, text: 'Robin ' };
       await Promise.resolve();
@@ -21,19 +21,9 @@ describe('waitForFirstText', () => {
     const items = await waitForFirstText(stream(), 1000);
 
     expect(await Readable.from(items).toArray()).toStrictEqual([
+      { isDone: false, text: 'Robin ' },
       { isDone: true, text: 'Robin hikes.', totalTokens: 12 },
     ]);
-  });
-
-  it('should give the first item when it is also the last', async () => {
-    async function* stream(): AsyncGenerator<LlmStreamItem> {
-      await Promise.resolve();
-      yield { isDone: true, text: '', totalTokens: 12 };
-    }
-
-    const items = await waitForFirstText(stream(), 1000);
-
-    expect(items).toStrictEqual([{ isDone: true, text: '', totalTokens: 12 }]);
   });
 
   it('should reject when the text does not start in time', async () => {
@@ -51,7 +41,7 @@ describe('streamAnswer', () => {
     const socket = fakeSocket();
 
     await streamAnswer(fakeContext({ socket }), {
-      items: [{ isDone: true, text: 'Robin hikes.', totalTokens: 12 }],
+      items: Readable.from([{ isDone: true, text: 'Robin hikes.', totalTokens: 12 }]),
       model: 'openai:large',
       modelSize: 'LARGE',
       toolTrace: EMPTY_TOOL_TRACE,
@@ -70,10 +60,10 @@ describe('streamAnswer', () => {
     const socket = fakeSocket();
 
     await streamAnswer(fakeContext({ message, socket }), {
-      items: [
+      items: Readable.from([
         { isDone: false, text: 'Robin ' },
         { isDone: true, text: 'Robin hikes.', totalTokens: 12 },
-      ],
+      ]),
       model: 'openai:large',
       modelSize: 'LARGE',
       toolTrace: EMPTY_TOOL_TRACE,
@@ -89,7 +79,7 @@ describe('streamAnswer', () => {
     const message = fakeMessage({ tokens: { embedding: 4 } });
 
     await streamAnswer(fakeContext({ message }), {
-      items: [{ isDone: true, text: 'Robin hikes.', totalTokens: 12 }],
+      items: Readable.from([{ isDone: true, text: 'Robin hikes.', totalTokens: 12 }]),
       model: 'openai:large',
       modelSize: 'LARGE',
       toolTrace: { ...EMPTY_TOOL_TRACE, embeddingTokens: 3 },
@@ -110,7 +100,7 @@ describe('streamAnswer', () => {
     const message = fakeMessage();
 
     await streamAnswer(fakeContext({ message }), {
-      items: [{ isDone: true, text: 'One award.', totalTokens: 12 }],
+      items: Readable.from([{ isDone: true, text: 'One award.', totalTokens: 12 }]),
       model: 'openai:large',
       modelSize: 'LARGE',
       toolTrace: { ...EMPTY_TOOL_TRACE, toolCalls: [{ input: { categories: ['reward'] }, name: 'show_timeline' }] },
@@ -157,7 +147,7 @@ describe('streamAnswer', () => {
 
     await expect(
       streamAnswer(fakeContext({ message }), {
-        items: [{ isDone: true, text, totalTokens: 12 }],
+        items: Readable.from([{ isDone: true, text, totalTokens: 12 }]),
         model: 'openai:large',
         modelSize: 'LARGE',
         toolTrace: EMPTY_TOOL_TRACE,

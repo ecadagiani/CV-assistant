@@ -70,9 +70,9 @@ describe('a conversation', () => {
     expect(emptyResponse?.type).toBe(RESPONSE_TYPE.LLM_RESPONSE);
     expect(contentOf(emptyResponse)).toStrictEqual({ isVerified: false, text: '' });
 
-    // Characterization: 'Robin ' is never sent alone, because waitForFirstText uses up the first piece of the stream. The
-    // visitor misses nothing: each piece comes with the text before it. The last one only adds the token count
+    // the last item repeats the whole text, to say that it is over
     expect(stream.map(({ content }) => content)).toStrictEqual([
+      'Robin ',
       'Robin works ',
       'Robin works remotely.',
       'Robin works remotely.',

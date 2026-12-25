@@ -44,9 +44,9 @@ class RateLimiter {
     }
   }
 
-  /** Takes back one request of the key. */
-  async giveBack(key: string): Promise<void> {
-    await this.memory.reward(key, 1);
+  /** Forgets the requests of a key: its next one is allowed. */
+  async forget(key: string): Promise<void> {
+    await this.memory.delete(key);
   }
 }
 
@@ -57,7 +57,11 @@ export const rateLimiters = {
   /** All the visitors share one key. */
   email: new RateLimiter({ count: 5, periodSeconds: 1 }),
   messagePerUser: new RateLimiter({ blockSeconds: 5, count: 3, periodSeconds: 4 }),
-  /** One answer at a time: the request is given back when the answer starts, or expires after 6 seconds. */
-  replyPerUser: new RateLimiter({ blockSeconds: 6, count: 1, periodSeconds: 6 }),
+  /**
+   * One answer at a time: a message is forgotten when its answer starts, or after 6 seconds. The LLM may take longer to
+   * start (LLM_TIMEOUT), but after 8 seconds without a sign of the server, the page lets the visitor write again
+   * (SERVER_SILENCE_DELAY of the client): a lock still held then would drop their message without a word.
+   */
+  replyPerUser: new RateLimiter({ count: 1, periodSeconds: 6 }),
   startPerIp: new RateLimiter({ blockSeconds: 5, count: 3, periodSeconds: 1 }),
 };

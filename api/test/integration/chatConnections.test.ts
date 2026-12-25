@@ -1,11 +1,9 @@
 /** The pages that the chat turns away. A page connects, then opens, with the ids that POST /api/start gave it. */
-import type { Socket } from 'socket.io-client';
-
 import { describe, expect, it } from 'vitest';
 
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 
-import { answersDuring, nextEvent } from './helpers/chatEvents.ts';
+import { answersDuring, firstEvent, nextEvent } from './helpers/chatEvents.ts';
 import { connectSocket, openSocket, resetConnectionLimit, useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
 import { click, connectVisitor, createVisitor } from './helpers/visitor.ts';
@@ -15,15 +13,6 @@ useChatServer();
 
 const UNKNOWN_ID = '000000000000000000000000';
 
-/** Resolves with the first event of the server on a new connection. */
-function firstEvent(socket: Socket): Promise<string> {
-  return new Promise((resolve) => {
-    socket.onAny((event: string) => {
-      resolve(event);
-    });
-  });
-}
-
 describe('a new connection', () => {
   it('should be blocked when it is the 11th of an IP within a second', async () => {
     const ids = await createVisitor();
@@ -32,6 +21,17 @@ describe('a new connection', () => {
     const events = await Promise.all(Array.from({ length: 10 }, () => firstEvent(openSocket(ids))));
 
     expect(events.filter((event) => event === 'ready')).toHaveLength(9);
+    expect(events.filter((event) => event === 'blocked')).toHaveLength(1);
+  });
+
+  it('should count with the others of its IP when it claims another address', async () => {
+    const ids = await createVisitor();
+    await resetConnectionLimit();
+
+    const events = await Promise.all(
+      Array.from({ length: 11 }, (_, index) => firstEvent(openSocket(ids, `203.0.113.${String(index)}`))),
+    );
+
     expect(events.filter((event) => event === 'blocked')).toHaveLength(1);
   });
 

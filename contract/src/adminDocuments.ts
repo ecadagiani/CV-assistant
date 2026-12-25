@@ -2,9 +2,9 @@
  * The documents of the admin routes, as JSON: a date is an ISO string, a MongoDB id a string. admin.ts
  * exports them again: import them from there.
  *
- * Every field but `_id` is optional: 6 collections of 8 are `strict: false`, so an old document may lack
- * any field, and a list item carries only the fields of the list. A value stored with a type enum
- * (type, responseId, modelSize...) is a plain string: nothing checked it against today's values.
+ * Every field but `_id` is optional: an old document may lack any field, or hold one that is not here, and a
+ * list item carries only the fields of the list. A value stored with a type enum (type, responseId,
+ * modelSize...) is a plain string: nothing checked it against today's values.
  */
 
 /** Fields of every document: its id and the timestamps of Mongoose. */

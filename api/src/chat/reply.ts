@@ -45,11 +45,7 @@ function sendLimitWarning({ conversation: { language }, socket }: Visitor): void
 
 /** A ban targets an IP, the current one or the one that started the conversation, or a country. */
 async function isBanned({ conversation: { ip }, socket }: Visitor): Promise<boolean> {
-  const bans = await Promise.all([
-    isIpBanned(socket.handshake.address),
-    isIpBanned(ip?.address),
-    isCountryBanned(ip?.country),
-  ]);
+  const bans = await Promise.all([isIpBanned(socket.address), isIpBanned(ip?.address), isCountryBanned(ip?.country)]);
   return bans.includes(true);
 }
 
@@ -63,6 +59,6 @@ async function withReplyLock(userId: string, answer: () => Promise<void>): Promi
   try {
     await answer();
   } finally {
-    await rateLimiters.replyPerUser.giveBack(userId);
+    await rateLimiters.replyPerUser.forget(userId);
   }
 }

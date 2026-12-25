@@ -9,9 +9,10 @@ import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
 import { clearBanCache } from '../../src/controllers/banController.ts';
 import { BanModel } from '../../src/models/ban.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
-import { answersDuring, contentOf, EVENT_TIMEOUT_MS } from './helpers/chatEvents.ts';
+import { answersDuring, contentOf, EVENT_TIMEOUT_MS, nextEvent } from './helpers/chatEvents.ts';
 import { useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
+import { detectDialogflowIntent } from './helpers/fakeDialogflow.ts';
 import { click, connectVisitor } from './helpers/visitor.ts';
 
 useTestDatabase();
@@ -19,6 +20,7 @@ useChatServer();
 
 const SUMMARY_BUTTON = { payload: PAYLOADS.SUMMARY, text: 'Summary' };
 const SUMMARY_MESSAGE = { content: SUMMARY_BUTTON, type: USER_MESSAGE_TYPE.DEFAULT };
+const HOBBIES_INTENT = { intent: { displayName: 'question.hobbies', isFallback: false }, parameters: null };
 const SILENCE_MS = 500;
 
 describe('a message of a banned visitor', () => {
@@ -56,6 +58,32 @@ describe('a message of a banned visitor', () => {
     const { answer } = await click(visitor, SUMMARY_BUTTON);
 
     expect(contentOf(answer.responses[0])).toBe('Robin Example builds fictional software.');
+  });
+});
+
+describe('a message sent while another is being answered', () => {
+  it('should be ignored, and not delay the next answer', async () => {
+    const { conversationId, socket } = await connectVisitor({ ipAddress: '10.4.0.2' });
+    const { promise: understanding, resolve: finishDetection } = Promise.withResolvers<typeof HOBBIES_INTENT>();
+    detectDialogflowIntent.mockReturnValueOnce(understanding);
+    socket.emit('send_userMessage', { content: { text: 'Hobbies?' }, type: USER_MESSAGE_TYPE.DEFAULT });
+    await vi.waitFor(() => {
+      expect(detectDialogflowIntent).toHaveBeenCalled();
+    }, EVENT_TIMEOUT_MS);
+
+    const silence = answersDuring(socket, SILENCE_MS);
+    socket.emit('send_userMessage', SUMMARY_MESSAGE);
+    expect(await silence).toStrictEqual([]);
+    const firstAnswer = nextEvent(socket);
+    finishDetection(HOBBIES_INTENT);
+    expect(contentOf((await firstAnswer).responses[0])).toBe('Robin enjoys fictional hiking.');
+    await vi.waitFor(async () => {
+      expect(await MessageModel.countDocuments({ conversation: conversationId, repliedAt: { $ne: null } })).toBe(1);
+    }, EVENT_TIMEOUT_MS);
+
+    const nextAnswer = nextEvent(socket);
+    socket.emit('send_userMessage', SUMMARY_MESSAGE);
+    expect(contentOf((await nextAnswer).responses[0])).toBe('Robin Example builds fictional software.');
   });
 });
 

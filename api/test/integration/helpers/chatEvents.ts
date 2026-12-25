@@ -17,6 +17,15 @@ export function nextEvent<Payload = ServerResponses>(socket: Socket, event = 'se
   });
 }
 
+/** The name of the first event of the server on a new connection. */
+export function firstEvent(socket: Socket): Promise<string> {
+  return new Promise((resolve) => {
+    socket.onAny((event: string) => {
+      resolve(event);
+    });
+  });
+}
+
 /** A whole reply of the chat. Only one that the LLM writes has a start and a stream (see `ServerResponses`). */
 export type Reply = {
   /** The complete answer, sent last. */

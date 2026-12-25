@@ -28,7 +28,7 @@ describe('a layout of the LLM', () => {
 
     const { answer, saved, start, stream } = await ask(visitor, 'What does Robin do for Globex?');
 
-    expect(eventNames).toStrictEqual(['send_responses', 'send_stream', 'send_stream', 'send_responses']);
+    expect(eventNames).toStrictEqual(['send_responses', 'send_stream', 'send_stream', 'send_stream', 'send_responses']);
     const textId = `${String(saved._id)}_response0`;
     expect(start).toMatchObject({
       buttons: [],
@@ -145,7 +145,7 @@ describe('a layout of the LLM', () => {
     const { answer, saved } = await ask(visitor, 'Will this answer break?');
 
     expect(answer.responses).toMatchObject([{ content: 'An error occurred.' }]);
-    expect(saved.responses).toHaveLength(1);
+    expect(saved.responses).toMatchObject([{ content: { text: 'Here it is.' } }, { content: 'An error occurred.' }]);
     expect(await MessageModel.countDocuments({ conversation: visitor.conversationId })).toBe(1);
   });
 });

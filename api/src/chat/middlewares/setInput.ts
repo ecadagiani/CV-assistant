@@ -16,8 +16,8 @@ export const setInput: ChatMiddleware = async ({ conversation, message }, next) 
 };
 
 export function chooseInput(message: ChatMessage, previousMessage?: MessageDocument): Message['input'] {
-  // the page was opened again: it finds its last input. Mongoose gives an object without type for an error, which has none
-  if (message.responseId === RESPONSE_ID.R_EMPTY && previousMessage?.input?.type) return previousMessage.input;
+  // the page was opened again: it finds its last input, unless an error, which has none, came last
+  if (message.responseId === RESPONSE_ID.R_EMPTY && previousMessage?.input) return previousMessage.input;
 
   if (message.questionId === QUESTION_ID.Q_CONTACT_SIMPLE) return INPUTS.CONTACT_SIMPLE({});
 

@@ -21,7 +21,7 @@ export async function getPreviousKnowledges(
     'LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX',
   );
   const answers = previousMessages
-    // a timeout or an error leaves the entries of its question on the message, but gave no answer
+    // a timeout or an error leaves the entries of its question on the message too, but gave no complete answer
     .filter(({ knowledges, responseId }) => responseId === RESPONSE_ID.R_LLM && knowledges.length > 0)
     .toReversed();
   const ids = _.take(answers, LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX).flatMap(({ knowledges }) =>

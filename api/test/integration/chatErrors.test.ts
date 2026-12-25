@@ -38,4 +38,13 @@ describe('a message that fails', () => {
     expect(saved.error).toMatchObject({ message: 'DEADLINE_EXCEEDED' });
     expect(saved.responseId).toBe(RESPONSE_ID.R_ERROR);
   });
+
+  it('should store what the admin shows of the error, and nothing else', async () => {
+    const visitor = await connectVisitor();
+    detectDialogflowIntent.mockRejectedValueOnce(Object.assign(new Error('UNAVAILABLE'), { code: 14, metadata: {} }));
+
+    const { saved } = await ask(visitor, 'Is Dialogflow back?');
+
+    expect(Object.keys(saved.error ?? {}).sort()).toStrictEqual(['message', 'name', 'stack']);
+  });
 });

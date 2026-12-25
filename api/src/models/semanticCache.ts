@@ -38,7 +38,7 @@ const semanticCacheSchema = new Schema(
     isVerified: { type: Boolean, default: false },
     shouldUseCache: { type: Boolean, default: false },
   },
-  { timestamps: true, strict: false },
+  { timestamps: true },
 );
 
 /** `model` is also a method of every Mongoose document: the path of the schema replaces it on a semantic cache. */

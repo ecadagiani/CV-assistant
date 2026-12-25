@@ -61,6 +61,19 @@ describe('getHistory, for the exchanges it keeps', () => {
     ]);
   });
 
+  it('should keep only what the LLM had written when an error cut its answer short', async () => {
+    const message = textMessage('Awards?', {
+      responseId: 'R_ERROR',
+      responses: [
+        { content: { text: 'Robin won ' }, type: 'LLM_RESPONSE' },
+        { content: 'An error occurred.', type: 'TEXT_RESPONSE' },
+      ],
+      toolCalls: [{ input: { categories: ['reward'] }, name: 'show_timeline' }],
+    });
+
+    expect(await getHistory([message], 'en')).toStrictEqual([{ assistant: 'Robin won ', user: 'Awards?' }]);
+  });
+
   it.each([
     ['the answer is an image', { responses: [{ content: {}, type: 'IMAGE' as const }] }],
     ['the user message has an unknown type', { userMessage: { content: {}, type: 'OTHER' as never } }],

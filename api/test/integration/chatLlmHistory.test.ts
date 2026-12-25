@@ -56,7 +56,7 @@ describe('the history that the LLM reads', () => {
     expect(lastLlmRequest().messages[1]?.content).toContain('Robin built fictional robot dashboards.');
   });
 
-  it('should leave out an answer that broke off', async () => {
+  it('should hold the start of an answer that broke off, without the error', async () => {
     const visitor = await connectVisitor();
     scriptBrokenLlm('Robin was ');
     const { saved: brokenAnswer } = await ask(visitor, 'What was Robin?');
@@ -65,7 +65,22 @@ describe('the history that the LLM reads', () => {
     await ask(visitor, 'Who is Robin today?');
 
     expect(brokenAnswer.responseId).toBe(RESPONSE_ID.R_ERROR);
-    expect(lastLlmRequest().messages).toStrictEqual([{ content: 'Who is Robin today?', role: 'user' }]);
+    expect(lastLlmRequest().messages).toStrictEqual([
+      { content: 'What was Robin?', role: 'user' },
+      { content: 'Robin was ', role: 'assistant' },
+      { content: 'Who is Robin today?', role: 'user' },
+    ]);
+  });
+
+  it('should leave out a question that got only an error', async () => {
+    const visitor = await connectVisitor();
+    scriptBrokenLlm();
+    await ask(visitor, 'What will Robin be?');
+
+    scriptLlm(ANY_ANSWER);
+    await ask(visitor, 'Who is Robin now?');
+
+    expect(lastLlmRequest().messages).toStrictEqual([{ content: 'Who is Robin now?', role: 'user' }]);
   });
 
   it('should hold the answers of the other tabs when the visitor has several', async () => {

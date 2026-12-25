@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { LlmStreamItem } from '../../../controllers/llmController/completion.ts';
+import type { ChatMessage } from '../../types.ts';
 
 import {
   CONVERSATION_ID,
@@ -14,6 +15,7 @@ import {
 import { createAnswerStream } from '../../../controllers/llmController/answer.ts';
 import { findOrCreateLimiter, incrementModelCount } from '../../../controllers/llmController/limiter.ts';
 import { getSetting } from '../../../controllers/settingController/index.ts';
+import { MessageModel } from '../../../models/message/index.ts';
 import { SemanticCacheModel } from '../../../models/semanticCache.ts';
 import { logInfo } from '../../../utils/logger.ts';
 import { answerWithLlm } from './index.ts';
@@ -137,6 +139,39 @@ describe('answerWithLlm', () => {
     await expect(answerWithLlm(fakeContext({ message }), vi.fn())).rejects.toThrow('MongoDB down');
 
     expect(vi.mocked(createAnswerStream).mock.lastCall?.[0].signal?.aborted).toBe(true);
+  });
+});
+
+describe('answerWithLlm, when a step fails after the text of the LLM', () => {
+  it('should keep the text above the error, without the layouts, which were not sent', async () => {
+    async function* stream(): AsyncGenerator<LlmStreamItem> {
+      await Promise.resolve();
+      yield { isDone: true, text: 'One award.', totalTokens: 12 };
+    }
+    const toolTrace = {
+      ...ANSWER_STREAM.toolTrace,
+      toolCalls: [{ input: { categories: ['reward'] }, name: 'show_timeline' }],
+    };
+    vi.mocked(createAnswerStream).mockResolvedValue({ ...ANSWER_STREAM, stream: stream(), toolTrace });
+    const cache = new SemanticCacheModel(); // not approved, so the LLM answers
+    const question = { cache, embedding: [], knowledges: [], language: 'en', text: 'Awards?' };
+    vi.mocked(lookUpQuestion).mockResolvedValue(question);
+    const save = vi.spyOn(MessageModel.prototype, 'save').mockResolvedValue({});
+    const message = new MessageModel({
+      responseId: 'R_FALLBACK',
+      userMessage: { content: { text: 'Awards?' }, type: 'DEFAULT' },
+    }) as ChatMessage;
+
+    await answerWithLlm(fakeContext({ message }), () => Promise.reject(new Error('No button')));
+    await vi.waitFor(() => {
+      expect(save).toHaveBeenCalled();
+    });
+
+    expect(message.toObject()).toMatchObject({
+      error: { message: 'No button' },
+      responseId: 'R_ERROR',
+      responses: [{ content: { text: 'One award.' }, type: 'LLM_RESPONSE' }, { type: 'TEXT_RESPONSE' }],
+    });
   });
 });
 

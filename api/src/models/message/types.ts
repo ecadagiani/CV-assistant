@@ -21,8 +21,8 @@ export type StoredButton = {
  * One exchange of a conversation: what the visitor sent, how the chat understood it, and what it answered. Almost every
  * field is optional, because the steps of the chat fill them one after the other.
  *
- * Written by hand: a type inferred from the schema would let every optional field be null. Keep the two in line:
- * TypeScript only notices a field of the schema that is missing here.
+ * Written by hand: a type inferred from the schema would let every optional field be null. TypeScript refuses a field that
+ * only one of the two has, but does not compare what is inside a field: keep that in line.
  */
 export type Message = {
   buttons: StoredButton[];

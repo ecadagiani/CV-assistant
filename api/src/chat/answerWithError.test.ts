@@ -68,7 +68,11 @@ describe('answerWithError', () => {
 
   it('should store the error, and what the visitor saw, in the message that was being answered', async () => {
     const save = vi.spyOn(MessageModel.prototype, 'save').mockResolvedValue({});
-    const message = new MessageModel({ input: { data: {}, type: 'CONTACT_SIMPLE' }, language: 'en' });
+    const message = new MessageModel({
+      input: { data: {}, type: 'CONTACT_SIMPLE' },
+      language: 'en',
+      responses: [{ content: 'Prepared, but never sent.', type: 'TEXT_RESPONSE' }],
+    });
 
     await answerWithError(new Error('Dialogflow down'), {
       conversation: fakeConversation(),
@@ -84,6 +88,21 @@ describe('answerWithError', () => {
     });
     expect(message.input?.type).toBeUndefined();
     expect(save).toHaveBeenCalledOnce();
+  });
+
+  it('should store the error below what the visitor had already read', async () => {
+    const message = new MessageModel();
+
+    await answerWithError(
+      new Error('LLM down'),
+      { conversation: fakeConversation(), message, socket: fakeSocket() },
+      { shownResponses: [{ content: { text: 'Robin was ' }, type: 'LLM_RESPONSE' }] },
+    );
+
+    expect(message.toObject().responses).toMatchObject([
+      { content: { text: 'Robin was ' }, type: 'LLM_RESPONSE' },
+      { content: 'An error occurred.', type: 'TEXT_RESPONSE' },
+    ]);
   });
 
   it('should add a message to the conversation when the failure came before one was created', async () => {

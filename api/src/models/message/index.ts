@@ -2,6 +2,7 @@ import type { Types } from 'mongoose';
 
 import mongoose from 'mongoose';
 
+import type { SchemaFields } from '../schemaFields.ts';
 import type { Message, MessageDocument } from './types.ts';
 
 import { MODEL_SIZE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants.ts';
@@ -10,6 +11,21 @@ import { toolCallsSchema } from './toolCallsSchema.ts';
 export type { Message, MessageDocument, StoredButton, StoredResponse } from './types.ts';
 
 const { Schema } = mongoose;
+
+// a schema of its own, because Mongoose gives an empty object for nested fields that were never stored
+const inputSchema = new Schema(
+  {
+    type: { type: String },
+    data: {
+      email: { type: String },
+      name: { type: String },
+      body: { type: String },
+    },
+    refusedField: { type: String },
+  },
+  // `data` is given back even when it is empty: the page reads it
+  { _id: false, minimize: false },
+);
 
 const messageSchema = new Schema<Message>(
   {
@@ -68,15 +84,7 @@ const messageSchema = new Schema<Message>(
         payload: { type: String },
       },
     ],
-    input: {
-      type: { type: String },
-      data: {
-        email: { type: String },
-        name: { type: String },
-        body: { type: String },
-      },
-      refusedField: { type: String },
-    },
+    input: { type: inputSchema },
     language: { type: String },
     languageSource: { type: String },
     repliedAt: { type: Date },
@@ -93,8 +101,8 @@ const messageSchema = new Schema<Message>(
     toolCalls: toolCallsSchema,
     semanticCache: { type: Schema.Types.ObjectId, ref: 'SemanticCache' },
     semanticCacheCreated: { type: Boolean },
-  },
-  { timestamps: true, strict: false },
+  } satisfies SchemaFields<Message>,
+  { timestamps: true },
 );
 
 messageSchema.index({

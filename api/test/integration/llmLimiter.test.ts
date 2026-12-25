@@ -119,7 +119,7 @@ describe('the limits of a new visitor', () => {
     expect(await getLlmUserLimit(NOW)).toStrictEqual({ largeModelLimit: 3, slimModelLimit: 15 });
   });
 
-  it('should ignore the answers of the month before', async () => {
+  it('should not count the answers of the month before when the visitor has not come back', async () => {
     await createLimiters(14);
     await LlmLimiterModel.collection.insertOne({ largeModelCount: 5000, updatedAt: new Date(2026, 1, 27) });
 

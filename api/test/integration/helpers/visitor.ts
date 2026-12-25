@@ -70,8 +70,7 @@ export async function sendMessage(visitor: Visitor, message: unknown) {
 /** The chat ignores a message sent before the previous one is answered. A visitor never types that fast, a test does. */
 async function waitForReplyLock(userId: string): Promise<void> {
   await vi.waitFor(async () => {
-    const limit = await rateLimiters.replyPerUser.memory.get(userId);
-    expect(limit?.consumedPoints ?? 0).toBeLessThanOrEqual(0);
+    expect(await rateLimiters.replyPerUser.memory.get(userId)).toBeNull();
   }, EVENT_TIMEOUT_MS);
 }
 

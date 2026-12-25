@@ -14,12 +14,10 @@ import { buildDisplayedLayouts } from '../../../controllers/llmController/tools/
 import { formatStreamStartToFront, getSentResponseId } from '../../../controllers/responsesController/sentResponses.ts';
 import { withTimeout } from '../../../utils/promise.ts';
 
-type AnswerItems = AsyncIterable<LlmStreamItem> | LlmStreamItem[];
-
 /** An answer of the LLM whose text has started. */
 export type StartedAnswer = {
-  /** What the LLM still has to give (see waitForFirstText). */
-  items: AnswerItems;
+  /** The text so far, after each piece of it. */
+  items: AsyncIterable<LlmStreamItem>;
   model: string;
   modelSize: ModelSize;
   prompt: string;
@@ -28,19 +26,26 @@ export type StartedAnswer = {
 };
 
 /**
- * Waits for the text of the LLM to start, whatever the tools it calls before, and gives the items to show. The first
- * one is left out unless it is the last: each item repeats the text of those before it.
+ * Waits for the text of the LLM to start, whatever the tools it calls before, and gives the whole stream.
  *
  * @throws {TimeoutError} When the time is up.
  */
-export async function waitForFirstText(stream: AsyncGenerator<LlmStreamItem>, timeoutMs: number): Promise<AnswerItems> {
+export async function waitForFirstText(
+  stream: AsyncGenerator<LlmStreamItem>,
+  timeoutMs: number,
+): Promise<AsyncIterable<LlmStreamItem>> {
   const first = await withTimeout(stream.next(), timeoutMs);
-  return !first.done && first.value.isDone ? [first.value] : stream;
+  return first.done ? stream : startWith(first.value, stream);
+}
+
+async function* startWith<Item>(first: Item, rest: AsyncIterable<Item>): AsyncGenerator<Item> {
+  yield first;
+  yield* rest;
 }
 
 /**
  * Sends the text of the LLM to the page as it comes, then adds the layouts that the LLM displays. The message always
- * holds what the visitor sees.
+ * holds the text that the visitor sees.
  *
  * @throws {Error} When the stream fails, or ends without a text to show.
  */

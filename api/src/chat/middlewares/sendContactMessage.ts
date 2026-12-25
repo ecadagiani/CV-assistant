@@ -34,7 +34,7 @@ async function emailMessage({ userMessage }: ChatMessage, userId: string): Promi
     await sendContactEmail({ body, email, name, userId });
   } catch (error) {
     // nothing was sent: the visitor can try again at once
-    await rateLimiters.contactPerUser.giveBack(userId);
+    await rateLimiters.contactPerUser.forget(userId);
     throw error;
   }
 }

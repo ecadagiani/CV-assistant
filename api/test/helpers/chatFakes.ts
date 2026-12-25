@@ -54,7 +54,7 @@ export function fakeConversation(fields: Partial<PopulatedConversation> = {}): P
 }
 
 export function fakeSocket(): ChatSocket {
-  return { handshake: { address: '10.0.0.1' }, sendResponses: vi.fn(), sendStream: vi.fn() };
+  return { address: '10.0.0.1', sendResponses: vi.fn(), sendStream: vi.fn() };
 }
 
 /** The Socket.IO socket of a page, with the spies that tell what it received. By default, the page sends known ids. */
@@ -63,7 +63,7 @@ export function fakeVisitorSocket(
 ) {
   const disconnect = vi.fn();
   const emit = vi.fn();
-  const socket = { disconnect, emit, handshake: { address: '10.0.0.1', auth }, on: vi.fn() };
+  const socket = { disconnect, emit, handshake: { address: '10.0.0.1', auth, headers: {} }, on: vi.fn() };
   return { disconnect, emit, socket: socket as unknown as VisitorSocket };
 }
 

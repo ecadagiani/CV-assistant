@@ -12,7 +12,7 @@ const banSchema = new mongoose.Schema(
     expiresAt: { type: Date, default: null },
     active: { type: Boolean, default: true },
   },
-  { timestamps: true, strict: false },
+  { timestamps: true },
 );
 
 export type BanDocument = HydratedDocument<InferSchemaType<typeof banSchema>>;

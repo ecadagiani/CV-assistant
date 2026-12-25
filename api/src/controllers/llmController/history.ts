@@ -90,18 +90,25 @@ function toAssistantText(message: PreviousMessage, format: AnswerFormat): string
   const marker = ANSWER_MARKERS[responseId] ?? getPreparedLayoutMarker(responseId);
   if (marker) return marker;
 
-  // the layouts that the LLM displayed are stored after its text: their markers stand for them
-  const textResponses = responseId === RESPONSE_ID.R_LLM ? responses.slice(0, 1) : responses;
+  // The text of the LLM comes first. What follows it is left out: the layouts, which their markers stand for, or the error
+  // that cut it short
+  const textResponses = isLlmText(responses[0]) ? responses.slice(0, 1) : responses;
   const texts = textResponses.map((response) => toText(response, format));
   if (texts.includes(undefined)) return undefined;
   const layoutMarkers = getDisplayedLayouts(message).map(({ layout, parameters }) => layout.marker(parameters));
   return [...texts, ...layoutMarkers].join('\n');
 }
 
-function isAnswered({ responseId, userMessage }: PreviousMessage): boolean {
-  // after a contact message, the error tells what became of it
-  if (responseId === RESPONSE_ID.R_ERROR) return userMessage?.type === USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND;
+function isAnswered({ responseId, responses, userMessage }: PreviousMessage): boolean {
+  if (responseId === RESPONSE_ID.R_ERROR) {
+    // the visitor has read the start of an answer, or what became of their contact message
+    return isLlmText(responses[0]) || userMessage?.type === USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND;
+  }
   return !NO_ANSWERS.includes(responseId);
+}
+
+function isLlmText(response: StoredResponse | undefined): boolean {
+  return response?.type === RESPONSE_TYPE.LLM_RESPONSE;
 }
 
 /** The marker of the layout that a prepared answer shows, if any: the same as when the LLM displays it. */

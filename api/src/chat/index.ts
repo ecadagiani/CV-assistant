@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import type { ChatSocket, Visitor } from './types.ts';
 
-import { FRONT_URL } from '../config.ts';
+import { FRONT_URL, IS_PRODUCTION } from '../config.ts';
 import { SUPPORTED_LANGUAGES } from '../constants.ts';
 import { rateLimiters } from '../infra/rateLimiters.ts';
 import { UserModel } from '../models/user.ts';
@@ -39,7 +39,8 @@ export function attachChat(server: HttpServer): Server {
 /** Never rejects, like the other listeners: an unhandled rejection would end the process, for every visitor. */
 export async function connectVisitor(socket: VisitorSocket): Promise<void> {
   try {
-    const permission = await rateLimiters.connectionPerIp.request(socket.handshake.address);
+    const chatSocket = toChatSocket(socket);
+    const permission = await rateLimiters.connectionPerIp.request(chatSocket.address);
     if (!permission.isAllowed) {
       socket.emit('blocked', { 'retry-ms': permission.retryAfterMs });
       socket.disconnect();
@@ -48,7 +49,7 @@ export async function connectVisitor(socket: VisitorSocket): Promise<void> {
 
     const { conversationId, userId } = authSchema.parse(socket.handshake.auth);
     if (!(await UserModel.exists({ _id: userId }))) throw new Error(`Unknown user: ${userId}`);
-    const visitor: Visitor = { conversation: await loadConversation(conversationId), socket: toChatSocket(socket) };
+    const visitor: Visitor = { conversation: await loadConversation(conversationId), socket: chatSocket };
 
     socket.on('send_init', (payload) => enterConversation(socket, visitor, payload));
     socket.on('send_userMessage', (payload) => replyToVisitor(visitor, payload));
@@ -75,7 +76,7 @@ export async function enterConversation(socket: VisitorSocket, visitor: Visitor,
 
 function toChatSocket(socket: VisitorSocket): ChatSocket {
   return {
-    handshake: socket.handshake,
+    address: getVisitorAddress(socket),
     sendResponses(serverResponses) {
       socket.emit('send_responses', serverResponses);
     },
@@ -83,4 +84,11 @@ function toChatSocket(socket: VisitorSocket): ChatSocket {
       socket.emit('send_stream', { content, isDone, messageId: sentResponseId });
     },
   };
+}
+
+/** The same address as `req.ip` on the HTTP routes: Socket.IO has no `trust proxy` of its own (see startup/app.ts). */
+function getVisitorAddress({ handshake: { address, headers } }: VisitorSocket): string {
+  // a single address, because nginx replaces the header. Without nginx, anyone could write it
+  const forwardedFor = headers['x-forwarded-for'];
+  return IS_PRODUCTION && typeof forwardedFor === 'string' ? forwardedFor : address;
 }

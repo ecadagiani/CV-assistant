@@ -41,12 +41,6 @@ describe('chooseButtons', () => {
     expect(chooseButtons(message, [])).toStrictEqual([{ payload: 'hobbies', text: { en: 'Hobbies', fr: 'Loisirs' } }]);
   });
 
-  it('should propose buttons when the message has an input without type, as Mongoose gives it', () => {
-    const message = fakeMessage({ input: {}, questionId: 'Q_SKILLS', responseId: 'R_SKILLS' });
-
-    expect(chooseButtons(message, [])).toMatchObject([{ payload: 'hobbies' }]);
-  });
-
   it('should not propose the question just asked, and avoid those already asked or proposed', () => {
     const message = fakeMessage({ questionId: 'Q_SKILLS', responseId: 'R_SKILLS' });
     const previousMessages = [

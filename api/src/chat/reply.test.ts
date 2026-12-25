@@ -27,7 +27,6 @@ beforeAll(initI18n);
 beforeEach(() => {
   vi.mocked(refreshConversation).mockResolvedValue(fakeConversation());
   vi.spyOn(rateLimiters.messagePerUser, 'request').mockResolvedValue({ isAllowed: true });
-  vi.spyOn(rateLimiters.replyPerUser, 'request').mockResolvedValue({ isAllowed: true });
 });
 
 describe('replyToVisitor', () => {
@@ -145,7 +144,7 @@ describe('replyToVisitor, for a visitor who sends too many messages', () => {
 describe('replyToVisitor, for a banned visitor', () => {
   it('should look for bans of their current IP, of their first one and of their country', async () => {
     const conversation = fakeConversation({ ip: { address: '10.0.0.2', country: 'FR' } });
-    const socket = { ...fakeSocket(), handshake: { address: '10.0.0.3' } };
+    const socket = { ...fakeSocket(), address: '10.0.0.3' };
 
     await replyToVisitor({ conversation, socket }, HELLO);
 
@@ -171,32 +170,49 @@ describe('replyToVisitor, for a banned visitor', () => {
 });
 
 describe('replyToVisitor, one answer at a time', () => {
-  it('should ignore the message when the one before is not answered yet', async () => {
-    vi.spyOn(rateLimiters.replyPerUser, 'request').mockResolvedValue({
-      isAllowed: false,
-      isFirstRefusal: true,
-      retryAfterMs: 6000,
-    });
+  it('should ignore a message when the one before is still being answered', async () => {
+    const { promise: firstAnswer, resolve: finishFirstAnswer } = Promise.withResolvers<undefined>();
+    vi.mocked(runChain).mockReturnValueOnce(firstAnswer);
+    const visitor = { conversation: fakeConversation(), socket: fakeSocket() };
 
-    await replyToVisitor({ conversation: fakeConversation(), socket: fakeSocket() }, HELLO);
+    const firstReply = replyToVisitor(visitor, HELLO);
+    await replyToVisitor(visitor, HELLO);
+    finishFirstAnswer(undefined);
+    await firstReply;
 
-    expect(createMessage).not.toHaveBeenCalled();
+    expect(createMessage).toHaveBeenCalledOnce();
   });
 
-  it('should accept the next message when this one is answered', async () => {
-    const giveBack = vi.spyOn(rateLimiters.replyPerUser, 'giveBack');
+  it('should answer the next message at once when it ignored one in the meantime', async () => {
+    const { promise: firstAnswer, resolve: finishFirstAnswer } = Promise.withResolvers<undefined>();
+    vi.mocked(runChain).mockReturnValueOnce(firstAnswer);
+    const visitor = { conversation: fakeConversation(), socket: fakeSocket() };
 
-    await replyToVisitor({ conversation: fakeConversation(), socket: fakeSocket() }, HELLO);
+    const firstReply = replyToVisitor(visitor, HELLO);
+    await replyToVisitor(visitor, HELLO);
+    finishFirstAnswer(undefined);
+    await firstReply;
+    await replyToVisitor(visitor, HELLO);
 
-    expect(giveBack).toHaveBeenCalledExactlyOnceWith('0000000000000000000000a1'); // the id of the user
+    expect(createMessage).toHaveBeenCalledTimes(2);
   });
 
-  it('should accept the next message when the answer to this one failed', async () => {
-    const giveBack = vi.spyOn(rateLimiters.replyPerUser, 'giveBack');
-    vi.mocked(runChain).mockRejectedValue(new Error('Dialogflow down'));
+  it('should answer two messages in a row', async () => {
+    const visitor = { conversation: fakeConversation(), socket: fakeSocket() };
 
-    await replyToVisitor({ conversation: fakeConversation(), socket: fakeSocket() }, HELLO);
+    await replyToVisitor(visitor, HELLO);
+    await replyToVisitor(visitor, HELLO);
 
-    expect(giveBack).toHaveBeenCalledExactlyOnceWith('0000000000000000000000a1'); // the id of the user
+    expect(createMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it('should answer the next message when the answer to this one failed', async () => {
+    vi.mocked(runChain).mockRejectedValueOnce(new Error('Dialogflow down'));
+    const visitor = { conversation: fakeConversation(), socket: fakeSocket() };
+
+    await replyToVisitor(visitor, HELLO);
+    await replyToVisitor(visitor, HELLO);
+
+    expect(createMessage).toHaveBeenCalledTimes(2);
   });
 });

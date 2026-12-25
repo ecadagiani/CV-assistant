@@ -3,6 +3,7 @@ import type { HydratedDocument, MergeType, Model, Types } from 'mongoose';
 import mongoose from 'mongoose';
 
 import type { MessageDocument } from './message/index.ts';
+import type { SchemaFields } from './schemaFields.ts';
 import type { UserDocument } from './user.ts';
 
 import { MessageModel, unsetSemanticCacheMessages } from './message/index.ts';
@@ -59,8 +60,8 @@ const conversationSchema = new Schema<Conversation, ConversationModel>(
     },
     userAgent: { type: String },
     language: { type: String },
-  },
-  { timestamps: true, strict: false },
+  } satisfies SchemaFields<Conversation>,
+  { timestamps: true },
 );
 
 conversationSchema.index({ user: 1, createdAt: 1, updatedAt: 1 });

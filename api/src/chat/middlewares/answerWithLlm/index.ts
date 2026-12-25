@@ -16,7 +16,7 @@ import { findUsableResponse } from '../../../controllers/llmController/semanticC
 import { buildPreparedAnswer } from '../../../controllers/responsesController/preparedAnswer.ts';
 import { getSentResponseId } from '../../../controllers/responsesController/sentResponses.ts';
 import { getSetting } from '../../../controllers/settingController/index.ts';
-import { logInfo } from '../../../utils/logger.ts';
+import { logError, logInfo } from '../../../utils/logger.ts';
 import { TimeoutError } from '../../../utils/promise.ts';
 import { answerWithError } from '../../answerWithError.ts';
 import { logContextOf } from '../../logContext.ts';
@@ -103,15 +103,20 @@ async function finishInBackground(
   answer: StartedAnswer,
   next: () => Promise<void>,
 ): Promise<void> {
-  const { message } = context;
+  const { conversation, message } = context;
   try {
     await streamAnswer(context, answer);
-    await cacheAnswer(message, answer);
+    await cacheAnswer(message, answer).catch((error: unknown) => {
+      // the visitor has their answer all the same
+      logError(logContextOf(conversation), 'The answer was not cached', error);
+    });
     await next();
   } catch (error) {
-    await answerWithError(error, context, {
-      // the error replaces an empty bubble, and comes below a text already shown
-      completesResponseId: hasText(message) ? undefined : getSentResponseId(message, 0),
-    });
+    // The error comes below a text already shown, or replaces an empty bubble. The layouts of the LLM were not shown: they
+    // leave with the complete answer
+    const options = hasText(message)
+      ? { shownResponses: message.responses.slice(0, 1) }
+      : { completesResponseId: getSentResponseId(message, 0) };
+    await answerWithError(error, context, options);
   }
 }

@@ -3,7 +3,7 @@ import { serializeError } from 'serialize-error';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { PopulatedConversation } from '../models/conversation.ts';
-import type { MessageDocument, StoredButton } from '../models/message/index.ts';
+import type { MessageDocument, StoredButton, StoredResponse } from '../models/message/index.ts';
 import type { ChatSocket } from './types.ts';
 
 import { formatErrorResponseToFront, getLanguageSource } from '../controllers/responsesController/sentResponses.ts';
@@ -21,6 +21,8 @@ type FailedAnswer = {
 type ErrorOptions = {
   /** The streamed response, still blank, that the error replaces. */
   completesResponseId?: string | undefined;
+  /** What the visitor has already read of the answer: it stays above the error. The rest of the answer is dropped. */
+  shownResponses?: StoredResponse[] | undefined;
 };
 
 /**
@@ -30,7 +32,7 @@ type ErrorOptions = {
 export async function answerWithError(
   error: unknown,
   { conversation, message, socket }: FailedAnswer,
-  { completesResponseId }: ErrorOptions = {},
+  { completesResponseId, shownResponses = [] }: ErrorOptions = {},
 ): Promise<void> {
   const logContext = logContextOf(conversation);
   logError(logContext, 'The answer failed', error, { messageId: message?._id });
@@ -50,10 +52,13 @@ export async function answerWithError(
       error: serializeError(error),
       input: undefined,
       responseId: RESPONSE_ID.R_ERROR,
-      responses: answer.responses.map((response) => ({
-        content: 'content' in response ? response.content : undefined,
-        type: response.type,
-      })),
+      responses: [
+        ...shownResponses,
+        ...answer.responses.map((response) => ({
+          content: 'content' in response ? response.content : undefined,
+          type: response.type,
+        })),
+      ],
     });
     await failedMessage.save();
     // only when it has a new message: the visitor's next question may be saving it too, which Mongoose refuses

@@ -1,6 +1,6 @@
 /**
- * The generic routes of the collections. Avoid passing req.body or req.query to Mongoose: most models are
- * `strict: false`, so an unknown field would be written and an operator run. A zod schema reads them first.
+ * The generic routes of the collections. Avoid passing req.body or req.query to Mongoose: an operator would run, and an
+ * unknown field would be ignored without an error. A zod schema reads them first.
  */
 import express from 'express';
 

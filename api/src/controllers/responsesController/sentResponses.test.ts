@@ -7,7 +7,7 @@ import {
   formatAnswerToFront,
   formatConversationToFront,
   formatErrorResponseToFront,
-  formatWaitingMessageToFront,
+  formatPatienceRequestToFront,
   getLanguageSource,
 } from './sentResponses.ts';
 
@@ -173,9 +173,9 @@ describe('formatErrorResponseToFront', () => {
   });
 });
 
-describe('formatWaitingMessageToFront', () => {
+describe('formatPatienceRequestToFront', () => {
   it('should show the message at once, while the page keeps waiting', () => {
-    const waiting = formatWaitingMessageToFront([{ content: 'Let me think...', type: 'TEXT_RESPONSE' }]);
+    const waiting = formatPatienceRequestToFront([{ content: 'Let me think...', type: 'TEXT_RESPONSE' }]);
 
     expect(waiting).toMatchObject({
       keepWaiting: true,
@@ -184,7 +184,7 @@ describe('formatWaitingMessageToFront', () => {
   });
 
   it('should give each response its own id', () => {
-    const { responses } = formatWaitingMessageToFront([{ content: 'Let me think...', type: 'TEXT_RESPONSE' }]);
+    const { responses } = formatPatienceRequestToFront([{ content: 'Let me think...', type: 'TEXT_RESPONSE' }]);
 
     expect(responses[0]?.id).toMatch(/^waiting_/);
   });
