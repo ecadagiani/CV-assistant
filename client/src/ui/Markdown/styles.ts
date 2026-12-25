@@ -10,7 +10,7 @@ const listStyle = css`
     gap: 4px;
     padding: 0;
 
-    /* not "none", for which Safari no longer calls it a list */
+    /* not "none": Safari would no longer tell a screen reader that this is a list */
     list-style-type: '';
   }
 
@@ -47,8 +47,8 @@ const listStyle = css`
     padding-inline-start: 4ch;
 
     /*
-      The counter of the browser: it starts at the number that the text gives to the first item. It floats in the room on
-      its left, and a long one, such as a year, pushes the first line.
+      The browser's own counter: it starts at the number that the text gives to the first item. It floats in the space
+      on its left, and a long one, such as a year, pushes the first line.
     */
     &::before {
       content: counter(list-item) '.';
@@ -91,7 +91,7 @@ export const Text = styled.div`
     margin-top: 0;
   }
 
-  /* more text is coming. The cell takes no room: it never wraps to a line of its own, and nothing moves when it goes */
+  /* more text is coming. The cell takes no space: it never wraps to its own line, and nothing moves when it leaves */
   [data-last-line]::after {
     content: '';
     display: inline-block;
@@ -124,7 +124,8 @@ export const Text = styled.div`
     padding: 0.1em 0.4ch;
     background: color-mix(in srgb, var(--ink) 10%, transparent);
 
-    /* in a block that steps back, stronger than its text: on this ground, it would be too pale on a dark phone */
+    /* where the text steps back (--ink is then --ink-2), code stays a little stronger: on this background, it would be
+       too pale on a phone in dark mode */
     color: color-mix(in srgb, var(--ink-1) 25%, var(--ink));
     font: inherit;
     overflow-wrap: anywhere;
@@ -132,12 +133,12 @@ export const Text = styled.div`
 
   hr {
     position: relative;
-    overflow: visible; /* Chromium hides what is out of a rule */
+    overflow: visible; /* Chromium clips what overflows an <hr> */
     width: 100%;
     border: 0;
     border-top: 1px solid var(--rule);
 
-    /* at the end of the line, on it */
+    /* on the rule, at its end */
     &[data-last-line]::after {
       position: absolute;
       inset: calc(var(--cell-small) / -2) 0 auto auto;
@@ -174,13 +175,13 @@ export const CodeLines = styled.pre`
 export const TableBox = styled.div`
   overflow-x: auto;
 
-  /* room for the focus ring of a link in the first column, which the box would cut */
+  /* leaves room for the focus ring of a link in the first column, which the box would clip */
   margin-inline-start: -4px;
   padding-inline-start: 4px;
 `;
 
 export const Table = styled.table`
-  /* the columns share the width whatever the rows hold: the text being read does not move when another row comes */
+  /* the columns share the width whatever the rows hold: the text being read does not move when a row is added */
   table-layout: fixed;
   width: 100%;
   border-collapse: collapse;
@@ -197,15 +198,15 @@ export const Table = styled.table`
 
   th,
   td {
-    /* on the right, also room for the cell that ends a text being written */
+    /* the right side also leaves room for the cell that ends a text being written */
     padding: 8px 2ch 8px 0;
     text-align: start;
     vertical-align: top;
   }
 
   /*
-    The least that a column takes: with too many of them, the table is wider than its box. On a phone three fit, and the
-    start of a fourth one tells that there is more.
+    The minimum width of a column: with too many of them, the table is wider than its box. On a phone three fit, and the
+    start of a fourth one shows that there is more.
   */
   th {
     width: 14ch;

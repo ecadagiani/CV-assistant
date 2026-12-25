@@ -11,7 +11,7 @@ describe('frameHead', () => {
     expect(headCenter).toStrictEqual([2200, 960]);
   });
 
-  it('should cover 0.002 units with a pixel when a head of 2 units is 1000 pixels high', () => {
+  it('should cover 0.002 units with a pixel when a head of 2 units is 1000 pixels tall', () => {
     const { pixelSize } = frameHead({ center: { x: 1100, y: 420 }, size: 500 }, CANVAS, 2);
 
     expect(pixelSize).toBe(0.002);
@@ -30,7 +30,7 @@ describe('frameHead', () => {
     { size: 126, strength: 0 },
     { size: 243, strength: 0.5 },
     { size: 360, strength: 1 },
-  ])('should cast $strength of a shadow on the walls when the head is $size px high', ({ size, strength }) => {
+  ])('should cast $strength of a shadow on the walls when the head is $size px tall', ({ size, strength }) => {
     const { shadowStrength } = frameHead({ center: { x: 720, y: 450 }, size }, CANVAS, 1);
 
     expect(shadowStrength).toBeCloseTo(strength);

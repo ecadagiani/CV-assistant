@@ -9,7 +9,7 @@ const FADE_TIME = 0.4;
 
 /** Mixes the old colors with the new ones when the page changes them. The first palette is there at once. */
 export function createPaletteFade() {
-  let target: HeadPalette | null = null;
+  let previousPalette: HeadPalette | null = null;
   let from: null | RgbPalette = null;
   let shown: null | RgbPalette = null;
   let progress = 1;
@@ -17,8 +17,8 @@ export function createPaletteFade() {
   return {
     step: (dt: number, palette: HeadPalette): { isMoving: boolean; palette: RgbPalette } => {
       // compared by its colors: the page may give an equal palette as a new object, and the fade would start again
-      if (JSON.stringify(palette) !== JSON.stringify(target)) {
-        target = palette;
+      if (JSON.stringify(palette) !== JSON.stringify(previousPalette)) {
+        previousPalette = palette;
         from = shown;
         progress = 0;
       }

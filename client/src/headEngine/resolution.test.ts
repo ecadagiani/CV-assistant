@@ -4,16 +4,16 @@ import { createResolution, isFull, isSlowFrame, nextQuality } from './resolution
 
 describe('isSlowFrame', () => {
   it.each([
-    { elapsed: 0.021, isSlow: false, pixels: 2, scale: 2 },
-    { elapsed: 0.022, isSlow: true, pixels: 2, scale: 2 },
-    { elapsed: 0.039, isSlow: false, pixels: 2, scale: 1.5 },
-    { elapsed: 0.041, isSlow: true, pixels: 2, scale: 1.5 },
-    { elapsed: 0.022, isSlow: true, pixels: 1, scale: 1.25 },
-    { elapsed: 0.039, isSlow: false, pixels: 1, scale: 1 },
+    { elapsed: 0.021, isSlow: false, ratio: 2, scale: 2 },
+    { elapsed: 0.022, isSlow: true, ratio: 2, scale: 2 },
+    { elapsed: 0.039, isSlow: false, ratio: 2, scale: 1.5 },
+    { elapsed: 0.041, isSlow: true, ratio: 2, scale: 1.5 },
+    { elapsed: 0.022, isSlow: true, ratio: 1, scale: 1.25 },
+    { elapsed: 0.039, isSlow: false, ratio: 1, scale: 1 },
   ])(
-    'should be $isSlow when a frame of $elapsed s has a scale of $scale on a screen of $pixels',
-    ({ elapsed, isSlow, pixels, scale }) => {
-      expect(isSlowFrame(elapsed, scale, pixels)).toBe(isSlow);
+    'should be $isSlow when a frame of $elapsed s has a scale of $scale on a screen of ratio $ratio',
+    ({ elapsed, isSlow, ratio, scale }) => {
+      expect(isSlowFrame(elapsed, scale, ratio)).toBe(isSlow);
     },
   );
 });
@@ -49,6 +49,12 @@ describe('nextQuality', () => {
     const quality = nextQuality({ chancesLeft: 3, maxScale: 1 }, { frames: 45, slowFrames: 45 }, 1);
 
     expect(quality).toStrictEqual({ chancesLeft: 2, maxScale: 1 });
+  });
+
+  it('should have no chance left when the last one is too slow as well', () => {
+    const quality = nextQuality({ chancesLeft: 1, maxScale: 1 }, { frames: 45, slowFrames: 45 }, 1);
+
+    expect(quality).toStrictEqual({ chancesLeft: 0, maxScale: 1 });
   });
 
   it('should give back every chance when the lowest scale is on time again', () => {
@@ -96,15 +102,5 @@ describe('createResolution', () => {
     resolution.measure(1.5, 2);
 
     expect(resolution.scaleOn(2)).toBe(2);
-  });
-
-  it('should give up when the last chance of the lowest scale is slow', () => {
-    const resolution = createResolution({ chancesLeft: 1, maxScale: 1 });
-
-    resolution.measure(1, 2);
-    resolution.measure(1, 2);
-    resolution.measure(1, 2);
-
-    expect(resolution.hasGivenUp()).toBe(true);
   });
 });

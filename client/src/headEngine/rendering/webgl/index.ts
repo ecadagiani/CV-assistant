@@ -11,10 +11,10 @@ import { createGrid } from './grid';
 import { createPass } from './pass';
 import { SHADERS } from './shaders';
 
-/** In seconds. The shaders count in 32-bit numbers: after hours, the time would lose its decimals. */
+/** In seconds. The shaders count in 32-bit numbers: after a few hours, the time would lose its decimals. */
 const TIME_LOOP = 1000;
 
-/** Null when WebGL2 is not possible here. The shaders take a moment to be ready: the page goes on meanwhile. */
+/** Null when WebGL2 cannot draw here. The shaders take a moment to be ready: the page keeps working meanwhile. */
 export async function createWebglRenderer(canvas: HTMLCanvasElement): Promise<null | Renderer> {
   const gl = canvas.getContext('webgl2', { antialias: false, depth: false, powerPreference: 'high-performance' });
   if (!gl) return null;
@@ -45,7 +45,7 @@ export async function createWebglRenderer(canvas: HTMLCanvasElement): Promise<nu
 
       const { atlas, cellSize, origin, size: gridSize } = grid.layout;
       const { filter, palette, pose } = face;
-      const camera = frameHead(placement.focus, size, size.scale);
+      const camera = frameHead(placement.head, size, size.scale);
       const shared: Values = {
         uAtlasColumns: atlas.columns,
         uCameraDistance: camera.distance,

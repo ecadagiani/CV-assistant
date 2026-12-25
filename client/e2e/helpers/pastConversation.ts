@@ -1,4 +1,4 @@
-/** A visitor who comes back to their conversation, as the server keeps it and gives it back (fictional content). */
+/** A visitor who comes back: their conversation, as the server stored it and sends it again. */
 import type { ChatButton, ChatInput, HistoryUserMessage, ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
 import type { FakeApi } from './fakeApi.ts';
@@ -23,8 +23,8 @@ const fromVisitor = (id: string, content: HistoryUserMessage): ServerMessage => 
 type PastExchange = { answers: ServerMessage[]; question: string };
 
 /**
- * The history of a conversation. The server writes a message each time that the page opens: the greeting answers the
- * first one, and nothing answers the others.
+ * The history of a conversation. The server stores a message each time that the page opens: the greeting answers the
+ * first one, and nothing answers the next ones.
  * @param visits - what the visitor asked each time: an empty list for a visit without a question
  */
 export const pastMessages = (greeting: ServerMessage, visits: PastExchange[][]): ServerMessage[] =>
@@ -41,7 +41,7 @@ export const pastMessages = (greeting: ServerMessage, visits: PastExchange[][]):
     ]),
   ]);
 
-/** The next visit finds this conversation: the server gives its history, then greets nobody. */
+/** Makes the server open this conversation at the next visit, without another greeting. */
 export function serveHistory({ handlers }: FakeApi, responses: ServerMessage[], buttons: ChatButton[]): void {
   handlers.start = () => ({
     buttons,

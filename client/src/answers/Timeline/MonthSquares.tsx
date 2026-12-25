@@ -3,30 +3,30 @@ import type { Month } from 'src/utils/eventPeriod';
 import type { TimelineLayout } from './layoutTimeline';
 import type { Level } from './monthLevels';
 
-import { toFadingSquares } from './layoutTimeline';
+import { toThinningSquares } from './layoutTimeline';
 import { isCareerOngoing } from './monthLevels';
 import * as Styled from './styles';
 
 type MonthSquaresProps = {
   layout: TimelineLayout;
-  /** In the order of the page. */
+  /** Most recent first. */
   levels: ReadonlyMap<Month, Level>;
   /** The months that stand out: the others fade. */
   litMonths: readonly Month[] | undefined;
 };
 
-/** One square per month, and smaller ones that thin out over the current month of an ongoing career. */
+/** One square per month, and smaller ones that thin out above the current month of an ongoing career. */
 function MonthSquares({ layout, levels, litMonths }: MonthSquaresProps) {
   const { cellSize, monthTops } = layout;
-  const [firstMonth = 0] = levels.keys();
+  const [currentMonth = 0] = levels.keys();
   const isFaded = (month: Month) => litMonths !== undefined && !litMonths.includes(month);
 
   return (
     <Styled.Months style={{ width: cellSize }}>
       {isCareerOngoing(levels) &&
-        toFadingSquares(layout).map(({ left, side, top }) => (
-          <Styled.FadingMonth
-            $isFaded={isFaded(firstMonth)}
+        toThinningSquares(layout).map(({ left, side, top }) => (
+          <Styled.ThinningSquare
+            $isFaded={isFaded(currentMonth)}
             key={side}
             style={{ height: side, left, top, width: side }}
           />

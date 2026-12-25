@@ -14,7 +14,7 @@ describe('AnswerImage', () => {
   it.each([
     { image: PHOTO, ratio: '1000 / 600', when: 'comes with its size' },
     { image: { alt: 'A robot', src: '/robot.jpg' }, ratio: '5 / 3', when: 'comes without its size' },
-  ])('should keep a room of $ratio while it loads when the picture $when', ({ image, ratio }) => {
+  ])('should reserve a space of $ratio while it loads when the picture $when', ({ image, ratio }) => {
     const { container } = render(<AnswerImage image={image} />);
 
     expect(container.querySelector('img')?.parentElement?.style.aspectRatio).toBe(ratio);
@@ -42,7 +42,7 @@ describe('AnswerImage', () => {
     expect(screen.getByRole('dialog', { name: 'A robot' })).toBeDefined();
   });
 
-  it('should say that it only shows the top when the picture is too high for its frame', () => {
+  it('should say that it only shows the top when the picture is too tall for its frame', () => {
     vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(560);
     vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(2000);
     render(<AnswerImage image={PHOTO} />);

@@ -18,7 +18,7 @@ const isNow = (datedEvents: readonly DatedEvent[], month: Month) =>
 const toLevel = (datedEvents: readonly DatedEvent[], month: Month): Level =>
   isNow(datedEvents, month) ? 'now' : (COUNT_LEVELS[countEvents(datedEvents, month)] ?? HIGHEST_LEVEL);
 
-/** The level of each month, in the order of the months. */
+/** The level of each month, most recent first. */
 export const toMonthLevels = (
   datedEvents: readonly DatedEvent[],
   months: readonly Month[],

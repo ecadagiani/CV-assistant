@@ -1,7 +1,7 @@
 import * as Styled from './styles';
 
 type CellsProps = {
-  /** How many of them are full. */
+  /** How many of the cells are full. */
   full: number;
   total?: number;
 };

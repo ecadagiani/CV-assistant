@@ -6,8 +6,8 @@ import { css, keyframes } from 'styled-components';
  *
  * - A zoomed page stays free: one finger moves it around.
  * - In CSS, because once JavaScript cancels a touchmove, Safari gives no click to a finger that trembles.
- * - With pointer-events, because Safari only reads the touch-action of a text again when it repaints the text, and the
- *   change of an inherited property makes it repaint. Its two values mean the same in HTML.
+ * - With pointer-events, because Safari only reads the touch-action of a text again when it repaints the text, which
+ *   the change of an inherited property triggers. Its two values mean the same in HTML.
  */
 const HELD_PAGE = ':root[data-keyboard]:not([data-zoomed])';
 

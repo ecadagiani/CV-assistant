@@ -62,8 +62,8 @@ export const Site = styled.p`
   line-height: var(--t-ui-text-line);
 `;
 
-/** As high as the letters of the name before it. */
-export const ExternalSign = styled.span`
+/** As tall as the letters before it. */
+export const ExternalIcon = styled.span`
   --t-glyph: 1em;
 
   margin-inline-start: 0.5ch;

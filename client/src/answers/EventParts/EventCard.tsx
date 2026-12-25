@@ -17,7 +17,7 @@ import { useIsCut } from './useIsCut';
 
 type EventCardProps = {
   event: TimelineEvent;
-  /** For a list, whose cards are all about as high: the site and the captures are left to the dialog. */
+  /** For a list, where all the cards are about as tall: the site and the captures are left to the dialog. */
   isCompact?: boolean;
   /** When it took place, in words. */
   periodText: string;
@@ -38,7 +38,7 @@ function EventCard({ event, isCompact = false, periodText }: EventCardProps) {
     dialog.open(currentTarget);
   };
   const openFromCard = ({ target }: MouseEvent<HTMLElement>) => {
-    // React sends the presses inside the viewer of the captures up to the card too
+    // React also bubbles the presses inside the viewer of the captures up to the card
     const isOnControl = target instanceof Element && target.closest('a, button, dialog');
     const isSelectingText = document.getSelection()?.isCollapsed === false;
     if (!isOnControl && !isSelectingText) dialog.open(readMoreRef.current);

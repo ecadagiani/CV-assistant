@@ -1,80 +1,59 @@
-/**
- * The answer that the LLM writes, played against the real client: its text streams, then its layouts, the
- * replies it proposes and the form it opens come together.
- */
+/** An answer that the LLM writes: its text streams, then its layouts, its replies and its form come together. */
 import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import type { ServerMessage, ServerResponses } from '@cv-assistant/contract/payloads.ts';
+import type { ServerResponses } from '@cv-assistant/contract/payloads.ts';
 
-import { DATE, serverLlmText, serverText } from '../test/helpers/textMessages.ts';
+import { serverLlmText, serverText } from '../test/helpers/textMessages.ts';
 import { ask, chat, chatInput, reply, restart, sendButton } from './helpers/chatPage.ts';
-import { startFakeApi, streamAnswer } from './helpers/fakeApi.ts';
-import { testWith } from './helpers/testWith.ts';
+import { startFakeApi } from './helpers/fakeApi.ts';
+import { LONG_REPLIES, TIMELINE } from './helpers/realisticApi.ts';
+import { streamAnswer } from './helpers/streamedAnswer.ts';
+import { testWith } from './helpers/test.ts';
 
-const WELCOME = 'Hello, I am the assistant of Alex Martin.';
+const GREETING = 'Hello, I am the assistant of Alex Martin.';
 const QUESTION = 'What is the career of Alex?';
 const ANSWER = 'Alex built robots at Acme, then maps at Globex. Here is the whole career, year by year.';
-// replies of the longest length that the API accepts, 60 characters
-const FIRST_REPLY = 'What did Alex build at Acme Robotics between 2018 and 2022 ?';
-const SECOND_REPLY = 'Which technologies does Alex use every day at work nowadays?';
-
-const TIMELINE: ServerMessage = {
-  content: {
-    events: [
-      {
-        end: '2022-02-01T00:00:00.000Z',
-        id: 'acme',
-        start: '2018-09-01T00:00:00.000Z',
-        text: 'Alex built fictional robots.',
-        title: 'Acme Robotics',
-      },
-    ],
-  },
-  date: DATE,
-  id: 'q1_response1',
-  type: 'TIMELINE',
-};
+const [REPLY] = LONG_REPLIES;
 
 const CAREER: ServerResponses = {
   buttons: [
     { payload: 'contact_simple', text: { en: 'Contact', fr: 'Contact' } },
-    ...[FIRST_REPLY, SECOND_REPLY].map((text) => ({ text: { en: text, fr: text } })),
+    ...LONG_REPLIES.map((text) => ({ text: { en: text, fr: text } })),
   ],
   input: { data: {}, type: 'DEFAULT' },
   responses: [serverLlmText('q1_response0', ANSWER), TIMELINE],
 };
+
+/** Ends the answer that streams, with what comes after its text. */
+let finishAnswer: () => void;
 
 const test = testWith(() =>
   startFakeApi({
     init: (socket) => {
       socket.sendResponses({
         buttons: [{ payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } }],
-        responses: [serverText('init', WELCOME)],
+        responses: [serverText('init', GREETING)],
       });
     },
-    start: () => ({ conversationId: 'conversation-1', responses: [], userId: 'user-1' }),
     userMessage: (_message, socket) => {
       finishAnswer = streamAnswer(socket, CAREER);
     },
   }),
 );
-/** Ends the answer that streams. */
-let finishAnswer: () => void;
 
-/** Opens the page, then asks a first question. */
 async function openAndAsk(page: Page, question: string) {
   await page.goto('/');
-  await expect(chat(page).getByText(WELCOME)).toBeVisible();
+  await expect(chat(page).getByText(GREETING)).toBeVisible();
   await expect(reply(page, 'Skills')).toBeVisible();
   await ask(page, question);
 }
 
-test('streams the text, then shows the timeline and the replies that the LLM proposes', async ({ api, page }) => {
+test('streams the text, then shows the timeline and the replies that the LLM suggests', async ({ api, page }) => {
   await openAndAsk(page, QUESTION);
 
-  // while the text streams: no reply to click, and nothing to send
+  // the visitor cannot send anything while the text streams
   const streamed = await chat(page).getByText(ANSWER).elementHandle();
   await chatInput(page).fill('Another question');
   await expect(sendButton(page)).toBeDisabled();
@@ -83,27 +62,28 @@ test('streams the text, then shows the timeline and the replies that the LLM pro
   finishAnswer();
   await expect(chat(page).getByRole('heading', { name: 'Acme Robotics' })).toBeVisible();
   await expect(sendButton(page)).toBeEnabled();
-  // the complete message replaced the text in the same place, without playing its entrance again
+  // the complete message is the same element: it does not fade in again
   await expect(chat(page).getByText(ANSWER)).toHaveCount(1);
   expect(await streamed.evaluate((element) => element.isConnected && element.textContent)).toBe(ANSWER);
 
-  // a reply is sent as if the visitor had typed it
+  // a reply goes to the server as if the visitor had typed it
   api.handlers.userMessage = (_message, socket) => {
     finishAnswer = streamAnswer(socket, { responses: [serverLlmText('q2_response0', 'A robot that waters plants.')] });
   };
-  await reply(page, FIRST_REPLY).click();
-  await expect(chat(page).getByText(FIRST_REPLY)).toBeVisible();
+  await reply(page, REPLY).click();
+  await expect(chat(page).getByText(REPLY)).toBeVisible();
   await expect(chat(page).getByText('A robot that waters plants.')).toBeVisible();
-  expect(api.userMessages.at(-1)).toStrictEqual({ content: { text: FIRST_REPLY }, language: 'en', type: 'DEFAULT' });
+  expect(api.userMessages.at(-1)).toStrictEqual({ content: { text: REPLY }, language: 'en', type: 'DEFAULT' });
 });
 
-test('fits each long reply in the width of a phone', async ({ page }) => {
+test('fits the longest replies in the width of a phone', async ({ page }) => {
   await page.setViewportSize({ height: 667, width: 375 });
   await openAndAsk(page, QUESTION);
   await expect(chat(page).getByText(ANSWER)).toBeVisible();
+
   finishAnswer();
 
-  for (const text of [FIRST_REPLY, SECOND_REPLY]) {
+  for (const text of LONG_REPLIES) {
     const button = reply(page, text);
     await button.evaluate((element) => {
       element.scrollIntoView({ inline: 'center' });
@@ -112,36 +92,37 @@ test('fits each long reply in the width of a phone', async ({ page }) => {
   }
 });
 
-test('keeps an answer out of the conversation that starts after a reset', async ({ api, page }) => {
+test('keeps the end of a streamed answer out of the conversation started since', async ({ api, page }) => {
   await openAndAsk(page, QUESTION);
   await expect(chat(page).getByText(ANSWER)).toBeVisible();
 
   await restart(page);
   await expect(chat(page).getByText(ANSWER)).toHaveCount(0);
-  await expect(chat(page).getByText(WELCOME)).toBeVisible();
+  await expect(chat(page).getByText(GREETING)).toBeVisible();
   finishAnswer();
-  await api.roundTrip();
+  await api.waitForMessagesInFlight();
 
   await expect(chat(page).getByText(ANSWER)).toHaveCount(0);
   await expect(reply(page, 'Skills')).toBeEnabled();
-  await expect(reply(page, FIRST_REPLY)).toHaveCount(0);
+  await expect(reply(page, REPLY)).toHaveCount(0);
 });
 
-test('opens the contact form once its text is complete', async ({ api, page }) => {
+test('opens the contact form once the answer is complete', async ({ api, page }) => {
+  const invitation = 'Write your message to Alex below.';
   api.handlers.userMessage = (_message, socket) => {
     finishAnswer = streamAnswer(socket, {
       buttons: [],
       input: { data: {}, type: 'CONTACT_SIMPLE' },
-      responses: [serverLlmText('q1_response0', 'Write your message to Alex below.')],
+      responses: [serverLlmText('q1_response0', invitation)],
     });
   };
   await openAndAsk(page, 'I want to write to Alex');
 
-  await expect(chat(page).getByText('Write your message to Alex below.')).toBeVisible();
+  await expect(chat(page).getByText(invitation)).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Name' })).toHaveCount(0);
 
   finishAnswer();
   await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused();
-  await expect(chat(page).getByText('Write your message to Alex below.')).toHaveCount(1);
+  await expect(chat(page).getByText(invitation)).toHaveCount(1);
   await expect(sendButton(page)).toBeEnabled();
 });

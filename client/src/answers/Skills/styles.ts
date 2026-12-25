@@ -5,7 +5,7 @@ import { notOnPaper } from 'src/styles/print';
 import { unselectable } from 'src/styles/unselectable';
 import GlyphButton from 'src/ui/GlyphButton';
 
-/** Over the title line of the front card, not in it: the buttons keep their place and the focus when the card leaves. */
+/** Over the title line of the front card, not in it: the buttons keep their place and focus when the card leaves. */
 export const Turns = styled.div`
   position: absolute;
   z-index: var(--z-line);
@@ -88,7 +88,7 @@ const leave = keyframes`
     --content: visible;
     --z-card: 1;
 
-    transform: translateX(var(--distance));
+    transform: translateX(var(--offset));
     visibility: visible;
   }
 
@@ -108,7 +108,7 @@ const come = keyframes`
 `;
 
 const MOTIONS = {
-  // with the transition, Safari would aim at the place where the card is, not at the one where it goes
+  // with the transition on, Safari would move the card to where it was, not to where it goes
   comes: css`
     animation: ${come} var(--d-card);
     transition: none;
@@ -127,11 +127,11 @@ type CardProps = {
   /** It follows the pointer. */
   $isDragged: boolean;
   $motion: keyof typeof MOTIONS;
-  /** Behind the front card, only while that one is dragged. */
+  /** True for the front card, and for the one behind it while the front one is dragged. */
   $showsContent: boolean;
 };
 
-/** All the cards share one cell of the grid, as high as the highest of them. */
+/** All the cards share one cell of the grid, as tall as the tallest of them. */
 export const Card = styled.article<CardProps>`
   --content: ${({ $showsContent }) => ($showsContent ? 'visible' : 'hidden')};
 
@@ -156,7 +156,7 @@ export const Card = styled.article<CardProps>`
   ${({ $isDragged }) =>
     $isDragged &&
     css`
-      transform: translateX(var(--distance));
+      transform: translateX(var(--offset));
       transition: none;
     `}
 

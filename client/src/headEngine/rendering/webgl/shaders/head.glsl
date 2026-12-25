@@ -1,5 +1,5 @@
 // What both passes of a frame need: the grid, the filter, and the distance to the head.
-// The head is 2 units high, from the chin to the crown. It moves in a world where the grid and the camera stand still.
+// The head is 2 units tall, from the chin to the crown. It moves in a world where the grid and the camera stand still.
 
 uniform sampler3D uField;       // distance to the surface (jaw closed, half open, open), and the sky seen from there
 uniform float uJaw;             // 0 closed, 1 open
@@ -8,7 +8,7 @@ uniform vec3 uHeadPosition;
 uniform ivec3 uGridSize;        // in cells
 uniform vec3 uGridOrigin;       // the lowest corner of the grid in the world
 uniform float uCellSize;
-uniform int uAtlasColumns;      // the atlas shows the grid slice by slice, this many on a row
+uniform int uAtlasColumns;      // the atlas shows the grid slice by slice, this many per row
 uniform float uCameraDistance;
 uniform vec4 uFilter;           // where it tightens on the screen: x and y, radius of 4-cell blocks, of 2-cell ones
 

@@ -10,10 +10,10 @@ uniform vec3 uAccentColor;
 uniform float uSparkle;    // the share of the cells that switch on in the accent color
 out vec4 color;
 
-const float SETTLED = .02;   // a cooler cell does not move any more
+const float SETTLED = .02;   // a cooler cell no longer moves
 const float JOINT = .042;    // half of the line between two cubes, in cells
 
-// Interleaved gradient noise, by Jorge Jimenez (SIGGRAPH 2014): neighbours get values far from each other.
+// Interleaved gradient noise, by Jorge Jimenez (SIGGRAPH 2014): neighbors get values far from each other.
 float noise(vec3 p) { return fract(52.9829189 * fract(dot(p, vec3(.06711056, .00583715, .0412311)))); }
 
 vec4 cellAt(ivec3 index) { return texelFetch(uCells, texelOf(index), 0); }
@@ -25,7 +25,7 @@ float lightOnSide(vec3 normal) {
   return dot(max(normal, 0.), vec3(-.13, .12, 0.)) + dot(max(-normal, 0.), vec3(.05, -.20, -.10));
 }
 
-// Where a ray enters a box (x) and where it leaves it (y). It misses the box when x is not under y.
+// Where a ray enters a box (x) and where it leaves it (y). It misses the box when x >= y.
 // The normal: after `boxIntersection`, Copyright (c) Inigo Quilez, MIT License (/licenses.txt):
 // https://iquilezles.org/articles/boxfunctions/
 vec2 crossBox(vec3 from, vec3 inverse, vec3 low, vec3 high, out vec3 normal) {
@@ -40,15 +40,15 @@ vec3 switchingColor(ivec3 index, vec4 cell, vec3 normal) {
   return mix(uHeadShade, uHeadColor, clamp(cell.g * .9 + .04 + lightOnSide(normal), 0., 1.));
 }
 
-// A cube at rest: the tone of its facet, the shade of the cubes in front of it, and the joints with its neighbours.
+// A cube at rest: the tone of its facet, the shade of the cubes in front of it, and the joints with its neighbors.
 vec3 cubeColor(ivec3 index, vec4 cell, vec3 normal, vec3 point, vec3 ray, float t) {
   vec3 side = abs(normal);
   ivec3 front = index + ivec3(normal);
   ivec3 a = side.x > .5 ? ivec3(0, 1, 0) : ivec3(1, 0, 0), b = side.z > .5 ? ivec3(0, 1, 0) : ivec3(0, 0, 1);
-  float neighbours = isOnAt(front + a) + isOnAt(front - a) + isOnAt(front + b) + isOnAt(front - b);
+  float neighbors = isOnAt(front + a) + isOnAt(front - a) + isOnAt(front + b) + isOnAt(front - b);
   float diagonals = isOnAt(front + a + b) + isOnAt(front + a - b) + isOnAt(front - a + b) + isOnAt(front - a - b);
   float light = lightOnSide(normal);
-  float tone = cell.g * (1. + light * 1.1) + light * .45 - (neighbours + .5 * diagonals) * .018;
+  float tone = cell.g * (1. + light * 1.1) + light * .45 - (neighbors + .5 * diagonals) * .018;
   vec3 cube = isCavity(cell) ? uLineColor : mix(uHeadShade, uHeadColor, clamp(tone, 0., 1.));
 
   // the cubes of a block are joined: the line goes around the block
@@ -67,7 +67,7 @@ vec3 cubeColor(ivec3 index, vec4 cell, vec3 normal, vec3 point, vec3 ray, float 
 
 // Follows a ray from cell to cell (Amanatides and Woo, 1987), and jumps over the space that the first pass found empty.
 bool meetsHead(vec3 ray, out vec3 seen) {
-  // from here on, the unit is the cell and the origin the corner of the grid
+  // from here on, the unit is the cell and the origin is the corner of the grid
   vec3 from = (cameraPosition() - uGridOrigin) / uCellSize, along = ray / uCellSize, inverse = 1. / along;
   vec3 normal;
   vec2 inGrid = crossBox(from, inverse, vec3(0.), vec3(uGridSize), normal);

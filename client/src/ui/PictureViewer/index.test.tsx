@@ -21,7 +21,7 @@ describe('PictureViewer', () => {
     expect(screen.getByRole('img', { name: 'Robot two' })).toBeDefined();
   });
 
-  it('should give the place of the picture among the others', () => {
+  it('should give the position of the picture among the others', () => {
     render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
 
     expect(screen.getByText('2/3')).toBeDefined();
@@ -73,7 +73,7 @@ describe('PictureViewer', () => {
     expect(previous.disabled).toBe(false);
   });
 
-  it('should have neither buttons nor a place when the picture is alone', () => {
+  it('should have neither step buttons nor a position when the picture is alone', () => {
     render(<PictureViewer initialIndex={0} onClose={vi.fn()} pictures={PICTURES.slice(0, 1)} title="Robots" />);
 
     expect(screen.getAllByRole('button').map(({ ariaLabel }) => ariaLabel)).toStrictEqual(['Close']);
@@ -152,13 +152,13 @@ describe('PictureViewer', () => {
     expect(view.scrollTop).toBe(500);
   });
 
-  it('should wait in cells while the picture loads', () => {
+  it('should show the waiting cells while the picture loads', () => {
     render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
 
     expect(screen.getByRole('dialog').querySelectorAll('[aria-hidden] > i')).toHaveLength(5);
   });
 
-  it('should drop the cells once the picture is loaded', () => {
+  it('should remove the waiting cells once the picture is loaded', () => {
     render(<PictureViewer initialIndex={1} onClose={vi.fn()} pictures={PICTURES} title="Robots" />);
 
     fireEvent.load(screen.getByRole('img'));
@@ -184,7 +184,7 @@ describe('PictureViewer', () => {
     expect(screen.getByRole('img', { name: 'Robot two' })).toBeDefined();
   });
 
-  it('should keep the focus, and the arrow keys with it, when the button that plays a picture leaves', () => {
+  it('should keep the focus, and so the arrow keys, when the play button goes away with its picture', () => {
     const pictures = [{ alt: 'Robot zero', src: '/zero.gif' }, ...PICTURES];
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     render(<PictureViewer initialIndex={0} onClose={vi.fn()} pictures={pictures} title="Robots" />);

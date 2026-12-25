@@ -59,28 +59,28 @@ describe('IntentLink', () => {
 
     expect(screen.getByRole('button', { name: 'the skills' })).toBeDefined();
   });
-});
 
-describe('any other directive', () => {
-  it.each([
-    '::iframe{srcdoc="<script>alert(1)</script>"}',
-    ':script[alert(1)]',
-    'See :img{src=x onerror="alert(1)"} here',
-    ':::div\n:iframe[inside]{src=x}\n:::',
-    'Two roles:lead and mentor, since 10:30.',
-  ])('should stay as it is written: %j', (text) => {
-    const { container } = render(<Markdown text={text} />);
+  describe('any other directive', () => {
+    it.each([
+      '::iframe{srcdoc="<script>alert(1)</script>"}',
+      ':script[alert(1)]',
+      'See :img{src=x onerror="alert(1)"} here',
+      ':::div\n:iframe[inside]{src=x}\n:::',
+      'Two roles:lead and mentor, since 10:30.',
+    ])('should stay as it is written: %j', (text) => {
+      const { container } = render(<Markdown text={text} />);
 
-    expect(container.textContent).toBe(text);
-  });
+      expect(container.textContent).toBe(text);
+    });
 
-  it('should stay as it is written when it is in the words of an intent link', () => {
-    render(
-      <IntentLinkContext value={vi.fn()}>
-        <Markdown text=':intent-link[the :iframe[skills]{src=x}]{input="Show skills"}' />
-      </IntentLinkContext>,
-    );
+    it('should stay as it is written when it is in the words of an intent link', () => {
+      render(
+        <IntentLinkContext value={vi.fn()}>
+          <Markdown text=':intent-link[the :iframe[skills]{src=x}]{input="Show skills"}' />
+        </IntentLinkContext>,
+      );
 
-    expect(screen.getByRole('button').textContent).toBe('the :iframe[skills]{src=x}');
+      expect(screen.getByRole('button').textContent).toBe('the :iframe[skills]{src=x}');
+    });
   });
 });

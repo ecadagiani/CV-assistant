@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { hasOverflow } from 'src/hooks/useOverflow';
 import { observeSizes } from 'src/utils/observeSizes';
 
-/** A ref for a text of a few lines, and whether its end does not fit in them: known before the first paint. */
+/** A ref for a text limited to a few lines, and whether that cuts it: known before the first paint. */
 export function useIsCut(): [RefCallback<Element>, boolean] {
   const [isCut, setIsCut] = useState(false);
 

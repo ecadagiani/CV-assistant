@@ -30,11 +30,11 @@ export function createHead(host: HTMLElement): HeadEngine {
     const dt = timeStepOf(elapsed);
     const isCalm = input.isCalm || screen.isFlat() || resolution.hasGivenUp();
     const place = placement.step(dt, { canvas: { height, width }, isCalm, slot: input.places.slot });
-    const frame = face.step(dt, { focus: place.focus, input: { ...input, isCalm }, pointer });
+    const frame = face.step(dt, { head: place.head, input: { ...input, isCalm }, pointer });
     const scale = resolution.scaleOn(devicePixelRatio);
     screen.draw({ canvas: { height, scale, width }, dt, face: frame, placement: place });
 
-    host.dataset['activity'] = screen.isFlat() ? 'still' : frame.activity;
+    host.dataset['activity'] = screen.isFlat() ? 'flat' : frame.activity;
     const isMoving = place.isMoving || frame.isMoving;
     if (isMoving) resolution.measure(elapsed, devicePixelRatio);
     return isMoving;

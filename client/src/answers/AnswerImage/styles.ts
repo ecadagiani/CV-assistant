@@ -26,7 +26,7 @@ export const Frame = styled.div`
   }
 `;
 
-/** Cuts a picture that is too high. The keyboard of a phone does not change svh: the frame keeps its size. */
+/** Cuts a picture that is too tall. The keyboard of a phone does not change svh: the frame keeps its size. */
 export const Window = styled.span<{ $isLoading: boolean }>`
   position: relative;
   display: block;
@@ -35,11 +35,11 @@ export const Window = styled.span<{ $isLoading: boolean }>`
   background: ${({ $isLoading }) => ($isLoading ? 'var(--active)' : 'none')};
 `;
 
-/** As high as the whole picture, and at least as high as the message of a failure. */
-export const Room = styled.span<{ $isLoaded: boolean }>`
+/** As tall as the whole picture, and at least as tall as the message of a failure. */
+export const ReservedSpace = styled.span<{ $isLoaded: boolean }>`
   position: relative;
   display: block;
-  width: 100%; /* without it, the min-height would widen the room of a wide picture, through its ratio */
+  width: 100%; /* without it, the min-height would widen the space of a wide picture, through its ratio */
   min-height: 7.5rem;
   object-fit: contain;
   visibility: ${({ $isLoaded }) => ($isLoaded ? 'visible' : 'hidden')};
@@ -60,12 +60,12 @@ export const Picture = styled(PlayableImage)`
   object-fit: inherit;
   object-position: inherit;
 
-  /* some pictures are dark signs on a transparent background */
+  /* some pictures are dark drawings on a transparent background */
   background: var(--panel);
   color-scheme: light;
 `;
 
-/** What the frame shows until the picture is there, or when it failed. */
+/** In the middle of the frame, while the picture loads or after it failed. */
 export const Center = styled.span`
   position: absolute;
   inset: 0;
@@ -84,7 +84,7 @@ export const Retry = styled.span`
   ${underline}
 `;
 
-/** Says that the picture is cut, over its bottom: the frame does not change size. */
+/** Says that the picture is cut, over its bottom: the frame keeps its size. */
 export const CutBar = styled.span`
   ${barStyle}
   position: absolute;

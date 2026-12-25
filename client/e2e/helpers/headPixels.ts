@@ -1,12 +1,12 @@
-/** The image of the head, as the visitor sees it in the page: its light, and the place that its cells cover. */
+/** The drawn head, read from a screenshot: which part of the page it covers, and how its light falls. */
 import type { Page } from '@playwright/test';
 
 import { readPixels } from './pixels.ts';
 
-/** A square of the image, in the pixels of the page. */
+/** A square of the image, whose place is in the pixels of the page. */
 type Block = {
-  /** Whether it has the hard edges of the cells: the room behind the head is smooth. */
-  isCells: boolean;
+  /** The cells of the head have hard edges, and the room behind it is smooth. */
+  hasEdges: boolean;
   /** Its mean luminance, from 0 to 255. */
   light: number;
   x: number;
@@ -14,10 +14,10 @@ type Block = {
 };
 const BLOCK_SIZE = 10;
 
-/** Two pixels side by side that differ more than this, in luminance, are on the two sides of an edge. */
+/** Between two pixels side by side, a larger difference of luminance is an edge. */
 const EDGE = 12;
 
-/** Cuts the image of the head in blocks, without the page over it. */
+/** Cuts the image of the head and of its room into blocks, without the page in front of it. */
 export async function readImage(page: Page): Promise<Block[]> {
   const { colorAt, height, width } = await readPixels(page, {
     style: '#chat-container > :not([data-activity]) { visibility: hidden !important }',
@@ -28,14 +28,14 @@ export async function readImage(page: Page): Promise<Block[]> {
   };
 
   const readBlock = (x: number, y: number): Block => {
-    let edges = 0;
+    let nbEdges = 0;
     let light = 0;
     for (let row = y; row < y + BLOCK_SIZE; row++)
       for (let column = x; column < x + BLOCK_SIZE; column++) {
         light += lightAt(column, row) / BLOCK_SIZE ** 2;
-        if (Math.abs(lightAt(column, row) - lightAt(column + 1, row)) > EDGE) edges += 1;
+        if (Math.abs(lightAt(column, row) - lightAt(column + 1, row)) > EDGE) nbEdges += 1;
       }
-    return { isCells: edges >= BLOCK_SIZE, light, x, y };
+    return { hasEdges: nbEdges >= BLOCK_SIZE, light, x, y };
   };
 
   const blocks = [];
@@ -44,16 +44,19 @@ export async function readImage(page: Page): Promise<Block[]> {
   return blocks;
 }
 
+export const headOf = (image: Block[]) => image.filter(({ hasEdges }) => hasEdges);
+export const roomOf = (image: Block[]) => image.filter(({ hasEdges }) => !hasEdges);
+
 export const meanLight = (blocks: Block[]) => blocks.reduce((sum, { light }) => sum + light, 0) / blocks.length;
 
-/** How much the light changes from one image to another of the same size, in the block where it changes most. */
+/** The change of light between two images of the same size, in the block where it is the largest. */
 export const largestChange = (before: Block[], after: Block[]) =>
   Math.max(...before.map(({ light }, index) => Math.abs(light - (after[index]?.light ?? NaN))));
 
-type Box = { bottom: number; left: number; right: number; top: number };
+type Bounds = { bottom: number; left: number; right: number; top: number };
 
 /** The part of the page that these blocks cover. */
-export const boundsOf = (blocks: Block[]): Box => ({
+export const boundsOf = (blocks: Block[]): Bounds => ({
   bottom: Math.max(...blocks.map(({ y }) => y)) + BLOCK_SIZE,
   left: Math.min(...blocks.map(({ x }) => x)),
   right: Math.max(...blocks.map(({ x }) => x)) + BLOCK_SIZE,

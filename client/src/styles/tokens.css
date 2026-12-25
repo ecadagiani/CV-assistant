@@ -1,6 +1,6 @@
 /*
   The design tokens: a component never writes a color, a font size, a duration or a layer itself.
-  light-dark() follows the color-scheme: the one of the system, unless the visitor chose the other (data-theme, which
+  light-dark() follows the color-scheme: the system's, unless the visitor chose the other one (data-theme, which
   public/theme.js sets before the first paint).
 */
 
@@ -37,7 +37,7 @@
   /* what happens now: caret, wait, focus, current month, error */
   --signal: light-dark(#c4140a, #ff5549);
 
-  /* the same, on a ground of --ink-1 */
+  /* the same, on a background of --ink-1 */
   --signal-inverted: light-dark(#ff5549, #c4140a);
 
   /* the active row of the menu, a picture that loads */
@@ -73,13 +73,13 @@
   --t-name: 2.5rem;
   --t-name-line: 2.75rem;
 
-  /* a paragraph in the size of --t-ui needs more air than a label */
+  /* a paragraph in the size of --t-ui needs taller lines than a label */
   --t-ui-text-line: 1.375rem;
 
   /* a field where the visitor writes: its frame counts its height in lines */
   --t-field-line: 1.5rem;
 
-  /* an icon of the font: beside a text, alone in a button, and the menu sign, which is small in its cell */
+  /* an icon of the font: beside a text, alone in a button, and the menu icon, which the font draws smaller */
   --t-glyph: 1.375rem;
   --t-glyph-button: 1.5rem;
   --t-glyph-menu: 2rem;
@@ -97,12 +97,12 @@
   /* the input, the header of a dialog, a file */
   --bar: 3.5rem;
 
-  /* cells are drawing, not text: they do not grow with the font */
+  /* cells are drawings, not text: they do not grow with the font */
   --cell: 10px;
   --cell-small: 8px;
   --cell-gap: 2px;
 
-  /* Durations: the page moves in steps, as a console does, never with an ease */
+  /* Durations: the page moves in steps, as a console does, never smoothly */
   --d-menu: 120ms steps(4, end);
   --d-dialog: 140ms steps(4, end);
   --d-card: 160ms steps(5, end);
@@ -111,7 +111,7 @@
   /* five cells, one lit at a time */
   --d-wait: 1000ms;
 
-  /* before the cells of a wait that is often over by then: a delay, not a movement, so reduced motion keeps it */
+  /* before the cells of a wait, which is often over by then: a delay, not a movement, so reduced motion keeps it */
   --delay-late: 1000ms;
 
   /* Layers */

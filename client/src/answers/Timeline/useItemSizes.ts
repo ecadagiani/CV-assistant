@@ -24,7 +24,7 @@ function measure(item: HTMLElement): ItemSize {
   return { dateMiddle: Math.round(dateTop + lineHeight / 2), height: item.offsetHeight };
 }
 
-/** The sizes of the items of a list, by the `data-id` of its children: known before the first paint, then kept up to date. */
+/** The sizes of the children of a list, by their `data-id`: known before the first paint, then kept up to date. */
 export function useItemSizes(items: readonly { id: string }[]): [RefObject<HTMLOListElement | null>, ItemSizes] {
   const listRef = useRef<HTMLOListElement>(null);
   const [sizes, setSizes] = useState<ItemSizes>(new Map());

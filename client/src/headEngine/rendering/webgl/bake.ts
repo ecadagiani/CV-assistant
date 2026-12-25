@@ -1,4 +1,4 @@
-/** Turns the mesh into textures, once: the frames ask how far a point is from the head, never the mesh itself. */
+/** Turns the mesh into textures, once: a frame needs the distance from a point to the head, not the mesh itself. */
 import type { Table } from '../../mesh/meshTables';
 
 import { buildMeshTables } from '../../mesh/meshTables';
@@ -53,10 +53,10 @@ async function waitForDrawing(gl: WebGL2RenderingContext): Promise<void> {
   gl.deleteSync(fence);
 }
 
-/** Null when a shader is refused, or when the graphics card cannot draw decimal numbers. */
+/** Null when a shader is refused, or when the graphics card cannot render to float textures. */
 export async function bakeHead(gl: WebGL2RenderingContext): Promise<BakedHead | null> {
-  const canDrawDecimals = gl.getExtension('EXT_color_buffer_float') ?? gl.getExtension('EXT_color_buffer_half_float');
-  if (!canDrawDecimals) return null;
+  const canRenderFloats = gl.getExtension('EXT_color_buffer_float') ?? gl.getExtension('EXT_color_buffer_half_float');
+  if (!canRenderFloats) return null;
   const [distancePass, occlusionPass] = await Promise.all([
     createPass(gl, SHADERS.distance),
     createPass(gl, SHADERS.occlusion),

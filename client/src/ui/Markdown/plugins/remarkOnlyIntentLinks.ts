@@ -34,8 +34,8 @@ function keepIntentLinks(node: MarkdownNode, source: string): MarkdownNode {
 }
 
 /**
- * Turns the directives of remark-directive into elements: only `:intent-link[…]{…}`, which becomes an `intent-link`. The
- * AI could write any other one, such as `::iframe{srcdoc=…}`: it goes back to the text it was written with.
+ * Allows one directive, `:intent-link[…]{…}`, which becomes an `intent-link` element. The AI could write any other one,
+ * such as `::iframe{srcdoc=…}`: it stays in the text as it was written.
  */
 export const remarkOnlyIntentLinks =
   () =>

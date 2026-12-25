@@ -1,5 +1,5 @@
 import type { Vector } from '../../math';
-import type { Focus, Size } from '../../placement';
+import type { HeadBox, Size } from '../../placement';
 
 import { smooth } from '../../math';
 
@@ -26,7 +26,7 @@ const SHADOW = { appears: 0.14, isWhole: 0.4 };
  * Frames the head at the size that the page gives it, in a room made to the size of the canvas: the whole back wall is
  * always in sight. `scale` is the number of pixels per CSS pixel.
  */
-export function frameHead({ center, size }: Focus, canvas: Size, scale: number): Camera {
+export function frameHead({ center, size }: HeadBox, canvas: Size, scale: number): Camera {
   const unit = size / 2; // half of the head, in CSS pixels
   const viewHeight = canvas.height / unit;
   const viewWidth = canvas.width / unit;

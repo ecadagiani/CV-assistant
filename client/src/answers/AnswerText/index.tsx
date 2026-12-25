@@ -28,7 +28,7 @@ function AnswerText({ aiOrigin, isBeingWritten, isNote = false, text }: AnswerTe
 
   const markdown = <Markdown isBeingWritten={isBeingWritten} text={text} />;
   return (
-    // lang: a text in one language keeps the one of its question, which the page sets around both
+    // lang: a text that comes in one language is in its question's, which the page sets around both
     <Styled.Answer $isNote={isNote} $isPrepared={!aiOrigin} lang={typeof text === 'string' ? undefined : i18n.language}>
       <HiddenText lang={i18n.language}>{t('speaker_assistant')} </HiddenText>
       {aiOrigin ? <IntentLinkContext value={null}>{markdown}</IntentLinkContext> : markdown}

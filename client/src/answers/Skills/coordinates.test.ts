@@ -33,7 +33,7 @@ describe('placeSkills', () => {
   const GNOCCHI = { name: 'Gnocchi', score: 1 };
   const COOKING = { highlight: true, name: 'Cooking', score: 5 };
 
-  it('should give the skills in the order of reading, the main one marked', () => {
+  it('should give the skills in reading order, the main one marked', () => {
     const skills = placeSkills({ A2: { item: PASTA, variant: GNOCCHI }, B1: { item: COOKING } }, []);
 
     expect(skills).toStrictEqual([

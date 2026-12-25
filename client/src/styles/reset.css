@@ -1,4 +1,4 @@
-/* The default styles of the browsers, made the same everywhere. */
+/* The default styles of the browsers, made the same in all of them. */
 *,
 *::before,
 *::after {
@@ -72,9 +72,9 @@ h6 {
 }
 
 /*
-  It fills the window, with a negative z-index for the bars of Safari. Since version 26, they take the color of a fixed
-  element that touches them, and keep it when the theme changes. Since 26.2, they ignore an element of the size of the
-  window under the zero layer, and follow the background of html.
+  It fills the window, with a negative z-index because of the bars of Safari. Since version 26, they take the color of
+  a fixed element that touches them, and keep it when the theme changes. Since 26.2, they ignore an element as large as
+  the window when its z-index is negative, and follow the background of html.
 */
 #root {
   position: fixed;
@@ -83,7 +83,7 @@ h6 {
   isolation: isolate; /* on paper too, where it is not fixed */
 }
 
-/* The cells are backgrounds, which a browser does not print on its own. */
+/* The cells are backgrounds, which a browser does not print by default. */
 @media print {
   html {
     print-color-adjust: exact;

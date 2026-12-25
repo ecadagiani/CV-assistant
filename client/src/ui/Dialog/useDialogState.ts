@@ -3,7 +3,7 @@ import { useState } from 'react';
 type DialogState = {
   close: () => void;
   isOpen: boolean;
-  /** Takes what opens the dialog, to give the focus back to it. */
+  /** Takes the element that opens the dialog, which gets the focus back. */
   open: (opener: HTMLElement | null) => void;
 };
 

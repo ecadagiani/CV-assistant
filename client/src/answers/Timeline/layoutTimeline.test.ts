@@ -1,7 +1,7 @@
 /** Small careers and where they stand. A month is a plain number here: the highest one is the most recent. */
 import { describe, expect, it } from 'vitest';
 
-import { layoutTimeline, toFadingSquares, toYears } from './layoutTimeline';
+import { layoutTimeline, toThinningSquares, toYears } from './layoutTimeline';
 
 const CARD = { dateMiddle: 10, height: 40 };
 const SIZES = new Map([
@@ -26,7 +26,7 @@ describe('layoutTimeline', () => {
     });
   });
 
-  it('should put the date of an event in front of its last month when it is alone', () => {
+  it('should put the date of an event level with its last month when it is alone', () => {
     const items = [{ first: 1, id: 'first', last: 3 }];
 
     const layout = layoutTimeline({ isOngoing: false, items, sizes: SIZES, stretches: [[3, 2, 1]] });
@@ -93,7 +93,7 @@ describe('layoutTimeline', () => {
     });
   });
 
-  it('should put a long event under a shorter one when both then face their own months', () => {
+  it('should put a long event under a shorter one when both then stay level with their own months', () => {
     const items = [
       { first: 1, id: 'long', last: 8 },
       { first: 6, id: 'short', last: 7 },
@@ -125,10 +125,10 @@ describe('layoutTimeline', () => {
 
   it('should stretch a skipped time when the card above it needs the room', () => {
     const items = [
-      { first: 8, id: 'high', last: 9 },
+      { first: 8, id: 'tall', last: 9 },
       { first: 1, id: 'first', last: 2 },
     ];
-    const sizes = new Map([...SIZES, ['high', { dateMiddle: 10, height: 100 }]]);
+    const sizes = new Map([...SIZES, ['tall', { dateMiddle: 10, height: 100 }]]);
     const stretches = [
       [9, 8],
       [2, 1],
@@ -140,7 +140,7 @@ describe('layoutTimeline', () => {
       cellSize: 12,
       height: 154,
       items: [
-        { dateMiddle: 10, height: 100, id: 'high', lineY: 10, newestY: 10, oldestY: 24, top: 0 },
+        { dateMiddle: 10, height: 100, id: 'tall', lineY: 10, newestY: 10, oldestY: 24, top: 0 },
         { ...CARD, id: 'first', lineY: 124, newestY: 124, oldestY: 138, top: 114 },
       ],
       monthTops: new Map([
@@ -154,12 +154,12 @@ describe('layoutTimeline', () => {
     });
   });
 
-  // the lower of two cards stands `height` px below its month, less what the months grow
+  // the date of the lower card is `height` px below its month, minus what the month above it has gained
   it.each([
     { height: 48, lineY: 72, oldestY: 24, pitch: 14 },
     { height: 49, lineY: 73, oldestY: 25, pitch: 15 },
     { height: 100, lineY: 124, oldestY: 28, pitch: 18 },
-  ])('should give $pitch px to a month when a card is $height px high', ({ height, lineY, oldestY, pitch }) => {
+  ])('should give $pitch px to a month when a card is $height px tall', ({ height, lineY, oldestY, pitch }) => {
     const items = [
       { first: 2, id: 'upper', last: 2 },
       { first: 1, id: 'lower', last: 1 },
@@ -176,7 +176,7 @@ describe('layoutTimeline', () => {
 });
 
 describe('toYears', () => {
-  it('should write each year in front of its last month', () => {
+  it('should write each year level with its last month', () => {
     // from February 2001 to November 2000
     const stretches = [[24_013, 24_012, 24_011, 24_010]];
     const layout = layoutTimeline({ isOngoing: false, items: [], sizes: SIZES, stretches });
@@ -190,11 +190,11 @@ describe('toYears', () => {
   });
 });
 
-describe('toFadingSquares', () => {
+describe('toThinningSquares', () => {
   it('should put smaller and smaller squares above the current month', () => {
     const layout = layoutTimeline({ isOngoing: true, items: [], sizes: SIZES, stretches: [[1]] });
 
-    const squares = toFadingSquares(layout);
+    const squares = toThinningSquares(layout);
 
     expect(squares).toStrictEqual([
       { left: 3, side: 6, top: 31 },

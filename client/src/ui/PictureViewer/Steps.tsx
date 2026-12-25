@@ -11,12 +11,12 @@ type StepsProps = {
   total: number;
 };
 
-/** The buttons to the previous and the next picture, with the position of the one in view between them. */
+/** The buttons to the previous and the next picture, with the position of the current one between them. */
 function Steps({ index, onStep, total }: StepsProps) {
   const { t } = useTranslation();
   const position = index + 1;
 
-  // aria-disabled at an end: a disabled button would lose the focus, and the arrow keys with it
+  // aria-disabled at both ends: a disabled button would lose the focus, and the arrow keys would stop working
   return (
     <Styled.Steps>
       <GlyphButton

@@ -9,7 +9,7 @@ export const toPosition = (cell: string): Position => ({
   row: Number(cell.slice(1)) - 1,
 });
 
-/** The order of reading: row by row, from left to right. */
+/** Reading order: row by row, from left to right. */
 export const byPosition = (a: Position, b: Position): number => a.row - b.row || a.column - b.column;
 
 export type PlacedSkill = {
@@ -23,7 +23,7 @@ export type PlacedSkill = {
   position: Position;
 };
 
-/** The skills of a card in the order of reading, each with the side that it shows. */
+/** The skills of a card in reading order, each with the side that it shows. */
 export const placeSkills = (skills: SkillCategory['skills'], flippedCells: readonly string[]): PlacedSkill[] =>
   Object.entries(skills)
     .map(([cell, { item, variant }]) => {
@@ -35,7 +35,7 @@ export const placeSkills = (skills: SkillCategory['skills'], flippedCells: reado
 
 export type CellLink = SkillCategory['links'][number];
 
-/** A line from a skill to one of a row below: it spans the rows from `row`, and the columns from `column`. */
+/** A line from a skill to one of a lower row. It spans `down` rows from `row`, and `across` columns from `column`. */
 export type Line = { across: number; column: number; down: number; goesLeft: boolean; row: number };
 
 export function toLines(links: readonly CellLink[]): Line[] {

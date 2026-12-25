@@ -7,7 +7,7 @@ import * as Styled from './styles';
 
 type PlayableImageProps = { alt: string; isPlaying: boolean; src: string } & ComponentProps<'img'>;
 
-/** An image that moves only while the visitor plays it. An `img` cannot stop: a canvas shows its first frame instead. */
+/** An image that moves only while the visitor plays it. An `img` cannot be paused: a canvas shows its first frame. */
 function PlayableImage({ alt, className, isPlaying, onLoad, src, style, ...props }: PlayableImageProps) {
   const firstFrameRef = useRef<HTMLCanvasElement>(null);
 

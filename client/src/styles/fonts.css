@@ -37,9 +37,9 @@
 }
 
 /*
-  A font of the system, while ours loads. Its letters are wider than ours (0.55 or 0.6 em, against 0.5): size-adjust
-  gives it the same width, and the ascent and the descent of ours, divided by size-adjust, the same height, so that no
-  line moves at the swap. Consolas comes first: Windows also has Courier New, which is thinner.
+  A system font, while ours loads. Its letters are wider than ours (0.55 or 0.6 em, against 0.5): size-adjust gives it
+  the same width, and our ascent and descent, divided by size-adjust, the same height, so that no line moves at the
+  swap. Consolas comes first: Windows also has Courier New, which is thinner.
 */
 @font-face {
   font-family: 'Narrow Consolas';

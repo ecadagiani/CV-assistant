@@ -59,7 +59,7 @@ describe('Dialog', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('should close before it leaves the page, for the browser to give the focus back', () => {
+  it('should close before it leaves the page, so that the browser gives the focus back', () => {
     const { unmount } = render(
       <Dialog onClose={vi.fn()} title="A robot">
         It counts screws.

@@ -10,7 +10,7 @@ const findTitles = (node: HtmlNode): HtmlNode[] =>
 
 /**
  * Gives the titles of an answer their level on the page: the highest one that the text uses comes right under the
- * question, the next one under it, without a gap. `data-depth` keeps the number of `#`, which sets the size of the title.
+ * question, and the others follow without a gap. `data-depth` keeps the number of `#`, which sets the font size.
  */
 export const rehypeTitles =
   () =>

@@ -9,7 +9,7 @@ import * as Styled from './styles';
 type DialogFrameProps = {
   children: ReactNode;
   className?: string | undefined;
-  /** Before the button that closes the dialog. */
+  /** Shown before the close button. */
   header: ReactNode;
   /** What a screen reader calls the dialog. */
   label: string;
@@ -31,7 +31,7 @@ function DialogFrame({ children, className, header, label, onClose, onKeyDown }:
   useLayoutEffect(function openDialog() {
     const dialog = dialogRef.current;
     dialog?.showModal();
-    // showModal focuses the first control, which in a viewer is the button to the previous picture
+    // showModal focuses the first control, which in the picture viewer is the button to the previous picture
     closeButtonRef.current?.focus();
     return () => dialog?.close();
   }, []);

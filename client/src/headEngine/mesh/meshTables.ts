@@ -9,7 +9,7 @@ export const FACET_KIND = { eye: 2, lip: 3, mouth: 1, skin: 0 } as const;
 
 type FacetKind = (typeof FACET_KIND)[keyof typeof FACET_KIND];
 
-/** The shaders mix two of these poses: they count on three, with the half in the middle. */
+/** Closed, half open, open. The shaders count on these three poses, and mix the two nearest. */
 const JAW_OPENINGS = [0, 0.5, 1];
 
 export type Table = { data: Float32Array; height: number; width: number };

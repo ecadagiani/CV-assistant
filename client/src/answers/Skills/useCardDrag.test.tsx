@@ -28,7 +28,7 @@ describe('isDrag', () => {
   );
 });
 
-describe('a card', () => {
+describe('useCardDrag', () => {
   beforeEach(() => {
     HTMLElement.prototype.setPointerCapture = vi.fn(); // jsdom has none
   });
@@ -36,17 +36,17 @@ describe('a card', () => {
     vi.unstubAllGlobals();
   });
 
-  it('should follow the pointer that drags it', () => {
+  it('should move the card with the pointer that drags it', () => {
     render(<Skills categories={[WINE, ROSES]} />);
     const card = screen.getByRole('article', { name: 'Wine' });
 
     fireEvent.pointerDown(card, { button: 0, buttons: 1, clientX: 200, isPrimary: true, pointerId: 1 });
     fireEvent.pointerMove(card, { buttons: 1, clientX: 140, pointerId: 1 });
 
-    expect(card.style.getPropertyValue('--distance')).toBe('-60px');
+    expect(card.style.getPropertyValue('--offset')).toBe('-60px');
   });
 
-  it('should turn when a drag ends before the page has shown it', () => {
+  it('should turn the deck when a drag ends before the page has shown it', () => {
     render(<Skills categories={[WINE, ROSES]} />);
     const card = screen.getByRole('article', { name: 'Wine' });
 
@@ -59,7 +59,7 @@ describe('a card', () => {
     expect(screen.getByText('Card 2 of 2: Roses')).toBeDefined();
   });
 
-  it('should go back to its place when the browser takes the pointer, to zoom the page', () => {
+  it('should put the card back in its place when the browser takes the pointer, to zoom the page', () => {
     render(<Skills categories={[WINE, ROSES]} />);
     const card = screen.getByRole('article', { name: 'Wine' });
     fireEvent.pointerDown(card, { button: 0, buttons: 1, clientX: 200, isPrimary: true, pointerId: 1 });
@@ -67,7 +67,7 @@ describe('a card', () => {
 
     fireEvent.pointerCancel(card, { pointerId: 1 });
 
-    expect(card.style.getPropertyValue('--distance')).toBe('0px');
+    expect(card.style.getPropertyValue('--offset')).toBe('0px');
   });
 
   it('should let a finger move around the page when the visitor has zoomed it', () => {
@@ -78,7 +78,7 @@ describe('a card', () => {
     fireEvent.pointerDown(card, { button: 0, buttons: 1, clientX: 200, isPrimary: true, pointerId: 1 });
     fireEvent.pointerMove(card, { buttons: 1, clientX: 140, pointerId: 1 });
 
-    expect(card.style.getPropertyValue('--distance')).toBe('0px');
+    expect(card.style.getPropertyValue('--offset')).toBe('0px');
   });
 
   it('should not press the skill under the pointer when the drag ends', () => {

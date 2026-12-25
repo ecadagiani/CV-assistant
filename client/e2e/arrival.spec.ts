@@ -1,27 +1,35 @@
-/** What the visitor sees first, played against the real client: the welcome, the head and the replies. */
+/** What a visitor sees first: the welcome, with the head above or beside it, the suggested replies and the input. */
 import { expect } from '@playwright/test';
 import { setTimeout as delay } from 'node:timers/promises';
 
-import { boxOf, chat, chatInput, notice, reply, restart } from './helpers/chatPage.ts';
+import {
+  boxOf,
+  chat,
+  chatInput,
+  chatScroller,
+  notice,
+  openPageAt,
+  ownerName,
+  reply,
+  restart,
+} from './helpers/chatPage.ts';
 import { head, HEAD_WAIT } from './helpers/headPage.ts';
 import { expectTextBesideHead, headSlot, pageHeadSlot } from './helpers/headSlot.ts';
-import { askLongQuestion, GREETING, JOB, LAST_LINK, NAME, openPage, startPageApi } from './helpers/pageApi.ts';
-import { scrollTop, wheel } from './helpers/scroll.ts';
-import { testWith } from './helpers/testWith.ts';
+import { holdRequests } from './helpers/network.ts';
+import { askForLongAnswer, GREETING, JOB, LAST_LINK, startRealisticApi } from './helpers/realisticApi.ts';
+import { scrollTop, waitForSmoothScroll, wheel } from './helpers/scroll.ts';
+import { testWith } from './helpers/test.ts';
 
-const test = testWith(startPageApi);
+const QUESTION = 'How does Alex draw a harbor?';
+
+const test = testWith(startRealisticApi);
 
 test('shows the whole welcome on a small phone, under the head', async ({ page }) => {
-  await openPage(page, 375, 553);
+  await openPageAt(page, 375, 553);
 
-  for (const part of [
-    chat(page).getByText(JOB),
-    chat(page).getByText(GREETING),
-    reply(page, 'Skills'),
-    chatInput(page),
-  ])
-    await expect(part).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole('heading', { level: 1, name: NAME })).toBeInViewport({ ratio: 1 });
+  const welcome = [chat(page).getByText(JOB), chat(page).getByText(GREETING), reply(page, 'Skills'), chatInput(page)];
+  for (const part of welcome) await expect(part).toBeInViewport({ ratio: 1 });
+  await expect(ownerName(page)).toBeInViewport({ ratio: 1 });
   expect((await headSlot(page).boundingBox())?.height).toBeGreaterThanOrEqual(116);
   await expect(head(page)).toBeVisible(HEAD_WAIT);
 });
@@ -31,25 +39,26 @@ for (const [width, height, isTooLong] of [
   [375, 553, true],
   [844, 390, true],
 ] as const) {
-  test(`starts the welcome by the name at ${String(width)} × ${String(height)}, also after a restart`, async ({
+  test(`shows the welcome from the name down at ${String(width)} × ${String(height)}, also after a restart`, async ({
     api,
     page,
   }) => {
-    const expectName = async () => {
+    const expectWelcomeFromName = async () => {
       await expect(chat(page).getByText(GREETING)).toBeAttached();
       await expect(reply(page, 'Skills')).toBeVisible();
-      await page.waitForTimeout(700); // the end of a scroll that would hide it
-      await expect(page.getByRole('heading', { level: 1, name: NAME })).toBeInViewport({ ratio: 1 });
+      await waitForSmoothScroll(page);
+      await expect(ownerName(page)).toBeInViewport({ ratio: 1 });
       expect(await scrollTop(page)).toBe(0);
     };
-    await openPage(page, width, height);
-    // where the welcome does not fit, the chat could scroll to its end
-    if (isTooLong) await expect(chat(page).getByRole('button', { name: LAST_LINK })).not.toBeInViewport({ ratio: 1 });
-    await expectName();
 
-    await askLongQuestion(page, api, 'How does Alex draw a harbor?');
+    await openPageAt(page, width, height);
+    // where the welcome is longer than the page, the chat could scroll to its end
+    if (isTooLong) await expect(chat(page).getByRole('button', { name: LAST_LINK })).not.toBeInViewport({ ratio: 1 });
+    await expectWelcomeFromName();
+
+    await askForLongAnswer(page, api, QUESTION);
     await restart(page);
-    await expectName();
+    await expectWelcomeFromName();
   });
 }
 
@@ -61,45 +70,40 @@ for (const [width, height] of [
     api,
     page,
   }) => {
-    await openPage(page, width, height);
-    const name = page.getByRole('heading', { level: 1, name: NAME });
-    const place = await name.boundingBox();
-    await askLongQuestion(page, api, 'How does Alex draw a harbor?');
+    await openPageAt(page, width, height);
+    const place = await ownerName(page).boundingBox();
+    await askForLongAnswer(page, api, QUESTION);
     await wheel(page, -200);
-    const { promise: isAnswered, resolve: answer } = Promise.withResolvers<undefined>();
-    await page.route('**/api/start', async (route) => {
-      await isAnswered;
-      await route.continue();
-    });
+    const releaseStart = await holdRequests(page, '**/api/start');
 
     await restart(page);
-    await page.waitForTimeout(700); // the end of a scroll that would move it
-    expect(await name.boundingBox()).toStrictEqual(place);
+    await waitForSmoothScroll(page);
+    expect(await ownerName(page).boundingBox()).toStrictEqual(place);
 
-    answer(undefined);
+    releaseStart();
     await expect(chat(page).getByText(GREETING)).toBeAttached();
-    await page.waitForTimeout(700);
-    expect(await name.boundingBox()).toStrictEqual(place);
+    await waitForSmoothScroll(page);
+    expect(await ownerName(page).boundingBox()).toStrictEqual(place);
   });
 }
 
 test('fades out the end of the welcome above a notice', async ({ page }) => {
-  await openPage(page, 390, 844);
+  await openPageAt(page, 390, 844);
+
   await restart(page);
 
   const line = await boxOf(notice(page, 'Conversation cleared.'));
-  const list = page.locator('#message-list');
-  expect(line.bottom).toBe((await boxOf(list)).bottom);
-  // the last stop of the gradient: nothing is left of the text
-  const mask = await list.evaluate((element) => getComputedStyle(element).maskImage);
+  expect(line.bottom).toBe((await boxOf(chatScroller(page))).bottom);
+  // the last stop of the gradient: the text has disappeared where the notice starts
+  const mask = await chatScroller(page).evaluate((list) => getComputedStyle(list).maskImage);
   expect(mask.slice(mask.lastIndexOf('calc'))).toBe(`calc(100% - ${String(line.height)}px))`);
 });
 
-for (const [width, height, isSide] of [
+for (const [width, height, isHeadBeside] of [
   [1440, 900, true],
   [1024, 1200, false],
 ] as const) {
-  test(`cuts no line at ${String(width)} × ${String(height)} for a visitor who doubles the font size of the browser`, async ({
+  test(`cuts no line at ${String(width)} × ${String(height)} when the browser has twice the usual font size`, async ({
     browserName,
     page,
   }) => {
@@ -107,16 +111,14 @@ for (const [width, height, isSide] of [
     const session = await page.context().newCDPSession(page);
     await session.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
 
-    await openPage(page, width, height);
+    await openPageAt(page, width, height);
 
     await expect(page.locator('html')).toHaveCSS('font-size', '32px');
     await expectTextBesideHead(page, width);
-    // the head stands beside the text, or above it
-    const isHeadBeside = await pageHeadSlot(page).isVisible();
-    expect(isHeadBeside).toBe(isSide);
-    await expect(page.getByRole('heading', { level: 1, name: NAME })).toBeInViewport({ ratio: 1 });
+    expect(await pageHeadSlot(page).isVisible()).toBe(isHeadBeside);
+    await expect(ownerName(page)).toBeInViewport({ ratio: 1 });
     await expect(chatInput(page)).toBeInViewport({ ratio: 1 });
-    // the welcome is longer than the page: its end is one scroll away
+    // the welcome is longer than the page: a scroll shows its end
     const lastLine = chat(page).getByRole('button', { name: LAST_LINK });
     await lastLine.scrollIntoViewIfNeeded();
     await expect(lastLine).toBeInViewport({ ratio: 1 });
@@ -129,7 +131,7 @@ for (const [width, height] of [
   [768, 1024],
   [375, 667],
 ] as const) {
-  test(`moves nothing at ${String(width)} × ${String(height)} while the font and the server are late`, async ({
+  test(`shifts nothing at ${String(width)} × ${String(height)} while the font and the server are late`, async ({
     browserName,
     page,
   }) => {
@@ -150,7 +152,7 @@ for (const [width, height] of [
       await route.continue();
     });
 
-    await openPage(page, width, height);
+    await openPageAt(page, width, height);
     await page.waitForTimeout(500);
 
     const shifts = await page.evaluate(() => (window as unknown as { shifts: number[] }).shifts);
@@ -160,11 +162,11 @@ for (const [width, height] of [
   });
 }
 
-test('waits a second before it shows that the page opens, also for a visitor who asks for reduced motion', async ({
+test('waits a second before it shows that the page is opening, also when the visitor asks for reduced motion', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.route('**/api/start', () => undefined); // it never answers
+  await page.route('**/api/start', () => undefined); // no answer, ever
   await page.addInitScript(() => {
     const times: Record<string, number> = {};
     Object.assign(window, { times });
@@ -179,10 +181,10 @@ test('waits a second before it shows that the page opens, also for a visitor who
 
   await page.goto('/');
 
-  const waited = () =>
+  const hiddenFor = () =>
     page.evaluate(() => {
       const { added, shown } = (window as unknown as { times: Record<string, number> }).times;
       return (shown ?? NaN) - (added ?? NaN);
     });
-  await expect.poll(waited).toBeGreaterThan(900);
+  await expect.poll(hiddenFor).toBeGreaterThan(900);
 });

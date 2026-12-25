@@ -5,7 +5,7 @@
 // share one tone and change together: the planes of the face stay readable through cells this large.
 uniform sampler2D uPreviousCells;
 uniform sampler3D uFacetIds; // the nearest facet: jaw closed, half open, open
-uniform sampler2D uFacets;   // normal and kind of each facet, a row for each jaw
+uniform sampler2D uFacets;   // normal and kind of each facet, one row per opening of the jaw
 uniform bool uIsFresh;       // there is no previous frame
 uniform float uTimeStep;
 uniform float uTime;
@@ -88,7 +88,7 @@ float lightOn(Facet facet, vec3 point, float depth) {
   float back = pow(max(0., dot(normal, BACK_LIGHT)), 1.6);
   float fill = max(0., dot(normal, FILL_LIGHT));
   float light = (.045 + .13 * fill + .05 * max(0., normal.y)) * sky + direct * (.45 + .55 * sky) * .92 + back * .20;
-  // two neighbouring facets never have quite the same tone
+  // two neighboring facets never have quite the same tone
   light *= .86 + .24 * hash(vec3(facet.id, 2., 8.));
   // a facet that reflects the light toward the camera flashes as a whole
   light += GLOSS * pow(max(0., dot(normal, normalize(TO_LIGHT + CAMERA_AXES[2]))), 40.) * sky;

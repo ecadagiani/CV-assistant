@@ -20,12 +20,12 @@ type Spring = { value: number; velocity: number };
 export const atRest = (value: number): Spring => ({ value, velocity: 0 });
 
 /** One step of a critically damped spring: it never overshoots, and moves the same at any frame rate. */
-export function follow({ value, velocity }: Spring, target: number, stiffness: number, dt: number): Spring {
-  const offset = value - target;
+export function follow({ value, velocity }: Spring, goal: number, stiffness: number, dt: number): Spring {
+  const offset = value - goal;
   const change = (velocity + stiffness * offset) * dt;
   const decay = Math.exp(-stiffness * dt);
   return {
-    value: target + (offset + change) * decay,
+    value: goal + (offset + change) * decay,
     velocity: (velocity - stiffness * change) * decay,
   };
 }

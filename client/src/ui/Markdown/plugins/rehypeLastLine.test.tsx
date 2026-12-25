@@ -1,4 +1,4 @@
-/** The mark is what the style shows a cell after, at the end of a text that the AI is writing. */
+/** The style shows a cell after the marked element, at the end of a text that the AI is writing. */
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -27,7 +27,7 @@ describe('rehypeLastLine', () => {
     expect(lines.map(({ tagName, textContent }) => `${tagName} ${textContent.trim()}`)).toStrictEqual([marked]);
   });
 
-  it('should end a code with its last word, not with a line break', () => {
+  it('should end a code block with its last word, not with a line break', () => {
     render(<Markdown isBeingWritten text={'```\nconst boat;\nsail(boat);\n```'} />);
 
     expect(screen.getByText(/const boat/).textContent).toBe('const boat;\nsail(boat);');

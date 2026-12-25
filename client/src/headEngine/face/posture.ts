@@ -16,7 +16,7 @@ type PostureStage = {
   isThinking: boolean;
   /** The opening of the mouth, a little late: the head nods along with it. */
   mouthEcho: number;
-  /** Where the neck turns it. */
+  /** Where the neck turns the head. */
   neck: Angles;
   /** From 0 to 1. */
   talking: number;
@@ -36,7 +36,7 @@ type Posture = {
 const HANGING = { lift: -0.05, pitch: 0.3 };
 /** The nod to a question: an angle, and a time in seconds. */
 const NOD = { angle: 0.11, time: 0.62 };
-/** A few cells light up when the head turns fast: from a share of the full speed, in radians per second. */
+/** A few cells light up when the head turns faster than the share `from` of `fullSpeed`, in radians per second. */
 const SPARKLE = { from: 0.15, fullSpeed: 0.45, most: 0.015, stiffness: 9 };
 /** In radians per second. */
 const STANDSTILL = 1e-4;

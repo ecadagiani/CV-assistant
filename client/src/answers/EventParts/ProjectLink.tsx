@@ -9,9 +9,9 @@ function ProjectLink({ href }: { href: string }) {
   return (
     <TextLink href={href}>
       {new URL(href).host.replace(/^www\./, '')}
-      <Styled.ExternalSign>
+      <Styled.ExternalIcon>
         <Glyph name="external" />
-      </Styled.ExternalSign>
+      </Styled.ExternalIcon>
     </TextLink>
   );
 }

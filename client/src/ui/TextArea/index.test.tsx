@@ -1,4 +1,4 @@
-/** Ctrl+Enter and Alt+Enter, which write a line, are in e2e/writing.spec.ts. */
+/** Ctrl+Enter and Alt+Enter, which insert a line break, are in e2e/writing.spec.ts. */
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,24 +9,24 @@ describe('TextArea', () => {
     document.documentElement.removeAttribute('data-keyboard');
   });
 
-  it('should call onEnter instead of making a line when Enter is pressed', () => {
+  it('should call onEnter instead of inserting a line break when Enter is pressed', () => {
     const onEnter = vi.fn();
     render(<TextArea onEnter={onEnter} />);
 
-    const makesLine = fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+    const insertsLineBreak = fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
 
     expect(onEnter).toHaveBeenCalledOnce();
-    expect(makesLine).toBe(false);
+    expect(insertsLineBreak).toBe(false);
   });
 
-  it('should let the browser make a line when Shift is held', () => {
+  it('should let the browser insert a line break when Shift is held', () => {
     const onEnter = vi.fn();
     render(<TextArea onEnter={onEnter} />);
 
-    const makesLine = fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', shiftKey: true });
+    const insertsLineBreak = fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter', shiftKey: true });
 
     expect(onEnter).not.toHaveBeenCalled();
-    expect(makesLine).toBe(true);
+    expect(insertsLineBreak).toBe(true);
   });
 
   // an iPhone turns Shift on by itself after a sentence
@@ -49,11 +49,11 @@ describe('TextArea', () => {
     expect(onEnter).not.toHaveBeenCalled();
   });
 
-  it('should let the browser make a line when it has no onEnter', () => {
+  it('should let the browser insert a line break when it has no onEnter', () => {
     render(<TextArea />);
 
-    const makesLine = fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+    const insertsLineBreak = fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
 
-    expect(makesLine).toBe(true);
+    expect(insertsLineBreak).toBe(true);
   });
 });

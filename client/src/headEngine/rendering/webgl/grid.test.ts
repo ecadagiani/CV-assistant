@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { gridLayout } from './grid';
 
 describe('gridLayout', () => {
-  it('should have one column of cells on the nose when the head is 40 cells high', () => {
+  it('should have one column of cells on the nose when the head is 40 cells tall', () => {
     expect(gridLayout(40)).toStrictEqual({
       atlas: { columns: 7, height: 371, width: 329 },
       cellSize: 0.05,

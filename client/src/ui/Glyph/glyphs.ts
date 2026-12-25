@@ -1,4 +1,4 @@
-/** The signs of the interface, named after what they mean. Each one is a character of the font. */
+/** The icons of the interface, named after what they mean. Each one is a character of the font. */
 export const GLYPHS = {
   close: '×',
   down: '↓',

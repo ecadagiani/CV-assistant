@@ -22,7 +22,7 @@ const PLACES = {
   list: { height: 600, width: 400, x: 0, y: 200 },
   slot: { canvasWidth: 400, height: 200, width: 100, x: 150, y: 0 },
 };
-/** Twenty characters of 8 px in a line. */
+/** A line holds twenty characters, 8 px each. */
 const FIELD = { fontSize: 16, height: 54, width: 160, x: 20, y: 820 };
 
 describe('useHeadInput', () => {
@@ -105,7 +105,7 @@ describe('useHeadInput', () => {
     expect(result.current?.activity).toBe('idle');
   });
 
-  it('should read when the page shows a layout', () => {
+  it('should read when the visitor reads the page', () => {
     const { result } = renderHook(() => useHeadInput(PLACES, true), { wrapper: Provider });
 
     expect(result.current?.activity).toBe('reading');

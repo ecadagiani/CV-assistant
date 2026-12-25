@@ -1,7 +1,14 @@
-/** A fictional career as dense as a real one, with events at the same time and many short steps. */
+/** A fictional career as dense as a real one: a chat that answers with it, and where it is on the page. */
+import type { Page } from '@playwright/test';
+
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
-/** A day of the last month of the career, whose last event is still going on. */
+import type { FakeApi } from './fakeApi.ts';
+
+import { DATE } from '../../test/helpers/textMessages.ts';
+import { startLayoutApi } from './layoutApi.ts';
+
+/** A day of the last month of the career, which has an event that still goes on. */
 export const DENSE_TIMELINE_NOW = new Date(2024, 10, 9);
 
 const date = (month: string) => `${month}-01T00:00:00.000Z`;
@@ -29,7 +36,7 @@ const event = (
 
 const study = { kind: 'study' } as const;
 
-/** Two lists of short steps. Less than a year separates a step from the next one. */
+// the timeline puts in one list the short steps that start less than a year apart
 const FIRST_STEPS = [
   event('bonsai', ['2011-05'], 'A bonsai for the town hall'),
   event('latin', ['2011-12', '2012-01'], 'Latin of the plants', study),
@@ -49,7 +56,7 @@ const LAST_STEPS = [
   event('labels', ['2020-12', '2021-01'], 'Labels of the public gardens'),
 ];
 
-/** 16 periods, four lists of 1, 6, 8 and 2 short steps, and two gaps that the timeline skips. */
+/** 16 long events, four lists of 1, 6, 8 and 2 short steps, and two empty stretches that the timeline skips. */
 export const DENSE_TIMELINE: TimelineEvent[] = [
   event('herbarium', ['2006-03', '2006-04'], 'A herbarium of the school yard'),
   event('orchard', ['2008-12', '2009-06'], 'Acme Orchards, a season of grafts'),
@@ -73,3 +80,8 @@ export const DENSE_TIMELINE: TimelineEvent[] = [
   event('talk', ['2023-05'], 'A talk on the plants that travel'),
   event('maze', ['2023-09', '2024-08'], 'A maze of yews'),
 ];
+
+export const startTimelineApi = (events: TimelineEvent[] = DENSE_TIMELINE): Promise<FakeApi> =>
+  startLayoutApi({ content: { events }, date: DATE, id: 'timeline', type: 'TIMELINE' });
+
+export const timeline = (page: Page) => page.getByRole('region', { name: 'Career, most recent first' });

@@ -1,6 +1,6 @@
 /** Chooses what the head looks at, and turns its neck. The page only says what is going on, and where things are. */
 import type { Angles } from '../math';
-import type { Focus } from '../placement';
+import type { HeadBox } from '../placement';
 import type { HeadPlaces, Point } from '../types';
 import type { Look, Occupation, Range } from './looks';
 import type { NeckGoal } from './neck';
@@ -14,11 +14,11 @@ import { createNeck } from './neck';
 type Direction = Omit<Angles, 'roll'>;
 
 type AttentionStage = {
-  focus: Focus;
+  head: HeadBox;
   /** Null: nothing holds its attention, it faces the visitor. */
   occupation: null | Occupation;
   places: HeadPlaces;
-  /** Where the mouse is; null out of the page. */
+  /** Where the mouse is; null when it is outside the page. */
   pointer: null | Point;
 };
 
@@ -32,18 +32,18 @@ type Attention = {
 const ARRIVAL_LOOK = 1.5;
 /** The neck follows the attention with this delay, in seconds. */
 const REACTION: Range = [0.05, 0.14];
-/** The head never faces its subject quite straight: these are the widest angles beside it. */
+/** The head never looks quite straight at its subject: these are the widest angles beside it. */
 const LEAN = { pitch: 0.035, roll: 0.05, yaw: 0.07 };
 /** The share of that lean when it speaks. */
 const SPEAKING_LEAN = 0.25;
-/** As far as the neck turns from the visitor. */
+/** How far the neck can turn from the visitor. */
 const NECK_LIMITS = { down: 0.42, side: 0.6, up: 0.32 };
 /** The page is in front of the head, at this distance in heights of the head. */
 const DEPTH = 1.4;
 /** The head tilts while it listens, and when it turns. */
 const TILT = { listening: 0.05, turning: -0.1 };
 
-/** Each move of the mouse makes a look at it last this much longer, until the look is this old (in seconds). */
+/** Each move of the mouse keeps the head looking at it for this long, until the look is this old, in seconds. */
 const MOUSE_LOOK = { afterMove: 0.7, lastMoveAt: 3.5 };
 /** Then the head leaves the mouse alone for a while, as when something new happens in the conversation. */
 const MOUSE_REST: Range = [1.2, 2.2];
@@ -54,7 +54,7 @@ function stiffnessOf(occupation: null | Occupation, { subject }: Look): number {
   return subject === 'pointer' ? 4.6 : 3.8;
 }
 
-function directionTo({ x, y }: Point, { center, size }: Focus): Direction {
+function directionTo({ x, y }: Point, { center, size }: HeadBox): Direction {
   return { pitch: Math.atan((y - center.y) / (DEPTH * size)), yaw: Math.atan((x - center.x) / (DEPTH * size)) };
 }
 
@@ -142,21 +142,21 @@ export function createAttention(random: () => number) {
     }
   }
 
-  function directionOf({ look: { subject }, nowhere }: Gaze, places: HeadPlaces, focus: Focus): Direction {
-    if (subject === 'caret' || subject === 'text') return directionTo(places[subject], focus);
+  function directionOf({ look: { subject }, nowhere }: Gaze, places: HeadPlaces, head: HeadBox): Direction {
+    if (subject === 'caret' || subject === 'text') return directionTo(places[subject], head);
     const mousePlace = mouse.place();
-    return subject === 'pointer' && mousePlace ? directionTo(mousePlace, focus) : nowhere;
+    return subject === 'pointer' && mousePlace ? directionTo(mousePlace, head) : nowhere;
   }
 
   return {
-    step: (dt: number, { focus, occupation: next, places, pointer }: AttentionStage): Attention => {
+    step: (dt: number, { head, occupation: next, places, pointer }: AttentionStage): Attention => {
       mouse.follow(pointer, time);
       time += dt;
-      choose(next, focus.size);
+      choose(next, head.size);
 
-      // until then, the neck ends the turn that it had started
+      // before `turnsAt`, the neck finishes its previous turn
       const isTurning = time >= gaze.turnsAt;
-      if (isTurning) goal = neckGoalOf(gaze, directionOf(gaze, places, focus), next);
+      if (isTurning) goal = neckGoalOf(gaze, directionOf(gaze, places, head), next);
       const angles = neck.step(dt, goal);
       const angleLeft = Math.hypot(angles.yaw - goal.yaw, angles.pitch - goal.pitch);
       return { angleLeft: next === 'speaking' && isTurning ? angleLeft : null, neck: angles };

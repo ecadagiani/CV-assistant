@@ -1,13 +1,25 @@
-/** The input and the contact form in a window that a keyboard makes low. */
+/** The input and the contact form above the keyboard of a phone, which leaves them little height. */
 import type { Locator } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import { ask, boxOf, chat, chatInput, reply, sendButton } from './helpers/chatPage.ts';
-import { slideFinger } from './helpers/finger.ts';
-import { openKeyboard, openPage, pretendTouchScreen, startFormApi } from './helpers/formApi.ts';
-import { restingPlaceOf } from './helpers/scroll.ts';
-import { testWith } from './helpers/testWith.ts';
+import {
+  ask,
+  boxOf,
+  button,
+  chat,
+  chatInput,
+  chatScroller,
+  contactForm,
+  menuButton,
+  openPageAt,
+  reply,
+  sendButton,
+} from './helpers/chatPage.ts';
+import { startFormApi } from './helpers/formApi.ts';
+import { waitForScrollEndOf } from './helpers/scroll.ts';
+import { testWith } from './helpers/test.ts';
+import { openKeyboard, pretendTouchScreen, slideFinger } from './helpers/touchScreen.ts';
 
 const PHONE = { height: 844, width: 390 };
 const LANDSCAPE = { height: 402, width: 874 };
@@ -19,9 +31,8 @@ test.beforeEach(async ({ page }) => {
   await pretendTouchScreen(page);
 });
 
-test('stands whole in the 50 px that a phone in landscape leaves above its keyboard', async ({ page }) => {
-  await page.setViewportSize(LANDSCAPE);
-  await openPage(page);
+test('fits the whole input in the 50 px that a phone in landscape leaves above its keyboard', async ({ page }) => {
+  await openPageAt(page, LANDSCAPE.width, LANDSCAPE.height);
   await openKeyboard(page, chatInput(page), 50);
 
   const bar = page.locator('form');
@@ -32,36 +43,34 @@ test('stands whole in the 50 px that a phone in landscape leaves above its keybo
     expect(50 - bottom).toBeLessThanOrEqual(2);
   };
   await expectWhole();
-  for (const element of [chatInput(page), sendButton(page), page.getByRole('button', { name: 'Menu' })])
+  for (const element of [chatInput(page), sendButton(page), menuButton(page)])
     await expect(element).toBeInViewport({ ratio: 1 });
 
-  // a longer text scrolls inside
+  // a longer text scrolls inside the input
   await chatInput(page).fill('One\nTwo\nThree');
   await expectWhole();
 });
 
-// an iPhone turns the Shift of its screen on by itself after a sentence
-test('sends with the key of a touch screen, even with Shift', async ({ api, page }) => {
-  await page.setViewportSize(PHONE);
-  await openPage(page);
+test('sends with the Enter key of a touch screen, even with Shift', async ({ api, page }) => {
+  await openPageAt(page, PHONE.width, PHONE.height);
   await openKeyboard(page, chatInput(page), 430);
   await chatInput(page).fill('Do you draw maps?');
 
-  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.press('Shift+Enter'); // an iPhone turns Shift on by itself after a sentence
 
   await expect(chatInput(page)).toHaveValue('');
   await expect.poll(() => api.userMessages.at(-1)).toMatchObject({ content: { text: 'Do you draw maps?' } });
 });
 
-// no engine here moves the page as Safari does on an iPhone: only the gestures that it reads can be checked
-test('leaves nothing to scroll to a finger over the keyboard, but a text longer than its field', async ({ page }) => {
-  await page.setViewportSize(PHONE);
-  await openPage(page);
+// None of these engines scrolls the page the way iOS Safari does, so this only checks which gestures it may read.
+test('lets a finger scroll nothing above the keyboard, except a text longer than its field', async ({ page }) => {
+  await openPageAt(page, PHONE.width, PHONE.height);
   const field = chatInput(page);
   await expect(field).toHaveCSS('touch-action', 'auto');
-  await openKeyboard(page, field, 430);
 
+  await openKeyboard(page, field, 430);
   await expect(page.getByRole('main')).toHaveCSS('touch-action', 'pan-x pinch-zoom');
+  // makes Safari apply the new touch-action to the texts: still.ts says why
   await expect(page.getByRole('main')).toHaveCSS('pointer-events', /^visiblePainted$/i);
   await expect(field).toHaveCSS('touch-action', 'pan-x pinch-zoom');
 
@@ -79,13 +88,12 @@ test.describe('under a finger', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'Playwright moves a finger only in Chromium');
   test.use({ hasTouch: true });
 
-  test('scrolls over the keyboard whatever is larger than its room', async ({ page }) => {
-    await page.setViewportSize(PHONE);
-    await openPage(page);
+  test('scrolls whatever is too tall for the page above the keyboard', async ({ page }) => {
+    await openPageAt(page, PHONE.width, PHONE.height);
     await openKeyboard(page, chatInput(page), 256);
-    /** Slides a finger down from the top of an element, which must scroll the box around it back up. */
+    /** Checks that a finger that slides down from the top of an element scrolls the box around it back up. */
     const expectScroll = async (box: Locator, element: Locator) => {
-      const start = await restingPlaceOf(box);
+      const start = await waitForScrollEndOf(box);
       expect(start).toBeGreaterThan(10);
       const { width, x, y } = await boxOf(element);
       await slideFinger(page, { x: x + width / 2, y: y + 10 }, { across: 0, down: 60 });
@@ -96,7 +104,7 @@ test.describe('under a finger', () => {
       await ask(page, 'Do you draw maps?');
       const answer = chat(page).getByText('An answer to');
       await expect(answer).toBeVisible();
-      await expectScroll(page.locator('#message-list'), answer);
+      await expectScroll(chatScroller(page), answer);
     });
 
     await test.step('the menu', async () => {
@@ -116,7 +124,7 @@ test.describe('under a finger', () => {
       await expectScroll(fields, message);
     });
 
-    await test.step('the contact form, from a message longer than its field that has no more to scroll', async () => {
+    await test.step('the contact form, from a long message that is already back at its start', async () => {
       await message.fill(NINE_LINES);
       await message.evaluate((field) => {
         field.scrollTop = 0;
@@ -126,10 +134,10 @@ test.describe('under a finger', () => {
   });
 });
 
-test('keeps its last line beside its buttons when the text is longer than the field', async ({ page }) => {
-  await page.setViewportSize(PHONE);
-  await openPage(page);
+test('keeps the last line of a text longer than the field in view, beside the buttons', async ({ page }) => {
+  await openPageAt(page, PHONE.width, PHONE.height);
   await chatInput(page).click();
+
   for (let line = 1; line <= 9; line += 1) {
     await page.keyboard.type(`Line ${String(line)}`);
     if (line < 9) await page.keyboard.press('Shift+Enter');
@@ -137,7 +145,7 @@ test('keeps its last line beside its buttons when the text is longer than the fi
 
   const isLongerThanField = await chatInput(page).evaluate((field) => field.scrollHeight > field.clientHeight);
   expect(isLongerThanField).toBe(true);
-  // Firefox scrolls to the caret a little after the key
+  // Firefox scrolls to the caret shortly after the key press
   const hiddenBelow = () =>
     chatInput(page).evaluate((field) => field.scrollHeight - field.clientHeight - field.scrollTop);
   await expect.poll(hiddenBelow).toBeLessThanOrEqual(1);
@@ -147,29 +155,29 @@ for (const [name, height] of [
   ['the keyboard of a phone', 430],
   ['the keyboard of a small phone', 300],
 ] as const)
-  test(`keeps the buttons of the contact form in sight above ${name}`, async ({ page }) => {
-    await page.setViewportSize(PHONE);
-    await openPage(page);
+  test(`keeps the buttons of the contact form in view above ${name}`, async ({ page }) => {
+    await openPageAt(page, PHONE.width, PHONE.height);
     await reply(page, 'Write to Eden').click();
     const message = page.getByRole('textbox', { name: 'Message' });
+
     await openKeyboard(page, message, height);
     await expect(message).toBeInViewport({ ratio: 1 });
     await message.fill('Hello\nAre you available\nin January\nor in March?');
 
-    for (const label of ['Cancel', 'Send'])
-      await expect(page.getByRole('button', { exact: true, name: label })).toBeInViewport({ ratio: 1 });
+    for (const label of ['Cancel', 'Send']) await expect(button(page, label)).toBeInViewport({ ratio: 1 });
     expect((await boxOf(page.getByRole('form'))).y).toBeGreaterThanOrEqual(0);
 
     // the fields scroll between the title and the buttons
     const firstField = page.getByRole('textbox', { name: 'Name' });
     await firstField.focus();
-    // WebKit is content with 32 px of a field: the line of text shows, not all the room around it
+    // WebKit stops once 32 px of a field show: its line of text, but not all the padding around it
     await expect(firstField).toBeInViewport({ ratio: 0.8 });
   });
 
-test('gives the room of its title to its fields above the keyboard of the smallest phones', async ({ page }) => {
-  await page.setViewportSize({ height: 568, width: 320 });
-  await openPage(page);
+test('hides the title of the contact form above the keyboard of the smallest phones, to leave room for its fields', async ({
+  page,
+}) => {
+  await openPageAt(page, 320, 568);
   await reply(page, 'Write to Eden').click();
   const field = page.getByRole('textbox', { name: 'Email address' });
 
@@ -177,13 +185,12 @@ test('gives the room of its title to its fields above the keyboard of the smalle
 
   await expect(page.getByRole('heading', { name: 'Write to Eden' })).toBeHidden();
   await expect(field).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole('form', { name: 'Write to Eden' })).toBeVisible();
+  await expect(contactForm(page)).toBeVisible();
 });
 
 for (const label of ['Email address', 'Message'])
-  test(`gives the page to the field "${label}" alone, for a contact form in 50 px`, async ({ page }) => {
-    await page.setViewportSize(LANDSCAPE);
-    await openPage(page);
+  test(`shows the field "${label}" alone, in full, when the contact form has only 50 px`, async ({ page }) => {
+    await openPageAt(page, LANDSCAPE.width, LANDSCAPE.height);
     await reply(page, 'Write to Eden').click();
     const field = page.getByRole('textbox', { name: label });
 

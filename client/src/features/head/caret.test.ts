@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { caretPoint } from './caret';
 
-/** Twenty characters of 8 px in a line. */
+/** A line holds twenty characters, 8 px each. */
 const FIELD = { fontSize: 16, height: 54, width: 165, x: 100, y: 700 };
 
 describe('caretPoint', () => {
@@ -32,7 +32,7 @@ describe('caretPoint', () => {
   it.each([
     { height: 54, y: 730 },
     { height: 78, y: 754 },
-  ])('should be on the last line when the field is $height px high', ({ height, y }) => {
+  ])('should be on the last line when the field is $height px tall', ({ height, y }) => {
     expect(caretPoint({ ...FIELD, height }, 'Who is').y).toBe(y);
   });
 });

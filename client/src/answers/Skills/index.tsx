@@ -13,10 +13,10 @@ import { useCardDrag } from './useCardDrag';
 
 /** The last time the deck turned. */
 type Turn = {
-  /** How far the visitor had dragged the card, in px: it leaves from there. */
-  distance: number;
   /** The card that came to the front. */
   index: number;
+  /** How far the card was dragged when the visitor let it go, in px: it leaves from there. */
+  releaseOffset: number;
   /** 1 to the next card, -1 to the previous one, 0 once the movement is over. */
   step: -1 | 0 | 1;
 };
@@ -27,7 +27,7 @@ function getTitle({ skills }: SkillCategory): string {
   return (items.find(({ highlight }) => highlight) ?? items[0])?.name ?? '';
 }
 
-/** The front card leaves to the left, under all the others, and comes back from there. */
+/** `depth` is taken after the turn: the card that leaves is already last, the one that comes is already in front. */
 function getMotion({ depth, step, total }: { depth: number; step: Turn['step']; total: number }) {
   if (step === 1 && depth === total - 1) return 'leaves';
   if (step === -1 && depth === 0) return 'comes';
@@ -37,26 +37,30 @@ function getMotion({ depth, step, total }: { depth: number; step: Turn['step']; 
 /** A deck of cards, one for each category of skills. The cards go round. */
 function Skills({ categories }: { categories: readonly SkillCategory[] }) {
   const { t } = useTranslation();
-  const [lastTurn, setLastTurn] = useState<Turn>({ distance: 0, index: 0, step: 0 });
+  const [lastTurn, setLastTurn] = useState<Turn>({ index: 0, releaseOffset: 0, step: 0 });
   const stackRef = useRef<HTMLDivElement>(null);
 
   const { index, step } = lastTurn;
   const total = categories.length;
   const canTurn = total > 1;
 
-  const turn = (by: -1 | 1, distance = 0) => {
-    if (canTurn) setLastTurn({ distance, index: (index + by + total) % total, step: by });
+  const turn = (by: -1 | 1, releaseOffset = 0) => {
+    if (canTurn) setLastTurn({ index: (index + by + total) % total, releaseOffset, step: by });
   };
-  const { distance, handlers } = useCardDrag(turn);
-  const isDragging = canTurn && distance !== null;
+  /** `MOTIONS.comes` turns the transition off: without this, the card would jump back after a short drag. */
+  const endMotion = () => {
+    setLastTurn((turned) => ({ ...turned, step: 0 }));
+  };
+  const { handlers, offset } = useCardDrag(turn);
+  const isDragging = canTurn && offset !== null;
 
   const turnWithArrows = (event: KeyboardEvent) => {
     if (!canTurn || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
-    // with another key, an arrow belongs to the browser: it goes back in the history, for example
+    // with a modifier key, an arrow belongs to the browser: it goes back in the history, for example
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     event.preventDefault();
     const isInCard = stackRef.current?.contains(document.activeElement);
-    // at once: the card that leaves becomes inert, and the one that comes takes its focus
+    // rendered at once: the card that leaves becomes inert, and the one that comes takes its focus
     flushSync(() => {
       turn(event.key === 'ArrowRight' ? 1 : -1);
     });
@@ -86,10 +90,9 @@ function Skills({ categories }: { categories: readonly SkillCategory[] }) {
               inert={depth !== 0}
               key={category.key}
               onAnimationEnd={({ currentTarget, target }) => {
-                // a card that comes has no transition: it needs it again, to return from a short drag
-                if (target === currentTarget) setLastTurn((turned) => ({ ...turned, step: 0 }));
+                if (target === currentTarget) endMotion();
               }}
-              style={{ '--distance': `${isDragged ? distance : lastTurn.distance}px` }}
+              style={{ '--offset': `${isDragged ? offset : lastTurn.releaseOffset}px` }}
             >
               <SkillCard category={category} title={title} />
             </Styled.Card>

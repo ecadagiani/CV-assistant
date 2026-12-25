@@ -20,7 +20,7 @@ beforeEach(() => {
 });
 
 describe('measurePage', () => {
-  it('should count from the corner of the page when it is not the one of the window', () => {
+  it('should measure from the corner of the page when the page does not start in the corner of the window', () => {
     expect(measurePage({ footer, list, page, slot })).toStrictEqual({
       dialog: null,
       field: null,

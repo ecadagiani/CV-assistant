@@ -51,7 +51,7 @@ describe('speechOf', () => {
     expect(speechOf({ ...EXCHANGE, answers: [answer] }, WHOLE)?.text).toBe('See [his robots] or :intent-link[write].');
   });
 
-  it('should say the last text when a layout follows it', () => {
+  it('should say the last text when the skills follow it', () => {
     const answers = [storedText('a', 'Hello'), storedText('b', 'Here it is'), SKILLS];
 
     expect(speechOf({ ...EXCHANGE, answers }, WHOLE)?.text).toBe('Here it is');
@@ -59,7 +59,7 @@ describe('speechOf', () => {
 
   it.each([
     { answers: [], reason: 'there is no answer yet' },
-    { answers: [SKILLS], reason: 'the answer is a layout' },
+    { answers: [SKILLS], reason: 'the answer has no text' },
     { answers: [storedLlmText('a', '\n')], reason: 'the LLM has written no word yet' },
     { answers: [{ ...storedText('a', 'Hello'), isPast: true }], reason: 'the page opened with the answer' },
   ])('should say nothing when $reason', ({ answers }) => {
@@ -70,7 +70,7 @@ describe('speechOf', () => {
     expect(speechOf(undefined, WHOLE)).toBeNull();
   });
 
-  it('should not say a text when more is on its way: it can be a word to make the visitor wait', () => {
+  it('should not say a text when more is on its way, as it may only fill the wait', () => {
     expect(speechOf({ ...EXCHANGE, answers: [storedText('a', 'One moment')] }, UNFINISHED)).toBeNull();
   });
 

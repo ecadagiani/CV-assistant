@@ -16,7 +16,7 @@ const LONGEST_TURN = 1.4;
 type VoiceStage = {
   /** The angle between the head and the visitor, once it turns to them to speak. */
   angleLeft: null | number;
-  /** False while the head is away or offline: a text that comes then is never said, it would be late. */
+  /** False while the head is away or offline: a text that comes then is never said, not even later. */
   canSpeak: boolean;
   /** The head is whole, and has nodded to the question: until then, the text waits. */
   isReady: boolean;
@@ -33,7 +33,7 @@ type Voice = {
 };
 const SILENCE: Voice = { isSpeaking: false, isTalking: false, opening: 0 };
 
-/** The text that the head turns to the visitor for, then says. Times are in seconds. */
+/** The text that the head turns to the visitor to say. Times are in seconds. */
 type Saying = {
   isTalking: boolean;
   marks: MouthMark[];

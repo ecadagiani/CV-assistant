@@ -62,7 +62,7 @@ describe('Timeline', () => {
     expect(screen.getByText('Jan – Mar 2013 · 3 months · in parallel')).toBeDefined();
   });
 
-  it('should not say it on a phone, which has no room for it', () => {
+  it('should leave "in parallel" out when the page is on a phone, which has no room for it', () => {
     matchQueries(MEDIA.phone);
 
     render(<Timeline content={{ events: [JOB, SIDE_PROJECT] }} />);
@@ -70,10 +70,11 @@ describe('Timeline', () => {
     expect(screen.getByText('Jan – Mar 2013 · 3 months')).toBeDefined();
   });
 
-  it('should draw one square per month, both ends included', () => {
-    const { container } = render(<Timeline content={{ events: [JOB] }} />);
+  it('should stack one square per month, 14 px apart, when an event runs from February to April', () => {
+    const { container } = render(<Timeline content={{ events: [{ ...JOB, end: '2012-04-01T00:00:00.000Z' }] }} />);
 
-    expect(container.querySelectorAll('[data-level]')).toHaveLength(14);
+    const months = [...container.querySelectorAll<HTMLElement>('[data-level]')];
+    expect(months.map(({ style }) => style.top)).toStrictEqual(['0px', '14px', '28px']);
   });
 
   it('should say "or more" in the legend when four events share a month', () => {
@@ -84,13 +85,23 @@ describe('Timeline', () => {
     expect(screen.getByText('3 or more activities in the month')).toBeDefined();
   });
 
-  it('should thin out the squares over the current month when an event is ongoing', () => {
-    const { container } = render(<Timeline content={{ events: [MISSION] }} />);
+  it('should leave room above the current month when an event is ongoing', () => {
+    const mission = { ...MISSION, start: '2024-10-01T00:00:00.000Z' };
 
-    expect(container.querySelectorAll('i:not([data-level])')).toHaveLength(3);
+    const { container } = render(<Timeline content={{ events: [mission] }} />);
+
+    const months = [...container.querySelectorAll<HTMLElement>('[data-level]')];
+    expect(months.map(({ style }) => style.top)).toStrictEqual(['42px', '56px']);
   });
 
-  it('should write the years, and a sign for the time that the API asks to skip', () => {
+  it('should thin out three squares above the current month when an event is ongoing', () => {
+    const { container } = render(<Timeline content={{ events: [MISSION] }} />);
+
+    const thinningSquares = [...container.querySelectorAll<HTMLElement>('i:not([data-level])')];
+    expect(thinningSquares.map(({ style }) => style.top)).toStrictEqual(['31px', '18px', '5px']);
+  });
+
+  it('should write the years, and ⋮ for the time that the API asks to skip', () => {
     const earlier = { ...JOB, end: '2011-11-01T00:00:00.000Z', id: 'earlier', start: '2011-06-01T00:00:00.000Z' };
 
     const { container } = render(<Timeline content={{ events: [JOB, earlier], params: { skipMinLength: 2 } }} />);

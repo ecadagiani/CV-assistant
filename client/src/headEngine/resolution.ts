@@ -1,13 +1,13 @@
 /** Keeps the frames on time: a slow computer draws fewer pixels, then a head that stands still. */
 import { clamp } from './math';
 
-/** Canvas pixels per CSS pixel. Under `min` the lines between the cells shimmer: `lowest` is the last resort. */
-const SCALE = { lowest: 1, max: 2, min: 1.5, step: 0.25 };
+/** Canvas pixels per CSS pixel. Below `clean`, the lines between the cells shimmer: `lowest` is the last resort. */
+const SCALE = { clean: 1.5, highest: 2, lowest: 1, step: 0.25 };
 /**
  * The longest frame that is on time, in seconds. The head aims at 60 Hz while it has pixels to give up, then at 25: a
  * phone that saves its battery draws at 30, whatever the scale.
  */
-const ON_TIME = { plain: 0.04, sharp: 0.0215 };
+const ON_TIME = { aboveClean: 0.0215, upToClean: 0.04 };
 /** A longer gap, in seconds, is a page that was stopped (sleep, a browser dialog), not a slow one. */
 const INTERRUPTION = 1;
 /** Frames are judged by groups of this many, or of this many seconds, whichever comes first. */
@@ -23,11 +23,12 @@ type Quality = {
   /** The highest scale still worth a try. */
   maxScale: number;
 };
-const BEST: Quality = { chancesLeft: CHANCES, maxScale: SCALE.max };
+const BEST: Quality = { chancesLeft: CHANCES, maxScale: SCALE.highest };
 
 export function isSlowFrame(elapsed: number, scale: number, devicePixelRatio: number): boolean {
-  const isSharp = scale > Math.min(SCALE.min, devicePixelRatio);
-  return elapsed > (isSharp ? ON_TIME.sharp : ON_TIME.plain);
+  // on a screen of ratio 1, the pixels that a scale above 1 adds can go too
+  const isAboveClean = scale > Math.min(SCALE.clean, devicePixelRatio);
+  return elapsed > (isAboveClean ? ON_TIME.aboveClean : ON_TIME.upToClean);
 }
 
 export const isFull = ({ frames, seconds }: Pick<Group, 'frames' | 'seconds'>): boolean =>
@@ -44,12 +45,12 @@ export function nextQuality(
   return { chancesLeft, maxScale: isSlow ? Math.max(SCALE.lowest, scale - SCALE.step) : maxScale };
 }
 
-export function createResolution(start = BEST) {
-  let quality = start;
+export function createResolution() {
+  let quality = BEST;
   let group = EMPTY_GROUP;
 
   const scaleOn = (devicePixelRatio: number): number =>
-    Math.min(quality.maxScale, clamp(devicePixelRatio, SCALE.min, SCALE.max));
+    Math.min(quality.maxScale, clamp(devicePixelRatio, SCALE.clean, SCALE.highest));
 
   return {
     /** Even the lowest scale is too slow. */

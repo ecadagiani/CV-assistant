@@ -43,7 +43,7 @@ describe('startLoop', () => {
     expect(onFrame).toHaveBeenLastCalledWith(0.016);
   });
 
-  it('should sleep when the head does not move any more', () => {
+  it('should sleep when the head no longer moves', () => {
     const onFrame = vi.fn(() => false);
     const loop = startLoop(document.createElement('div'), { onFrame, onHidden: vi.fn() });
     loop.wake();
@@ -121,7 +121,7 @@ describe('startLoop', () => {
     expect(onFrame).not.toHaveBeenCalled();
   });
 
-  it('should not listen to the page any more when it is stopped', () => {
+  it('should no longer listen to the page when it is stopped', () => {
     const onHidden = vi.fn();
     const loop = startLoop(document.createElement('div'), { onFrame: vi.fn(() => true), onHidden });
 

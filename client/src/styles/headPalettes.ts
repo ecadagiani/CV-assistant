@@ -23,9 +23,9 @@ const DIMMED_DRAWINGS: Record<ColorScheme, Drawing> = {
 };
 
 type Look = {
-  /** The connection is lost. Nothing else dims the head, whatever the visitor reads. */
+  /** The connection is lost: nothing else dims the head. */
   isDimmed: boolean;
-  /** Beside the text, not above it. */
+  /** The head stands beside the text, not above it. */
   isSide: boolean;
   scheme: ColorScheme;
 };

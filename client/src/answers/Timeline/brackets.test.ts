@@ -24,13 +24,13 @@ const dated = (id: string, first: Month, last: Month): DatedEvent => ({
   event: { id, start: '', text: '', title: '' },
   period: { first, isOngoing: false, last },
 });
-const period = (id: string, first: Month, last: Month): TimelineItem => ({
+const card = (id: string, first: Month, last: Month): TimelineItem => ({
   dated: dated(id, first, last),
   first,
   id,
   isParallel: false,
   last,
-  type: 'period',
+  type: 'card',
 });
 /** An item at its place, without what a bracket does not need: the size of the card and its top. */
 const placed = (id: string, lines: { lineY: number; newestY: number; oldestY: number }): PlacedItem => ({
@@ -45,7 +45,7 @@ describe('toBrackets', () => {
   it('should draw a tick at both ends and a line to the date when an event is alone', () => {
     const layout = { ...SQUARES, items: [placed('job', { lineY: 10, newestY: 10, oldestY: 38 })] };
 
-    const brackets = toBrackets([period('job', 3, 5)], layout, SIZE);
+    const brackets = toBrackets([card('job', 3, 5)], layout, SIZE);
 
     expect(brackets).toStrictEqual({
       paths: [{ id: 'job', path: 'M6.5 10.5V38.5M2.5 10.5H6.5M2.5 38.5H6.5M6.5 10.5H20' }],
@@ -62,7 +62,7 @@ describe('toBrackets', () => {
       ],
     };
 
-    const brackets = toBrackets([period('long', 3, 5), period('short', 4, 5)], layout, SIZE);
+    const brackets = toBrackets([card('long', 3, 5), card('short', 4, 5)], layout, SIZE);
 
     expect(brackets).toStrictEqual({
       paths: [
@@ -84,10 +84,10 @@ describe('toBrackets', () => {
     ]);
   });
 
-  it('should join the last tick and the line to the date when they face the same square', () => {
+  it('should join the last tick and the line to the date when they are level with the same square', () => {
     const layout = { ...SQUARES, items: [placed('job', { lineY: 28, newestY: 10, oldestY: 24 })] };
 
-    const brackets = toBrackets([period('job', 4, 5)], layout, SIZE);
+    const brackets = toBrackets([card('job', 4, 5)], layout, SIZE);
 
     expect(brackets.paths).toStrictEqual([{ id: 'job', path: 'M6.5 10.5V28.5M2.5 10.5H6.5M2.5 28.5H6.5M6.5 28.5H20' }]);
   });
@@ -101,7 +101,7 @@ describe('toBrackets', () => {
       ],
     };
 
-    const brackets = toBrackets([period('long', 1, 5), period('short', 2, 5)], layout, SIZE);
+    const brackets = toBrackets([card('long', 1, 5), card('short', 2, 5)], layout, SIZE);
 
     expect(brackets.paths).toStrictEqual([
       { id: 'short', path: 'M16.5 10.5V37.5M16.5 43.5V52.5M12.5 10.5H16.5M12.5 52.5H16.5M16.5 10.5H30' },
@@ -118,7 +118,7 @@ describe('toBrackets', () => {
       ],
     };
 
-    const brackets = toBrackets([period('long', 1, 5), period('short', 2, 5)], layout, SIZE);
+    const brackets = toBrackets([card('long', 1, 5), card('short', 2, 5)], layout, SIZE);
 
     expect(brackets.paths[0]).toStrictEqual({ id: 'short', path: 'M16.5 10.5V48.5M12.5 10.5H16.5M16.5 10.5H30' });
   });
@@ -133,9 +133,9 @@ describe('toBrackets', () => {
       ],
     };
 
-    const brackets = toBrackets([period('third', 5, 5), period('second', 3, 3), period('first', 1, 1)], layout, SIZE);
+    const brackets = toBrackets([card('third', 5, 5), card('second', 3, 3), card('first', 1, 1)], layout, SIZE);
 
-    // three columns, 5 px apart, in the room of two
+    // three columns, 5 px apart, in the width of two
     expect(brackets).toStrictEqual({
       paths: [
         { id: 'third', path: 'M16.5 10.5V80.5M12.5 10.5H16.5M16.5 80.5H30' },
@@ -149,14 +149,14 @@ describe('toBrackets', () => {
   it.each([
     { cellSize: 12, width: 20 },
     { cellSize: 16, width: 16 },
-  ])('should take $width px when a square takes $cellSize px, for the cards to keep their width', (sizes) => {
+  ])('should take $width px when a square takes $cellSize px, so that the cards keep their width', (sizes) => {
     const layout = {
       cellSize: sizes.cellSize,
       items: [placed('job', { lineY: 10, newestY: 10, oldestY: 38 })],
       monthTops: SQUARES.monthTops,
     };
 
-    const brackets = toBrackets([period('job', 3, 5)], layout, SIZE);
+    const brackets = toBrackets([card('job', 3, 5)], layout, SIZE);
 
     expect(brackets.width).toBe(sizes.width);
   });

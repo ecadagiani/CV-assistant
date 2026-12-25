@@ -37,7 +37,7 @@ export const OriginButton = styled.button`
 `;
 
 export const Explanation = styled.p`
-  /* above the rest of the button, for the text to be selectable */
+  /* above the rest of the button, so that the text can be selected */
   position: relative;
   margin-top: 4px;
   text-wrap: pretty;

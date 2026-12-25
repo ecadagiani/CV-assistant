@@ -50,7 +50,7 @@ export const Frame = styled.dialog.withConfig({ shouldForwardProp: () => true })
     ${wholeWindow}
   }
 
-  /* on paper, the last open one alone, under the top line of the page and as long as its text */
+  /* on paper, only the last open dialog, under the top line of the page and as long as its text */
   @media print {
     position: absolute;
     inset: calc(var(--target) + 1rem) 0 auto;
@@ -68,7 +68,7 @@ export const Frame = styled.dialog.withConfig({ shouldForwardProp: () => true })
   }
 `;
 
-/** Not a <header>: right in the body, a screen reader would take it for a second banner of the page. */
+/** Not a <header>: directly in the body, it would be a second banner of the page for a screen reader. */
 export const Header = styled.div`
   display: flex;
   flex: none;
@@ -76,7 +76,7 @@ export const Header = styled.div`
   border-bottom: 1px solid var(--rule);
 `;
 
-/** A square as high as the bar. */
+/** As wide as it is tall. */
 export const CloseButton = styled(GlyphButton)`
   width: var(--bar);
 

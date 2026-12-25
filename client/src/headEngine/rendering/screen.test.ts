@@ -33,181 +33,183 @@ const STILL: Scene = {
     thinking: 0,
     time: 3,
   },
-  placement: { focus: { center: { x: 1100, y: 420 }, size: 500 }, heightInCells: 48, isMoving: false },
+  placement: { head: { center: { x: 1100, y: 420 }, size: 500 }, heightInCells: 48, isMoving: false },
 };
 
-beforeEach(() => {
-  vi.useFakeTimers();
-  loseContext.mockReset();
-  isContextLost.mockReset().mockReturnValue(false);
-  const context = { getExtension: () => ({ loseContext }), isContextLost };
-  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as unknown as WebGL2RenderingContext);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
-
-describe('the graphics context', () => {
-  it('should be released when the screen is destroyed', () => {
-    vi.mocked(createWebglRenderer).mockResolvedValue({ dispose: vi.fn(), draw: vi.fn() });
-
-    createScreen(document.createElement('div'), vi.fn()).destroy();
-
-    expect(loseContext).toHaveBeenCalledOnce();
+describe('createScreen', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    loseContext.mockReset();
+    isContextLost.mockReset().mockReturnValue(false);
+    const context = { getExtension: () => ({ loseContext }), isContextLost };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as unknown as WebGL2RenderingContext);
   });
 
-  it('should leave the host empty when its loss is announced after the end', async () => {
-    vi.mocked(createWebglRenderer).mockResolvedValue({ dispose: vi.fn(), draw: vi.fn() });
-    const host = document.createElement('div');
-    const screen = createScreen(host, vi.fn());
-    await vi.runAllTimersAsync();
-    const canvas = host.firstElementChild;
-
-    screen.destroy();
-    canvas?.dispatchEvent(new Event('webglcontextlost'));
-
-    expect(host.childElementCount).toBe(0);
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
-  it('should be released when a shader is refused', async () => {
-    vi.mocked(createWebglRenderer).mockResolvedValue(null);
+  describe('the graphics context', () => {
+    it('should be released when the screen is destroyed', () => {
+      vi.mocked(createWebglRenderer).mockResolvedValue({ dispose: vi.fn(), draw: vi.fn() });
 
-    createScreen(document.createElement('div'), vi.fn());
-    await vi.runAllTimersAsync();
+      createScreen(document.createElement('div'), vi.fn()).destroy();
 
-    expect(loseContext).toHaveBeenCalledOnce();
+      expect(loseContext).toHaveBeenCalledOnce();
+    });
+
+    it('should leave the host empty when its loss is announced after the end', async () => {
+      vi.mocked(createWebglRenderer).mockResolvedValue({ dispose: vi.fn(), draw: vi.fn() });
+      const host = document.createElement('div');
+      const screen = createScreen(host, vi.fn());
+      await vi.runAllTimersAsync();
+      const canvas = host.firstElementChild;
+
+      screen.destroy();
+      canvas?.dispatchEvent(new Event('webglcontextlost'));
+
+      expect(host.childElementCount).toBe(0);
+    });
+
+    it('should be released when a shader is refused', async () => {
+      vi.mocked(createWebglRenderer).mockResolvedValue(null);
+
+      createScreen(document.createElement('div'), vi.fn());
+      await vi.runAllTimersAsync();
+
+      expect(loseContext).toHaveBeenCalledOnce();
+    });
+
+    it('should be kept when its loss is what stopped the shaders', async () => {
+      vi.mocked(createWebglRenderer).mockResolvedValue(null);
+      isContextLost.mockReturnValue(true);
+
+      createScreen(document.createElement('div'), vi.fn());
+      await vi.runAllTimersAsync();
+
+      expect(loseContext).not.toHaveBeenCalled();
+    });
   });
 
-  it('should be kept when its loss is what stopped the shaders', async () => {
-    vi.mocked(createWebglRenderer).mockResolvedValue(null);
-    isContextLost.mockReturnValue(true);
+  describe('a renderer', () => {
+    it('should ask for an image when it is ready', async () => {
+      const onChange = vi.fn();
+      vi.mocked(createWebglRenderer).mockResolvedValue({ dispose: vi.fn(), draw: vi.fn() });
 
-    createScreen(document.createElement('div'), vi.fn());
-    await vi.runAllTimersAsync();
+      createScreen(document.createElement('div'), onChange);
+      await vi.runAllTimersAsync();
 
-    expect(loseContext).not.toHaveBeenCalled();
-  });
-});
+      expect(onChange).toHaveBeenCalledOnce();
+    });
 
-describe('a renderer', () => {
-  it('should ask for an image when it is ready', async () => {
-    const onChange = vi.fn();
-    vi.mocked(createWebglRenderer).mockResolvedValue({ dispose: vi.fn(), draw: vi.fn() });
+    it('should be disposed of when the screen is destroyed', async () => {
+      const dispose = vi.fn();
+      vi.mocked(createWebglRenderer).mockResolvedValue({ dispose, draw: vi.fn() });
+      const screen = createScreen(document.createElement('div'), vi.fn());
+      await vi.runAllTimersAsync();
 
-    createScreen(document.createElement('div'), onChange);
-    await vi.runAllTimersAsync();
+      screen.destroy();
 
-    expect(onChange).toHaveBeenCalledOnce();
-  });
+      expect(dispose).toHaveBeenCalledOnce();
+    });
 
-  it('should be disposed of when the screen is destroyed', async () => {
-    const dispose = vi.fn();
-    vi.mocked(createWebglRenderer).mockResolvedValue({ dispose, draw: vi.fn() });
-    const screen = createScreen(document.createElement('div'), vi.fn());
-    await vi.runAllTimersAsync();
+    it('should be disposed of when another one takes its place', async () => {
+      const dispose = vi.fn();
+      vi.mocked(createWebglRenderer).mockResolvedValue({ dispose, draw: vi.fn() });
+      vi.mocked(createFlatRenderer).mockReturnValue({ dispose: vi.fn(), draw: vi.fn() });
+      const host = document.createElement('div');
+      createScreen(host, vi.fn());
+      await vi.runAllTimersAsync();
 
-    screen.destroy();
+      host.firstElementChild?.dispatchEvent(new Event('webglcontextlost'));
 
-    expect(dispose).toHaveBeenCalledOnce();
-  });
-
-  it('should be disposed of when another one takes its place', async () => {
-    const dispose = vi.fn();
-    vi.mocked(createWebglRenderer).mockResolvedValue({ dispose, draw: vi.fn() });
-    vi.mocked(createFlatRenderer).mockReturnValue({ dispose: vi.fn(), draw: vi.fn() });
-    const host = document.createElement('div');
-    createScreen(host, vi.fn());
-    await vi.runAllTimersAsync();
-
-    host.firstElementChild?.dispatchEvent(new Event('webglcontextlost'));
-
-    expect(dispose).toHaveBeenCalledOnce();
-  });
-});
-
-describe('a head that takes time to build', () => {
-  it('should be thrown away when the screen was destroyed meanwhile', async () => {
-    const dispose = vi.fn();
-    vi.mocked(createWebglRenderer).mockResolvedValue({ dispose, draw: vi.fn() });
-
-    createScreen(document.createElement('div'), vi.fn()).destroy();
-    await vi.runAllTimersAsync();
-
-    expect(dispose).toHaveBeenCalledOnce();
+      expect(dispose).toHaveBeenCalledOnce();
+    });
   });
 
-  it('should be thrown away when the context was lost, then given back, meanwhile', async () => {
-    const dispose = vi.fn();
-    vi.mocked(createWebglRenderer).mockResolvedValueOnce({ dispose, draw: vi.fn() });
-    vi.mocked(createWebglRenderer).mockResolvedValueOnce({ dispose: vi.fn(), draw: vi.fn() });
-    createScreen(document.createElement('div'), vi.fn());
-    const [canvas] = vi.mocked(createWebglRenderer).mock.lastCall ?? [];
+  describe('a head that takes time to build', () => {
+    it('should be thrown away when the screen was destroyed meanwhile', async () => {
+      const dispose = vi.fn();
+      vi.mocked(createWebglRenderer).mockResolvedValue({ dispose, draw: vi.fn() });
 
-    canvas?.dispatchEvent(new Event('webglcontextlost'));
-    canvas?.dispatchEvent(new Event('webglcontextrestored'));
-    await vi.runAllTimersAsync();
+      createScreen(document.createElement('div'), vi.fn()).destroy();
+      await vi.runAllTimersAsync();
 
-    expect(dispose).toHaveBeenCalledOnce();
+      expect(dispose).toHaveBeenCalledOnce();
+    });
+
+    it('should be thrown away when the context was lost, then given back, meanwhile', async () => {
+      const dispose = vi.fn();
+      vi.mocked(createWebglRenderer).mockResolvedValueOnce({ dispose, draw: vi.fn() });
+      vi.mocked(createWebglRenderer).mockResolvedValueOnce({ dispose: vi.fn(), draw: vi.fn() });
+      createScreen(document.createElement('div'), vi.fn());
+      const [canvas] = vi.mocked(createWebglRenderer).mock.lastCall ?? [];
+
+      canvas?.dispatchEvent(new Event('webglcontextlost'));
+      canvas?.dispatchEvent(new Event('webglcontextrestored'));
+      await vi.runAllTimersAsync();
+
+      expect(dispose).toHaveBeenCalledOnce();
+    });
+
+    it('should be shown when its first build ended with a lost context', async () => {
+      vi.mocked(createWebglRenderer).mockResolvedValueOnce(null);
+      vi.mocked(createWebglRenderer).mockResolvedValueOnce({ dispose: vi.fn(), draw: vi.fn() });
+      const screen = createScreen(document.createElement('div'), vi.fn());
+      const [canvas] = vi.mocked(createWebglRenderer).mock.lastCall ?? [];
+
+      canvas?.dispatchEvent(new Event('webglcontextlost'));
+      canvas?.dispatchEvent(new Event('webglcontextrestored'));
+      await vi.runAllTimersAsync();
+
+      expect(screen.isFlat()).toBe(false);
+    });
   });
 
-  it('should be shown when its first build ended with a lost context', async () => {
-    vi.mocked(createWebglRenderer).mockResolvedValueOnce(null);
-    vi.mocked(createWebglRenderer).mockResolvedValueOnce({ dispose: vi.fn(), draw: vi.fn() });
-    const screen = createScreen(document.createElement('div'), vi.fn());
-    const [canvas] = vi.mocked(createWebglRenderer).mock.lastCall ?? [];
+  describe('a scene', () => {
+    it('should be drawn once when nothing has changed since', async () => {
+      const draw = vi.fn();
+      vi.mocked(createWebglRenderer).mockResolvedValue({ dispose: vi.fn(), draw });
+      const screen = createScreen(document.createElement('div'), vi.fn());
+      await vi.runAllTimersAsync();
 
-    canvas?.dispatchEvent(new Event('webglcontextlost'));
-    canvas?.dispatchEvent(new Event('webglcontextrestored'));
-    await vi.runAllTimersAsync();
+      screen.draw(STILL);
+      screen.draw({ ...STILL, dt: 0.02 });
 
-    expect(screen.isFlat()).toBe(false);
-  });
-});
+      expect(draw).toHaveBeenCalledOnce();
+    });
 
-describe('a scene', () => {
-  it('should be drawn once when nothing has changed since', async () => {
-    const draw = vi.fn();
-    vi.mocked(createWebglRenderer).mockResolvedValue({ dispose: vi.fn(), draw });
-    const screen = createScreen(document.createElement('div'), vi.fn());
-    await vi.runAllTimersAsync();
+    it.each([
+      { change: { canvas: { height: 900, scale: 2, width: 1000 } }, name: 'the canvas has another size' },
+      { change: { face: { ...STILL.face, isMoving: true } }, name: 'the face moves' },
+      { change: { face: { ...STILL.face, isStill: false } }, name: 'the face is no longer still' },
+      { change: { face: { ...STILL.face, palette: { ...STILL.face.palette, room: WHITE } } }, name: 'a color changes' },
+      { change: { placement: { ...STILL.placement, heightInCells: 50 } }, name: 'the head has more cells' },
+    ])('should be drawn again when $name', async ({ change }) => {
+      const draw = vi.fn();
+      vi.mocked(createWebglRenderer).mockResolvedValue({ dispose: vi.fn(), draw });
+      const screen = createScreen(document.createElement('div'), vi.fn());
+      await vi.runAllTimersAsync();
 
-    screen.draw(STILL);
-    screen.draw({ ...STILL, dt: 0.02 });
+      screen.draw(STILL);
+      screen.draw({ ...STILL, ...change });
 
-    expect(draw).toHaveBeenCalledOnce();
-  });
+      expect(draw).toHaveBeenCalledTimes(2);
+    });
 
-  it.each([
-    { change: { canvas: { height: 900, scale: 2, width: 1000 } }, name: 'the canvas has another size' },
-    { change: { face: { ...STILL.face, isMoving: true } }, name: 'the face moves' },
-    { change: { face: { ...STILL.face, isStill: false } }, name: 'the face is not the still one any more' },
-    { change: { face: { ...STILL.face, palette: { ...STILL.face.palette, room: WHITE } } }, name: 'a color changes' },
-    { change: { placement: { ...STILL.placement, heightInCells: 50 } }, name: 'the head has more cells' },
-  ])('should be drawn again when $name', async ({ change }) => {
-    const draw = vi.fn();
-    vi.mocked(createWebglRenderer).mockResolvedValue({ dispose: vi.fn(), draw });
-    const screen = createScreen(document.createElement('div'), vi.fn());
-    await vi.runAllTimersAsync();
+    it('should be drawn again when the host has a new canvas', async () => {
+      const draw = vi.fn();
+      vi.mocked(createWebglRenderer).mockResolvedValue({ dispose: vi.fn(), draw: vi.fn() });
+      vi.mocked(createFlatRenderer).mockReturnValue({ dispose: vi.fn(), draw });
+      const host = document.createElement('div');
+      const screen = createScreen(host, vi.fn());
+      await vi.runAllTimersAsync();
+      screen.draw(STILL);
 
-    screen.draw(STILL);
-    screen.draw({ ...STILL, ...change });
+      host.firstElementChild?.dispatchEvent(new Event('webglcontextlost'));
+      screen.draw(STILL);
 
-    expect(draw).toHaveBeenCalledTimes(2);
-  });
-
-  it('should be drawn again when the host has a new canvas', async () => {
-    const draw = vi.fn();
-    vi.mocked(createWebglRenderer).mockResolvedValue({ dispose: vi.fn(), draw: vi.fn() });
-    vi.mocked(createFlatRenderer).mockReturnValue({ dispose: vi.fn(), draw });
-    const host = document.createElement('div');
-    const screen = createScreen(host, vi.fn());
-    await vi.runAllTimersAsync();
-    screen.draw(STILL);
-
-    host.firstElementChild?.dispatchEvent(new Event('webglcontextlost'));
-    screen.draw(STILL);
-
-    expect(draw).toHaveBeenCalledOnce();
+      expect(draw).toHaveBeenCalledOnce();
+    });
   });
 });

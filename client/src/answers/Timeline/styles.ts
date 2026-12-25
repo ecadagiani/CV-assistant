@@ -96,7 +96,7 @@ export const Month = styled.i<{ $isFaded: boolean; $level: Level }>`
   ${levelStyle}
 `;
 
-export const FadingMonth = styled.i<{ $isFaded: boolean }>`
+export const ThinningSquare = styled.i<{ $isFaded: boolean }>`
   position: absolute;
   ${fadedStyle}
   background: var(--ink-1);

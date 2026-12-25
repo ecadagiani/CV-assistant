@@ -26,9 +26,9 @@ function PictureViewer({ initialIndex, onClose, pictures, title }: PictureViewer
     setIndex(index + by);
     const view = viewRef.current;
     if (!view) return;
-    // a high picture opens on its top, even after another one that the visitor scrolled
+    // a tall picture opens at its top, even when the visitor had scrolled the previous one
     view.scrollTop = 0;
-    // the button that plays a picture leaves with it, and the arrow keys would leave with its focus
+    // the play button goes away with its picture: if it had the focus, the arrow keys would stop working
     if (view.contains(document.activeElement)) view.focus();
   };
   const swipeHandlers = useSwipe(step);
@@ -50,7 +50,7 @@ function PictureViewer({ initialIndex, onClose, pictures, title }: PictureViewer
       onClose={onClose}
       onKeyDown={stepWithArrows}
     >
-      {/* tabIndex: without it, Safari cannot scroll a high picture with the keyboard */}
+      {/* tabIndex: without it, Safari cannot scroll a tall picture with the keyboard */}
       <Styled.View {...swipeHandlers} ref={viewRef} tabIndex={0}>
         {picture && <ViewedPicture alt={picture.alt} key={index} src={picture.src} />}
       </Styled.View>

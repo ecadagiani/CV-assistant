@@ -1,25 +1,25 @@
-/** The image of the head, drawn by the real shaders in the real page: where it is, its light and its colors. */
+/** The image of the head that the shaders draw: where it stands, its light and its colors. */
+import type { Page } from '@playwright/test';
+
 import { expect } from '@playwright/test';
 
-import { boxOf } from './helpers/chatPage.ts';
-import { expectActivity, HEAD_TEST_TIMEOUT, HEAD_WAIT, needWebgl2 } from './helpers/headPage.ts';
-import { boundsOf, largestChange, meanLight, readImage } from './helpers/headPixels.ts';
+import { boxOf, openPageAt, ownerName } from './helpers/chatPage.ts';
+import { expectActivity, HEAD_TEST_TIMEOUT, HEAD_WAIT, needWebgl2, waitForFade } from './helpers/headPage.ts';
+import { boundsOf, headOf, largestChange, meanLight, readImage, roomOf } from './helpers/headPixels.ts';
 import { headSlot } from './helpers/headSlot.ts';
+import { pastMessages, pastText, serveHistory } from './helpers/pastConversation.ts';
 import {
   askAndWait,
   BUTTONS,
   GREETING,
-  LONG_QUESTION,
-  NAME,
-  openPage,
-  SHORT_QUESTION,
-  startPageApi,
+  SHORT_ANSWER_QUESTION,
+  startRealisticApi,
   TIMELINE,
-} from './helpers/pageApi.ts';
-import { pastMessages, pastText, serveHistory } from './helpers/pastConversation.ts';
-import { testWith } from './helpers/testWith.ts';
+  TIMELINE_QUESTION,
+} from './helpers/realisticApi.ts';
+import { testWith } from './helpers/test.ts';
 
-const test = testWith(startPageApi);
+const test = testWith(startRealisticApi);
 
 test.describe.configure(HEAD_TEST_TIMEOUT);
 test.use({ hasWebgl2: true });
@@ -28,105 +28,107 @@ test.beforeEach(async ({ browserName, page }) => {
   await needWebgl2(page, browserName);
 });
 
+type Image = Awaited<ReturnType<typeof readImage>>;
+
+/** Checks that the head is as high as the slot that the layout gives it, and gives the places of both. */
+async function expectFullHeight(page: Page, image: Image) {
+  const bounds = boundsOf(headOf(image));
+  const slot = await boxOf(headSlot(page));
+  expect(Math.abs(bounds.top - slot.y)).toBeLessThan(25);
+  expect(Math.abs(bounds.bottom - slot.bottom)).toBeLessThan(25);
+  return { bounds, slot };
+}
+
+/** Checks that the light comes from above: the forehead is lighter than the neck. */
+function expectLightFromAbove(image: Image) {
+  const cells = headOf(image);
+  const { bottom, top } = boundsOf(cells);
+  const quarter = (bottom - top) / 4;
+  const forehead = meanLight(cells.filter(({ y }) => y < top + quarter));
+  const neck = meanLight(cells.filter(({ y }) => y >= bottom - quarter));
+  expect(forehead - neck).toBeGreaterThan(40);
+}
+
 for (const [layout, width, height] of [
   ['beside', 1440, 900],
   ['above', 390, 844],
 ] as const) {
-  test(`draws the head in its room, ${layout} the text, in both themes`, async ({ page }) => {
+  test(`stands in the middle of its room, ${layout} the text, lit from above in both themes`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
-    await openPage(page, width, height);
+    await openPageAt(page, width, height);
     await expectActivity(page, 'idle');
-    await page.waitForTimeout(700); // it fades in
+    await waitForFade(page);
 
     const inLight = await readImage(page);
-    const cells = inLight.filter(({ isCells }) => isCells);
-    const box = boundsOf(cells);
-    const slot = await boxOf(headSlot(page));
-    // as high as its room, and in the middle of it
-    expect(Math.abs(box.top - slot.y)).toBeLessThan(25);
-    expect(Math.abs(box.bottom - slot.bottom)).toBeLessThan(25);
-    expect(box.left).toBeGreaterThanOrEqual(slot.x - 10);
-    expect(box.right).toBeLessThanOrEqual(slot.right + 10);
-    expect(Math.abs((box.left + box.right - slot.x - slot.right) / 2)).toBeLessThan(25);
-    expect(box.right - box.left).toBeGreaterThan((box.bottom - box.top) / 2);
+    const { bounds, slot } = await expectFullHeight(page, inLight);
+    expect(bounds.left).toBeGreaterThanOrEqual(slot.x - 10);
+    expect(bounds.right).toBeLessThanOrEqual(slot.right + 10);
+    expect(Math.abs((bounds.left + bounds.right - slot.x - slot.right) / 2)).toBeLessThan(25);
+    expect(bounds.right - bounds.left).toBeGreaterThan((bounds.bottom - bounds.top) / 2);
 
     await page.emulateMedia({ colorScheme: 'dark' });
-    await page.waitForTimeout(700);
+    await waitForFade(page);
 
     const inDark = await readImage(page);
-    const wallIn = (image: typeof inDark) => meanLight(image.filter(({ isCells }) => !isCells));
-    expect(wallIn(inLight)).toBeGreaterThan(180);
-    expect(wallIn(inDark)).toBeLessThan(80);
-    // the light comes from above: it is on the forehead, and the neck is in the shade
-    for (const image of [inLight, inDark]) {
-      const face = image.filter(({ isCells }) => isCells);
-      const { bottom, top } = boundsOf(face);
-      const quarter = (bottom - top) / 4;
-      const forehead = meanLight(face.filter(({ y }) => y < top + quarter));
-      expect(forehead - meanLight(face.filter(({ y }) => y >= bottom - quarter))).toBeGreaterThan(40);
-    }
+    expect(meanLight(roomOf(inLight))).toBeGreaterThan(180);
+    expect(meanLight(roomOf(inDark))).toBeLessThan(80);
+    expectLightFromAbove(inLight);
+    expectLightFromAbove(inDark);
   });
 }
 
 test('stands behind the text of the page', async ({ page }) => {
-  await openPage(page, 390, 844);
+  await openPageAt(page, 390, 844);
   await expectActivity(page, 'idle');
-  await page.waitForTimeout(700); // it fades in
+  await waitForFade(page);
 
-  const clip = await boxOf(page.getByRole('heading', { level: 1, name: NAME }));
+  const clip = await boxOf(ownerName(page));
   const withName = await page.screenshot({ clip });
   const withoutName = await page.screenshot({ clip, style: 'h1 { visibility: hidden !important }' });
   expect(withName.equals(withoutName)).toBe(false);
 });
 
-const isCells = ({ isCells: isDrawn }: { isCells: boolean }) => isDrawn;
-
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`keeps its colors beside a timeline, in ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
-    await openPage(page, 1440, 900);
+    await openPageAt(page, 1440, 900);
     await expectActivity(page, 'idle');
-    await page.waitForTimeout(700); // it fades in
+    await waitForFade(page);
     const welcome = await readImage(page);
 
-    await askAndWait(page, LONG_QUESTION);
+    await askAndWait(page, TIMELINE_QUESTION);
     await expectActivity(page, 'reading');
-    await page.waitForTimeout(700); // its colors would fade
+    await waitForFade(page);
 
     expect(largestChange(welcome, await readImage(page))).toBeLessThan(1);
   });
 }
 
-test('leaves the room of a phone to a timeline, then comes back', async ({ page }) => {
-  await openPage(page, 390, 844);
-  await askAndWait(page, LONG_QUESTION);
+test('leaves the page of a phone to a timeline, then comes back', async ({ page }) => {
+  await openPageAt(page, 390, 844);
+  await askAndWait(page, TIMELINE_QUESTION);
   await expectActivity(page, 'reading');
+  expect(headOf(await readImage(page))).toStrictEqual([]);
 
-  expect((await readImage(page)).filter(isCells)).toStrictEqual([]);
-
-  await askAndWait(page, SHORT_QUESTION);
+  await askAndWait(page, SHORT_ANSWER_QUESTION);
   await expectActivity(page, 'idle');
-
-  const { bottom, top } = boundsOf((await readImage(page)).filter(isCells));
-  const slot = await boxOf(headSlot(page));
-  expect(Math.abs(top - slot.y)).toBeLessThan(25);
-  expect(Math.abs(bottom - slot.bottom)).toBeLessThan(25);
+  await expectFullHeight(page, await readImage(page));
 });
 
-test('leaves the same room behind it on a phone that has turned as on a page that opens there', async ({
+test('leaves the same empty room on a phone that turns and turns back as when the page opens', async ({
   api,
   page,
 }) => {
-  const visit = [{ answers: [TIMELINE], question: LONG_QUESTION }];
+  const visit = [{ answers: [TIMELINE], question: TIMELINE_QUESTION }];
   serveHistory(api, pastMessages(pastText('greeting', GREETING), [visit]), BUTTONS);
-  await openPage(page, 390, 844);
+  await openPageAt(page, 390, 844);
   await expectActivity(page, 'reading');
-  await page.waitForTimeout(700); // it fades in
-  const opened = await readImage(page);
+  await waitForFade(page);
+  const atOpening = await readImage(page);
 
   await page.setViewportSize({ height: 390, width: 844 });
-  await expect.poll(async () => (await readImage(page)).some(isCells), HEAD_WAIT).toBe(true);
+  await expect.poll(async () => headOf(await readImage(page)).length > 0, HEAD_WAIT).toBe(true);
   await page.setViewportSize({ height: 844, width: 390 });
 
-  await expect.poll(async () => largestChange(opened, await readImage(page)), HEAD_WAIT).toBeLessThan(1);
+  await expect.poll(async () => largestChange(atOpening, await readImage(page)), HEAD_WAIT).toBeLessThan(1);
 });

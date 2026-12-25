@@ -27,7 +27,7 @@ describe('moveToward', () => {
 });
 
 describe('follow', () => {
-  it('should be on its target when enough time has passed', () => {
+  it('should have reached its goal when enough time has passed', () => {
     const spring = follow(atRest(0), 1, 7, 3);
 
     expect(spring.value).toBeCloseTo(1, 4);

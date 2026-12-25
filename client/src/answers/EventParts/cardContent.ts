@@ -7,7 +7,7 @@ const NB_CARD_SKILLS = 6;
 /** One row of thumbnails. */
 export const NB_CARD_CAPTURES = 3;
 
-/** A name stays whole at the end of a line. */
+/** With no-break spaces, so that a line never ends inside a name. */
 const getName = ({ name }: EventSkill) => name.replaceAll(' ', '\u00A0');
 
 /** Up to six skills, else the first five and how many are left. */

@@ -11,7 +11,7 @@ function Origin({ date, isVerified }: { date: Date; isVerified: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const id = useId();
 
-  // lang: the text above is in the language of its question, which may not be the one of the page
+  // lang: the text above is in its question's language, which may not be the page's
   return (
     <>
       <Styled.OriginButton

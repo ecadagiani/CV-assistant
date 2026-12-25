@@ -1,4 +1,4 @@
-/** What a visitor reads on the card of an event. The focus, Escape and the size of the text are in e2e/event.spec.ts. */
+/** What a visitor reads on the card of an event. The focus, Escape and the text size are in e2e/event.spec.ts. */
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 

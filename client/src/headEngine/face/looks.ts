@@ -54,7 +54,7 @@ const NEXT_LOOKS: Record<Occupation, readonly WeightedLook[]> = {
   ],
 };
 
-/** The probability to come back to the visitor after a look at anything else. */
+/** The probability of coming back to the visitor after a look at anything else. */
 const BACK_TO_VISITOR = 0.72;
 
 /** At a mouse that travels. */

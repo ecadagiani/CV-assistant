@@ -30,7 +30,7 @@ describe('HeadCanvas', () => {
     expect(destroy).toHaveBeenCalledOnce();
   });
 
-  it('should tell the page to its second engine when React mounts it twice', () => {
+  it('should give its input to the second engine when React mounts it twice', () => {
     const update = vi.fn();
     vi.mocked(createHead).mockReturnValueOnce({ destroy: vi.fn(), update: vi.fn() });
     vi.mocked(createHead).mockReturnValueOnce({ destroy: vi.fn(), update });

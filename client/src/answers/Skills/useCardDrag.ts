@@ -16,29 +16,29 @@ export const isDrag = ({ across, down }: { across: number; down: number }): bool
 type Press = { hasDragged: boolean; pointerId: number; x: number; y: number };
 
 type CardDrag = {
-  /** How far the card is dragged, in px, or null at rest. */
-  distance: null | number;
   /** For an element with `touch-action: pan-y pinch-zoom`, which leaves the scroll and the zoom to the browser. */
   handlers: Pick<
     DOMAttributes<Element>,
     'onClickCapture' | 'onPointerCancel' | 'onPointerDown' | 'onPointerMove' | 'onPointerUp'
   >;
+  /** How far the card is dragged, in px: negative to the left, null at rest. */
+  offset: null | number;
 };
 
-/** Lets a pointer drag the front card sideways. `onTurn` learns how far the card is when the visitor lets it go. */
-export function useCardDrag(onTurn: (step: -1 | 1, distance: number) => void): CardDrag {
-  const [distance, setDistance] = useState<null | number>(null);
+/** Lets a pointer drag the front card sideways. `onTurn` receives how far it was dragged when the visitor let it go. */
+export function useCardDrag(onTurn: (step: -1 | 1, releaseOffset: number) => void): CardDrag {
+  const [offset, setOffset] = useState<null | number>(null);
   const pressRef = useRef<null | Press>(null);
   const isClickOfDragRef = useRef(false);
 
   const stop = () => {
     pressRef.current = null;
-    setDistance(null);
+    setOffset(null);
   };
 
   const handlers: CardDrag['handlers'] = {
-    // older browsers send the click that ends a drag to the skill under it, in spite of the capture. A finger can end one
-    // without a click: the next click then comes from a new press, or from the keyboard, whose `detail` is 0
+    // in older browsers, the click that ends a drag reaches the skill under it, in spite of the capture. A finger can
+    // end a drag without a click: the next one then comes from a new press, or from the keyboard, whose `detail` is 0
     onClickCapture(event) {
       if (isClickOfDragRef.current && event.detail > 0) event.stopPropagation();
       isClickOfDragRef.current = false;
@@ -63,7 +63,7 @@ export function useCardDrag(onTurn: (step: -1 | 1, distance: number) => void): C
         press.hasDragged = true;
         currentTarget.setPointerCapture(pointerId);
       }
-      setDistance(across);
+      setOffset(across);
     },
     onPointerUp({ clientX, pointerId }) {
       const press = pressRef.current;
@@ -77,5 +77,5 @@ export function useCardDrag(onTurn: (step: -1 | 1, distance: number) => void): C
     },
   };
 
-  return { distance, handlers };
+  return { handlers, offset };
 }

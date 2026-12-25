@@ -3,7 +3,7 @@ import styled from 'styled-components';
 import { unselectable } from 'src/styles/unselectable';
 
 /**
- * A text for screen readers only, left out when the visitor copies the page. Its parent needs a `position`: without it,
+ * Text for screen readers only, left out when the visitor copies the page. Its parent needs a `position`: without it,
  * the text would not scroll with the box around it.
  */
 const HiddenText = styled.span`

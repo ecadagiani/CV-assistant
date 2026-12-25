@@ -19,7 +19,7 @@ import Table from './Table';
 import TextLink from './TextLink';
 
 type MarkdownProps = {
-  /** The end of the text is still to come: a cell ends its last line. */
+  /** More text is coming: a cell ends the last line. */
   isBeingWritten?: boolean | undefined;
   text: LocalizedText;
 };
@@ -27,17 +27,17 @@ type MarkdownProps = {
 const REHYPE_PLUGINS = [rehypeTitles, rehypeFrenchSpacing];
 const GROWING_REHYPE_PLUGINS = [...REHYPE_PLUGINS, rehypeLastLine];
 
-// the type knows the elements of HTML alone, not `intent-link`
+// the type only knows the elements of HTML, not `intent-link`
 const COMPONENTS = {
   a: TextLink,
-  // the AI could give a picture any address: the text keeps its words alone
+  // the AI could give a picture any address: its description takes its place
   img: ({ alt }) => alt,
   'intent-link': IntentLink,
   pre: CodeBlock,
   table: Table,
 } as Components;
 
-/** A text of the assistant, written in Markdown. */
+/** A text from the assistant, written in Markdown. */
 function Markdown({ isBeingWritten = false, text }: MarkdownProps) {
   const source = localize(text, useLanguage());
 

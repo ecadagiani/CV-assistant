@@ -6,6 +6,7 @@ import { hoverColors } from 'src/styles/controls';
 import { noteStyle } from 'src/styles/note';
 import { notOnPaper } from 'src/styles/print';
 
+/** Its height and its right padding leave room for the turn buttons, which stand over it (`Turns` in `styles.ts`). */
 export const Header = styled.header`
   display: grid;
   align-content: center;
@@ -60,7 +61,7 @@ export const Box = styled.span<{ $isMain: boolean; $isPicked: boolean }>`
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 4px;
   place-items: center;
-  justify-content: center; /* a word wider than the box sticks out as much on both sides */
+  justify-content: center; /* a word wider than the box sticks out equally on both sides */
   width: var(--box-width);
   height: var(--box-height);
   padding: 5px 2px 7px;
@@ -136,8 +137,8 @@ export const Readout = styled.div`
   ${notOnPaper}
 `;
 
-/** Takes the room of a text without showing it. */
-export const Room = styled.span`
+/** Takes the space of a text without showing it. */
+export const ReservedSpace = styled.span`
   visibility: hidden;
 
   &::after {

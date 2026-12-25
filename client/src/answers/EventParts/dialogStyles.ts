@@ -93,8 +93,8 @@ export const Percentage = styled.span`
   text-align: end;
 `;
 
-/** Empty in a row without a text, where its width keeps the numbers in line. */
-export const FoldSign = styled.span`
+/** Empty in a row without a text, where its width keeps the numbers aligned. */
+export const FoldIcon = styled.span`
   --t-glyph: var(--t-ui);
 
   width: 3ch;

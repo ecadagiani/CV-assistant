@@ -32,7 +32,7 @@ async function buildProgram(gl: WebGL2RenderingContext, fragmentSource: string):
   const parallel = gl.getExtension('KHR_parallel_shader_compile');
   if (parallel) await waitUntil(() => gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR) !== false);
 
-  // null when the context was lost, even if the canvas has a new one since: no shader is to blame
+  // null when the context was lost, even if the canvas has been given a new one since: no shader is to blame
   const isLinked = gl.getProgramParameter(program, gl.LINK_STATUS) as boolean | null;
   if (!isLinked) {
     if (isLinked === false) {
@@ -83,7 +83,7 @@ function setNumber(gl: WebGL2RenderingContext, { location, type }: Uniform, valu
 
 function given<T>(all: Readonly<Record<string, T>>, name: string): T {
   const value = all[name];
-  if (value === undefined) throw new Error(`the shader waits for ${name}`);
+  if (value === undefined) throw new Error(`the shader needs ${name}`);
   return value;
 }
 

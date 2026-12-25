@@ -14,15 +14,15 @@ import { visibleFacets } from './flatFacets';
 const POSE = rotation({ pitch: 0.02, roll: 0, yaw: -0.42 });
 /** The side of the drawing, in heights of the head: the neck is under the chin. */
 const EXTENT = 1.4;
-/** The neck comes apart from this far under the middle of the head, over this distance, in heights of the head. */
+/** The neck comes apart from this far below the middle of the head, over this distance, in heights of the head. */
 const NECK_HOLES = { from: 0.47, over: 0.15 };
 /** Between two squares, in CSS pixels. */
 const GAP = 1;
 
 /** Whether the neck has a hole there. Nothing is random: the drawing must not change when the window does. */
-function isHole(column: number, row: number, neck: number): boolean {
+function isHole(column: number, row: number, missingShare: number): boolean {
   const pick = ((column * 73 + row * 151 + ((column * row) % 7) * 37) % 100) / 100;
-  return pick < neck;
+  return pick < missingShare;
 }
 
 /** Paints the head small, one pixel for each cell. Returns the pixels: red, green, blue and alpha. */
@@ -55,23 +55,23 @@ export function createFlatRenderer(canvas: HTMLCanvasElement): null | Renderer {
     dispose: () => {
       canvas.width = 0; // gives its memory back
     },
-    draw: ({ canvas: size, face, placement: { focus, heightInCells } }) => {
+    draw: ({ canvas: size, face, placement: { head, heightInCells } }) => {
       fitCanvas(canvas, size);
       pen.setTransform(size.scale, 0, 0, size.scale, 0, 0);
       pen.clearRect(0, 0, size.width, size.height);
 
       const side = Math.ceil(heightInCells * EXTENT);
       const pixels = paintCells(sketch, facets, { heightInCells, side }, face.palette);
-      const cell = focus.size / heightInCells;
+      const cell = head.size / heightInCells;
       for (let index = 0; index < side * side; index++) {
         const [red = 0, green = 0, blue = 0, alpha = 0] = pixels.subarray(index * 4, index * 4 + 4);
         const [column, row] = [index % side, Math.floor(index / side)];
-        const neck = ((row - side / 2) / heightInCells - NECK_HOLES.from) / NECK_HOLES.over;
-        if (alpha < 128 || isHole(column, row, neck)) continue;
+        const missingShare = ((row - side / 2) / heightInCells - NECK_HOLES.from) / NECK_HOLES.over;
+        if (alpha < 128 || isHole(column, row, missingShare)) continue;
         pen.fillStyle = `rgb(${red} ${green} ${blue})`;
         pen.fillRect(
-          focus.center.x + (column - side / 2) * cell,
-          focus.center.y + (row - side / 2) * cell,
+          head.center.x + (column - side / 2) * cell,
+          head.center.y + (row - side / 2) * cell,
           cell - GAP,
           cell - GAP,
         );

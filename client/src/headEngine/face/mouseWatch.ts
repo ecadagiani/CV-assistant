@@ -8,7 +8,7 @@ const STILL_AFTER = 0.2;
 
 export function createMouseWatch() {
   let place: null | Point = null;
-  let seenAt: null | Point = null;
+  let seenPlace: null | Point = null;
   let movedAt = -Infinity;
   let restsUntil = 0;
 
@@ -17,7 +17,7 @@ export function createMouseWatch() {
   return {
     catchesEye: (time: number, headSize: number): boolean => {
       if (!place || !isMoving(time) || time < restsUntil) return false;
-      return !seenAt || Math.hypot(place.x - seenAt.x, place.y - seenAt.y) > TRAVEL * headSize;
+      return !seenPlace || Math.hypot(place.x - seenPlace.x, place.y - seenPlace.y) > TRAVEL * headSize;
     },
     follow: (mouse: null | Point, time: number) => {
       if (!mouse || (mouse.x === place?.x && mouse.y === place.y)) return;
@@ -27,7 +27,7 @@ export function createMouseWatch() {
     isMoving,
     /** The head looks elsewhere, and does not come back to the mouse before that time. */
     leave: (until: number) => {
-      seenAt = place;
+      seenPlace = place;
       restsUntil = until;
     },
     /** The last one known, even once the mouse has left the page. */

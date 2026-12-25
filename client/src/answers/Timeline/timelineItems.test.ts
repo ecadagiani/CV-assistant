@@ -86,7 +86,7 @@ describe('toTimelineItems', () => {
     const items = toTimelineItems([long, short], [[6, 5, 4, 3, 2, 1]]);
 
     expect(items).toStrictEqual([
-      { dated: long, first: 4, id: 'long', isParallel: false, last: 6, type: 'period' },
+      { dated: long, first: 4, id: 'long', isParallel: false, last: 6, type: 'card' },
       { first: 1, id: 'steps-short', last: 2, steps: [short], type: 'steps' },
     ]);
   });
@@ -99,7 +99,7 @@ describe('toTimelineItems', () => {
 
     const items = toTimelineItems([job], [[5]]);
 
-    expect(items).toStrictEqual([{ dated: job, first: 5, id: 'job', isParallel: false, last: 5, type: 'period' }]);
+    expect(items).toStrictEqual([{ dated: job, first: 5, id: 'job', isParallel: false, last: 5, type: 'card' }]);
   });
 
   it.each([

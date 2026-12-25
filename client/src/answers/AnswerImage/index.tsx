@@ -14,13 +14,13 @@ import Waiting from 'src/ui/Waiting';
 
 import * as Styled from './styles';
 
-/** The final room of the picture, so that nothing moves once it loads. Without a size, the picture fills it from its top. */
-const getRoom = ({ height, width }: ImageContent): CSSProperties =>
+/** Reserves the space that the picture will take, so that nothing moves when it loads. */
+const getReservedSpace = ({ height, width }: ImageContent): CSSProperties =>
   width && height
     ? { aspectRatio: `${width} / ${height}` }
     : { aspectRatio: '5 / 3', objectFit: 'cover', objectPosition: 'top' };
 
-/** What stands for a picture that did not load: the button that holds it loads it again. */
+/** Shown in place of a picture that failed to load. The button around it tries again. */
 function Failure({ alt }: { alt: string }) {
   const { t } = useTranslation();
   return (
@@ -43,7 +43,7 @@ function AnswerImage({ image }: { image: ImageContent }) {
   const { alt, src } = image;
   const hasFailed = status === 'failed';
 
-  // one button for both: after a failure, the keyboard keeps its place
+  // one button for both: the keyboard keeps its focus after a failure
   const enlargeOrRetry = ({ currentTarget }: MouseEvent<HTMLElement>) => {
     if (hasFailed) setStatus('loading');
     else viewer.open(currentTarget);
@@ -58,7 +58,7 @@ function AnswerImage({ image }: { image: ImageContent }) {
         type="button"
       >
         <Styled.Window $isLoading={status === 'loading'}>
-          <Styled.Room $isLoaded={status === 'loaded'} ref={measureOverflow} style={getRoom(image)}>
+          <Styled.ReservedSpace $isLoaded={status === 'loaded'} ref={measureOverflow} style={getReservedSpace(image)}>
             {!hasFailed && (
               <Styled.Picture
                 alt=""
@@ -72,7 +72,7 @@ function AnswerImage({ image }: { image: ImageContent }) {
                 src={src}
               />
             )}
-          </Styled.Room>
+          </Styled.ReservedSpace>
           {status === 'loading' && (
             <Styled.Center>
               <Waiting />

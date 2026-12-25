@@ -1,32 +1,38 @@
-/** The head as the browser tests see it: what it tells of itself, and the frames that it asks for. */
+/** The head, as its tests watch it: what it says it is doing, the frames it asks for, and its errors. */
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '@playwright/test';
 
-/** The head once it has drawn an image. */
+import type { HeadActivity } from '../../src/headEngine/types.ts';
+
+/** The head, once it has drawn an image. */
 export const head = (page: Page) => page.locator('[data-activity]');
 
-/**
- * How long a test waits for the head: it comes, it says a sentence, and the processor of a computer without a graphics card
- * draws its first image in seconds. A spec of the head gives its tests more time than that.
- */
+/** A small page: without a graphics card, the processor draws each image of the head, and a large one takes long. */
+export const SMALL_PAGE = [620, 340] as const;
+/** How long the head can take to load and say a sentence on such a computer. */
 export const HEAD_WAIT = { timeout: 30_000 };
+/** How long a whole test of the head can take, for `test.describe.configure`. */
 export const HEAD_TEST_TIMEOUT = { timeout: 90_000 };
+/** For `storageState`: a visitor who lets the head move. playwright.config.ts gives every other test a frozen one. */
+export const NOT_FROZEN = { cookies: [], origins: [] };
 
-/** Waits for the head to do this. */
-export const expectActivity = (page: Page, activity: string) =>
+export const expectActivity = (page: Page, activity: HeadActivity) =>
   expect(head(page)).toHaveAttribute('data-activity', activity, HEAD_WAIT);
 
-/** Leaves the test where the browser has no WebGL2: only Chromium brings its own on every computer. */
+/** Gives the head the time to fade in, or its room the time to change color. */
+export const waitForFade = (page: Page) => page.waitForTimeout(700);
+
+/** Skips the test in a browser that has no WebGL2 on this computer. Chromium always has it. */
 export async function needWebgl2(page: Page, browserName: string): Promise<void> {
-  const isPossible = await page.evaluate(() => document.createElement('canvas').getContext('webgl2') !== null);
-  if (browserName === 'chromium') expect(isPossible).toBe(true);
-  test.skip(!isPossible, 'no WebGL2 in this browser');
+  const hasWebgl2 = await page.evaluate(() => document.createElement('canvas').getContext('webgl2') !== null);
+  if (browserName === 'chromium') expect(hasWebgl2).toBe(true);
+  test.skip(!hasWebgl2, 'no WebGL2 in this browser');
 }
 
 /**
- * Makes every frame last a thirtieth of a second for the clock of the head, whatever it takes: the head would give up its
- * movements on a computer without a graphics card, which draws it slowly. Counts the frames too.
+ * Makes each frame seem to last a thirtieth of a second, however long it takes to draw: without a graphics card, the
+ * head would find itself too slow and stop moving. Also counts the frames.
  */
 export const setEvenFrames = (page: Page) =>
   page.addInitScript(() => {
@@ -40,7 +46,7 @@ export const setEvenFrames = (page: Page) =>
       });
   });
 
-/** How many frames the page asks for in this time, in milliseconds. */
+/** How many frames the page draws in so many milliseconds, once `setEvenFrames` counts them. */
 export async function countFrames(page: Page, duration: number): Promise<number> {
   const count = () => page.evaluate(() => Number(document.documentElement.dataset['frames']));
   const before = await count();
@@ -48,7 +54,7 @@ export async function countFrames(page: Page, duration: number): Promise<number>
   return (await count()) - before;
 }
 
-/** The errors of the page, as they come. */
+/** Gives a list that grows with each error of the page. */
 export function collectErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', ({ message }) => errors.push(message));
@@ -58,7 +64,7 @@ export function collectErrors(page: Page): string[] {
   return errors;
 }
 
-/** The page as a background tab, or in front again. */
+/** Puts the page in a background tab, or back in front. */
 export const setHidden = (page: Page, isHidden: boolean) =>
   page.evaluate((hidden) => {
     Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });

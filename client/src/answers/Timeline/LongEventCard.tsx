@@ -8,14 +8,14 @@ import { joinFacts } from 'src/utils/joinFacts';
 
 import type { DatedEvent } from './timelineItems';
 
-type PeriodCardProps = {
+type LongEventCardProps = {
   dated: DatedEvent;
-  /** A longer period covers all of its months. */
+  /** A longer event covers all of its months. */
   isParallel: boolean;
 };
 
-/** The card of an event that lasts some months. */
-function PeriodCard({ dated: { event, period }, isParallel }: PeriodCardProps) {
+/** The card of an event that is too long for a step. */
+function LongEventCard({ dated: { event, period }, isParallel }: LongEventCardProps) {
   const { t } = useTranslation();
   const isPhone = useMediaQuery(MEDIA.phone);
   const periodText = usePeriodText(event, period);
@@ -31,4 +31,4 @@ function PeriodCard({ dated: { event, period }, isParallel }: PeriodCardProps) {
   );
 }
 
-export default PeriodCard;
+export default LongEventCard;

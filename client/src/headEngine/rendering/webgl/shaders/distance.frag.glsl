@@ -1,6 +1,6 @@
 // Baked once, slice by slice: how far each point of the field is from the surface of the head (negative inside), and
 // which facet is the nearest. Every value is there three times: jaw closed, half open, open.
-uniform sampler2D uTriangles;   // three texels each: a corner, the number of its facet. A row for each jaw
+uniform sampler2D uTriangles;   // three texels each: a corner, the number of its facet. One row per opening of the jaw
 uniform int uHeadTriangleCount; // the triangles of the neck come after those of the head
 uniform int uTriangleCount;
 uniform float uSlice;
@@ -37,7 +37,7 @@ float halfSolidAngle(vec3 a, vec3 b, vec3 c) {
   return atan(dot(a, cross(b, c)), la * lb * lc + dot(a, b) * lc + dot(b, c) * la + dot(c, a) * lb);
 }
 
-// The distance to the closed mesh made of the triangles [first, last[, and its nearest facet.
+// The distance to the closed mesh made of the triangles [first, last), and its nearest facet.
 vec2 toMesh(vec3 point, int jaw, int first, int last) {
   float nearest = 1e9, facet = 0., angle = 0.;
   for (int i = first; i < last; i++) {

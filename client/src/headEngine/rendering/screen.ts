@@ -1,4 +1,4 @@
-/** What the host shows: the head in WebGL2, or a flat one where that is not possible, or not any more. */
+/** What the host shows: the head in WebGL2, or a flat one where that is not possible, or no longer. */
 import type { Renderer, Scene } from './renderer';
 
 import { createFlatRenderer } from './flat';
@@ -22,7 +22,7 @@ function createCanvas(): HTMLCanvasElement {
 }
 
 /** Equal for two scenes that give the same image; null when the face moves, because each image is then a new one. */
-function stillImageOf({ canvas, face, placement }: Scene): null | string {
+function imageKeyOf({ canvas, face, placement }: Scene): null | string {
   return face.isMoving ? null : JSON.stringify([canvas, face.isStill, face.palette, placement]);
 }
 
@@ -32,7 +32,7 @@ export function createScreen(host: HTMLElement, onChange: () => void): Screen {
   const canvas = createCanvas();
   let renderer: null | Renderer = null;
   let isFlat = false;
-  let shownImage: null | string = null;
+  let shownKey: null | string = null;
   /** The number of the last build: an earlier one that ends later is of no use. */
   let lastBuild = 0;
 
@@ -40,7 +40,7 @@ export function createScreen(host: HTMLElement, onChange: () => void): Screen {
     renderer?.dispose();
     renderer = next;
     isFlat = shown !== canvas;
-    shownImage = null;
+    shownKey = null;
     host.replaceChildren(shown);
     onChange();
   }
@@ -90,10 +90,10 @@ export function createScreen(host: HTMLElement, onChange: () => void): Screen {
       host.replaceChildren();
     },
     draw: (scene) => {
-      const image = stillImageOf(scene);
-      if (image !== null && image === shownImage) return;
+      const key = imageKeyOf(scene);
+      if (key !== null && key === shownKey) return;
       renderer?.draw(scene);
-      shownImage = image;
+      shownKey = key;
     },
     isFlat: () => isFlat,
     isReady: () => renderer !== null,

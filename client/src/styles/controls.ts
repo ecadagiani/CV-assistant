@@ -59,7 +59,7 @@ export const disabledColors = css`
   border-color: var(--rule);
   color: var(--ink-2);
 
-  /* the tokens leave one color for every text there */
+  /* there, the tokens give every text the same color */
   @media (forced-colors: active) {
     border-color: GrayText;
     color: GrayText;

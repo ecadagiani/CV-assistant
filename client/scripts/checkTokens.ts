@@ -20,13 +20,13 @@ type Page = { isSide: boolean } & Theme;
 const CLIENT = path.join(import.meta.dirname, '..');
 const TOKENS_FILE = 'src/styles/tokens.css';
 
-/** WCAG asks 4.5 of a text, and 3 of a shape. */
-const LEAST_CONTRASTS = [
-  { color: '--ink-1', grounds: ['--ground', '--panel', '--active'], least: 4.5 },
-  { color: '--ink-2', grounds: ['--ground', '--panel', '--active'], least: 4.5 },
-  { color: '--signal', grounds: ['--ground', '--panel'], least: 4.5 },
-  { color: '--signal', grounds: ['--active'], least: 3 }, // the focus ring
-  { color: '--level-1', grounds: ['--behind-text'], least: 3 }, // a month with one event
+/** WCAG asks for a contrast of 4.5 for text, and of 3 for shapes. */
+const MIN_CONTRASTS = [
+  { color: '--ink-1', grounds: ['--ground', '--panel', '--active'], min: 4.5 },
+  { color: '--ink-2', grounds: ['--ground', '--panel', '--active'], min: 4.5 },
+  { color: '--signal', grounds: ['--ground', '--panel'], min: 4.5 },
+  { color: '--signal', grounds: ['--active'], min: 3 }, // the focus ring
+  { color: '--level-1', grounds: ['--behind-text'], min: 3 }, // a month with one event
 ];
 /** The shades of a month of the timeline: the second one of each pair must stand out more. */
 const LEVELS = [
@@ -117,10 +117,10 @@ function findUnforcedColors(): string[] {
 
 function findWeakContrasts(page: Page): string[] {
   const contrastOf = (color: string, ground: string) => contrast(colorOf(color, page), colorOf(ground, page));
-  const pale = LEAST_CONTRASTS.flatMap(({ color, grounds, least }) =>
+  const pale = MIN_CONTRASTS.flatMap(({ color, grounds, min }) =>
     grounds
-      .filter((ground) => contrastOf(color, ground) < least)
-      .map((ground) => `${color} has a contrast under ${least} on ${ground}`),
+      .filter((ground) => contrastOf(color, ground) < min)
+      .map((ground) => `${color} has a contrast under ${min} on ${ground}`),
   );
   const flat = LEVELS.filter(
     ([paler, stronger]) => contrastOf(stronger, '--behind-text') <= contrastOf(paler, '--behind-text'),

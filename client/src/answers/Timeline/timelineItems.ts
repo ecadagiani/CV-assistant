@@ -5,7 +5,7 @@ import { getEventPeriod } from 'src/utils/eventPeriod';
 
 export type DatedEvent = { event: TimelineEvent; period: EventPeriod };
 
-/** What stands beside the squares: the card of a period, or a list of short steps. */
+/** What stands beside the squares: the card of a long event, or a list of short steps. */
 export type TimelineItem = (
   | {
       /** Most recent first. */
@@ -14,9 +14,9 @@ export type TimelineItem = (
     }
   | {
       dated: DatedEvent;
-      /** A longer period covers all of its months. */
+      /** A longer event covers all of its months. */
       isParallel: boolean;
-      type: 'period';
+      type: 'card';
     }
 ) & {
   first: Month;
@@ -26,7 +26,7 @@ export type TimelineItem = (
 
 /** An event this short is a step: one line instead of a card. */
 const STEP_MAX_MONTHS = 2;
-/** Steps that start less than so many months apart share a list. */
+/** Steps that start fewer than this many months apart share a list. */
 const LIST_MAX_DISTANCE = 12;
 
 const nbMonths = ({ first, last }: EventPeriod) => last - first + 1;
@@ -35,7 +35,7 @@ const isStep = ({ period }: DatedEvent) => !period.isOngoing && nbMonths(period)
 const isInside = (period: EventPeriod, other: EventPeriod) =>
   other.first <= period.first && period.last <= other.last && nbMonths(period) < nbMonths(other);
 
-/** From the last to the first one. */
+/** Most recent first. */
 export const toMonths = ({ first, last }: Pick<EventPeriod, 'first' | 'last'>): Month[] =>
   Array.from({ length: last - first + 1 }, (_, index) => last - index);
 
@@ -71,23 +71,23 @@ function toLists(steps: readonly DatedEvent[]): DatedEvent[][] {
   return lists;
 }
 
-/** A card for each period, then the lists of steps, which never go over a skipped time. */
+/** A card for each long event, then the lists of steps, which never span a skipped time. */
 export function toTimelineItems(
   datedEvents: readonly DatedEvent[],
   stretches: readonly (readonly Month[])[],
 ): TimelineItem[] {
-  const periods = datedEvents.filter((dated) => !isStep(dated));
+  const longEvents = datedEvents.filter((dated) => !isStep(dated));
   const steps = datedEvents.filter(isStep);
   const lists = stretches.flatMap((months) => toLists(steps.filter(({ period }) => months.includes(period.last))));
 
   return [
-    ...periods.map((dated): TimelineItem => ({
+    ...longEvents.map((dated): TimelineItem => ({
       dated,
       first: dated.period.first,
       id: dated.event.id,
-      isParallel: periods.some(({ period }) => isInside(dated.period, period)),
+      isParallel: longEvents.some(({ period }) => isInside(dated.period, period)),
       last: dated.period.last,
-      type: 'period',
+      type: 'card',
     })),
     ...lists.map((list): TimelineItem => ({
       first: Math.min(...list.map(({ period }) => period.first)),

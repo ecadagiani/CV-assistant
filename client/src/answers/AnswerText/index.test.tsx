@@ -44,56 +44,56 @@ describe('AnswerText', () => {
 
     expect(container.innerHTML).toBe('');
   });
-});
 
-describe('the mark of a text written by the AI', () => {
-  it.each([
-    { isVerified: false, name: 'Written by an AI' },
-    { isVerified: true, name: 'Written by an AI, verified' },
-  ])('should be "$name", folded, when isVerified is $isVerified', ({ isVerified, name }) => {
-    render(<AnswerText aiOrigin={{ date: DATE, isVerified }} text="Three boats." />);
+  describe('the mark of a text written by the AI', () => {
+    it.each([
+      { isVerified: false, name: 'Written by an AI' },
+      { isVerified: true, name: 'Written by an AI, verified' },
+    ])('should be "$name", folded, when isVerified is $isVerified', ({ isVerified, name }) => {
+      render(<AnswerText aiOrigin={{ date: DATE, isVerified }} text="Three boats." />);
 
-    expect(screen.getByRole('button', { expanded: false, name })).toBeDefined();
+      expect(screen.getByRole('button', { expanded: false, name })).toBeDefined();
+    });
+
+    it.each([
+      { isVerified: false, meaning: /^Eden does not guarantee .+ Dec 7, 2025 at 10:30 AM$/ },
+      { isVerified: true, meaning: /^Eden has checked this answer\. Dec 7, 2025 at 10:30 AM$/ },
+    ])('should unfold its meaning and the date when isVerified is $isVerified', ({ isVerified, meaning }) => {
+      render(<AnswerText aiOrigin={{ date: DATE, isVerified }} text="Three boats." />);
+
+      fireEvent.click(screen.getByRole('button'));
+
+      expect(screen.getByText(meaning).hidden).toBe(false);
+      expect(screen.getByRole('button', { expanded: true })).toBeDefined();
+    });
+
+    it('should fold its meaning again when it is pressed twice', () => {
+      render(<AnswerText aiOrigin={{ date: DATE, isVerified: true }} text="Three boats." />);
+      fireEvent.click(screen.getByRole('button'));
+
+      fireEvent.click(screen.getByRole('button'));
+
+      expect(screen.getByText(/^Eden has checked this answer/).hidden).toBe(true);
+    });
   });
 
-  it.each([
-    { isVerified: false, meaning: /^Eden does not guarantee .+ Dec 7, 2025 at 10:30 AM$/ },
-    { isVerified: true, meaning: /^Eden has checked this answer\. Dec 7, 2025 at 10:30 AM$/ },
-  ])('should unfold its meaning and the date when isVerified is $isVerified', ({ isVerified, meaning }) => {
-    render(<AnswerText aiOrigin={{ date: DATE, isVerified }} text="Three boats." />);
+  describe('the language of a text', () => {
+    it("should be the page's when the text exists in both languages", async () => {
+      await act(() => i18n.changeLanguage('fr'));
+      const { container } = render(<AnswerText text={{ en: 'A harbor.', fr: 'Un port.' }} />);
 
-    fireEvent.click(screen.getByRole('button'));
+      expect(container.querySelector('[lang="fr"]')?.textContent).toBe('Assistant\u00A0: Un port.');
+    });
 
-    expect(screen.getByText(meaning).hidden).toBe(false);
-    expect(screen.getByRole('button', { expanded: true })).toBeDefined();
-  });
+    it("should only be declared on the words around the text when it is in its question's language", () => {
+      const { container } = render(<AnswerText aiOrigin={{ date: DATE, isVerified: true }} text="Un port." />);
 
-  it('should fold its meaning again when it is pressed twice', () => {
-    render(<AnswerText aiOrigin={{ date: DATE, isVerified: true }} text="Three boats." />);
-    fireEvent.click(screen.getByRole('button'));
-
-    fireEvent.click(screen.getByRole('button'));
-
-    expect(screen.getByText(/^Eden has checked this answer/).hidden).toBe(true);
-  });
-});
-
-describe('the language of a text', () => {
-  it('should be the one of the page when the text exists in both', async () => {
-    await act(() => i18n.changeLanguage('fr'));
-    const { container } = render(<AnswerText text={{ en: 'A harbor.', fr: 'Un port.' }} />);
-
-    expect(container.querySelector('[lang="fr"]')?.textContent).toBe('Assistant\u00A0: Un port.');
-  });
-
-  it('should only be declared on the words around it when the text keeps the one of its question', () => {
-    const { container } = render(<AnswerText aiOrigin={{ date: DATE, isVerified: true }} text="Un port." />);
-
-    const elements = [...container.querySelectorAll('[lang]')];
-    expect(elements.map(({ textContent }) => textContent)).toStrictEqual([
-      'Assistant: ',
-      'Written by an AI, verified',
-      'Eden has checked this answer. Dec 7, 2025 at 10:30 AM',
-    ]);
+      const elements = [...container.querySelectorAll('[lang]')];
+      expect(elements.map(({ textContent }) => textContent)).toStrictEqual([
+        'Assistant: ',
+        'Written by an AI, verified',
+        'Eden has checked this answer. Dec 7, 2025 at 10:30 AM',
+      ]);
+    });
   });
 });

@@ -1,4 +1,4 @@
-/** An event, played against the real client: its card, its detail and the viewer of its captures. */
+/** An event of the career: its card, its detail in a dialog, and the viewer of its captures. */
 import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
@@ -6,18 +6,11 @@ import { expect } from '@playwright/test';
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
 import { DATE } from '../test/helpers/textMessages.ts';
-import { boxOf } from './helpers/chatPage.ts';
+import { boxOf, expectNoDialog } from './helpers/chatPage.ts';
 import { headSlot } from './helpers/headSlot.ts';
-import {
-  DESKTOP,
-  expectNoDialog,
-  expectNothingSideways,
-  openAnswer,
-  PAGES,
-  PHONE,
-  startLayoutApi,
-} from './helpers/layoutApi.ts';
-import { testWith } from './helpers/testWith.ts';
+import { DESKTOP, openAnswer, PAGE_SIZES, SMALL_PHONE, startLayoutApi } from './helpers/layoutApi.ts';
+import { expectNoSidewaysScroll } from './helpers/scroll.ts';
+import { testWith } from './helpers/test.ts';
 
 const TITLE = 'Acme Robotics';
 
@@ -44,11 +37,11 @@ const readMore = (page: Page) => page.getByRole('button', { name: `Read more: ${
 const detail = (page: Page) => page.getByRole('dialog', { exact: true, name: TITLE });
 const viewer = (page: Page) => page.getByRole('dialog', { name: `${TITLE}, captures` });
 
-for (const size of PAGES) {
-  test(`holds in a page of ${String(size.width)} px, the card and its detail`, async ({ page }) => {
+for (const size of PAGE_SIZES) {
+  test(`fits the card and its detail in a page of ${String(size.width)} px`, async ({ page }) => {
     await openAnswer(page, size);
     await expect(page.getByRole('button', { name: 'See the 9 captures' })).toBeVisible();
-    await expectNothingSideways(page);
+    await expectNoSidewaysScroll(page);
 
     await readMore(page).click();
     await expect(detail(page)).toBeVisible();
@@ -63,8 +56,9 @@ for (const size of PAGES) {
   });
 }
 
-test('cuts its text after five lines', async ({ page }) => {
+test('cuts the text of the card after five lines', async ({ page }) => {
   await openAnswer(page, DESKTOP);
+
   const nbLines = await page.getByText('Part 1').evaluate((text) => {
     const { height, lineHeight } = getComputedStyle(text);
     return parseFloat(height) / parseFloat(lineHeight);
@@ -72,16 +66,18 @@ test('cuts its text after five lines', async ({ page }) => {
   expect(nbLines).toBeCloseTo(5, 1);
 });
 
-test('closes with the button, Escape or a press outside, and gives the focus back each time', async ({ page }) => {
+test('closes the detail with its button, Escape or a click outside, and gives the focus back each time', async ({
+  page,
+}) => {
   await openAnswer(page, DESKTOP);
   const closings = [
     () => detail(page).getByRole('button', { name: 'Close' }).click(),
     () => page.keyboard.press('Escape'),
     () => page.mouse.click(8, 450),
   ];
+
   for (const close of closings) {
-    // a mouse gives the focus to a button in every browser but Safari
-    await readMore(page).click();
+    await readMore(page).click(); // in Safari, a click does not focus the button: the page must do it
     await expect(detail(page)).toBeVisible();
     await close();
     await expectNoDialog(page);
@@ -89,7 +85,7 @@ test('closes with the button, Escape or a press outside, and gives the focus bac
   }
 });
 
-test('stays open when a press starts inside and ends outside, as when the visitor selects its text', async ({
+test('keeps the detail open when a drag starts inside and ends outside, as when the visitor selects its text', async ({
   page,
 }) => {
   await openAnswer(page, DESKTOP);
@@ -100,11 +96,13 @@ test('stays open when a press starts inside and ends outside, as when the visito
   await page.mouse.down();
   await page.mouse.move(8, y + 40, { steps: 4 });
   await page.mouse.up();
+
   await expect(detail(page)).toBeVisible();
 });
 
-test('opens from anywhere on the card', async ({ page }) => {
+test('opens the detail from anywhere on the card', async ({ page }) => {
   await openAnswer(page, DESKTOP);
+
   await page.getByRole('heading', { name: TITLE }).click();
   await expect(detail(page)).toBeVisible();
 
@@ -114,7 +112,7 @@ test('opens from anywhere on the card', async ({ page }) => {
 });
 
 test('goes from the first to the last capture in the viewer, and stops there', async ({ page }) => {
-  await openAnswer(page, PHONE);
+  await openAnswer(page, SMALL_PHONE);
   const first = page.getByRole('button', { name: 'Enlarge capture 1 of 9' });
   await first.click();
   await expect(viewer(page).getByText('1/9')).toBeVisible();
@@ -131,8 +129,8 @@ test('goes from the first to the last capture in the viewer, and stops there', a
   await expect(first).toBeFocused();
 });
 
-for (const size of [PHONE, DESKTOP]) {
-  test(`fills a window of ${String(size.width)} px with the viewer opened from the detail, then comes back to it`, async ({
+for (const size of [SMALL_PHONE, DESKTOP]) {
+  test(`opens the viewer over the detail, in the whole window at ${String(size.width)} px, then comes back to it`, async ({
     page,
   }) => {
     await openAnswer(page, size);
@@ -143,11 +141,12 @@ for (const size of [PHONE, DESKTOP]) {
 
     await expect.poll(() => viewer(page).boundingBox()).toStrictEqual({ ...size, x: 0, y: 0 });
 
-    // Escape closes the viewer alone
+    // Escape closes one dialog at a time
     await page.keyboard.press('Escape');
     await expect(viewer(page)).toHaveCount(0);
     await expect(detail(page)).toBeVisible();
     await expect(capture).toBeFocused();
+
     await page.keyboard.press('Escape');
     await expectNoDialog(page);
     await expect(page.getByRole('button', { name: 'See the 9 captures' })).toBeFocused();
@@ -161,11 +160,13 @@ test('unfolds what a skill was used for', async ({ page }) => {
   await expect(text).toBeHidden();
 
   await detail(page).getByText('React', { exact: true }).click();
+
   await expect(text).toBeVisible();
 });
 
-test('folds the head to leave the page to the event, on a phone', async ({ page }) => {
+test('hides the head on a phone, to leave the page to the event', async ({ page }) => {
   await openAnswer(page, { height: 844, width: 390 });
+
   await expect(readMore(page)).toBeVisible();
   await expect(headSlot(page)).toHaveCount(0);
 });

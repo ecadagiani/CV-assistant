@@ -16,7 +16,7 @@ import * as Styled from './styles';
 type AxisProps = {
   items: readonly TimelineItem[];
   layout: TimelineLayout;
-  /** In the order of the page. */
+  /** Most recent first. */
   levels: ReadonlyMap<Month, Level>;
   /** What stands out: the rest fades. */
   lit: Lit | undefined;

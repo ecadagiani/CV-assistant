@@ -13,7 +13,7 @@ type PageParts = {
 
 /** Where the head stands and what it can look at, from the top left corner of the page. */
 export type PagePlaces = {
-  /** The dialog that is open over the page, and over the other dialogs. */
+  /** The open dialog that covers the others. */
   dialog: null | Rect;
   /** The text field of the footer that has the focus. */
   field: null | TextField;
@@ -35,7 +35,7 @@ function shownRectIn(page: Element, element: Element | null | undefined): null |
   return rect && rect.height > 0 && rect.width > 0 ? rect : null;
 }
 
-/** Without the padding on its sides: its lines end there. */
+/** Without its side padding, which its lines do not enter. */
 function fieldIn(page: Element, element: Element | null): null | TextField {
   const rect = shownRectIn(page, element);
   if (!element || !rect) return null;
@@ -46,7 +46,7 @@ function fieldIn(page: Element, element: Element | null): null | TextField {
 }
 
 export function measurePage({ footer, list, page, slot }: PageParts): PagePlaces {
-  // a dialog that opens in the body goes to its end, after the page and the dialogs that it covers
+  // a dialog opens at the end of the body, after the page and the dialogs that it covers
   const topDialog = [...document.querySelectorAll('dialog[open]')].at(-1);
   const slotRect = shownRectIn(page, slot);
   return {

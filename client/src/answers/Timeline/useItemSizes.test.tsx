@@ -1,5 +1,5 @@
 import { act, render } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { observeSizes } from 'src/utils/observeSizes';
 
@@ -16,15 +16,17 @@ const JOB = {
   title: 'Acme Robotics',
 };
 
-it('should keep the places of the screen when the page is printed', () => {
-  const cardHeight = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(60);
-  const { container } = render(<Timeline content={{ events: [JOB] }} />);
-  const list = container.querySelector('ol');
-  const heightOnScreen = list?.style.height;
+describe('useItemSizes', () => {
+  it('should keep the places of the screen when the page is printed', () => {
+    const cardHeight = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(60);
+    const { container } = render(<Timeline content={{ events: [JOB] }} />);
+    const list = container.querySelector('ol');
+    const heightOnScreen = list?.style.height;
 
-  matchQueries('print');
-  cardHeight.mockReturnValue(400);
-  act(() => vi.mocked(observeSizes).mock.lastCall?.[1]());
+    matchQueries('print');
+    cardHeight.mockReturnValue(400);
+    act(() => vi.mocked(observeSizes).mock.lastCall?.[1]());
 
-  expect(list?.style.height).toBe(heightOnScreen);
+    expect(list?.style.height).toBe(heightOnScreen);
+  });
 });

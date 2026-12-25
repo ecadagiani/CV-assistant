@@ -46,7 +46,7 @@ export const Steps = styled.div`
   ${notOnPaper}
 `;
 
-/** Holds the picture, and scrolls when it is too high. */
+/** Holds the picture, and scrolls when it is too tall. */
 export const View = styled.div`
   container-type: size;
   display: grid;
@@ -102,8 +102,8 @@ export const Picture = styled(PlayableImage)<{ $canPlay: boolean }>`
   grid-area: 1 / 1;
   margin: auto;
 
-  /* Whole in the window. A picture that would be more than twice as high keeps its width instead, and scrolls: the second
-     value, negative for the others, is then too big to limit anything. */
+  /* The whole picture fits in the window. One that would be more than twice as tall keeps its full width instead, and
+     scrolls: the second value, negative for the others, is then too large to limit anything. */
   max-height: max(var(--free-height), (var(--height-at-full-width) - 200cqh) * 1000);
 
   /* whole on the page, under the two lines of its title */
@@ -112,7 +112,7 @@ export const Picture = styled(PlayableImage)<{ $canPlay: boolean }>`
   }
 `;
 
-/** Under the picture, as wide as the window: its margins cover the padding of the view. */
+/** Under the picture, as wide as the window: its negative margins cancel the padding of the view. */
 export const PlayButton = styled(PlayButtonBase)`
   width: auto;
   margin: 1rem -1rem -1rem;

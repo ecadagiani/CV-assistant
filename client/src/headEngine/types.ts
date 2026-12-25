@@ -47,5 +47,5 @@ export type HeadEngine = {
   update: (input: HeadInput) => void;
 };
 
-/** The `data-activity` that the engine gives to its host with each image. `still` is the flat head. */
-export type HeadActivity = 'speaking' | 'still' | PageActivity;
+/** The `data-activity` that the engine gives to its host with each image. `flat` is the head without WebGL2. */
+export type HeadActivity = 'flat' | 'speaking' | PageActivity;

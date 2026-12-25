@@ -1,6 +1,6 @@
 import { css } from 'styled-components';
 
-/** Under the tails of the letters. */
+/** Low enough to clear the descenders of the letters. */
 export const underline = css`
   text-decoration: underline 1px;
   text-underline-offset: 0.22em;

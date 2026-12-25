@@ -26,14 +26,14 @@ function Share({ skill: { name, text, usageRatio } }: { skill: EventSkill }) {
             </Styled.Percentage>
           </>
         )}
-        <Styled.FoldSign>
+        <Styled.FoldIcon>
           {text && (
             <>
               <Glyph name="unfold" />
               <Glyph name="fold" />
             </>
           )}
-        </Styled.FoldSign>
+        </Styled.FoldIcon>
       </Styled.Amount>
     </>
   );

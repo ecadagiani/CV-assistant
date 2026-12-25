@@ -1,6 +1,7 @@
 /** Stacks the items of the timeline, each as near as possible to its months. */
+
 export const ITEM_GAP = 14;
-/** An item that starts this many months lower can still go before one that is ready. All are tried, the best is kept. */
+/** How many months lower an item can start and still go before one that is ready. All are tried, the best is kept. */
 const REACHES = [0, 1, 2, 3, 4];
 /** Between a line and the end of a bracket that it clears. */
 const CLEARANCE = 4;
@@ -41,11 +42,15 @@ export const byLength = (a: PlacedItem, b: PlacedItem): number =>
 /** The date of an item never stands above its newest square. */
 const highestTop = ({ dateMiddle, newestY }: WaitingItem) => newestY - dateMiddle;
 
+/** Where the item that follows this one can start. */
+export const freeTopBelow = ({ height, top }: PlacedItem): number => top + height + ITEM_GAP;
+
 const placeAt = (item: WaitingItem, top: number): PlacedItem => ({ ...item, lineY: top + item.dateMiddle, top });
 
 /**
- * Puts every item as high as it can stand. Among those that can take the next free place, or one within `reach` below it,
- * the first is the one whose months end first: a longer one can wait, and still stand beside its own.
+ * Puts every item as high as it can stand. Among those that can take the next free place, or one within `reach` below
+ * it, the one that started last comes next: on the way down, its months run out first, while an older one can wait and
+ * still stand beside its own.
  */
 function placeHigh(items: readonly WaitingItem[], start: number, reach: number): PlacedItem[] {
   const placed: PlacedItem[] = [];
@@ -57,13 +62,13 @@ function placeHigh(items: readonly WaitingItem[], start: number, reach: number):
     if (!next) break;
     const item = placeAt(next, Math.max(freeTop, highestTop(next)));
     placed.push(item);
-    freeTop = item.top + item.height + ITEM_GAP;
+    freeTop = freeTopBelow(item);
     waiting = waiting.filter(({ id }) => id !== next.id);
   }
   return placed;
 }
 
-/** How low each item can go and still face its months, with room for the next ones above `bottom`. */
+/** How low each item can go and stay level with its months, leaving room above `bottom` for the next ones. */
 function toLowestTops(items: readonly PlacedItem[], bottom: number): number[] {
   const tops: number[] = [];
   let limit = bottom;
@@ -84,7 +89,7 @@ function avoidCrossings(items: readonly PlacedItem[], bottom: number): PlacedIte
   const moved: PlacedItem[] = [];
   for (const [index, item] of items.entries()) {
     const above = moved.at(-1);
-    const highest = Math.max(item.top, above ? above.top + above.height + ITEM_GAP : item.top);
+    const highest = Math.max(item.top, above ? freeTopBelow(above) : item.top);
     const shorter = items.filter((other) => other !== item && isBeside(item, other) && byLength(item, other) < 0);
     const nbCrossings = (top: number) => shorter.filter((other) => isCrossing(top + item.dateMiddle, other)).length;
     const [best = highest] = [highest, ...shorter.map((other) => bracketEnd(other) + CLEARANCE - item.dateMiddle)]
@@ -95,7 +100,7 @@ function avoidCrossings(items: readonly PlacedItem[], bottom: number): PlacedIte
   return moved;
 }
 
-/** Stacks the items from `start`, in the order that keeps them the nearest to their months, which end at `bottom`. */
+/** Stacks the items from `start`, in the order that keeps them nearest to their months, which end at `bottom`. */
 export function placeItems(
   items: readonly WaitingItem[],
   { bottom, pitch, start }: { bottom: number; pitch: number; start: number },

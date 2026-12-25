@@ -12,7 +12,7 @@ type DialogProps = {
   title: string;
 };
 
-/** A text over the page, whose title stays while it scrolls. It is open while it is mounted. */
+/** A text over the page, whose title stays in view while it scrolls. Open while it is mounted. */
 function Dialog({ children, onClose, subtitle, title }: DialogProps) {
   return (
     <DialogFrame

@@ -4,7 +4,7 @@ import { MEDIA } from 'src/styles/breakpoints';
 import { underline } from 'src/styles/link';
 import { noteStyle } from 'src/styles/note';
 
-/** The titles line up, as in a table. The line from the months ends on the border, which holds all the steps together. */
+/** The titles line up, as in a table. The line from the months ends on the border, which holds the steps together. */
 export const StepList = styled.ol`
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);

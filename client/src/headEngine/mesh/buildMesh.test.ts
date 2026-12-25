@@ -48,7 +48,7 @@ describe('buildMesh', () => {
   });
 });
 
-/** A diamond, higher than wide. */
+/** A diamond, taller than wide. */
 const BOTTOM = [0, 0, 0] as const;
 const RIGHT = [1, 2, 0] as const;
 const TOP = [0, 4, 0] as const;

@@ -11,7 +11,10 @@ import { usePagePlaces } from './usePagePlaces';
 const HeadCanvas = lazy(() => import('./HeadCanvas'));
 
 type HeadProps = {
-  /** Whether the visitor reads something that the head makes room for: a layout, or a text far from the last answer. */
+  /**
+   * Whether the visitor reads something that the head makes room for: an answer that needs the whole height of the page
+   * (an event card, the skills, the timeline), or a text far above the last answer.
+   */
   isReading: boolean;
 } & PageRefs;
 

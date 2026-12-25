@@ -32,11 +32,11 @@ function Readout({ picked, skills }: ReadoutProps) {
           t('Pick a skill')
         )}
       </p>
-      {/* the room of the longest detail: the card keeps its height, whatever the visitor picks */}
+      {/* reserves the space of the longest detail, so that the card keeps its height */}
       {skills.map(({ back, cell, face }) => (
         <Fragment key={cell}>
-          <Styled.Room data-text={`${face.name} ${getDetail({ back, face })}`} />
-          {back && <Styled.Room data-text={`${back.name} ${getDetail({ back: face, face: back })}`} />}
+          <Styled.ReservedSpace data-text={`${face.name} ${getDetail({ back, face })}`} />
+          {back && <Styled.ReservedSpace data-text={`${back.name} ${getDetail({ back: face, face: back })}`} />}
         </Fragment>
       ))}
     </Styled.Readout>

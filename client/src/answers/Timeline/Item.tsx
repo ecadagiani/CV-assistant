@@ -1,7 +1,7 @@
 import type { TimelineItem } from './timelineItems';
 import type { LitHandlers } from './useLitEvent';
 
-import PeriodCard from './PeriodCard';
+import LongEventCard from './LongEventCard';
 import StepList from './StepList';
 import * as Styled from './styles';
 
@@ -11,7 +11,7 @@ type ItemProps = {
   top: number;
 };
 
-/** What stands beside the squares: the card of a period, or a list of short steps. */
+/** What stands beside the squares: the card of a long event, or a list of short steps. */
 function Item({ item, toLitHandlers, top }: ItemProps) {
   if (item.type === 'steps') {
     return (
@@ -23,7 +23,7 @@ function Item({ item, toLitHandlers, top }: ItemProps) {
 
   return (
     <Styled.Item {...toLitHandlers(item.id)} data-id={item.id} style={{ top }}>
-      <PeriodCard dated={item.dated} isParallel={item.isParallel} />
+      <LongEventCard dated={item.dated} isParallel={item.isParallel} />
     </Styled.Item>
   );
 }

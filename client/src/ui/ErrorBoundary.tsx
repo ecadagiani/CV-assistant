@@ -4,7 +4,7 @@ import { Component } from 'react';
 
 type ErrorBoundaryProps = {
   children: ReactNode;
-  /** Shown in place of the children that failed. Without an entrance animation: each failed try mounts it again. */
+  /** Shown in place of the children that failed. Give it no entrance animation: each failed attempt mounts it again. */
   fallback: ReactNode;
   /** A new value tries the failed children again. */
   resetKey?: unknown;

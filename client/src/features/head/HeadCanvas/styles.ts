@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 
-/** The page paints the wall until the engine sets data-activity, with its first image, which then fades in. */
+/** The page paints the wall until the engine draws its first image and sets data-activity: the image then fades in. */
 export const Host = styled.div`
   position: absolute;
   inset: 0;

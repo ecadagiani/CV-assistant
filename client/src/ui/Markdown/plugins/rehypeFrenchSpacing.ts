@@ -8,5 +8,5 @@ function space(node: HtmlNode): void {
   if (node.tagName !== 'code') node.children?.forEach(space);
 }
 
-/** Gives a text the no-break spaces of French typography. */
+/** Adds the no-break spaces of French typography. */
 export const rehypeFrenchSpacing = () => space;

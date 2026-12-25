@@ -2,7 +2,7 @@ import type { Language } from '@cv-assistant/contract/constants.ts';
 import type { Speech } from 'src/headEngine/types';
 import type { AnswerMessage, Exchange } from 'src/store/exchanges';
 
-import { RESPONSE_TYPE } from 'src/constants';
+import { RESPONSE_TYPE, UNREADABLE } from 'src/constants';
 import { isAsked } from 'src/store/exchanges';
 import { localize } from 'src/utils/localize';
 
@@ -11,11 +11,20 @@ const LINK_TARGETS = /(?<=\])(?:\([^)]*\)|\{[^}]*\})/g;
 
 /** Empty for an answer without a text, such as the skills. */
 function textOf(answer: AnswerMessage, language: Language): string {
-  if (answer.type === RESPONSE_TYPE.TEXT_RESPONSE) return localize(answer.content, language);
-  if (answer.type === RESPONSE_TYPE.LLM_RESPONSE || answer.type === RESPONSE_TYPE.TEXT_WITH_IMAGE) {
-    return localize(answer.content.text, language);
+  switch (answer.type) {
+    case RESPONSE_TYPE.EVENT:
+    case RESPONSE_TYPE.FILE:
+    case RESPONSE_TYPE.IMAGE:
+    case RESPONSE_TYPE.SKILLS:
+    case RESPONSE_TYPE.TIMELINE:
+    case UNREADABLE:
+      return '';
+    case RESPONSE_TYPE.LLM_RESPONSE:
+    case RESPONSE_TYPE.TEXT_WITH_IMAGE:
+      return localize(answer.content.text, language);
+    case RESPONSE_TYPE.TEXT_RESPONSE:
+      return localize(answer.content, language);
   }
-  return '';
 }
 
 /**
@@ -27,7 +36,10 @@ export function speechOf(
   { isWhole, language }: { isWhole: boolean; language: Language },
 ): null | Speech {
   const answer = exchange?.answers.findLast(
-    (one) => !one.isPast && (isWhole || one.type === RESPONSE_TYPE.LLM_RESPONSE) && textOf(one, language).trim() !== '',
+    (message) =>
+      !message.isPast &&
+      (isWhole || message.type === RESPONSE_TYPE.LLM_RESPONSE) &&
+      textOf(message, language).trim() !== '',
   );
   if (!exchange || !answer) return null;
   const text = textOf(answer, language).replaceAll(LINK_TARGETS, '');

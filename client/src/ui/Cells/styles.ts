@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 
-/** In the color of the text around. Without it, forced colors would paint a full cell as an empty one. */
+/** Without `forced-color-adjust: none`, a full cell would look empty in forced colors. */
 export const Cells = styled.span`
   display: inline-flex;
   gap: var(--cell-gap);

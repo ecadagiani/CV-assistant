@@ -8,8 +8,9 @@ import { isPageZoomed } from 'src/utils/pageZoom';
 type SwipeHandlers = Pick<DOMAttributes<Element>, 'onTouchEnd' | 'onTouchMove' | 'onTouchStart'>;
 
 /**
- * Tells when one finger goes sideways over an element: 1 for the next one, -1 for the previous one. It listens to the
- * touches because pointer events need a `touch-action`, which would keep the visitor from moving around a zoomed picture.
+ * Calls `onSwipe` when one finger moves sideways over an element: 1 for the next picture, -1 for the previous one. It
+ * listens to touch events because pointer events need a `touch-action`, which would stop the visitor from moving around
+ * a zoomed picture.
  */
 export function useSwipe(onSwipe: (step: -1 | 1) => void): SwipeHandlers {
   const startRef = useRef<{ x: number; y: number } | null>(null);
@@ -26,7 +27,7 @@ export function useSwipe(onSwipe: (step: -1 | 1) => void): SwipeHandlers {
       if (step !== 0 && Math.abs(across) > Math.abs(down)) onSwipe(step);
     },
     onTouchMove({ touches }) {
-      // a second finger on another part of the page: this element does not learn that it was put down
+      // a second finger on another part of the page: this element gets no touchstart for it
       if (touches.length > 1) startRef.current = null;
     },
     onTouchStart({ touches }) {

@@ -1,10 +1,12 @@
-/** The head, played against the real client: when its code comes, and what it does through a conversation. */
+/** The head: when its code loads, and what it does during a conversation. */
 import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
+import type { ChatSocket } from './helpers/fakeApi.ts';
+
 import { serverLlmText, serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, chatInput, restart } from './helpers/chatPage.ts';
+import { ask, chat, chatInput, openPageAt, ownerName, restart } from './helpers/chatPage.ts';
 import { holdNextMessage } from './helpers/fakeApi.ts';
 import {
   collectErrors,
@@ -14,19 +16,18 @@ import {
   HEAD_TEST_TIMEOUT,
   HEAD_WAIT,
   needWebgl2,
+  NOT_FROZEN,
   setEvenFrames,
   setHidden,
+  SMALL_PAGE,
 } from './helpers/headPage.ts';
-import { GREETING, LONG_QUESTION, NAME, openPage, SHORT_QUESTION, startPageApi } from './helpers/pageApi.ts';
-import { testWith } from './helpers/testWith.ts';
+import { GREETING, SHORT_ANSWER_QUESTION, startRealisticApi, TIMELINE_QUESTION } from './helpers/realisticApi.ts';
+import { testWith } from './helpers/test.ts';
 
-// a small page: a computer without a graphics card draws every image with its processor
-const SIZE = [620, 340] as const;
-const NOT_FROZEN = { cookies: [], origins: [] };
+/** The first words of the short answer. */
 const ANSWER = 'Alex lives in a small harbor';
-const streamed = (text: string) => serverLlmText('streamed', text);
 
-const test = testWith(startPageApi);
+const test = testWith(startRealisticApi);
 let errors: string[];
 
 test.describe.configure(HEAD_TEST_TIMEOUT);
@@ -37,9 +38,8 @@ test.beforeEach(async ({ page }) => {
   await setEvenFrames(page);
 });
 
-/** Asks a question, and waits for the answer of the page. */
-async function expectAnswer(page: Page) {
-  await ask(page, SHORT_QUESTION);
+async function askAndExpectAnswer(page: Page) {
+  await ask(page, SHORT_ANSWER_QUESTION);
   await expect(chat(page).getByText(ANSWER)).toBeVisible();
 }
 
@@ -50,56 +50,71 @@ test.describe('a head that moves', () => {
     await needWebgl2(page, browserName);
   });
 
-  test('goes through a conversation with the visitor', async ({ api, page }) => {
-    await openPage(page, ...SIZE);
-    await expectActivity(page, 'speaking');
-    await expectActivity(page, 'idle');
-
-    await chatInput(page).fill('Where');
-    await expectActivity(page, 'listening');
-
-    const question = holdNextMessage(api);
-    await ask(page, SHORT_QUESTION);
-    const socket = await question;
-    await expectActivity(page, 'thinking');
-
-    // it does not say a message that asks to wait, and the answer takes its place in the page before its first word
-    socket.sendResponses({
-      buttons: [],
-      keepWaiting: true,
-      responses: [
-        { ...serverText('wait', 'One moment, please.'), noDelay: true },
-        { ...streamed(''), noDelay: true },
-      ],
+  test('speaks, listens, thinks and reads along with the conversation', async ({ api, page }) => {
+    await test.step('the greeting', async () => {
+      await openPageAt(page, ...SMALL_PAGE);
+      await expectActivity(page, 'speaking');
+      await expectActivity(page, 'idle');
     });
-    await api.roundTrip();
-    await page.waitForTimeout(300);
-    await expectActivity(page, 'thinking');
 
-    socket.sendStream('streamed', ANSWER, false);
-    await expectActivity(page, 'speaking');
-    socket.sendResponses({ completesResponseId: 'streamed', responses: [streamed(`${ANSWER}.`)] });
-    await expectActivity(page, 'idle');
+    await test.step('a question that the visitor types', async () => {
+      await chatInput(page).fill('Where');
+      await expectActivity(page, 'listening');
+    });
 
-    await ask(page, LONG_QUESTION);
-    await expectActivity(page, 'reading');
+    const socket = await test.step('the wait for the answer', async () => {
+      const message = holdNextMessage(api);
+      await ask(page, SHORT_ANSWER_QUESTION);
+      const answering = await message;
+      await expectActivity(page, 'thinking');
 
-    const canvas = await head(page).locator('canvas').elementHandle();
-    api.handlers.init = (newSocket) => {
-      newSocket.sendResponses({
-        responses: [serverText('second-init', GREETING)],
+      // it says neither the line that asks to wait, nor an answer that has no word yet
+      answering.sendResponses({
+        buttons: [],
+        keepWaiting: true,
+        responses: [
+          { ...serverText('wait', 'One moment, please.'), noDelay: true },
+          { ...serverLlmText('streamed', ''), noDelay: true },
+        ],
       });
-    };
-    await restart(page);
-    await expectActivity(page, 'speaking');
-    expect(await canvas.evaluate((element) => element.isConnected)).toBe(true);
+      await api.waitForMessagesInFlight();
+      await page.waitForTimeout(300);
+      await expectActivity(page, 'thinking');
+      return answering;
+    });
+
+    await test.step('the answer', async () => {
+      socket.sendStream({ content: ANSWER, isDone: false, messageId: 'streamed' });
+      await expectActivity(page, 'speaking');
+      socket.sendResponses({
+        completesResponseId: 'streamed',
+        responses: [serverLlmText('streamed', `${ANSWER}.`)],
+      });
+      await expectActivity(page, 'idle');
+    });
+
+    await test.step('a timeline', async () => {
+      await ask(page, TIMELINE_QUESTION);
+      await expectActivity(page, 'reading');
+    });
+
+    await test.step('another conversation, on the same canvas', async () => {
+      const canvas = await head(page).locator('canvas').elementHandle();
+      api.handlers.init = (newSocket) => {
+        newSocket.sendResponses({ responses: [serverText('second-init', GREETING)] });
+      };
+      await restart(page);
+      await expectActivity(page, 'speaking');
+      expect(await canvas.evaluate((element) => element.isConnected)).toBe(true);
+    });
+
     expect(errors).toStrictEqual([]);
   });
 
-  test('starts to say an answer once its text is in the page, never before', async ({ page }) => {
-    await openPage(page, ...SIZE);
+  test('starts speaking once the answer is on the page, never before', async ({ page }) => {
+    await openPageAt(page, ...SMALL_PAGE);
     await expectActivity(page, 'idle');
-    const isShownAtStart = head(page).evaluate(
+    const isAnswerThere = head(page).evaluate(
       (element: HTMLElement, answer) =>
         new Promise((resolve) => {
           new MutationObserver(() => {
@@ -109,19 +124,19 @@ test.describe('a head that moves', () => {
       ANSWER,
     );
 
-    await expectAnswer(page);
+    await askAndExpectAnswer(page);
 
-    expect(await isShownAtStart).toBe(true);
+    expect(await isAnswerThere).toBe(true);
   });
 
-  test('draws nothing in a tab that is hidden, and says what came meanwhile', async ({ page }) => {
-    await openPage(page, ...SIZE);
+  test('draws nothing in a hidden tab, then says what arrived meanwhile', async ({ page }) => {
+    await openPageAt(page, ...SMALL_PAGE);
     await expectActivity(page, 'idle');
     expect(await countFrames(page, 500)).toBeGreaterThan(0);
 
     await setHidden(page, true);
     expect(await countFrames(page, 500)).toBe(0);
-    await expectAnswer(page);
+    await askAndExpectAnswer(page);
     expect(await countFrames(page, 500)).toBe(0);
     await expectActivity(page, 'idle');
 
@@ -129,20 +144,20 @@ test.describe('a head that moves', () => {
     await expectActivity(page, 'speaking');
   });
 
-  test('draws nothing once it has left the page of a phone to a timeline', async ({ page }) => {
-    await openPage(page, 375, 600);
+  test('stops drawing once it has left the page of a phone to a timeline', async ({ page }) => {
+    await openPageAt(page, 375, 600);
     await expectActivity(page, 'speaking');
 
-    await ask(page, LONG_QUESTION);
+    await ask(page, TIMELINE_QUESTION);
     await expectActivity(page, 'reading');
-
     await expect.poll(() => countFrames(page, 500), { timeout: 30_000 }).toBe(0);
-    await expectAnswer(page);
+
+    await askAndExpectAnswer(page);
     await expectActivity(page, 'speaking');
   });
 
-  test('stands still while the browser takes its graphics context back', async ({ page }) => {
-    await openPage(page, ...SIZE);
+  test('is a flat image while the browser takes its graphics context away', async ({ page }) => {
+    await openPageAt(page, ...SMALL_PAGE);
     await expectActivity(page, 'idle');
     const context = await page.evaluateHandle(() => {
       const element = document.querySelector<HTMLCanvasElement>('[data-activity] canvas');
@@ -154,8 +169,8 @@ test.describe('a head that moves', () => {
     await context.evaluate((extension) => {
       extension.loseContext();
     });
-    await expectActivity(page, 'still');
-    await expectAnswer(page);
+    await expectActivity(page, 'flat');
+    await askAndExpectAnswer(page);
 
     await context.evaluate((extension) => {
       extension.restoreContext();
@@ -165,36 +180,34 @@ test.describe('a head that moves', () => {
   });
 });
 
-test('loads its code after the first text of the page', async ({ api, page }) => {
+test('loads its code only once the greeting is on the page', async ({ api, page }) => {
   const scripts: string[] = [];
   page.on('request', (request) => {
     if (request.url().includes('HeadCanvas')) scripts.push(request.url());
   });
-  let greet: (() => void) | undefined;
-  const { init } = api.handlers;
-  api.handlers.init = (socket) => {
-    greet = () => {
-      init(socket);
-    };
-  };
+  const { init: greet } = api.handlers;
+  const pageReady = Promise.withResolvers<ChatSocket>();
+  api.handlers.init = pageReady.resolve;
+
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: NAME })).toBeVisible();
-  await expect.poll(() => greet).toBeDefined();
+  await expect(ownerName(page)).toBeVisible();
+  const socket = await pageReady.promise;
   await page.waitForTimeout(300);
   expect(scripts).toStrictEqual([]);
 
-  greet?.();
+  greet(socket);
   await expect(chat(page).getByText(GREETING)).toBeVisible();
   await expect(head(page)).toBeAttached(HEAD_WAIT);
   expect(scripts).toHaveLength(1);
 });
 
-test('is missing from a page that cannot load its code, and nothing else is', async ({ page }) => {
+test('is the only thing missing when its code cannot load', async ({ page }) => {
   await page.route('**/HeadCanvas-*.js', (route) => route.abort());
   const failure = page.waitForEvent('requestfailed', (request) => request.url().includes('HeadCanvas'));
-  await openPage(page, ...SIZE);
-  await failure;
-  await expectAnswer(page);
 
+  await openPageAt(page, ...SMALL_PAGE);
+  await failure;
+
+  await askAndExpectAnswer(page);
   await expect(head(page)).not.toBeAttached();
 });
