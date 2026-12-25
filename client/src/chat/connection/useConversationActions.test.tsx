@@ -44,7 +44,7 @@ describe('useConversationActions', () => {
     });
   });
 
-  it('should tell the server that the visitor cancelled the contact form', () => {
+  it('should tell the server that the visitor canceled the contact form', () => {
     const store = createStore();
     store.set(connectionPhaseState, 'open');
     const { result } = renderHook(useConversationActions, {

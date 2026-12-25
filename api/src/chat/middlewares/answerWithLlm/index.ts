@@ -88,7 +88,7 @@ async function requestAnswer(
     await incrementModelCount(limiter, modelSize);
     return { draft, items, model, modelSize, prompt, question };
   } catch (error) {
-    // nobody reads the answer any more: without this, the LLM would write all of it, and bill it
+    // nobody will read this answer: the request must stop, or the LLM would write all of it, and bill it
     abortController.abort();
     recordDraft(message, draft);
     if (!(error instanceof TimeoutError)) throw error;

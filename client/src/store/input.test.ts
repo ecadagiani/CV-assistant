@@ -17,7 +17,7 @@ import { messagesState } from './messages';
 
 const TYPED = { body: 'Hello', email: 'typed@example.test', name: 'Sam' };
 
-const CANCELLED_CONTACT = {
+const CANCELED_CONTACT = {
   ...storedQuestion('message-1', ''),
   content: { content: {}, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL },
 };
@@ -135,7 +135,7 @@ describe('showInputState', () => {
 
   it('should leave the form open when the visitor opened it again before the answer to its cancellation', () => {
     const store = createStore();
-    store.set(messagesState, [CANCELLED_CONTACT]);
+    store.set(messagesState, [CANCELED_CONTACT]);
     store.set(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
 
     store.set(showInputState, { data: {}, type: INPUT_TYPE.DEFAULT });

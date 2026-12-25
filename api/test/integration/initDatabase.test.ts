@@ -9,7 +9,7 @@ import { useTestDatabase } from './helpers/database.ts';
 useTestDatabase();
 
 describe('initDatabase', () => {
-  it('should drop an index when no model declares it any more', async () => {
+  it('should drop an index when no model declares it anymore', async () => {
     await UserModel.collection.createIndex({ formerField: 1 });
 
     await initDatabase();

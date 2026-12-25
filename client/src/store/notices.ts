@@ -20,7 +20,7 @@ export type Notice =
 type NoticeSituation = {
   charactersLeft: number;
   connection: Connection;
-  /** The visitor cancelled the contact form with something in it. */
+  /** The visitor canceled the contact form with something in it. */
   isDraftKept: boolean;
   /** The visitor sent a text while an answer was on its way. */
   isTextKept: boolean;
@@ -62,8 +62,8 @@ const isTextKeptState = atom((get) => {
 
 /** True until the next question. The draft outlives the notice: the form opens with it again. */
 const isDraftKeptState = atom((get) => {
-  const isCancelled = get(lastVisitorMessageTypeState) === USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL;
-  return isCancelled && !get(isContactEmptyState);
+  const isCanceled = get(lastVisitorMessageTypeState) === USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL;
+  return isCanceled && !get(isContactEmptyState);
 });
 
 export const currentNoticeState = atom((get) => {

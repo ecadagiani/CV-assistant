@@ -34,7 +34,7 @@ describe('chooseResponseId, for the contact form', () => {
     expect(chooseResponseId(message)).toBe(expected);
   });
 
-  it('should say that the message was cancelled', () => {
+  it('should say that the message was canceled', () => {
     const message = fakeMessage({ userMessage: { type: 'CONTACT_SIMPLE_CANCEL' } });
 
     expect(chooseResponseId(message)).toBe('R_CANCEL_CONTACT_SIMPLE');

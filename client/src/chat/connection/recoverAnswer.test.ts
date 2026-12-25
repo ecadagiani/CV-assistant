@@ -63,8 +63,8 @@ describe('findAnswers', () => {
     expect(findAnswers(history, messages)).toStrictEqual([]);
   });
 
-  it('should not take the answer to a cancelled contact form for the one to a sent form', () => {
-    const cancelled = {
+  it('should not take the answer to a canceled contact form for the one to a sent form', () => {
+    const canceled = {
       ...asked(''),
       content: { content: {}, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL },
     };
@@ -77,7 +77,7 @@ describe('findAnswers', () => {
       },
     };
 
-    expect(findAnswers([cancelled, serverText('a1', 'Cancelled.')], [sent])).toStrictEqual([]);
+    expect(findAnswers([canceled, serverText('a1', 'Canceled.')], [sent])).toStrictEqual([]);
   });
 
   it('should complete the text that the visitor was reading in its place', () => {

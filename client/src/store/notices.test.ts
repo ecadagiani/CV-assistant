@@ -27,7 +27,7 @@ const EVERYTHING = {
   undoableId: 'conversation-1',
 } as const;
 
-const CANCELLED_CONTACT = {
+const CANCELED_CONTACT = {
   ...storedQuestion('cancel', ''),
   content: { content: {}, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL },
 };
@@ -127,16 +127,16 @@ describe('currentNoticeState', () => {
     store.set(connectionPhaseState, 'open');
     store.set(contactInputValueState, { body: '', email: '', name: 'Sam' });
 
-    store.set(messagesState, [CANCELLED_CONTACT]);
+    store.set(messagesState, [CANCELED_CONTACT]);
 
     expect(store.get(currentNoticeState)).toStrictEqual({ type: 'draftKept' });
   });
 
-  it('should say nothing when the cancelled contact form was empty', () => {
+  it('should say nothing when the canceled contact form was empty', () => {
     const store = createStore();
     store.set(connectionPhaseState, 'open');
 
-    store.set(messagesState, [CANCELLED_CONTACT]);
+    store.set(messagesState, [CANCELED_CONTACT]);
 
     expect(store.get(currentNoticeState)).toBeNull();
   });
@@ -146,7 +146,7 @@ describe('currentNoticeState', () => {
     store.set(connectionPhaseState, 'open');
     store.set(contactInputValueState, { body: '', email: '', name: 'Sam' });
 
-    store.set(messagesState, [CANCELLED_CONTACT, storedQuestion('q1', 'What does Alex do?')]);
+    store.set(messagesState, [CANCELED_CONTACT, storedQuestion('q1', 'What does Alex do?')]);
 
     expect(store.get(currentNoticeState)).toBeNull();
   });
@@ -155,7 +155,7 @@ describe('currentNoticeState', () => {
     const store = createStore();
     store.set(connectionPhaseState, 'open');
     store.set(contactInputValueState, { body: '', email: '', name: 'Sam' });
-    store.set(messagesState, [CANCELLED_CONTACT]);
+    store.set(messagesState, [CANCELED_CONTACT]);
 
     store.set(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
 

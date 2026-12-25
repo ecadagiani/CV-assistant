@@ -8,7 +8,7 @@ import type { ShownMessage } from './messages';
 import { isFromVisitor, shownMessagesState } from './messages';
 import { showAllConversationsState } from './urlFlags';
 
-/** A question, a contact form sent or cancelled, or the opening of a conversation. */
+/** A question, a contact form sent or canceled, or the opening of a conversation. */
 export type VisitorMessage = Extract<ShownMessage, { type: typeof RESPONSE_TYPE.USER_MESSAGE }>;
 
 export type AnswerMessage = Exclude<ShownMessage, VisitorMessage>;

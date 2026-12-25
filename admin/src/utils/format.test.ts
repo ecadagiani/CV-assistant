@@ -40,7 +40,7 @@ describe('shortText', () => {
   });
 
   it('should cut a long text between two words', () => {
-    expect(shortText('What is your favourite programming language?', 20)).toBe('What is your…');
+    expect(shortText('What is your favorite programming language?', 20)).toBe('What is your…');
   });
 
   it('should cut inside a word when the last space is in the first half', () => {

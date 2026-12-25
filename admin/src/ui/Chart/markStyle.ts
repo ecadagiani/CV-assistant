@@ -1,6 +1,6 @@
 import type { ChartData } from 'src/utils/chartData';
 
-/** Two neighbours stay distinct for a color-blind reader. */
+/** Two neighbors stay distinct for a color-blind reader. */
 const COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'] as const;
 /** Past the 8 colors, the next lines take them again with a dash. */
 const DASHES = [[], [6, 4], [2, 3], [10, 3, 2, 3]] as const;

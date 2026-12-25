@@ -25,7 +25,7 @@ const COLUMNS: Column<AdminNearestResponse['nearest'][number]>[] = [
 function NearestList({ id }: { id: string }) {
   const nearestQuery = useAdminQuery(`${documentPath('semantic-caches', id)}/nearest`, nearestSchema);
   return (
-    <QueryView errorTitle="No neighbours" loadingLabel="Loading the nearest semantic caches" query={nearestQuery}>
+    <QueryView errorTitle="No neighbors" loadingLabel="Loading the nearest semantic caches" query={nearestQuery}>
       {({ nearest, totalTokens }) => (
         <>
           <Caption>Embedding the question took {totalTokens} tokens.</Caption>

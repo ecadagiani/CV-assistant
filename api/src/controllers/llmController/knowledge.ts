@@ -54,7 +54,7 @@ type UpdateOptions = {
 };
 
 type PopulateOptions = {
-  /** Deletes the knowledges that are not in the list, and the vectors that no knowledge owns any more. */
+  /** Deletes the knowledges that are not in the list, and the vectors left without a knowledge. */
   deleteMissing?: boolean | undefined;
 } & UpdateOptions;
 
