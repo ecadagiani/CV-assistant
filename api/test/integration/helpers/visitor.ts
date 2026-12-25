@@ -4,8 +4,8 @@ import type { Socket } from 'socket.io-client';
 import { Types } from 'mongoose';
 import { expect, vi } from 'vitest';
 
+import { replyLocks } from '../../../src/chat/replyLock.ts';
 import { USER_MESSAGE_TYPE } from '../../../src/constants.ts';
-import { rateLimiters } from '../../../src/infra/rateLimiters.ts';
 import { ConversationModel } from '../../../src/models/conversation.ts';
 import { MessageModel } from '../../../src/models/message/index.ts';
 import { UserModel } from '../../../src/models/user.ts';
@@ -69,8 +69,8 @@ export async function sendMessage(visitor: Visitor, message: unknown) {
 
 /** The chat ignores a message sent before the previous one is answered. A visitor never types that fast, a test does. */
 async function waitForReplyLock(userId: string): Promise<void> {
-  await vi.waitFor(async () => {
-    expect(await rateLimiters.replyPerUser.memory.get(userId)).toBeNull();
+  await vi.waitFor(() => {
+    expect(replyLocks.has(userId)).toBe(false);
   }, EVENT_TIMEOUT_MS);
 }
 

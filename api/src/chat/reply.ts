@@ -8,6 +8,7 @@ import { answerWithError } from './answerWithError.ts';
 import { REPLY_CHAIN } from './chains.ts';
 import { createMessage } from './createMessage.ts';
 import { logContextOf } from './logContext.ts';
+import { takeReplyLock } from './replyLock.ts';
 import { runChain } from './runChain.ts';
 import { refreshConversation } from './storedConversation.ts';
 import { parseUserMessage } from './userMessage.ts';
@@ -51,14 +52,14 @@ async function isBanned({ conversation: { ip }, socket }: Visitor): Promise<bool
 
 /** Prepares one answer at a time for a user: the messages sent in the meantime are ignored. */
 async function withReplyLock(userId: string, answer: () => Promise<void>): Promise<void> {
-  const { isAllowed } = await rateLimiters.replyPerUser.request(userId);
-  if (!isAllowed) {
+  const releaseLock = takeReplyLock(userId);
+  if (!releaseLock) {
     logInfo({ userId }, 'Message ignored: the one before is not answered yet');
     return;
   }
   try {
     await answer();
   } finally {
-    await rateLimiters.replyPerUser.forget(userId);
+    releaseLock();
   }
 }

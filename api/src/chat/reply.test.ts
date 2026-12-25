@@ -8,6 +8,7 @@ import { logInfo } from '../utils/logger.ts';
 import { answerWithError } from './answerWithError.ts';
 import { createMessage } from './createMessage.ts';
 import { replyToVisitor } from './reply.ts';
+import { replyLocks } from './replyLock.ts';
 import { runChain } from './runChain.ts';
 import { refreshConversation } from './storedConversation.ts';
 
@@ -27,6 +28,7 @@ beforeAll(initI18n);
 beforeEach(() => {
   vi.mocked(refreshConversation).mockResolvedValue(fakeConversation());
   vi.spyOn(rateLimiters.messagePerUser, 'request').mockResolvedValue({ isAllowed: true });
+  replyLocks.clear();
 });
 
 describe('replyToVisitor', () => {
@@ -92,11 +94,7 @@ describe('replyToVisitor, in the logs', () => {
   });
 
   it('should log only an id when it ignores a message sent during an answer', async () => {
-    vi.spyOn(rateLimiters.replyPerUser, 'request').mockResolvedValue({
-      isAllowed: false,
-      isFirstRefusal: true,
-      retryAfterMs: 6000,
-    });
+    replyLocks.set('0000000000000000000000a1', { expiresAt: Infinity });
 
     await replyToVisitor({ conversation: fakeConversation(), socket: fakeSocket() }, HELLO);
 

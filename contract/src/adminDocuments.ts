@@ -70,6 +70,7 @@ export type AdminMessage = {
   input?:
     | {
         data?: { body?: string | undefined; email?: string | undefined; name?: string | undefined } | undefined;
+        refusedField?: string | undefined;
         type?: string | undefined;
       }
     | null
@@ -87,6 +88,7 @@ export type AdminMessage = {
    */
   knowledges?: string[] | undefined;
   language?: string | undefined;
+  languageSource?: string | undefined;
   model?: null | string | undefined;
   modelSize?: null | string | undefined;
   parameters?: null | Record<string, unknown> | undefined;

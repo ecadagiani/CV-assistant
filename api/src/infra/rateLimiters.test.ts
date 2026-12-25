@@ -49,33 +49,12 @@ describe('request', () => {
 
 describe('forget', () => {
   it('should allow another request at once, even after a refused one', async () => {
-    await rateLimiters.replyPerUser.request('user-6');
-    await rateLimiters.replyPerUser.request('user-6');
+    await rateLimiters.contactPerUser.request('user-6');
+    await rateLimiters.contactPerUser.request('user-6');
 
-    await rateLimiters.replyPerUser.forget('user-6');
+    await rateLimiters.contactPerUser.forget('user-6');
 
-    expect(await rateLimiters.replyPerUser.request('user-6')).toStrictEqual({ isAllowed: true });
-  });
-
-  it('should not allow more than the limit when the requests had already expired', async () => {
-    await rateLimiters.replyPerUser.request('user-7');
-    vi.advanceTimersByTime(7000);
-
-    await rateLimiters.replyPerUser.forget('user-7');
-    await rateLimiters.replyPerUser.request('user-7');
-
-    expect(await rateLimiters.replyPerUser.request('user-7')).toMatchObject({ isAllowed: false });
-  });
-});
-
-describe('replyPerUser', () => {
-  it('should expire 6 seconds after the message being answered, whatever was refused since', async () => {
-    await rateLimiters.replyPerUser.request('user-8');
-    vi.advanceTimersByTime(5000);
-    await rateLimiters.replyPerUser.request('user-8');
-    vi.advanceTimersByTime(1000);
-
-    expect(await rateLimiters.replyPerUser.request('user-8')).toStrictEqual({ isAllowed: true });
+    expect(await rateLimiters.contactPerUser.request('user-6')).toStrictEqual({ isAllowed: true });
   });
 });
 
@@ -85,7 +64,6 @@ describe('the limits of the API', () => {
     { count: 1, limiter: rateLimiters.contactPerUser, name: 'contact per user', retryAfterMs: 30_000 },
     { count: 5, limiter: rateLimiters.email, name: 'emails', retryAfterMs: 1000 },
     { count: 3, limiter: rateLimiters.messagePerUser, name: 'messages per user', retryAfterMs: 5000 },
-    { count: 1, limiter: rateLimiters.replyPerUser, name: 'reply per user', retryAfterMs: 6000 },
     { count: 3, limiter: rateLimiters.startPerIp, name: 'starts per IP', retryAfterMs: 5000 },
   ])('should refuse a request for $retryAfterMs ms after $count $name', async ({ count, limiter, retryAfterMs }) => {
     await limiter.memory.penalty('key', count);

@@ -11,8 +11,8 @@ import { INTENTS } from '#resources/constants/intents.ts';
 import type { Understanding } from './helpers/fakeDialogflow.ts';
 import type { Visitor } from './helpers/visitor.ts';
 
+import { replyLocks } from '../../src/chat/replyLock.ts';
 import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
-import { rateLimiters } from '../../src/infra/rateLimiters.ts';
 import { contentOf, nextEvent, nextReply } from './helpers/chatEvents.ts';
 import { useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
@@ -45,9 +45,9 @@ function languageOf(answer: ServerResponses | undefined) {
 }
 
 /** Sends a question without waiting for its answer. */
-async function sendQuestion({ socket, userId }: Visitor, { text }: Question) {
+function sendQuestion({ socket, userId }: Visitor, { text }: Question) {
   // while the chat still works on a question, it takes another one only after 6 seconds
-  await rateLimiters.replyPerUser.memory.delete(userId);
+  replyLocks.delete(userId);
   socket.emit('send_userMessage', { content: { text }, language: 'en', type: USER_MESSAGE_TYPE.DEFAULT });
 }
 
@@ -56,7 +56,7 @@ async function askSlowly(visitor: Visitor, question: Question) {
   const dialogflow = Promise.withResolvers<Understanding>();
   const callCount = detectDialogflowIntent.mock.calls.length;
   detectDialogflowIntent.mockReturnValueOnce(dialogflow.promise);
-  await sendQuestion(visitor, question);
+  sendQuestion(visitor, question);
   await vi.waitFor(() => {
     expect(detectDialogflowIntent).toHaveBeenCalledTimes(callCount + 1);
   });
@@ -96,7 +96,7 @@ describe('a late answer', () => {
       await started;
       for (const text of texts) yield { text, type: 'text' };
     });
-    await sendQuestion(visitor, IN_FRENCH);
+    sendQuestion(visitor, IN_FRENCH);
     await vi.waitFor(() => {
       expect(streamChat).toHaveBeenCalled();
     });

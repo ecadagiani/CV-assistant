@@ -57,11 +57,5 @@ export const rateLimiters = {
   /** All the visitors share one key. */
   email: new RateLimiter({ count: 5, periodSeconds: 1 }),
   messagePerUser: new RateLimiter({ blockSeconds: 5, count: 3, periodSeconds: 4 }),
-  /**
-   * One answer at a time: a message is forgotten when its answer starts, or after 6 seconds. The LLM may take longer to
-   * start (LLM_TIMEOUT), but after 8 seconds without a sign of the server, the page lets the visitor write again
-   * (SERVER_SILENCE_DELAY of the client): a lock still held then would drop their message without a word.
-   */
-  replyPerUser: new RateLimiter({ count: 1, periodSeconds: 6 }),
   startPerIp: new RateLimiter({ blockSeconds: 5, count: 3, periodSeconds: 1 }),
 };
