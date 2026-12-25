@@ -6,7 +6,7 @@ const CHART_COUNT = 14;
 
 test('draws the figures and the charts', async ({ api, page }) => {
   // null, as for a limit that is not a number
-  api.stats = { ...STATS_SAMPLE, nbLlmSlimGenerationRemaining: null };
+  api.stats = { ...STATS_SAMPLE, llmAnswersLeft: { large: 1480, slim: null } };
   await openSignedIn(page);
 
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();

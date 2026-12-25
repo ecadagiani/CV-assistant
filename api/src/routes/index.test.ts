@@ -9,8 +9,8 @@ import { sendTestEmail } from '../controllers/emailController/index.ts';
 import { rateLimiters } from '../infra/rateLimiters.ts';
 import { apiRouter } from './index.ts';
 
-vi.mock(import('../controllers/dbController/cleanDb/index.ts'), () => ({ cleanDb: vi.fn() }));
-vi.mock(import('../controllers/emailController/index.ts'), () => ({ sendTestEmail: vi.fn() }));
+vi.mock('../controllers/dbController/cleanDb/index.ts', () => ({ cleanDb: vi.fn() }));
+vi.mock('../controllers/emailController/index.ts', () => ({ sendTestEmail: vi.fn() }));
 vi.mock('./startRoute/index.ts', () => ({
   startRoute: (_req: Request, res: Response) => {
     res.send('started');

@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { makePayloadCompanyExperience, PAYLOADS } from '#resources/constants/payloads.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import { useChatServer } from './helpers/chatServer.ts';
+import { nextEvent } from './helpers/chatEvents.ts';
+import { connectSocket, useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
-import { ANY_ANSWER, lastLlmRequest, scriptBrokenLlm, scriptLlm } from './helpers/fakeChatProvider.ts';
+import { ANY_ANSWER, lastLlmRequest, scriptBrokenLlm, scriptLlm, scriptPausedLlm } from './helpers/fakeChatProvider.ts';
 import { scriptIntent } from './helpers/fakeDialogflow.ts';
 import { changeSetting } from './helpers/settings.ts';
 import { ask, click, connectVisitor } from './helpers/visitor.ts';
@@ -65,5 +66,58 @@ describe('the history that the LLM reads', () => {
 
     expect(brokenAnswer.responseId).toBe(RESPONSE_ID.R_ERROR);
     expect(lastLlmRequest().messages).toStrictEqual([{ content: 'Who is Robin today?', role: 'user' }]);
+  });
+
+  it('should hold the answers of the other tabs when the visitor has several', async () => {
+    const visitor = await connectVisitor();
+    const otherTab = { ...visitor, socket: await connectSocket(visitor) };
+    scriptLlm({ texts: ['Robin skis.'] });
+    await ask(visitor, 'Does Robin ski?');
+
+    scriptLlm(ANY_ANSWER);
+    await ask(otherTab, 'Since when?');
+
+    expect(lastLlmRequest().messages).toStrictEqual([
+      { content: 'Does Robin ski?', role: 'user' },
+      { content: 'Robin skis.', role: 'assistant' },
+      { content: 'Since when?', role: 'user' },
+    ]);
+  });
+
+  it('should hold a whole answer when the visitor lost the connection while the LLM wrote it', async () => {
+    const visitor = await connectVisitor();
+    const resumeWriting = scriptPausedLlm(['Robin ', 'sails'], [' on Sundays.']);
+    const firstAnswer = ask(visitor, 'Does Robin sail?');
+    await nextEvent(visitor.socket, 'send_stream');
+    const newConnection = { ...visitor, socket: await connectSocket(visitor) };
+    resumeWriting();
+    await firstAnswer;
+
+    scriptLlm(ANY_ANSWER);
+    await ask(newConnection, 'Where?');
+
+    expect(lastLlmRequest().messages).toStrictEqual([
+      { content: 'Does Robin sail?', role: 'user' },
+      { content: 'Robin sails on Sundays.', role: 'assistant' },
+      { content: 'Where?', role: 'user' },
+    ]);
+  });
+
+  it('should hold the start of an answer when the visitor does not wait for its end', async () => {
+    const visitor = await connectVisitor();
+    const resumeWriting = scriptPausedLlm(['Robin ', 'swims'], [' on Mondays.']);
+    const firstAnswer = ask(visitor, 'Does Robin swim?');
+    await nextEvent(visitor.socket, 'send_stream');
+
+    scriptLlm(ANY_ANSWER);
+    await ask(visitor, 'How far?');
+    resumeWriting();
+    await firstAnswer;
+
+    expect(lastLlmRequest().messages).toStrictEqual([
+      { content: 'Does Robin swim?', role: 'user' },
+      { content: 'Robin swims', role: 'assistant' },
+      { content: 'How far?', role: 'user' },
+    ]);
   });
 });

@@ -19,14 +19,14 @@ const formatRemaining = (count: null | number) => (count === null ? EMPTY : INTE
 
 export function getFigures(stats: AdminStats): Figure[] {
   return [
-    { resource: 'users', span: 'quarter', title: 'Number of users', value: INTEGER.format(stats.nbUsers) },
+    { resource: 'users', span: 'quarter', title: 'Number of users', value: INTEGER.format(stats.userCount) },
     {
       resource: 'conversations',
       span: 'quarter',
       title: 'Number of conversations',
-      value: INTEGER.format(stats.nbConversations),
+      value: INTEGER.format(stats.conversationCount),
     },
-    { resource: 'messages', span: 'quarter', title: 'Number of messages', value: INTEGER.format(stats.nbMessages) },
+    { resource: 'messages', span: 'quarter', title: 'Number of messages', value: INTEGER.format(stats.messageCount) },
     {
       span: 'quarter',
       title: 'Average number of messages per conversation',
@@ -35,12 +35,12 @@ export function getFigures(stats: AdminStats): Figure[] {
     {
       span: 'half',
       title: 'Large LLM generations left this month',
-      value: formatRemaining(stats.nbLlmLargeGenerationRemaining),
+      value: formatRemaining(stats.llmAnswersLeft.large),
     },
     {
       span: 'half',
       title: 'Slim LLM generations left this month',
-      value: formatRemaining(stats.nbLlmSlimGenerationRemaining),
+      value: formatRemaining(stats.llmAnswersLeft.slim),
     },
   ];
 }

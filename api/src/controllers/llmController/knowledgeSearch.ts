@@ -26,7 +26,7 @@ type KnowledgeQuery = {
 } & KnowledgeLimits;
 
 /** Finds the entries closest to a question, the closest first, and counts the tokens used to embed it. */
-export async function getKnowledges({ maxDistance, question, questionEmbedding, resultCount }: KnowledgeQuery) {
+export async function searchKnowledges({ maxDistance, question, questionEmbedding, resultCount }: KnowledgeQuery) {
   const settings = await getSettings('LLM_KNOWLEDGE_COUNT', 'LLM_KNOWLEDGE_MAX_DISTANCE');
   const { knowledges: store, model } = await getVectorStore();
   const { embedding, totalTokens } = questionEmbedding
@@ -52,7 +52,7 @@ async function embedQuestion(question: string | undefined, model: string): Promi
 }
 
 /** Finds the entries of these ids, in the same order, without those deleted since. */
-export async function findKnowledges(ids: string[]): Promise<KnowledgeEntry[]> {
+export async function getKnowledgesByIds(ids: string[]): Promise<KnowledgeEntry[]> {
   if (ids.length === 0) return [];
   const entries = _.keyBy(await KnowledgeModel.find({ _id: { $in: ids } }), ({ _id }) => _id.toString());
   return ids.flatMap((id) => (entries[id] ? [{ knowledgeId: id, knowledgeText: entries[id].text }] : []));

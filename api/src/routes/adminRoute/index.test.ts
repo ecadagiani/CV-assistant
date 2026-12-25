@@ -7,8 +7,8 @@ import { logError } from '../../utils/logger.ts';
 import { attemptAdminLogin } from '../adminAuth.ts';
 import { adminRouter } from './index.ts';
 
-vi.mock(import('../../controllers/adminController/auth.ts'), { spy: true });
-vi.mock(import('../adminAuth.ts'));
+vi.mock('../../controllers/adminController/auth.ts', { spy: true });
+vi.mock('../adminAuth.ts');
 
 const request = useRouter(adminRouter, '/admin');
 const LOGIN = {

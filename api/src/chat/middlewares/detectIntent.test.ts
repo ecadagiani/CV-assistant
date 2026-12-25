@@ -13,6 +13,7 @@ import {
   detectLanguageLocally,
   detectLanguageWithGoogle,
 } from '../../controllers/nluController.ts';
+import { getSetting } from '../../controllers/settingController/index.ts';
 import { detectIntent, findStaticIntent } from './detectIntent.ts';
 
 const FALLBACK = { intent: { displayName: 'Default Fallback Intent', isFallback: true }, parameters: null };
@@ -114,14 +115,15 @@ describe('detectIntent, for the language of the text', () => {
     expect(message.detectedLanguage).toBe('es');
   });
 
-  it('should keep the local detection when Google does not answer within a second', async () => {
+  it('should keep the local detection when Google does not answer within DETECT_LANGUAGE_TIMEOUT', async () => {
     vi.useFakeTimers();
+    vi.mocked(getSetting).mockResolvedValue(500);
     vi.mocked(detectLanguageLocally).mockReturnValue('de');
     vi.mocked(detectLanguageWithGoogle).mockReturnValue(new Promise(() => undefined));
     const message = textMessage('Was macht Robin am Wochenende?');
 
     const detection = detectIntent(fakeContext({ message }), vi.fn());
-    await vi.advanceTimersByTimeAsync(1000);
+    await vi.advanceTimersByTimeAsync(500);
     await detection;
 
     expect(message.detectedLanguage).toBe('de');

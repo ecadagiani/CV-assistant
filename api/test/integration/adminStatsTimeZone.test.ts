@@ -11,18 +11,18 @@ useTestDatabase();
 
 /** The daily series, and how far back each one goes. */
 const SERIES = [
-  ['averageConversationLengthPerDayEvolution', 'year'],
-  ['originPerDayEvolution', 'threeMonths'],
-  ['nbFallbackNErrorPerDayEvolution', 'month'],
-  ['nbUserAskContactPerDayEvolution', 'threeMonths'],
-  ['nbNewUserPerDayEvolution', 'year'],
-  ['nbLiveConversationPerDayEvolutionLastYear', 'year'],
-  ['nbLiveConversationPerDayEvolutionLastMonth', 'month'],
-  ['nbQuestionIdPerDayEvolution', 'threeMonths'],
-  ['nbResponseIdPerDayEvolution', 'threeMonths'],
-  ['messageProcessDurationPerDayEvolution', 'month'],
-  ['nbLlmResponsePerDayEvolution', 'threeMonths'],
-  ['pricePerDayEvolution', 'month'],
+  ['averageConversationLengthPerDay', 'year'],
+  ['originsPerDay', 'threeMonths'],
+  ['failuresPerDay', 'month'],
+  ['contactingUsersPerDay', 'threeMonths'],
+  ['newUsersPerDay', 'year'],
+  ['liveConversationsPerDayLastYear', 'year'],
+  ['liveConversationsPerDayLastMonth', 'month'],
+  ['questionIdsPerDay', 'threeMonths'],
+  ['responseIdsPerDay', 'threeMonths'],
+  ['answerDurationsPerDay', 'month'],
+  ['llmAnswersPerDay', 'threeMonths'],
+  ['pricePerDay', 'month'],
 ] as const;
 
 /** Stores a visit of now that every series counts, so that each one holds a real day beside those that it fills. */
@@ -79,7 +79,7 @@ describe.each([
       const stats = await getStats();
 
       const actual = SERIES.map(([name]) => {
-        const days = stats[name]?.map(({ date }) => date) ?? [];
+        const days = stats[name].map(({ date }) => date);
         return { firstDay: days[0], hasEachDayOnce: new Set(days).size === days.length, name };
       });
       const expected = SERIES.map(([name, window]) => ({ firstDay: firstDays[window], hasEachDayOnce: true, name }));

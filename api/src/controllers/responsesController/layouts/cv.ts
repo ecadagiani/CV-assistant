@@ -17,5 +17,5 @@ export const cv = defineLayout({
     "Displays Eden's CV as a PDF file to open or download. Call it when the visitor asks for his CV, his resume or a document to keep.",
   marker: () => '<cv_pdf/>',
   name: 'cv',
-  parameters: z.strictObject({}),
+  parametersSchema: z.strictObject({}),
 });

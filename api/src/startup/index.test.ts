@@ -3,8 +3,10 @@ import mongoose from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
 
+import { SETTINGS } from '../../test/helpers/fakeSettings.ts';
 import { populateKnowledgeBase } from '../controllers/llmController/knowledge.ts';
 import { reindexEmbeddings } from '../controllers/llmController/reindex.ts';
+import { getSettings } from '../controllers/settingController/index.ts';
 import { connectToMongo } from '../infra/mongo.ts';
 import { dropLegacyIndexes, ensureVectorIndexes } from '../infra/redis/vectorIndexes.ts';
 import { readJson } from '../utils/files.ts';
@@ -17,13 +19,13 @@ vi.mock('../infra/redis/vectorIndexes.ts', () => ({
   dropLegacyIndexes: vi.fn(),
   ensureVectorIndexes: vi.fn(() => Promise.resolve({ created: false })),
 }));
-vi.mock(import('../controllers/llmController/knowledge.ts'), async (importOriginal) => ({
-  ...(await importOriginal()),
+vi.mock('../controllers/llmController/knowledge.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   populateKnowledgeBase: vi.fn(),
 }));
 vi.mock('../controllers/llmController/reindex.ts', () => ({ reindexEmbeddings: vi.fn(() => Promise.resolve()) }));
 vi.mock('../controllers/settingController/migrateLlmSettings.ts', () => ({ migrateLlmSettings: vi.fn() }));
-vi.mock(import('../utils/files.ts'), { spy: true });
+vi.mock('../utils/files.ts', { spy: true });
 
 beforeEach(() => {
   vi.spyOn(mongoose, 'syncIndexes').mockResolvedValue({});
@@ -50,11 +52,17 @@ describe('initDatabase', () => {
 
 describe('startServices', () => {
   it('should create the vector indexes of the embedding model that the settings name', async () => {
+    vi.mocked(getSettings).mockResolvedValue({
+      ...SETTINGS,
+      LLM_EMBEDDING_MODEL: 'openai:embedding-test',
+      LLM_EMBEDDING_SIZE: 4,
+    });
+
     await startServices();
 
     expect(ensureVectorIndexes).toHaveBeenCalledExactlyOnceWith({
-      embeddingModel: 'openai:text-embedding-3-large',
-      embeddingSize: 3072,
+      embeddingModel: 'openai:embedding-test',
+      embeddingSize: 4,
     });
   });
 

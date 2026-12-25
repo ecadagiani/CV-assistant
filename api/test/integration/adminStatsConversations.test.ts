@@ -20,7 +20,7 @@ describe('the dashboard', () => {
 
     const stats = await getStats();
 
-    expect(stats).toMatchObject({ nbConversations: 2, nbMessages: 3, nbUsers: 1 });
+    expect(stats).toMatchObject({ conversationCount: 2, messageCount: 3, userCount: 1 });
   });
 
   it('should give the average length of the conversations', async () => {
@@ -44,9 +44,9 @@ describe('the dashboard', () => {
       { createdAt: SATURDAY, messages: [6, 7, 8], updatedAt: MONDAY },
     ]);
 
-    const { averageConversationLengthPerDayEvolution } = await getStats();
+    const { averageConversationLengthPerDay } = await getStats();
 
-    expect(averageConversationLengthPerDayEvolution.slice(-3)).toStrictEqual([
+    expect(averageConversationLengthPerDay.slice(-3)).toStrictEqual([
       { average: 2.5, date: '2026-03-14' },
       { date: '2026-03-15' },
       { average: 3, date: '2026-03-16' },
@@ -63,9 +63,9 @@ describe('the dashboard', () => {
       { ip: { country: 'France' } },
     ]);
 
-    const { ipCountryRepartition } = await getStats();
+    const { conversationsByCountry } = await getStats();
 
-    expect(ipCountryRepartition).toStrictEqual([
+    expect(conversationsByCountry).toStrictEqual([
       { count: 3, country: 'France' },
       { count: 2, country: 'Unspecified' },
       { count: 1, country: 'Spain' },
@@ -82,9 +82,9 @@ describe('the dashboard', () => {
       {},
     ]);
 
-    const { originRepartition } = await getStats();
+    const { conversationsByOrigin } = await getStats();
 
-    expect(originRepartition).toStrictEqual([
+    expect(conversationsByOrigin).toStrictEqual([
       { count: 3, origin: 'Unspecified' },
       { count: 2, origin: 'linkedin' },
       { count: 1, origin: 'github' },
@@ -99,9 +99,9 @@ describe('the dashboard', () => {
       { createdAt: MONDAY },
     ]);
 
-    const { originPerDayEvolution } = await getStats();
+    const { originsPerDay } = await getStats();
 
-    expect(originPerDayEvolution.slice(-3)).toStrictEqual([
+    expect(originsPerDay.slice(-3)).toStrictEqual([
       { date: '2026-03-14', origins: { github: 1, linkedin: 2 } },
       { date: '2026-03-15' },
       { date: '2026-03-16', origins: { Unspecified: 1 } },
@@ -111,17 +111,17 @@ describe('the dashboard', () => {
   it('should count an origin even when it holds a null byte, which MongoDB refuses in the name of a field', async () => {
     await ConversationModel.collection.insertOne({ createdAt: MONDAY, origin: 'linked\0in' });
 
-    const { originPerDayEvolution } = await getStats();
+    const { originsPerDay } = await getStats();
 
-    expect(originPerDayEvolution.at(-1)).toStrictEqual({ date: '2026-03-16', origins: { 'linked\0in': 1 } });
+    expect(originsPerDay.at(-1)).toStrictEqual({ date: '2026-03-16', origins: { 'linked\0in': 1 } });
   });
 
   it('should give 0 when no user asked for the contact form in a day', async () => {
     await MessageModel.collection.insertOne({ createdAt: SATURDAY, responseId: 'R_CONTACT_SIMPLE' });
 
-    const { nbUserAskContactPerDayEvolution } = await getStats();
+    const { contactingUsersPerDay } = await getStats();
 
-    expect(nbUserAskContactPerDayEvolution.slice(-3)).toStrictEqual([
+    expect(contactingUsersPerDay.slice(-3)).toStrictEqual([
       { count: 1, date: '2026-03-14' },
       { count: 0, date: '2026-03-15' },
       { count: 0, date: '2026-03-16' },
@@ -131,9 +131,9 @@ describe('the dashboard', () => {
   it('should count the new users of each day', async () => {
     await UserModel.collection.insertMany([{ createdAt: SATURDAY }, { createdAt: SATURDAY }, { createdAt: MONDAY }]);
 
-    const { nbNewUserPerDayEvolution } = await getStats();
+    const { newUsersPerDay } = await getStats();
 
-    expect(nbNewUserPerDayEvolution.slice(-3)).toStrictEqual([
+    expect(newUsersPerDay.slice(-3)).toStrictEqual([
       { count: 2, date: '2026-03-14' },
       { date: '2026-03-15' },
       { count: 1, date: '2026-03-16' },
@@ -157,7 +157,7 @@ describe('the dashboard', () => {
       { count: 0, date: '2026-03-15' },
       { count: 1, date: '2026-03-16' },
     ];
-    expect(stats.nbLiveConversationPerDayEvolutionLastMonth.slice(-3)).toStrictEqual(lastDays);
-    expect(stats.nbLiveConversationPerDayEvolutionLastYear.slice(-3)).toStrictEqual(lastDays);
+    expect(stats.liveConversationsPerDayLastMonth.slice(-3)).toStrictEqual(lastDays);
+    expect(stats.liveConversationsPerDayLastYear.slice(-3)).toStrictEqual(lastDays);
   });
 });

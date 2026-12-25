@@ -35,7 +35,7 @@ type FormattedMessage = { _id: Types.ObjectId } & Pick<
 type FormattedConversation = { messages: FormattedMessage[] };
 
 /** The id of one of the responses of a message. */
-export function getMessageId(message: { _id: Types.ObjectId }, index: number): string {
+export function getSentResponseId(message: { _id: Types.ObjectId }, index: number): string {
   return `${String(message._id)}_response${String(index)}`;
 }
 
@@ -48,13 +48,10 @@ export function getLanguageSource(
 }
 
 /** A complete answer. When the LLM wrote it, it completes the text that was streamed. */
-export function formatModelMessageToFront(
-  message: FormattedMessage,
-  conversation: FormattedConversation,
-): SentResponses {
+export function formatAnswerToFront(message: FormattedMessage, conversation: FormattedConversation): SentResponses {
   return {
     buttons: message.buttons as ChatButton[],
-    completesResponseId: message.generated ? getMessageId(message, 0) : undefined,
+    completesResponseId: message.generated ? getSentResponseId(message, 0) : undefined,
     input: message.input as ChatInput | null | undefined,
     language: message.language,
     languageSource: getLanguageSource(message, conversation),
@@ -104,7 +101,13 @@ function formatUserMessage({ _id, createdAt, language, userMessage }: FormattedM
 
 function formatResponses(message: FormattedMessage): SentMessage[] {
   return message.responses.map(({ content, type }, index) => {
-    return { content, date: message.createdAt, id: getMessageId(message, index), isUser: false, type } as SentMessage;
+    return {
+      content,
+      date: message.createdAt,
+      id: getSentResponseId(message, index),
+      isUser: false,
+      type,
+    } as SentMessage;
   });
 }
 

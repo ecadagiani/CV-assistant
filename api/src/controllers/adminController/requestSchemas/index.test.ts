@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bulkDeleteBody, hasOperatorKey, loginBody, valueWithoutOperator } from './index.ts';
+import { bulkDeleteBodySchema, hasOperatorKey, loginBodySchema, valueWithoutOperator } from './index.ts';
 
 const ID = '64b7f0c2a1b2c3d4e5f60718';
 
@@ -36,9 +36,9 @@ describe('valueWithoutOperator', () => {
   });
 });
 
-describe('loginBody', () => {
+describe('loginBodySchema', () => {
   it('should accept a username with a password', () => {
-    expect(loginBody.safeParse({ password: 'p', username: 'u' }).success).toBe(true);
+    expect(loginBodySchema.safeParse({ password: 'p', username: 'u' }).success).toBe(true);
   });
 
   it.each([
@@ -46,15 +46,15 @@ describe('loginBody', () => {
     [{ password: { $ne: '' }, username: 'u' }],
     [{ username: 'u' }],
   ])('should refuse %j', (body) => {
-    expect(loginBody.safeParse(body).success).toBe(false);
+    expect(loginBodySchema.safeParse(body).success).toBe(false);
   });
 });
 
-describe('bulkDeleteBody', () => {
+describe('bulkDeleteBodySchema', () => {
   it.each([1, 100])('should accept the body when it holds %i ids', (count) => {
     const ids = Array<string>(count).fill(ID);
 
-    expect(bulkDeleteBody.safeParse({ ids }).success).toBe(true);
+    expect(bulkDeleteBodySchema.safeParse({ ids }).success).toBe(true);
   });
 
   it.each([
@@ -63,6 +63,6 @@ describe('bulkDeleteBody', () => {
     ['an invalid id', ['not-an-id']],
     ['an operator', [{ $ne: null }]],
   ])('should refuse the body when it holds %s', (_case, ids) => {
-    expect(bulkDeleteBody.safeParse({ ids }).success).toBe(false);
+    expect(bulkDeleteBodySchema.safeParse({ ids }).success).toBe(false);
   });
 });

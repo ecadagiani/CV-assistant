@@ -65,7 +65,7 @@ describe('timeline', () => {
   it.each([{ events: ['not_an_event'] }, { categories: ['not_a_category'] }])(
     'should refuse %j, which the timeline does not hold',
     (parameters) => {
-      const { success } = timeline.parameters.safeParse(parameters);
+      const { success } = timeline.parametersSchema.safeParse(parameters);
 
       expect(success).toBe(false);
     },

@@ -25,7 +25,7 @@ export function getTemplateLayout(template: LayoutTemplate): DisplayedLayout {
     case RESPONSE_TYPE.TIMELINE:
       return {
         layout: timeline,
-        parameters: { categories: template.categories } satisfies z.output<typeof timeline.parameters>,
+        parameters: { categories: template.categories } satisfies z.output<typeof timeline.parametersSchema>,
       };
   }
 }

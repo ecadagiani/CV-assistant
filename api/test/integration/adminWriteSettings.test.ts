@@ -9,7 +9,7 @@ import { SettingModel } from '../../src/models/setting.ts';
 import { useAdminApi } from './helpers/adminClient.ts';
 import { useTestDatabase } from './helpers/database.ts';
 
-vi.mock(import('../../src/controllers/llmController/reindex.ts'), () => ({
+vi.mock('../../src/controllers/llmController/reindex.ts', () => ({
   reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),
 }));
 

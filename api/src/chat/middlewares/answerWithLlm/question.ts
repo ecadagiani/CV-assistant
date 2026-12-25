@@ -4,7 +4,7 @@ import type { KnowledgeEntry } from '../../../controllers/llmController/knowledg
 import type { SemanticCacheDocument } from '../../../models/semanticCache.ts';
 import type { ChatMessage } from '../../types.ts';
 
-import { getKnowledges } from '../../../controllers/llmController/knowledgeSearch.ts';
+import { searchKnowledges } from '../../../controllers/llmController/knowledgeSearch.ts';
 import { checkSemanticCache } from '../../../controllers/llmController/semanticCache.ts';
 
 /** A question of the visitor, with what the API holds about it. */
@@ -25,7 +25,7 @@ export async function lookUpQuestion(message: ChatMessage): Promise<Question> {
   const language = message.detectedLanguage ?? message.language;
 
   const { questionEmbedding, semanticCache, totalTokens } = await checkSemanticCache(text, language, message._id);
-  const { knowledges } = await getKnowledges({ questionEmbedding });
+  const { knowledges } = await searchKnowledges({ questionEmbedding });
   // even for an answer from the cache: the next answers read them
   message.knowledges = knowledges.map(({ knowledgeId }) => new Types.ObjectId(knowledgeId));
   message.tokens = { embedding: totalTokens };

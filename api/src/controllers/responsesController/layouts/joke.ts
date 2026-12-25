@@ -21,7 +21,7 @@ export const joke = defineLayout({
     'Displays an image with a joke about software development. Call it only when the visitor asks for a joke or something funny.',
   marker: ({ joke: id }) => `<joke(${id})/>`,
   name: 'joke',
-  parameters: z.strictObject({
+  parametersSchema: z.strictObject({
     joke: z
       .enum(Object.keys(jokesData))
       .describe('The image, named after its subject: the closest to the conversation.'),

@@ -6,8 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { useApp } from '../../test/helpers/httpServer.ts';
 import { createApp } from './app.ts';
 
-vi.mock(import('../config.ts'), async (importOriginal) => ({
-  ...(await importOriginal()),
+vi.mock('../config.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   IS_PRODUCTION: true,
 }));
 vi.mock('../routes/index.ts', () => ({

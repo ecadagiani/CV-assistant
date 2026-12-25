@@ -2,19 +2,19 @@ import { Types } from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 
 import { fakeMessage, MESSAGE_ID, textMessage } from '../../../../test/helpers/chatFakes.ts';
-import { getKnowledges } from '../../../controllers/llmController/knowledgeSearch.ts';
+import { searchKnowledges } from '../../../controllers/llmController/knowledgeSearch.ts';
 import { checkSemanticCache } from '../../../controllers/llmController/semanticCache.ts';
 import { lookUpQuestion } from './question.ts';
 
-vi.mock(import('../../../controllers/llmController/knowledgeSearch.ts'), () => ({
-  getKnowledges: vi.fn(() =>
+vi.mock('../../../controllers/llmController/knowledgeSearch.ts', () => ({
+  searchKnowledges: vi.fn(() =>
     Promise.resolve({
       knowledges: [{ distance: 0.1, knowledgeId: '0000000000000000000000f1', knowledgeText: 'Robin hikes.' }],
       totalTokens: 0,
     }),
   ),
 }));
-vi.mock(import('../../../controllers/llmController/semanticCache.ts'), () => ({
+vi.mock('../../../controllers/llmController/semanticCache.ts', () => ({
   checkSemanticCache: vi.fn(() =>
     Promise.resolve({ questionEmbedding: [0.1, 0.2], semanticCache: null, totalTokens: 4 }),
   ),
@@ -36,7 +36,7 @@ describe('lookUpQuestion', () => {
   it('should not embed the question again when it searches the knowledge base', async () => {
     await lookUpQuestion(textMessage('Does Robin hike?'));
 
-    expect(getKnowledges).toHaveBeenCalledExactlyOnceWith({ questionEmbedding: [0.1, 0.2] });
+    expect(searchKnowledges).toHaveBeenCalledExactlyOnceWith({ questionEmbedding: [0.1, 0.2] });
   });
 
   it('should record the search on the message, for the next answers', async () => {

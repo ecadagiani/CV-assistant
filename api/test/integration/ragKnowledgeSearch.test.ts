@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
-import { getKnowledges } from '../../src/controllers/llmController/knowledgeSearch.ts';
+import { searchKnowledges } from '../../src/controllers/llmController/knowledgeSearch.ts';
 import { findNearestDocuments } from '../../src/infra/redis/vectorDocuments.ts';
 import { useTestDatabase } from './helpers/database.ts';
 import { deleteTestEntries, EXACT_TEXT_ONLY, OFF_TOPIC } from './helpers/knowledgeBase.ts';
@@ -18,7 +18,7 @@ describe('the search of the knowledge base', () => {
   it('should give the closest entries first, up to LLM_KNOWLEDGE_COUNT', async () => {
     await populateKnowledgeBase([{ key: 'test_cat', text: CAT }]);
 
-    const { knowledges, totalTokens } = await getKnowledges({ question: CAT });
+    const { knowledges, totalTokens } = await searchKnowledges({ question: CAT });
 
     expect(totalTokens).toBe(5);
     // the cat and the five of the fixtures: they are fewer than 30, and all within LLM_KNOWLEDGE_MAX_DISTANCE
@@ -31,7 +31,7 @@ describe('the search of the knowledge base', () => {
   });
 
   it('should give no more entries than its caller asks for', async () => {
-    const { knowledges } = await getKnowledges({ question: 'Anything', resultCount: 2 });
+    const { knowledges } = await searchKnowledges({ question: 'Anything', resultCount: 2 });
 
     expect(knowledges).toHaveLength(2);
   });
@@ -40,8 +40,8 @@ describe('the search of the knowledge base', () => {
     await populateKnowledgeBase([{ key: 'test_cat', text: CAT }]);
     await changeSetting('LLM_KNOWLEDGE_MAX_DISTANCE', EXACT_TEXT_ONLY);
 
-    const { knowledges: aboutTheCat } = await getKnowledges({ question: CAT });
-    const { knowledges: offTopic } = await getKnowledges({ question: OFF_TOPIC });
+    const { knowledges: aboutTheCat } = await searchKnowledges({ question: CAT });
+    const { knowledges: offTopic } = await searchKnowledges({ question: OFF_TOPIC });
 
     expect(aboutTheCat).toStrictEqual([
       { distance: 0, knowledgeId: expect.any(String) as unknown, knowledgeText: CAT },
@@ -51,12 +51,12 @@ describe('the search of the knowledge base', () => {
 
   it('should stop at the second entry when LLM_KNOWLEDGE_MAX_DISTANCE falls between it and the third', async () => {
     const question = 'Where does Robin live?';
-    const { knowledges: all } = await getKnowledges({ maxDistance: 0, question }); // 0 is no limit
+    const { knowledges: all } = await searchKnowledges({ maxDistance: 0, question }); // 0 is no limit
     const [first = 0, second = 0, third = 0] = all.map(({ distance }) => distance);
     const between = (second + third) / 2;
     await changeSetting('LLM_KNOWLEDGE_MAX_DISTANCE', between);
 
-    const { knowledges } = await getKnowledges({ question });
+    const { knowledges } = await searchKnowledges({ question });
 
     expect(second).toBeLessThan(third); // or no limit could tell them apart
     expect(first).toBeLessThan(between);
@@ -64,6 +64,6 @@ describe('the search of the knowledge base', () => {
   });
 
   it('should fail when it gets neither a question nor its embedding', async () => {
-    await expect(getKnowledges({})).rejects.toThrow('Question or questionEmbedding must be provided');
+    await expect(searchKnowledges({})).rejects.toThrow('Question or questionEmbedding must be provided');
   });
 });

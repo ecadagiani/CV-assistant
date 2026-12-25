@@ -6,9 +6,9 @@ import type { LlmStreamItem } from '../../../controllers/llmController/completio
 
 import { fakeContext, fakeMessage, fakeSocket } from '../../../../test/helpers/chatFakes.ts';
 import { TimeoutError } from '../../../utils/promise.ts';
-import { recordDraft, streamAnswer, waitForFirstText } from './streamAnswer.ts';
+import { recordToolTrace, streamAnswer, waitForFirstText } from './streamAnswer.ts';
 
-const EMPTY_DRAFT = { embeddingTokens: 0, searchedKnowledges: [], toolCalls: [] };
+const EMPTY_TOOL_TRACE = { embeddingTokens: 0, searchedKnowledges: [], toolCalls: [] };
 
 describe('waitForFirstText', () => {
   it('should give the items that follow the first one', async () => {
@@ -51,10 +51,10 @@ describe('streamAnswer', () => {
     const socket = fakeSocket();
 
     await streamAnswer(fakeContext({ socket }), {
-      draft: EMPTY_DRAFT,
       items: [{ isDone: true, text: 'Robin hikes.', totalTokens: 12 }],
       model: 'openai:large',
       modelSize: 'LARGE',
+      toolTrace: EMPTY_TOOL_TRACE,
     });
 
     expect(socket.sendResponses).toHaveBeenCalledExactlyOnceWith(
@@ -69,13 +69,13 @@ describe('streamAnswer', () => {
     const socket = fakeSocket();
 
     await streamAnswer(fakeContext({ socket }), {
-      draft: EMPTY_DRAFT,
       items: [
         { isDone: false, text: 'Robin ' },
         { isDone: true, text: 'Robin hikes.', totalTokens: 12 },
       ],
       model: 'openai:large',
       modelSize: 'LARGE',
+      toolTrace: EMPTY_TOOL_TRACE,
     });
 
     expect(vi.mocked(socket.sendStream).mock.calls).toStrictEqual([
@@ -88,10 +88,10 @@ describe('streamAnswer', () => {
     const message = fakeMessage({ tokens: { embedding: 4 } });
 
     await streamAnswer(fakeContext({ message }), {
-      draft: { ...EMPTY_DRAFT, embeddingTokens: 3 },
       items: [{ isDone: true, text: 'Robin hikes.', totalTokens: 12 }],
       model: 'openai:large',
       modelSize: 'LARGE',
+      toolTrace: { ...EMPTY_TOOL_TRACE, embeddingTokens: 3 },
     });
 
     expect(message).toMatchObject({
@@ -109,10 +109,10 @@ describe('streamAnswer', () => {
     const message = fakeMessage();
 
     await streamAnswer(fakeContext({ message }), {
-      draft: { ...EMPTY_DRAFT, toolCalls: [{ input: { categories: ['reward'] }, name: 'show_timeline' }] },
       items: [{ isDone: true, text: 'One award.', totalTokens: 12 }],
       model: 'openai:large',
       modelSize: 'LARGE',
+      toolTrace: { ...EMPTY_TOOL_TRACE, toolCalls: [{ input: { categories: ['reward'] }, name: 'show_timeline' }] },
     });
 
     expect(message.responses).toMatchObject([
@@ -127,10 +127,10 @@ describe('streamAnswer', () => {
       await Promise.reject(new Error('connection reset'));
     }
     const message = fakeMessage();
-    const draft = { ...EMPTY_DRAFT, toolCalls: [{ input: {}, name: 'show_skills' }] };
+    const toolTrace = { ...EMPTY_TOOL_TRACE, toolCalls: [{ input: {}, name: 'show_skills' }] };
 
     await expect(
-      streamAnswer(fakeContext({ message }), { draft, items: items(), model: 'openai:large', modelSize: 'LARGE' }),
+      streamAnswer(fakeContext({ message }), { items: items(), model: 'openai:large', modelSize: 'LARGE', toolTrace }),
     ).rejects.toThrow('connection reset');
 
     expect(message.responses).toStrictEqual([{ content: { isVerified: false, text: 'Robin ' }, type: 'LLM_RESPONSE' }]);
@@ -142,10 +142,10 @@ describe('streamAnswer', () => {
       await Promise.reject(new Error('connection reset'));
     }
     const message = fakeMessage();
-    const draft = { ...EMPTY_DRAFT, toolCalls: [{ input: {}, name: 'show_skills' }] };
+    const toolTrace = { ...EMPTY_TOOL_TRACE, toolCalls: [{ input: {}, name: 'show_skills' }] };
 
     await expect(
-      streamAnswer(fakeContext({ message }), { draft, items: items(), model: 'openai:large', modelSize: 'LARGE' }),
+      streamAnswer(fakeContext({ message }), { items: items(), model: 'openai:large', modelSize: 'LARGE', toolTrace }),
     ).rejects.toThrow('connection reset');
 
     expect(message.toolCalls).toStrictEqual([{ input: {}, name: 'show_skills' }]);
@@ -156,10 +156,10 @@ describe('streamAnswer', () => {
 
     await expect(
       streamAnswer(fakeContext({ message }), {
-        draft: EMPTY_DRAFT,
         items: [{ isDone: true, text, totalTokens: 12 }],
         model: 'openai:large',
         modelSize: 'LARGE',
+        toolTrace: EMPTY_TOOL_TRACE,
       }),
     ).rejects.toThrow('The LLM answered without text');
 
@@ -167,11 +167,11 @@ describe('streamAnswer', () => {
   });
 });
 
-describe('recordDraft', () => {
+describe('recordToolTrace', () => {
   it('should put the entries that the LLM searched for before those of the question', () => {
     const message = fakeMessage({ knowledges: [new Types.ObjectId('0000000000000000000000f1')] });
 
-    recordDraft(message, { ...EMPTY_DRAFT, searchedKnowledges: ['0000000000000000000000f2'] });
+    recordToolTrace(message, { ...EMPTY_TOOL_TRACE, searchedKnowledges: ['0000000000000000000000f2'] });
 
     expect(message.knowledges).toStrictEqual([
       new Types.ObjectId('0000000000000000000000f2'),
@@ -182,7 +182,7 @@ describe('recordDraft', () => {
   it('should add the tokens of the searches to those of the question', () => {
     const message = fakeMessage({ tokens: { embedding: 4 } });
 
-    recordDraft(message, { ...EMPTY_DRAFT, embeddingTokens: 3 });
+    recordToolTrace(message, { ...EMPTY_TOOL_TRACE, embeddingTokens: 3 });
 
     expect(message.tokens).toStrictEqual({ embedding: 7 });
   });

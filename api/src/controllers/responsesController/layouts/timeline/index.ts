@@ -55,7 +55,7 @@ export const timeline = defineLayout({
     return shown.length > 0 ? `<timeline(${shown.join(', ')})/>` : '<timeline_all/>';
   },
   name: 'timeline',
-  parameters: z.strictObject({
+  parametersSchema: z.strictObject({
     categories: z.array(z.enum(eventCategories)).optional(),
     events: z
       .array(z.enum(eventIds))

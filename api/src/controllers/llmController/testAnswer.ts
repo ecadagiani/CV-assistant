@@ -8,8 +8,8 @@ import type { KnowledgeEntry, KnowledgeLimits } from './knowledgeSearch.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants.ts';
 import { mapAsync } from '../../utils/promise.ts';
-import { startAnswer } from './answer.ts';
-import { findKnowledges, getKnowledges } from './knowledgeSearch.ts';
+import { createAnswerStream } from './answer.ts';
+import { getKnowledgesByIds, searchKnowledges } from './knowledgeSearch.ts';
 
 type TestOptions = {
   /** Oldest first. */
@@ -28,13 +28,13 @@ export async function answerTestQuestion(
   question: string,
   { history, knowledgeLimits, model, promptTemplate }: TestOptions,
 ) {
-  const { knowledges, totalTokens } = await getKnowledges({ ...knowledgeLimits, question });
+  const { knowledges, totalTokens } = await searchKnowledges({ ...knowledgeLimits, question });
   const exchanges = await mapAsync(history, async ({ assistant, user }) => ({
     assistant,
     user,
-    ...(await getKnowledges({ ...knowledgeLimits, question: user })),
+    ...(await searchKnowledges({ ...knowledgeLimits, question: user })),
   }));
-  const { draft, previousKnowledges, prompt, stream } = await startAnswer({
+  const { previousKnowledges, prompt, stream, toolTrace } = await createAnswerStream({
     knowledges,
     model,
     previousMessages: exchanges.map(toPreviousMessage),
@@ -54,10 +54,10 @@ export async function answerTestQuestion(
     previousKnowledges,
     prompt,
     response,
-    searchedKnowledges: await findKnowledges(draft.searchedKnowledges),
+    searchedKnowledges: await getKnowledgesByIds(toolTrace.searchedKnowledges),
     /** Those of every embedding and of every request to the LLM. */
-    tokens: totalTokens + _.sumBy(exchanges, 'totalTokens') + draft.embeddingTokens + completionTokens,
-    toolCalls: draft.toolCalls,
+    tokens: totalTokens + _.sumBy(exchanges, 'totalTokens') + toolTrace.embeddingTokens + completionTokens,
+    toolCalls: toolTrace.toolCalls,
   };
 }
 

@@ -10,7 +10,7 @@ import { reindexEmbeddings } from './reindex.ts';
 import { reEmbedAllSemanticCache } from './semanticCache.ts';
 
 vi.mock('../../infra/redis/vectorIndexes.ts', () => ({ ensureVectorIndexes: vi.fn() }));
-vi.mock(import('./embedding.ts'), () => ({
+vi.mock('./embedding.ts', () => ({
   getEmbedding: vi.fn(() => Promise.resolve({ embedding: [0.1, 0.2], totalTokens: 2 })),
 }));
 vi.mock('./knowledge.ts', () => ({ reEmbedAllKnowledge: vi.fn(() => Promise.resolve(40)) }));

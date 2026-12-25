@@ -9,7 +9,7 @@ import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
 import { contentOf, EVENT_TIMEOUT_MS, nextEvent } from './helpers/chatEvents.ts';
 import { disconnect, useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
-import { scriptLlm, streamChat } from './helpers/fakeChatProvider.ts';
+import { scriptLlm, scriptPausedLlm } from './helpers/fakeChatProvider.ts';
 import { ask, connectVisitor } from './helpers/visitor.ts';
 
 useTestDatabase();
@@ -33,18 +33,13 @@ describe('an answer of the LLM', () => {
 
   it('should be stored whole when the visitor leaves before its end', async () => {
     const { conversationId, socket } = await connectVisitor();
-    const { promise: departure, resolve: resumeStream } = Promise.withResolvers<undefined>();
-    streamChat.mockImplementationOnce(async function* writeAroundDeparture() {
-      for (const text of ['Robin ', 'sails ']) yield { text, type: 'text' };
-      await departure;
-      for (const text of ['on ', 'Sundays.']) yield { text, type: 'text' };
-    });
+    const resumeWriting = scriptPausedLlm(['Robin ', 'sails '], ['on ', 'Sundays.']);
 
     const firstText = nextEvent(socket, 'send_stream');
     socket.emit('send_userMessage', { content: { text: 'Does Robin sail?' }, type: USER_MESSAGE_TYPE.DEFAULT });
     await firstText;
     await disconnect(socket);
-    resumeStream(undefined);
+    resumeWriting();
 
     // the visitor who comes back reads it in the conversation that POST /api/start gives
     await expect

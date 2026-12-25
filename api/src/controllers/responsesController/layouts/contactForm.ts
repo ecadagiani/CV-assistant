@@ -10,5 +10,5 @@ export const contactForm = defineLayout({
   input: () => INPUTS.CONTACT_SIMPLE({}),
   marker: () => '<contact_form/>',
   name: 'contact_form',
-  parameters: z.strictObject({}),
+  parametersSchema: z.strictObject({}),
 });

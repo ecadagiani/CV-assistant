@@ -11,7 +11,7 @@ import {
   getAverageConversationLength,
   getAverageConversationLengthPerDay,
 } from './conversations.ts';
-import { countLlmAnswersPerDay, getGenerationsLeft, getPricePerDay } from './llm.ts';
+import { countLlmAnswersPerDay, getLlmAnswersLeft, getPricePerDay } from './llm.ts';
 import { countFailuresPerDay, countIdsPerDay, getAnswerDurationsPerDay } from './messages.ts';
 import { monthsAgo } from './perDay.ts';
 import { countContactingUsersPerDay, countNewUsersPerDay } from './users.ts';
@@ -21,33 +21,31 @@ export async function getStats(): Promise<AdminStats> {
   const lastMonth = monthsAgo(1);
   const lastThreeMonths = monthsAgo(3);
   const lastYear = monthsAgo(12);
-  const generationsLeft = await getGenerationsLeft();
 
   return resolveValues<AdminStats>({
-    nbUsers: UserModel.countDocuments(),
-    nbConversations: ConversationModel.countDocuments(),
-    nbMessages: MessageModel.countDocuments(),
+    userCount: UserModel.countDocuments(),
+    conversationCount: ConversationModel.countDocuments(),
+    messageCount: MessageModel.countDocuments(),
     averageConversationLength: getAverageConversationLength(),
-    nbLlmLargeGenerationRemaining: generationsLeft.large,
-    nbLlmSlimGenerationRemaining: generationsLeft.slim,
+    llmAnswersLeft: getLlmAnswersLeft(),
 
-    nbNewUserPerDayEvolution: countNewUsersPerDay(lastYear),
-    nbUserAskContactPerDayEvolution: countContactingUsersPerDay(lastThreeMonths),
+    newUsersPerDay: countNewUsersPerDay(lastYear),
+    contactingUsersPerDay: countContactingUsersPerDay(lastThreeMonths),
 
-    nbLiveConversationPerDayEvolutionLastMonth: countLiveConversationsPerDay(lastMonth),
-    nbLiveConversationPerDayEvolutionLastYear: countLiveConversationsPerDay(lastYear),
-    averageConversationLengthPerDayEvolution: getAverageConversationLengthPerDay(lastYear),
-    ipCountryRepartition: countConversationsByCountry(),
-    originRepartition: countConversationsByOrigin(),
-    originPerDayEvolution: countConversationsByOriginPerDay(lastThreeMonths),
+    liveConversationsPerDayLastMonth: countLiveConversationsPerDay(lastMonth),
+    liveConversationsPerDayLastYear: countLiveConversationsPerDay(lastYear),
+    averageConversationLengthPerDay: getAverageConversationLengthPerDay(lastYear),
+    conversationsByCountry: countConversationsByCountry(),
+    conversationsByOrigin: countConversationsByOrigin(),
+    originsPerDay: countConversationsByOriginPerDay(lastThreeMonths),
 
-    nbQuestionIdPerDayEvolution: countIdsPerDay('questionId', lastThreeMonths),
-    nbResponseIdPerDayEvolution: countIdsPerDay('responseId', lastThreeMonths),
-    nbFallbackNErrorPerDayEvolution: countFailuresPerDay(lastMonth),
-    messageProcessDurationPerDayEvolution: getAnswerDurationsPerDay(lastMonth),
+    questionIdsPerDay: countIdsPerDay('questionId', lastThreeMonths),
+    responseIdsPerDay: countIdsPerDay('responseId', lastThreeMonths),
+    failuresPerDay: countFailuresPerDay(lastMonth),
+    answerDurationsPerDay: getAnswerDurationsPerDay(lastMonth),
 
-    nbLlmResponsePerDayEvolution: countLlmAnswersPerDay(lastThreeMonths),
-    pricePerDayEvolution: getPricePerDay(lastMonth),
+    llmAnswersPerDay: countLlmAnswersPerDay(lastThreeMonths),
+    pricePerDay: getPricePerDay(lastMonth),
   });
 }
 

@@ -19,11 +19,11 @@ export async function cleanDb() {
   const lastWeek = subWeeks(new Date(), 1);
   let date = startOfDay(subYears(new Date(), 1));
 
-  const deletions = [await cleanEmptyConversations(), await cleanOlderThanDate(date)];
+  const deletions = [await deleteSilentVisitors(), await deleteOlderThan(date)];
   let dataSizeGB = await getDataSizeGB();
   while (dataSizeGB > MAX_DB_SIZE_GB && addWeeks(date, 1) <= lastWeek) {
     date = addWeeks(date, 1);
-    deletions.push(await cleanOlderThanDate(date));
+    deletions.push(await deleteOlderThan(date));
     dataSizeGB = await getDataSizeGB();
   }
 
@@ -38,7 +38,7 @@ export async function cleanDb() {
 }
 
 /** Deletes the visitors gone for two days whose conversations hold at most one message, the welcome of the chat. */
-export async function cleanEmptyConversations() {
+export async function deleteSilentVisitors() {
   const visitors = await UserModel.aggregate<{ _id: Types.ObjectId; conversations: Types.ObjectId[] }>([
     { $match: { updatedAt: { $lte: subDays(new Date(), 2) } } },
     {
@@ -62,7 +62,7 @@ export async function cleanEmptyConversations() {
 }
 
 /** Deletes what was last updated on `date` or before, except a conversation with messages, or a user with conversations. */
-export async function cleanOlderThanDate(date: Date) {
+export async function deleteOlderThan(date: Date) {
   const isOld = { updatedAt: { $lte: date } };
   const { deletedCount: deletedLlmLimiter } = await LlmLimiterModel.deleteMany(isOld);
   const { deletedCount: deletedMessages } = await MessageModel.deleteMany(isOld);

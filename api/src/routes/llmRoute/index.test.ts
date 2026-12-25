@@ -1,13 +1,15 @@
 /** The LLM routes, called over HTTP with their controllers mocked. */
 import { describe, expect, it, vi } from 'vitest';
 
+import { SETTINGS } from '../../../test/helpers/fakeSettings.ts';
 import { ADMIN_AUTHORIZATION, useRouter } from '../../../test/helpers/httpServer.ts';
 import { populateKnowledgeBase } from '../../controllers/llmController/knowledge.ts';
 import { answerTestQuestion } from '../../controllers/llmController/testAnswer.ts';
+import { getSettings } from '../../controllers/settingController/index.ts';
 import { llmRouter } from './index.ts';
 
-vi.mock(import('../../controllers/llmController/knowledge.ts'), async (importOriginal) => ({
-  ...(await importOriginal()),
+vi.mock('../../controllers/llmController/knowledge.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   populateKnowledgeBase: vi.fn(() =>
     Promise.resolve({
       created: 1,
@@ -20,7 +22,7 @@ vi.mock(import('../../controllers/llmController/knowledge.ts'), async (importOri
     }),
   ),
 }));
-vi.mock(import('../../controllers/llmController/testAnswer.ts'), () => ({
+vi.mock('../../controllers/llmController/testAnswer.ts', () => ({
   answerTestQuestion: vi.fn(() =>
     Promise.resolve({
       knowledges: [{ distance: 0.25, knowledgeId: '1', knowledgeText: 'Robin hikes.' }],
@@ -135,13 +137,19 @@ describe('GET /llm/response', () => {
   });
 
   it('should take the settings for the parameters left out', async () => {
+    vi.mocked(getSettings).mockResolvedValue({
+      ...SETTINGS,
+      LLM_PROMPT: 'The prompt of the settings.',
+      LLM_SLIM_MODEL: 'openai:slim-test',
+    });
+
     await request('/response?question=Hobbies%3F', { headers: { authorization: ADMIN_AUTHORIZATION } });
 
     expect(answerTestQuestion).toHaveBeenCalledExactlyOnceWith('Hobbies?', {
       history: [],
       knowledgeLimits: { maxDistance: undefined, resultCount: undefined },
-      model: 'openai:gpt-6-luna',
-      promptTemplate: 'Date: {{datetime}}\nContext:\n{{knowledges}}\nQuestion: {{userQuestion}}',
+      model: 'openai:slim-test',
+      promptTemplate: 'The prompt of the settings.',
     });
   });
 

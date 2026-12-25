@@ -75,7 +75,7 @@ describe('the list of messages', () => {
   it.each([
     ['isError=true', ['error']],
     ['isError=false', ['fallback', 'contact', 'generated', 'cached', 'timeout', 'quota']],
-    ['isFallback=true', ['fallback', 'quota']],
+    ['isQuotaSpent=true', ['fallback', 'quota']],
     ['isContact=true', ['contact']],
     // the payload of a typed message is empty, or absent from an old one
     ['isFreeText=true', ['error', 'generated', 'cached', 'timeout', 'quota']],

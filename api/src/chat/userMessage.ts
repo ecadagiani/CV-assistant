@@ -14,8 +14,8 @@ export async function parseUserMessage(payload: unknown) {
     'USER_TEXT_MAX_LENGTH',
   );
   const language = textUpTo(3);
-  const question = z.object({ payload: textUpTo(128), text: textUpTo(USER_TEXT_INTENT_MAX_LENGTH) });
-  const contact = z.object({
+  const questionSchema = z.object({ payload: textUpTo(128), text: textUpTo(USER_TEXT_INTENT_MAX_LENGTH) });
+  const contactSchema = z.object({
     body: textUpTo(USER_CONTACT_BODY_MAX_LENGTH),
     email: textUpTo(USER_TEXT_MAX_LENGTH),
     name: textUpTo(USER_TEXT_MAX_LENGTH),
@@ -23,8 +23,8 @@ export async function parseUserMessage(payload: unknown) {
 
   return z
     .discriminatedUnion('type', [
-      z.object({ content: question, language, type: z.literal(USER_MESSAGE_TYPE.DEFAULT) }),
-      z.object({ content: contact, language, type: z.literal(USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND) }),
+      z.object({ content: questionSchema, language, type: z.literal(USER_MESSAGE_TYPE.DEFAULT) }),
+      z.object({ content: contactSchema, language, type: z.literal(USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND) }),
       z.object({ language, type: z.literal(USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL) }),
     ])
     .parse(payload);

@@ -1,3 +1,5 @@
+import type { InputType } from '@cv-assistant/contract/constants.ts';
+
 import { Types } from 'mongoose';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -6,8 +8,8 @@ import { selectRandomButtons } from '../../controllers/responsesController/butto
 import { initI18n } from '../../infra/i18n.ts';
 import { chooseButtons, setButtons } from './setButtons.ts';
 
-vi.mock(import('../../controllers/responsesController/buttons.ts'), async (importOriginal) => ({
-  ...(await importOriginal()),
+vi.mock('../../controllers/responsesController/buttons.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   selectRandomButtons: vi.fn(() => [{ payload: 'hobbies', text: 'hobbies' }]),
 }));
 
@@ -25,7 +27,9 @@ describe('chooseButtons', () => {
   });
 
   it.each([
-    ['a contact form', fakeMessage({ input: { data: {}, type: 'CONTACT_SIMPLE' } })],
+    ['the contact form', fakeMessage({ input: { data: {}, type: 'CONTACT_SIMPLE' } })],
+    // no other form exists yet
+    ['any other form', fakeMessage({ input: { data: {}, type: 'NEWSLETTER' as InputType } })],
     ['a new start', fakeMessage({ questionId: 'Q_RESTART' })],
   ])('should propose nothing under %s', (_case, message) => {
     expect(chooseButtons(message, [])).toStrictEqual([]);
@@ -35,6 +39,12 @@ describe('chooseButtons', () => {
     const message = fakeMessage({ questionId: 'Q_SKILLS', responseId: 'R_SKILLS' });
 
     expect(chooseButtons(message, [])).toStrictEqual([{ payload: 'hobbies', text: { en: 'Hobbies', fr: 'Loisirs' } }]);
+  });
+
+  it('should propose buttons when the message has an input without type, as Mongoose gives it', () => {
+    const message = fakeMessage({ input: {}, questionId: 'Q_SKILLS', responseId: 'R_SKILLS' });
+
+    expect(chooseButtons(message, [])).toMatchObject([{ payload: 'hobbies' }]);
   });
 
   it('should not propose the question just asked, and avoid those already asked or proposed', () => {

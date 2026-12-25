@@ -18,8 +18,8 @@ describe('getFigures', () => {
   it.each([
     [null, '—'],
     [0, '0'],
-  ])('should show %s generations left as "%s"', (nbLlmLargeGenerationRemaining, value) => {
-    const figures = getFigures({ ...STATS_EMPTY, nbLlmLargeGenerationRemaining });
+  ])('should show %s generations left as "%s"', (large, value) => {
+    const figures = getFigures({ ...STATS_EMPTY, llmAnswersLeft: { large, slim: 5 } });
 
     expect(figures).toContainEqual({ span: 'half', title: 'Large LLM generations left this month', value });
   });

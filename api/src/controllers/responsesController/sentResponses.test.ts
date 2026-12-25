@@ -4,9 +4,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { fakeMessage, textMessage } from '../../../test/helpers/chatFakes.ts';
 import { initI18n } from '../../infra/i18n.ts';
 import {
+  formatAnswerToFront,
   formatConversationToFront,
   formatErrorResponseToFront,
-  formatModelMessageToFront,
   formatWaitingMessageToFront,
   getLanguageSource,
 } from './sentResponses.ts';
@@ -15,7 +15,7 @@ beforeAll(async () => {
   await initI18n();
 });
 
-describe('formatModelMessageToFront', () => {
+describe('formatAnswerToFront', () => {
   it('should send the answer with its buttons, its input and its language', () => {
     const message = fakeMessage({
       _id: new Types.ObjectId('0000000000000000000000e1'),
@@ -27,7 +27,7 @@ describe('formatModelMessageToFront', () => {
       responses: [{ content: 'Bonjour', type: 'TEXT_RESPONSE' }],
     });
 
-    const answer = formatModelMessageToFront(message, { messages: [message] });
+    const answer = formatAnswerToFront(message, { messages: [message] });
 
     expect(answer).toStrictEqual({
       buttons: [{ payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } }],

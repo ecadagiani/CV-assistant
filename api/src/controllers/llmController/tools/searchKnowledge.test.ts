@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { fakeToolContext } from '../../../../test/helpers/fakeToolContext.ts';
 import { getSetting } from '../../settingController/index.ts';
-import { getKnowledges } from '../knowledgeSearch.ts';
+import { searchKnowledges } from '../knowledgeSearch.ts';
 import { searchKnowledge } from './searchKnowledge.ts';
 
-vi.mock(import('../knowledgeSearch.ts'), () => ({
-  getKnowledges: vi.fn(() =>
+vi.mock('../knowledgeSearch.ts', () => ({
+  searchKnowledges: vi.fn(() =>
     Promise.resolve({
       knowledges: [
         { distance: 0.1, knowledgeId: '1', knowledgeText: 'Robin hikes in the Alps.' },
@@ -49,7 +49,7 @@ describe('search_knowledge', () => {
     await searchKnowledge.run({ query: 'Where does Robin hike?' }, fakeToolContext());
 
     expect(getSetting).toHaveBeenCalledExactlyOnceWith('LLM_KNOWLEDGE_SEARCH_COUNT');
-    expect(getKnowledges).toHaveBeenCalledExactlyOnceWith({ question: 'Where does Robin hike?', resultCount: 4 });
+    expect(searchKnowledges).toHaveBeenCalledExactlyOnceWith({ question: 'Where does Robin hike?', resultCount: 4 });
   });
 
   it('should record the entries it finds before those of the earlier searches', async () => {
@@ -57,7 +57,7 @@ describe('search_knowledge', () => {
 
     await searchKnowledge.run({ query: 'Where does Robin hike?' }, context);
 
-    expect(context.draft.searchedKnowledges).toStrictEqual(['1', '2', '3', '9']);
+    expect(context.toolTrace.searchedKnowledges).toStrictEqual(['1', '2', '3', '9']);
   });
 
   it('should add its tokens to those of the earlier searches', async () => {
@@ -65,13 +65,13 @@ describe('search_knowledge', () => {
 
     await searchKnowledge.run({ query: 'Where does Robin hike?' }, context);
 
-    expect(context.draft.embeddingTokens).toBe(7);
+    expect(context.toolTrace.embeddingTokens).toBe(7);
   });
 
   it.each([[{}], [{ query: ' ' }], [{ query: 'a'.repeat(301) }], [{ limit: 5, query: 'zebu' }]])(
     'should refuse the input %j',
     (input) => {
-      expect(searchKnowledge.input.safeParse(input).success).toBe(false);
+      expect(searchKnowledge.inputSchema.safeParse(input).success).toBe(false);
     },
   );
 });

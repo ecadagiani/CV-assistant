@@ -9,11 +9,11 @@ export type TrainingPhrase = protos.google.cloud.dialogflow.v2.Intent.ITrainingP
 
 // a file that lacks a language would leave its intent written in the other one only
 const phrases = z.array(z.string()).nonempty();
-const intentFile = z.object({ en: phrases, fr: phrases, intentName: z.string().nonempty() });
+const intentFileSchema = z.object({ en: phrases, fr: phrases, intentName: z.string().nonempty() });
 
 /** Reads the name and the training phrases of an intent in resources/NLU. */
-export function readIntentFile(name: string): z.infer<typeof intentFile> {
-  return intentFile.parse(readJson(`${RESOURCES_DIR}/NLU/${name}.json`));
+export function readIntentFile(name: string): z.infer<typeof intentFileSchema> {
+  return intentFileSchema.parse(readJson(`${RESOURCES_DIR}/NLU/${name}.json`));
 }
 
 /**

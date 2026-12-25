@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
 
+import { SETTINGS } from '../../test/helpers/fakeSettings.ts';
+import { getSettings } from '../controllers/settingController/index.ts';
 import { parseUserMessage } from './userMessage.ts';
 
 describe('parseUserMessage', () => {
@@ -74,12 +76,18 @@ describe('parseUserMessage', () => {
 
   it.each([
     { field: 'payload', maxLength: 128, type: 'DEFAULT' },
-    { field: 'text', maxLength: 256, type: 'DEFAULT' },
-    { field: 'body', maxLength: 8192, type: 'CONTACT_SIMPLE_SEND' },
-    { field: 'email', maxLength: 256, type: 'CONTACT_SIMPLE_SEND' },
-    { field: 'name', maxLength: 256, type: 'CONTACT_SIMPLE_SEND' },
+    { field: 'text', maxLength: 30, type: 'DEFAULT' },
+    { field: 'body', maxLength: 50, type: 'CONTACT_SIMPLE_SEND' },
+    { field: 'email', maxLength: 20, type: 'CONTACT_SIMPLE_SEND' },
+    { field: 'name', maxLength: 20, type: 'CONTACT_SIMPLE_SEND' },
   ])('should cut the $field after $maxLength characters', async ({ field, maxLength, type }) => {
-    const payload = { content: { [field]: 'a'.repeat(9000) }, type };
+    vi.mocked(getSettings).mockResolvedValue({
+      ...SETTINGS,
+      USER_CONTACT_BODY_MAX_LENGTH: 50,
+      USER_TEXT_INTENT_MAX_LENGTH: 30,
+      USER_TEXT_MAX_LENGTH: 20,
+    });
+    const payload = { content: { [field]: 'a'.repeat(200) }, type };
 
     expect(await parseUserMessage(payload)).toMatchObject({ content: { [field]: 'a'.repeat(maxLength) } });
   });

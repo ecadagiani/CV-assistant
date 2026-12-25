@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getSetting } from '../settingController/index.ts';
 import { createPrompt } from './prompt.ts';
 
 beforeEach(() => {
@@ -12,6 +13,8 @@ afterEach(() => {
 
 describe('createPrompt', () => {
   it('should fill the LLM_PROMPT setting when no template is given', async () => {
+    vi.mocked(getSetting).mockResolvedValue('{{datetime}} | {{knowledges}} | {{userQuestion}}');
+
     const prompt = await createPrompt(
       [
         { knowledgeId: '1', knowledgeText: 'Robin climbs.' },
@@ -20,9 +23,7 @@ describe('createPrompt', () => {
       'Why?',
     );
 
-    expect(prompt).toMatch(
-      /^Date: Sat May 02 2026 10:30:00 GMT.*\nContext:\nRobin climbs\.\nRobin hikes\.\nQuestion: Why\?$/,
-    );
+    expect(prompt).toMatch(/^Sat May 02 2026 10:30:00 GMT.* \| Robin climbs\.\nRobin hikes\. \| Why\?$/);
   });
 
   it('should fill the given template instead of the setting', async () => {

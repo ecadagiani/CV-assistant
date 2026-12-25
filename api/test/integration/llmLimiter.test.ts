@@ -16,6 +16,7 @@ import { ConversationModel } from '../../src/models/conversation.ts';
 import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
 import { UserModel } from '../../src/models/user.ts';
 import { useTestDatabase } from './helpers/database.ts';
+import { changeSetting } from './helpers/settings.ts';
 
 useTestDatabase();
 
@@ -72,12 +73,27 @@ describe('the limits of a new visitor', () => {
     expect(await getLlmUserLimit(NOW)).toStrictEqual({ largeModelLimit, slimModelLimit: 15 });
   });
 
+  it('should be no large answer when the budget is spent, even if nobody new has come for 14 days', async () => {
+    await createLimiters(1, { largeModelCount: 1000 });
+    // the raw collection: Mongoose never changes createdAt
+    await LlmLimiterModel.collection.updateOne({}, { $set: { createdAt: new Date(2026, 1, 20) } });
+
+    expect(await getAverageLlmUserPerDay(NOW)).toBe(0);
+    expect(await getLlmUserLimit(NOW)).toStrictEqual({ largeModelLimit: 0, slimModelLimit: 15 });
+  });
+
   it('should be lower for the slim model too when the month has spent almost all of its 6000', async () => {
     await createLimiters(13);
     await createLimiters(1, { slimModelCount: 5800 });
 
     // the 200 left, shared by the 20 visitors to come
     expect(await getLlmUserLimit(NOW)).toStrictEqual({ largeModelLimit: 5, slimModelLimit: 10 });
+  });
+
+  it('should be the default ones when the budget typed in the admin is not a number', async () => {
+    await changeSetting('LLM_LARGE_MODEL_GLOBAL_LIMIT', '10 000');
+
+    expect(await getLlmUserLimit(NOW)).toStrictEqual({ largeModelLimit: 5, slimModelLimit: 15 });
   });
 
   it('should count the days left from the date given, not from the clock', async () => {

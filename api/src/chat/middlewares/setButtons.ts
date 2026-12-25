@@ -35,12 +35,17 @@ export function chooseButtons(message: ChatMessage, previousMessages: MessageDoc
   // the page was opened again: it finds its last buttons
   if (responseId === RESPONSE_ID.R_EMPTY && lastAnswer) return lastAnswer.buttons;
   if (isInitiate) return [BUTTONS.SUMMARY, BUTTONS.PDF_CV, BUTTONS.ALL_POSSIBILITIES].map(translateButton);
-  if (input?.type === INPUT_TYPE.CONTACT_SIMPLE || questionId === QUESTION_ID.Q_RESTART) return [];
+  if (isForm(input) || questionId === QUESTION_ID.Q_RESTART) return [];
 
   const rules = getSelectionRules(questionId, previousMessages);
   return responseId === RESPONSE_ID.R_LLM || responseId === RESPONSE_ID.R_LLM_QUOTA
     ? chooseLlmButtons(message, rules)
     : selectRandomButtons(BUTTONS_COUNT, rules).map(translateButton);
+}
+
+/** Whether a form takes the place of the text field. Mongoose gives an object without type when there is no input. */
+function isForm(input: ChatMessage['input']): boolean {
+  return (input?.type ?? INPUT_TYPE.DEFAULT) !== INPUT_TYPE.DEFAULT;
 }
 
 /** Never the question just asked, and preferably one that the visitor has neither asked nor seen on a button. */

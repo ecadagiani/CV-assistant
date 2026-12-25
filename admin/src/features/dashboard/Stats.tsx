@@ -14,7 +14,7 @@ import { getFigures } from './figures';
 function Stats({ stats }: { stats: AdminStats }) {
   return (
     <>
-      {stats.nbConversations === 0 && (
+      {stats.conversationCount === 0 && (
         <Notice title="No conversation yet">The charts fill in as visitors chat with the assistant.</Notice>
       )}
       <CardGrid>

@@ -12,8 +12,8 @@ vi.mock('src/services/api', { spy: true });
 describe('Dashboard', () => {
   it('should show the new figures when the visitor refreshes them', async () => {
     vi.mocked(adminFetch)
-      .mockResolvedValueOnce({ ...STATS_EMPTY, nbUsers: 12 })
-      .mockResolvedValueOnce({ ...STATS_EMPTY, nbUsers: 13 });
+      .mockResolvedValueOnce({ ...STATS_EMPTY, userCount: 12 })
+      .mockResolvedValueOnce({ ...STATS_EMPTY, userCount: 13 });
     render(
       <Theme>
         <Dashboard />

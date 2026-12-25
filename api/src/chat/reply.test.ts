@@ -9,6 +9,7 @@ import { answerWithError } from './answerWithError.ts';
 import { createMessage } from './createMessage.ts';
 import { replyToVisitor } from './reply.ts';
 import { runChain } from './runChain.ts';
+import { refreshConversation } from './storedConversation.ts';
 
 vi.mock('../controllers/ipController.ts', () => ({
   isCountryBanned: vi.fn(() => Promise.resolve(false)),
@@ -18,11 +19,13 @@ vi.mock('./answerWithError.ts', () => ({ answerWithError: vi.fn() }));
 vi.mock('./chains.ts', () => ({ REPLY_CHAIN: ['the steps of a reply'] }));
 vi.mock('./createMessage.ts', () => ({ createMessage: vi.fn() }));
 vi.mock('./runChain.ts', () => ({ runChain: vi.fn() }));
+vi.mock('./storedConversation.ts', () => ({ refreshConversation: vi.fn() }));
 
 const HELLO = { content: { text: 'hello' }, language: 'en', type: 'DEFAULT' };
 
 beforeAll(initI18n);
 beforeEach(() => {
+  vi.mocked(refreshConversation).mockResolvedValue(fakeConversation());
   vi.spyOn(rateLimiters.messagePerUser, 'request').mockResolvedValue({ isAllowed: true });
   vi.spyOn(rateLimiters.replyPerUser, 'request').mockResolvedValue({ isAllowed: true });
 });
@@ -32,9 +35,10 @@ describe('replyToVisitor', () => {
     const conversation = fakeConversation();
     const message = fakeMessage();
     const socket = fakeSocket();
+    vi.mocked(refreshConversation).mockResolvedValue(conversation);
     vi.mocked(createMessage).mockResolvedValue(message);
 
-    await replyToVisitor({ conversation, socket }, HELLO);
+    await replyToVisitor({ conversation: fakeConversation(), socket }, HELLO);
 
     expect(createMessage).toHaveBeenCalledExactlyOnceWith(conversation, {
       content: { payload: '', text: 'hello' },
@@ -48,10 +52,11 @@ describe('replyToVisitor', () => {
     const conversation = fakeConversation();
     const message = fakeMessage();
     const socket = fakeSocket();
+    vi.mocked(refreshConversation).mockResolvedValue(conversation);
     vi.mocked(createMessage).mockResolvedValue(message);
     vi.mocked(runChain).mockRejectedValue(new Error('Dialogflow down'));
 
-    await replyToVisitor({ conversation, socket }, HELLO);
+    await replyToVisitor({ conversation: fakeConversation(), socket }, HELLO);
 
     expect(answerWithError).toHaveBeenCalledExactlyOnceWith(new Error('Dialogflow down'), {
       conversation,
@@ -63,8 +68,9 @@ describe('replyToVisitor', () => {
   it('should answer with an error when the message is invalid', async () => {
     const conversation = fakeConversation();
     const socket = fakeSocket();
+    vi.mocked(refreshConversation).mockResolvedValue(conversation);
 
-    await replyToVisitor({ conversation, socket }, 'not a message');
+    await replyToVisitor({ conversation: fakeConversation(), socket }, 'not a message');
 
     expect(answerWithError).toHaveBeenCalledExactlyOnceWith(expect.any(Error), {
       conversation,

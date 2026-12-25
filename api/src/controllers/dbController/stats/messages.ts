@@ -1,9 +1,11 @@
+import type { AdminStats } from '@cv-assistant/contract/admin.ts';
+
 import _ from 'lodash';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import { FALLBACK_RESPONSE_IDS } from '../../../models/message/fallbackResponseIds.ts';
 import { MessageModel } from '../../../models/message/index.ts';
+import { QUOTA_SPENT_RESPONSE_IDS } from '../../../models/message/quotaSpentResponseIds.ts';
 import { countIf, perDay } from './perDay.ts';
 
 /** The messages of each day, by the id of their question or of their answer. */
@@ -19,34 +21,26 @@ export async function countIdsPerDay(field: 'questionId' | 'responseId', since: 
 /** The failed answers of each day, by kind. */
 export function countFailuresPerDay(since: Date) {
   return perDay(MessageModel, {
-    emptyDay: { isError: 0, isFallback: 0, isLlmTimeout: 0 },
+    emptyDay: { errors: 0, llmTimeouts: 0, quotaSpent: 0 },
     group: {
-      isError: countIf({ $eq: ['$responseId', RESPONSE_ID.R_ERROR] }),
-      isFallback: countIf({ $in: ['$responseId', FALLBACK_RESPONSE_IDS] }),
-      isLlmTimeout: countIf({ $eq: ['$responseId', RESPONSE_ID.R_LLM_TIMEOUT] }),
+      errors: countIf({ $eq: ['$responseId', RESPONSE_ID.R_ERROR] }),
+      llmTimeouts: countIf({ $eq: ['$responseId', RESPONSE_ID.R_LLM_TIMEOUT] }),
+      quotaSpent: countIf({ $in: ['$responseId', QUOTA_SPENT_RESPONSE_IDS] }),
     },
     since,
   });
 }
 
-/** Null for a day whose messages were never answered. */
-type Durations = {
-  processDurationAvg?: null | number;
-  processDurationMax?: null | number;
-  processDurationMin?: null | number;
-  /** The first quartile, the median and the third quartile. */
-  processDurationPercentile?: (null | number)[];
-};
+type Durations = Omit<AdminStats['answerDurationsPerDay'][number], 'date'>;
 
 /** How long the answers of each day took, in ms, without those that wait for the contact email to be sent. */
 export function getAnswerDurationsPerDay(since: Date) {
   const duration = { $subtract: ['$repliedAt', '$receivedAt'] };
   return perDay<Durations>(MessageModel, {
     group: {
-      processDurationAvg: { $avg: duration },
-      processDurationMax: { $max: duration },
-      processDurationMin: { $min: duration },
-      processDurationPercentile: { $percentile: { input: duration, method: 'approximate', p: [0.25, 0.5, 0.75] } },
+      max: { $max: duration },
+      min: { $min: duration },
+      quartiles: { $percentile: { input: duration, method: 'approximate', p: [0.25, 0.5, 0.75] } },
     },
     match: { responseId: { $ne: RESPONSE_ID.R_SEND_CONTACT_SIMPLE } },
     since,

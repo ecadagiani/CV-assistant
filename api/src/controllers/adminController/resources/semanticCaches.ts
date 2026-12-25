@@ -14,7 +14,7 @@ import { updateSemanticCacheEmbedding } from '../../llmController/semanticCache.
 import { objectId } from '../requestSchemas/index.ts';
 import { DATE_FILTERS, readString } from './shared.ts';
 
-const query = matches<AdminSemanticCacheQuery>()(
+const querySchema = matches<AdminSemanticCacheQuery>()(
   z.strictObject({
     _id: objectId.optional(),
     distance: z.number().optional(),
@@ -24,7 +24,7 @@ const query = matches<AdminSemanticCacheQuery>()(
   }),
 );
 
-const response = matches<AdminSemanticCacheResponse>()(
+const responseSchema = matches<AdminSemanticCacheResponse>()(
   z.strictObject({
     _id: objectId.optional(),
     language: z.string().optional(),
@@ -51,12 +51,12 @@ export const semanticCaches: AdminResource = {
   listFields: ['question', 'responses', 'isVerified', 'shouldUseCache', 'createdAt', 'updatedAt'],
   model: SemanticCacheModel,
   name: 'semantic-caches',
-  updateBody: matches<AdminSemanticCacheInput>()(
+  updateBodySchema: matches<AdminSemanticCacheInput>()(
     z.strictObject({
       isVerified: z.boolean(),
-      queries: z.array(query),
+      queries: z.array(querySchema),
       question: z.string(),
-      responses: z.array(response),
+      responses: z.array(responseSchema),
       shouldUseCache: z.boolean(),
     }),
   ),

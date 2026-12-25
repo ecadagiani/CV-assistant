@@ -8,6 +8,7 @@ import {
   detectLanguageWithGoogle,
   getEntityValue,
 } from './nluController.ts';
+import { getSetting } from './settingController/index.ts';
 
 const google = vi.hoisted(() => ({
   detect: vi.fn(),
@@ -98,12 +99,13 @@ describe('detectDialogflowIntent', () => {
     expect(google.detectIntent).not.toHaveBeenCalled();
   });
 
-  it('should fail when Dialogflow does not answer within 5 seconds', async () => {
+  it('should fail when Dialogflow does not answer within DIALOGFLOW_TIMEOUT', async () => {
     vi.useFakeTimers();
+    vi.mocked(getSetting).mockResolvedValue(2000);
     google.detectIntent.mockReturnValue(new Promise(() => undefined));
 
     const failure = detectDialogflowIntent(fakeConversation(), 'en', 'hi').catch((error: unknown) => error);
-    await vi.advanceTimersByTimeAsync(5000);
+    await vi.advanceTimersByTimeAsync(2000);
 
     expect(await failure).toBeInstanceOf(TimeoutError);
   });
@@ -158,12 +160,13 @@ describe('detectLanguageWithGoogle', () => {
     expect(await detectLanguageWithGoogle('Was macht Robin?')).toBe('de');
   });
 
-  it('should send only the first words of a long text, since Google bills each character', async () => {
+  it('should send only the words that hold the first DETECT_LANGUAGE_MAX_CHAR characters, since Google bills each one', async () => {
+    vi.mocked(getSetting).mockResolvedValue(12);
     google.detect.mockResolvedValue([{ language: 'de' }]);
 
-    await detectLanguageWithGoogle('Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Wort Ende');
+    await detectLanguageWithGoogle('Was macht Robin am Wochenende?');
 
-    expect(google.detect).toHaveBeenCalledExactlyOnceWith('Wort Wort Wort Wort Wort Wort Wort Wort Wort');
+    expect(google.detect).toHaveBeenCalledExactlyOnceWith('Was macht Robin');
   });
 
   it('should give null when Google finds no language', async () => {

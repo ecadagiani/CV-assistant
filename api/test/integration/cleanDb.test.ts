@@ -2,7 +2,7 @@
 import { Types } from 'mongoose';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { cleanEmptyConversations, cleanOlderThanDate } from '../../src/controllers/dbController/cleanDb/index.ts';
+import { deleteOlderThan, deleteSilentVisitors } from '../../src/controllers/dbController/cleanDb/index.ts';
 import { ConversationModel } from '../../src/models/conversation.ts';
 import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
@@ -41,7 +41,7 @@ beforeEach(async () => {
   await UserModel.deleteMany({});
 });
 
-describe('cleanEmptyConversations', () => {
+describe('deleteSilentVisitors', () => {
   it('should delete the visitors gone for two days who never wrote', async () => {
     const [gone, here] = [daysAgo(3), daysAgo(1)];
     await storeVisitor({ conversation: gone, messages: [], user: gone });
@@ -49,19 +49,19 @@ describe('cleanEmptyConversations', () => {
     const recent = await storeVisitor({ conversation: here, messages: [], user: here });
     const talkative = await storeVisitor({ conversation: gone, messages: [gone, gone], user: gone });
 
-    const deletions = await cleanEmptyConversations();
+    const deletions = await deleteSilentVisitors();
 
     expect(deletions).toStrictEqual({ deletedConversations: 2, deletedMessages: 1, deletedUsers: 2 });
     expect(await UserModel.distinct('_id')).toStrictEqual([recent.user, talkative.user]);
   });
 });
 
-describe('cleanOlderThanDate', () => {
+describe('deleteOlderThan', () => {
   it('should delete the old messages and the old LLM limiters', async () => {
     const { conversation } = await storeVisitor({ conversation: RECENT, messages: [OLD, RECENT], user: RECENT });
     await LlmLimiterModel.collection.insertMany([{ updatedAt: OLD }, { updatedAt: RECENT }]);
 
-    const deletions = await cleanOlderThanDate(A_YEAR_AGO);
+    const deletions = await deleteOlderThan(A_YEAR_AGO);
 
     expect(deletions).toMatchObject({ deletedLlmLimiter: 1, deletedMessages: 1 });
     expect(await MessageModel.countDocuments({ conversation })).toBe(1);
@@ -71,7 +71,7 @@ describe('cleanOlderThanDate', () => {
   it('should delete an old user, with their conversation, when all their messages are old', async () => {
     const { conversation, user } = await storeVisitor({ conversation: OLD, messages: [OLD, OLD], user: OLD });
 
-    const deletions = await cleanOlderThanDate(A_YEAR_AGO);
+    const deletions = await deleteOlderThan(A_YEAR_AGO);
 
     expect(deletions).toStrictEqual({
       deletedConversations: 1,
@@ -86,7 +86,7 @@ describe('cleanOlderThanDate', () => {
   it('should keep an old conversation, and its user, when it still has a recent message', async () => {
     const { conversation, user } = await storeVisitor({ conversation: OLD, messages: [OLD, RECENT], user: OLD });
 
-    const deletions = await cleanOlderThanDate(A_YEAR_AGO);
+    const deletions = await deleteOlderThan(A_YEAR_AGO);
 
     expect(deletions).toStrictEqual({
       deletedConversations: 0,
@@ -101,7 +101,7 @@ describe('cleanOlderThanDate', () => {
   it('should keep an old user when their conversation is recent, even empty', async () => {
     const { user } = await storeVisitor({ conversation: RECENT, messages: [], user: OLD });
 
-    const deletions = await cleanOlderThanDate(A_YEAR_AGO);
+    const deletions = await deleteOlderThan(A_YEAR_AGO);
 
     expect(deletions).toMatchObject({ deletedConversations: 0, deletedUsers: 0 });
     expect(await UserModel.exists({ _id: user })).not.toBeNull();
@@ -110,7 +110,7 @@ describe('cleanOlderThanDate', () => {
   it('should delete an old empty conversation, and keep its user when they are recent', async () => {
     const { conversation, user } = await storeVisitor({ conversation: OLD, messages: [], user: RECENT });
 
-    const deletions = await cleanOlderThanDate(A_YEAR_AGO);
+    const deletions = await deleteOlderThan(A_YEAR_AGO);
 
     expect(deletions).toMatchObject({ deletedConversations: 1, deletedUsers: 0 });
     expect(await ConversationModel.exists({ _id: conversation })).toBeNull();
@@ -124,7 +124,7 @@ describe('cleanOlderThanDate', () => {
       { _id: recentUser, conversations: [], updatedAt: RECENT },
     ]);
 
-    const deletions = await cleanOlderThanDate(A_YEAR_AGO);
+    const deletions = await deleteOlderThan(A_YEAR_AGO);
 
     expect(deletions).toMatchObject({ deletedConversations: 0, deletedUsers: 1 });
     expect(await UserModel.distinct('_id')).toStrictEqual([recentUser]);
@@ -136,7 +136,7 @@ describe('cleanOlderThanDate', () => {
     const kept = await storeVisitor({ conversation: justAfter, messages: [justAfter], user: justAfter });
     await LlmLimiterModel.collection.insertMany([{ updatedAt: A_YEAR_AGO }, { updatedAt: justAfter }]);
 
-    const deletions = await cleanOlderThanDate(A_YEAR_AGO);
+    const deletions = await deleteOlderThan(A_YEAR_AGO);
 
     expect(deletions).toStrictEqual({
       deletedConversations: 1,

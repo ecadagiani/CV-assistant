@@ -5,19 +5,18 @@ import type { Socket } from 'socket.io';
 import { Server } from 'socket.io';
 import { z } from 'zod';
 
-import type { PopulatedConversation } from '../models/conversation.ts';
 import type { ChatSocket, Visitor } from './types.ts';
 
 import { FRONT_URL } from '../config.ts';
 import { SUPPORTED_LANGUAGES } from '../constants.ts';
 import { rateLimiters } from '../infra/rateLimiters.ts';
-import { ConversationModel } from '../models/conversation.ts';
 import { UserModel } from '../models/user.ts';
 import { logError, logInfo } from '../utils/logger.ts';
 import { validObjectId } from '../utils/objectId.ts';
 import { greetVisitor } from './greet.ts';
 import { logContextOf } from './logContext.ts';
 import { replyToVisitor } from './reply.ts';
+import { loadConversation } from './storedConversation.ts';
 
 /** The API sends its dates as Date objects, which Socket.IO serializes. Nothing received is trusted. */
 export type VisitorSocket = Socket<Unvalidated<ClientToServerEvents>, ServerToClientEvents<Date | string>>;
@@ -74,20 +73,14 @@ export async function enterConversation(socket: VisitorSocket, visitor: Visitor,
   }
 }
 
-async function loadConversation(id: string): Promise<PopulatedConversation> {
-  const conversation = await ConversationModel.findByIdWithPopulate(id);
-  if (!conversation) throw new Error(`Unknown conversation: ${id}`);
-  return conversation;
-}
-
 function toChatSocket(socket: VisitorSocket): ChatSocket {
   return {
     handshake: socket.handshake,
     sendResponses(serverResponses) {
       socket.emit('send_responses', serverResponses);
     },
-    sendStream(messageId, content, isDone) {
-      socket.emit('send_stream', { content, isDone, messageId });
+    sendStream(sentResponseId, content, isDone) {
+      socket.emit('send_stream', { content, isDone, messageId: sentResponseId });
     },
   };
 }

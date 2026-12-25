@@ -6,8 +6,8 @@ import { getSettings } from '../settingController/index.ts';
 import { getEmbedding, getVectorStore } from './embedding.ts';
 import { getEmbeddingProvider } from './providers/index.ts';
 
-vi.mock(import('./providers/index.ts'), async (importOriginal) => ({
-  ...(await importOriginal()),
+vi.mock('./providers/index.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   getEmbeddingProvider: vi.fn(),
 }));
 

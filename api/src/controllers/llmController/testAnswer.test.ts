@@ -1,20 +1,20 @@
 import { Readable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 
-import { getKnowledges } from './knowledgeSearch.ts';
+import { searchKnowledges } from './knowledgeSearch.ts';
 import { answerTestQuestion } from './testAnswer.ts';
 
-vi.mock(import('./knowledgeSearch.ts'), () => ({
-  findKnowledges: vi.fn(() => Promise.resolve([])),
-  getKnowledges: vi.fn(() => Promise.resolve({ knowledges: [], totalTokens: 3 })),
+vi.mock('./knowledgeSearch.ts', () => ({
+  getKnowledgesByIds: vi.fn(() => Promise.resolve([])),
+  searchKnowledges: vi.fn(() => Promise.resolve({ knowledges: [], totalTokens: 3 })),
 }));
-vi.mock(import('./answer.ts'), () => ({
-  startAnswer: vi.fn(() =>
+vi.mock('./answer.ts', () => ({
+  createAnswerStream: vi.fn(() =>
     Promise.resolve({
-      draft: { embeddingTokens: 5, searchedKnowledges: [], toolCalls: [] },
       previousKnowledges: [],
       prompt: 'Robin hikes.',
       stream: Readable.from([{ isDone: true, text: 'Yes.', totalTokens: 40 }]) as never,
+      toolTrace: { embeddingTokens: 5, searchedKnowledges: [], toolCalls: [] },
     }),
   ),
 }));
@@ -30,7 +30,7 @@ describe('answerTestQuestion', () => {
   it('should search the knowledge base for the history within the limits of the question', async () => {
     await answerTestQuestion('Alone?', OPTIONS);
 
-    expect(vi.mocked(getKnowledges).mock.calls).toStrictEqual([
+    expect(vi.mocked(searchKnowledges).mock.calls).toStrictEqual([
       [{ maxDistance: 0.1, question: 'Alone?', resultCount: 2 }],
       [{ maxDistance: 0.1, question: 'Does Robin hike?', resultCount: 2 }],
     ]);

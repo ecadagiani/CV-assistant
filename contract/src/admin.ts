@@ -86,45 +86,39 @@ export type AdminDayIds = { date: string; ids?: Record<string, number> | undefin
  * average, a minimum, a maximum or a percentile over no value, and what JSON makes of NaN.
  */
 export type AdminStats = {
+  /** In ms. The maximum, the minimum and each quartile are null on a day whose messages were never answered. */
+  answerDurationsPerDay: {
+    date: string;
+    max?: null | number | undefined;
+    min?: null | number | undefined;
+    /** The first quartile, the median and the third quartile. */
+    quartiles?: (null | number)[] | undefined;
+  }[];
   averageConversationLength: number;
-  averageConversationLengthPerDayEvolution: { average?: null | number | undefined; date: string }[];
-  ipCountryRepartition: { count: number; country: string }[];
-  messageProcessDurationPerDayEvolution?:
-    | {
-        date: string;
-        /** Null, as the minimum, the maximum and each percentile, on a day whose messages have no `repliedAt`. */
-        processDurationAvg?: null | number | undefined;
-        processDurationMax?: null | number | undefined;
-        processDurationMin?: null | number | undefined;
-        /** [firstQuartile, median, thirdQuartile] */
-        processDurationPercentile?: (null | number)[] | undefined;
-      }[]
-    | undefined;
-  nbConversations: number;
-  nbFallbackNErrorPerDayEvolution: { date: string; isError: number; isFallback: number; isLlmTimeout: number }[];
-  nbLiveConversationPerDayEvolutionLastMonth: AdminDayCount[];
-  nbLiveConversationPerDayEvolutionLastYear: AdminDayCount[];
-  /** The global limit setting minus this month's consumption: null when the setting is not a number. */
-  nbLlmLargeGenerationRemaining: null | number;
-  nbLlmResponsePerDayEvolution?:
-    { date: string; isCached: number; isLargeGenerated: number; isSlimGenerated: number }[] | undefined;
-  nbLlmSlimGenerationRemaining: null | number;
-  nbMessages: number;
-  nbNewUserPerDayEvolution: AdminDayCount[];
-  nbQuestionIdPerDayEvolution: AdminDayIds[];
-  nbResponseIdPerDayEvolution: AdminDayIds[];
-  nbUserAskContactPerDayEvolution: AdminDayCount[];
-  nbUsers: number;
-  originPerDayEvolution: { date: string; origins?: Record<string, number> | undefined }[];
-  originRepartition: { count: number; origin: string }[];
-  pricePerDayEvolution?:
-    | {
-        date: string;
-        embeddingTokens?: number | undefined;
-        largeCompletionTokens?: number | undefined;
-        nbIntentRequest?: number | undefined;
-        price?: null | number | undefined;
-        slimCompletionTokens?: number | undefined;
-      }[]
-    | undefined;
+  averageConversationLengthPerDay: { average?: null | number | undefined; date: string }[];
+  contactingUsersPerDay: AdminDayCount[];
+  conversationCount: number;
+  conversationsByCountry: { count: number; country: string }[];
+  conversationsByOrigin: { count: number; origin: string }[];
+  failuresPerDay: { date: string; errors: number; llmTimeouts: number; quotaSpent: number }[];
+  liveConversationsPerDayLastMonth: AdminDayCount[];
+  liveConversationsPerDayLastYear: AdminDayCount[];
+  /** What the global limits still allow this month, by model size: null when the setting is not a number. */
+  llmAnswersLeft: { large: null | number; slim: null | number };
+  /** An answer from the semantic cache counts twice: in `fromCache`, and under the size of the model that wrote it. */
+  llmAnswersPerDay: { date: string; fromCache: number; large: number; slim: number }[];
+  messageCount: number;
+  newUsersPerDay: AdminDayCount[];
+  originsPerDay: { date: string; origins?: Record<string, number> | undefined }[];
+  pricePerDay: {
+    date: string;
+    embeddingTokens?: number | undefined;
+    intentRequests?: number | undefined;
+    largeCompletionTokens?: number | undefined;
+    price?: null | number | undefined;
+    slimCompletionTokens?: number | undefined;
+  }[];
+  questionIdsPerDay: AdminDayIds[];
+  responseIdsPerDay: AdminDayIds[];
+  userCount: number;
 };

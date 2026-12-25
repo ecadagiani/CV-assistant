@@ -11,11 +11,11 @@ import { useAdminApi } from './helpers/adminClient.ts';
 import { useTestDatabase } from './helpers/database.ts';
 import { createCache } from './helpers/semanticCache.ts';
 
-vi.mock(import('../../src/controllers/llmController/reindex.ts'), () => ({
+vi.mock('../../src/controllers/llmController/reindex.ts', () => ({
   reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),
 }));
-vi.mock(import('../../src/controllers/llmController/semanticCache.ts'), async (importOriginal) => ({
-  ...(await importOriginal()),
+vi.mock('../../src/controllers/llmController/semanticCache.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   reEmbedAllSemanticCache: vi.fn(() => Promise.resolve(0)),
 }));
 

@@ -7,11 +7,14 @@
  * already has, use script:add-intent-phrases.
  */
 import dialogflow from '@google-cloud/dialogflow';
+import { parseArgs } from 'node:util';
 
 import { AGENT_PATH, trainAgent } from './dialogflowAgent.ts';
 import { readIntentFile, toTrainingPhrase } from './intentFile.ts';
 
-const [fileName] = process.argv.slice(2);
+const {
+  positionals: [fileName],
+} = parseArgs({ allowPositionals: true });
 if (!fileName) throw new Error('usage: npm run script:create-intent --workspace api -- <file name without .json>');
 
 const intentsClient = new dialogflow.IntentsClient();

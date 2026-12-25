@@ -10,7 +10,7 @@ import {
   MIN_PRODUCTION_PASSWORD_LENGTH,
   SESSION_DURATION_MS,
 } from '../../controllers/adminController/auth.ts';
-import { loginBody } from '../../controllers/adminController/requestSchemas/index.ts';
+import { loginBodySchema } from '../../controllers/adminController/requestSchemas/index.ts';
 import { logError } from '../../utils/logger.ts';
 import { attemptAdminLogin } from '../adminAuth.ts';
 import { actionsRouter } from './actions.ts';
@@ -63,7 +63,7 @@ async function login(req: Request, res: Response): Promise<void> {
     sendError(res, 503, `Login disabled: ${rule}. Set a longer one in the .env of the server, then restart the API.`);
     return;
   }
-  const outcome = await attemptAdminLogin(ip, loginBody.safeParse(req.body).data, 'session');
+  const outcome = await attemptAdminLogin(ip, loginBodySchema.safeParse(req.body).data, 'session');
   switch (outcome.status) {
     case 'accepted':
       // the browser may still hold the cookie of an older session

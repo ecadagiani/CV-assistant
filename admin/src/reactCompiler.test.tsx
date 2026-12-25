@@ -5,15 +5,15 @@ import { expect, it, vi } from 'vitest';
 const double = vi.fn((value: number) => value * 2);
 
 function DoubledItems({ items }: { items: number[] }) {
-  const [nbClicks, setNbClicks] = useState(0);
+  const [clickCount, setClickCount] = useState(0);
   return (
     <button
       onClick={() => {
-        setNbClicks(nbClicks + 1);
+        setClickCount(clickCount + 1);
       }}
       type="button"
     >
-      {items.map(double).join(', ')} - {nbClicks}
+      {items.map(double).join(', ')} - {clickCount}
     </button>
   );
 }

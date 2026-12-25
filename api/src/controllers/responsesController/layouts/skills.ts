@@ -33,5 +33,5 @@ export const skills = defineLayout({
     "Displays Eden's skills as a graph: his languages, frameworks and tools by category, with his level in each. Call it when the visitor asks for his skills as a whole, not for one technology.",
   marker: () => '<skills_tree/>',
   name: 'skills',
-  parameters: z.strictObject({}),
+  parametersSchema: z.strictObject({}),
 });

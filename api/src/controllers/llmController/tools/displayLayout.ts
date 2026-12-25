@@ -18,11 +18,11 @@ const TOOL_PREFIX = 'show_';
 export const DISPLAY_TOOLS = LAYOUTS.map((layout) =>
   defineTool({
     description: `${layout.description} It appears under your text: write a sentence that introduces it first.`,
-    input: layout.parameters,
+    inputSchema: layout.parametersSchema,
     kind: 'action',
     name: toToolName(layout),
-    run(_parameters, { draft }) {
-      const displayed = readLayouts(draft.toolCalls);
+    run(_parameters, { toolTrace }) {
+      const displayed = readLayouts(toolTrace.toolCalls);
       if (displayed.some((other) => other.layout === layout)) return 'the answer already displays it.';
       if (displayed.length >= LAYOUTS_MAX) return `an answer displays at most ${String(LAYOUTS_MAX)} of them.`;
       return undefined;
@@ -50,7 +50,7 @@ function readLayouts(toolCalls: Message['toolCalls']): DisplayedLayout[] {
     .flatMap(({ input, name }) => {
       const layout = LAYOUTS.find((candidate) => toToolName(candidate) === name);
       // Mongoose does not store an empty object: the input of a layout without parameters comes back undefined
-      const parsed = layout?.parameters.safeParse(input ?? {});
+      const parsed = layout?.parametersSchema.safeParse(input ?? {});
       if (layout && parsed?.success) return [{ layout, parameters: parsed.data }];
       logError({}, 'LLM layout left out: the stored call no longer matches a layout', { input, name });
       return [];

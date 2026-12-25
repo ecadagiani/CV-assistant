@@ -27,5 +27,5 @@ export const companyExperience = defineLayout({
     'Displays what Eden did at one company or school, as cards: the dates, the work and the technologies of each stay. Call it when the visitor asks about one of these places.',
   marker: ({ company }) => `<company_experience(${company})/>`,
   name: 'company_experience',
-  parameters: z.strictObject({ company: z.enum(companies).describe('The company or the school.') }),
+  parametersSchema: z.strictObject({ company: z.enum(companies).describe('The company or the school.') }),
 });

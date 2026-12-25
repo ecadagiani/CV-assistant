@@ -6,10 +6,7 @@ import { BanModel } from '../../src/models/ban.ts';
 import { ADMIN_LOGIN, useAdminApi } from './helpers/adminClient.ts';
 import { useTestDatabase } from './helpers/database.ts';
 
-vi.mock(import('../../src/controllers/dbController/stats/index.ts'), async (importOriginal) => {
-  const original = await importOriginal();
-  return { ...original, getStats: vi.fn(original.getStats) };
-});
+vi.mock('../../src/controllers/dbController/stats/index.ts', { spy: true });
 
 useTestDatabase();
 const admin = useAdminApi();

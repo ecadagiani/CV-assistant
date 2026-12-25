@@ -4,27 +4,27 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { ModelSize } from '../../../constants.ts';
 import type { LlmStreamItem } from '../../../controllers/llmController/completion.ts';
-import type { AnswerDraft } from '../../../controllers/llmController/tools/types.ts';
+import type { ToolTrace } from '../../../controllers/llmController/tools/types.ts';
 import type { StoredResponse } from '../../../models/message/index.ts';
 import type { ChatContext, ChatMessage } from '../../types.ts';
 import type { Question } from './question.ts';
 
 import { RESPONSE_TYPE } from '../../../constants.ts';
 import { buildDisplayedLayouts } from '../../../controllers/llmController/tools/displayLayout.ts';
-import { formatStreamStartToFront, getMessageId } from '../../../controllers/responsesController/sentResponses.ts';
+import { formatStreamStartToFront, getSentResponseId } from '../../../controllers/responsesController/sentResponses.ts';
 import { withTimeout } from '../../../utils/promise.ts';
 
 type AnswerItems = AsyncIterable<LlmStreamItem> | LlmStreamItem[];
 
 /** An answer of the LLM whose text has started. */
 export type StartedAnswer = {
-  draft: AnswerDraft;
   /** What the LLM still has to give (see waitForFirstText). */
   items: AnswerItems;
   model: string;
   modelSize: ModelSize;
   prompt: string;
   question: Question;
+  toolTrace: ToolTrace;
 };
 
 /**
@@ -46,7 +46,7 @@ export async function waitForFirstText(stream: AsyncGenerator<LlmStreamItem>, ti
  */
 export async function streamAnswer(
   { conversation, message, socket }: ChatContext,
-  { draft, items, model, modelSize }: Pick<StartedAnswer, 'draft' | 'items' | 'model' | 'modelSize'>,
+  { items, model, modelSize, toolTrace }: Pick<StartedAnswer, 'items' | 'model' | 'modelSize' | 'toolTrace'>,
 ): Promise<void> {
   message.responseId = RESPONSE_ID.R_LLM;
   message.responses = [toTextResponse('')];
@@ -59,12 +59,12 @@ export async function streamAnswer(
   let completionTokens = 0;
   try {
     for await (const item of items) {
-      socket.sendStream(getMessageId(message, 0), item.text, item.isDone);
+      socket.sendStream(getSentResponseId(message, 0), item.text, item.isDone);
       message.responses = [toTextResponse(item.text)];
       if (item.isDone) completionTokens = item.totalTokens;
     }
   } finally {
-    recordDraft(message, draft);
+    recordToolTrace(message, toolTrace);
   }
   message.responses.push(...buildDisplayedLayouts(message));
   message.tokens = { completion: completionTokens, embedding: message.tokens?.embedding };
@@ -72,9 +72,9 @@ export async function streamAnswer(
 }
 
 /** Adds to the message what the tools of the LLM left, also when no answer followed. */
-export function recordDraft(
+export function recordToolTrace(
   message: ChatMessage,
-  { embeddingTokens, searchedKnowledges, toolCalls }: AnswerDraft,
+  { embeddingTokens, searchedKnowledges, toolCalls }: ToolTrace,
 ): void {
   message.knowledges = [...searchedKnowledges.map((id) => new Types.ObjectId(id)), ...message.knowledges];
   message.tokens = { embedding: (message.tokens?.embedding ?? 0) + embeddingTokens };

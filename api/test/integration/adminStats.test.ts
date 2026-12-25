@@ -26,8 +26,8 @@ describe('GET /api/admin/stats', () => {
     const { body, status } = await admin.json<AdminStats>('/stats');
 
     expect(status).toBe(200);
-    expect(body.nbUsers).toBe(1);
-    expect(body.nbNewUserPerDayEvolution).toBeInstanceOf(Array);
+    expect(body.userCount).toBe(1);
+    expect(body.newUsersPerDay).toBeInstanceOf(Array);
   });
 
   it('should give null durations for a day when its only message was never answered', async () => {
@@ -36,12 +36,11 @@ describe('GET /api/admin/stats', () => {
     const { body, status } = await admin.json<AdminStats>('/stats');
 
     expect(status).toBe(200);
-    expect(body.messageProcessDurationPerDayEvolution?.at(-3)).toStrictEqual({
+    expect(body.answerDurationsPerDay.at(-3)).toStrictEqual({
       date: '2026-03-14',
-      processDurationAvg: null,
-      processDurationMax: null,
-      processDurationMin: null,
-      processDurationPercentile: [null, null, null],
+      max: null,
+      min: null,
+      quartiles: [null, null, null],
     });
   });
 
@@ -54,7 +53,7 @@ describe('GET /api/admin/stats', () => {
 
     expect(status).toBe(200);
     expect(body.averageConversationLength).toBe(0);
-    expect(body.averageConversationLengthPerDayEvolution.at(-1)).toStrictEqual({ average: 0, date: '2026-03-16' });
+    expect(body.averageConversationLengthPerDay.at(-1)).toStrictEqual({ average: 0, date: '2026-03-16' });
   });
 
   it('should leave out of every daily series the documents that are too old, and those without a date', async () => {
@@ -77,10 +76,10 @@ describe('GET /api/admin/stats', () => {
     const dates = series.flatMap(([, days]) => (days as { date: string }[]).map(({ date }) => date));
     expect(dates).not.toContain('2024-03-16');
     expect(dates).not.toContain(null);
-    expect(body.nbLiveConversationPerDayEvolutionLastMonth[0]?.date).toBe('2026-02-16');
+    expect(body.liveConversationsPerDayLastMonth[0]?.date).toBe('2026-02-16');
   });
 
-  it('should count as fallbacks the answers of a spent LLM quota, under their former id too', async () => {
+  it('should count the answers of a spent LLM quota, under their former id too', async () => {
     await MessageModel.collection.insertMany([
       { createdAt: SATURDAY, responseId: 'R_LLM_QUOTA' },
       { createdAt: SATURDAY, responseId: 'R_FALLBACK' },
@@ -90,11 +89,11 @@ describe('GET /api/admin/stats', () => {
 
     const { body } = await admin.json<AdminStats>('/stats');
 
-    expect(body.nbFallbackNErrorPerDayEvolution.at(-3)).toStrictEqual({
+    expect(body.failuresPerDay.at(-3)).toStrictEqual({
       date: '2026-03-14',
-      isError: 0,
-      isFallback: 2,
-      isLlmTimeout: 1,
+      errors: 0,
+      llmTimeouts: 1,
+      quotaSpent: 2,
     });
   });
 
@@ -118,7 +117,7 @@ describe('GET /api/admin/stats', () => {
 
     const { body } = await admin.json<AdminStats>('/stats');
 
-    expect(body.nbUserAskContactPerDayEvolution.slice(-2)).toStrictEqual([
+    expect(body.contactingUsersPerDay.slice(-2)).toStrictEqual([
       { count: 2, date: '2026-03-15' },
       { count: 2, date: '2026-03-16' },
     ]);
@@ -130,7 +129,7 @@ describe('GET /api/admin/stats', () => {
     const { body, status } = await admin.json<AdminStats>('/stats');
 
     expect(status).toBe(200);
-    expect(body.nbLlmLargeGenerationRemaining).toBeNull();
-    expect(body.nbLlmSlimGenerationRemaining).toStrictEqual(expect.any(Number));
+    expect(body.llmAnswersLeft.large).toBeNull();
+    expect(body.llmAnswersLeft.slim).toStrictEqual(expect.any(Number));
   });
 });

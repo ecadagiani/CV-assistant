@@ -8,17 +8,17 @@ import type { AdminResource } from './types.ts';
 import { BAN_TYPES, BanModel } from '../../../models/ban.ts';
 import { clearBanCache } from '../../ipController.ts';
 
-const banBody = matches<AdminBanInput>()(
+const banBodySchema = matches<AdminBanInput>()(
   z.strictObject({ active: z.boolean().optional(), reason: z.string(), type: z.enum(BAN_TYPES), value: z.string() }),
 );
 
 export const bans: AdminResource = {
   afterWrite: clearBanCache,
-  createBody: banBody,
+  createBodySchema: banBodySchema,
   defaultSort: { by: 'createdAt', direction: 'desc' },
   filters: { active: 'boolean', createdAt: 'date', type: { enum: BAN_TYPES }, value: 'text' },
   listFields: ['type', 'value', 'active', 'createdAt'],
   model: BanModel,
   name: 'bans',
-  updateBody: banBody,
+  updateBodySchema: banBodySchema,
 };

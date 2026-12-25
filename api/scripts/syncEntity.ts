@@ -8,12 +8,15 @@
  */
 import { SUPPORTED_LANGUAGES } from '@cv-assistant/contract/constants.ts';
 import dialogflow from '@google-cloud/dialogflow';
+import { parseArgs } from 'node:util';
 
 import type { DialogflowEntityData } from '../src/resourceShapes.ts';
 
 import { AGENT_PATH, trainAgent } from './dialogflowAgent.ts';
 
-const [name] = process.argv.slice(2);
+const {
+  positionals: [name],
+} = parseArgs({ allowPositionals: true });
 if (!name) throw new Error('usage: npm run script:sync-entity --workspace api -- <name of an entity.<name>.ts>');
 
 const entityTypesClient = new dialogflow.EntityTypesClient();

@@ -9,8 +9,8 @@ import { getSettings } from '../settingController/index.ts';
 import { streamCompletion } from './completion.ts';
 import { getChatProvider } from './providers/index.ts';
 
-vi.mock(import('./providers/index.ts'), async (importOriginal) => ({
-  ...(await importOriginal()),
+vi.mock('./providers/index.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   getChatProvider: vi.fn(),
 }));
 
@@ -20,9 +20,9 @@ const REQUEST = {
   prompt: 'You are the assistant of Robin.',
   question: 'Does Robin hike?',
   toolContext: {
-    draft: { embeddingTokens: 0, searchedKnowledges: [], toolCalls: [] },
     knowledgeIdsInPrompt: [],
     logContext: { userId: 'visitor' },
+    toolTrace: { embeddingTokens: 0, searchedKnowledges: [], toolCalls: [] },
   },
   userId: 'visitor',
 };
@@ -145,6 +145,7 @@ describe('streamCompletion, for what it gives', () => {
 
 describe('streamCompletion, for the logs', () => {
   it('should log the model before it asks, without the text of the visitor', async () => {
+    vi.mocked(getSettings).mockResolvedValue({ ...SETTINGS, LLM_REASONING_EFFORT: '' });
     async function* streamChat(): AsyncGenerator<ChatEvent> {
       await Promise.resolve();
       yield { text: 'Yes.', type: 'text' };

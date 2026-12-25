@@ -17,7 +17,7 @@ import { getHeadline } from './headline.ts';
 const objectId = z.unknown().transform(validObjectId).optional();
 
 /** The StartRequest of the site. Anything unexpected in it counts as missing. */
-const startRequest = z
+const startRequestSchema = z
   .object({
     allConversations: z.boolean().optional().catch(undefined),
     conversationId: objectId,
@@ -29,7 +29,13 @@ const startRequest = z
 
 /** POST /api/start: finds or creates the conversation of a visitor, and answers with the messages to show. */
 export async function startRoute(req: Request, res: Response): Promise<Response> {
-  const { allConversations = false, conversationId, language, origin = '', userId } = startRequest.parse(req.body);
+  const {
+    allConversations = false,
+    conversationId,
+    language,
+    origin = '',
+    userId,
+  } = startRequestSchema.parse(req.body);
   try {
     const { isAllowed } = await rateLimiters.startPerIp.request(req.ip ?? 'undefined');
     if (!isAllowed) return res.status(429).json('Too Many Requests');

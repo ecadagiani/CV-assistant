@@ -15,5 +15,5 @@ export const photo = defineLayout({
   description: 'Displays a photo of Eden. Call it when the visitor asks what he looks like.',
   marker: () => '<photo/>',
   name: 'photo',
-  parameters: z.strictObject({}),
+  parametersSchema: z.strictObject({}),
 });

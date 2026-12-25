@@ -30,7 +30,7 @@ test('creates a ban from the label of a type, titled by its type and value', asy
   await page.getByRole('button', { name: 'Create' }).click();
 
   await expect(page.getByRole('heading', { name: 'IP regex ^10\\.' })).toBeVisible();
-  expect(api.db.bans.at(-1)).toMatchObject({ type: 'IP_REGEX', value: '^10\\.' });
+  expect(api.db.bans.at(-1)).toMatchObject({ active: true, type: 'IP_REGEX', value: '^10\\.' });
 
   await page.getByRole('link', { name: 'Edit' }).click();
   await expect(page.getByRole('heading', { name: 'Edit IP regex ^10\\.' })).toBeVisible();

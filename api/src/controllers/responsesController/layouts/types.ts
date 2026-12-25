@@ -22,7 +22,7 @@ export type Layout<Schema extends z.ZodObject = z.ZodObject> = {
   /** Letters, digits and underscores: the tool of the LLM is `show_<name>`. */
   name: string;
   /** What the layout can show, as sets of known values and never as free text: the LLM fills them. */
-  parameters: Schema;
+  parametersSchema: Schema;
 };
 
 /** A layout with the parameters it is displayed with. */

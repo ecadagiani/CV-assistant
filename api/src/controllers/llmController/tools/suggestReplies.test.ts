@@ -5,7 +5,7 @@ import { getSuggestedReplies, suggestReplies } from './suggestReplies.ts';
 
 describe('suggest_replies', () => {
   it('should not offer the contact button, which is already under every answer', () => {
-    const schema = JSON.stringify(z.toJSONSchema(suggestReplies.input, { io: 'input' }));
+    const schema = JSON.stringify(z.toJSONSchema(suggestReplies.inputSchema, { io: 'input' }));
 
     expect(schema).toContain('"SOCIAL_LINKS"');
     expect(schema).not.toMatch(/contact/i);

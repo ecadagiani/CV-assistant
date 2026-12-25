@@ -41,6 +41,19 @@ async function* streamTurn({ calls = [], texts = [], tokens = 10 }: Turn): Async
   yield { type: 'usage', usage: { inputTokens: 0, outputTokens: tokens, totalTokens: tokens } };
 }
 
+/** The LLM pauses in its next answer: it writes the last pieces of text once the test calls the function returned. */
+export function scriptPausedLlm(firstTexts: string[], lastTexts: string[]): () => void {
+  const { promise: pause, resolve } = Promise.withResolvers<undefined>();
+  streamChat.mockImplementationOnce(async function* writeAroundPause() {
+    for (const text of firstTexts) yield { text, type: 'text' };
+    await pause;
+    for (const text of lastTexts) yield { text, type: 'text' };
+  });
+  return () => {
+    resolve(undefined);
+  };
+}
+
 /** The LLM starts to answer its next request with these pieces of text, if any, then the connection breaks. */
 export function scriptBrokenLlm(...texts: string[]): void {
   streamChat.mockImplementationOnce(async function* breakAfterTexts() {

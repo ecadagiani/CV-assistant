@@ -5,17 +5,17 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ChatEvent, ChatRequest } from '../providers/types.ts';
 
 import { fakeToolContext } from '../../../../test/helpers/fakeToolContext.ts';
-import { getKnowledges } from '../knowledgeSearch.ts';
+import { searchKnowledges } from '../knowledgeSearch.ts';
 import { streamWithTools } from './index.ts';
 
 // one tool of each kind: a lookup and an action
-vi.mock(import('./registry.ts'), async () => {
+vi.mock('./registry.ts', async () => {
   const { searchKnowledge } = await import('./searchKnowledge.ts');
   const { suggestReplies } = await import('./suggestReplies.ts');
   return { TOOLS: [searchKnowledge, suggestReplies] };
 });
-vi.mock(import('../knowledgeSearch.ts'), () => ({
-  getKnowledges: vi.fn(() =>
+vi.mock('../knowledgeSearch.ts', () => ({
+  searchKnowledges: vi.fn(() =>
     Promise.resolve({
       knowledges: [{ distance: 0.1, knowledgeId: '1', knowledgeText: 'Robin hikes in the Alps.' }],
       totalTokens: 3,
@@ -99,7 +99,7 @@ describe('streamWithTools, for the tools it withholds', () => {
 
     await Readable.from(streamWithTools({ streamChat }, REQUEST, fakeToolContext(), { maxRounds: 1 })).toArray();
 
-    expect(getKnowledges).toHaveBeenCalledOnce();
+    expect(searchKnowledges).toHaveBeenCalledOnce();
   });
 });
 
@@ -132,7 +132,7 @@ describe('streamWithTools, for the closing request', () => {
 
     expect(await Readable.from(answer).toArray()).toStrictEqual([]);
     expect(streamChat).toHaveBeenCalledTimes(2);
-    expect(context.draft.toolCalls).toHaveLength(1);
+    expect(context.toolTrace.toolCalls).toHaveLength(1);
   });
 });
 

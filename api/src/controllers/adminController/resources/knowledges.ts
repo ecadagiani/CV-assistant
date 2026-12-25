@@ -12,19 +12,19 @@ import { logInfo } from '../../../utils/logger.ts';
 import { newKnowledgeSchema, updateKnowledgeEmbedding } from '../../llmController/knowledge.ts';
 import { DATE_FILTERS, readString } from './shared.ts';
 
-const knowledgeBody = matches<AdminKnowledgeInput>()(z.strictObject(newKnowledgeSchema.shape));
+const knowledgeBodySchema = matches<AdminKnowledgeInput>()(z.strictObject(newKnowledgeSchema.shape));
 
 /** What the LLM knows, found by the embedding of each text. */
 export const knowledges: AdminResource = {
   beforeSave: embedKnowledge,
-  createBody: knowledgeBody,
+  createBodySchema: knowledgeBodySchema,
   defaultSort: { by: 'key', direction: 'asc' },
   filters: { _id: 'id', key: 'text', text: 'text', ...DATE_FILTERS },
   listFields: ['key', 'text', 'createdAt', 'updatedAt'],
   model: KnowledgeModel,
   name: 'knowledges',
   onCreateFailed: (doc) => deleteVectorDocuments('knowledges', String(doc._id)),
-  updateBody: knowledgeBody,
+  updateBodySchema: knowledgeBodySchema,
 };
 
 async function embedKnowledge(doc: AdminDocument): Promise<void> {

@@ -6,7 +6,7 @@ import { newKnowledgeSchema } from '../../controllers/llmController/knowledge.ts
 const nonEmptyText = z.string().min(1);
 const isTruthy = z.unknown().optional().transform(Boolean);
 
-const populateBody = z.object({
+const populateBodySchema = z.object({
   // it deletes, so only a real boolean: the string "false" must not mean yes
   deleteMissing: z.boolean().default(false),
   forceEmbedding: isTruthy,
@@ -15,15 +15,15 @@ const populateBody = z.object({
 });
 
 /** Reads the body of POST /llm/populate_knowledges. */
-export function parsePopulateBody(body: unknown): { error: string } | z.output<typeof populateBody> {
-  const { data, error } = populateBody.safeParse(body);
+export function parsePopulateBody(body: unknown): { error: string } | z.output<typeof populateBodySchema> {
+  const { data, error } = populateBodySchema.safeParse(body);
   if (data) return data;
   const [field, index] = error.issues[0]?.path ?? [];
   if (field === 'deleteMissing') return { error: 'Invalid deleteMissing, a boolean expected' };
   return { error: index === undefined ? 'Invalid knowledges' : `Invalid knowledge, at index: ${String(index)}` };
 }
 
-const responseQuery = z.object({
+const responseQuerySchema = z.object({
   /** The previous exchanges, oldest first. Node.js refuses a request whose URL and headers go over 16 KB. */
   history: optional(fromJson(z.array(z.strictObject({ assistant: nonEmptyText, user: nonEmptyText })))),
   knowledgeCount: optional(z.coerce.number().int().positive()),
@@ -43,8 +43,8 @@ const RESPONSE_QUERY_ERRORS: Record<string, string> = {
 };
 
 /** Reads the query of GET /llm/response. */
-export function parseResponseQuery(query: unknown): { error: string } | z.output<typeof responseQuery> {
-  const { data, error } = responseQuery.safeParse(query);
+export function parseResponseQuery(query: unknown): { error: string } | z.output<typeof responseQuerySchema> {
+  const { data, error } = responseQuerySchema.safeParse(query);
   if (data) return data;
   const parameter = String(error.issues[0]?.path[0]);
   return { error: RESPONSE_QUERY_ERRORS[parameter] ?? `Invalid ${parameter}` };

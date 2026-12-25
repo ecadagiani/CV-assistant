@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { useRouter } from '../../../test/helpers/httpServer.ts';
 import { adminRouter } from './index.ts';
 
-vi.mock(import('../../config.ts'), async (importOriginal) => ({
-  ...(await importOriginal()),
+vi.mock('../../config.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   IS_PRODUCTION: true,
 }));
 

@@ -6,7 +6,7 @@ import type { PreviousMessage } from './history.ts';
 import type { KnowledgeEntry } from './knowledgeSearch.ts';
 
 import { getSettings } from '../settingController/index.ts';
-import { findKnowledges } from './knowledgeSearch.ts';
+import { getKnowledgesByIds } from './knowledgeSearch.ts';
 
 /**
  * Finds the knowledge entries behind the last answers of the LLM, those of the most recent answer first. With them, it
@@ -28,5 +28,5 @@ export async function getPreviousKnowledges(
     _.take(knowledges, LLM_KNOWLEDGE_COUNT_PER_PREVIOUS_ANSWER).map(String),
   );
   const knownIds = questionKnowledges.map(({ knowledgeId }) => knowledgeId);
-  return findKnowledges(_.difference(_.uniq(ids), knownIds));
+  return getKnowledgesByIds(_.difference(_.uniq(ids), knownIds));
 }

@@ -220,7 +220,11 @@ describe('getHistory, for the length of the answers', () => {
   });
 
   it('should leave only the title of an event when its place is shortened', async () => {
-    vi.mocked(getSettings).mockResolvedValue({ ...SETTINGS, LLM_PREVIOUS_MESSAGES_MAX: 1 });
+    vi.mocked(getSettings).mockResolvedValue({
+      ...SETTINGS,
+      LLM_PREVIOUS_MESSAGES_MAX: 1,
+      LLM_PREVIOUS_MESSAGES_SUMMARIZED: 1,
+    });
     const message = textMessage('Acme?', {
       responseId: 'R_COMPANY_EXPERIENCE-acme_robotics',
       responses: [{ content: { text: 'Robots for all.', title: 'Acme' }, type: 'EVENT' }],

@@ -35,7 +35,7 @@ export const llmLimiters: AdminResource = {
   ],
   model: LlmLimiterModel,
   name: 'llm-limiters',
-  updateBody: matches<AdminLlmLimiterInput>()(
+  updateBodySchema: matches<AdminLlmLimiterInput>()(
     z.strictObject({ largeModelCount: count, largeModelLimit: count, slimModelCount: count, slimModelLimit: count }),
   ),
 };

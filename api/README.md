@@ -29,26 +29,27 @@ A folder imports only the layers below it ([.eslint/api.js](../.eslint/api.js)).
 
 A visitor opens the page: `POST /api/start` creates or finds their conversation, then the page opens a socket ([src/chat/index.ts](src/chat/index.ts)). Two events follow, and each one runs a chain of steps, listed in [src/chat/chains.ts](src/chat/chains.ts):
 
-| Event              | What runs                                                                            |
-| ------------------ | ------------------------------------------------------------------------------------ |
-| `send_init`        | [greet.ts](src/chat/greet.ts), then `GREETING_CHAIN`                                 |
-| `send_userMessage` | [reply.ts](src/chat/reply.ts): limits, bans, validation, storage, then `REPLY_CHAIN` |
+| Event              | What runs                                                                                                            |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `send_init`        | [greet.ts](src/chat/greet.ts), then `GREETING_CHAIN`                                                                 |
+| `send_userMessage` | [reply.ts](src/chat/reply.ts): limits, bans, answers written in another tab, validation, storage, then `REPLY_CHAIN` |
 
 A step is a function `(context, next)`, as in Koa. It reads the message, completes it, and calls `next`:
 
-| Step                 | Reads                                                                              | Writes on the message                                                                    |
-| -------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `sendWaitingMessage` | the time that passes                                                               |                                                                                          |
-| `detectIntent`       | `userMessage`, `language`                                                          | `intent`, `parameters`, `detectedLanguage`, `isSupportedLanguage`                        |
-| `setQuestionId`      | `userMessage`, `intent`, `parameters`                                              | `questionId`                                                                             |
-| `changeLanguage`     | `userMessage`, `intent`, `parameters`, `detectedLanguage`                          | `language`, `languageSource`                                                             |
-| `sendContactMessage` | `userMessage`                                                                      | `error`, when the email could not be sent                                                |
-| `setResponseId`      | `userMessage`, `intent`, `parameters`, `isSupportedLanguage`, `error`              | `responseId`                                                                             |
-| `setResponses`       | `responseId`, `language`                                                           | `responses`                                                                              |
-| `answerWithLlm`      | `responseId`, `userMessage`, `language`, `detectedLanguage`, the previous messages | `responseId`, `responses`, `toolCalls`, `knowledges`, `semanticCache`, `model`, `tokens` |
-| `setInput`           | `responseId`, `questionId`, `error`, `toolCalls`                                   | `input`                                                                                  |
-| `setButtons`         | `responseId`, `questionId`, `input`, `toolCalls`, the previous messages            | `buttons`                                                                                |
-| `sendResponse`       | the complete answer                                                                | `repliedAt`, then sends and saves                                                        |
+| Step                 | Reads                                                                                                                                        | Writes on the message                                                                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setGreetingFlags`   | the previous messages, the conversations of the user                                                                                         | `isInitiate`, `isNewUser`, `isNewConversation`, `isLongTimeNoSee`                                                                                       |
+| `sendWaitingMessage` | the time that passes, `language`                                                                                                             |                                                                                                                                                         |
+| `detectIntent`       | `userMessage`, `language`                                                                                                                    | `intent`, `parameters`, `detectedLanguage`, `isDifferentLanguage`, `isSupportedLanguage`                                                                |
+| `setQuestionId`      | `userMessage`, `intent`, `parameters`                                                                                                        | `questionId`                                                                                                                                            |
+| `changeLanguage`     | `userMessage`, `intent`, `parameters`, `language`, `detectedLanguage`, `isDifferentLanguage`                                                 | `language`, `languageSource`                                                                                                                            |
+| `sendContactMessage` | `userMessage`                                                                                                                                | `error`, when the email could not be sent                                                                                                               |
+| `setResponseId`      | `userMessage`, `intent`, `parameters`, `language`, `isSupportedLanguage`, `error`; for a greeting, `isNewConversation` and `isLongTimeNoSee` | `responseId`                                                                                                                                            |
+| `setResponses`       | `responseId`, `language`, the company named in `userMessage` or `parameters`                                                                 | `responses`                                                                                                                                             |
+| `answerWithLlm`      | `responseId`, `userMessage`, `language`, `detectedLanguage`, the previous messages                                                           | `responseId`, `responses`, `generated`, `toolCalls`, `knowledges`, `semanticCache`, `semanticCacheCreated`, `model`, `modelSize`, `tokens`, `repliedAt` |
+| `setInput`           | `responseId`, `questionId`, `error`, `userMessage`, `toolCalls`, the previous message                                                        | `input`                                                                                                                                                 |
+| `setButtons`         | `responseId`, `questionId`, `input`, `toolCalls`, `isInitiate`, the previous messages                                                        | `buttons`                                                                                                                                               |
+| `sendResponse`       | the complete answer                                                                                                                          | `repliedAt`, then sends and saves                                                                                                                       |
 
 A step that throws stops the chain, and the visitor gets the text of an error ([answerWithError.ts](src/chat/answerWithError.ts)).
 
@@ -66,11 +67,11 @@ A step that throws stops the chain, and the visitor gets the text of an error ([
 
 ## What is stored where
 
-| Where   | What                                                                                                                                                          |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MongoDB | the users, their conversations and messages, the knowledge base, the semantic cache, the quotas, the bans and the settings                                    |
-| Redis   | the vectors of the knowledge base and of the cached questions, one index for each embedding model. It holds nothing else, and can be rebuilt from the admin   |
-| Memory  | the settings for one hour, the bans for 30 seconds, the sessions of the admin and the rate limits. A restart empties them, and one process runs in production |
+| Where   | What                                                                                                                                                                                                   |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| MongoDB | the users, their conversations and messages, the knowledge base, the semantic cache, the quotas, the bans and the settings                                                                             |
+| Redis   | the vectors of the knowledge base and of the cached questions, one index for each embedding model. It holds nothing else, and can be rebuilt from the admin                                            |
+| Memory  | the conversation of each connected page, the settings for one hour, the bans for 30 seconds, the sessions of the admin and the rate limits. A restart empties them, and one process runs in production |
 
 Some words of the code:
 

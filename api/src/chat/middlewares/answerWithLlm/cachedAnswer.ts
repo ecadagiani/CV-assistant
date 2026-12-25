@@ -48,7 +48,7 @@ export function answerFromCache(
  */
 export async function cacheAnswer(
   message: ChatMessage,
-  { draft, model, modelSize, prompt, question }: Omit<StartedAnswer, 'items'>,
+  { model, modelSize, prompt, question, toolTrace }: Omit<StartedAnswer, 'items'>,
 ): Promise<void> {
   const cache =
     question.cache ??
@@ -61,8 +61,8 @@ export async function cacheAnswer(
       question: question.text,
       questionEmbedding: question.embedding,
       response: getAnswerText(message),
-      searchedKnowledges: draft.searchedKnowledges,
-      toolCalls: draft.toolCalls,
+      searchedKnowledges: toolTrace.searchedKnowledges,
+      toolCalls: toolTrace.toolCalls,
     }));
   message.semanticCache = cache._id;
   message.semanticCacheCreated = !question.cache;

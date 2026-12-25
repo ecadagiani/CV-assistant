@@ -6,7 +6,7 @@ import { createSemanticCache } from '../../../controllers/llmController/semantic
 import { SemanticCacheModel } from '../../../models/semanticCache.ts';
 import { answerFromCache, cacheAnswer } from './cachedAnswer.ts';
 
-vi.mock(import('../../../controllers/llmController/semanticCache.ts'), () => ({ createSemanticCache: vi.fn() }));
+vi.mock('../../../controllers/llmController/semanticCache.ts', () => ({ createSemanticCache: vi.fn() }));
 
 const CACHED_RESPONSE = {
   language: 'en',
@@ -65,15 +65,15 @@ describe('cacheAnswer', () => {
     const message = fakeMessage({ responses: [{ content: { text: 'Robin a un prix.' }, type: 'LLM_RESPONSE' }] });
 
     await cacheAnswer(message, {
-      draft: {
-        embeddingTokens: 3,
-        searchedKnowledges: ['0000000000000000000000f1'],
-        toolCalls: [{ input: { query: 'prix' }, name: 'search_knowledge' }],
-      },
       model: 'openai:large',
       modelSize: 'LARGE',
       prompt: 'The prompt.',
       question: { cache: null, embedding: [0.1, 0.2], knowledges: [], language: 'fr', text: 'Des prix ?' },
+      toolTrace: {
+        embeddingTokens: 3,
+        searchedKnowledges: ['0000000000000000000000f1'],
+        toolCalls: [{ input: { query: 'prix' }, name: 'search_knowledge' }],
+      },
     });
 
     expect(createSemanticCache).toHaveBeenCalledExactlyOnceWith({
@@ -96,11 +96,11 @@ describe('cacheAnswer', () => {
     const message = fakeMessage({ responses: [{ content: { text: 'Robin hikes.' }, type: 'LLM_RESPONSE' }] });
 
     await cacheAnswer(message, {
-      draft: { embeddingTokens: 0, searchedKnowledges: [], toolCalls: [] },
       model: 'openai:large',
       modelSize: 'LARGE',
       prompt: 'The prompt.',
       question: { cache: null, embedding: [0.1, 0.2], knowledges: [], language: 'en', text: 'Hobbies?' },
+      toolTrace: { embeddingTokens: 0, searchedKnowledges: [], toolCalls: [] },
     });
 
     expect(message).toMatchObject({ semanticCache: newCache._id, semanticCacheCreated: true });
@@ -111,11 +111,11 @@ describe('cacheAnswer', () => {
     const message = fakeMessage({ responses: [{ content: { text: 'Robin hikes.' }, type: 'LLM_RESPONSE' }] });
 
     await cacheAnswer(message, {
-      draft: { embeddingTokens: 0, searchedKnowledges: [], toolCalls: [] },
       model: 'openai:large',
       modelSize: 'LARGE',
       prompt: 'The prompt.',
       question: { cache, embedding: [0.1, 0.2], knowledges: [], language: 'en', text: 'Hobbies?' },
+      toolTrace: { embeddingTokens: 0, searchedKnowledges: [], toolCalls: [] },
     });
 
     expect(createSemanticCache).not.toHaveBeenCalled();

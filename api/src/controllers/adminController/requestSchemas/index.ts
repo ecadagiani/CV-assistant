@@ -11,9 +11,11 @@ import { OBJECT_ID_PATTERN } from '../../../utils/objectId.ts';
 
 export const objectId = z.string().regex(OBJECT_ID_PATTERN, 'Invalid id');
 
-export const loginBody = matches<AdminLoginInput>()(z.strictObject({ password: z.string(), username: z.string() }));
+export const loginBodySchema = matches<AdminLoginInput>()(
+  z.strictObject({ password: z.string(), username: z.string() }),
+);
 
-export const bulkDeleteBody = matches<AdminBulkDeleteInput>()(
+export const bulkDeleteBodySchema = matches<AdminBulkDeleteInput>()(
   z.strictObject({ ids: z.array(objectId).min(1).max(100) }),
 );
 

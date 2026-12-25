@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fakeContext, fakeConversation, fakeMessage } from '../../../test/helpers/chatFakes.ts';
+import { getSetting } from '../../controllers/settingController/index.ts';
 import { ConversationModel } from '../../models/conversation.ts';
 import { setGreetingFlags } from './setGreetingFlags.ts';
 
@@ -34,11 +35,12 @@ describe('setGreetingFlags', () => {
   });
 
   it.each([
-    { hours: 13, isLongTimeNoSee: true, lastSeen: '2026-01-02T07:00:00Z' },
-    { hours: 11, isLongTimeNoSee: false, lastSeen: '2026-01-02T09:00:00Z' },
+    { hours: 4, isLongTimeNoSee: true, lastSeen: '2026-01-02T16:00:00Z' },
+    { hours: 2, isLongTimeNoSee: false, lastSeen: '2026-01-02T18:00:00Z' },
   ])(
-    'should set isLongTimeNoSee to $isLongTimeNoSee when the user comes back after $hours hours',
+    'should set isLongTimeNoSee to $isLongTimeNoSee when the user comes back after $hours hours and NO_SEE_DURATION is 3',
     async ({ isLongTimeNoSee, lastSeen }) => {
+      vi.mocked(getSetting).mockResolvedValue(3 * 60 * 60 * 1000);
       const message = fakeMessage();
       const conversation = fakeConversation({ messages: [fakeMessage({ createdAt: new Date(lastSeen) }), message] });
       conversation.user.conversations = [new ConversationModel()];

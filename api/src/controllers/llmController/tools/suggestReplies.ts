@@ -54,7 +54,7 @@ const inputSchema = z.strictObject({
 export const suggestReplies = defineTool({
   description:
     'Proposes 2 replies, shown as buttons under your answer: a click sends them in the name of the visitor. Call it once, after your text. A Contact button is always shown before them: never propose a reply about contacting Eden.',
-  input: inputSchema,
+  inputSchema,
   kind: 'action',
   name: 'suggest_replies',
   // nothing to refuse: of several calls, the last one counts

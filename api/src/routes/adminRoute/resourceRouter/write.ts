@@ -7,7 +7,7 @@ import type { Request, Response } from 'express';
 
 import type { AdminDocument, AdminResource } from '../../../controllers/adminController/resources/types.ts';
 
-import { bulkDeleteBody } from '../../../controllers/adminController/requestSchemas/index.ts';
+import { bulkDeleteBodySchema } from '../../../controllers/adminController/requestSchemas/index.ts';
 import { logError } from '../../../utils/logger.ts';
 import { sendError, sendNotFound, sendRequestError } from '../errors.ts';
 import { getIdOr400, getResourceOr404 } from './params.ts';
@@ -15,11 +15,11 @@ import { getIdOr400, getResourceOr404 } from './params.ts';
 export async function createDocument(req: Request, res: Response): Promise<void> {
   const resource = getResourceOr404(req, res);
   if (!resource) return;
-  if (!resource.createBody) {
+  if (!resource.createBodySchema) {
     sendError(res, 404, `No create on ${resource.name}`);
     return;
   }
-  const body = resource.createBody.safeParse(req.body);
+  const body = resource.createBodySchema.safeParse(req.body);
   if (!body.success) {
     sendRequestError(res, body.error);
     return;
@@ -31,13 +31,13 @@ export async function createDocument(req: Request, res: Response): Promise<void>
 export async function updateDocument(req: Request, res: Response): Promise<void> {
   const resource = getResourceOr404(req, res);
   if (!resource) return;
-  if (!resource.updateBody) {
+  if (!resource.updateBodySchema) {
     sendError(res, 404, `No update on ${resource.name}`);
     return;
   }
   const id = getIdOr400(req, res);
   if (!id) return;
-  const body = resource.updateBody.partial().safeParse(req.body);
+  const body = resource.updateBodySchema.partial().safeParse(req.body);
   if (!body.success) {
     sendRequestError(res, body.error);
     return;
@@ -62,7 +62,7 @@ export async function deleteDocument(req: Request, res: Response): Promise<void>
 export async function deleteDocuments(req: Request, res: Response): Promise<void> {
   const resource = getResourceOr404(req, res);
   if (!resource) return;
-  const body = bulkDeleteBody.safeParse(req.body);
+  const body = bulkDeleteBodySchema.safeParse(req.body);
   if (!body.success) {
     sendRequestError(res, body.error);
     return;

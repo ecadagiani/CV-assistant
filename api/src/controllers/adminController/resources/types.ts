@@ -12,7 +12,7 @@ export type AdminDocument = Document;
 export type ComputedFilter = { queries: Record<string, MongoFilter>; type: AdminFilterType };
 
 /** Avoid `refine` on it: an update accepts a part of the body, and `partial()` throws on a refined schema. */
-type WriteBody = z.ZodObject<z.core.$ZodLooseShape, z.core.$strict>;
+type WriteBodySchema = z.ZodObject<z.core.$ZodLooseShape, z.core.$strict>;
 
 /** What the admin can do with a collection, besides showing and deleting its documents. */
 export type AdminResource = {
@@ -22,7 +22,7 @@ export type AdminResource = {
   beforeSave?: (doc: AdminDocument) => Promise<void>;
   computedFilters?: Record<string, ComputedFilter>;
   /** Without it, the admin cannot create a document. */
-  createBody?: WriteBody;
+  createBodySchema?: WriteBodySchema;
   /** The order of a list when the request asks for none. */
   defaultSort: AdminSort;
   /** By path of the document. */
@@ -37,5 +37,5 @@ export type AdminResource = {
   /** The documents that come with one document when it is shown. */
   showPopulate?: PopulateOptions[];
   /** Without it, the admin cannot update a document. */
-  updateBody?: WriteBody;
+  updateBodySchema?: WriteBodySchema;
 };

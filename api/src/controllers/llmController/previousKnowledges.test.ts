@@ -4,10 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { fakeMessage } from '../../../test/helpers/chatFakes.ts';
 import { SETTINGS } from '../../../test/helpers/fakeSettings.ts';
 import { getSettings } from '../settingController/index.ts';
-import { findKnowledges } from './knowledgeSearch.ts';
+import { getKnowledgesByIds } from './knowledgeSearch.ts';
 import { getPreviousKnowledges } from './previousKnowledges.ts';
 
-vi.mock(import('./knowledgeSearch.ts'), () => ({ findKnowledges: vi.fn(() => Promise.resolve([])) }));
+vi.mock('./knowledgeSearch.ts', () => ({ getKnowledgesByIds: vi.fn(() => Promise.resolve([])) }));
 
 const CLIMBING = new Types.ObjectId('0000000000000000000000f1');
 const HIKING = new Types.ObjectId('0000000000000000000000f2');
@@ -22,7 +22,7 @@ describe('getPreviousKnowledges', () => {
 
     await getPreviousKnowledges(messages, []);
 
-    expect(findKnowledges).toHaveBeenCalledExactlyOnceWith([
+    expect(getKnowledgesByIds).toHaveBeenCalledExactlyOnceWith([
       '0000000000000000000000f3',
       '0000000000000000000000f2',
       '0000000000000000000000f1',
@@ -37,7 +37,10 @@ describe('getPreviousKnowledges', () => {
 
     await getPreviousKnowledges(messages, []);
 
-    expect(findKnowledges).toHaveBeenCalledExactlyOnceWith(['0000000000000000000000f2', '0000000000000000000000f1']);
+    expect(getKnowledgesByIds).toHaveBeenCalledExactlyOnceWith([
+      '0000000000000000000000f2',
+      '0000000000000000000000f1',
+    ]);
   });
 
   it('should leave out an entry when the question already found it', async () => {
@@ -47,7 +50,7 @@ describe('getPreviousKnowledges', () => {
       { knowledgeId: '0000000000000000000000f1', knowledgeText: 'Robin climbs.' },
     ]);
 
-    expect(findKnowledges).toHaveBeenCalledExactlyOnceWith(['0000000000000000000000f2']);
+    expect(getKnowledgesByIds).toHaveBeenCalledExactlyOnceWith(['0000000000000000000000f2']);
   });
 
   it('should read only the last LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX answers that found an entry', async () => {
@@ -61,7 +64,10 @@ describe('getPreviousKnowledges', () => {
 
     await getPreviousKnowledges(messages, []);
 
-    expect(findKnowledges).toHaveBeenCalledExactlyOnceWith(['0000000000000000000000f3', '0000000000000000000000f2']);
+    expect(getKnowledgesByIds).toHaveBeenCalledExactlyOnceWith([
+      '0000000000000000000000f3',
+      '0000000000000000000000f2',
+    ]);
   });
 
   it('should take only the LLM_KNOWLEDGE_COUNT_PER_PREVIOUS_ANSWER closest entries of an answer', async () => {
@@ -70,7 +76,7 @@ describe('getPreviousKnowledges', () => {
 
     await getPreviousKnowledges(messages, []);
 
-    expect(findKnowledges).toHaveBeenCalledExactlyOnceWith(['0000000000000000000000f1']);
+    expect(getKnowledgesByIds).toHaveBeenCalledExactlyOnceWith(['0000000000000000000000f1']);
   });
 
   it.each(['R_ERROR', 'R_LLM_TIMEOUT'])('should skip a question when it got %s', async (responseId) => {
@@ -78,7 +84,7 @@ describe('getPreviousKnowledges', () => {
 
     await getPreviousKnowledges(messages, []);
 
-    expect(findKnowledges).toHaveBeenCalledExactlyOnceWith([]);
+    expect(getKnowledgesByIds).toHaveBeenCalledExactlyOnceWith([]);
   });
 
   it.each(['LLM_KNOWLEDGE_COUNT_PER_PREVIOUS_ANSWER', 'LLM_KNOWLEDGE_PREVIOUS_ANSWERS_MAX'])(
@@ -89,7 +95,7 @@ describe('getPreviousKnowledges', () => {
 
       await getPreviousKnowledges(messages, []);
 
-      expect(findKnowledges).toHaveBeenCalledExactlyOnceWith([]);
+      expect(getKnowledgesByIds).toHaveBeenCalledExactlyOnceWith([]);
     },
   );
 });

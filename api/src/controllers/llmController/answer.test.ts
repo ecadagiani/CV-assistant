@@ -1,17 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { fakeMessage } from '../../../test/helpers/chatFakes.ts';
-import { startAnswer } from './answer.ts';
+import { createAnswerStream } from './answer.ts';
 import { streamCompletion } from './completion.ts';
 
-vi.mock(import('./completion.ts'), () => ({ streamCompletion: vi.fn() }));
-vi.mock(import('./previousKnowledges.ts'), () => ({
+vi.mock('./completion.ts', () => ({ streamCompletion: vi.fn() }));
+vi.mock('./previousKnowledges.ts', () => ({
   getPreviousKnowledges: vi.fn(() => Promise.resolve([{ knowledgeId: 'previous', knowledgeText: 'Robin hikes.' }])),
 }));
 
-describe('startAnswer', () => {
+describe('createAnswerStream', () => {
   it('should put in the prompt the entries of the question, then those of the previous answers', async () => {
-    const { prompt } = await startAnswer({
+    const { prompt } = await createAnswerStream({
       knowledges: [{ knowledgeId: 'closest', knowledgeText: 'Robin climbs.' }],
       model: 'openai:large',
       previousMessages: [],
@@ -30,7 +30,7 @@ describe('startAnswer', () => {
       userMessage: { content: {}, type: 'INITIATE' },
     });
 
-    await startAnswer({
+    await createAnswerStream({
       knowledges: [],
       language: 'fr',
       model: 'openai:large',
@@ -47,7 +47,7 @@ describe('startAnswer', () => {
   it('should let its caller stop the LLM', async () => {
     const { signal } = new AbortController();
 
-    await startAnswer({
+    await createAnswerStream({
       knowledges: [],
       model: 'openai:large',
       previousMessages: [],
@@ -60,7 +60,7 @@ describe('startAnswer', () => {
   });
 
   it('should tell the tools which entries the prompt already holds', async () => {
-    await startAnswer({
+    await createAnswerStream({
       knowledges: [{ knowledgeId: 'closest', knowledgeText: 'Robin climbs.' }],
       model: 'openai:large',
       previousMessages: [],

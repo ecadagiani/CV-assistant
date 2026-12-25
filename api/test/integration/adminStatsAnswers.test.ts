@@ -33,7 +33,7 @@ describe('the dashboard', () => {
 
     const stats = await getStats();
 
-    expect(stats).toMatchObject({ nbLlmLargeGenerationRemaining: 970, nbLlmSlimGenerationRemaining: 5700 });
+    expect(stats.llmAnswersLeft).toStrictEqual({ large: 970, slim: 5700 });
   });
 
   it('should count the failed answers of each day by kind', async () => {
@@ -46,12 +46,12 @@ describe('the dashboard', () => {
       { createdAt: MONDAY, responseId: 'R_LLM' },
     ]);
 
-    const { nbFallbackNErrorPerDayEvolution } = await getStats();
+    const { failuresPerDay } = await getStats();
 
-    expect(nbFallbackNErrorPerDayEvolution.slice(-3)).toStrictEqual([
-      { date: '2026-03-14', isError: 2, isFallback: 1, isLlmTimeout: 1 },
-      { date: '2026-03-15', isError: 0, isFallback: 0, isLlmTimeout: 0 },
-      { date: '2026-03-16', isError: 0, isFallback: 0, isLlmTimeout: 0 },
+    expect(failuresPerDay.slice(-3)).toStrictEqual([
+      { date: '2026-03-14', errors: 2, llmTimeouts: 1, quotaSpent: 1 },
+      { date: '2026-03-15', errors: 0, llmTimeouts: 0, quotaSpent: 0 },
+      { date: '2026-03-16', errors: 0, llmTimeouts: 0, quotaSpent: 0 },
     ]);
   });
 
@@ -65,9 +65,9 @@ describe('the dashboard', () => {
       { createdAt: MONDAY },
     ]);
 
-    const { nbQuestionIdPerDayEvolution } = await getStats();
+    const { questionIdsPerDay } = await getStats();
 
-    expect(nbQuestionIdPerDayEvolution.slice(-3)).toStrictEqual([
+    expect(questionIdsPerDay.slice(-3)).toStrictEqual([
       { date: '2026-03-14', ids: { Q_SKILLS: 2, Q_SUMMARY: 1 } },
       { date: '2026-03-15' },
       { date: '2026-03-16', ids: { Q_SUMMARY: 1 } },
@@ -84,9 +84,9 @@ describe('the dashboard', () => {
       { createdAt: MONDAY },
     ]);
 
-    const { nbResponseIdPerDayEvolution } = await getStats();
+    const { responseIdsPerDay } = await getStats();
 
-    expect(nbResponseIdPerDayEvolution.slice(-3)).toStrictEqual([
+    expect(responseIdsPerDay.slice(-3)).toStrictEqual([
       { date: '2026-03-14', ids: { R_LLM: 2, R_SKILLS: 1 } },
       { date: '2026-03-15' },
       { date: '2026-03-16', ids: { R_SKILLS: 1 } },
@@ -102,12 +102,12 @@ describe('the dashboard', () => {
       { createdAt: SATURDAY, generated: true, modelSize: 'LARGE', responseId: 'R_ERROR' },
     ]);
 
-    const { nbLlmResponsePerDayEvolution } = await getStats();
+    const { llmAnswersPerDay } = await getStats();
 
-    expect(nbLlmResponsePerDayEvolution?.slice(-3)).toStrictEqual([
-      { date: '2026-03-14', isCached: 2, isLargeGenerated: 1, isSlimGenerated: 2 },
-      { date: '2026-03-15', isCached: 0, isLargeGenerated: 0, isSlimGenerated: 0 },
-      { date: '2026-03-16', isCached: 0, isLargeGenerated: 0, isSlimGenerated: 0 },
+    expect(llmAnswersPerDay.slice(-3)).toStrictEqual([
+      { date: '2026-03-14', fromCache: 2, large: 1, slim: 2 },
+      { date: '2026-03-15', fromCache: 0, large: 0, slim: 0 },
+      { date: '2026-03-16', fromCache: 0, large: 0, slim: 0 },
     ]);
   });
 
@@ -125,16 +125,10 @@ describe('the dashboard', () => {
       },
     ]);
 
-    const { messageProcessDurationPerDayEvolution } = await getStats();
+    const { answerDurationsPerDay } = await getStats();
 
-    expect(messageProcessDurationPerDayEvolution?.slice(-3)).toStrictEqual([
-      {
-        date: '2026-03-14',
-        processDurationAvg: 400,
-        processDurationMax: 1000,
-        processDurationMin: 100,
-        processDurationPercentile: [100, 200, 300],
-      },
+    expect(answerDurationsPerDay.slice(-3)).toStrictEqual([
+      { date: '2026-03-14', max: 1000, min: 100, quartiles: [100, 200, 300] },
       { date: '2026-03-15' },
       { date: '2026-03-16' },
     ]);
@@ -153,21 +147,21 @@ describe('the dashboard', () => {
       { createdAt: SATURDAY, modelSize: 'LARGE', tokens: { completion: 9_000_000 } },
     ]);
 
-    const { pricePerDayEvolution } = await getStats();
+    const { pricePerDay } = await getStats();
 
     const emptyDay = {
       embeddingTokens: 0,
+      intentRequests: 0,
       largeCompletionTokens: 0,
-      nbIntentRequest: 0,
       price: null,
       slimCompletionTokens: 0,
     };
-    expect(pricePerDayEvolution?.slice(-3)).toStrictEqual([
+    expect(pricePerDay.slice(-3)).toStrictEqual([
       {
         date: '2026-03-14',
         embeddingTokens: 2_000_000,
+        intentRequests: 2,
         largeCompletionTokens: 500_000,
-        nbIntentRequest: 2,
         price: 12, // in $: 2 for the embeddings, 8 for the large model, 1 for the slim one, 1 for the intents
         slimCompletionTokens: 250_000,
       },

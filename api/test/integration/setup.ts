@@ -7,47 +7,47 @@
 import { vi } from 'vitest';
 
 // Dialogflow, which recognizes nothing by default, and Google Translate, which finds no language
-vi.mock(import('../../src/controllers/nluController.ts'), async (importOriginal) => {
+vi.mock('../../src/controllers/nluController.ts', async (importOriginal) => {
   const { detectDialogflowIntent } = await import('./helpers/fakeDialogflow.ts');
   return {
-    ...(await importOriginal()),
+    ...(await importOriginal<object>()),
     detectDialogflowIntent,
     detectLanguageWithGoogle: vi.fn(() => Promise.resolve(null)),
   };
 });
 
 // the LLM, whose answers each test scripts
-vi.mock(import('../../src/controllers/llmController/providers/index.ts'), async (importOriginal) => {
+vi.mock('../../src/controllers/llmController/providers/index.ts', async (importOriginal) => {
   const { streamChat } = await import('./helpers/fakeChatProvider.ts');
-  return { ...(await importOriginal()), getChatProvider: vi.fn(() => ({ streamChat })) };
+  return { ...(await importOriginal<object>()), getChatProvider: vi.fn(() => ({ streamChat })) };
 });
 
 // the embeddings and Redis: vectors in memory, where the same text always gets the same one
-vi.mock(import('../../src/controllers/llmController/embedding.ts'), async (importOriginal) => {
+vi.mock('../../src/controllers/llmController/embedding.ts', async (importOriginal) => {
   const { fakeGetEmbedding } = await import('./helpers/fakeVectorStore.ts');
-  return { ...(await importOriginal()), getEmbedding: vi.fn(fakeGetEmbedding) };
+  return { ...(await importOriginal<object>()), getEmbedding: vi.fn(fakeGetEmbedding) };
 });
 vi.mock('../../src/infra/redis/client.ts', async () => {
   const { fakeRedisClient } = await import('./helpers/fakeVectorStore.ts');
   return { getRedisClient: vi.fn(() => Promise.resolve(fakeRedisClient)) };
 });
-vi.mock(import('../../src/infra/redis/vectorDocuments.ts'), async (importOriginal) => {
+vi.mock('../../src/infra/redis/vectorDocuments.ts', async (importOriginal) => {
   const fake = await import('./helpers/fakeVectorStore.ts');
   return {
-    ...(await importOriginal()),
+    ...(await importOriginal<object>()),
     deleteVectorDocuments: vi.fn(fake.fakeDeleteVectorDocuments),
     findNearestDocuments: vi.fn(fake.fakeFindNearestDocuments),
     listVectorDocumentIds: vi.fn(fake.fakeListVectorDocumentIds),
   };
 });
-vi.mock(import('../../src/infra/redis/vectorIndexes.ts'), async (importOriginal) => ({
-  ...(await importOriginal()),
+vi.mock('../../src/infra/redis/vectorIndexes.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   dropLegacyIndexes: vi.fn(() => Promise.resolve()),
   ensureVectorIndexes: vi.fn(() => Promise.resolve({ created: false })),
 }));
 
 // the emails, and the DNS that tells whether an address exists: every domain has a mail server
-vi.mock(import('../../src/controllers/emailController/index.ts'), () => ({
+vi.mock('../../src/controllers/emailController/index.ts', () => ({
   sendContactEmail: vi.fn(() => Promise.resolve()),
   sendTestEmail: vi.fn(() => Promise.resolve()),
 }));
@@ -64,7 +64,7 @@ vi.mock('node:dns/promises', async (importOriginal) => {
 });
 
 // the location of an IP: unknown
-vi.mock(import('../../src/controllers/ipController.ts'), async (importOriginal) => ({
-  ...(await importOriginal()),
+vi.mock('../../src/controllers/ipController.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   getIpData: vi.fn(() => Promise.resolve({ city: null, country: null, region: null })),
 }));

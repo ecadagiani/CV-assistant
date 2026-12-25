@@ -14,19 +14,19 @@ import { valueWithoutOperator } from '../requestSchemas/index.ts';
 // each embedding model has its own index in Redis, which starts empty
 const EMBEDDING_SETTING_KEYS = ['LLM_EMBEDDING_MODEL', 'LLM_EMBEDDING_SIZE'];
 
-const settingBody = matches<AdminSettingInput>()(
+const settingBodySchema = matches<AdminSettingInput>()(
   z.strictObject({ description: z.string().optional(), key: z.string(), value: valueWithoutOperator }),
 );
 
 export const settings: AdminResource = {
   afterWrite: applySetting,
-  createBody: settingBody,
+  createBodySchema: settingBodySchema,
   defaultSort: { by: 'key', direction: 'asc' },
   filters: { description: 'text', key: 'text' },
   listFields: ['key', 'value', 'description'],
   model: SettingModel,
   name: 'settings',
-  updateBody: settingBody,
+  updateBodySchema: settingBodySchema,
 };
 
 /** Makes the API use the setting at once. Reindexing costs money: a setting saved unchanged does not. */

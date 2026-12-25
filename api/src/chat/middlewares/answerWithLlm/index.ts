@@ -6,7 +6,7 @@ import type { ChatContext, ChatMessage, ChatMiddleware } from '../../types.ts';
 import type { Question } from './question.ts';
 import type { StartedAnswer } from './streamAnswer.ts';
 
-import { startAnswer } from '../../../controllers/llmController/answer.ts';
+import { createAnswerStream } from '../../../controllers/llmController/answer.ts';
 import {
   getLlmLimiterForConversation,
   getModelFromLimiter,
@@ -14,7 +14,7 @@ import {
 } from '../../../controllers/llmController/limiter.ts';
 import { findUsableResponse } from '../../../controllers/llmController/semanticCache.ts';
 import { getResponse } from '../../../controllers/responsesController/responses.ts';
-import { getMessageId } from '../../../controllers/responsesController/sentResponses.ts';
+import { getSentResponseId } from '../../../controllers/responsesController/sentResponses.ts';
 import { getSetting } from '../../../controllers/settingController/index.ts';
 import { logInfo } from '../../../utils/logger.ts';
 import { TimeoutError } from '../../../utils/promise.ts';
@@ -23,7 +23,7 @@ import { logContextOf } from '../../logContext.ts';
 import { getPreviousMessages } from '../../previousMessages.ts';
 import { answerFromCache, cacheAnswer } from './cachedAnswer.ts';
 import { lookUpQuestion } from './question.ts';
-import { hasText, recordDraft, streamAnswer, waitForFirstText } from './streamAnswer.ts';
+import { hasText, recordToolTrace, streamAnswer, waitForFirstText } from './streamAnswer.ts';
 
 /**
  * Answers the questions that no prepared answer covers, from the semantic cache or with the LLM.
@@ -72,7 +72,7 @@ async function requestAnswer(
   { limiter, model, modelSize, question }: AnswerRequest,
 ): Promise<StartedAnswer | undefined> {
   const abortController = new AbortController();
-  const { draft, prompt, stream } = await startAnswer({
+  const { prompt, stream, toolTrace } = await createAnswerStream({
     conversationId: conversation._id,
     knowledges: question.knowledges,
     language: message.language,
@@ -86,11 +86,11 @@ async function requestAnswer(
     const items = await waitForFirstText(stream, await getSetting('LLM_TIMEOUT'));
     // the quota counts only the answers that start in time
     await incrementModelCount(limiter, modelSize);
-    return { draft, items, model, modelSize, prompt, question };
+    return { items, model, modelSize, prompt, question, toolTrace };
   } catch (error) {
     // nobody will read this answer: the request must stop, or the LLM would write all of it, and bill it
     abortController.abort();
-    recordDraft(message, draft);
+    recordToolTrace(message, toolTrace);
     if (!(error instanceof TimeoutError)) throw error;
     logInfo(logContextOf(conversation), 'The LLM did not start its answer in time', { model });
     return undefined;
@@ -111,7 +111,7 @@ async function finishInBackground(
   } catch (error) {
     await answerWithError(error, context, {
       // the error replaces an empty bubble, and comes below a text already shown
-      completesResponseId: hasText(message) ? undefined : getMessageId(message, 0),
+      completesResponseId: hasText(message) ? undefined : getSentResponseId(message, 0),
     });
   }
 }

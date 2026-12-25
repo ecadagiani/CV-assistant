@@ -96,9 +96,12 @@ type MonthlyBudget = {
 
 /** Gives the usual limit while the budget covers it for every visitor to come, then an equal share of what is left. */
 function limitPerUser({ budget, expectedUsers, used, userLimit, userMinimum }: MonthlyBudget): number {
-  if (used + expectedUsers * userLimit <= budget) return userLimit;
-  if (used >= budget) return 0;
-  return _.clamp(Math.round((budget - used) / expectedUsers), userMinimum, userLimit);
+  const answersLeft = budget - used;
+  // the admin accepts any text as a budget: one like '10 000', which is not a number, must not silence the LLM
+  if (Number.isNaN(answersLeft)) return userLimit;
+  if (answersLeft <= 0) return 0;
+  if (expectedUsers * userLimit <= answersLeft) return userLimit;
+  return _.clamp(Math.round(answersLeft / expectedUsers), userMinimum, userLimit);
 }
 
 /** An estimate from the limiters created lately, cheaper than counting the visitors in the messages. */

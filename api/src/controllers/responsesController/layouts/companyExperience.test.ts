@@ -21,6 +21,6 @@ describe('companyExperience', () => {
   });
 
   it('should offer to the LLM only the companies that have a card', () => {
-    expect(companyExperience.parameters.shape.company.options).toStrictEqual(['acme_robotics']);
+    expect(companyExperience.parametersSchema.shape.company.options).toStrictEqual(['acme_robotics']);
   });
 });

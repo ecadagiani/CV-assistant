@@ -1,8 +1,9 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { fakeConversation, fakeSocket } from '../../test/helpers/chatFakes.ts';
+import { CONVERSATION_ID, fakeConversation, fakeSocket, MESSAGE_ID, USER_ID } from '../../test/helpers/chatFakes.ts';
 import { initI18n } from '../infra/i18n.ts';
 import { MessageModel } from '../models/message/index.ts';
+import { logError } from '../utils/logger.ts';
 import { answerWithError } from './answerWithError.ts';
 
 beforeAll(initI18n);
@@ -102,6 +103,22 @@ describe('answerWithError', () => {
 
     expect(save).toHaveBeenCalledOnce();
     expect(conversation.save).not.toHaveBeenCalled();
+  });
+
+  it('should log the id of the message, without what the visitor wrote', async () => {
+    const message = new MessageModel({
+      _id: MESSAGE_ID,
+      userMessage: { content: { email: 'sam@example.test' }, type: 'CONTACT_SIMPLE_SEND' },
+    });
+
+    await answerWithError(new Error('LLM down'), { conversation: fakeConversation(), message, socket: fakeSocket() });
+
+    expect(logError).toHaveBeenCalledExactlyOnceWith(
+      { conversationId: CONVERSATION_ID, userId: USER_ID },
+      'The answer failed',
+      new Error('LLM down'),
+      { messageId: MESSAGE_ID },
+    );
   });
 
   it('should not reject when the database is down too', async () => {

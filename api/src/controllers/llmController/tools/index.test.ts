@@ -4,17 +4,17 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ChatEvent, ChatRequest } from '../providers/types.ts';
 
 import { fakeToolContext } from '../../../../test/helpers/fakeToolContext.ts';
-import { getKnowledges } from '../knowledgeSearch.ts';
+import { searchKnowledges } from '../knowledgeSearch.ts';
 import { streamWithTools } from './index.ts';
 
 // one tool of each kind: a lookup and an action
-vi.mock(import('./registry.ts'), async () => {
+vi.mock('./registry.ts', async () => {
   const { searchKnowledge } = await import('./searchKnowledge.ts');
   const { suggestReplies } = await import('./suggestReplies.ts');
   return { TOOLS: [searchKnowledge, suggestReplies] };
 });
-vi.mock(import('../knowledgeSearch.ts'), () => ({
-  getKnowledges: vi.fn(() =>
+vi.mock('../knowledgeSearch.ts', () => ({
+  searchKnowledges: vi.fn(() =>
     Promise.resolve({
       knowledges: [{ distance: 0.1, knowledgeId: '1', knowledgeText: 'Robin hikes in the Alps.' }],
       totalTokens: 3,
@@ -216,12 +216,12 @@ describe('streamWithTools, for an aborted answer', () => {
 
     await expect(Readable.from(answer).toArray()).rejects.toThrow('aborted');
 
-    expect(getKnowledges).not.toHaveBeenCalled();
+    expect(searchKnowledges).not.toHaveBeenCalled();
   });
 
   it('should send no other request when the signal is aborted while a tool runs', async () => {
     const abortController = new AbortController();
-    vi.mocked(getKnowledges).mockImplementation(() => {
+    vi.mocked(searchKnowledges).mockImplementation(() => {
       abortController.abort();
       return Promise.resolve({ knowledges: [], totalTokens: 3 });
     });

@@ -1,10 +1,10 @@
-import type { AnswerDraft, ToolContext } from '../../src/controllers/llmController/tools/types.ts';
+import type { ToolContext, ToolTrace } from '../../src/controllers/llmController/tools/types.ts';
 
-/** The context that the tools of one answer share, whose draft is empty but for the given fields. */
-export function fakeToolContext(draft: Partial<AnswerDraft> = {}): ToolContext {
+/** The context that the tools of one answer share, whose trace is empty but for the given fields. */
+export function fakeToolContext(toolTrace: Partial<ToolTrace> = {}): ToolContext {
   return {
-    draft: { embeddingTokens: 0, searchedKnowledges: [], toolCalls: [], ...draft },
     knowledgeIdsInPrompt: [],
     logContext: { userId: 'visitor' },
+    toolTrace: { embeddingTokens: 0, searchedKnowledges: [], toolCalls: [], ...toolTrace },
   };
 }

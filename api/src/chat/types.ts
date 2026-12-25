@@ -7,7 +7,7 @@ export type ChatSocket = {
   handshake: { address: string };
   sendResponses: (serverResponses: SentResponses) => void;
   /** Sends the text of an LLM response so far; `isDone` with the last piece. */
-  sendStream: (messageId: string, content: string, isDone: boolean) => void;
+  sendStream: (sentResponseId: string, content: string, isDone: boolean) => void;
 };
 
 /** A visitor connected to the chat, in the conversation that their page shows. */

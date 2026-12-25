@@ -6,6 +6,7 @@ import type {
   ChatProvider,
   ChatRequest,
   TextEvent,
+  ToolCall,
   ToolCallsEvent,
   ToolDefinition,
   ToolRound,
@@ -74,27 +75,39 @@ export async function* streamWithTools(
     }
     // before any return: the stream of OpenAI ends without error when it is aborted
     signal?.throwIfAborted();
-    if (isClosing || (hasText && !toolCalls)) return;
+    if (isClosing) return;
 
-    let hasLookup = false;
+    const { hasLookup, results } = await runToolCalls(toolCalls?.calls ?? [], offeredTools, context);
     if (toolCalls) {
-      const results: ToolRound['results'] = [];
-      // one after the other: the order of the calls is the order of what they add to the answer
-      for (const call of toolCalls.calls) {
-        const reply = await runToolCall(call, offeredTools, context);
-        results.push({ callId: call.id, text: reply.text });
-        hasLookup ||= reply.needsAnswer;
-      }
       const lastResult = results.at(-1);
       if (lastResult && !hasText && !hasLookup) lastResult.text += `\n${TEXT_MISSING}`;
       rounds.push({ results, turn: toolCalls.turn, ...(withheldTools.length > 0 && { withheldTools }) });
     }
-    if (hasText && !(canAskAgain && hasLookup)) return;
-    // no text, and no other request allowed or nothing to give back to the model
-    isClosing = !hasText && !(canAskAgain && toolCalls);
+    const hasMoreToDo = hasText ? hasLookup : toolCalls !== undefined;
+    if (canAskAgain && hasMoreToDo) continue;
+    if (hasText) return;
+    isClosing = true; // one last request, without any tool
   }
 }
 
-function toDefinition({ description, input, name }: LlmTool): ToolDefinition {
-  return { description, inputSchema: _.omit(z.toJSONSchema(input, { io: 'input' }), '$schema'), name };
+type ToolReplies = { hasLookup: boolean; results: ToolRound['results'] };
+
+/** Runs the calls one after the other: their order is the order of what they add to the answer. */
+async function runToolCalls(
+  calls: ToolCall[],
+  offeredTools: readonly LlmTool[],
+  context: ToolContext,
+): Promise<ToolReplies> {
+  const results: ToolRound['results'] = [];
+  let hasLookup = false;
+  for (const call of calls) {
+    const { isLookup, text } = await runToolCall(call, offeredTools, context);
+    results.push({ callId: call.id, text });
+    hasLookup ||= isLookup;
+  }
+  return { hasLookup, results };
+}
+
+function toDefinition({ description, inputSchema, name }: LlmTool): ToolDefinition {
+  return { description, inputSchema: _.omit(z.toJSONSchema(inputSchema, { io: 'input' }), '$schema'), name };
 }

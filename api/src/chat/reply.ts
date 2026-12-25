@@ -9,29 +9,31 @@ import { REPLY_CHAIN } from './chains.ts';
 import { createMessage } from './createMessage.ts';
 import { logContextOf } from './logContext.ts';
 import { runChain } from './runChain.ts';
+import { refreshConversation } from './storedConversation.ts';
 import { parseUserMessage } from './userMessage.ts';
 
 /** Answers a message, unless the visitor sends too many or is banned. It never rejects: a failure is answered too. */
-export async function replyToVisitor({ conversation, socket }: Visitor, payload: unknown): Promise<void> {
+export async function replyToVisitor(visitor: Visitor, payload: unknown): Promise<void> {
   let message: ChatMessage | undefined;
   try {
-    const userId = String(conversation.user._id);
+    const userId = String(visitor.conversation.user._id);
     const permission = await rateLimiters.messagePerUser.request(userId);
     if (!permission.isAllowed) {
       // the messages that follow during the block are ignored
-      if (permission.isFirstRefusal) sendLimitWarning({ conversation, socket });
+      if (permission.isFirstRefusal) sendLimitWarning(visitor);
       return;
     }
-    if (await isBanned({ conversation, socket })) {
-      logInfo(logContextOf(conversation), 'Message of a banned visitor ignored');
+    if (await isBanned(visitor)) {
+      logInfo(logContextOf(visitor.conversation), 'Message of a banned visitor ignored');
       return;
     }
     await withReplyLock(userId, async () => {
-      message = await createMessage(conversation, await parseUserMessage(payload));
-      await runChain(REPLY_CHAIN, { conversation, message, socket });
+      visitor.conversation = await refreshConversation(visitor.conversation);
+      message = await createMessage(visitor.conversation, await parseUserMessage(payload));
+      await runChain(REPLY_CHAIN, { ...visitor, message });
     });
   } catch (error) {
-    await answerWithError(error, { conversation, message, socket });
+    await answerWithError(error, { ...visitor, message });
   }
 }
 

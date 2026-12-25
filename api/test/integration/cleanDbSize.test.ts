@@ -7,7 +7,7 @@ import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
 import { useTestDatabase } from './helpers/database.ts';
 
-vi.mock(import('../../src/controllers/dbController/cleanDb/dataSize.ts'));
+vi.mock('../../src/controllers/dbController/cleanDb/dataSize.ts');
 
 useTestDatabase();
 
