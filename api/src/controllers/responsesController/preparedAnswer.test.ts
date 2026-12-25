@@ -3,25 +3,25 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import RESPONSE_DATA from '#resources/constants/responsesData.ts';
 
 import { initI18n } from '../../infra/i18n.ts';
-import { getResponse } from './responses.ts';
+import { buildPreparedAnswer } from './preparedAnswer.ts';
 
 beforeAll(async () => {
   await initI18n();
 });
 
-describe('getResponse', () => {
+describe('buildPreparedAnswer', () => {
   it.each([
     ['fr', 'Robin aime la randonnée fictive.'],
     ['en', 'Robin enjoys fictional hiking.'],
     [undefined, 'Robin enjoys fictional hiking.'],
   ])('should answer a message in %s with a text of its language', (language, content) => {
-    const answer = getResponse('R_HOBBIES', { language });
+    const answer = buildPreparedAnswer('R_HOBBIES', { language });
 
     expect(answer).toStrictEqual([{ content, type: 'TEXT_RESPONSE' }]);
   });
 
   it('should greet the visitor in both languages', () => {
-    const [greeting] = getResponse('R_FIRST_WELCOME', { language: 'en' });
+    const [greeting] = buildPreparedAnswer('R_FIRST_WELCOME', { language: 'en' });
 
     expect(greeting).toStrictEqual({
       content: {
@@ -33,13 +33,13 @@ describe('getResponse', () => {
   });
 
   it('should tell the page to restart', () => {
-    const answer = getResponse('R_RESTART', { language: 'en' });
+    const answer = buildPreparedAnswer('R_RESTART', { language: 'en' });
 
     expect(answer).toStrictEqual([{ content: "Let's start again.", type: 'TEXT_RESPONSE' }, { type: 'RESTART' }]);
   });
 
   it('should show a layout between the texts that present it', () => {
-    const answer = getResponse('R_DEGREE', { language: 'en' });
+    const answer = buildPreparedAnswer('R_DEGREE', { language: 'en' });
 
     expect(answer).toMatchObject([
       { content: 'Here are the degrees.', type: 'TEXT_RESPONSE' },
@@ -49,7 +49,7 @@ describe('getResponse', () => {
   });
 
   it('should answer with the experience of the company that the message names', () => {
-    const answer = getResponse('R_COMPANY_EXPERIENCE-', {
+    const answer = buildPreparedAnswer('R_COMPANY_EXPERIENCE-', {
       language: 'en',
       parameters: { company: { stringValue: 'initech_school' } },
     });
@@ -58,12 +58,12 @@ describe('getResponse', () => {
   });
 
   it('should refuse an unknown response id', () => {
-    expect(() => getResponse('R_NOT_AN_ID', {})).toThrow('Unknown response key: R_NOT_AN_ID');
+    expect(() => buildPreparedAnswer('R_NOT_AN_ID', {})).toThrow('Unknown response id: R_NOT_AN_ID');
   });
 
   it('should refuse a type of response that it cannot build', () => {
     RESPONSE_DATA['R_UNKNOWN_TYPE'] = { responses: [{ type: 'NOT_A_TYPE' } as never] };
 
-    expect(() => getResponse('R_UNKNOWN_TYPE', {})).toThrow('Unknown response template: {"type":"NOT_A_TYPE"}');
+    expect(() => buildPreparedAnswer('R_UNKNOWN_TYPE', {})).toThrow('Unknown response template: {"type":"NOT_A_TYPE"}');
   });
 });

@@ -11,7 +11,7 @@ import { getEmbedding, getVectorStore } from './embedding.ts';
 /** An entry of the knowledge base, as the prompt takes it. */
 export type KnowledgeEntry = { knowledgeId: string; knowledgeText: null | string | undefined };
 
-/** What a search replaces of the settings. */
+/** The limits of a search, in place of those of the settings. */
 export type KnowledgeLimits = {
   /** The farthest an entry can be, as a squared L2 distance. 0 keeps them all. LLM_KNOWLEDGE_MAX_DISTANCE by default. */
   maxDistance?: number | undefined;
@@ -26,7 +26,7 @@ type KnowledgeQuery = {
 } & KnowledgeLimits;
 
 /** Finds the entries closest to a question, the closest first, and counts the tokens used to embed it. */
-export async function searchKnowledges({ maxDistance, question, questionEmbedding, resultCount }: KnowledgeQuery) {
+export async function searchKnowledgeBase({ maxDistance, question, questionEmbedding, resultCount }: KnowledgeQuery) {
   const settings = await getSettings('LLM_KNOWLEDGE_COUNT', 'LLM_KNOWLEDGE_MAX_DISTANCE');
   const { knowledges: store, model } = await getVectorStore();
   const { embedding, totalTokens } = questionEmbedding
@@ -41,7 +41,6 @@ export async function searchKnowledges({ maxDistance, question, questionEmbeddin
   });
 
   const limit = maxDistance ?? settings.LLM_KNOWLEDGE_MAX_DISTANCE;
-  // a setting emptied or mistyped in the admin is not above 0 either
   const knowledges = limit > 0 ? nearest.filter(({ distance }) => distance <= limit) : nearest;
   return { knowledges, totalTokens };
 }

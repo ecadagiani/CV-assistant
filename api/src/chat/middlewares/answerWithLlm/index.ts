@@ -8,12 +8,12 @@ import type { StartedAnswer } from './streamAnswer.ts';
 
 import { createAnswerStream } from '../../../controllers/llmController/answer.ts';
 import {
-  getLlmLimiterForConversation,
+  findOrCreateLimiter,
   getModelFromLimiter,
   incrementModelCount,
 } from '../../../controllers/llmController/limiter.ts';
 import { findUsableResponse } from '../../../controllers/llmController/semanticCache.ts';
-import { getResponse } from '../../../controllers/responsesController/responses.ts';
+import { buildPreparedAnswer } from '../../../controllers/responsesController/preparedAnswer.ts';
 import { getSentResponseId } from '../../../controllers/responsesController/sentResponses.ts';
 import { getSetting } from '../../../controllers/settingController/index.ts';
 import { logInfo } from '../../../utils/logger.ts';
@@ -35,7 +35,7 @@ export const answerWithLlm: ChatMiddleware = async (context, next) => {
   const { conversation, message } = context;
   if (message.responseId !== RESPONSE_ID.R_FALLBACK) return next();
 
-  const limiter = await getLlmLimiterForConversation(conversation);
+  const limiter = await findOrCreateLimiter(conversation);
   const allowedModel = await getModelFromLimiter(limiter);
   if (!allowedModel) {
     setPreparedAnswer(message, RESPONSE_ID.R_LLM_QUOTA);
@@ -61,7 +61,7 @@ export const answerWithLlm: ChatMiddleware = async (context, next) => {
 
 function setPreparedAnswer(message: ChatMessage, responseId: string): void {
   message.responseId = responseId;
-  message.responses = getResponse(responseId, message);
+  message.responses = buildPreparedAnswer(responseId, message);
 }
 
 type AnswerRequest = { limiter: LlmLimiterDocument; question: Question } & AllowedModel;

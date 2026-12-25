@@ -55,16 +55,16 @@ export function getEmbeddingProvider(provider: ProviderName): EmbeddingProvider 
 }
 
 /**
- * Reads the LLM_REASONING_EFFORT setting. Empty means the provider's default; the admin stores an emptied value as 0.
+ * Reads the LLM_REASONING_EFFORT setting. Empty means the provider's default.
  *
  * @throws {Error} When the value is not a reasoning effort.
  */
-export function parseReasoningEffort(value: unknown): ReasoningEffort | undefined {
-  if (value === '' || value === 0 || value === null || value === undefined) return undefined;
+export function parseReasoningEffort(value: string): ReasoningEffort | undefined {
+  if (value === '') return undefined;
   const effort = REASONING_EFFORTS.find((candidate) => candidate === value);
   if (!effort) {
     throw new Error(
-      `Invalid LLM_REASONING_EFFORT ${JSON.stringify(value)}: expected empty or one of ${REASONING_EFFORTS.join(', ')}`,
+      `Invalid LLM_REASONING_EFFORT "${value}": expected empty or one of ${REASONING_EFFORTS.join(', ')}`,
     );
   }
   return effort;

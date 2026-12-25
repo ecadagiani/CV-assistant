@@ -10,7 +10,7 @@ import type { Message } from '../../src/models/message/index.ts';
 import type { SemanticCacheDocument } from '../../src/models/semanticCache.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
-import { getResponse } from '../../src/controllers/responsesController/responses.ts';
+import { buildPreparedAnswer } from '../../src/controllers/responsesController/preparedAnswer.ts';
 
 /** What a message does not share with the others of its chat. */
 export type MessageContent = { answerTimeMs: number } & Partial<Message>;
@@ -66,7 +66,7 @@ export function getWelcome(language: Language): MessageContent {
     answerTimeMs: 20,
     questionId: QUESTION_ID.Q_INITIATE,
     responseId: RESPONSE_ID.R_FIRST_WELCOME,
-    responses: getResponse(RESPONSE_ID.R_FIRST_WELCOME, { language }),
+    responses: buildPreparedAnswer(RESPONSE_ID.R_FIRST_WELCOME, { language }),
     userMessage: { type: USER_MESSAGE_TYPE.INITIATE },
   };
 }
@@ -77,7 +77,7 @@ export function getPreparedAnswers(language: Language): MessageContent[] {
     answerTimeMs: _.random(20, 100),
     questionId,
     responseId,
-    responses: getResponse(responseId, { language }),
+    responses: buildPreparedAnswer(responseId, { language }),
     userMessage: { content: { payload, text: text[language] }, type: USER_MESSAGE_TYPE.DEFAULT },
   }));
 }

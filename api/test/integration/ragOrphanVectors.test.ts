@@ -7,7 +7,7 @@ import type { VectorCollection } from '../../src/infra/redis/vectorIndexes.ts';
 import { populateKnowledgeBase } from '../../src/controllers/llmController/knowledge.ts';
 import { deleteOrphanVectors } from '../../src/controllers/llmController/orphanVectors.ts';
 import { reindexEmbeddings } from '../../src/controllers/llmController/reindex.ts';
-import { getNearestSemanticCache } from '../../src/controllers/llmController/semanticCache.ts';
+import { getNearestSemanticCaches } from '../../src/controllers/llmController/semanticCache.ts';
 import { deleteVectorDocuments, saveVectorDocument } from '../../src/infra/redis/vectorDocuments.ts';
 import { vectorStoreKeys } from '../../src/infra/redis/vectorIndexes.ts';
 import { KnowledgeModel } from '../../src/models/knowledge.ts';
@@ -110,13 +110,13 @@ describe('an orphan vector', () => {
     await createCache('Is Robin fictional?');
     const entryKey = await addVector('knowledges', idFrom(3));
     const cacheKey = await addVector('semanticCache', idFrom(3));
-    await expect(getNearestSemanticCache('Gone?')).rejects.toThrow('Unknown semantic cache');
+    await expect(getNearestSemanticCaches('Gone?')).rejects.toThrow('Unknown semantic cache');
 
     await reindexEmbeddings();
 
     expect(storedKeys()).not.toContain(entryKey);
     expect(storedKeys()).not.toContain(cacheKey);
-    expect((await getNearestSemanticCache('Gone?')).nearest).toHaveLength(1);
+    expect((await getNearestSemanticCaches('Gone?')).nearest).toHaveLength(1);
 
     const keys = storedKeys();
     await reindexEmbeddings();

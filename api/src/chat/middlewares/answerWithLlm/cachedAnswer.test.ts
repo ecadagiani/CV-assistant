@@ -68,7 +68,7 @@ describe('cacheAnswer', () => {
       model: 'openai:large',
       modelSize: 'LARGE',
       prompt: 'The prompt.',
-      question: { cache: null, embedding: [0.1, 0.2], knowledges: [], language: 'fr', text: 'Des prix ?' },
+      question: { cache: undefined, embedding: [0.1, 0.2], knowledges: [], language: 'fr', text: 'Des prix ?' },
       toolTrace: {
         embeddingTokens: 3,
         searchedKnowledges: ['0000000000000000000000f1'],
@@ -99,7 +99,7 @@ describe('cacheAnswer', () => {
       model: 'openai:large',
       modelSize: 'LARGE',
       prompt: 'The prompt.',
-      question: { cache: null, embedding: [0.1, 0.2], knowledges: [], language: 'en', text: 'Hobbies?' },
+      question: { cache: undefined, embedding: [0.1, 0.2], knowledges: [], language: 'en', text: 'Hobbies?' },
       toolTrace: { embeddingTokens: 0, searchedKnowledges: [], toolCalls: [] },
     });
 

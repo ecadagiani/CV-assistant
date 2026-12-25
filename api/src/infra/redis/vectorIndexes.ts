@@ -13,6 +13,9 @@ type EmbeddingStore = {
 /** The indexes of the first versions, which knew a single embedding model. */
 const LEGACY_INDEX_KEYS = ['idx:knowledges', 'idx:semanticCache'];
 
+/** How many vectors Redis makes room for at a time. Any small number would do. */
+const VECTORS_PER_BLOCK = 111;
+
 /**
  * Names the Redis indexes of an embedding model, and the documents they cover: `${keyPrefix}:${mongoId}`. The size is in
  * the names because an index only takes the vectors of one size.
@@ -82,10 +85,10 @@ function vectorField(name: string, embeddingSize: number) {
   return {
     ALGORITHM: SCHEMA_VECTOR_FIELD_ALGORITHM.FLAT,
     AS: name,
-    BLOCK_SIZE: 111,
+    BLOCK_SIZE: VECTORS_PER_BLOCK,
     DIM: embeddingSize,
     DISTANCE_METRIC: 'L2',
-    INITIAL_CAP: 111,
+    INITIAL_CAP: VECTORS_PER_BLOCK,
     type: SCHEMA_FIELD_TYPE.VECTOR,
     TYPE: 'FLOAT32',
   } as const;

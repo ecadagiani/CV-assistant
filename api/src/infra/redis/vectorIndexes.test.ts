@@ -47,6 +47,22 @@ describe('ensureVectorIndexes', () => {
     );
   });
 
+  it('should name the fields as knowledgeSearch.ts and semanticCache.ts ask for them', async () => {
+    ft._list.mockResolvedValue([]);
+
+    await ensureVectorIndexes({ embeddingModel: 'openai:small', embeddingSize: 1536 });
+
+    expect(ft.create.mock.calls[0]?.[1]).toMatchObject({
+      '$.knowledgeId': { AS: 'knowledgeId' },
+      '$.knowledgeText': { AS: 'knowledgeText' },
+      '$.knowledgeVector': { AS: 'knowledgeVector' },
+    });
+    expect(ft.create.mock.calls[1]?.[1]).toMatchObject({
+      '$.semanticCacheId': { AS: 'semanticCacheId' },
+      '$.semanticCacheVector': { AS: 'semanticCacheVector' },
+    });
+  });
+
   it('should create one index when Redis has the other', async () => {
     ft._list.mockResolvedValue(['idx:openai:small:1536:knowledges']);
 

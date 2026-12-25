@@ -1,12 +1,12 @@
 import { Readable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 
-import { searchKnowledges } from './knowledgeSearch.ts';
-import { answerTestQuestion } from './testAnswer.ts';
+import { searchKnowledgeBase } from './knowledgeSearch.ts';
+import { tryPrompt } from './promptTrial.ts';
 
 vi.mock('./knowledgeSearch.ts', () => ({
   getKnowledgesByIds: vi.fn(() => Promise.resolve([])),
-  searchKnowledges: vi.fn(() => Promise.resolve({ knowledges: [], totalTokens: 3 })),
+  searchKnowledgeBase: vi.fn(() => Promise.resolve({ knowledges: [], totalTokens: 3 })),
 }));
 vi.mock('./answer.ts', () => ({
   createAnswerStream: vi.fn(() =>
@@ -26,18 +26,18 @@ const OPTIONS = {
   promptTemplate: '{{knowledges}}',
 };
 
-describe('answerTestQuestion', () => {
+describe('tryPrompt', () => {
   it('should search the knowledge base for the history within the limits of the question', async () => {
-    await answerTestQuestion('Alone?', OPTIONS);
+    await tryPrompt({ ...OPTIONS, question: 'Alone?' });
 
-    expect(vi.mocked(searchKnowledges).mock.calls).toStrictEqual([
+    expect(vi.mocked(searchKnowledgeBase).mock.calls).toStrictEqual([
       [{ maxDistance: 0.1, question: 'Alone?', resultCount: 2 }],
       [{ maxDistance: 0.1, question: 'Does Robin hike?', resultCount: 2 }],
     ]);
   });
 
   it('should count the tokens of every embedding and of the answer', async () => {
-    const { tokens } = await answerTestQuestion('Alone?', OPTIONS);
+    const { tokens } = await tryPrompt({ ...OPTIONS, question: 'Alone?' });
 
     expect(tokens).toBe(51); // 3 for each question, 5 for the searches of the LLM, 40 for its answer
   });

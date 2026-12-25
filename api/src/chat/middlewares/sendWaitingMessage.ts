@@ -2,7 +2,7 @@ import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import type { ChatMiddleware } from '../types.ts';
 
-import { getResponse } from '../../controllers/responsesController/responses.ts';
+import { buildPreparedAnswer } from '../../controllers/responsesController/preparedAnswer.ts';
 import { formatWaitingMessageToFront } from '../../controllers/responsesController/sentResponses.ts';
 import { getSetting } from '../../controllers/settingController/index.ts';
 
@@ -10,7 +10,7 @@ import { getSetting } from '../../controllers/settingController/index.ts';
 export const sendWaitingMessage: ChatMiddleware = async ({ message, socket }, next) => {
   const delay = await getSetting('WAITING_MESSAGE_TIMEOUT');
   const timer = setTimeout(() => {
-    socket.sendResponses(formatWaitingMessageToFront(getResponse(RESPONSE_ID.R_WAITING, message)));
+    socket.sendResponses(formatWaitingMessageToFront(buildPreparedAnswer(RESPONSE_ID.R_WAITING, message)));
   }, delay);
   try {
     await next();

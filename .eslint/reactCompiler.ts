@@ -20,11 +20,7 @@ type FailureEvent = Extract<LoggerEvent, { kind: 'CompileError' | 'CompileSkip' 
 const isComponentName = (name: string): boolean => /^[A-Z]/.test(name);
 const isHookName = (name: string): boolean => /^use[A-Z0-9]/.test(name);
 
-/**
- * Tells whether a node is a function the compiler may compile.
- * @param node - any node
- * @returns true for a function declaration, a function expression or an arrow function
- */
+/** Tells whether a node is a function the compiler may compile. */
 function isFunction(node: Rule.Node | undefined): node is FunctionNode {
   return (
     node?.type === 'ArrowFunctionExpression' ||
@@ -33,21 +29,12 @@ function isFunction(node: Rule.Node | undefined): node is FunctionNode {
   );
 }
 
-/**
- * Builds the key that matches a function of the ESLint tree with the compiler event about it.
- * @param location - a location of the ESLint tree or of the Babel tree
- * @returns "line:column" of the start of the location
- */
+/** Builds the key that matches a function of the ESLint tree with the compiler event about it. */
 function locationKey(location: Location): string {
   return `${String(location.start.line)}:${String(location.start.column)}`;
 }
 
-/**
- * Runs the React Compiler on a file without generating code, and returns the events it logs.
- * @param code - the source of the file
- * @param filename - the path of the file: a .tsx file is parsed with JSX
- * @returns the events of the compiler, of every kind
- */
+/** Runs the React Compiler on a file without generating code, and returns the events it logs. Only a .tsx holds JSX. */
 function compile(code: string, filename: string): LoggerEvent[] {
   const events: LoggerEvent[] = [];
   transformSync(code, {
@@ -73,11 +60,7 @@ function compile(code: string, filename: string): LoggerEvent[] {
   return events;
 }
 
-/**
- * Gives where and why the compiler refused a function.
- * @param event - the failure event of the compiler
- * @returns the location the compiler points at, when it gives one, and the reason
- */
+/** Gives where and why the compiler refused a function. */
 function describeFailure(event: FailureEvent): { location: Location | null; reason: string } {
   switch (event.kind) {
     case 'CompileError': {
@@ -95,21 +78,14 @@ function describeFailure(event: FailureEvent): { location: Location | null; reas
   }
 }
 
-/**
- * Tells whether a compiler event says that a function was not optimized.
- * @param event - an event of the compiler
- * @returns true for an error, a skip or a crash of the compiler pipeline
- */
+/** Tells whether a compiler event says that a function was not optimized. */
 function isFailure(event: LoggerEvent): event is FailureEvent {
   return event.kind === 'CompileError' || event.kind === 'CompileSkip' || event.kind === 'PipelineError';
 }
 
 /**
- * Compiles the file and reports each candidate that the compiler does not optimize.
- * @param context - the context of the rule
- * @param program - the root of the file, where a crash of Babel is reported
- * @param candidates - the hooks, and the components (named, or the anonymous default export) that contain JSX or a
- * hook call
+ * Compiles the file and reports each candidate that the compiler does not optimize. The candidates are the hooks, and
+ * the components (named, or the anonymous default export) that contain JSX or a hook call.
  */
 function reportUncompiled(context: Rule.RuleContext, program: AST.Program, candidates: Candidate[]): void {
   let events: LoggerEvent[];
@@ -152,19 +128,12 @@ const compiled: Rule.RuleModule = {
     // functions that contain JSX or a hook call, nested functions included
     const reactFunctions = new Set<FunctionNode>();
 
-    /**
-     * Keeps a function named as a component or a hook.
-     * @param name - the name of the function, or of the variable it is assigned to
-     * @param node - the function
-     */
+    /** Keeps a function named as a component or a hook. */
     const addCandidate = (name: string | undefined, node: FunctionNode): void => {
       if (name && (isComponentName(name) || isHookName(name))) candidates.push({ name, node });
     };
 
-    /**
-     * Marks every function around a node as containing React code.
-     * @param node - a JSX node or a hook call
-     */
+    /** Marks every function around a node as containing React code. */
     const markEnclosingFunctions = (node: Rule.Node): void => {
       for (const ancestor of context.sourceCode.getAncestors(node)) {
         if (isFunction(ancestor as Rule.Node)) reactFunctions.add(ancestor as FunctionNode);

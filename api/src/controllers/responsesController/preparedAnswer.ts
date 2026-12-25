@@ -4,20 +4,20 @@ import type { ResponseTemplate } from '../../resourceShapes.ts';
 import type { AnsweredMessage, ChatResponse } from './types.ts';
 
 import { RESPONSE_TYPE } from '../../constants.ts';
-import { getCompanyAnswer } from './companyAnswer.ts';
+import { buildCompanyAnswer } from './companyAnswer.ts';
 import { getMessageTranslation } from './messageTranslation.ts';
 import { getTemplateLayout, isLayoutTemplate } from './templateLayout.ts';
 
-/** Builds the prepared answer of a response id, in the language of the message. */
-export function getResponse(responseId: string, message: AnsweredMessage): ChatResponse[] {
+/** Builds the prepared answer that a response id names, in the language of the message. */
+export function buildPreparedAnswer(responseId: string, message: AnsweredMessage): ChatResponse[] {
   const definition = RESPONSE_DATA[responseId];
-  if (!definition) throw new Error(`Unknown response key: ${responseId}`);
+  if (!definition) throw new Error(`Unknown response id: ${responseId}`);
 
-  if ('handler' in definition) return getCompanyAnswer(message);
-  return definition.responses.flatMap((template) => buildResponses(template, message.language));
+  if ('handler' in definition) return buildCompanyAnswer(message);
+  return definition.responses.flatMap((template) => fillTemplate(template, message.language));
 }
 
-function buildResponses(template: ResponseTemplate, language: string | undefined): ChatResponse | ChatResponse[] {
+function fillTemplate(template: ResponseTemplate, language: string | undefined): ChatResponse | ChatResponse[] {
   if (isLayoutTemplate(template)) {
     const { layout, parameters } = getTemplateLayout(template);
     return layout.build(parameters, language);

@@ -5,7 +5,8 @@ import i18next from 'i18next';
 import _ from 'lodash';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
-import { clearBanCache, getIpData } from '../../src/controllers/ipController.ts';
+import { clearBanCache } from '../../src/controllers/banController.ts';
+import { getIpData } from '../../src/controllers/ipController.ts';
 import { initI18n } from '../../src/infra/i18n.ts';
 import { rateLimiters } from '../../src/infra/rateLimiters.ts';
 import { BanModel } from '../../src/models/ban.ts';

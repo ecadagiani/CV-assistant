@@ -16,8 +16,11 @@ const DAYS_OBSERVED = 14;
 
 type Visitor = { ip?: Conversation['ip']; user?: { _id: Types.ObjectId } | undefined };
 
-/** Finds the limiter of a visitor by user or by IP: clearing the cookies does not give a new quota. */
-export async function getLlmLimiterForConversation({ ip, user }: Visitor): Promise<LlmLimiterDocument> {
+/**
+ * Finds the limiter of a visitor by user or by IP: clearing the cookies does not give a new quota. Creates the one of a
+ * new visitor, and resets one that is too old.
+ */
+export async function findOrCreateLimiter({ ip, user }: Visitor): Promise<LlmLimiterDocument> {
   if (!ip?.address || !user) throw new TypeError('The conversation has no IP or no user');
   const owner = { ipAddress: ip.address, user: user._id };
 
@@ -97,8 +100,6 @@ type MonthlyBudget = {
 /** Gives the usual limit while the budget covers it for every visitor to come, then an equal share of what is left. */
 function limitPerUser({ budget, expectedUsers, used, userLimit, userMinimum }: MonthlyBudget): number {
   const answersLeft = budget - used;
-  // the admin accepts any text as a budget: one like '10 000', which is not a number, must not silence the LLM
-  if (Number.isNaN(answersLeft)) return userLimit;
   if (answersLeft <= 0) return 0;
   if (expectedUsers * userLimit <= answersLeft) return userLimit;
   return _.clamp(Math.round(answersLeft / expectedUsers), userMinimum, userLimit);

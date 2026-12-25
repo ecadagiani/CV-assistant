@@ -1,14 +1,15 @@
 /**
  * The quota of the LLM: 5 answers of the large model for each visitor, then 15 of the slim one. When the budget of the
- * month (1000 and 6000) runs short, the visitors share what is left: at least 2 answers each, and none once it is spent.
+ * month (1000 and 6000) runs short, the visitors share what is left: at least 2 answers of the large model and 3 of the
+ * slim one each, and none once it is spent.
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MODEL_SIZE } from '../../src/constants.ts';
 import {
   countAnswersOfMonth,
+  findOrCreateLimiter,
   getAverageLlmUserPerDay,
-  getLlmLimiterForConversation,
   getLlmUserLimit,
   incrementModelCount,
 } from '../../src/controllers/llmController/limiter.ts';
@@ -17,7 +18,6 @@ import { ConversationModel } from '../../src/models/conversation.ts';
 import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
 import { UserModel } from '../../src/models/user.ts';
 import { useTestDatabase } from './helpers/database.ts';
-import { changeSetting } from './helpers/settings.ts';
 
 useTestDatabase();
 
@@ -32,7 +32,7 @@ beforeAll(async () => {
     LLM_LARGE_MODEL_USER_MIN: 2,
     LLM_SLIM_MODEL_GLOBAL_LIMIT: 6000,
     LLM_SLIM_MODEL_USER_LIMIT: 15,
-    LLM_SLIM_MODEL_USER_MIN: 2,
+    LLM_SLIM_MODEL_USER_MIN: 3,
   });
 });
 
@@ -103,10 +103,12 @@ describe('the limits of a new visitor', () => {
     expect(await getLlmUserLimit(NOW)).toStrictEqual({ largeModelLimit: 5, slimModelLimit: 10 });
   });
 
-  it('should be the default ones when the budget typed in the admin is not a number', async () => {
-    await changeSetting('LLM_LARGE_MODEL_GLOBAL_LIMIT', '10 000');
+  it('should be at least 3 slim answers when the month has spent 5980 of its 6000', async () => {
+    await createLimiters(13);
+    await createLimiters(1, { slimModelCount: 5980 });
 
-    expect(await getLlmUserLimit(NOW)).toStrictEqual({ largeModelLimit: 5, slimModelLimit: 15 });
+    // the 20 left would make 1 for each of the 20 visitors to come, but 3 is the minimum
+    expect(await getLlmUserLimit(NOW)).toStrictEqual({ largeModelLimit: 5, slimModelLimit: 3 });
   });
 
   it('should count the days left from the date given, not from the clock', async () => {
@@ -134,7 +136,7 @@ describe('the limiter of a conversation', () => {
   it('should start with the limits of the day when the visitor is new', async () => {
     const conversation = await createConversation('10.41.0.1');
 
-    const limiter = await getLlmLimiterForConversation(conversation);
+    const limiter = await findOrCreateLimiter(conversation);
 
     expect(limiter.toObject()).toMatchObject({
       ipAddress: '10.41.0.1',
@@ -147,10 +149,10 @@ describe('the limiter of a conversation', () => {
   });
 
   it('should be the same one for another user when they have the same IP', async () => {
-    const first = await getLlmLimiterForConversation(await createConversation('10.41.0.2'));
+    const first = await findOrCreateLimiter(await createConversation('10.41.0.2'));
     await incrementModelCount(first, MODEL_SIZE.LARGE);
 
-    const second = await getLlmLimiterForConversation(await createConversation('10.41.0.2'));
+    const second = await findOrCreateLimiter(await createConversation('10.41.0.2'));
 
     expect(String(second._id)).toBe(String(first._id));
     expect(second.largeModelCount).toBe(1);
@@ -158,27 +160,27 @@ describe('the limiter of a conversation', () => {
 
   it('should start again when its last use was the month before, more than 15 days ago', async () => {
     const conversation = await createConversation('10.41.0.3');
-    await getLlmLimiterForConversation(conversation);
+    await findOrCreateLimiter(conversation);
     // the raw collection: Mongoose would set updatedAt to now
     await LlmLimiterModel.collection.updateOne(
       { user: conversation.user },
       { $set: { largeModelCount: 5, largeModelLimit: 1, slimModelCount: 15, updatedAt: new Date(2026, 1, 20) } },
     );
 
-    const limiter = await getLlmLimiterForConversation(conversation);
+    const limiter = await findOrCreateLimiter(conversation);
 
     expect(limiter.toObject()).toMatchObject({ largeModelCount: 0, largeModelLimit: 5, slimModelCount: 0 });
   });
 
   it('should keep its counts when its last use was the month before, but less than 15 days ago', async () => {
     const conversation = await createConversation('10.41.0.4');
-    await getLlmLimiterForConversation(conversation);
+    await findOrCreateLimiter(conversation);
     await LlmLimiterModel.collection.updateOne(
       { user: conversation.user },
       { $set: { largeModelCount: 5, updatedAt: new Date(2026, 1, 27) } },
     );
 
-    const limiter = await getLlmLimiterForConversation(conversation);
+    const limiter = await findOrCreateLimiter(conversation);
 
     expect(limiter.largeModelCount).toBe(5);
   });

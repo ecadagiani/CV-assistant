@@ -6,8 +6,9 @@ import { z } from 'zod';
 import type { IpData } from '../../controllers/ipController.ts';
 
 import { SUPPORTED_LANGUAGES } from '../../constants.ts';
+import { isCountryBanned, isIpBanned } from '../../controllers/banController.ts';
 import { findConversation, openConversation } from '../../controllers/conversationController.ts';
-import { getIpData, isCountryBanned, isIpBanned } from '../../controllers/ipController.ts';
+import { getIpData } from '../../controllers/ipController.ts';
 import { formatConversationToFront } from '../../controllers/responsesController/sentResponses.ts';
 import { rateLimiters } from '../../infra/rateLimiters.ts';
 import { logError, logInfo } from '../../utils/logger.ts';

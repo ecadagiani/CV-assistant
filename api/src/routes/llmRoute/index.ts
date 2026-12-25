@@ -3,7 +3,7 @@ import type { Response } from 'express';
 import express from 'express';
 
 import { populateKnowledgeBase } from '../../controllers/llmController/knowledge.ts';
-import { answerTestQuestion } from '../../controllers/llmController/testAnswer.ts';
+import { tryPrompt } from '../../controllers/llmController/promptTrial.ts';
 import { getSettings } from '../../controllers/settingController/index.ts';
 import { requireBasicAuth } from '../adminAuth.ts';
 import { parsePopulateBody, parseResponseQuery } from './requests.ts';
@@ -22,7 +22,7 @@ llmRouter.post('/populate_knowledges', requireBasicAuth, async (req, res) => {
 });
 
 /**
- * Answers a question as the chat would, tools included, to test a prompt or a model: nothing is saved, and neither
+ * Answers a question as the chat would, tools included, to try a prompt or a model: nothing is saved, and neither
  * Dialogflow, the semantic cache nor the quota is involved. The settings stand for the parameters left out.
  */
 llmRouter.get('/response', requireBasicAuth, async (req, res) => {
@@ -33,11 +33,12 @@ llmRouter.get('/response', requireBasicAuth, async (req, res) => {
   }
   const settings = await getSettings('LLM_PROMPT', 'LLM_SLIM_MODEL');
   const model = query.model ?? settings.LLM_SLIM_MODEL;
-  const answer = await answerTestQuestion(query.question, {
+  const answer = await tryPrompt({
     history: query.history ?? [],
     knowledgeLimits: { maxDistance: query.knowledgeMaxDistance, resultCount: query.knowledgeCount },
     model,
     promptTemplate: query.prompt ?? settings.LLM_PROMPT,
+    question: query.question,
   });
   res.send({ ...answer, message: 'success', model });
 });

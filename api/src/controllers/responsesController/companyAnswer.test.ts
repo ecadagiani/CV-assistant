@@ -1,16 +1,16 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { initI18n } from '../../infra/i18n.ts';
-import { getCompanyAnswer } from './companyAnswer.ts';
+import { buildCompanyAnswer } from './companyAnswer.ts';
 import { companyExperience } from './layouts/companyExperience.ts';
 
 beforeAll(async () => {
   await initI18n();
 });
 
-describe('getCompanyAnswer', () => {
+describe('buildCompanyAnswer', () => {
   it('should introduce the card of the company', () => {
-    const answer = getCompanyAnswer({ language: 'en', parameters: { company: { stringValue: 'acme_robotics' } } });
+    const answer = buildCompanyAnswer({ language: 'en', parameters: { company: { stringValue: 'acme_robotics' } } });
 
     expect(answer).toMatchObject([
       { content: 'Here is the experience at Acme Robotics.', type: 'TEXT_RESPONSE' },
@@ -19,9 +19,18 @@ describe('getCompanyAnswer', () => {
   });
 
   it('should introduce several cards in the plural', () => {
-    vi.spyOn(companyExperience, 'build').mockReturnValue([{ type: 'RESTART' }, { type: 'RESTART' }]);
+    vi.spyOn(companyExperience, 'build').mockReturnValue([
+      {
+        content: { id: 'first_job', start: '2020-01-01', text: 'A robot arm.', title: 'Acme Robotics' },
+        type: 'EVENT',
+      },
+      {
+        content: { id: 'second_job', start: '2023-01-01', text: 'A robot dog.', title: 'Acme Robotics' },
+        type: 'EVENT',
+      },
+    ]);
 
-    const [introduction] = getCompanyAnswer({
+    const [introduction] = buildCompanyAnswer({
       language: 'en',
       parameters: { company: { stringValue: 'acme_robotics' } },
     });
@@ -33,7 +42,7 @@ describe('getCompanyAnswer', () => {
   });
 
   it('should say that a company without card has no experience to show', () => {
-    const answer = getCompanyAnswer({ language: 'en', parameters: { company: { stringValue: 'initech_school' } } });
+    const answer = buildCompanyAnswer({ language: 'en', parameters: { company: { stringValue: 'initech_school' } } });
 
     expect(answer).toStrictEqual([{ content: 'No experience at Initech School.', type: 'TEXT_RESPONSE' }]);
   });
@@ -42,7 +51,7 @@ describe('getCompanyAnswer', () => {
     ['the visitor names none', { parameters: null }],
     ['the resources lack the one of the visitor', { parameters: { company: { stringValue: 'hooli' } } }],
   ])('should name no company when %s', (_case, message) => {
-    const answer = getCompanyAnswer({ language: 'en', ...message });
+    const answer = buildCompanyAnswer({ language: 'en', ...message });
 
     expect(answer).toStrictEqual([{ content: 'No experience at this company.', type: 'TEXT_RESPONSE' }]);
   });

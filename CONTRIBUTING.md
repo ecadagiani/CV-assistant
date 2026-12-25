@@ -19,7 +19,7 @@ git clone https://github.com/ecadagiani/CV-assistant.git
 cd CV-assistant
 npm ci                                            # one install at the root serves every package
 cp .env.dist .env                                 # then fill it in
-cp -r api/resources.fixtures/. api/resources      # a fictional resume: the real one is private
+cp -r api/resources.fixtures/. api/resources      # a fictional resume; with access to the real one, npm run pull_submodules instead
 npm run dev_api_start                             # the API, MongoDB and Redis, in Docker
 npm run dev_client_start                          # http://localhost:3000
 npm run dev_admin_start                           # http://localhost:3002/admin/
@@ -30,21 +30,25 @@ npm run dev_admin_start                           # http://localhost:3002/admin/
 | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`     | one key for each LLM provider that the settings name; the embeddings use OpenAI   |
 | `DIALOGFLOW_PROJECT_ID`, `DIALOGFLOW_ENVIRONMENT_ID`            | the Dialogflow agent                                                              |
 | `GOOGLE_APPLICATION_CREDENTIALS`                                | the key of its service account, a JSON file placed in `api/credentials/`          |
-| `EMAIL_APP_USER`, `EMAIL_APP_PASSWORD`                          | the mailbox that sends the messages of the contact form                           |
+| `EMAIL_ADDRESS`                                                 | the address that receives the messages of the contact form                        |
+| `EMAIL_APP_USER`, `EMAIL_APP_PASSWORD`                          | the Gmail account that sends them                                                 |
 | `REDIS_PASSWORD`                                                | any password                                                                      |
 | `ADMIN_USER`, `ADMIN_PASSWORD`                                  | the account of the admin; production refuses a password under 16 characters       |
 | `FRONT_URL`, `API_URL`, `NODE_PORT`, `ADMIN_PORT`, `E2E_*_PORT` | the ports; the defaults work, and `FRONT_URL` is also the origin that CORS allows |
 
 After a change of `.env`, recreate the containers with `npm run dev_api_restart`. The other scripts, from the root:
 
-| Script            | What it does                                                    |
-| ----------------- | --------------------------------------------------------------- |
-| `dev_api_logs`    | follows the logs of the API                                     |
-| `dev_api_stop`    | stops the containers                                            |
-| `dev_api_reset`   | deletes the databases and starts again                          |
-| `dev_api_build`   | rebuilds the image of the API, needed after a dependency change |
-| `dev_populate_db` | fills the database with sample conversations                    |
-| `dev_ports`       | gives another checkout ports of its own (see below)             |
+| Script                | What it does                                                               |
+| --------------------- | -------------------------------------------------------------------------- |
+| `dev_api_logs`        | follows the logs of the API                                                |
+| `dev_api_stop`        | stops the containers                                                       |
+| `dev_api_reset`       | deletes the data of MongoDB and of Redis, then starts again                |
+| `dev_api_reset_mongo` | deletes the data of MongoDB only, then starts again                        |
+| `dev_api_build`       | rebuilds the image of the API, needed after a dependency change            |
+| `dev_populate_db`     | fills the database with sample conversations                               |
+| `dev_ports`           | gives another checkout ports of its own (see below)                        |
+| `preprod_start`       | builds the production image and runs it on this computer                   |
+| `preprod_ecr_start`   | runs the last image that a deploy pushed (needs access to the AWS account) |
 
 **Two checkouts at once.** `npm run dev_ports -- 3200` rewrites the ports of `.env`: the client on 3200, the API on 3201, the Redis dashboard on 3202, the browser tests of the client on 3203 and 3204, the admin on 3205 and its browser tests on 3206 and 3207. Without a number, it restores the defaults. Each checkout has its own containers and databases, named after its folder.
 
@@ -121,7 +125,7 @@ docker build -f Dockerfile.prod --build-arg VITE_API_URL=http://localhost:3000 .
 | `api/resources` | the real resume: texts, images, knowledge base, prompt                        | `npm run pull_submodules` |
 | `docs`          | the notes of the maintainer, never needed by the CI, the image nor the server | `npm run pull_docs`       |
 
-Always fetch a submodule by its path. The checks need neither: they run on [api/resources.fixtures](api/resources.fixtures/README.md), a complete stand-in with fictional content, which is also the example to start from for your own resume.
+Always fetch a submodule by its path. The checks need neither: they run on [api/resources.fixtures](api/resources.fixtures/README.md), a complete stand-in with fictional content, which is also the example to start from for your own resume ([what else to change](api/README.md#the-content-resources)).
 
 `npm run pull_docs` also installs a git hook that prepares each new `git worktree`: its submodules, its `.env` and its credentials.
 

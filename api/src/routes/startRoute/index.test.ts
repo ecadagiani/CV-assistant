@@ -3,8 +3,9 @@ import express from 'express';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useRouter } from '../../../test/helpers/httpServer.ts';
+import { isCountryBanned, isIpBanned } from '../../controllers/banController.ts';
 import { findConversation, openConversation } from '../../controllers/conversationController.ts';
-import { getIpData, isCountryBanned, isIpBanned } from '../../controllers/ipController.ts';
+import { getIpData } from '../../controllers/ipController.ts';
 import { rateLimiters } from '../../infra/rateLimiters.ts';
 import { startRoute } from './index.ts';
 
@@ -12,11 +13,8 @@ vi.mock('../../controllers/conversationController.ts', () => ({
   findConversation: vi.fn(),
   openConversation: vi.fn(),
 }));
-vi.mock('../../controllers/ipController.ts', () => ({
-  getIpData: vi.fn(),
-  isCountryBanned: vi.fn(),
-  isIpBanned: vi.fn(),
-}));
+vi.mock('../../controllers/banController.ts', () => ({ isCountryBanned: vi.fn(), isIpBanned: vi.fn() }));
+vi.mock('../../controllers/ipController.ts', () => ({ getIpData: vi.fn() }));
 
 const router = express.Router();
 router.post('/start', startRoute);

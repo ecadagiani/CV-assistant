@@ -11,7 +11,7 @@ import { getMessageTranslation } from './messageTranslation.ts';
 const companyEntity: CompanyEntityData = COMPANY_ENTITY;
 
 /** Answers with the cards of the company that the message names, under a sentence that introduces them. */
-export function getCompanyAnswer(message: AnsweredMessage): ChatResponse[] {
+export function buildCompanyAnswer(message: AnsweredMessage): ChatResponse[] {
   const { language } = message;
   const name = findCompanyName(message);
   const company = Object.values(companyEntity.values).find(({ value }) => value === name);

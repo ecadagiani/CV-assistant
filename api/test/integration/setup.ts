@@ -64,7 +64,6 @@ vi.mock('node:dns/promises', async (importOriginal) => {
 });
 
 // the location of an IP: unknown
-vi.mock('../../src/controllers/ipController.ts', async (importOriginal) => ({
-  ...(await importOriginal<object>()),
+vi.mock('../../src/controllers/ipController.ts', () => ({
   getIpData: vi.fn(() => Promise.resolve({ city: null, country: null, region: null })),
 }));

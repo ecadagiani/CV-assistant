@@ -26,6 +26,7 @@ describe('config', () => {
   );
 
   it.each([undefined, ''])('should take the default values when the variables are %j', async (value) => {
+    vi.stubEnv('EMAIL_ADDRESS', value);
     vi.stubEnv('FRONT_URL', value);
     vi.stubEnv('MAX_DB_SIZE_GB', value);
     vi.stubEnv('RESOURCES_DIR', value);
@@ -33,6 +34,7 @@ describe('config', () => {
     const config = await import('./config.ts');
 
     expect(config).toMatchObject({
+      EMAIL_ADDRESS: 'e.cadagiani@gmail.com',
       FRONT_URL: 'https://ecadagiani.fr',
       MAX_DB_SIZE_GB: 10,
       RESOURCES_DIR: 'resources',
@@ -40,6 +42,7 @@ describe('config', () => {
   });
 
   it('should take the values of the environment when it sets them', async () => {
+    vi.stubEnv('EMAIL_ADDRESS', 'owner@example.test');
     vi.stubEnv('FRONT_URL', 'https://front.test');
     vi.stubEnv('MAX_DB_SIZE_GB', '2.5');
     vi.stubEnv('RESOURCES_DIR', 'other-resources');
@@ -47,6 +50,7 @@ describe('config', () => {
     const config = await import('./config.ts');
 
     expect(config).toMatchObject({
+      EMAIL_ADDRESS: 'owner@example.test',
       FRONT_URL: 'https://front.test',
       MAX_DB_SIZE_GB: 2.5,
       RESOURCES_DIR: 'other-resources',

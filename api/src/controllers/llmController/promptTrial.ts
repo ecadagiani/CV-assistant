@@ -9,30 +9,28 @@ import type { KnowledgeEntry, KnowledgeLimits } from './knowledgeSearch.ts';
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants.ts';
 import { mapAsync } from '../../utils/promise.ts';
 import { createAnswerStream } from './answer.ts';
-import { getKnowledgesByIds, searchKnowledges } from './knowledgeSearch.ts';
+import { getKnowledgesByIds, searchKnowledgeBase } from './knowledgeSearch.ts';
 
-type TestOptions = {
+type TrialRequest = {
   /** Oldest first. */
   history: PreviousExchange[];
   knowledgeLimits: KnowledgeLimits;
   /** A provider:model id. */
   model: string;
   promptTemplate: string;
+  question: string;
 };
 
 /**
- * Answers a question as the chat would after these exchanges, to test a prompt or a model, and gives what the answer
+ * Answers a question as the chat would after these exchanges, to try a prompt or a model, and gives what the answer
  * rests on. The knowledge entries of the history are those that its questions find now.
  */
-export async function answerTestQuestion(
-  question: string,
-  { history, knowledgeLimits, model, promptTemplate }: TestOptions,
-) {
-  const { knowledges, totalTokens } = await searchKnowledges({ ...knowledgeLimits, question });
+export async function tryPrompt({ history, knowledgeLimits, model, promptTemplate, question }: TrialRequest) {
+  const { knowledges, totalTokens } = await searchKnowledgeBase({ ...knowledgeLimits, question });
   const exchanges = await mapAsync(history, async ({ assistant, user }) => ({
     assistant,
     user,
-    ...(await searchKnowledges({ ...knowledgeLimits, question: user })),
+    ...(await searchKnowledgeBase({ ...knowledgeLimits, question: user })),
   }));
   const { previousKnowledges, prompt, stream, toolTrace } = await createAnswerStream({
     knowledges,
@@ -61,10 +59,10 @@ export async function answerTestQuestion(
   };
 }
 
-type TestExchange = { knowledges: KnowledgeEntry[] } & PreviousExchange;
+type TrialExchange = { knowledges: KnowledgeEntry[] } & PreviousExchange;
 
 /** The message that the chat would have stored for this exchange. */
-function toPreviousMessage({ assistant, knowledges, user }: TestExchange): PreviousMessage {
+function toPreviousMessage({ assistant, knowledges, user }: TrialExchange): PreviousMessage {
   return {
     knowledges: knowledges.map(({ knowledgeId }) => new Types.ObjectId(knowledgeId)),
     responseId: RESPONSE_ID.R_LLM,

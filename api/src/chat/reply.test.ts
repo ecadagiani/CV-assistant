@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CONVERSATION_ID, fakeConversation, fakeMessage, fakeSocket, USER_ID } from '../../test/helpers/chatFakes.ts';
-import { isCountryBanned, isIpBanned } from '../controllers/ipController.ts';
+import { isCountryBanned, isIpBanned } from '../controllers/banController.ts';
 import { initI18n } from '../infra/i18n.ts';
 import { rateLimiters } from '../infra/rateLimiters.ts';
 import { logInfo } from '../utils/logger.ts';
@@ -11,7 +11,7 @@ import { replyToVisitor } from './reply.ts';
 import { runChain } from './runChain.ts';
 import { refreshConversation } from './storedConversation.ts';
 
-vi.mock('../controllers/ipController.ts', () => ({
+vi.mock('../controllers/banController.ts', () => ({
   isCountryBanned: vi.fn(() => Promise.resolve(false)),
   isIpBanned: vi.fn(() => Promise.resolve(false)),
 }));

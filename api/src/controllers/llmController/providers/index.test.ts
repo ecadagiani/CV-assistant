@@ -44,8 +44,8 @@ describe('getEmbeddingProvider', () => {
 });
 
 describe('parseReasoningEffort', () => {
-  it.each(['', 0, null, undefined])('should leave the effort to the provider when the setting is %j', (value) => {
-    expect(parseReasoningEffort(value)).toBeUndefined();
+  it('should leave the effort to the provider when the setting is empty', () => {
+    expect(parseReasoningEffort('')).toBeUndefined();
   });
 
   it('should give an effort that the providers know', () => {

@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { fakeToolContext } from '../../../../test/helpers/fakeToolContext.ts';
 import { getSetting } from '../../settingController/index.ts';
-import { searchKnowledges } from '../knowledgeSearch.ts';
+import { searchKnowledgeBase } from '../knowledgeSearch.ts';
 import { searchKnowledge } from './searchKnowledge.ts';
 
 vi.mock('../knowledgeSearch.ts', () => ({
-  searchKnowledges: vi.fn(() =>
+  searchKnowledgeBase: vi.fn(() =>
     Promise.resolve({
       knowledges: [
         { distance: 0.1, knowledgeId: '1', knowledgeText: 'Robin hikes in the Alps.' },
@@ -49,7 +49,7 @@ describe('search_knowledge', () => {
     await searchKnowledge.run({ query: 'Where does Robin hike?' }, fakeToolContext());
 
     expect(getSetting).toHaveBeenCalledExactlyOnceWith('LLM_KNOWLEDGE_SEARCH_COUNT');
-    expect(searchKnowledges).toHaveBeenCalledExactlyOnceWith({ question: 'Where does Robin hike?', resultCount: 4 });
+    expect(searchKnowledgeBase).toHaveBeenCalledExactlyOnceWith({ question: 'Where does Robin hike?', resultCount: 4 });
   });
 
   it('should record the entries it finds before those of the earlier searches', async () => {

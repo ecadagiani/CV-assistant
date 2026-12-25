@@ -7,12 +7,15 @@ import { secondsInDay } from 'date-fns/constants';
 import _ from 'lodash';
 import mongoose from 'mongoose';
 
+import { IS_PRODUCTION } from '../src/config.ts';
 import { initI18n } from '../src/infra/i18n.ts';
 import { connectToMongo } from '../src/infra/mongo.ts';
 import { mapAsync } from '../src/utils/promise.ts';
 import { createRandomChat } from './populateDb/chat.ts';
 
 const MAX_CHATS_PER_DAY = 10;
+
+if (IS_PRODUCTION) throw new Error('Refused in production: random chats would mix with those of the visitors');
 
 await initI18n();
 await connectToMongo();

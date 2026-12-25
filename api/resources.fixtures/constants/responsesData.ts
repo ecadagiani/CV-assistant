@@ -5,7 +5,7 @@ import { RESPONSE_ID } from './responseId.ts';
 import { EVENT_CATEGORY } from './responseTimelineData.ts';
 
 // Response data shape: see the RESPONSE_DATA documentation in the private submodule
-// and src/controllers/responsesController/responses.ts.
+// and src/controllers/responsesController/preparedAnswer.ts.
 // Every RESPONSE_ID of the real submodule has an entry here, with the same response types.
 
 const text = (translation: string): ResponseTemplate => ({

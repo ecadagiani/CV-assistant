@@ -76,24 +76,32 @@ A step that throws stops the chain, and the visitor gets the text of an error ([
 Some words of the code:
 
 - a **message** is one exchange: what the visitor sent, and what the assistant answered;
-- a **response** is one block of an answer: a text, the skills, the timeline, a file…
+- an answer is made of **responses**: texts, and the blocks of a **layout**, which shows what a text cannot (the skills, the timeline, the PDF, the contact form…);
+- a **question id** (`Q_SKILLS`) names what was asked, a **response id** (`R_SKILLS`) the whole answer that was chosen;
 - an **intent** is what Dialogflow recognizes in a text, a **payload** what a button sends;
-- a **knowledge** is one entry of the base that the LLM reads.
+- a **knowledge entry** is one text of the base that the LLM reads;
+- a **semantic cache** is one entry: a question, the close ones that led to it, and its answer in each language.
 
 ## The content: `resources`
 
-The code knows nothing of my career. The texts, the images, the intents, the prompt and the knowledge base live in `api/resources`, a private submodule. [resources.fixtures](resources.fixtures) is a complete example with fictional content, which the tests use: copy it to `api/resources` to write your own resume. [src/resourceShapes.ts](src/resourceShapes.ts) types each file.
+The texts, the images, the intents and the knowledge base live in `api/resources`, a private submodule. [resources.fixtures](resources.fixtures) is a complete example with fictional content, which the tests use: copy it to run the project without my resume. [src/resourceShapes.ts](src/resourceShapes.ts) types each file.
 
 ```bash
 cp -r api/resources.fixtures/. api/resources
 npm run typecheck:resources --workspace api
 ```
 
+To make the site yours, write your own resume in this copy, then change three more things:
+
+- my name and my domain, which are in the code: `git grep -e Eden -e cadagiani`;
+- `EMAIL_ADDRESS` in `.env`, the address that receives the contact form: without it, your visitors write to me;
+- the prompt of the LLM, which is the `LLM_PROMPT` setting of the admin.
+
 ## Dialogflow
 
 The agent holds the intents, and [resources.fixtures/NLU/](resources.fixtures/NLU) shows how each one is written here. The API needs a service account that can detect intents: put its JSON key in `api/credentials/` and its path in `GOOGLE_APPLICATION_CREDENTIALS`.
 
-The scripts that write in the agent need your own login (`gcloud auth application-default login`):
+The scripts that write in the agent need your own login (`gcloud auth application-default login`). They change the project named in [scripts/dialogflowAgent.ts](scripts/dialogflowAgent.ts), which is mine, not the one of `.env`: put yours there first.
 
 | Script (`npm run … --workspace api`) | What it does                                        |
 | ------------------------------------ | --------------------------------------------------- |

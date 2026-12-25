@@ -18,49 +18,48 @@ export function findUsableResponse(cache: SemanticCacheDocument, language: strin
   return cache.shouldUseCache ? cache.responses.find((response) => response.language === language) : undefined;
 }
 
-type SemanticCacheCheck = {
-  questionEmbedding: number[];
-  /** The closest cache within LLM_SEMANTIC_CACHE_MAX_DISTANCE, usable or not (see findUsableResponse). */
-  semanticCache: null | SemanticCacheDocument;
-  totalTokens: number;
-};
-
-/** Looks for the cache of a question close enough to this one, and records this one on it. */
-export async function checkSemanticCache(
-  question: string,
-  language: string | undefined,
-  messageId?: Types.ObjectId,
-): Promise<SemanticCacheCheck> {
+/**
+ * Finds the closest cache within LLM_SEMANTIC_CACHE_MAX_DISTANCE, usable or not (see findUsableResponse), and deletes a
+ * vector whose cache is gone from MongoDB.
+ */
+export async function findCloseCache(question: string) {
   const { nearest, questionEmbedding, totalTokens } = await findNearestCaches(question, 1);
-  const notFound = { questionEmbedding, semanticCache: null, totalTokens };
+  const notFound = { match: undefined, questionEmbedding, totalTokens };
 
   const [closest] = nearest;
   const maxDistance = await getSetting('LLM_SEMANTIC_CACHE_MAX_DISTANCE');
   if (!closest || closest.distance > maxDistance) return notFound;
 
   const { distance, semanticCacheId } = closest;
-  const semanticCache = await SemanticCacheModel.findById(semanticCacheId);
-  if (!semanticCache) {
-    // gone from MongoDB without its vector
+  const cache = await SemanticCacheModel.findById(semanticCacheId);
+  if (!cache) {
     await deleteVectorDocuments('semanticCache', semanticCacheId);
     return notFound;
   }
-
-  if (!semanticCache.queries.some((query) => query.question === question)) {
-    const wasUsed = findUsableResponse(semanticCache, language) !== undefined;
-    semanticCache.queries.push({ distance, question, wasUsed, ...(messageId && { message: messageId }) });
-    await semanticCache.save();
-  }
-  return { questionEmbedding, semanticCache, totalTokens };
+  return { match: { cache, distance }, questionEmbedding, totalTokens };
 }
 
-/** Lists the caches closest to a question, the closest first, with their distance as `score`. For the admin. */
-export async function getNearestSemanticCache(question: string, resultCount = 5) {
+type CacheMatch = { cache: SemanticCacheDocument; distance: number };
+type Query = { language: string | undefined; messageId: Types.ObjectId; question: string };
+
+/** Adds a question to those that led to a cache, once, with whether the answer of the cache was used. */
+export async function recordQuery(
+  { cache, distance }: CacheMatch,
+  { language, messageId, question }: Query,
+): Promise<void> {
+  if (cache.queries.some((query) => query.question === question)) return;
+  const wasUsed = findUsableResponse(cache, language) !== undefined;
+  cache.queries.push({ distance, message: messageId, question, wasUsed });
+  await cache.save();
+}
+
+/** Lists the caches closest to a question, the closest first. For the admin. */
+export async function getNearestSemanticCaches(question: string, resultCount = 5) {
   const { nearest, totalTokens } = await findNearestCaches(question, resultCount);
   const caches = await mapAsync(nearest, async ({ distance, semanticCacheId }) => {
     const semanticCache = await SemanticCacheModel.findById(semanticCacheId);
     if (!semanticCache) throw new TypeError(`Unknown semantic cache: ${semanticCacheId}`);
-    return { ...semanticCache.toObject(), score: distance };
+    return { ...semanticCache.toObject(), distance };
   });
   return { nearest: caches, totalTokens };
 }

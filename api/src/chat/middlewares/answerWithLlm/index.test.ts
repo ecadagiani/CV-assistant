@@ -12,7 +12,7 @@ import {
   USER_ID,
 } from '../../../../test/helpers/chatFakes.ts';
 import { createAnswerStream } from '../../../controllers/llmController/answer.ts';
-import { getLlmLimiterForConversation, incrementModelCount } from '../../../controllers/llmController/limiter.ts';
+import { findOrCreateLimiter, incrementModelCount } from '../../../controllers/llmController/limiter.ts';
 import { getSetting } from '../../../controllers/settingController/index.ts';
 import { SemanticCacheModel } from '../../../models/semanticCache.ts';
 import { logInfo } from '../../../utils/logger.ts';
@@ -21,14 +21,14 @@ import { lookUpQuestion } from './question.ts';
 
 vi.mock('../../../controllers/llmController/answer.ts', () => ({ createAnswerStream: vi.fn() }));
 vi.mock('../../../controllers/llmController/limiter.ts', () => ({
-  getLlmLimiterForConversation: vi.fn(),
+  findOrCreateLimiter: vi.fn(),
   getModelFromLimiter: vi.fn(() => Promise.resolve({ model: 'openai:large', modelSize: 'LARGE' })),
   incrementModelCount: vi.fn(),
 }));
-vi.mock('../../../controllers/responsesController/responses.ts', () => ({ getResponse: vi.fn(() => []) }));
+vi.mock('../../../controllers/responsesController/preparedAnswer.ts', () => ({ buildPreparedAnswer: vi.fn(() => []) }));
 vi.mock('./question.ts', () => ({
   lookUpQuestion: vi.fn(() =>
-    Promise.resolve({ cache: null, embedding: [], knowledges: [], language: 'en', text: 'Does Robin hike?' }),
+    Promise.resolve({ cache: undefined, embedding: [], knowledges: [], language: 'en', text: 'Does Robin hike?' }),
   ),
 }));
 
@@ -44,7 +44,7 @@ describe('answerWithLlm', () => {
 
     await answerWithLlm(fakeContext({ message }), vi.fn());
 
-    expect(getLlmLimiterForConversation).not.toHaveBeenCalled();
+    expect(findOrCreateLimiter).not.toHaveBeenCalled();
   });
 
   it('should have the LLM read the conversation in the language of the page', async () => {

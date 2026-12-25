@@ -12,7 +12,7 @@ import { createPrompt } from './prompt.ts';
 
 type AnswerStreamRequest = {
   conversationId?: Types.ObjectId | undefined;
-  /** The entries found for the question (see searchKnowledges). */
+  /** The entries found for the question (see searchKnowledgeBase). */
   knowledges: KnowledgeEntry[];
   /** Chooses the text of a previous answer stored in both languages. */
   language?: string | undefined;
@@ -38,8 +38,8 @@ type AnswerStream = {
 };
 
 /**
- * Prepares the answer of the LLM to a question, for the chat and for the test route: its prompt, the previous exchanges
- * and its tools. Nothing leaves for the LLM before the first `next()` of the stream.
+ * Prepares the answer of the LLM to a question, for the chat and for the trial of a prompt: its prompt, the previous
+ * exchanges and its tools. Nothing leaves for the LLM before the first `next()` of the stream.
  */
 export async function createAnswerStream({
   conversationId,

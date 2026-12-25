@@ -20,7 +20,7 @@ export const MAX_DB_SIZE_GB = Number(process.env['MAX_DB_SIZE_GB'] || 10);
 export const { REDIS_HOST, REDIS_PASSWORD, REDIS_PORT } = process.env;
 
 /** Both the sender and the recipient of the emails. */
-export const EMAIL_ADDRESS = 'e.cadagiani@gmail.com';
+export const EMAIL_ADDRESS = process.env['EMAIL_ADDRESS'] || 'e.cadagiani@gmail.com';
 export const { EMAIL_APP_PASSWORD, EMAIL_APP_USER } = process.env;
 
 export const { DIALOGFLOW_ENVIRONMENT_ID, DIALOGFLOW_PROJECT_ID } = process.env;

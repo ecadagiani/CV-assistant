@@ -23,7 +23,7 @@ export const REPLY_CHAIN: readonly ChatMiddleware[] = [
   sendContactMessage, // emails the contact form
   setResponseId, // chooses the prepared answer
   setResponses, // builds it: texts, timeline, skills...
-  answerWithLlm, // or streams an answer of the LLM, when no prepared one fits
+  answerWithLlm, // or, if none fits, streams one from the LLM: returns once it starts, the steps below run once it ends
   setInput, // shows the text field, or the contact form
   setButtons, // proposes what to ask next, except under a form
   sendResponse, // sends the complete answer, and stores it

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ChatEvent, ChatRequest } from '../providers/types.ts';
 
 import { fakeToolContext } from '../../../../test/helpers/fakeToolContext.ts';
-import { searchKnowledges } from '../knowledgeSearch.ts';
+import { searchKnowledgeBase } from '../knowledgeSearch.ts';
 import { streamWithTools } from './index.ts';
 
 // one tool of each kind: a lookup and an action
@@ -14,7 +14,7 @@ vi.mock('./registry.ts', async () => {
   return { TOOLS: [searchKnowledge, suggestReplies] };
 });
 vi.mock('../knowledgeSearch.ts', () => ({
-  searchKnowledges: vi.fn(() =>
+  searchKnowledgeBase: vi.fn(() =>
     Promise.resolve({
       knowledges: [{ distance: 0.1, knowledgeId: '1', knowledgeText: 'Robin hikes in the Alps.' }],
       totalTokens: 3,
@@ -84,8 +84,8 @@ describe('streamWithTools, for an answer without tool', () => {
     });
   });
 
-  // an emptied setting is stored as 0, and nothing checks the type of the others
-  it.each([0, -1, Number.NaN])('should offer only the actions when maxRounds is %d', async (maxRounds) => {
+  // an emptied setting is 0
+  it.each([0, -1])('should offer only the actions when maxRounds is %d', async (maxRounds) => {
     const streamChat = vi.fn().mockReturnValueOnce(Readable.from([TEXT]));
 
     await streamWithTools({ streamChat }, REQUEST, fakeToolContext(), { maxRounds }).next();
@@ -216,12 +216,12 @@ describe('streamWithTools, for an aborted answer', () => {
 
     await expect(Readable.from(answer).toArray()).rejects.toThrow('aborted');
 
-    expect(searchKnowledges).not.toHaveBeenCalled();
+    expect(searchKnowledgeBase).not.toHaveBeenCalled();
   });
 
   it('should send no other request when the signal is aborted while a tool runs', async () => {
     const abortController = new AbortController();
-    vi.mocked(searchKnowledges).mockImplementation(() => {
+    vi.mocked(searchKnowledgeBase).mockImplementation(() => {
       abortController.abort();
       return Promise.resolve({ knowledges: [], totalTokens: 3 });
     });

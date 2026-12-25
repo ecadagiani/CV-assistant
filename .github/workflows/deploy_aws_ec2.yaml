@@ -55,8 +55,7 @@ jobs:
           API_URL: ${{ vars.API_URL }}
           ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
         run: |
-          # Build a docker container and push it to ECR so that it can be deployed to ECS.
-          # Build with Buildx for arm64 and amd64
+          # the server pulls this tag in the job below
           docker buildx build \
             --file ./Dockerfile.prod \
             --platform linux/arm64,linux/amd64 \

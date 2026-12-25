@@ -11,7 +11,7 @@ import { countIf, dayOf, fillDays, perDay } from './perDay.ts';
 const isLarge = { $eq: ['$modelSize', MODEL_SIZE.LARGE] };
 const isSlim = { $eq: ['$modelSize', MODEL_SIZE.SLIM] };
 
-/** The answers that the global limits still allow this month: NaN for a limit that is not a number. */
+/** The answers that the global limits still allow this month. */
 export async function getLlmAnswersLeft() {
   const limits = await getSettings('LLM_LARGE_MODEL_GLOBAL_LIMIT', 'LLM_SLIM_MODEL_GLOBAL_LIMIT');
   const used = await countAnswersOfMonth();

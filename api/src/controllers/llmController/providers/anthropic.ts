@@ -45,7 +45,7 @@ function toMessages({
     // the API rejects a blank text block, the OpenAI API accepts it
     ...messages.filter(({ content }) => content.trim() !== ''),
     ...rounds.flatMap(({ results, turn, withheldTools: withheldThen = [] }) => [
-      // where the request that gave the turn had it
+      // the message that withheld these tools in that round, repeated before the turn that followed it
       ...toWithdrawal(tools, withheldThen),
       {
         // the content of an earlier message of this adapter, thinking blocks included, without the blank text that a

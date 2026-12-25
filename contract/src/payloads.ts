@@ -228,6 +228,6 @@ export type StreamChunk = {
   content: string;
   /** The text is complete: the complete message follows, with its layouts, its buttons and its input. */
   isDone: boolean;
-  /** The id of the response in `send_responses`. */
+  /** The id of the response that streams, as in `completesResponseId`. Pages opened before a deploy read this name. */
   messageId: string;
 };

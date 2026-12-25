@@ -108,6 +108,15 @@ describe('the dashboard', () => {
     ]);
   });
 
+  it('should count an empty origin, which a page without the parameter `o` stores, like a missing one', async () => {
+    await ConversationModel.collection.insertMany([{ createdAt: MONDAY, origin: '' }, { createdAt: MONDAY }]);
+
+    const { conversationsByOrigin, originsPerDay } = await getStats();
+
+    expect(conversationsByOrigin).toStrictEqual([{ count: 2, origin: 'Unspecified' }]);
+    expect(originsPerDay.at(-1)).toStrictEqual({ date: '2026-03-16', origins: { Unspecified: 2 } });
+  });
+
   it('should count an origin even when it holds a null byte, which MongoDB refuses in the name of a field', async () => {
     await ConversationModel.collection.insertOne({ createdAt: MONDAY, origin: 'linked\0in' });
 

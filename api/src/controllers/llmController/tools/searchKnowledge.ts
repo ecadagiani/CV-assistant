@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { getSetting } from '../../settingController/index.ts';
-import { searchKnowledges } from '../knowledgeSearch.ts';
+import { searchKnowledgeBase } from '../knowledgeSearch.ts';
 import { defineTool } from './types.ts';
 
 const QUERY_MAX_LENGTH = 300;
@@ -23,7 +23,7 @@ export const searchKnowledge = defineTool({
   kind: 'lookup',
   name: 'search_knowledge',
   async run({ query }, { knowledgeIdsInPrompt, toolTrace }) {
-    const { knowledges, totalTokens } = await searchKnowledges({
+    const { knowledges, totalTokens } = await searchKnowledgeBase({
       question: query,
       resultCount: await getSetting('LLM_KNOWLEDGE_SEARCH_COUNT'),
     });

@@ -1,6 +1,6 @@
 import type { ChatMessage, Visitor } from './types.ts';
 
-import { isCountryBanned, isIpBanned } from '../controllers/ipController.ts';
+import { isCountryBanned, isIpBanned } from '../controllers/banController.ts';
 import { formatErrorResponseToFront } from '../controllers/responsesController/sentResponses.ts';
 import { rateLimiters } from '../infra/rateLimiters.ts';
 import { logInfo } from '../utils/logger.ts';

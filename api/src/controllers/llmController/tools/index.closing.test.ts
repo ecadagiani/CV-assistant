@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ChatEvent, ChatRequest } from '../providers/types.ts';
 
 import { fakeToolContext } from '../../../../test/helpers/fakeToolContext.ts';
-import { searchKnowledges } from '../knowledgeSearch.ts';
+import { searchKnowledgeBase } from '../knowledgeSearch.ts';
 import { streamWithTools } from './index.ts';
 
 // one tool of each kind: a lookup and an action
@@ -15,7 +15,7 @@ vi.mock('./registry.ts', async () => {
   return { TOOLS: [searchKnowledge, suggestReplies] };
 });
 vi.mock('../knowledgeSearch.ts', () => ({
-  searchKnowledges: vi.fn(() =>
+  searchKnowledgeBase: vi.fn(() =>
     Promise.resolve({
       knowledges: [{ distance: 0.1, knowledgeId: '1', knowledgeText: 'Robin hikes in the Alps.' }],
       totalTokens: 3,
@@ -99,7 +99,7 @@ describe('streamWithTools, for the tools it withholds', () => {
 
     await Readable.from(streamWithTools({ streamChat }, REQUEST, fakeToolContext(), { maxRounds: 1 })).toArray();
 
-    expect(searchKnowledges).toHaveBeenCalledOnce();
+    expect(searchKnowledgeBase).toHaveBeenCalledOnce();
   });
 });
 

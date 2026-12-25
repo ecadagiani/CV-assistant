@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PAYLOADS } from '#resources/constants/payloads.ts';
 
 import { USER_MESSAGE_TYPE } from '../../src/constants.ts';
-import { clearBanCache } from '../../src/controllers/ipController.ts';
+import { clearBanCache } from '../../src/controllers/banController.ts';
 import { BanModel } from '../../src/models/ban.ts';
 import { MessageModel } from '../../src/models/message/index.ts';
 import { answersDuring, contentOf, EVENT_TIMEOUT_MS } from './helpers/chatEvents.ts';

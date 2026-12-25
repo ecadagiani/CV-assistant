@@ -4,13 +4,13 @@ import type { KnowledgeEntry } from '../../../controllers/llmController/knowledg
 import type { SemanticCacheDocument } from '../../../models/semanticCache.ts';
 import type { ChatMessage } from '../../types.ts';
 
-import { searchKnowledges } from '../../../controllers/llmController/knowledgeSearch.ts';
-import { checkSemanticCache } from '../../../controllers/llmController/semanticCache.ts';
+import { searchKnowledgeBase } from '../../../controllers/llmController/knowledgeSearch.ts';
+import { findCloseCache, recordQuery } from '../../../controllers/llmController/semanticCache.ts';
 
 /** A question of the visitor, with what the API holds about it. */
 export type Question = {
   /** The cache of a close question, whose answer may not be usable (see findUsableResponse). */
-  cache: null | SemanticCacheDocument;
+  cache: SemanticCacheDocument | undefined;
   embedding: number[];
   /** The closest first. */
   knowledges: KnowledgeEntry[];
@@ -18,16 +18,21 @@ export type Question = {
   text: string;
 };
 
-/** Looks for the question of a message in the semantic cache and in the knowledge base, and records the search on it. */
+/**
+ * Looks for the question of a message in the semantic cache and in the knowledge base. Saves the question on the cache,
+ * and the entries found on the message.
+ */
 export async function lookUpQuestion(message: ChatMessage): Promise<Question> {
   const text = message.userMessage.content?.text;
   if (text === undefined) throw new TypeError('The user message has no text');
   const language = message.detectedLanguage ?? message.language;
 
-  const { questionEmbedding, semanticCache, totalTokens } = await checkSemanticCache(text, language, message._id);
-  const { knowledges } = await searchKnowledges({ questionEmbedding });
+  const { match, questionEmbedding, totalTokens } = await findCloseCache(text);
+  if (match) await recordQuery(match, { language, messageId: message._id, question: text });
+
+  const { knowledges } = await searchKnowledgeBase({ questionEmbedding });
   // even for an answer from the cache: the next answers read them
   message.knowledges = knowledges.map(({ knowledgeId }) => new Types.ObjectId(knowledgeId));
   message.tokens = { embedding: totalTokens };
-  return { cache: semanticCache, embedding: questionEmbedding, knowledges, language, text };
+  return { cache: match?.cache, embedding: questionEmbedding, knowledges, language, text };
 }

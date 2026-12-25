@@ -5,7 +5,7 @@ import { findNearestDocuments } from '../../infra/redis/vectorDocuments.ts';
 import { KnowledgeModel } from '../../models/knowledge.ts';
 import { getSettings } from '../settingController/index.ts';
 import { getEmbedding } from './embedding.ts';
-import { getKnowledgesByIds, searchKnowledges } from './knowledgeSearch.ts';
+import { getKnowledgesByIds, searchKnowledgeBase } from './knowledgeSearch.ts';
 
 vi.mock('../../infra/redis/vectorDocuments.ts', () => ({
   findNearestDocuments: vi.fn(() =>
@@ -21,11 +21,11 @@ vi.mock('./embedding.ts', async (importOriginal) => ({
   getEmbedding: vi.fn(() => Promise.resolve({ embedding: [0.5, 0.5], totalTokens: 3 })),
 }));
 
-describe('searchKnowledges', () => {
+describe('searchKnowledgeBase', () => {
   it('should give the closest entries with their distance', async () => {
     vi.mocked(getSettings).mockResolvedValue({ ...SETTINGS, LLM_KNOWLEDGE_MAX_DISTANCE: 0.3 });
 
-    const { knowledges } = await searchKnowledges({ question: 'Who?' });
+    const { knowledges } = await searchKnowledgeBase({ question: 'Who?' });
 
     expect(knowledges).toStrictEqual([
       { distance: 0.1, knowledgeId: '1', knowledgeText: 'Close.' },
@@ -34,13 +34,13 @@ describe('searchKnowledges', () => {
   });
 
   it('should count the tokens when it embeds the question', async () => {
-    const { totalTokens } = await searchKnowledges({ question: 'Who?' });
+    const { totalTokens } = await searchKnowledgeBase({ question: 'Who?' });
 
     expect(totalTokens).toBe(3);
   });
 
   it('should embed nothing when the question already has its embedding', async () => {
-    const { totalTokens } = await searchKnowledges({ questionEmbedding: [1, 0] });
+    const { totalTokens } = await searchKnowledgeBase({ questionEmbedding: [1, 0] });
 
     expect(totalTokens).toBe(0);
     expect(getEmbedding).not.toHaveBeenCalled();
@@ -48,19 +48,19 @@ describe('searchKnowledges', () => {
   });
 
   it('should fail when it gets neither a question nor its embedding', async () => {
-    await expect(searchKnowledges({})).rejects.toThrow('Question or questionEmbedding must be provided');
+    await expect(searchKnowledgeBase({})).rejects.toThrow('Question or questionEmbedding must be provided');
   });
 
   it('should ask Redis for LLM_KNOWLEDGE_COUNT entries when the caller gives no count', async () => {
     vi.mocked(getSettings).mockResolvedValue({ ...SETTINGS, LLM_KNOWLEDGE_COUNT: 12 });
 
-    await searchKnowledges({ questionEmbedding: [1, 0] });
+    await searchKnowledgeBase({ questionEmbedding: [1, 0] });
 
     expect(findNearestDocuments).toHaveBeenCalledWith([1, 0], expect.objectContaining({ resultCount: 12 }));
   });
 
   it('should ask Redis for the count that the caller gives', async () => {
-    await searchKnowledges({ questionEmbedding: [1, 0], resultCount: 2 });
+    await searchKnowledgeBase({ questionEmbedding: [1, 0], resultCount: 2 });
 
     expect(findNearestDocuments).toHaveBeenCalledWith([1, 0], expect.objectContaining({ resultCount: 2 }));
   });
@@ -72,25 +72,17 @@ describe('searchKnowledges', () => {
   ])('should use the maximum distance %d of the caller instead of the setting', async (maxDistance, texts) => {
     vi.mocked(getSettings).mockResolvedValue({ ...SETTINGS, LLM_KNOWLEDGE_MAX_DISTANCE: 0.3 });
 
-    const { knowledges } = await searchKnowledges({ maxDistance, questionEmbedding: [1, 0] });
+    const { knowledges } = await searchKnowledgeBase({ maxDistance, questionEmbedding: [1, 0] });
 
     expect(knowledges.map(({ knowledgeText }) => knowledgeText)).toStrictEqual(texts);
   });
 
-  it.each([0, '', null, 'not a number', -1])('should keep every entry when the setting is %j', async (setting) => {
-    vi.mocked(getSettings).mockResolvedValue({ ...SETTINGS, LLM_KNOWLEDGE_MAX_DISTANCE: setting as number });
+  it.each([0, -1])('should keep every entry when the setting is %d', async (setting) => {
+    vi.mocked(getSettings).mockResolvedValue({ ...SETTINGS, LLM_KNOWLEDGE_MAX_DISTANCE: setting });
 
-    const { knowledges } = await searchKnowledges({ questionEmbedding: [1, 0] });
+    const { knowledges } = await searchKnowledgeBase({ questionEmbedding: [1, 0] });
 
     expect(knowledges).toHaveLength(3);
-  });
-
-  it('should read the setting when the admin saved it as a text', async () => {
-    vi.mocked(getSettings).mockResolvedValue({ ...SETTINGS, LLM_KNOWLEDGE_MAX_DISTANCE: '0.3' as unknown as number });
-
-    const { knowledges } = await searchKnowledges({ questionEmbedding: [1, 0] });
-
-    expect(knowledges).toHaveLength(2);
   });
 });
 

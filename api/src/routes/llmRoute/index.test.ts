@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { SETTINGS } from '../../../test/helpers/fakeSettings.ts';
 import { ADMIN_AUTHORIZATION, useRouter } from '../../../test/helpers/httpServer.ts';
 import { populateKnowledgeBase } from '../../controllers/llmController/knowledge.ts';
-import { answerTestQuestion } from '../../controllers/llmController/testAnswer.ts';
+import { tryPrompt } from '../../controllers/llmController/promptTrial.ts';
 import { getSettings } from '../../controllers/settingController/index.ts';
 import { llmRouter } from './index.ts';
 
@@ -22,8 +22,8 @@ vi.mock('../../controllers/llmController/knowledge.ts', async (importOriginal) =
     }),
   ),
 }));
-vi.mock('../../controllers/llmController/testAnswer.ts', () => ({
-  answerTestQuestion: vi.fn(() =>
+vi.mock('../../controllers/llmController/promptTrial.ts', () => ({
+  tryPrompt: vi.fn(() =>
     Promise.resolve({
       knowledges: [{ distance: 0.25, knowledgeId: '1', knowledgeText: 'Robin hikes.' }],
       previousKnowledges: [],
@@ -128,11 +128,12 @@ describe('GET /llm/response', () => {
 
     await request(`/response?${query.toString()}`, { headers: { authorization: ADMIN_AUTHORIZATION } });
 
-    expect(answerTestQuestion).toHaveBeenCalledExactlyOnceWith('Why?', {
+    expect(tryPrompt).toHaveBeenCalledExactlyOnceWith({
       history: [{ assistant: 'Hiking.', user: 'His hobbies?' }],
       knowledgeLimits: { maxDistance: 0.4, resultCount: 3 },
       model: 'anthropic:claude-test',
       promptTemplate: 'A prompt.',
+      question: 'Why?',
     });
   });
 
@@ -145,11 +146,12 @@ describe('GET /llm/response', () => {
 
     await request('/response?question=Hobbies%3F', { headers: { authorization: ADMIN_AUTHORIZATION } });
 
-    expect(answerTestQuestion).toHaveBeenCalledExactlyOnceWith('Hobbies?', {
+    expect(tryPrompt).toHaveBeenCalledExactlyOnceWith({
       history: [],
       knowledgeLimits: { maxDistance: undefined, resultCount: undefined },
       model: 'openai:slim-test',
       promptTemplate: 'The prompt of the settings.',
+      question: 'Hobbies?',
     });
   });
 
@@ -163,6 +165,6 @@ describe('GET /llm/response', () => {
       error: 'Invalid knowledgeCount, a positive integer',
       message: 'error',
     });
-    expect(answerTestQuestion).not.toHaveBeenCalled();
+    expect(tryPrompt).not.toHaveBeenCalled();
   });
 });
