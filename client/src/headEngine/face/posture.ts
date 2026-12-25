@@ -16,7 +16,6 @@ type PostureStage = {
   isThinking: boolean;
   /** The opening of the mouth, a little late: the head nods along with it. */
   mouthEcho: number;
-  /** Where the neck turns the head. */
   neck: Angles;
   /** From 0 to 1. */
   talking: number;

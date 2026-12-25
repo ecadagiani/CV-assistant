@@ -15,7 +15,6 @@ export const computeTarget = ({ end, exchangeTop, spaceAbove }: LastExchange): n
   Math.max(0, Math.min(end, exchangeTop - spaceAbove));
 
 type Text = {
-  /** Where the text ends. */
   bottom: number;
   /** The height where a text can be read, under the head. */
   readableHeight: number;

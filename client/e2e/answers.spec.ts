@@ -6,8 +6,8 @@ import { expect } from '@playwright/test';
 import type { ChatSocket, FakeApi } from './helpers/fakeApi.ts';
 
 import { DATE, serverLlmText, serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, exchangeOf, openPage, reply } from './helpers/chatPage.ts';
-import { holdNextMessage, SKILLS_REPLY, startFakeApi } from './helpers/fakeApi.ts';
+import { ask, chat, exchangeOf, openPage, suggestedReply } from './helpers/chatPage.ts';
+import { holdNextMessage, SKILLS_BUTTON, startFakeApi } from './helpers/fakeApi.ts';
 import { startStream } from './helpers/streamedAnswer.ts';
 import { testWith } from './helpers/test.ts';
 
@@ -18,7 +18,7 @@ const test = testWith(() =>
   startFakeApi({
     init: (socket) => {
       socket.sendResponses({
-        buttons: [SKILLS_REPLY],
+        buttons: [SKILLS_BUTTON],
         responses: [serverText('init', 'Hello, I am the assistant of Alex Martin.')],
       });
     },
@@ -37,7 +37,7 @@ const lastExchange = (page: Page) => exchangeOf(page, QUESTION);
 /** The row of five cells that shows that the server is working. */
 const loadingCells = (page: Page) => lastExchange(page).locator('[aria-hidden] > i').filter({ visible: true });
 
-test('shows the loading cells, the text as it streams, the cells again, then the layouts and the suggested replies', async ({
+test('shows the loading cells, the streamed text, the cells again, then the file and the suggested replies', async ({
   api,
   page,
 }) => {
@@ -61,19 +61,19 @@ test('shows the loading cells, the text as it streams, the cells again, then the
     return lineHeight();
   });
 
-  await test.step('the whole text, and five cells while the layouts are on their way', async () => {
+  await test.step('the whole text, and five cells while the file is on its way', async () => {
     socket.sendStream({ content: 'Alex drew the harbor.', isDone: true, messageId: ANSWER_ID });
 
     await expect(lastExchange(page).getByText('Alex drew the harbor.')).toBeVisible();
     expect(await endCellWidth()).toBe('auto');
     expect(await lineHeight()).toBe(heightWithCell);
     await expect(loadingCells(page)).toHaveCount(5);
-    await expect(reply(page, 'Skills')).toHaveCount(0);
+    await expect(suggestedReply(page, 'Skills')).toHaveCount(0);
   });
 
-  await test.step('the layouts and the suggested replies', async () => {
+  await test.step('the file and the suggested replies', async () => {
     socket.sendResponses({
-      buttons: [SKILLS_REPLY],
+      buttons: [SKILLS_BUTTON],
       completesResponseId: ANSWER_ID,
       responses: [
         serverLlmText(ANSWER_ID, 'Alex drew the harbor.'),
@@ -87,7 +87,7 @@ test('shows the loading cells, the text as it streams, the cells again, then the
     });
 
     await expect(lastExchange(page).getByRole('link', { name: 'Download harbor.pdf, PDF' })).toBeVisible();
-    await expect(reply(page, 'Skills')).toBeVisible();
+    await expect(suggestedReply(page, 'Skills')).toBeVisible();
     await expect(loadingCells(page)).toHaveCount(0);
   });
 });
@@ -116,11 +116,11 @@ test('announces a streamed answer to a screen reader once, when it is complete',
     await page.waitForTimeout(20);
   }
   socket.sendResponses({
-    buttons: [SKILLS_REPLY],
+    buttons: [SKILLS_BUTTON],
     completesResponseId: ANSWER_ID,
     responses: [serverLlmText(ANSWER_ID, words.join(' '))],
   });
-  await expect(reply(page, 'Skills')).toBeVisible();
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
 
   expect(await announced.jsonValue()).toStrictEqual(['Alex drew the harbor, its boats and its lighthouse.']);
   // the conversation itself stays silent while its text grows
@@ -160,8 +160,8 @@ test.describe('on a phone', () => {
 
 test('leaves the text meant for screen readers out of a copy', async ({ api, page }) => {
   const socket = await openAndAsk(page, api);
-  socket.sendResponses({ buttons: [SKILLS_REPLY], responses: [serverText('answer', 'Alex drew the harbor.')] });
-  await expect(reply(page, 'Skills')).toBeVisible();
+  socket.sendResponses({ buttons: [SKILLS_BUTTON], responses: [serverText('answer', 'Alex drew the harbor.')] });
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
 
   const copied = await lastExchange(page).evaluate((exchange) => {
     getSelection()?.selectAllChildren(exchange);

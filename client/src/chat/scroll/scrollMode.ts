@@ -35,8 +35,8 @@ type Scroll = {
  */
 export function modeAfterScroll(mode: ScrollMode, { from, hasVisitorInput, to }: Scroll): null | ScrollMode {
   const move = to.top - from.top;
-  const distance = to.target - to.top;
-  const isAboveTarget = distance > (move > 0 ? AT_TARGET_TOLERANCE : POSITION_TOLERANCE);
+  const distanceToTarget = to.target - to.top;
+  const isAboveTarget = distanceToTarget > (move > 0 ? AT_TARGET_TOLERANCE : POSITION_TOLERANCE);
   if (isAboveTarget && to.end === from.end && Math.abs(move) <= POSITION_TOLERANCE) return null;
   if (mode === 'gliding' && !hasVisitorInput) return mode;
 
@@ -45,7 +45,7 @@ export function modeAfterScroll(mode: ScrollMode, { from, hasVisitorInput, to }:
     const hasVisitorGoneUp = move < -POSITION_TOLERANCE && hasVisitorInput && !isContentShorter;
     return hasVisitorGoneUp ? 'above' : mode;
   }
-  if (distance >= -POSITION_TOLERANCE) return 'following';
+  if (distanceToTarget >= -POSITION_TOLERANCE) return 'following';
 
   const isSameTarget = Math.abs(to.target - from.target) <= POSITION_TOLERANCE;
   const hasVisitorMoved = move !== 0 && !isContentShorter && (hasVisitorInput || isSameTarget);
@@ -70,18 +70,16 @@ export const isVisitorReading = (mode: ScrollMode): boolean => mode === 'above' 
 
 type Follow = {
   behavior: ScrollBehavior;
-  /** From the conversation to its target. */
-  distance: number;
+  distanceToTarget: number;
 };
 
-/** Whether the chat scrolls to the target, and the mode that follows. */
 export function decideFollow(
   mode: ScrollMode,
-  { behavior, distance }: Follow,
+  { behavior, distanceToTarget }: Follow,
 ): { mode: ScrollMode; shouldScroll: boolean } {
   if (isVisitorReading(mode)) return { mode, shouldScroll: false };
   // a smooth scroll with nowhere to go sends no event: the chat would wait for its end, and follow nothing more
-  if (Math.abs(distance) <= AT_TARGET_TOLERANCE) return { mode: 'following', shouldScroll: false };
+  if (Math.abs(distanceToTarget) <= AT_TARGET_TOLERANCE) return { mode: 'following', shouldScroll: false };
   if (behavior !== 'instant') return { mode: 'gliding', shouldScroll: true };
   // in Chromium, an instant scroll that interrupts a smooth one leaves the page up to 200 px away from the target
   return { mode, shouldScroll: mode !== 'gliding' };

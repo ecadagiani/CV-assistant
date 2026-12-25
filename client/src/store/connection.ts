@@ -12,7 +12,6 @@ import { atom } from 'jotai';
  */
 export const connectionPhaseState = atom<'failed' | 'joining' | 'lost' | 'open' | 'starting'>('starting');
 
-/** Whether the conversation takes too long to open. */
 export const isOpeningSlowState = atom(false);
 
 /** What the page says about the connection: not the steps of an opening, only whether it is slow. */
@@ -29,7 +28,6 @@ export const isOpeningState = atom((get) => {
   return connection === 'opening' || connection === 'slow';
 });
 
-/** Whether nothing can reach the server for now. */
 export const isOfflineState = atom((get) => {
   const connection = get(connectionState);
   return connection === 'failed' || connection === 'lost';

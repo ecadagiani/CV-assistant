@@ -6,7 +6,6 @@ import { isWaitingVisibleState } from 'src/store/answer';
 import { isAnswerMissingState } from 'src/store/delivery';
 import Waiting from 'src/ui/Waiting';
 
-/** Says that the answer to the last question is on its way, or that none came. */
 function AnswerStatus() {
   const { t } = useTranslation();
   const isAwaited = useAtomValue(isWaitingVisibleState);

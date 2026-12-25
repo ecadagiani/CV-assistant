@@ -19,5 +19,4 @@ function savedSetting<Value>(key: string, initialValue: Value, values: readonly 
 /** public/theme.js reads this key too. */
 export const themePreferenceState = savedSetting<ThemePreference>('theme', 'system', THEME_PREFERENCES);
 
-/** Whether the visitor stopped the movements of the head. */
 export const isFaceFrozenState = savedSetting('isFaceFrozen', false, [false, true]);

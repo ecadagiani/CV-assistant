@@ -37,7 +37,7 @@ export const Title = styled.h2`
   }
 `;
 
-export const Steps = styled.div`
+export const StepButtons = styled.div`
   display: flex;
   align-items: center;
   font-size: var(--t-ui);
@@ -78,7 +78,6 @@ export const Loading = styled.div`
   place-self: center;
 `;
 
-/** Replaces a picture that did not load. */
 export const Failure = styled.div`
   place-self: center;
   max-width: 40rem;

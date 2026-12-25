@@ -9,7 +9,6 @@ import ContactForm from './ContactForm';
 import MessageForm from './MessageForm';
 import ReadOnlyBar from './ReadOnlyBar';
 
-/** The form that the server asks for, unless the conversation is read-only. */
 function Composer() {
   const isContactFormOpen = useAtomValue(isContactFormOpenState);
   const isReadOnly = useAtomValue(isReadOnlyState);

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-import EventDialog from 'src/answers/EventParts/EventDialog';
-import { usePeriodText } from 'src/answers/EventParts/usePeriodText';
+import EventDialog from 'src/answers/Event/EventDialog';
+import { usePeriodText } from 'src/answers/Event/usePeriodText';
 import { useDialogState } from 'src/ui/Dialog/useDialogState';
 import { getShortRangeText } from 'src/utils/eventPeriod';
 
@@ -9,7 +9,6 @@ import type { DatedEvent } from './timelineItems';
 
 import * as Styled from './stepStyles';
 
-/** A short step on one line, its date and its title, which opens its dialog. */
 function StepLine({ dated: { event, period } }: { dated: DatedEvent }) {
   const { i18n } = useTranslation();
   const dialog = useDialogState();

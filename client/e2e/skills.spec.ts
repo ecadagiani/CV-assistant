@@ -2,7 +2,7 @@
 import { expect } from '@playwright/test';
 
 import { pressTab } from './helpers/chatPage.ts';
-import { DESKTOP, openAnswer, PAGE_SIZES, SMALL_PHONE } from './helpers/layoutApi.ts';
+import { DESKTOP, openAnswer, PAGE_SIZES, SMALL_PHONE } from './helpers/oneAnswerApi.ts';
 import { expectNoSidewaysScroll } from './helpers/scroll.ts';
 import { card, deck, expectFront, LONG_TEXT, skill, startDeckApi } from './helpers/skillDeck.ts';
 import { testWith } from './helpers/test.ts';

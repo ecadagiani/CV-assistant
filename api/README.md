@@ -85,7 +85,7 @@ Some words of the code:
 The code knows nothing of my career. The texts, the images, the intents, the prompt and the knowledge base live in `api/resources`, a private submodule. [resources.fixtures](resources.fixtures) is a complete example with fictional content, which the tests use: copy it to `api/resources` to write your own resume. [src/resourceShapes.ts](src/resourceShapes.ts) types each file.
 
 ```bash
-cp -r api/resources.fixtures api/resources
+cp -r api/resources.fixtures/. api/resources
 npm run typecheck:resources --workspace api
 ```
 

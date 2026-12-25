@@ -5,7 +5,7 @@ import type { AnswerMessage } from 'src/store/exchanges';
 import { RESPONSE_TYPE, UNREADABLE } from 'src/constants';
 import PlainMarkdown from 'src/ui/Markdown/PlainMarkdown';
 
-/** What is announced of an answer: its text, or the name of its layout, whose content is read in the conversation. */
+/** What is announced of an answer: its text, or what it shows. The content itself is read in the conversation. */
 function Announcement({ answer }: { answer: AnswerMessage }) {
   const { t } = useTranslation();
 

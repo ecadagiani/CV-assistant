@@ -7,7 +7,6 @@ type DialogProps = {
   children: ReactNode;
   /** Called once the dialog is closed: its parent then stops rendering it. */
   onClose: () => void;
-  /** Under the title: a date, for example. */
   subtitle?: ReactNode;
   title: string;
 };

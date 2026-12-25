@@ -17,7 +17,6 @@ import { freeTopBelow, ITEM_GAP, longestDetour, placeItems } from './placeItems'
 /** The heights to try for a month, the gap under its square included. All the months of a page share one. */
 const PITCHES = [14, 15, 16, 17, 18];
 const CELL_GAP = 2;
-/** The side of the largest square. */
 export const MAX_CELL_SIZE = Math.max(...PITCHES) - CELL_GAP;
 /** The sides of the squares that thin out above the current month of an ongoing career. */
 const THINNING_SIDES = [6, 4, 2];
@@ -31,7 +30,6 @@ export type TimelineLayout = {
   height: number;
   /** From top to bottom. */
   items: readonly PlacedItem[];
-  /** The top of the square of each month. */
   monthTops: ReadonlyMap<Month, number>;
   pitch: number;
   /** The top of each gap that stands for a skipped time. */
@@ -47,14 +45,11 @@ type Career = {
   stretches: readonly (readonly Month[])[];
 };
 
-/** Where the squares stand. */
 type Squares = Pick<TimelineLayout, 'cellSize' | 'monthTops'>;
 
-/** The middle of the square of a month. */
 export const middleOf = ({ cellSize, monthTops }: Squares, month: Month): number =>
   (monthTops.get(month) ?? 0) + Math.floor(cellSize / 2);
 
-/** The layout for one height of a month. */
 function layoutWith(pitch: number, { isOngoing, items, sizes, stretches }: Career): TimelineLayout {
   const cellSize = pitch - CELL_GAP;
   const monthTops = new Map<Month, number>();

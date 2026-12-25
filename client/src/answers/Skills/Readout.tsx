@@ -9,7 +9,6 @@ import * as Styled from './cardStyles';
 
 type ReadoutProps = {
   picked: PlacedSkill | undefined;
-  /** Every skill of the card. */
   skills: readonly PlacedSkill[];
 };
 

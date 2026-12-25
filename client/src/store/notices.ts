@@ -45,8 +45,8 @@ export function chooseNotice(situation: NoticeSituation): Notice | null {
 /** The exchange that was waiting for its answer when the visitor tried to send the next text. */
 const textKeptInExchangeState = atom<null | string>(null);
 
-/** Write-only: the visitor tries to send a text before the last question has its answer. */
-export const keepTextState = atom(null, (get, set) => {
+/** For a visitor who tries to send a text before the last question has its answer. */
+export const showTextKeptNoticeAction = atom(null, (get, set) => {
   set(textKeptInExchangeState, get(currentExchangeState)?.id ?? null);
 });
 

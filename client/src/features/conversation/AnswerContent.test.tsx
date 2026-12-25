@@ -6,7 +6,7 @@ import type { AnswerMessage } from 'src/store/exchanges';
 
 import AnswerContent from './AnswerContent';
 
-const LAYOUTS = {
+const TALL_ANSWERS = {
   Event: vi.fn(() => <p>One step</p>),
   Skills: vi.fn(() => <p>The skills</p>),
   Timeline: vi.fn(() => <p>The career</p>),
@@ -43,7 +43,7 @@ describe('AnswerContent', () => {
   ])('should show "$shown" when the type of the answer is $answer.type', ({ answer, shown }) => {
     const { container } = render(
       <Provider>
-        <AnswerContent isNote={false} layouts={LAYOUTS} message={answer} />
+        <AnswerContent isNote={false} message={answer} tallAnswers={TALL_ANSWERS} />
       </Provider>,
     );
 
@@ -60,7 +60,7 @@ describe('AnswerContent', () => {
   ])('should show the picture when the type of the answer is $type', (answer) => {
     render(
       <Provider>
-        <AnswerContent isNote={false} layouts={LAYOUTS} message={answer} />
+        <AnswerContent isNote={false} message={answer} tallAnswers={TALL_ANSWERS} />
       </Provider>,
     );
 

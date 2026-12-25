@@ -6,11 +6,11 @@ import Waiting from 'src/ui/Waiting';
 
 import * as Styled from './styles';
 
-/** The picture in view. Its style needs its real size, known once it is loaded. */
 function ViewedPicture({ alt, src }: { alt: string; src: string }) {
   const { t } = useTranslation();
   const [hasFailed, setHasFailed] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  // the style needs the real size of the picture, known once it is loaded
   const [size, setSize] = useState<{ '--height': number; '--width': number }>();
   const canPlay = isAnimated(src);
 

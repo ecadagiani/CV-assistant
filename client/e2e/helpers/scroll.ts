@@ -15,12 +15,12 @@ export const distanceToEnd = (page: Page) =>
 export const waitForScrollEndOf = (scroller: Locator): Promise<number> =>
   scroller.evaluate(async (box) => {
     let top = NaN;
-    let nbStillFrames = 0;
-    while (nbStillFrames < 10) {
+    let stillFrameCount = 0;
+    while (stillFrameCount < 10) {
       await new Promise(requestAnimationFrame);
       // over a keyboard, the box also has an animation on the timeline of its scroll (still.ts), which never ends
       const isAnimated = box.getAnimations().some(({ timeline }) => timeline instanceof DocumentTimeline);
-      nbStillFrames = box.scrollTop === top && !isAnimated ? nbStillFrames + 1 : 0;
+      stillFrameCount = box.scrollTop === top && !isAnimated ? stillFrameCount + 1 : 0;
       top = box.scrollTop;
     }
     return top;

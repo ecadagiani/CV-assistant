@@ -5,7 +5,7 @@ import { expect } from '@playwright/test';
 
 import type { FakeApi } from './helpers/fakeApi.ts';
 
-import { ask, chat, chatScroller, openPageAt, reply } from './helpers/chatPage.ts';
+import { ask, chat, chatScroller, openPageAt, suggestedReply } from './helpers/chatPage.ts';
 import { holdAnswer, startRealisticApi } from './helpers/realisticApi.ts';
 import { hiddenWidth } from './helpers/scroll.ts';
 import { testWith } from './helpers/test.ts';
@@ -28,7 +28,7 @@ async function askFor(page: Page, api: FakeApi, content: string) {
   const answer = holdAnswer(api, () => content);
   await ask(page, QUESTION);
   await answer.finish(1);
-  await expect(reply(page, 'Skills')).toBeVisible();
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
 }
 
 const table = (page: Page) => chat(page).getByRole('table');
@@ -120,7 +120,7 @@ test('moves no word of a row while the AI writes the next ones, nor at the end',
 
   await answer.finish(words.length);
 
-  await expect(reply(page, 'Skills')).toBeVisible();
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
   expect(places).toHaveLength(8);
   expect(await cellPlaces(page)).toStrictEqual(places);
 });

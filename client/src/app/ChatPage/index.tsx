@@ -4,14 +4,14 @@ import { useRef } from 'react';
 import { useConversationScroll } from 'src/chat/scroll/useConversationScroll';
 import Announcer from 'src/features/announcer/Announcer';
 import Composer from 'src/features/composer/Composer';
-import Replies from 'src/features/composer/Replies';
+import SuggestedReplies from 'src/features/composer/SuggestedReplies';
 import Conversation from 'src/features/conversation/Conversation';
-import WayDown from 'src/features/conversation/WayDown';
+import LatestAnswerButton from 'src/features/conversation/LatestAnswerButton';
 import Head from 'src/features/head/Head';
 import Notices from 'src/features/notices/Notices';
 import { useMediaQuery } from 'src/hooks/useMediaQuery';
 import { isArrivalState } from 'src/store/arrival';
-import { currentExchangeState, hasLayoutAnswer } from 'src/store/exchanges';
+import { currentExchangeState, hasTallAnswer } from 'src/store/exchanges';
 import { MEDIA } from 'src/styles/breakpoints';
 
 import TopBar from '../TopBar';
@@ -19,8 +19,8 @@ import ChatProviders from './ChatProviders';
 import * as Styled from './styles';
 
 /** What the visitor is reading that the head must make room for. */
-function readingOf(hasLayout: boolean, isFarAbove: boolean): 'farAbove' | 'layout' | undefined {
-  if (hasLayout) return 'layout';
+function readingOf(isAnswerTall: boolean, isFarAbove: boolean): 'farAbove' | 'tallAnswer' | undefined {
+  if (isAnswerTall) return 'tallAnswer';
   return isFarAbove ? 'farAbove' : undefined;
 }
 
@@ -29,12 +29,12 @@ function ChatPage() {
   const footerRef = useRef<HTMLElement>(null);
   const headSlotRef = useRef<HTMLDivElement>(null);
   const welcomeHeadSlotRef = useRef<HTMLDivElement>(null);
-  const { hasUnseenAnswer, isFarAbove, needsWayDown, scroll } = useConversationScroll();
+  const { hasUnseenAnswer, isFarAbove, needsLatestAnswerButton, scroll } = useConversationScroll();
   const { attachCurrentExchange, attachList, listRef, showCurrentExchange } = scroll;
   const isArrival = useAtomValue(isArrivalState);
   const isStacked = useMediaQuery(MEDIA.stacked);
-  const hasLayout = hasLayoutAnswer(useAtomValue(currentExchangeState));
-  const reading = readingOf(hasLayout, isFarAbove);
+  const currentExchange = useAtomValue(currentExchangeState);
+  const reading = readingOf(hasTallAnswer(currentExchange), isFarAbove);
 
   return (
     <ChatProviders scroll={scroll}>
@@ -57,9 +57,11 @@ function ChatPage() {
             />
           </Styled.ConversationArea>
           <Styled.Footer ref={footerRef}>
-            {needsWayDown && <WayDown hasUnseenAnswer={hasUnseenAnswer} onPress={showCurrentExchange} />}
+            {needsLatestAnswerButton && (
+              <LatestAnswerButton hasUnseenAnswer={hasUnseenAnswer} onPress={showCurrentExchange} />
+            )}
             <Notices />
-            <Replies />
+            <SuggestedReplies />
             <Composer />
           </Styled.Footer>
         </Styled.Column>

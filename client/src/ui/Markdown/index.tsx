@@ -37,7 +37,6 @@ const COMPONENTS = {
   table: Table,
 } as Components;
 
-/** A text from the assistant, written in Markdown. */
 function Markdown({ isBeingWritten = false, text }: MarkdownProps) {
   const source = localize(text, useLanguage());
 

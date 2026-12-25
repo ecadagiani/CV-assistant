@@ -6,17 +6,16 @@ import { letAnswerChangeLanguage } from 'src/i18n';
 import { emitSendUserMessage } from 'src/services/socket';
 import { answerState } from 'src/store/answer';
 import { connectionState } from 'src/store/connection';
-import { addMessageState, waitingMessageState } from 'src/store/messages';
+import { addMessageAction, waitingMessageState } from 'src/store/messages';
 import { isReadOnlyState } from 'src/store/urlFlags';
 import { uniqueId } from 'src/utils/uniqueId';
 
-/** Sends the message that waits, if there is one and the conversation is open. */
 export function sendWaitingMessage(store: AppStore): void {
   const message = store.get(waitingMessageState);
   if (!message || store.get(connectionState) !== 'open') return;
 
   store.set(waitingMessageState, null);
-  store.set(addMessageState, message);
+  store.set(addMessageAction, message);
   store.set(answerState, 'pending');
   emitSendUserMessage(message.content);
 }

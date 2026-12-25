@@ -6,7 +6,6 @@ export type ContactFieldName = 'body' | 'email' | 'name';
 
 type ContactValues = Record<ContactFieldName, string>;
 
-/** The key of the text that says what is wrong, by field. */
 export type ContactErrors = Partial<Record<ContactFieldName, ParseKeys | undefined>>;
 
 /** The whole text must be an address: the expression alone also finds one among other words. */

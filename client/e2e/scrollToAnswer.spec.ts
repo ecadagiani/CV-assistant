@@ -8,9 +8,9 @@ import type { ServerResponses } from '@cv-assistant/contract/payloads.ts';
 import type { FakeApi } from './helpers/fakeApi.ts';
 
 import { serverLlmText, serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, latestAnswerButton, reply } from './helpers/chatPage.ts';
+import { ask, chat, latestAnswerButton, suggestedReply } from './helpers/chatPage.ts';
 import { startFakeApi } from './helpers/fakeApi.ts';
-import { LONG_REPLIES } from './helpers/realisticApi.ts';
+import { LONG_SUGGESTED_REPLIES } from './helpers/realisticApi.ts';
 import { distanceToEnd, readVeil, scrollTop, wheel } from './helpers/scroll.ts';
 import { streamAnswer } from './helpers/streamedAnswer.ts';
 import { testWith } from './helpers/test.ts';
@@ -18,11 +18,11 @@ import { testWith } from './helpers/test.ts';
 const GREETING = 'Hello, I am the assistant of Alex Martin.';
 const FIRST_QUESTION = 'What is the career of Alex?';
 const QUESTION = 'How does Alex build a robot?';
-const [REPLY] = LONG_REPLIES;
+const [SUGGESTED_REPLY] = LONG_SUGGESTED_REPLIES;
 
-/** The replies take two rows: they come with the end of the answer, and leave less height to the conversation. */
-const withReplies = (id: string, text: string): ServerResponses => ({
-  buttons: LONG_REPLIES.map((content) => ({ text: { en: content, fr: content } })),
+/** The suggested replies take two rows: they come with the end of the answer, and leave less height to the chat. */
+const withSuggestedReplies = (id: string, text: string): ServerResponses => ({
+  buttons: LONG_SUGGESTED_REPLIES.map((content) => ({ text: { en: content, fr: content } })),
   input: { data: {}, type: 'DEFAULT' },
   responses: [serverLlmText(id, text)],
 });
@@ -31,7 +31,7 @@ const withReplies = (id: string, text: string): ServerResponses => ({
 const lines = (name: string, count: number, last: string) =>
   [...Array.from({ length: count }, (_line, index) => `${name} ${String(index + 1)}.`), last].join('\n\n');
 
-/** Ends the answer that streams, with its replies. */
+/** Ends the answer that streams, with the suggested replies. */
 let finishAnswer: () => void;
 
 const test = testWith(() =>
@@ -40,7 +40,7 @@ const test = testWith(() =>
       socket.sendResponses({ responses: [serverText('init', GREETING)] });
     },
     userMessage: (_message, socket) => {
-      finishAnswer = streamAnswer(socket, withReplies('q1_response0', lines('Line', 20, 'The end.')));
+      finishAnswer = streamAnswer(socket, withSuggestedReplies('q1_response0', lines('Line', 20, 'The end.')));
     },
   }),
 );
@@ -52,19 +52,19 @@ test.beforeEach(async ({ page }) => {
   await ask(page, FIRST_QUESTION);
   await expect(chat(page).getByText('The end.')).toBeAttached();
   finishAnswer();
-  await expect(reply(page, REPLY)).toBeVisible();
+  await expect(suggestedReply(page, SUGGESTED_REPLY)).toBeVisible();
 });
 
-/** Waits for the replies, then for the smooth scroll that could follow them. */
-async function waitForReplies(page: Page) {
-  await expect(reply(page, REPLY)).toBeVisible();
+/** Waits for the suggested replies, then for the smooth scroll that could follow them. */
+async function waitForSuggestedReplies(page: Page) {
+  await expect(suggestedReply(page, SUGGESTED_REPLY)).toBeVisible();
   await page.waitForTimeout(1000);
 }
 
 /** Asks a question whose answer fits in the page, waits until it has streamed, and gives its last line. */
 async function askForShortAnswer(page: Page, api: FakeApi) {
   api.handlers.userMessage = (_message, socket) => {
-    finishAnswer = streamAnswer(socket, withReplies('q2_response0', lines('Step', 3, 'The last line.')));
+    finishAnswer = streamAnswer(socket, withSuggestedReplies('q2_response0', lines('Step', 3, 'The last line.')));
   };
   await ask(page, QUESTION);
   const lastLine = chat(page).getByText('The last line.');
@@ -78,7 +78,7 @@ async function askForShortAnswer(page: Page, api: FakeApi) {
  */
 async function askForSlowAnswer(page: Page, api: FakeApi) {
   api.handlers.userMessage = (_message, socket) => {
-    finishAnswer = streamAnswer(socket, withReplies('q2_response0', lines('Step', 80, 'R&D.')), 40);
+    finishAnswer = streamAnswer(socket, withSuggestedReplies('q2_response0', lines('Step', 80, 'R&D.')), 40);
   };
   await ask(page, QUESTION);
   await expect(chat(page).getByText('Step 30.')).toBeAttached();
@@ -89,15 +89,15 @@ const lastLineOfSlowAnswer = (page: Page) => chat(page).getByText('R&D.');
 
 test('shows the end of an answer that fits in the page, above the replies', async ({ api, page }) => {
   const lastLine = await askForShortAnswer(page, api);
-  await expect(reply(page, REPLY)).toHaveCount(0);
+  await expect(suggestedReply(page, SUGGESTED_REPLY)).toHaveCount(0);
   await expect.poll(() => distanceToEnd(page)).toBeLessThanOrEqual(1);
 
   finishAnswer();
 
-  await expect(reply(page, REPLY)).toBeVisible();
+  await expect(suggestedReply(page, SUGGESTED_REPLY)).toBeVisible();
   await expect(async () => {
     const end = await lastLine.boundingBox();
-    const replies = await reply(page, REPLY).boundingBox();
+    const replies = await suggestedReply(page, SUGGESTED_REPLY).boundingBox();
     expect((end?.y ?? Infinity) + (end?.height ?? 0)).toBeLessThan(replies?.y ?? 0);
   }).toPass({ timeout: 3000 });
 });
@@ -114,7 +114,7 @@ test('stays at the question of a long answer, and moves no line while it grows',
   expect(await firstLine.boundingBox()).toStrictEqual(place);
 
   finishAnswer();
-  await waitForReplies(page);
+  await waitForSuggestedReplies(page);
   expect(await firstLine.boundingBox()).toStrictEqual(place);
   await expect(lastLineOfSlowAnswer(page)).not.toBeInViewport();
 });
@@ -128,7 +128,7 @@ test('does not move a visitor who scrolls up while the answer streams', async ({
 
   await expect(lastLineOfSlowAnswer(page)).toBeAttached();
   finishAnswer();
-  await waitForReplies(page);
+  await waitForSuggestedReplies(page);
 
   expect(await scrollTop(page)).toBe(top);
 });
@@ -142,7 +142,7 @@ test('takes a visitor who scrolled up back to the question of the answer that gr
 
   await expect(lastLineOfSlowAnswer(page)).toBeAttached();
   finishAnswer();
-  await waitForReplies(page);
+  await waitForSuggestedReplies(page);
   expect(await scrollTop(page)).toBe(0);
 
   await newAnswerButton.click();
@@ -155,7 +155,7 @@ test('takes a visitor who scrolled up back to the question of the answer that gr
 test('calls the button "Latest answer" when the visitor has already seen the answer', async ({ api, page }) => {
   await askForShortAnswer(page, api);
   finishAnswer();
-  await waitForReplies(page);
+  await waitForSuggestedReplies(page);
 
   await wheel(page, -5000);
 

@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 import { boxOf } from './helpers/chatPage.ts';
-import { DESKTOP, openAnswer, SMALL_PHONE } from './helpers/layoutApi.ts';
+import { DESKTOP, openAnswer, SMALL_PHONE } from './helpers/oneAnswerApi.ts';
 import { scrollTop } from './helpers/scroll.ts';
 import { card, deck, expectFront, middleOf, skill, startDeckApi } from './helpers/skillDeck.ts';
 import { testWith } from './helpers/test.ts';

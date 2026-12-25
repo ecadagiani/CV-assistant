@@ -11,7 +11,6 @@ type ChatProvidersProps = {
   scroll: ChatScroll;
 };
 
-/** What the parts of the page share: the connection to the server, the scroll and the focus. */
 function ChatProviders({ children, scroll }: ChatProvidersProps) {
   const inputFocus = useInputFocusOwner();
 

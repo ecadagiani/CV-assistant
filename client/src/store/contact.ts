@@ -6,7 +6,6 @@ import { contactDeliveryState } from './delivery';
 import { currentInputState } from './input';
 import { isReadOnlyState } from './urlFlags';
 
-/** Whether the visitor writes a message to the owner of the CV instead of a question. */
 export const isContactFormOpenState = atom(
   (get) => !get(isReadOnlyState) && get(currentInputState).type === INPUT_TYPE.CONTACT_SIMPLE,
 );

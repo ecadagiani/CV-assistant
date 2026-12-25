@@ -7,10 +7,10 @@ import type { ChatMessage } from './messages';
 
 import { storedLlmText, storedQuestion, storedText } from '../../test/helpers/textMessages';
 import {
-  addMessageState,
+  addMessageAction,
   lastMessageState,
   messagesState,
-  setQuestionLanguageState,
+  setQuestionLanguageAction,
   shownMessagesState,
   waitingMessageState,
 } from './messages';
@@ -22,12 +22,12 @@ const question = (id: string, language: string) => ({
   content: { content: { text: 'Bonjour' }, language, type: USER_MESSAGE_TYPE.DEFAULT },
 });
 
-describe('addMessageState', () => {
+describe('addMessageAction', () => {
   it('should add a message at the end', () => {
     const store = createStore();
     store.set(messagesState, [storedText('a1', 'One')]);
 
-    store.set(addMessageState, storedText('a2', 'Two'));
+    store.set(addMessageAction, storedText('a2', 'Two'));
 
     expect(store.get(messagesState)).toStrictEqual([storedText('a1', 'One'), storedText('a2', 'Two')]);
   });
@@ -36,7 +36,7 @@ describe('addMessageState', () => {
     const store = createStore();
     store.set(messagesState, [storedText('a1', 'One'), storedText('a2', 'Two')]);
 
-    store.set(addMessageState, storedText('a1', 'Edited'));
+    store.set(addMessageAction, storedText('a1', 'Edited'));
 
     expect(store.get(messagesState)).toStrictEqual([storedText('a1', 'Edited'), storedText('a2', 'Two')]);
   });
@@ -46,18 +46,18 @@ describe('addMessageState', () => {
     const messages = [storedLlmText('a1', 'Hello')];
     store.set(messagesState, messages);
 
-    store.set(addMessageState, storedLlmText('a1', 'Hello'));
+    store.set(addMessageAction, storedLlmText('a1', 'Hello'));
 
     expect(store.get(messagesState)).toBe(messages);
   });
 });
 
-describe('setQuestionLanguageState', () => {
+describe('setQuestionLanguageAction', () => {
   it('should change the language of the last question only', () => {
     const store = createStore();
     store.set(messagesState, [question('q1', 'en'), question('q2', 'en'), storedText('a2', 'Two')]);
 
-    store.set(setQuestionLanguageState, 'fr');
+    store.set(setQuestionLanguageAction, 'fr');
 
     expect(store.get(messagesState)).toStrictEqual([
       question('q1', 'en'),
@@ -75,7 +75,7 @@ describe('setQuestionLanguageState', () => {
     const messages: ChatMessage[] = [message];
     store.set(messagesState, messages);
 
-    store.set(setQuestionLanguageState, 'fr');
+    store.set(setQuestionLanguageAction, 'fr');
 
     expect(store.get(messagesState)).toBe(messages);
   });

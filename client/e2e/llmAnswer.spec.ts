@@ -1,4 +1,4 @@
-/** An answer that the LLM writes: its text streams, then its layouts, its replies and its form come together. */
+/** An answer of the LLM: its text streams, then the timeline, the suggested replies and the form come together. */
 import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
@@ -6,21 +6,21 @@ import { expect } from '@playwright/test';
 import type { ServerResponses } from '@cv-assistant/contract/payloads.ts';
 
 import { serverLlmText, serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, chatInput, reply, restart, sendButton } from './helpers/chatPage.ts';
+import { ask, chat, chatInput, restart, sendButton, suggestedReply } from './helpers/chatPage.ts';
 import { startFakeApi } from './helpers/fakeApi.ts';
-import { LONG_REPLIES, TIMELINE } from './helpers/realisticApi.ts';
+import { LONG_SUGGESTED_REPLIES, TIMELINE } from './helpers/realisticApi.ts';
 import { streamAnswer } from './helpers/streamedAnswer.ts';
 import { testWith } from './helpers/test.ts';
 
 const GREETING = 'Hello, I am the assistant of Alex Martin.';
 const QUESTION = 'What is the career of Alex?';
 const ANSWER = 'Alex built robots at Acme, then maps at Globex. Here is the whole career, year by year.';
-const [REPLY] = LONG_REPLIES;
+const [SUGGESTED_REPLY] = LONG_SUGGESTED_REPLIES;
 
 const CAREER: ServerResponses = {
   buttons: [
     { payload: 'contact_simple', text: { en: 'Contact', fr: 'Contact' } },
-    ...LONG_REPLIES.map((text) => ({ text: { en: text, fr: text } })),
+    ...LONG_SUGGESTED_REPLIES.map((text) => ({ text: { en: text, fr: text } })),
   ],
   input: { data: {}, type: 'DEFAULT' },
   responses: [serverLlmText('q1_response0', ANSWER), TIMELINE],
@@ -46,7 +46,7 @@ const test = testWith(() =>
 async function openAndAsk(page: Page, question: string) {
   await page.goto('/');
   await expect(chat(page).getByText(GREETING)).toBeVisible();
-  await expect(reply(page, 'Skills')).toBeVisible();
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
   await ask(page, question);
 }
 
@@ -57,7 +57,7 @@ test('streams the text, then shows the timeline and the replies that the LLM sug
   const streamed = await chat(page).getByText(ANSWER).elementHandle();
   await chatInput(page).fill('Another question');
   await expect(sendButton(page)).toBeDisabled();
-  await expect(reply(page, 'Skills')).toHaveCount(0);
+  await expect(suggestedReply(page, 'Skills')).toHaveCount(0);
 
   finishAnswer();
   await expect(chat(page).getByRole('heading', { name: 'Acme Robotics' })).toBeVisible();
@@ -66,14 +66,18 @@ test('streams the text, then shows the timeline and the replies that the LLM sug
   await expect(chat(page).getByText(ANSWER)).toHaveCount(1);
   expect(await streamed.evaluate((element) => element.isConnected && element.textContent)).toBe(ANSWER);
 
-  // a reply goes to the server as if the visitor had typed it
+  // a suggested reply goes to the server as if the visitor had typed it
   api.handlers.userMessage = (_message, socket) => {
     finishAnswer = streamAnswer(socket, { responses: [serverLlmText('q2_response0', 'A robot that waters plants.')] });
   };
-  await reply(page, REPLY).click();
-  await expect(chat(page).getByText(REPLY)).toBeVisible();
+  await suggestedReply(page, SUGGESTED_REPLY).click();
+  await expect(chat(page).getByText(SUGGESTED_REPLY)).toBeVisible();
   await expect(chat(page).getByText('A robot that waters plants.')).toBeVisible();
-  expect(api.userMessages.at(-1)).toStrictEqual({ content: { text: REPLY }, language: 'en', type: 'DEFAULT' });
+  expect(api.userMessages.at(-1)).toStrictEqual({
+    content: { text: SUGGESTED_REPLY },
+    language: 'en',
+    type: 'DEFAULT',
+  });
 });
 
 test('fits the longest replies in the width of a phone', async ({ page }) => {
@@ -83,8 +87,8 @@ test('fits the longest replies in the width of a phone', async ({ page }) => {
 
   finishAnswer();
 
-  for (const text of LONG_REPLIES) {
-    const button = reply(page, text);
+  for (const text of LONG_SUGGESTED_REPLIES) {
+    const button = suggestedReply(page, text);
     await button.evaluate((element) => {
       element.scrollIntoView({ inline: 'center' });
     });
@@ -103,8 +107,8 @@ test('keeps the end of a streamed answer out of the conversation started since',
   await api.waitForMessagesInFlight();
 
   await expect(chat(page).getByText(ANSWER)).toHaveCount(0);
-  await expect(reply(page, 'Skills')).toBeEnabled();
-  await expect(reply(page, REPLY)).toHaveCount(0);
+  await expect(suggestedReply(page, 'Skills')).toBeEnabled();
+  await expect(suggestedReply(page, SUGGESTED_REPLY)).toHaveCount(0);
 });
 
 test('opens the contact form once the answer is complete', async ({ api, page }) => {

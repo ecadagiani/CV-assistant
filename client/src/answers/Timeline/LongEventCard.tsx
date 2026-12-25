@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
-import EventCard from 'src/answers/EventParts/EventCard';
-import { usePeriodText } from 'src/answers/EventParts/usePeriodText';
+import EventCard from 'src/answers/Event/EventCard';
+import { usePeriodText } from 'src/answers/Event/usePeriodText';
 import { useMediaQuery } from 'src/hooks/useMediaQuery';
 import { MEDIA } from 'src/styles/breakpoints';
 import { joinFacts } from 'src/utils/joinFacts';
@@ -14,7 +14,6 @@ type LongEventCardProps = {
   isParallel: boolean;
 };
 
-/** The card of an event that is too long for a step. */
 function LongEventCard({ dated: { event, period }, isParallel }: LongEventCardProps) {
   const { t } = useTranslation();
   const isPhone = useMediaQuery(MEDIA.phone);

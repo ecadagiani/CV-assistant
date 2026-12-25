@@ -11,7 +11,6 @@ type TurnButtonsProps = {
   titles: readonly string[];
 };
 
-/** The buttons to the previous and the next card, with the position of the front one between them. */
 function TurnButtons({ index, onTurn, titles }: TurnButtonsProps) {
   const { t } = useTranslation();
   const position = index + 1;

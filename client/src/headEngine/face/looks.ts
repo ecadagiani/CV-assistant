@@ -57,7 +57,6 @@ const NEXT_LOOKS: Record<Occupation, readonly WeightedLook[]> = {
 /** The probability of coming back to the visitor after a look at anything else. */
 const BACK_TO_VISITOR = 0.72;
 
-/** At a mouse that travels. */
 export const POINTER_LOOK = look('pointer', 0.85, 1, 1.8);
 
 /** The looks at nothing: angles from the visitor, on either side. A negative pitch is upward. */

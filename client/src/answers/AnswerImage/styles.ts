@@ -65,8 +65,7 @@ export const Picture = styled(PlayableImage)`
   color-scheme: light;
 `;
 
-/** In the middle of the frame, while the picture loads or after it failed. */
-export const Center = styled.span`
+export const Placeholder = styled.span`
   position: absolute;
   inset: 0;
   display: grid;

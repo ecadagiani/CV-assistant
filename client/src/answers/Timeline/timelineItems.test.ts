@@ -5,7 +5,7 @@ import type { Month } from 'src/utils/eventPeriod';
 
 import type { DatedEvent, TimelineItem } from './timelineItems';
 
-import { findLit, toDatedEvents, toMonths, toStretches, toTimelineItems } from './timelineItems';
+import { findHighlight, toDatedEvents, toMonths, toStretches, toTimelineItems } from './timelineItems';
 
 const dated = (id: string, first: Month, last: Month): DatedEvent => ({
   event: { id, start: '', text: '', title: '' },
@@ -143,7 +143,7 @@ describe('toTimelineItems', () => {
   });
 });
 
-describe('findLit', () => {
+describe('findHighlight', () => {
   const list: TimelineItem = {
     first: 1,
     id: 'list',
@@ -153,10 +153,10 @@ describe('findLit', () => {
   };
 
   it('should give the months of one step, not of its whole list', () => {
-    expect(findLit([list], 'second')).toStrictEqual({ itemId: 'list', months: [5, 4] });
+    expect(findHighlight([list], 'second')).toStrictEqual({ itemId: 'list', months: [5, 4] });
   });
 
   it('should find nothing when the visitor is on no event', () => {
-    expect(findLit([list], null)).toBeUndefined();
+    expect(findHighlight([list], null)).toBeUndefined();
   });
 });

@@ -66,8 +66,7 @@ export const Title = styled.h2<{ $isTapped: boolean }>`
   }
 `;
 
-/** The message of the contact form, under its title. */
-export const Sent = styled.div`
+export const SentContact = styled.div`
   max-width: 62ch;
   margin-bottom: 8px;
   padding-inline-start: calc(var(--cell-small) + 10px);

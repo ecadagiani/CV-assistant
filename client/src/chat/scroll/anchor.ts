@@ -15,7 +15,6 @@ export function getAnchor(list: HTMLElement, currentExchange: HTMLElement): Anch
   return { exchange, topOnPage: getTopOnPage(list, exchange) };
 }
 
-/** Puts the exchange back where it was on the page. */
 export function restoreAnchor(list: HTMLElement, { exchange, topOnPage }: Anchor): void {
   // WebKit drops the decimals of a position: the text would slide while the visitor drags the edge of the window
   list.scrollTo({ behavior: 'instant', top: Math.round(getTopInConversation(list, exchange) - topOnPage) });

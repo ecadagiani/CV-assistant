@@ -9,7 +9,7 @@ import { headlineState } from 'src/store/headline';
 import { conversationIdState, userIdState } from 'src/store/identity';
 import { contactInputValueState, currentInputState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
-import { repliesState } from 'src/store/replies';
+import { suggestedRepliesState } from 'src/store/suggestedReplies';
 import { showAllConversationsState } from 'src/store/urlFlags';
 
 import { serverText, storedText } from '../../../test/helpers/textMessages';
@@ -95,7 +95,7 @@ describe('startConversation', () => {
     await startConversation(store, signal);
 
     expect(store.get(headlineState)).toBe('Fictional developer');
-    expect(store.get(repliesState)).toMatchObject([{ payload: 'skills', text: 'Skills' }]);
+    expect(store.get(suggestedRepliesState)).toMatchObject([{ payload: 'skills', text: 'Skills' }]);
     expect(store.get(currentInputState)).toStrictEqual({ data: { name: 'Sam' }, type: 'CONTACT_SIMPLE' });
     expect(store.get(contactInputValueState)).toStrictEqual({ body: '', email: '', name: 'Sam' });
   });

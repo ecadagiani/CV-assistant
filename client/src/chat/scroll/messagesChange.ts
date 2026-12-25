@@ -10,7 +10,6 @@ type MessagesChange = {
   isAsked: boolean;
 };
 
-/** Compares the messages that the page showed with the next ones. */
 export function readMessagesChange(previous: Messages, messages: Messages): MessagesChange {
   const lastMessage = messages.at(-1);
   const isNewConversation = messages[0]?.id !== previous[0]?.id;

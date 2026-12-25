@@ -74,7 +74,7 @@ export class ConversationScroll implements ChatScroll {
       this.#hasVisitorInput = true;
     };
     const onListResize = () => {
-      // the replies that appear under a streamed answer would cover its last lines, and so would a keyboard
+      // the suggested replies that appear under a streamed answer would cover its last lines, and so would a keyboard
       this.#goToTarget({ behavior: 'auto' });
       // a taller list can show everything, without a scroll
       this.#updatePlace(list);
@@ -164,7 +164,7 @@ export class ConversationScroll implements ChatScroll {
     if (isAsked) this.#followAgain();
 
     const { target, top } = this.#measurePosition(list);
-    const { mode, shouldScroll } = decideFollow(this.#mode, { behavior, distance: target - top });
+    const { mode, shouldScroll } = decideFollow(this.#mode, { behavior, distanceToTarget: target - top });
     this.#mode = mode;
     if (!shouldScroll) return;
     if (mode === 'gliding') this.#hasVisitorInput = false;

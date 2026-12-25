@@ -12,7 +12,6 @@ import * as Styled from './styles';
 type AnswerTextProps = {
   /** For a text written by the AI. Without it, the text was prepared. */
   aiOrigin?: { date: Date; isVerified: boolean } | undefined;
-  /** The end of the text is still to come. */
   isBeingWritten?: boolean | undefined;
   /** The text comes second to another one, such as the line on privacy under the greeting. */
   isNote?: boolean | undefined;

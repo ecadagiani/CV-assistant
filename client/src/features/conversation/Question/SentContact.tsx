@@ -8,13 +8,12 @@ type SentContactProps = {
   name?: string | undefined;
 };
 
-/** What the visitor wrote in the contact form. */
 function SentContact({ body = '', email, name }: SentContactProps) {
   return (
-    <Styled.Sent>
+    <Styled.SentContact>
       <p>{unescapeHtml([name, email].filter(Boolean).join(', '))}</p>
       <Styled.SentText>{unescapeHtml(body)}</Styled.SentText>
-    </Styled.Sent>
+    </Styled.SentContact>
   );
 }
 

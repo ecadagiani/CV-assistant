@@ -9,11 +9,11 @@ import { answerState } from './answer';
 import { conversationIdState } from './identity';
 import { contactInputValueState, currentInputState, EMPTY_CONTACT, questionValueState } from './input';
 import { messagesState, waitingMessageState } from './messages';
-import { repliesState } from './replies';
+import { suggestedRepliesState } from './suggestedReplies';
 
 const readConversation = (get: Getter) => ({
   answer: get(answerState),
-  buttons: get(repliesState),
+  buttons: get(suggestedRepliesState),
   contactFields: get(contactInputValueState),
   draft: get(questionValueState),
   id: get(conversationIdState),
@@ -37,7 +37,7 @@ export const EMPTY_CONVERSATION: PageConversation = {
 
 export const conversationState = atom(readConversation, (_get, set, conversation: PageConversation) => {
   set(answerState, conversation.answer);
-  set(repliesState, conversation.buttons);
+  set(suggestedRepliesState, conversation.buttons);
   set(contactInputValueState, conversation.contactFields);
   set(questionValueState, conversation.draft);
   set(conversationIdState, conversation.id);

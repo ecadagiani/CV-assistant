@@ -18,7 +18,7 @@ import { startConversation } from './startConversation';
 const LAST_LOOK_TIMEOUT = 2000; // ms
 
 /** Aborts when the visitor leaves the conversation, so that nothing of it lands in the next one. */
-let current = new AbortController();
+let conversationController = new AbortController();
 
 let undoTimeout: null | PausableTimeout = null;
 
@@ -26,23 +26,23 @@ let undoTimeout: null | PausableTimeout = null;
 let isUndoHeld = false;
 
 export function leaveConversation(): void {
-  current.abort();
+  conversationController.abort();
 }
 
-/** Leaves the current conversation for a new one, and returns the abort signal of the new one. */
 function enterConversation(store: AppStore, phase: 'joining' | 'starting'): AbortSignal {
   leaveConversation();
-  current = new AbortController();
+  conversationController = new AbortController();
+  const { signal } = conversationController;
   store.set(connectionPhaseState, phase);
   store.set(isOpeningSlowState, false);
   store.set(streamingMessageIdState, null);
   const slowTimer = setTimeout(() => {
     store.set(isOpeningSlowState, true);
   }, SERVER_SILENCE_DELAY);
-  current.signal.addEventListener('abort', () => {
+  signal.addEventListener('abort', () => {
     clearTimeout(slowTimer);
   });
-  return current.signal;
+  return signal;
 }
 
 /**
@@ -75,17 +75,16 @@ function startUndoTimeout(store: AppStore): void {
 
 /** Empties the page, then opens a new conversation for the same visitor, who has UNDO_DURATION to undo it. */
 export function restartConversation(store: AppStore): void {
-  const left = store.get(conversationState);
+  const previous = store.get(conversationState);
   // a second press, before the new conversation has a message, must not lose the one to undo
-  if (left.messages.length > 0) {
-    store.set(undoableConversationState, left);
+  if (previous.messages.length > 0) {
+    store.set(undoableConversationState, previous);
     startUndoTimeout(store);
   }
   store.set(conversationState, EMPTY_CONVERSATION);
   void openConversation(store);
 }
 
-/** Brings back the conversation that the last restart cleared. */
 export function undoRestart(store: AppStore): void {
   const undoable = store.get(undoableConversationState);
   const userId = store.get(userIdState);
@@ -104,7 +103,7 @@ export function undoRestart(store: AppStore): void {
   );
 }
 
-/** The time left to undo the last restart, in ms. */
+/** In ms. */
 export const undoTimeLeft = (): number => undoTimeout?.timeLeft() ?? 0;
 
 /** Pauses the time left to undo, and returns the function that resumes it. */
@@ -118,11 +117,11 @@ export function holdUndo(): () => void {
 }
 
 /**
- * Gives up on an answer after one last look for it. It can still arrive later. `waitSignal` aborts if the wait ends
- * first: the server or the visitor spoke, or the connection dropped.
+ * After one last look for it. It can still arrive later. `waitSignal` aborts if the wait ends first: the server or the
+ * visitor spoke, or the connection dropped.
  */
-export async function endWait(store: AppStore, waitSignal: AbortSignal): Promise<void> {
-  const lastLook = recoverAnswer(store, { onRestart: restartConversation, signal: current.signal });
+export async function giveUpOnAnswer(store: AppStore, waitSignal: AbortSignal): Promise<void> {
+  const lastLook = recoverAnswer(store, { onRestart: restartConversation, signal: conversationController.signal });
   await Promise.race([lastLook, delay(LAST_LOOK_TIMEOUT)]);
   if (!waitSignal.aborted) store.set(answerState, (answer) => (answer === 'pending' ? 'missing' : answer));
 }

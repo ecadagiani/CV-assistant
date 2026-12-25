@@ -9,21 +9,20 @@ import { useFocusAfterPress } from 'src/chat/inputFocus';
 import { INPUT_TYPE } from 'src/constants';
 import { refusedAddressState } from 'src/store/contact';
 import { contactDeliveryState } from 'src/store/delivery';
-import { chooseInputState, contactInputValueState } from 'src/store/input';
+import { chooseInputAction, contactInputValueState } from 'src/store/input';
 
 import type { ContactFieldName } from './contactErrors';
 
 import { getShownErrors, validateContact } from './contactErrors';
 import { useContactFormFocus } from './useContactFormFocus';
 
-/** The draft of the message, its errors, and what the visitor can do with it. */
 export function useContactForm(formRef: RefObject<HTMLFormElement | null>) {
   const { t } = useTranslation();
   const [values, setValues] = useAtom(contactInputValueState);
   const delivery = useAtomValue(contactDeliveryState);
   const refusedAddress = useAtomValue(refusedAddressState);
-  const chooseInput = useSetAtom(chooseInputState);
-  const { sendCancelContactMessage, sendContactMessage } = useConversationActions();
+  const chooseInput = useSetAtom(chooseInputAction);
+  const { cancelContactMessage, sendContactMessage } = useConversationActions();
   const focusAfterPress = useFocusAfterPress();
   const [isAddressVisited, setIsAddressVisited] = useState(false);
   const [isSendTried, setIsSendTried] = useState(false);
@@ -45,7 +44,7 @@ export function useContactForm(formRef: RefObject<HTMLFormElement | null>) {
   const cancel = () => {
     if (isSending) return;
     focusAfterPress(() => {
-      sendCancelContactMessage();
+      cancelContactMessage();
       chooseInput(INPUT_TYPE.DEFAULT);
     });
   };

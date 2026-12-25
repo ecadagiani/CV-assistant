@@ -9,7 +9,6 @@ import type { ScrollPlace } from './scrollPlace';
 
 import { ConversationScroll } from './conversationScroll';
 
-/** The scroll of the conversation, which follows its messages, and where the visitor is in it. */
 export function useConversationScroll(): { scroll: ConversationScroll } & ScrollPlace {
   const [scroll] = useState(() => new ConversationScroll());
   const isArrival = useAtomValue(isArrivalState);

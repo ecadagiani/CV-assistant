@@ -116,7 +116,7 @@ describe('Timeline', () => {
     expect(container.querySelector('svg')?.closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
-  it('should leave the site and the captures of an event to its dialog', () => {
+  it('should leave the site and the screenshots of an event to its dialog', () => {
     render(<Timeline content={{ events: [{ ...JOB, captures: ['/robot.png'], projectLink: 'https://acme.test' }] }} />);
 
     expect(screen.queryByRole('link')).toBeNull();

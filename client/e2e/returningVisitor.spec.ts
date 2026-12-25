@@ -4,9 +4,9 @@ import { expect } from '@playwright/test';
 import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
 import { DATE } from '../test/helpers/textMessages.ts';
-import { chat, openPageAt, reply } from './helpers/chatPage.ts';
+import { chat, openPageAt, suggestedReply } from './helpers/chatPage.ts';
 import { DENSE_TIMELINE } from './helpers/denseTimeline.ts';
-import { SKILLS_REPLY } from './helpers/fakeApi.ts';
+import { SKILLS_BUTTON } from './helpers/fakeApi.ts';
 import { holdRequests } from './helpers/network.ts';
 import { pastMessages, pastText, serveHistory } from './helpers/pastConversation.ts';
 import { GREETING, startRealisticApi } from './helpers/realisticApi.ts';
@@ -48,12 +48,12 @@ for (const [width, height] of [
   }) => {
     await openPageAt(page, width, height);
     serveHistory(api, pastMessages(pastText('greeting', GREETING), [FIRST_VISIT, [LAST_EXCHANGE], [], []]), [
-      SKILLS_REPLY,
+      SKILLS_BUTTON,
     ]);
     await page.addInitScript(recordMoves);
 
     await page.reload();
-    await expect(reply(page, 'Skills')).toBeEnabled();
+    await expect(suggestedReply(page, 'Skills')).toBeEnabled();
     await waitForSmoothScroll(page);
 
     await expectAtTop(page, LAST_QUESTION);
@@ -74,7 +74,7 @@ test('shows as many whole exchanges as fit under the head, when the last ones ar
   ]);
 
   await page.reload();
-  await expect(reply(page, 'Skills')).toBeEnabled();
+  await expect(suggestedReply(page, 'Skills')).toBeEnabled();
   await waitForScrollEnd(page); // in Firefox, the veil first comes down from the top of the page
 
   const tops = await chat(page)
@@ -105,14 +105,14 @@ test('goes back to the last question when Safari misses it, as a timeline above 
   serveHistory(
     api,
     pastMessages(pastText('greeting', GREETING), [[{ answers: [CAREER], question: 'And before?' }], [LAST_EXCHANGE]]),
-    [SKILLS_REPLY],
+    [SKILLS_BUTTON],
   );
 
   await test.step('the last question shows before the timeline has loaded', async () => {
-    const releaseLayouts = await holdRequests(page, '**/assets/layouts-*.js');
+    const releaseTallAnswers = await holdRequests(page, '**/assets/tallAnswers-*.js');
     await page.reload({ waitUntil: 'commit' }); // the load event waits for this file
     await expectAtTop(page, LAST_QUESTION);
-    releaseLayouts();
+    releaseTallAnswers();
   });
 
   await test.step('the timeline arrives above it', async () => {

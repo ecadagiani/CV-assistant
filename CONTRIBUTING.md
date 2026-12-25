@@ -17,11 +17,12 @@ You need Node.js 24 with npm 11.17 or later, and Docker. Real answers also need 
 ```bash
 git clone https://github.com/ecadagiani/CV-assistant.git
 cd CV-assistant
-npm ci                     # one install at the root serves every package
-cp .env.dist .env          # then fill it in
-npm run dev_api_start      # the API, MongoDB and Redis, in Docker
-npm run dev_client_start   # http://localhost:3000
-npm run dev_admin_start    # http://localhost:3002/admin/
+npm ci                                            # one install at the root serves every package
+cp .env.dist .env                                 # then fill it in
+cp -r api/resources.fixtures/. api/resources      # a fictional resume: the real one is private
+npm run dev_api_start                             # the API, MongoDB and Redis, in Docker
+npm run dev_client_start                          # http://localhost:3000
+npm run dev_admin_start                           # http://localhost:3002/admin/
 ```
 
 | In `.env`                                                       | What it is                                                                        |
@@ -79,15 +80,15 @@ npm run test:e2e --workspace client -- --project=firefox
 npm run test:e2e --workspace admin           # Chromium
 ```
 
-A spec imports `test` from `client/e2e/helpers/test.ts`, never from Playwright: its pages have no WebGL2 and show the flat image of the head, because a CI without a graphics card draws it too slowly. The specs of the head itself (`head*.spec.ts`) are left out of the CI. Before you merge a change of `client/` or `contract/`, push it, then run `npm run test_head`: it plays them on your computer and gives the commit the status `Head tests (local)`.
+A spec imports `test`, or `testWith` to get a fake API of its own, from `client/e2e/helpers/test.ts`, never from Playwright: its pages have no WebGL2 and show the flat image of the head, because a CI without a graphics card draws it too slowly. The specs of the head itself (`head*.spec.ts`) are left out of the CI. Before you merge a change of `client/` or `contract/`, push it, then run `npm run test_head`: it plays them on your computer and gives the commit the status `Head tests (local)`.
 
 ## Conventions
 
 - **Layers.** A folder imports only the layers below it. The zones are in [.eslint/api.js](.eslint/api.js), [.eslint/client.js](.eslint/client.js) and [.eslint/admin.js](.eslint/admin.js). In the client and the admin, a new folder is refused until a zone allows it.
 - **Modules.** A module is a file, named after what it holds. It becomes a folder with an `index` only when it needs several files.
 - **Exports.** Named, except a React component, which is the default export of its file.
-- **Names.** camelCase files and folders, PascalCase for the components. A Jotai atom ends with `State`.
-- **Comments** say why, never what.
+- **Names.** camelCase files and folders, PascalCase for the components. A Jotai atom ends with `State`, or with `Action` when it can only be written.
+- **Comments** say what the name cannot: a reason, a unit, a limit, a browser quirk.
 - **React.** React Compiler memoizes: no `useMemo`, `useCallback` or `memo`. An effect is a named function, and only synchronizes with something outside React.
 - **Order of keys.** ESLint sorts the keys of the objects. Turn `perfectionist/sort-objects` off around an object whose order matters, as in the Mongoose models and the aggregations.
 - **TypeScript everywhere.** Node.js runs the `.ts` files of the API as they are, so its imports name the extension. ESLint still needs TypeScript 6, hence the two versions in `package.json`.
@@ -132,9 +133,9 @@ Always fetch a submodule by its path. The checks need neither: they run on [api/
 
 ## Manual test before a release
 
-1. **Conversation**: say hello, press a reply, follow a link inside an answer, reload the page.
+1. **Conversation**: say hello, press a suggested reply, follow a link inside an answer, reload the page.
 2. **Contact form**: cancel it, enter an address without a domain, then with a domain that does not exist, then send a message.
-3. **LLM**: ask something that no prepared answer covers, watch the text arrive and the replies that follow, ask for a joke and for a photo.
+3. **LLM**: ask something that no prepared answer covers, watch the text arrive and the suggested replies change, ask for a joke and for a photo.
 4. **Restart**: start over from the menu, then by typing `/`, and undo.
 5. **Languages**: switch between French and English, then ask in Spanish.
-6. **Layouts**: turn the cards of the skills with the buttons, the arrow keys and a drag, open an event of the timeline, its pictures and its detail, open the resume in both languages.
+6. **Answers with more than text**: turn the cards of the skills with the buttons, the arrow keys and a drag, open an event of the timeline, its pictures and its detail, open the resume in both languages.

@@ -2,13 +2,12 @@ import type { KeyboardEvent } from 'react';
 
 import { useRef, useState } from 'react';
 
-import Steps from './Steps';
+import StepButtons from './StepButtons';
 import * as Styled from './styles';
 import { useSwipe } from './useSwipe';
 import ViewedPicture from './ViewedPicture';
 
 type PictureViewerProps = {
-  /** The picture shown first. */
   initialIndex: number;
   onClose: () => void;
   pictures: readonly { alt: string; src: string }[];
@@ -43,7 +42,7 @@ function PictureViewer({ initialIndex, onClose, pictures, title }: PictureViewer
       header={
         <>
           <Styled.Title>{title}</Styled.Title>
-          {pictures.length > 1 && <Steps index={index} onStep={step} total={pictures.length} />}
+          {pictures.length > 1 && <StepButtons index={index} onStep={step} total={pictures.length} />}
         </>
       }
       label={title}

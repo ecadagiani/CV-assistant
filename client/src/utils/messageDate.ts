@@ -14,6 +14,5 @@ export function getPastDayText(language: string, date: Date, today: string): nul
   });
 }
 
-/** The day and the time of the start of a conversation. */
-export const getStartText = (language: string, date: Date): string =>
+export const getDateTimeText = (language: string, date: Date): string =>
   `${date.toLocaleDateString(language, { dateStyle: 'long' })}, ${getTimeText(language, date)}`;

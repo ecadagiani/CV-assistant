@@ -10,7 +10,7 @@ import { startFakeApi } from './fakeApi.ts';
 
 export const GREETING = 'Hello, I am the assistant of Alex Martin.';
 export const SENT_ANSWER = 'Your message is on its way.';
-/** What a click on the reply "Skills" asks. */
+/** What a click on the suggested reply "Skills" asks. */
 export const SKILLS_QUESTION = 'What are the main skills of Alex?';
 
 // the page shows its own short label for these two payloads: "Skills" and "Write to Eden"

@@ -7,8 +7,8 @@ import type { FakeApi } from './helpers/fakeApi.ts';
 import type { Color } from './helpers/pixels.ts';
 
 import { serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, openPageAt, reply } from './helpers/chatPage.ts';
-import { SKILLS_REPLY } from './helpers/fakeApi.ts';
+import { ask, chat, openPageAt, suggestedReply } from './helpers/chatPage.ts';
+import { SKILLS_BUTTON } from './helpers/fakeApi.ts';
 import { contrast, readPixels } from './helpers/pixels.ts';
 import { startRealisticApi } from './helpers/realisticApi.ts';
 import { expectNoSidewaysScroll, waitForScrollEnd, wheel } from './helpers/scroll.ts';
@@ -26,11 +26,11 @@ const lastExchange = (page: Page) =>
 /** Asks a question that gets this answer, in Markdown. */
 async function askFor(page: Page, api: FakeApi, answer: string, question = QUESTION) {
   api.handlers.userMessage = (_message, socket) => {
-    socket.sendResponses({ buttons: [SKILLS_REPLY], responses: [serverText(question, answer)] });
+    socket.sendResponses({ buttons: [SKILLS_BUTTON], responses: [serverText(question, answer)] });
   };
   await ask(page, question);
   await expect(lastExchange(page)).toHaveAccessibleName(`You: ${question.replace('\n', ' ')}`);
-  await expect(reply(page, 'Skills')).toBeVisible();
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
 }
 
 const LONG_WORD = 'awordthatneverends'.repeat(12);

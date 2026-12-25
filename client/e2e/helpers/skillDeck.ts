@@ -9,7 +9,7 @@ import type { FakeApi } from './fakeApi.ts';
 
 import { DATE } from '../../test/helpers/textMessages.ts';
 import { boxOf } from './chatPage.ts';
-import { startLayoutApi } from './layoutApi.ts';
+import { startOneAnswerApi } from './oneAnswerApi.ts';
 
 /** The longest text of a skill. */
 export const LONG_TEXT =
@@ -48,7 +48,7 @@ export const SKILL_DECK: SkillCategory[] = [
 ];
 
 export const startDeckApi = (): Promise<FakeApi> =>
-  startLayoutApi({ content: SKILL_DECK, date: DATE, id: 'skills', type: 'SKILLS' });
+  startOneAnswerApi({ content: SKILL_DECK, date: DATE, id: 'skills', type: 'SKILLS' });
 
 export const deck = (page: Page) => page.getByRole('region', { name: 'Skills' });
 export const card = (page: Page, name: string) => deck(page).getByRole('article', { includeHidden: true, name });

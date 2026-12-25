@@ -14,7 +14,7 @@ import Waiting from 'src/ui/Waiting';
 import ExchangeItem from './ExchangeItem';
 import * as Styled from './styles';
 import { useIntentLink } from './useIntentLink';
-import { useLayouts } from './useLayouts';
+import { useTallAnswers } from './useTallAnswers';
 import Welcome from './Welcome';
 
 type ConversationProps = {
@@ -25,7 +25,6 @@ type ConversationProps = {
   welcomeSlotRef: Ref<HTMLDivElement>;
 };
 
-/** The exchanges between the visitor and the assistant, under the title of the page until the first question. */
 function Conversation({ currentExchangeRef, ref, welcomeSlotRef }: ConversationProps) {
   const { t } = useTranslation();
   const { boxProps, contentRef } = useScrollBox(t('Conversation'), 'region');
@@ -35,7 +34,7 @@ function Conversation({ currentExchangeRef, ref, welcomeSlotRef }: ConversationP
   const exchanges = useAtomValue(exchangesState);
   const currentExchange = exchanges.at(-1);
   const followIntentLink = useIntentLink();
-  const layouts = useLayouts();
+  const tallAnswers = useTallAnswers();
 
   return (
     <Styled.Scroller id="message-list" ref={ref} {...boxProps}>
@@ -55,8 +54,8 @@ function Conversation({ currentExchangeRef, ref, welcomeSlotRef }: ConversationP
                 hasStartLine={showAllConversations && index > 0 && isConversationStart(exchange)}
                 isCurrent={exchange === currentExchange}
                 key={exchange.id}
-                layouts={layouts}
                 ref={exchange === currentExchange ? currentExchangeRef : undefined}
+                tallAnswers={tallAnswers}
               />
             ))}
           </IntentLinkContext>

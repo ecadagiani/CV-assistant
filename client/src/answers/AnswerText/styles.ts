@@ -3,7 +3,7 @@ import styled from 'styled-components';
 import { underline } from 'src/styles/link';
 import { noteStyle } from 'src/styles/note';
 
-/** The lines keep a readable length, unless Exchange gives them the whole column. */
+/** The lines keep a readable length, unless ExchangeFrame gives them the whole column. */
 export const Answer = styled.div<{ $isNote: boolean; $isPrepared: boolean }>`
   position: relative;
   max-width: var(--text-width, 62ch);

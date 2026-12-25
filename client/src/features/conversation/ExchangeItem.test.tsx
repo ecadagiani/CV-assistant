@@ -10,7 +10,7 @@ import { messagesState } from 'src/store/messages';
 import { storedQuestion, storedText } from '../../../test/helpers/textMessages';
 import ExchangeItem from './ExchangeItem';
 
-const LAYOUTS = {
+const TALL_ANSWERS = {
   Event: vi.fn(() => <p>One step</p>),
   Skills: vi.fn(() => <p>The skills</p>),
   Timeline: vi.fn(() => <p>The career</p>),
@@ -26,7 +26,7 @@ describe('ExchangeItem', () => {
           exchange={{ answers: [], id: 'question', question }}
           hasStartLine={false}
           isCurrent
-          layouts={LAYOUTS}
+          tallAnswers={TALL_ANSWERS}
         />
       </Provider>,
     );
@@ -43,7 +43,7 @@ describe('ExchangeItem', () => {
           exchange={{ answers: [greeting], id: 'greeting', question: null }}
           hasStartLine={false}
           isCurrent
-          layouts={LAYOUTS}
+          tallAnswers={TALL_ANSWERS}
         />
       </Provider>,
     );
@@ -66,7 +66,7 @@ describe('ExchangeItem', () => {
           exchange={{ answers: [], id: 'question', question }}
           hasStartLine={false}
           isCurrent
-          layouts={LAYOUTS}
+          tallAnswers={TALL_ANSWERS}
         />
       </Provider>,
     );
@@ -76,8 +76,8 @@ describe('ExchangeItem', () => {
 
   it('should keep the other answers when one fails to render', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined); // React reports the error
-    const BrokenLayout = () => {
-      throw new Error('This layout cannot render');
+    const BrokenSkills = () => {
+      throw new Error('These skills cannot render');
     };
     const date = new Date('2026-12-07T10:00:00.000Z');
     const skills: AnswerMessage = { content: [], date, id: 'skills', isOwn: false, type: 'SKILLS' };
@@ -89,7 +89,7 @@ describe('ExchangeItem', () => {
           exchange={{ answers: [skills, text], id: 'skills', question: null }}
           hasStartLine={false}
           isCurrent
-          layouts={{ ...LAYOUTS, Skills: BrokenLayout }}
+          tallAnswers={{ ...TALL_ANSWERS, Skills: BrokenSkills }}
         />
       </Provider>,
     );
@@ -109,7 +109,7 @@ describe('ExchangeItem', () => {
           exchange={{ answers: [], id: 'question', question }}
           hasStartLine={false}
           isCurrent
-          layouts={LAYOUTS}
+          tallAnswers={TALL_ANSWERS}
         />
       </Provider>,
     );
@@ -129,7 +129,7 @@ describe('ExchangeItem', () => {
           exchange={{ answers: [], id: 'question', question }}
           hasStartLine={false}
           isCurrent={false}
-          layouts={LAYOUTS}
+          tallAnswers={TALL_ANSWERS}
         />
       </Provider>,
     );

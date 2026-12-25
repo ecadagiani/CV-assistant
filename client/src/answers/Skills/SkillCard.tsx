@@ -9,7 +9,6 @@ import LinkLine from './LinkLine';
 import Readout from './Readout';
 import Skill from './Skill';
 
-/** The skills of a category on their grid, and the detail of the one that the visitor picks. */
 function SkillCard({ category: { links, skills }, title }: { category: SkillCategory; title: string }) {
   const { t } = useTranslation();
   const [pickedCell, setPickedCell] = useState<null | string>(null);
@@ -25,8 +24,8 @@ function SkillCard({ category: { links, skills }, title }: { category: SkillCate
   );
 
   const placedSkills = placeSkills(skills, flippedCells);
-  const nbColumns = 1 + Math.max(...placedSkills.map(({ position }) => position.column));
-  const nbRows = 1 + Math.max(...placedSkills.map(({ position }) => position.row));
+  const columnCount = 1 + Math.max(...placedSkills.map(({ position }) => position.column));
+  const rowCount = 1 + Math.max(...placedSkills.map(({ position }) => position.row));
 
   return (
     <>
@@ -34,7 +33,7 @@ function SkillCard({ category: { links, skills }, title }: { category: SkillCate
         <Styled.Title>{title}</Styled.Title>
         <Styled.Legend aria-hidden="true">{t('5 cells = mastery')}</Styled.Legend>
       </Styled.Header>
-      <Styled.Grid style={{ '--columns': nbColumns, '--rows': nbRows }}>
+      <Styled.Grid style={{ '--columns': columnCount, '--rows': rowCount }}>
         {toLines(links).map((line) => (
           <LinkLine key={Object.values(line).join(' ')} line={line} />
         ))}

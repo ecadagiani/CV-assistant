@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ChatInputFocusContext } from 'src/chat/inputFocus';
 import { ChatScrollContext } from 'src/chat/scroll/chatScrollContext';
-import { currentInputState, showInputState } from 'src/store/input';
+import { currentInputState, showInputAction } from 'src/store/input';
 import { isReadOnlyState } from 'src/store/urlFlags';
 import { MEDIA } from 'src/styles/breakpoints';
 
@@ -64,7 +64,7 @@ describe('Composer', () => {
   it('should open on the address when the server had refused it before the page was loaded again', () => {
     matchQueries(MEDIA.fine);
     const store = createStore();
-    store.set(showInputState, {
+    store.set(showInputAction, {
       data: { body: 'Are you available in January?', email: 'sam@example.test', name: 'Sam Visitor' },
       refusedField: 'email',
       type: 'CONTACT_SIMPLE',

@@ -12,11 +12,11 @@ import {
   menuButton,
   openPage,
   openPageAt,
-  reply,
   sendButton,
+  suggestedReply,
 } from './helpers/chatPage.ts';
 import { startFormApi } from './helpers/formApi.ts';
-import { DESKTOP, openAnswer } from './helpers/layoutApi.ts';
+import { DESKTOP, openAnswer } from './helpers/oneAnswerApi.ts';
 import { askForLongAnswer, startRealisticApi } from './helpers/realisticApi.ts';
 import { wheel } from './helpers/scroll.ts';
 import { skill, startDeckApi } from './helpers/skillDeck.ts';
@@ -74,7 +74,7 @@ test('shows the text of the button that sends the contact form', async ({ page }
   api = await startFormApi();
   await openPage(page);
 
-  await reply(page, 'Write to Eden').click();
+  await suggestedReply(page, 'Write to Eden').click();
 
   await expect(contactForm(page)).toBeVisible();
   await expectSelectionColors(button(page, 'Send'));

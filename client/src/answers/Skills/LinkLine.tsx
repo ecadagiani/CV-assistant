@@ -2,7 +2,6 @@ import type { Line } from './coordinates';
 
 import * as Styled from './cardStyles';
 
-/** The line between two linked skills. */
 function LinkLine({ line: { across, column, down, goesLeft, row } }: { line: Line }) {
   const isSlanted = across > 0;
 

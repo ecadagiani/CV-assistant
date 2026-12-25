@@ -7,7 +7,7 @@ import { connectionPhaseState } from 'src/store/connection';
 import { messagesState } from 'src/store/messages';
 
 import { storedLlmText } from '../../../test/helpers/textMessages';
-import { endWait } from './conversation';
+import { giveUpOnAnswer } from './conversation';
 import { useWatchServerSilence } from './useWatchServerSilence';
 
 vi.mock('./conversation');
@@ -32,7 +32,7 @@ describe('useWatchServerSilence', () => {
 
     vi.advanceTimersByTime(ms);
 
-    expect(endWait).toHaveBeenCalledTimes(expected);
+    expect(giveUpOnAnswer).toHaveBeenCalledTimes(expected);
   });
 
   it.each([
@@ -46,7 +46,7 @@ describe('useWatchServerSilence', () => {
 
     vi.advanceTimersByTime(8000);
 
-    expect(endWait).not.toHaveBeenCalled();
+    expect(giveUpOnAnswer).not.toHaveBeenCalled();
   });
 
   it('should count again from each new piece of a text', () => {
@@ -61,7 +61,7 @@ describe('useWatchServerSilence', () => {
     });
     vi.advanceTimersByTime(7999);
 
-    expect(endWait).not.toHaveBeenCalled();
+    expect(giveUpOnAnswer).not.toHaveBeenCalled();
   });
 
   it('should count again from the return of the connection', () => {
@@ -76,7 +76,7 @@ describe('useWatchServerSilence', () => {
     });
     vi.advanceTimersByTime(7999);
 
-    expect(endWait).not.toHaveBeenCalled();
+    expect(giveUpOnAnswer).not.toHaveBeenCalled();
   });
 
   it('should tell the end of the wait that the server spoke meanwhile', () => {
@@ -90,6 +90,6 @@ describe('useWatchServerSilence', () => {
       store.set(messagesState, [storedLlmText('a1', 'Alex')]);
     });
 
-    expect(vi.mocked(endWait).mock.lastCall?.[1].aborted).toBe(true);
+    expect(vi.mocked(giveUpOnAnswer).mock.lastCall?.[1].aborted).toBe(true);
   });
 });

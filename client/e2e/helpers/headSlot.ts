@@ -35,11 +35,11 @@ export const visibleLines = async (page: Page) =>
         const range = document.createRange();
         range.selectNodeContents(walker.currentNode);
         const isInList = list.contains(parent);
-        const isReply = !isInList && parent.closest('footer button') !== null;
+        const isSuggestedReply = !isInList && parent.closest('footer button') !== null;
         const color = (getComputedStyle(parent).color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number) as Color;
         for (const { bottom, left, right, top } of range.getClientRects()) {
           if (isInList && (bottom <= veilEnd || top >= shown.bottom)) continue;
-          lines.push({ bottom, color, isReply, left, right, text: textContent ?? '', top });
+          lines.push({ bottom, color, isSuggestedReply, left, right, text: textContent ?? '', top });
         }
       }
       return lines;
@@ -51,8 +51,8 @@ export const visibleLines = async (page: Page) =>
 export async function expectTextBesideHead(page: Page, width: number): Promise<void> {
   const lines = await visibleLines(page);
   expect(lines.length).toBeGreaterThan(3);
-  // the replies of a phone go past its side: their row scrolls
-  expect(lines.filter((line) => !line.isReply && (line.left < 0 || line.right > width))).toStrictEqual([]);
+  // the suggested replies of a phone go past its side: their row scrolls
+  expect(lines.filter((line) => !line.isSuggestedReply && (line.left < 0 || line.right > width))).toStrictEqual([]);
 
   await expect(headSlot(page)).toBeVisible();
   const slot = await boxOf(headSlot(page));

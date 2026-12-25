@@ -137,7 +137,6 @@ export const Readout = styled.div`
   ${notOnPaper}
 `;
 
-/** Takes the space of a text without showing it. */
 export const ReservedSpace = styled.span`
   visibility: hidden;
 

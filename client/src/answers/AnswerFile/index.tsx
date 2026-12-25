@@ -6,7 +6,6 @@ import Glyph from 'src/ui/Glyph';
 
 import * as Styled from './styles';
 
-/** A file to download, with its type. */
 function AnswerFile({ file: { fileType, name, url } }: { file: FileContent }) {
   const { t } = useTranslation();
   // "pdf", or "application/pdf"

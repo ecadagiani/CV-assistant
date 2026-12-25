@@ -4,7 +4,6 @@ import type { ResponseBody, UserMessage } from '@cv-assistant/contract/payloads.
 
 import { RESPONSE_TYPE, UNREADABLE } from 'src/constants';
 
-/** A message of the assistant or of the visitor, as the page keeps it. */
 export type ChatMessage = {
   date: Date;
   id: string;
@@ -13,7 +12,6 @@ export type ChatMessage = {
   isPast?: boolean | undefined;
 } & ({ type: typeof UNREADABLE } | ResponseBody);
 
-/** Whether the visitor wrote a message, on the page or in the history of the server. */
 export const isFromVisitor = <Message extends Pick<ChatMessage, 'type'>>(
   message: Message,
 ): message is Extract<Message, { type: typeof RESPONSE_TYPE.USER_MESSAGE }> =>
@@ -39,8 +37,8 @@ export const waitingMessageState = atom<null | OutgoingMessage>(null);
 /** Compared as JSON: both come from the server, through one schema that sets the order of their keys. */
 const isSameMessage = (one: ChatMessage, other: ChatMessage): boolean => JSON.stringify(one) === JSON.stringify(other);
 
-/** Write-only: adds a message, or replaces the one with its id. An identical one changes nothing: nothing scrolls. */
-export const addMessageState = atom(null, (_get, set, message: ChatMessage) => {
+/** Adds a message, or replaces the one with its id. An identical one changes nothing: nothing scrolls. */
+export const addMessageAction = atom(null, (_get, set, message: ChatMessage) => {
   set(messagesState, (messages) => {
     const shown = messages.find(({ id }) => id === message.id);
     if (!shown) return [...messages, message];
@@ -49,8 +47,8 @@ export const addMessageState = atom(null, (_get, set, message: ChatMessage) => {
   });
 });
 
-/** Write-only: gives the last question the language of its answer. A question of the history already has it. */
-export const setQuestionLanguageState = atom(null, (_get, set, language: string) => {
+/** Gives the last question the language of its answer. A question of the history already has it. */
+export const setQuestionLanguageAction = atom(null, (_get, set, language: string) => {
   set(messagesState, (messages) => {
     const question = messages.findLast(isFromVisitor);
     if (!question || question.isPast || question.content.language === language) return messages;

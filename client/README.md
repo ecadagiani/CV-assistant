@@ -12,20 +12,20 @@ answers/      what the assistant can send: text, pictures, skills, timeline, eve
 ui/           generic components: buttons, dialogs, glyphs, markdown
 chat/         the logic of the chat, without UI: the connection, the scroll, the focus of the input
 headEngine/   the 3D head: knows neither React nor the chat
-store/        the state of the page, in Jotai atoms (their names end with State)
+store/        the state of the page, in Jotai atoms (they end with State, or with Action when they can only be written)
 services/     the HTTP and socket calls, and the zod schemas of what they receive
 hooks/  utils/  constants/  i18n/  styles/
 ```
 
 A folder imports only what [.eslint/client.js](../.eslint/client.js) lists for it, and a feature never imports another one.
 
-## From the server to the screen
+## From a question to its answer
 
-1. [chat/connection/conversation.ts](src/chat/connection/conversation.ts) opens the conversation: `/api/start` gives its ids and its history, then the socket joins it.
-2. The events of the socket are parsed by [services/serverSchemas.ts](src/services/serverSchemas.ts), then change the atoms of [store/](src/store). An answer of the LLM is streamed: an empty message, its text in chunks, then the complete message, which replaces it.
-3. The features read the atoms and render. They act through `useConversationActions`: send a message, start over, undo, try again.
+1. The features act through [useConversationActions](src/chat/connection/useConversationActions.ts): ask a question, send the contact form, start over, undo, try again. [sendMessage.ts](src/chat/connection/sendMessage.ts) puts the question on the page and sends it on the socket. While the connection is down, the last question waits for it to come back.
+2. [joinConversation.ts](src/chat/connection/joinConversation.ts) listens to the socket. [services/serverSchemas.ts](src/services/serverSchemas.ts) parses each event, then [showServerResponses.ts](src/chat/connection/showServerResponses.ts) changes the atoms of [store/](src/store). An LLM answer is streamed: an empty message, its text in chunks ([showStreamedText.ts](src/chat/connection/showStreamedText.ts)), then the complete message, which replaces it.
+3. The features read the atoms and render.
 
-A message sent while the connection is down waits, and goes out when it comes back. An answer lost with the connection is recovered from the history.
+[conversation.ts](src/chat/connection/conversation.ts) opens the conversation: `/api/start` gives its ids and its history, then the socket joins it. An answer lost with the connection is recovered from the history.
 
 ## The scroll
 

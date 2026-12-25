@@ -8,7 +8,7 @@ import type { StartResponse } from '@cv-assistant/contract/payloads.ts';
 import type { ChatSocket } from './helpers/fakeApi.ts';
 
 import { serverLlmText, serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, chatInput, notice, reply, restart, sendButton } from './helpers/chatPage.ts';
+import { ask, chat, chatInput, notice, restart, sendButton, suggestedReply } from './helpers/chatPage.ts';
 import { holdNextMessage, startFakeApi } from './helpers/fakeApi.ts';
 import { pastMessages, pastText, serveHistory } from './helpers/pastConversation.ts';
 import { startStream } from './helpers/streamedAnswer.ts';
@@ -64,11 +64,11 @@ test('holds a question typed before the server is ready, then sends it once, aft
 
 test('reconnects on its own, then sends the question asked meanwhile', async ({ api, page }) => {
   await page.goto('/');
-  await expect(reply(page, 'Skills')).toBeEnabled();
+  await expect(suggestedReply(page, 'Skills')).toBeEnabled();
 
   api.goOffline();
   await expect(notice(page, LOST)).toBeVisible();
-  await expect(reply(page, 'Skills')).toBeDisabled();
+  await expect(suggestedReply(page, 'Skills')).toBeDisabled();
   await ask(page, QUESTION);
   await expect(chat(page).getByText(QUESTION)).toBeVisible();
 
@@ -86,7 +86,7 @@ test('completes an answer that was cut halfway, in place, once the connection is
     socket.sendStream({ content: 'Alex goes', isDone: false, messageId: answerId });
   };
   await page.goto('/');
-  await expect(reply(page, 'Skills')).toBeEnabled();
+  await expect(suggestedReply(page, 'Skills')).toBeEnabled();
   await ask(page, QUESTION);
   await expect(texts(page)).toHaveText([GREETING, QUESTION, 'Alex goes']);
   const cutAnswer = await texts(page).last().elementHandle();
@@ -103,7 +103,7 @@ test('completes an answer that was cut halfway, in place, once the connection is
   ]);
   api.goOnline();
 
-  await expect(reply(page, 'Contact')).toBeEnabled({ timeout: 10_000 });
+  await expect(suggestedReply(page, 'Contact')).toBeEnabled({ timeout: 10_000 });
   await expect(texts(page)).toHaveText([GREETING, QUESTION, ANSWER, 'Alex goes sailing too.']);
   expect(await cutAnswer.evaluate((element) => element.isConnected && element.textContent)).toBe(ANSWER);
   expect(api.userMessages).toHaveLength(1);
@@ -163,7 +163,7 @@ test('lets the visitor send again after 8 seconds of silence, and still shows a 
   const message = holdNextMessage(api);
   await page.clock.install();
   await page.goto('/');
-  await expect(reply(page, 'Skills')).toBeVisible();
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
   await ask(page, QUESTION);
   const socket = await message;
   await chatInput(page).fill('Are you there?');
@@ -179,7 +179,7 @@ test('lets the visitor send again after 8 seconds of silence, and still shows a 
 test('keeps a late answer out of the conversation started since', async ({ api, page }) => {
   const message = holdNextMessage(api);
   await page.goto('/');
-  await expect(reply(page, 'Skills')).toBeVisible();
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
   await ask(page, QUESTION);
   const socket = await message;
 

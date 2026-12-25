@@ -11,7 +11,7 @@ import { stillPage } from 'src/styles/still';
  * --top-line, --inline-start, --inline-end: the edges of the text, clear of the notch.
  * --band-space: the room above the first line. Fixed for each layout: if it followed the height of the page, opening a
  *   keyboard would move the text.
- * --text-bottom, --foot-gap: the room under the last line, and between the replies and the input.
+ * --text-bottom, --foot-gap: the room under the last line, and between the suggested replies and the input.
  */
 export const Page = styled.main`
   --page-height: var(--app-height, 100dvh);
@@ -117,8 +117,8 @@ export const Column = styled.div`
  * --band: the height of the head above the text.
  * --veil-target: where the text starts to show, faded over --fade.
  * --veil-at-last-answer: the same at the last answer, whose question the chat scrolls right under it. When the visitor
- *   is far above, only --veil-target goes up, so that no line moves. For a layout, both do: its question starts at the
- *   top.
+ *   is far above, only --veil-target goes up, so that no line moves. For a tall answer, both do: its question starts at
+ *   the top.
  * --covered: the height of the text that a notice covers.
  */
 export const ConversationArea = styled.div`
@@ -165,7 +165,7 @@ export const ConversationArea = styled.div`
   }
 
   ${whenBandFits(css`
-    ${NO_KEYBOARD} ${Page}:not([data-arrival], [data-reading='layout']) & > * {
+    ${NO_KEYBOARD} ${Page}:not([data-arrival], [data-reading='tallAnswer']) & > * {
       --veil-at-last-answer: var(--band);
     }
 
@@ -227,7 +227,8 @@ export const HeadSlot = styled.div`
 `;
 
 /**
- * The notices, the replies and the input. The contact form reads --notice-space: the height of the notice above it.
+ * The notices, the suggested replies and the input. The contact form reads --notice-space: the height of the notice
+ * above it.
  * Same z-index as the top bar, but later in the page: on a low page, the menu of the input covers the language switch.
  */
 export const Footer = styled.footer`

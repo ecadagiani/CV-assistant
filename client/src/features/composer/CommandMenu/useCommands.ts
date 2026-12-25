@@ -17,23 +17,21 @@ import { isReadOnlyState } from 'src/store/urlFlags';
 import type { Choice, Command } from './menuItems';
 
 type Setting<Id extends string> = {
-  /** The id of the choice in use. */
-  current: string;
+  currentId: string;
   onChoose: (id: Id) => void;
   options: { id: Id; label: string }[];
 };
 
-const toChoices = <Id extends string>({ current, onChoose, options }: Setting<Id>): Choice[] =>
+const toChoices = <Id extends string>({ currentId, onChoose, options }: Setting<Id>): Choice[] =>
   options.map(({ id, label }) => ({
     id,
-    isChecked: id === current,
+    isChecked: id === currentId,
     label,
     onChoose: () => {
       onChoose(id);
     },
   }));
 
-/** What the visitor can do with the page, in the order of the menu. */
 export function useCommands(): Command[] {
   const { i18n, t } = useTranslation();
   const [themePreference, setThemePreference] = useAtom(themePreferenceState);
@@ -42,7 +40,7 @@ export function useCommands(): Command[] {
   const isReadOnly = useAtomValue(isReadOnlyState);
   const isOffline = useAtomValue(isOfflineState);
   const isSendingBlocked = useAtomValue(isSendingBlockedState);
-  const { restart, sendDefaultMessage } = useConversationActions();
+  const { askQuestion, restart } = useConversationActions();
 
   let noServerReason: string | undefined;
   if (isReadOnly) noServerReason = t('read only');
@@ -54,7 +52,7 @@ export function useCommands(): Command[] {
     { disabledReason: noServerReason, glyph: 'restart', id: 'restart', label: t('Start over'), onRun: restart },
     {
       choices: toChoices({
-        current: i18n.language,
+        currentId: i18n.language,
         onChoose: chooseLanguage,
         options: LANGUAGES.map(({ code }) => ({ id: code, label: code.toUpperCase() })),
       }),
@@ -63,7 +61,7 @@ export function useCommands(): Command[] {
     },
     {
       choices: toChoices({
-        current: themePreference,
+        currentId: themePreference,
         onChoose: setThemePreference,
         options: THEME_PREFERENCES.map((id) => ({ id, label: themeLabels[id] })),
       }),
@@ -72,7 +70,7 @@ export function useCommands(): Command[] {
     },
     {
       choices: toChoices({
-        current: isFaceFrozen ? 'still' : 'moving',
+        currentId: isFaceFrozen ? 'still' : 'moving',
         onChoose: (id) => {
           setIsFaceFrozen(id === 'still');
         },
@@ -91,7 +89,7 @@ export function useCommands(): Command[] {
       id: 'contact',
       label: t('Write to Eden'),
       onRun: () => {
-        sendDefaultMessage({ payload: PAYLOADS.CONTACT_SIMPLE, text: t('Write to Eden') });
+        askQuestion({ payload: PAYLOADS.CONTACT_SIMPLE, text: t('Write to Eden') });
       },
     },
   ];

@@ -6,7 +6,6 @@ import * as Styled from './styles';
 
 type PlayButtonProps = { isPlaying: boolean } & Omit<ComponentProps<'button'>, 'children' | 'type'>;
 
-/** Plays an animated image, and stops it. */
 function PlayButton({ isPlaying, ...props }: PlayButtonProps) {
   const { t } = useTranslation();
   return (

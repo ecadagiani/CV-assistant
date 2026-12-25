@@ -89,7 +89,7 @@ export function createFace(random: () => number): Face {
   /** Null while the face is calm: they start afresh when it moves again. */
   let parts: null | ReturnType<typeof createParts> = null;
   /** From 1, before the head arrives, to 0. */
-  let arrival = 1;
+  let arrivalLeft = 1;
   let angleLeft: null | number = null;
   let isNodding = false;
   let time = 0;
@@ -106,14 +106,14 @@ export function createFace(random: () => number): Face {
     time += dt;
 
     // the voice waits for the turn and the nod, as the previous frame left them
-    const isReady = arrival === 0 && !isNodding;
+    const isReady = arrivalLeft === 0 && !isNodding;
     const said = voice.step(dt, { angleLeft, canSpeak: !isAway && !isOff, isReady, speech });
-    const occupation = occupationOf(activity, said.isSpeaking);
+    const occupation = occupationOf(activity, said.phase !== 'silent');
     const isThinking = occupation === 'thinking';
 
-    if (!isAway) arrival = moveToward(arrival, 0, dt / ARRIVAL_TIME);
-    const moods = parts.moods.step(dt, { isOff, isTalking: said.isTalking, isThinking });
-    const absence = Math.max(smooth(arrival), moods.off);
+    if (!isAway) arrivalLeft = moveToward(arrivalLeft, 0, dt / ARRIVAL_TIME);
+    const moods = parts.moods.step(dt, { isOff, isTalking: said.phase === 'talking', isThinking });
+    const absence = Math.max(smooth(arrivalLeft), moods.off);
     const mouth = parts.mouth.step(dt, said.opening);
 
     const place = pointer?.place ?? null;
@@ -131,10 +131,10 @@ export function createFace(random: () => number): Face {
     angleLeft = attention.angleLeft;
     isNodding = posture.isNodding;
 
-    const filter = parts.filter.step(dt, { arrival, head, pointer: isOff ? null : place });
+    const filter = parts.filter.step(dt, { arrivalLeft, head, pointer: isOff ? null : place });
     const fade = parts.fade.step(dt, palette);
 
-    const isChanging = arrival > 0 || [filter, moods, mouth, posture].some(({ isMoving }) => isMoving);
+    const isChanging = arrivalLeft > 0 || [filter, moods, mouth, posture].some(({ isMoving }) => isMoving);
     settling = isChanging ? SETTLING_TIME : settling - dt;
     return {
       absence,
@@ -154,12 +154,12 @@ export function createFace(random: () => number): Face {
 
   return {
     skipArrival: () => {
-      arrival = 0;
+      arrivalLeft = 0;
     },
     step: (dt, stage) => {
       if (!stage.input.isCalm) return movingFrame(dt, stage);
       voice.skip(stage.input.speech); // the visitor is already reading it: said later, it would come too late
-      arrival = 0;
+      arrivalLeft = 0;
       angleLeft = null;
       isNodding = false;
       parts = null;

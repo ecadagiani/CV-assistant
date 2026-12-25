@@ -119,12 +119,11 @@ const MOTIONS = {
   none: undefined,
 };
 
-const NB_EDGES = 2;
+const VISIBLE_EDGES = 2;
 
 type CardProps = {
   /** How many cards are in front of it. */
   $depth: number;
-  /** It follows the pointer. */
   $isDragged: boolean;
   $motion: keyof typeof MOTIONS;
   /** True for the front card, and for the one behind it while the front one is dragged. */
@@ -147,7 +146,7 @@ export const Card = styled.article<CardProps>`
   background: var(--panel);
   transform: translate(calc(${({ $depth }) => $depth} * var(--edge)), calc(${({ $depth }) => $depth} * var(--edge)));
   transition: transform var(--d-card);
-  visibility: ${({ $depth }) => ($depth > NB_EDGES ? 'hidden' : 'visible')};
+  visibility: ${({ $depth }) => ($depth > VISIBLE_EDGES ? 'hidden' : 'visible')};
 
   > * {
     visibility: var(--content);

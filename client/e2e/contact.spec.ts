@@ -5,7 +5,7 @@ import { expect } from '@playwright/test';
 
 import type { FakeApi } from './helpers/fakeApi.ts';
 
-import { button, chat, chatInput, contactForm, openPage, reply } from './helpers/chatPage.ts';
+import { button, chat, chatInput, contactForm, openPage, suggestedReply } from './helpers/chatPage.ts';
 import { holdNextMessage } from './helpers/fakeApi.ts';
 import { botText, confirmMessage, SENT_ANSWER, startFormApi } from './helpers/formApi.ts';
 import { testWith } from './helpers/test.ts';
@@ -21,7 +21,7 @@ const field = (page: Page, name: keyof typeof LABELS) => page.getByRole('textbox
 
 async function openForm(page: Page) {
   await openPage(page);
-  await reply(page, 'Write to Eden').click();
+  await suggestedReply(page, 'Write to Eden').click();
   await expect(contactForm(page)).toBeVisible();
 }
 
@@ -153,8 +153,8 @@ test('keeps the draft of a canceled form in the page, and nowhere else', async (
   // once the message is sent, the form opens empty again
   await button(page, 'Send').click();
   await expect(contactForm(page)).toBeHidden();
-  await reply(page, 'Skills').click();
-  await reply(page, 'Write to Eden').click();
+  await suggestedReply(page, 'Skills').click();
+  await suggestedReply(page, 'Write to Eden').click();
   await expect(contactForm(page)).toBeVisible();
   for (const name of FIELDS) await expect(field(page, name)).toHaveValue('');
 });

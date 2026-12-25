@@ -22,8 +22,8 @@ type InputValue = {
 
 export const questionValueState = atom<InputValue>({ value: '' });
 
-/** Write-only: once the visitor types, the text is no longer that of a link, and loses its payload. */
-export const typeTextState = atom(null, (get, set, value: string) => {
+/** Once the visitor types, the text is no longer that of a link, and loses its payload. */
+export const typeTextAction = atom(null, (get, set, value: string) => {
   const isCommand =
     value === COMMAND_PREFIX || (get(questionValueState).isCommand === true && value.startsWith(COMMAND_PREFIX));
   set(questionValueState, { isCommand, value });
@@ -38,13 +38,13 @@ export const isContactEmptyState = atom((get) =>
   Object.values(get(contactInputValueState)).every((text) => text.trim() === ''),
 );
 
-/** Write-only: shows the form that the visitor asks for. What they typed in either form stays. */
-export const chooseInputState = atom(null, (_get, set, type: ChatInput['type']) => {
+/** Shows the form that the visitor asks for. What they typed in either form stays. */
+export const chooseInputAction = atom(null, (_get, set, type: ChatInput['type']) => {
   set(currentInputState, { data: {}, type });
 });
 
-/** Write-only: shows the form that the server asks for. */
-export const showInputState = atom(null, (get, set, input: ChatInput) => {
+/** Shows the form that the server asks for. */
+export const showInputAction = atom(null, (get, set, input: ChatInput) => {
   const lastMessage = get(lastVisitorMessageTypeState);
   // the page closed the form without waiting for this answer: the visitor may have opened it again since
   if (lastMessage === USER_MESSAGE_TYPE.CONTACT_SIMPLE_CANCEL) return;

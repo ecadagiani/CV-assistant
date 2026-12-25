@@ -5,7 +5,7 @@ import type { Notice } from 'src/store/notices';
 
 import { useConversationActions } from 'src/chat/connection/useConversationActions';
 import { DEFAULT_INPUT_MAX_LENGTH, INPUT_TYPE } from 'src/constants';
-import { chooseInputState } from 'src/store/input';
+import { chooseInputAction } from 'src/store/input';
 import Waiting from 'src/ui/Waiting';
 
 import ClearedNotice from './ClearedNotice';
@@ -14,7 +14,7 @@ import NoticeButton from './NoticeButton';
 function NoticeContent({ notice }: { notice: Notice }) {
   const { t } = useTranslation();
   const { retryStart } = useConversationActions();
-  const chooseInput = useSetAtom(chooseInputState);
+  const chooseInput = useSetAtom(chooseInputAction);
 
   const resumeDraft = () => {
     chooseInput(INPUT_TYPE.CONTACT_SIMPLE);

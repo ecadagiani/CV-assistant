@@ -8,50 +8,47 @@ const READY = { angleLeft: 0, canSpeak: true, isReady: true, speech: null };
 const SHORT = { id: 'a', isGreeting: false, text: 'Hello.' };
 /** It takes eight seconds to say. */
 const LONG = { id: 'a', isGreeting: false, text: 'All the letters of an answer that goes on. '.repeat(20) };
-const SILENCE = { isSpeaking: false, isTalking: false, opening: 0 };
+const SILENCE = { opening: 0, phase: 'silent' };
 
 describe('createVoice', () => {
   describe('the turn to the visitor', () => {
     it('should come before the words when a text arrives', () => {
-      const { isSpeaking, isTalking } = createVoice().step(0.1, { ...READY, angleLeft: null, speech: LONG });
-
-      expect(isSpeaking).toBe(true);
-      expect(isTalking).toBe(false);
+      expect(createVoice().step(0.1, { ...READY, angleLeft: null, speech: LONG }).phase).toBe('turning');
     });
 
     it.each([
-      { angleLeft: 0.16, isTalking: false },
-      { angleLeft: 0.14, isTalking: true },
-    ])('should let the words start ($isTalking) when $angleLeft of one radian is left', ({ angleLeft, isTalking }) => {
+      { angleLeft: 0.16, phase: 'turning' },
+      { angleLeft: 0.14, phase: 'talking' },
+    ])('should leave the head $phase when $angleLeft of one radian is left', ({ angleLeft, phase }) => {
       const voice = createVoice();
       voice.step(0.1, { ...READY, angleLeft: 1, speech: LONG });
 
-      expect(voice.step(0.1, { ...READY, angleLeft, speech: LONG }).isTalking).toBe(isTalking);
+      expect(voice.step(0.1, { ...READY, angleLeft, speech: LONG }).phase).toBe(phase);
     });
 
     it('should let the words start when the head already faced the visitor', () => {
-      expect(createVoice().step(0.1, { ...READY, angleLeft: 0.04, speech: LONG }).isTalking).toBe(true);
+      expect(createVoice().step(0.1, { ...READY, angleLeft: 0.04, speech: LONG }).phase).toBe('talking');
     });
 
     it('should let the words start when something keeps the head from turning for 1.5 s', () => {
       const voice = createVoice();
       voice.step(1.5, { ...READY, angleLeft: 1, speech: LONG });
 
-      expect(voice.step(0.1, { ...READY, angleLeft: 1, speech: LONG }).isTalking).toBe(true);
+      expect(voice.step(0.1, { ...READY, angleLeft: 1, speech: LONG }).phase).toBe('talking');
     });
 
     it('should hold the words when the head is not ready, however long it takes', () => {
       const voice = createVoice();
       voice.step(2, { ...READY, isReady: false, speech: LONG });
 
-      expect(voice.step(0.1, { ...READY, isReady: false, speech: LONG }).isTalking).toBe(false);
+      expect(voice.step(0.1, { ...READY, isReady: false, speech: LONG }).phase).toBe('turning');
     });
 
     it('should still come first when the head has just become ready', () => {
       const voice = createVoice();
       voice.step(2, { ...READY, angleLeft: 1, isReady: false, speech: LONG });
 
-      expect(voice.step(0.1, { ...READY, angleLeft: 1, speech: LONG }).isTalking).toBe(false);
+      expect(voice.step(0.1, { ...READY, angleLeft: 1, speech: LONG }).phase).toBe('turning');
     });
   });
 
@@ -59,11 +56,7 @@ describe('createVoice', () => {
     it('should open the mouth when they start', () => {
       const speech = { id: 'a', isGreeting: false, text: 'Aaah' };
 
-      expect(createVoice().step(0.1, { ...READY, speech })).toStrictEqual({
-        isSpeaking: true,
-        isTalking: true,
-        opening: 1,
-      });
+      expect(createVoice().step(0.1, { ...READY, speech })).toStrictEqual({ opening: 1, phase: 'talking' });
     });
 
     it.each([
@@ -74,7 +67,7 @@ describe('createVoice', () => {
       const voice = createVoice();
       voice.step(seconds, { ...READY, speech });
 
-      expect(voice.step(0.01, { ...READY, speech }).isTalking).toBe(true);
+      expect(voice.step(0.01, { ...READY, speech }).phase).toBe('talking');
     });
 
     it.each([
@@ -94,7 +87,7 @@ describe('createVoice', () => {
 
       voice.step(6, { ...READY, speech: LONG });
 
-      expect(voice.step(0.01, { ...READY, speech: LONG }).isTalking).toBe(true);
+      expect(voice.step(0.01, { ...READY, speech: LONG }).phase).toBe('talking');
     });
 
     it('should not start again when a text that was said grows', () => {
@@ -109,10 +102,7 @@ describe('createVoice', () => {
       const voice = createVoice();
       voice.step(1, { ...READY, speech: LONG });
 
-      const { isSpeaking, isTalking } = voice.step(0.1, { ...READY, angleLeft: null, speech: { ...LONG, id: 'b' } });
-
-      expect(isSpeaking).toBe(true);
-      expect(isTalking).toBe(false);
+      expect(voice.step(0.1, { ...READY, angleLeft: null, speech: { ...LONG, id: 'b' } }).phase).toBe('turning');
     });
   });
 

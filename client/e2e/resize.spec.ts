@@ -1,7 +1,7 @@
 /** What the visitor reads stays in view when the page changes size: a window, a phone that turns, a keyboard. */
 import { expect } from '@playwright/test';
 
-import { ask, boxOf, chat, chatInput, exchangeOf, openPageAt, reply } from './helpers/chatPage.ts';
+import { ask, boxOf, chat, chatInput, exchangeOf, openPageAt, suggestedReply } from './helpers/chatPage.ts';
 import { headSlot } from './helpers/headSlot.ts';
 import {
   askAndWait,
@@ -77,7 +77,7 @@ test('gives the place of the head to the text while a keyboard is open, then goe
   await page.setViewportSize({ height: 500, width: 390 });
   await expect(html).toHaveAttribute('data-keyboard');
   await expect(headSlot(page)).toHaveCount(0);
-  await expect(reply(page, 'Skills')).toBeHidden();
+  await expect(suggestedReply(page, 'Skills')).toBeHidden();
   await expect(chat(page).getByText(LAST_QUESTION)).toBeInViewport({ ratio: 1 });
 
   await page.setViewportSize({ height: 844, width: 390 });
@@ -138,7 +138,7 @@ test('stays at the question that the visitor tapped, even when Safari jumps to t
   const answer = holdAnswer(api);
   await ask(page, LAST_QUESTION);
   await answer.finish(8); // it fits in the page of an upright phone, not of a turned one
-  await expect(reply(page, 'Skills')).toBeVisible();
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
   await expectAtTop(page, LAST_QUESTION);
   await exchangeOf(page, LAST_QUESTION).click();
 
@@ -194,12 +194,12 @@ test('keeps in place an answer that a visitor has started to read when a keyboar
   await chatInput(page).focus();
 
   // the text takes the place of the head, then gives it back
-  for (const [height, nbHeads] of [
+  for (const [height, headCount] of [
     [430, 0],
     [PORTRAIT.height, 1],
   ] as const) {
     await page.setViewportSize({ height, width: PORTRAIT.width });
-    await expect(headSlot(page)).toHaveCount(nbHeads);
+    await expect(headSlot(page)).toHaveCount(headCount);
     await waitForScrollEnd(page);
     expect(Math.abs((await boxOf(question)).y - y)).toBeLessThanOrEqual(1);
   }

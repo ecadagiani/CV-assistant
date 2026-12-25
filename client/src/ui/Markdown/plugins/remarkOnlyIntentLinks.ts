@@ -12,7 +12,6 @@ type MarkdownNode = {
 
 const DIRECTIVES = new Set(['containerDirective', 'leafDirective', 'textDirective']);
 
-/** The attributes that IntentLink reads. */
 const INTENT_LINK_ATTRIBUTES = new Set(['autoSend', 'input', 'payload']);
 
 function toIntentLink(directive: MarkdownNode): MarkdownNode {

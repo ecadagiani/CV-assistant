@@ -23,7 +23,6 @@ const SEND_LABELS: Record<ContactDelivery, ParseKeys> = {
   unconfirmed: 'Send again',
 };
 
-/** A message to the owner of the CV, in place of the replies and the question field. */
 function ContactForm() {
   const { t } = useTranslation();
   const titleId = useId();

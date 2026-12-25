@@ -110,8 +110,8 @@ describe('getDurationText', () => {
     [27, 'en', '2\u00A0years\u00A0and\u00A03\u00A0months'],
     [1, 'fr', '1\u00A0mois'],
     [27, 'fr', '2\u00A0ans\u00A0et\u00A03\u00A0mois'],
-  ])('should write %i months on one line in %s', (nbMonths, language, expected) => {
-    expect(getDurationText(language, nbMonths)).toBe(expected);
+  ])('should write %i months on one line in %s', (monthCount, language, expected) => {
+    expect(getDurationText(language, monthCount)).toBe(expected);
   });
 });
 

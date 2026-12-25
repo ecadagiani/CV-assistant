@@ -10,8 +10,8 @@ import {
   notice,
   openPageAt,
   ownerName,
-  reply,
   restart,
+  suggestedReply,
 } from './helpers/chatPage.ts';
 import { head, HEAD_WAIT } from './helpers/headPage.ts';
 import { expectTextBesideHead, headSlot, pageHeadSlot } from './helpers/headSlot.ts';
@@ -27,7 +27,12 @@ const test = testWith(startRealisticApi);
 test('shows the whole welcome on a small phone, under the head', async ({ page }) => {
   await openPageAt(page, 375, 553);
 
-  const welcome = [chat(page).getByText(JOB), chat(page).getByText(GREETING), reply(page, 'Skills'), chatInput(page)];
+  const welcome = [
+    chat(page).getByText(JOB),
+    chat(page).getByText(GREETING),
+    suggestedReply(page, 'Skills'),
+    chatInput(page),
+  ];
   for (const part of welcome) await expect(part).toBeInViewport({ ratio: 1 });
   await expect(ownerName(page)).toBeInViewport({ ratio: 1 });
   expect((await headSlot(page).boundingBox())?.height).toBeGreaterThanOrEqual(116);
@@ -45,7 +50,7 @@ for (const [width, height, isTooLong] of [
   }) => {
     const expectWelcomeFromName = async () => {
       await expect(chat(page).getByText(GREETING)).toBeAttached();
-      await expect(reply(page, 'Skills')).toBeVisible();
+      await expect(suggestedReply(page, 'Skills')).toBeVisible();
       await waitForSmoothScroll(page);
       await expect(ownerName(page)).toBeInViewport({ ratio: 1 });
       expect(await scrollTop(page)).toBe(0);

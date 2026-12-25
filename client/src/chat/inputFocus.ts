@@ -46,9 +46,9 @@ export const useChatInputFocus = () => useInputFocusContext().focusChatInput;
 export const useRegisterChatInputFocus = () => useInputFocusContext().registerFocusCallback;
 
 /**
- * For a control that leaves the page once it is pressed, such as a reply: runs its action, then gives the focus its
- * next place. This is the input, where the visitor can type at once. It is the last exchange on a touch screen, where
- * the input would open the keyboard over the answer, and in a read-only conversation.
+ * For a control that leaves the page once it is pressed, such as a suggested reply: runs its action, then gives the
+ * focus its next place. This is the input, where the visitor can type at once. It is the last exchange on a touch
+ * screen, where the input would open the keyboard over the answer, and in a read-only conversation.
  */
 export function useFocusAfterPress(): (press: () => void) => void {
   const focusChatInput = useChatInputFocus();

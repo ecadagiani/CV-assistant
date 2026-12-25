@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import { ask, chat, chatInput, notice, openPage, reply, restart, sendButton } from './helpers/chatPage.ts';
+import { ask, chat, chatInput, notice, openPage, restart, sendButton, suggestedReply } from './helpers/chatPage.ts';
 import { startFormApi } from './helpers/formApi.ts';
 import { testWith } from './helpers/test.ts';
 
@@ -46,7 +46,7 @@ test('gives back the conversation cleared by a restart, and continues it', async
   await openPage(page);
   await ask(page, QUESTION);
   await expect(chat(page).getByText('An answer to conversation-1.')).toBeVisible();
-  await expect(reply(page, 'Skills')).toBeVisible();
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
   await chatInput(page).fill('A draft');
 
   await restart(page);
@@ -56,7 +56,7 @@ test('gives back the conversation cleared by a restart, and continues it', async
 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(chat(page).getByText(QUESTION)).toBeVisible();
-  await expect(reply(page, 'Skills')).toBeEnabled();
+  await expect(suggestedReply(page, 'Skills')).toBeEnabled();
   await expect(chatInput(page)).toHaveValue('A draft');
 
   await ask(page, 'What did Alex do before?');

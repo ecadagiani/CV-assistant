@@ -24,7 +24,6 @@ import { speechOf } from './speech';
 
 const centerOf = ({ height, width, x, y }: Rect): Point => ({ x: x + width / 2, y: y + height / 2 });
 
-/** What the page tells the head, or null until the page is measured. */
 export function useHeadInput(places: null | PagePlaces, isReadingPage: boolean): HeadInput | null {
   const language = useLanguage();
   const exchange = useAtomValue(currentExchangeState);

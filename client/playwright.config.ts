@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { CLIENT_PORT, NB_WORKERS, portsOf } from './e2e/helpers/ports.ts';
+import { CLIENT_PORT, portsOf, WORKER_COUNT } from './e2e/helpers/ports.ts';
 
 const isCi = Boolean(process.env['CI']);
 // a Chromium installed elsewhere than Playwright's cache, e.g. in a sandbox without download access
@@ -45,7 +45,7 @@ export default defineConfig({
     },
   },
   // a build for each worker: the address of the API is written in it
-  webServer: Array.from({ length: NB_WORKERS }, (_worker, index) => {
+  webServer: Array.from({ length: WORKER_COUNT }, (_worker, index) => {
     const { api, client } = portsOf(index);
     const outDir = `e2e/dist/${String(index)}`;
     return {
@@ -55,5 +55,5 @@ export default defineConfig({
       url: urlOf(client),
     };
   }),
-  workers: NB_WORKERS,
+  workers: WORKER_COUNT,
 });

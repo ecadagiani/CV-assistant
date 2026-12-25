@@ -5,7 +5,7 @@ import { expect } from '@playwright/test';
 
 import { expectNoDialog, pressTab } from './helpers/chatPage.ts';
 import { DENSE_TIMELINE, DENSE_TIMELINE_NOW, startTimelineApi, timeline } from './helpers/denseTimeline.ts';
-import { DESKTOP, openAnswer, PAGE_SIZES, SMALL_PHONE } from './helpers/layoutApi.ts';
+import { DESKTOP, openAnswer, PAGE_SIZES, SMALL_PHONE } from './helpers/oneAnswerApi.ts';
 import { expectNoSidewaysScroll } from './helpers/scroll.ts';
 import { testWith } from './helpers/test.ts';
 

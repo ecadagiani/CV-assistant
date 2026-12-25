@@ -20,19 +20,18 @@ const getReservedSpace = ({ height, width }: ImageContent): CSSProperties =>
     ? { aspectRatio: `${width} / ${height}` }
     : { aspectRatio: '5 / 3', objectFit: 'cover', objectPosition: 'top' };
 
-/** Shown in place of a picture that failed to load. The button around it tries again. */
+/** The button around it tries again. */
 function Failure({ alt }: { alt: string }) {
   const { t } = useTranslation();
   return (
-    <Styled.Center>
+    <Styled.Placeholder>
       <span>{t('The picture could not be loaded')}</span>
       <Styled.Alt>{alt}</Styled.Alt>
       <Styled.Retry>{t('Try again')}</Styled.Retry>
-    </Styled.Center>
+    </Styled.Placeholder>
   );
 }
 
-/** A picture in a frame, which a press enlarges. */
 function AnswerImage({ image }: { image: ImageContent }) {
   const { t } = useTranslation();
   const [status, setStatus] = useState<'failed' | 'loaded' | 'loading'>('loading');
@@ -74,9 +73,9 @@ function AnswerImage({ image }: { image: ImageContent }) {
             )}
           </Styled.ReservedSpace>
           {status === 'loading' && (
-            <Styled.Center>
+            <Styled.Placeholder>
               <Waiting />
-            </Styled.Center>
+            </Styled.Placeholder>
           )}
           {hasFailed && <Failure alt={alt} />}
           {isCut && !hasFailed && <Styled.CutBar>{t('See the whole picture')}</Styled.CutBar>}

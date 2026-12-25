@@ -42,7 +42,6 @@ export const byLength = (a: PlacedItem, b: PlacedItem): number =>
 /** The date of an item never stands above its newest square. */
 const highestTop = ({ dateMiddle, newestY }: WaitingItem) => newestY - dateMiddle;
 
-/** Where the item that follows this one can start. */
 export const freeTopBelow = ({ height, top }: PlacedItem): number => top + height + ITEM_GAP;
 
 const placeAt = (item: WaitingItem, top: number): PlacedItem => ({ ...item, lineY: top + item.dateMiddle, top });
@@ -91,10 +90,10 @@ function avoidCrossings(items: readonly PlacedItem[], bottom: number): PlacedIte
     const above = moved.at(-1);
     const highest = Math.max(item.top, above ? freeTopBelow(above) : item.top);
     const shorter = items.filter((other) => other !== item && isBeside(item, other) && byLength(item, other) < 0);
-    const nbCrossings = (top: number) => shorter.filter((other) => isCrossing(top + item.dateMiddle, other)).length;
+    const countCrossings = (top: number) => shorter.filter((other) => isCrossing(top + item.dateMiddle, other)).length;
     const [best = highest] = [highest, ...shorter.map((other) => bracketEnd(other) + CLEARANCE - item.dateMiddle)]
       .filter((top) => highest <= top && top <= Math.max(highest, lowestTops[index] ?? highest))
-      .toSorted((a, b) => nbCrossings(a) - nbCrossings(b) || a - b);
+      .toSorted((a, b) => countCrossings(a) - countCrossings(b) || a - b);
     moved.push(placeAt(item, best));
   }
   return moved;
@@ -105,7 +104,7 @@ export function placeItems(
   items: readonly WaitingItem[],
   { bottom, pitch, start }: { bottom: number; pitch: number; start: number },
 ): PlacedItem[] {
-  const best = REACHES.map((nbMonths) => placeHigh(items, start, nbMonths * pitch)).reduce((kept, other) => {
+  const best = REACHES.map((monthCount) => placeHigh(items, start, monthCount * pitch)).reduce((kept, other) => {
     const difference = longestDetour(other) - longestDetour(kept) || sumOfDetours(other) - sumOfDetours(kept);
     return difference < 0 ? other : kept;
   });

@@ -9,10 +9,10 @@ import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 import type { FakeApi } from './helpers/fakeApi.ts';
 
 import { DATE, serverLlmText } from '../test/helpers/textMessages.ts';
-import { chat, menuButton, openPage, reply, sendButton } from './helpers/chatPage.ts';
+import { chat, menuButton, openPage, sendButton, suggestedReply } from './helpers/chatPage.ts';
 import { DENSE_TIMELINE_NOW, startTimelineApi, timeline } from './helpers/denseTimeline.ts';
 import { startFormApi } from './helpers/formApi.ts';
-import { DESKTOP, openAnswer, startLayoutApi } from './helpers/layoutApi.ts';
+import { DESKTOP, openAnswer, startOneAnswerApi } from './helpers/oneAnswerApi.ts';
 import { expectFront, startDeckApi } from './helpers/skillDeck.ts';
 import { test } from './helpers/test.ts';
 
@@ -29,7 +29,7 @@ const EVENT: TimelineEvent = {
   text: 'Alex built fictional robots. '.repeat(30),
   title: TITLE,
 };
-const startEventApi = () => startLayoutApi({ content: EVENT, date: DATE, id: 'answer', type: 'EVENT' });
+const startEventApi = () => startOneAnswerApi({ content: EVENT, date: DATE, id: 'answer', type: 'EVENT' });
 
 const openDetail = async (page: Page) => {
   await openAnswer(page, DESKTOP);
@@ -60,7 +60,7 @@ const STATES: Record<string, State> = {
   'a form with errors': {
     open: async (page) => {
       await openPage(page);
-      await reply(page, 'Write to Eden').click();
+      await suggestedReply(page, 'Write to Eden').click();
       await sendButton(page).click();
       await expect(page.getByRole('alert')).toHaveCount(3);
     },
@@ -79,7 +79,7 @@ const STATES: Record<string, State> = {
       await page.getByRole('button', { name: 'Written by an AI' }).click();
       await expect(chat(page).getByText('Eden does not guarantee')).toBeVisible();
     },
-    startApi: () => startLayoutApi(serverLlmText('answer', RULES)),
+    startApi: () => startOneAnswerApi(serverLlmText('answer', RULES)),
   },
   'the detail of an event': { open: openDetail, startApi: startEventApi },
   'the menu': {
@@ -105,11 +105,11 @@ const STATES: Record<string, State> = {
     },
     startApi: startTimelineApi,
   },
-  'the viewer of the captures': {
+  'the viewer of the screenshots': {
     open: async (page) => {
       await openDetail(page);
-      await page.getByRole('dialog').getByRole('button', { name: 'Enlarge capture 1 of 2' }).click();
-      await expect(page.getByRole('dialog', { name: `${TITLE}, captures` })).toBeVisible();
+      await page.getByRole('dialog').getByRole('button', { name: 'Enlarge screenshot 1 of 2' }).click();
+      await expect(page.getByRole('dialog', { name: `${TITLE}, screenshots` })).toBeVisible();
     },
     startApi: startEventApi,
   },

@@ -8,9 +8,9 @@ import { parseStartResponse } from 'src/services/serverSchemas';
 import { answerState } from 'src/store/answer';
 import { headlineState } from 'src/store/headline';
 import { conversationIdState, userIdState } from 'src/store/identity';
-import { showInputState } from 'src/store/input';
+import { showInputAction } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
-import { showRepliesState } from 'src/store/replies';
+import { showSuggestedRepliesAction } from 'src/store/suggestedReplies';
 import { showAllConversationsState } from 'src/store/urlFlags';
 
 import { toChatMessage } from './toChatMessage';
@@ -55,7 +55,7 @@ export async function startConversation(
   );
   // if an earlier connection still owed an answer, the history has it
   store.set(answerState, 'none');
-  if (buttons) store.set(showRepliesState, buttons);
-  if (input) store.set(showInputState, input);
+  if (buttons) store.set(showSuggestedRepliesAction, buttons);
+  if (input) store.set(showInputAction, input);
   return { conversationId, userId };
 }

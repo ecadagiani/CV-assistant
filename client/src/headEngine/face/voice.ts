@@ -24,19 +24,16 @@ type VoiceStage = {
 };
 
 type Voice = {
-  /** From the turn to the visitor to the last word. */
-  isSpeaking: boolean;
-  /** From the first word to the last one. */
-  isTalking: boolean;
   /** The opening of the mouth, from 0 to 1. */
   opening: number;
+  /** `turning`: the head turns to the visitor before the first word. */
+  phase: 'silent' | 'talking' | 'turning';
 };
-const SILENCE: Voice = { isSpeaking: false, isTalking: false, opening: 0 };
 
 /** The text that the head turns to the visitor to say. Times are in seconds. */
 type Saying = {
-  isTalking: boolean;
   marks: MouthMark[];
+  phase: 'talking' | 'turning';
   speech: Speech;
   /** Since the first word. */
   talkingFor: number;
@@ -50,8 +47,8 @@ const marksOf = ({ isGreeting, text }: Speech): MouthMark[] =>
   isGreeting ? HELLO : mouthMarks(text, speakingTime(text));
 
 const start = (speech: Speech): Saying => ({
-  isTalking: false,
   marks: marksOf(speech),
+  phase: 'turning',
   speech,
   talkingFor: 0,
   turningFor: 0,
@@ -61,9 +58,10 @@ const start = (speech: Speech): Saying => ({
 function turn(saying: Saying, dt: number, { angleLeft, isReady }: VoiceStage): Saying {
   const widestAngle = Math.max(saying.widestAngle, angleLeft ?? 0);
   const hasTurned = angleLeft !== null && angleLeft < Math.max(FACING, TURN_LEFT * widestAngle);
+  const canTalk = isReady && (hasTurned || saying.turningFor > LONGEST_TURN);
   return {
     ...saying,
-    isTalking: isReady && (hasTurned || saying.turningFor > LONGEST_TURN),
+    phase: canTalk ? 'talking' : 'turning',
     turningFor: isReady ? saying.turningFor + dt : 0,
     widestAngle,
   };
@@ -95,18 +93,14 @@ export function createVoice() {
       // once done it lets the visitor read, even if the text still grows
       if (!saying || saying.talkingFor >= (saying.marks.at(-1)?.at ?? 0)) {
         saying = null;
-        return SILENCE;
+        return { opening: 0, phase: 'silent' };
       }
 
-      if (!saying.isTalking) saying = turn(saying, dt, stage);
-      if (!saying.isTalking) return { ...SILENCE, isSpeaking: true };
+      if (saying.phase === 'turning') saying = turn(saying, dt, stage);
+      if (saying.phase === 'turning') return { opening: 0, phase: 'turning' };
       const talkingFor = saying.talkingFor + dt;
       saying = { ...saying, talkingFor };
-      return {
-        isSpeaking: true,
-        isTalking: true,
-        opening: saying.marks.findLast(({ at }) => at <= talkingFor)?.open ?? 0,
-      };
+      return { opening: saying.marks.findLast(({ at }) => at <= talkingFor)?.open ?? 0, phase: 'talking' };
     },
   };
 }

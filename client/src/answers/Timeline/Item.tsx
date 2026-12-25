@@ -1,28 +1,27 @@
 import type { TimelineItem } from './timelineItems';
-import type { LitHandlers } from './useLitEvent';
+import type { HighlightHandlers } from './useHighlightedEvent';
 
 import LongEventCard from './LongEventCard';
 import StepList from './StepList';
 import * as Styled from './styles';
 
 type ItemProps = {
+  getHighlightHandlers: (eventId: string) => HighlightHandlers;
   item: TimelineItem;
-  toLitHandlers: (eventId: string) => LitHandlers;
   top: number;
 };
 
-/** What stands beside the squares: the card of a long event, or a list of short steps. */
-function Item({ item, toLitHandlers, top }: ItemProps) {
+function Item({ getHighlightHandlers, item, top }: ItemProps) {
   if (item.type === 'steps') {
     return (
       <Styled.Item data-id={item.id} style={{ top }}>
-        <StepList steps={item.steps} toLitHandlers={toLitHandlers} />
+        <StepList getHighlightHandlers={getHighlightHandlers} steps={item.steps} />
       </Styled.Item>
     );
   }
 
   return (
-    <Styled.Item {...toLitHandlers(item.id)} data-id={item.id} style={{ top }}>
+    <Styled.Item {...getHighlightHandlers(item.id)} data-id={item.id} style={{ top }}>
       <LongEventCard dated={item.dated} isParallel={item.isParallel} />
     </Styled.Item>
   );

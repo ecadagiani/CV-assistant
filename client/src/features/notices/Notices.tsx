@@ -8,7 +8,6 @@ import * as Styled from './styles';
 /** The only counts that a screen reader announces: one at every key would drown out what the visitor types. */
 const SPOKEN_COUNTS = new Set([0, 10, CHARACTERS_LEFT_SHOWN]);
 
-/** What the visitor must know before they write, in one line above the input. */
 function Notices() {
   const notice = useAtomValue(currentNoticeState);
   const isSilent = notice?.type === 'charactersLeft' && !SPOKEN_COUNTS.has(notice.charactersLeft);

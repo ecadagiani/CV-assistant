@@ -28,14 +28,14 @@ export async function readImage(page: Page): Promise<Block[]> {
   };
 
   const readBlock = (x: number, y: number): Block => {
-    let nbEdges = 0;
+    let edgeCount = 0;
     let light = 0;
     for (let row = y; row < y + BLOCK_SIZE; row++)
       for (let column = x; column < x + BLOCK_SIZE; column++) {
         light += lightAt(column, row) / BLOCK_SIZE ** 2;
-        if (Math.abs(lightAt(column, row) - lightAt(column + 1, row)) > EDGE) nbEdges += 1;
+        if (Math.abs(lightAt(column, row) - lightAt(column + 1, row)) > EDGE) edgeCount += 1;
       }
-    return { hasEdges: nbEdges >= BLOCK_SIZE, light, x, y };
+    return { hasEdges: edgeCount >= BLOCK_SIZE, light, x, y };
   };
 
   const blocks = [];

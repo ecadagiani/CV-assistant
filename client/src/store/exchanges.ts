@@ -30,7 +30,6 @@ export const isAsked = ({ question }: Exchange): boolean => {
 export const isConversationStart = ({ question }: Exchange): boolean =>
   question?.content.type === USER_MESSAGE_TYPE.INITIATE;
 
-/** Groups each message of the visitor with the answers that follow it. */
 export function groupExchanges(messages: readonly ShownMessage[]): Exchange[] {
   const exchanges: Exchange[] = [];
   for (const message of messages) {
@@ -65,8 +64,8 @@ export const currentExchangeState = atom((get) => get(exchangesState).at(-1));
 /** What the visitor did last: ask a question, send the contact form, or cancel it. */
 export const lastVisitorMessageTypeState = atom((get) => get(currentExchangeState)?.question?.content.type);
 
-/** A layout needs the whole height of the page. */
-const IS_LAYOUT = {
+/** A tall answer needs the whole height of the page. */
+const IS_TALL = {
   [RESPONSE_TYPE.EVENT]: true,
   [RESPONSE_TYPE.FILE]: false,
   [RESPONSE_TYPE.IMAGE]: false,
@@ -78,5 +77,5 @@ const IS_LAYOUT = {
   [UNREADABLE]: false,
 } satisfies Record<AnswerMessage['type'], boolean>;
 
-export const hasLayoutAnswer = (exchange: Exchange | undefined): boolean =>
-  exchange?.answers.some(({ type }) => IS_LAYOUT[type]) ?? false;
+export const hasTallAnswer = (exchange: Exchange | undefined): boolean =>
+  exchange?.answers.some(({ type }) => IS_TALL[type]) ?? false;

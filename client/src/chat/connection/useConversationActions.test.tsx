@@ -19,7 +19,7 @@ describe('useConversationActions', () => {
       wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
     });
 
-    result.current.sendDefaultMessage({ payload: 'skills', text: 'Skills' });
+    result.current.askQuestion({ payload: 'skills', text: 'Skills' });
 
     expect(emitSendUserMessage).toHaveBeenCalledExactlyOnceWith({
       content: { payload: 'skills', text: 'Skills' },
@@ -51,7 +51,7 @@ describe('useConversationActions', () => {
       wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
     });
 
-    result.current.sendCancelContactMessage();
+    result.current.cancelContactMessage();
 
     expect(emitSendUserMessage).toHaveBeenCalledExactlyOnceWith({
       content: {},

@@ -7,7 +7,7 @@ import { emitSendUserMessage } from 'src/services/socket';
 import { answerState } from 'src/store/answer';
 import { connectionPhaseState } from 'src/store/connection';
 import { questionValueState } from 'src/store/input';
-import { addMessageState, messagesState } from 'src/store/messages';
+import { addMessageAction, messagesState } from 'src/store/messages';
 import { currentNoticeState } from 'src/store/notices';
 
 import MessageForm from '.';
@@ -165,7 +165,7 @@ describe('MessageForm', () => {
     );
 
     act(() => {
-      store.set(addMessageState, storedLlmText('answer', 'Alex draws'));
+      store.set(addMessageAction, storedLlmText('answer', 'Alex draws'));
     });
 
     expect(onRender).toHaveBeenCalledOnce();

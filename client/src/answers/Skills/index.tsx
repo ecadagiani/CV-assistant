@@ -11,7 +11,6 @@ import * as Styled from './styles';
 import TurnButtons from './TurnButtons';
 import { useCardDrag } from './useCardDrag';
 
-/** The last time the deck turned. */
 type Turn = {
   /** The card that came to the front. */
   index: number;

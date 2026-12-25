@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { loadEnv } from 'vite';
 
 /** How many specs run at once. */
-export const NB_WORKERS = process.env['CI'] ? 2 : 4; // the pages and the tests share the four processors of the CI
+export const WORKER_COUNT = process.env['CI'] ? 2 : 4; // the pages and the tests share the four processors of the CI
 
 /** Between the ports of two workers. Not 1: the next ports belong to other servers and worktrees. */
 const STRIDE = 5000;

@@ -6,7 +6,7 @@ import type { ChatInput } from '@cv-assistant/contract/payloads.ts';
 import type { ChatSocket } from './helpers/fakeApi.ts';
 
 import { DATE, serverLlmText, serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, reply, sendButton } from './helpers/chatPage.ts';
+import { ask, chat, sendButton, suggestedReply } from './helpers/chatPage.ts';
 import { startFakeApi } from './helpers/fakeApi.ts';
 import { pastMessages, pastText, serveHistory } from './helpers/pastConversation.ts';
 import { streamAnswer } from './helpers/streamedAnswer.ts';
@@ -101,10 +101,10 @@ test('holds a whole conversation, from the welcome to a message sent with the co
   });
 
   await test.step('a suggested reply', async () => {
-    await reply(page, 'Skills').click();
+    await suggestedReply(page, 'Skills').click();
 
     await expect(chat(page).getByText(SKILLS_ANSWER)).toBeVisible();
-    await expect(reply(page, 'Skills')).toHaveCount(0);
+    await expect(suggestedReply(page, 'Skills')).toHaveCount(0);
   });
 
   await test.step('a typed question, whose answer is streamed', async () => {
@@ -122,7 +122,7 @@ test('holds a whole conversation, from the welcome to a message sent with the co
   });
 
   await test.step('the contact form', async () => {
-    await reply(page, 'Write to Eden').click();
+    await suggestedReply(page, 'Write to Eden').click();
     await page.getByRole('textbox', { name: 'Name' }).fill('Sam Visitor');
     await page.getByRole('textbox', { name: 'Email address' }).fill('sam@example.test');
     await page.getByRole('textbox', { name: 'Message' }).fill('Are you available in January?');
@@ -145,7 +145,7 @@ test('restores the conversation after a reload', async ({ api, page }) => {
 
   await page.reload();
 
-  await expect(reply(page, 'Write to Eden')).toBeEnabled();
+  await expect(suggestedReply(page, 'Write to Eden')).toBeEnabled();
   await expect(chat(page).getByText(SKILLS_ANSWER)).toBeVisible();
   await expect(chat(page).getByText('Skills')).toBeVisible();
   expect(api.startRequests.at(-1)).toMatchObject({ conversationId: 'conversation-1', userId: 'user-1' });
@@ -154,7 +154,7 @@ test('restores the conversation after a reload', async ({ api, page }) => {
 test('starts a new conversation when the server asks for a restart', async ({ api, page }) => {
   await page.goto('/');
   await expect(chat(page).getByText(GREETING)).toBeVisible();
-  await reply(page, 'Skills').click();
+  await suggestedReply(page, 'Skills').click();
   await expect(chat(page).getByText(SKILLS_ANSWER)).toBeVisible();
   api.handlers.userMessage = (_message, socket) => {
     socket.sendResponses({ responses: [{ date: DATE, id: 'q2_response0', type: 'RESTART' }] });
@@ -173,7 +173,7 @@ test('speaks French once the visitor picks it', async ({ api, page }) => {
   await expect(chat(page).getByText(GREETING)).toBeVisible();
 
   await page.getByRole('radio', { name: 'Français' }).check();
-  await expect(reply(page, 'Compétences')).toBeVisible();
+  await expect(suggestedReply(page, 'Compétences')).toBeVisible();
 
   const input = page.getByRole('textbox', { name: 'Votre question' });
   await input.fill('Que fait Alex le week-end ?');

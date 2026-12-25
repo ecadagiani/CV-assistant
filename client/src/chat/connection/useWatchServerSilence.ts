@@ -6,7 +6,7 @@ import { answerState } from 'src/store/answer';
 import { connectionState } from 'src/store/connection';
 import { lastMessageState } from 'src/store/messages';
 
-import { endWait } from './conversation';
+import { giveUpOnAnswer } from './conversation';
 
 /**
  * Stops waiting for an answer after a silence of the server: a lost answer must not block the chat. Any sign of life
@@ -23,7 +23,7 @@ export function useWatchServerSilence(): void {
       if (answer !== 'pending' || !isConnected) return undefined;
       const wait = new AbortController();
       const timer = setTimeout(() => {
-        void endWait(store, wait.signal);
+        void giveUpOnAnswer(store, wait.signal);
       }, SERVER_SILENCE_DELAY);
       return function stopWatching() {
         clearTimeout(timer);

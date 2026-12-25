@@ -48,8 +48,8 @@ const SILENT_SERVER: Handlers = {
   userMessage: () => undefined,
 };
 
-/** The reply that comes with the end of an answer: the tests wait for it to know that the answer is complete. */
-export const SKILLS_REPLY: ChatButton = { text: { en: 'Skills', fr: 'Compétences' } };
+/** The suggested reply that ends an answer: the tests wait for it to know that the answer is complete. */
+export const SKILLS_BUTTON: ChatButton = { text: { en: 'Skills', fr: 'Compétences' } };
 
 /** What a test changes, and what it reads: each list starts with the oldest. */
 export type FakeApi = {

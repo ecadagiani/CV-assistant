@@ -7,8 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { useConversationActions } from 'src/chat/connection/useConversationActions';
 import { DEFAULT_INPUT_MAX_LENGTH } from 'src/constants';
 import { isSendingBlockedState } from 'src/store/answer';
-import { COMMAND_PREFIX, questionValueState, typeTextState } from 'src/store/input';
-import { keepTextState } from 'src/store/notices';
+import { COMMAND_PREFIX, questionValueState, typeTextAction } from 'src/store/input';
+import { showTextKeptNoticeAction } from 'src/store/notices';
 import Glyph from 'src/ui/Glyph';
 
 import CommandMenu from '../CommandMenu';
@@ -16,16 +16,15 @@ import { useCommandMenu } from '../CommandMenu/useCommandMenu';
 import * as Styled from './styles';
 import { useQuestionFieldFocus } from './useQuestionFieldFocus';
 
-/** The question field, between the menu button and the send button. */
 function MessageForm() {
   const { t } = useTranslation();
   const formRef = useRef<HTMLFormElement>(null);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const { isCommand = false, payload = '', value } = useAtomValue(questionValueState);
-  const setText = useSetAtom(typeTextState);
-  const keepText = useSetAtom(keepTextState);
+  const setText = useSetAtom(typeTextAction);
+  const showTextKeptNotice = useSetAtom(showTextKeptNoticeAction);
   const isSendingBlocked = useAtomValue(isSendingBlockedState);
-  const { sendDefaultMessage } = useConversationActions();
+  const { askQuestion } = useConversationActions();
   const focusField = useQuestionFieldFocus(fieldRef, isSendingBlocked);
   const menu = useCommandMenu({
     barRef: formRef,
@@ -38,10 +37,10 @@ function MessageForm() {
   const sendQuestion = () => {
     if (!hasQuestion) return;
     if (isSendingBlocked) {
-      keepText();
+      showTextKeptNotice();
       return;
     }
-    sendDefaultMessage({ payload, text });
+    askQuestion({ payload, text });
     setText('');
     focusField();
   };

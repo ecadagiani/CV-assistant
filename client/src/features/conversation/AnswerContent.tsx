@@ -9,21 +9,21 @@ import AnswerText from 'src/answers/AnswerText';
 import { RESPONSE_TYPE, UNREADABLE } from 'src/constants';
 import { streamingMessageIdState } from 'src/store/answer';
 
-import type { Layouts } from './useLayouts';
+import type { TallAnswers } from './useTallAnswers';
 
 type AnswerContentProps = {
   /** The answer follows the greeting, which matters more. */
   isNote: boolean;
-  layouts: Layouts;
   message: AnswerMessage;
+  tallAnswers: TallAnswers;
 };
 
-function AnswerContent({ isNote, layouts, message }: AnswerContentProps) {
+function AnswerContent({ isNote, message, tallAnswers }: AnswerContentProps) {
   const isBeingWritten = useAtomValue(streamingMessageIdState) === message.id;
 
   switch (message.type) {
     case RESPONSE_TYPE.EVENT:
-      return <layouts.Event event={message.content} />;
+      return <tallAnswers.Event event={message.content} />;
     case RESPONSE_TYPE.FILE:
       return <AnswerFile file={message.content} />;
     case RESPONSE_TYPE.IMAGE:
@@ -33,7 +33,7 @@ function AnswerContent({ isNote, layouts, message }: AnswerContentProps) {
       return <AnswerText aiOrigin={{ date: message.date, isVerified }} isBeingWritten={isBeingWritten} text={text} />;
     }
     case RESPONSE_TYPE.SKILLS:
-      return <layouts.Skills categories={message.content} />;
+      return <tallAnswers.Skills categories={message.content} />;
     case RESPONSE_TYPE.TEXT_RESPONSE:
       return <AnswerText isNote={isNote} text={message.content} />;
     case RESPONSE_TYPE.TEXT_WITH_IMAGE: {
@@ -46,7 +46,7 @@ function AnswerContent({ isNote, layouts, message }: AnswerContentProps) {
       );
     }
     case RESPONSE_TYPE.TIMELINE:
-      return <layouts.Timeline content={message.content} />;
+      return <tallAnswers.Timeline content={message.content} />;
     case UNREADABLE:
       return <AnswerError />;
   }

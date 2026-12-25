@@ -8,18 +8,17 @@ import { isCareerOngoing } from './monthLevels';
 import * as Styled from './styles';
 
 type MonthSquaresProps = {
+  highlightedMonths: readonly Month[] | undefined;
   layout: TimelineLayout;
   /** Most recent first. */
   levels: ReadonlyMap<Month, Level>;
-  /** The months that stand out: the others fade. */
-  litMonths: readonly Month[] | undefined;
 };
 
 /** One square per month, and smaller ones that thin out above the current month of an ongoing career. */
-function MonthSquares({ layout, levels, litMonths }: MonthSquaresProps) {
+function MonthSquares({ highlightedMonths, layout, levels }: MonthSquaresProps) {
   const { cellSize, monthTops } = layout;
   const [currentMonth = 0] = levels.keys();
-  const isFaded = (month: Month) => litMonths !== undefined && !litMonths.includes(month);
+  const isFaded = (month: Month) => highlightedMonths !== undefined && !highlightedMonths.includes(month);
 
   return (
     <Styled.Months style={{ width: cellSize }}>

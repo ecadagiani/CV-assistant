@@ -1,4 +1,4 @@
-/** An event of the career: its card, its detail in a dialog, and the viewer of its captures. */
+/** An event of the career: its card, its detail in a dialog, and the viewer of its screenshots. */
 import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
@@ -8,7 +8,7 @@ import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 import { DATE } from '../test/helpers/textMessages.ts';
 import { boxOf, expectNoDialog } from './helpers/chatPage.ts';
 import { headSlot } from './helpers/headSlot.ts';
-import { DESKTOP, openAnswer, PAGE_SIZES, SMALL_PHONE, startLayoutApi } from './helpers/layoutApi.ts';
+import { DESKTOP, openAnswer, PAGE_SIZES, SMALL_PHONE, startOneAnswerApi } from './helpers/oneAnswerApi.ts';
 import { expectNoSidewaysScroll } from './helpers/scroll.ts';
 import { testWith } from './helpers/test.ts';
 
@@ -31,16 +31,16 @@ const EVENT: TimelineEvent = {
   title: TITLE,
 };
 
-const test = testWith(() => startLayoutApi({ content: EVENT, date: DATE, id: 'event', type: 'EVENT' }));
+const test = testWith(() => startOneAnswerApi({ content: EVENT, date: DATE, id: 'event', type: 'EVENT' }));
 
 const readMore = (page: Page) => page.getByRole('button', { name: `Read more: ${TITLE}` });
 const detail = (page: Page) => page.getByRole('dialog', { exact: true, name: TITLE });
-const viewer = (page: Page) => page.getByRole('dialog', { name: `${TITLE}, captures` });
+const viewer = (page: Page) => page.getByRole('dialog', { name: `${TITLE}, screenshots` });
 
 for (const size of PAGE_SIZES) {
   test(`fits the card and its detail in a page of ${String(size.width)} px`, async ({ page }) => {
     await openAnswer(page, size);
-    await expect(page.getByRole('button', { name: 'See the 9 captures' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'See the 9 screenshots' })).toBeVisible();
     await expectNoSidewaysScroll(page);
 
     await readMore(page).click();
@@ -59,11 +59,11 @@ for (const size of PAGE_SIZES) {
 test('cuts the text of the card after five lines', async ({ page }) => {
   await openAnswer(page, DESKTOP);
 
-  const nbLines = await page.getByText('Part 1').evaluate((text) => {
+  const lineCount = await page.getByText('Part 1').evaluate((text) => {
     const { height, lineHeight } = getComputedStyle(text);
     return parseFloat(height) / parseFloat(lineHeight);
   });
-  expect(nbLines).toBeCloseTo(5, 1);
+  expect(lineCount).toBeCloseTo(5, 1);
 });
 
 test('closes the detail with its button, Escape or a click outside, and gives the focus back each time', async ({
@@ -111,9 +111,9 @@ test('opens the detail from anywhere on the card', async ({ page }) => {
   await expect(readMore(page)).toBeFocused();
 });
 
-test('goes from the first to the last capture in the viewer, and stops there', async ({ page }) => {
+test('goes from the first to the last screenshot in the viewer, and stops there', async ({ page }) => {
   await openAnswer(page, SMALL_PHONE);
-  const first = page.getByRole('button', { name: 'Enlarge capture 1 of 9' });
+  const first = page.getByRole('button', { name: 'Enlarge screenshot 1 of 9' });
   await first.click();
   await expect(viewer(page).getByText('1/9')).toBeVisible();
 
@@ -134,9 +134,9 @@ for (const size of [SMALL_PHONE, DESKTOP]) {
     page,
   }) => {
     await openAnswer(page, size);
-    await page.getByRole('button', { name: 'See the 9 captures' }).click();
-    const capture = detail(page).getByRole('button', { name: 'Enlarge capture 9 of 9' });
-    await capture.click();
+    await page.getByRole('button', { name: 'See the 9 screenshots' }).click();
+    const lastThumbnail = detail(page).getByRole('button', { name: 'Enlarge screenshot 9 of 9' });
+    await lastThumbnail.click();
     await expect(viewer(page).getByText('9/9')).toBeVisible();
 
     await expect.poll(() => viewer(page).boundingBox()).toStrictEqual({ ...size, x: 0, y: 0 });
@@ -145,11 +145,11 @@ for (const size of [SMALL_PHONE, DESKTOP]) {
     await page.keyboard.press('Escape');
     await expect(viewer(page)).toHaveCount(0);
     await expect(detail(page)).toBeVisible();
-    await expect(capture).toBeFocused();
+    await expect(lastThumbnail).toBeFocused();
 
     await page.keyboard.press('Escape');
     await expectNoDialog(page);
-    await expect(page.getByRole('button', { name: 'See the 9 captures' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'See the 9 screenshots' })).toBeFocused();
   });
 }
 

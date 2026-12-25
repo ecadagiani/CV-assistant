@@ -5,7 +5,7 @@ import { expect } from '@playwright/test';
 
 /** The name of the owner of the site, which is the title of the page. */
 export const ownerName = (page: Page) => page.getByRole('heading', { level: 1, name: 'Eden Cadagiani' });
-/** The messages, without the replies and the input under them. */
+/** The messages, without the suggested replies and the input under them. */
 export const chat = (page: Page) => page.locator('#messages-container');
 /** The box that scrolls, around the messages. */
 export const chatScroller = (page: Page) => page.locator('#message-list');
@@ -18,17 +18,16 @@ export const menuButton = (page: Page) => page.getByRole('button', { exact: true
 export const contactForm = (page: Page) => page.getByRole('form', { name: 'Write to Eden' });
 /** A button, by its whole name. */
 export const button = (page: Page, name: string) => page.getByRole('button', { exact: true, name });
-/** A reply that the page suggests, by its text. */
-export const reply = (page: Page, text: string) => page.getByRole('button', { name: text });
+export const suggestedReply = (page: Page, text: string) => page.getByRole('button', { name: text });
 /** The button that takes a visitor who reads far above back to the last answer. */
 export const latestAnswerButton = (page: Page) => page.getByRole('button', { name: 'Latest answer' });
 /** What the line above the input tells the visitor: a limit, a wait, a restart. */
 export const notice = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text });
 
-/** Opens the page, and waits for the end of the welcome: the replies come last. */
+/** Opens the page, and waits for the end of the welcome: the suggested replies come last. */
 export async function openPage(page: Page): Promise<void> {
   await page.goto('/');
-  await expect(reply(page, 'Skills')).toBeVisible();
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
 }
 
 /** Opens the page in a window of this size, and waits for the end of the welcome. */

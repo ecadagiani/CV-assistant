@@ -7,7 +7,7 @@ import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 import { postStart } from 'src/services/api';
 import { answerState } from 'src/store/answer';
 import { messagesState } from 'src/store/messages';
-import { repliesState } from 'src/store/replies';
+import { suggestedRepliesState } from 'src/store/suggestedReplies';
 
 import {
   serverLlmText,
@@ -124,7 +124,7 @@ describe('recoverAnswer', () => {
       storedQuestion('q1', 'Who is Alex?'),
       storedText('a1', 'A developer.'),
     ]);
-    expect(store.get(repliesState)).toMatchObject([{ payload: 'skills' }]);
+    expect(store.get(suggestedRepliesState)).toMatchObject([{ payload: 'skills' }]);
     expect(store.get(answerState)).toBe('none');
   });
 

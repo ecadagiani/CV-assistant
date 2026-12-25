@@ -14,7 +14,7 @@ import {
   exchangeOf,
   latestAnswerButton,
   openPageAt,
-  reply,
+  suggestedReply,
 } from './helpers/chatPage.ts';
 import { pastMessages, pastText, serveHistory } from './helpers/pastConversation.ts';
 import { askForLongAnswer, holdAnswer, SHORT_ANSWER_QUESTION, startRealisticApi } from './helpers/realisticApi.ts';
@@ -27,10 +27,10 @@ const LAST_QUESTION = 'With which compass?';
 
 const test = testWith(startRealisticApi);
 
-async function clickReply(page: Page, api: FakeApi) {
+async function clickSuggestedReply(page: Page, api: FakeApi) {
   await openPageAt(page, 390, 844);
   api.handlers.userMessage = () => undefined;
-  await reply(page, 'Skills').click();
+  await suggestedReply(page, 'Skills').click();
 }
 
 async function clickLatestAnswer(page: Page, api: FakeApi) {
@@ -43,7 +43,7 @@ async function clickLatestAnswer(page: Page, api: FakeApi) {
 }
 
 for (const { click, control, question } of [
-  { click: clickReply, control: 'a suggested reply', question: 'Skills' },
+  { click: clickSuggestedReply, control: 'a suggested reply', question: 'Skills' },
   { click: clickLatestAnswer, control: 'the button "Latest answer"', question: LAST_QUESTION },
 ]) {
   test(`moves the focus from ${control} to the input, with a mouse`, async ({ api, page }) => {
@@ -77,7 +77,7 @@ test('focuses the input when a link fills it, also on a touch screen and from th
       responses: [serverText('form', 'Or :intent-link[ask about the boats]{input="And the boats?" autoSend=false}.')],
     });
   };
-  await reply(page, 'Skills').click();
+  await suggestedReply(page, 'Skills').click();
 
   await page.getByRole('button', { name: 'ask about the boats' }).click();
 

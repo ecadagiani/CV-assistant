@@ -6,7 +6,7 @@ import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 import type { FakeApi } from './fakeApi.ts';
 
 import { DATE } from '../../test/helpers/textMessages.ts';
-import { startLayoutApi } from './layoutApi.ts';
+import { startOneAnswerApi } from './oneAnswerApi.ts';
 
 /** A day of the last month of the career, which has an event that still goes on. */
 export const DENSE_TIMELINE_NOW = new Date(2024, 10, 9);
@@ -82,6 +82,6 @@ export const DENSE_TIMELINE: TimelineEvent[] = [
 ];
 
 export const startTimelineApi = (events: TimelineEvent[] = DENSE_TIMELINE): Promise<FakeApi> =>
-  startLayoutApi({ content: { events }, date: DATE, id: 'timeline', type: 'TIMELINE' });
+  startOneAnswerApi({ content: { events }, date: DATE, id: 'timeline', type: 'TIMELINE' });
 
 export const timeline = (page: Page) => page.getByRole('region', { name: 'Career, most recent first' });

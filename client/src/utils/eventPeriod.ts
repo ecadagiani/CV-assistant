@@ -56,10 +56,10 @@ export const getShortRangeText = (language: string, first: Month, last: Month): 
     : getMonthRangeText(language, first, last);
 
 /** A number of months in words, such as "2 years and 1 month", on one line: a number must not lose its unit. */
-export function getDurationText(language: string, nbMonths: number): string {
+export function getDurationText(language: string, monthCount: number): string {
   const counts = [
-    { count: Math.floor(nbMonths / MONTHS_PER_YEAR), unit: 'year' },
-    { count: nbMonths % MONTHS_PER_YEAR, unit: 'month' },
+    { count: Math.floor(monthCount / MONTHS_PER_YEAR), unit: 'year' },
+    { count: monthCount % MONTHS_PER_YEAR, unit: 'month' },
   ];
   const words = counts
     .filter(({ count }) => count > 0)

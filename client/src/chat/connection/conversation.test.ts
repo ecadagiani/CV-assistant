@@ -7,7 +7,7 @@ import { conversationIdState, userIdState } from 'src/store/identity';
 import { messagesState } from 'src/store/messages';
 
 import { storedText } from '../../../test/helpers/textMessages';
-import { endWait, leaveConversation, openConversation, restartConversation } from './conversation';
+import { giveUpOnAnswer, leaveConversation, openConversation, restartConversation } from './conversation';
 import { joinConversation } from './joinConversation';
 import { recoverAnswer } from './recoverAnswer';
 import { startConversation } from './startConversation';
@@ -147,12 +147,12 @@ describe('restartConversation', () => {
   });
 });
 
-describe('endWait', () => {
+describe('giveUpOnAnswer', () => {
   it('should give the answer up when a last look does not find it', async () => {
     const store = createStore();
     store.set(answerState, 'pending');
 
-    await endWait(store, new AbortController().signal);
+    await giveUpOnAnswer(store, new AbortController().signal);
 
     expect(recoverAnswer).toHaveBeenCalledOnce();
     expect(store.get(answerState)).toBe('missing');
@@ -162,7 +162,7 @@ describe('endWait', () => {
     vi.mocked(recoverAnswer).mockReturnValueOnce(new Promise(() => undefined));
     const store = createStore();
     store.set(answerState, 'pending');
-    void endWait(store, new AbortController().signal);
+    void giveUpOnAnswer(store, new AbortController().signal);
 
     await vi.advanceTimersByTimeAsync(2000);
 
@@ -173,7 +173,7 @@ describe('endWait', () => {
     const store = createStore();
     store.set(answerState, 'none');
 
-    await endWait(store, new AbortController().signal);
+    await giveUpOnAnswer(store, new AbortController().signal);
 
     expect(store.get(answerState)).toBe('none');
   });
@@ -183,7 +183,7 @@ describe('endWait', () => {
     store.set(answerState, 'pending');
     const wait = new AbortController();
 
-    const isOver = endWait(store, wait.signal);
+    const isOver = giveUpOnAnswer(store, wait.signal);
     wait.abort();
     await isOver;
 

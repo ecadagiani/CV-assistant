@@ -16,7 +16,7 @@ export const OPEN_FILTER: Filter = { center: { x: 0, y: 0 }, coarse: 0, medium: 
 
 type FilterStage = {
   /** From 1, before the head arrives, to 0 when it is there. */
-  arrival: number;
+  arrivalLeft: number;
   head: HeadBox;
   /** Where the visitor points, in CSS pixels of the canvas. */
   pointer: null | Point;
@@ -36,10 +36,10 @@ const PURSUIT = 12;
 const OPEN = 0.02;
 
 /** The large cells open first, then the medium ones. */
-export const arrivingFilter = (arrival: number): Filter => ({
+export const arrivingFilter = (arrivalLeft: number): Filter => ({
   center: CLOSED.center,
-  coarse: CLOSED.coarse * smooth((arrival - 0.45) / 0.45),
-  medium: CLOSED.medium * smooth((arrival - 0.08) / 0.55),
+  coarse: CLOSED.coarse * smooth((arrivalLeft - 0.45) / 0.45),
+  medium: CLOSED.medium * smooth((arrivalLeft - 0.08) / 0.55),
 });
 
 /** The place that a pointer shows on the head, as the center of a filter; null beside the head. */
@@ -54,7 +54,7 @@ export function createFilter() {
   let center: Point = { x: 0, y: 0 };
 
   return {
-    step: (dt: number, { arrival, head, pointer }: FilterStage): { filter: Filter; isMoving: boolean } => {
+    step: (dt: number, { arrivalLeft, head, pointer }: FilterStage): { filter: Filter; isMoving: boolean } => {
       const spot = pointer && spotOf(pointer, head);
       if (spot) {
         const pursuit = tightness.value < OPEN ? 1 : 1 - Math.exp(-dt * PURSUIT);
@@ -65,8 +65,8 @@ export function createFilter() {
       const share = tightness.value < OPEN ? 0 : clamp(tightness.value, 0, 1);
       return {
         filter:
-          arrival > 0
-            ? arrivingFilter(arrival)
+          arrivalLeft > 0
+            ? arrivingFilter(arrivalLeft)
             : { center, coarse: TIGHT.coarse * share, medium: TIGHT.medium * share },
         isMoving: Math.abs(tightness.value - goal) > OPEN / 10,
       };

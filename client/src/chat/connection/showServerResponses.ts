@@ -4,11 +4,11 @@ import type { AppStore } from 'src/store/types';
 
 import { RESPONSE_TYPE } from 'src/constants';
 import { followAnswerLanguage } from 'src/i18n';
-import { answerState, awaitMissingAnswerState } from 'src/store/answer';
+import { answerState, awaitMissingAnswerAction } from 'src/store/answer';
 import { connectionPhaseState } from 'src/store/connection';
-import { showInputState } from 'src/store/input';
-import { addMessageState, messagesState, setQuestionLanguageState } from 'src/store/messages';
-import { showRepliesState } from 'src/store/replies';
+import { showInputAction } from 'src/store/input';
+import { addMessageAction, messagesState, setQuestionLanguageAction } from 'src/store/messages';
+import { showSuggestedRepliesAction } from 'src/store/suggestedReplies';
 import { delay } from 'src/utils/delay';
 
 import { toChatMessage } from './toChatMessage';
@@ -54,12 +54,12 @@ export async function showServerResponses(
 
   if (completesResponseId && isLate(messages, completesResponseId)) {
     for (const response of responses.filter(({ id }) => shownIds.has(id)))
-      store.set(addMessageState, toChatMessage(response));
+      store.set(addMessageAction, toChatMessage(response));
     return;
   }
 
-  store.set(awaitMissingAnswerState);
-  if (language) store.set(setQuestionLanguageState, language);
+  store.set(awaitMissingAnswerAction);
+  if (language) store.set(setQuestionLanguageAction, language);
   if (language && languageSource) followAnswerLanguage(language, languageSource);
 
   // the greeting comes before the conversation is open, and shows at once
@@ -75,12 +75,12 @@ export async function showServerResponses(
       onRestart(store);
       return;
     }
-    store.set(addMessageState, toChatMessage(response));
+    store.set(addMessageAction, toChatMessage(response));
     lastDate = Date.now();
   }
 
-  if (input) store.set(showInputState, input);
+  if (input) store.set(showInputAction, input);
   if (keepWaiting) return;
-  if (buttons) store.set(showRepliesState, buttons);
+  if (buttons) store.set(showSuggestedRepliesAction, buttons);
   store.set(answerState, 'none');
 }

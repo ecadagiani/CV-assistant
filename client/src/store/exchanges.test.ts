@@ -10,7 +10,7 @@ import {
   currentExchangeState,
   exchangesState,
   groupExchanges,
-  hasLayoutAnswer,
+  hasTallAnswer,
   isAsked,
   isConversationStart,
 } from './exchanges';
@@ -120,7 +120,7 @@ describe('isConversationStart', () => {
   });
 });
 
-describe('hasLayoutAnswer', () => {
+describe('hasTallAnswer', () => {
   it.each([
     [true, 'EVENT'],
     [true, 'SKILLS'],
@@ -140,10 +140,10 @@ describe('hasLayoutAnswer', () => {
       question: storedQuestion('q1', 'What does Alex do?'),
     };
 
-    expect(hasLayoutAnswer(exchange)).toBe(expected);
+    expect(hasTallAnswer(exchange)).toBe(expected);
   });
 
   it('should be false when the conversation is empty', () => {
-    expect(hasLayoutAnswer(undefined)).toBe(false);
+    expect(hasTallAnswer(undefined)).toBe(false);
   });
 });

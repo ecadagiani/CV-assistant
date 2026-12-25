@@ -1,7 +1,15 @@
 /** The buttons that a visitor taps while the keyboard of a phone is open: the tap takes the focus from the input. */
 import { expect } from '@playwright/test';
 
-import { boxOf, chatInput, exchangeOf, latestAnswerButton, openPageAt, reply, sendButton } from './helpers/chatPage.ts';
+import {
+  boxOf,
+  chatInput,
+  exchangeOf,
+  latestAnswerButton,
+  openPageAt,
+  sendButton,
+  suggestedReply,
+} from './helpers/chatPage.ts';
 import { askForLongAnswer, SHORT_ANSWER_QUESTION, startRealisticApi } from './helpers/realisticApi.ts';
 import { expectAtTop, wheel } from './helpers/scroll.ts';
 import { testWith } from './helpers/test.ts';
@@ -30,7 +38,7 @@ test('scrolls to the last answer at the first tap on "Latest answer"', async ({ 
   await latestAnswerButton(page).tap();
 
   await expect(exchangeOf(page, LAST_QUESTION)).toBeFocused();
-  await expect(reply(page, 'Skills')).toBeVisible();
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
   await page.setViewportSize(PHONE); // the keyboard closes
   await expectAtTop(page, LAST_QUESTION);
 });

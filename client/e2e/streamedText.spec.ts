@@ -3,7 +3,7 @@ import type { Locator } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import { ask, chat, exchangeOf, openPageAt, reply } from './helpers/chatPage.ts';
+import { ask, chat, exchangeOf, openPageAt, suggestedReply } from './helpers/chatPage.ts';
 import { holdAnswer, startRealisticApi } from './helpers/realisticApi.ts';
 import { testWith } from './helpers/test.ts';
 
@@ -52,7 +52,7 @@ for (const [name, mark] of [
     }
 
     await answer.finish(WORDS.length);
-    await expect(reply(page, 'Skills')).toBeVisible();
+    await expect(suggestedReply(page, 'Skills')).toBeVisible();
     expect(await wordPlaces(text)).toStrictEqual(places);
   });
 }
@@ -73,7 +73,7 @@ for (const [name, text] of [
 
     await answer.finish(1);
 
-    await expect(reply(page, 'Skills')).toBeVisible();
+    await expect(suggestedReply(page, 'Skills')).toBeVisible();
     await expect(lastLine).toHaveCount(0);
     expect((await block.boundingBox())?.height).toBeCloseTo(height, 1);
   });

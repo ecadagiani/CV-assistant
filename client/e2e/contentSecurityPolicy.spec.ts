@@ -40,7 +40,7 @@ test('asks for nothing that the policy of production refuses', async ({ browserN
   const readRefused = () => page.evaluate(() => (window as unknown as { refused: string[] }).refused);
 
   await openPageAt(page, 1440, 900);
-  await ask(page, TIMELINE_QUESTION); // its answer loads the code of the layouts
+  await ask(page, TIMELINE_QUESTION); // its answer loads the code of the tall answers
   await expect(chat(page).getByRole('heading', { name: 'Acme Robotics' })).toBeVisible();
   expect(await readRefused()).toStrictEqual([]);
 

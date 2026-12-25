@@ -4,11 +4,14 @@ export type ScrollPlace = {
   hasUnseenAnswer: boolean;
   /** They read more than half a page above the last answer: the head makes room for the text. */
   isFarAbove: boolean;
-  /** They scrolled up, and the last question is below the page, or an answer came since. */
-  needsWayDown: boolean;
+  needsLatestAnswerButton: boolean;
 };
 
-export const AT_LAST_ANSWER: ScrollPlace = { hasUnseenAnswer: false, isFarAbove: false, needsWayDown: false };
+export const AT_LAST_ANSWER: ScrollPlace = {
+  hasUnseenAnswer: false,
+  isFarAbove: false,
+  needsLatestAnswerButton: false,
+};
 
 /** This close to the end, the visitor has read everything. */
 const AT_END_TOLERANCE = 8; // px
@@ -31,18 +34,17 @@ export function nextPlace(place: ScrollPlace, { distanceToEnd, exchangeTop, isAb
     hasUnseenAnswer,
     // until the end: on their way down, a head that came back would cover the line that they are reading
     isFarAbove: !isAtEnd && (place.isFarAbove || (isAbove && isFar)),
-    needsWayDown: isAbove && (exchangeTop >= pageHeight || hasUnseenAnswer),
+    needsLatestAnswerButton: isAbove && (exchangeTop >= pageHeight || hasUnseenAnswer),
   };
 }
 
-/** The place of a visitor who reads above while an answer comes, or grows. */
 export const withUnseenAnswer = (place: ScrollPlace): ScrollPlace => ({
   ...place,
   hasUnseenAnswer: true,
-  needsWayDown: true,
+  needsLatestAnswerButton: true,
 });
 
 export const isSamePlace = (one: ScrollPlace, other: ScrollPlace): boolean =>
   one.hasUnseenAnswer === other.hasUnseenAnswer &&
   one.isFarAbove === other.isFarAbove &&
-  one.needsWayDown === other.needsWayDown;
+  one.needsLatestAnswerButton === other.needsLatestAnswerButton;

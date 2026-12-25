@@ -1,7 +1,6 @@
 /** What a visitor can scroll with. A drag of the scrollbar starts with a pointerdown. */
 const SCROLL_INPUTS = ['wheel', 'touchmove', 'pointerdown', 'keydown'];
 
-/** Calls onInput when the visitor does something that can scroll the list. */
 export function listenToScrollInputs(list: HTMLElement, onInput: () => void, signal: AbortSignal): void {
   const onEvent = (event: Event) => {
     const { target } = event;

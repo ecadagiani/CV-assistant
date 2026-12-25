@@ -10,7 +10,6 @@ import { byLength, isBeside, isCrossing } from './placeItems';
 
 /** The space that the brackets take, in pixels, on a wide page or on a phone. */
 export type BracketSize = {
-  /** Between two brackets side by side. */
   columnGap: number;
   /** From the last column to the items. */
   end: number;
@@ -35,13 +34,13 @@ export function toColumns(items: readonly PlacedItem[]): Map<string, number> {
   const columnOf = ({ id }: PlacedItem) => columns.get(id) ?? 0;
   for (const item of items.toSorted(byLength)) {
     const beside = placed.filter((other) => isBeside(item, other));
-    const nbCrossings = (column: number) =>
+    const countCrossings = (column: number) =>
       beside.filter((other) =>
         columnOf(other) > column ? isCrossing(item.lineY, other) : isCrossing(other.lineY, item),
       ).length;
     const [best = 0] = Array.from({ length: beside.length + 1 }, (_, column) => column)
       .filter((column) => beside.every((other) => columnOf(other) !== column))
-      .toSorted((a, b) => nbCrossings(a) - nbCrossings(b) || a - b);
+      .toSorted((a, b) => countCrossings(a) - countCrossings(b) || a - b);
     columns.set(item.id, best);
     placed.push(item);
   }
@@ -52,9 +51,9 @@ export function toColumns(items: readonly PlacedItem[]): Map<string, number> {
  * How many columns the page keeps for the brackets, from the months alone: as many as the items of the busiest month,
  * and one more, since a bracket can go on below its months.
  */
-function toNbKeptColumns(items: readonly TimelineItem[]): number {
-  const nbItemsIn = (month: Month) => items.filter(({ first, last }) => first <= month && month <= last).length;
-  return Math.min(items.length, Math.max(0, ...items.map(({ last }) => nbItemsIn(last))) + 1);
+function countKeptColumns(items: readonly TimelineItem[]): number {
+  const countItemsIn = (month: Month) => items.filter(({ first, last }) => first <= month && month <= last).length;
+  return Math.min(items.length, Math.max(0, ...items.map(({ last }) => countItemsIn(last))) + 1);
 }
 
 /** What is left of a vertical line once it is cut. */
@@ -86,7 +85,7 @@ export function toBrackets(
 ): Brackets {
   const columns = toColumns(layout.items);
   const columnOf = ({ id }: PlacedItem) => columns.get(id) ?? 0;
-  const columnsWidth = Math.max(0, toNbKeptColumns(items) - 1) * size.columnGap;
+  const columnsWidth = Math.max(0, countKeptColumns(items) - 1) * size.columnGap;
   const width = START + size.tick + columnsWidth + size.end + MAX_CELL_SIZE - layout.cellSize;
   // a layout that needs more columns than the page keeps draws them closer
   const lastColumn = Math.max(0, ...columns.values());

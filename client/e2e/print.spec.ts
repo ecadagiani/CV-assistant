@@ -8,11 +8,11 @@ import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 import type { FakeApi } from './helpers/fakeApi.ts';
 
 import { DATE, serverText } from '../test/helpers/textMessages.ts';
-import { chat, chatInput, openPageAt, ownerName, reply } from './helpers/chatPage.ts';
+import { chat, chatInput, openPageAt, ownerName, suggestedReply } from './helpers/chatPage.ts';
 import { DENSE_TIMELINE_NOW, startTimelineApi, timeline } from './helpers/denseTimeline.ts';
-import { SKILLS_REPLY } from './helpers/fakeApi.ts';
+import { SKILLS_BUTTON } from './helpers/fakeApi.ts';
 import { head, HEAD_WAIT } from './helpers/headPage.ts';
-import { DESKTOP, openAnswer, startLayoutApi } from './helpers/layoutApi.ts';
+import { DESKTOP, openAnswer, startOneAnswerApi } from './helpers/oneAnswerApi.ts';
 import {
   askAndWait,
   askForLongAnswer,
@@ -84,7 +84,7 @@ test('prints the conversation alone, in black on white, under the name and the a
   await expectOneUnderTheOther(ownerName(page).or(chat(page).getByText(GREETING)));
 
   await expect(chatInput(page)).toBeHidden();
-  await expect(reply(page, 'Skills')).toBeHidden();
+  await expect(suggestedReply(page, 'Skills')).toBeHidden();
   await expect(page.getByRole('radio', { name: 'English' })).toBeHidden();
   await expect(head(page)).toBeHidden();
 
@@ -122,7 +122,7 @@ test('prints the address of an external link after it, and a long line of code t
   const rules = `Ask the [harbor master](https://harbor.test/rules) or :intent-link[read them]{input="rules" payload=rules autoSend=true}.\n\n\`\`\`\n${code}\n\`\`\``;
   api = await startRealisticApi();
   api.handlers.userMessage = (_message, socket) => {
-    socket.sendResponses({ buttons: [SKILLS_REPLY], responses: [serverText('rules', rules)] });
+    socket.sendResponses({ buttons: [SKILLS_BUTTON], responses: [serverText('rules', rules)] });
   };
   await openPageAt(page, 1440, 900);
   await askAndWait(page, 'What are the rules?');
@@ -178,7 +178,7 @@ test('prints a career in the order of the screen, with the whole text of its car
 });
 
 test('prints the open detail of an event in place of the conversation, with everything unfolded', async ({ page }) => {
-  api = await startLayoutApi({ content: EVENT, date: DATE, id: 'event', type: 'EVENT' });
+  api = await startOneAnswerApi({ content: EVENT, date: DATE, id: 'event', type: 'EVENT' });
   await openAnswer(page, DESKTOP);
   await page.getByRole('button', { name: 'Read more: Acme Robotics' }).click();
   const detail = page.getByRole('dialog', { exact: true, name: 'Acme Robotics' });
@@ -193,11 +193,11 @@ test('prints the open detail of an event in place of the conversation, with ever
   expect(await detail.evaluate((dialog) => dialog.scrollHeight - dialog.clientHeight)).toBeLessThanOrEqual(0);
   expect((await detail.boundingBox())?.height).toBeGreaterThan(PAPER.height);
 
-  // a capture, enlarged over the detail, takes its place
+  // a screenshot, enlarged over the detail, takes its place
   await page.emulateMedia({ media: 'screen' });
   await page.setViewportSize(DESKTOP);
-  await detail.getByRole('button', { name: 'Enlarge capture' }).click();
+  await detail.getByRole('button', { name: 'Enlarge screenshot' }).click();
   await print(page);
-  await expect(page.getByRole('dialog', { name: 'Acme Robotics, captures' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Acme Robotics, screenshots' })).toBeVisible();
   await expect(detail).toBeHidden();
 });

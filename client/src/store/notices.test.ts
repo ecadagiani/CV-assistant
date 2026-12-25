@@ -9,7 +9,7 @@ import { connectionPhaseState } from './connection';
 import { EMPTY_CONVERSATION, undoableConversationState } from './conversation';
 import { contactInputValueState, currentInputState, questionValueState } from './input';
 import { messagesState } from './messages';
-import { chooseNotice, currentNoticeState, keepTextState } from './notices';
+import { chooseNotice, currentNoticeState, showTextKeptNoticeAction } from './notices';
 
 const QUIET = {
   charactersLeft: 256,
@@ -72,7 +72,7 @@ describe('currentNoticeState', () => {
     store.set(answerState, 'pending');
     store.set(questionValueState, { value: 'And before?' });
 
-    store.set(keepTextState);
+    store.set(showTextKeptNoticeAction);
 
     expect(store.get(currentNoticeState)).toStrictEqual({ type: 'textKept' });
   });
@@ -101,7 +101,7 @@ describe('currentNoticeState', () => {
     const store = createStore();
     store.set(connectionPhaseState, 'open');
     store.set(messagesState, [storedQuestion('q1', 'What does Alex do?')]);
-    store.set(keepTextState);
+    store.set(showTextKeptNoticeAction);
 
     store.set(answerState, answer);
     store.set(questionValueState, { value });
@@ -115,7 +115,7 @@ describe('currentNoticeState', () => {
     store.set(messagesState, [storedQuestion('q1', 'What does Alex do?')]);
     store.set(answerState, 'pending');
     store.set(questionValueState, { value: 'And then?' });
-    store.set(keepTextState);
+    store.set(showTextKeptNoticeAction);
 
     store.set(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
 

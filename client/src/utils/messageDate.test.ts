@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { getPastDayText, getStartText, getTimeText } from './messageDate';
+import { getDateTimeText, getPastDayText, getTimeText } from './messageDate';
 
 describe('getTimeText', () => {
   it.each([
@@ -31,8 +31,8 @@ describe('getPastDayText', () => {
   });
 });
 
-describe('getStartText', () => {
+describe('getDateTimeText', () => {
   it('should give the day in full, then the time', () => {
-    expect(getStartText('en', new Date(2026, 11, 7, 14, 32))).toBe('December 7, 2026, 2:32 PM');
+    expect(getDateTimeText('en', new Date(2026, 11, 7, 14, 32))).toBe('December 7, 2026, 2:32 PM');
   });
 });

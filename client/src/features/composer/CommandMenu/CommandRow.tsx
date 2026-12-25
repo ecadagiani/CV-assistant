@@ -20,7 +20,6 @@ const showItem = (item: HTMLElement | null) => {
   item?.scrollIntoView({ block: 'nearest' });
 };
 
-/** A command to run, or a setting and its choices. */
 function CommandRow({ activeId, command, menuId, onActivate, onRun }: CommandRowProps) {
   const { disabledReason, glyph, label } = command;
   const choices = getShownChoices(command);

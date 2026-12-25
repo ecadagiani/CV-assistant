@@ -29,11 +29,11 @@ const STEP_MAX_MONTHS = 2;
 /** Steps that start fewer than this many months apart share a list. */
 const LIST_MAX_DISTANCE = 12;
 
-const nbMonths = ({ first, last }: EventPeriod) => last - first + 1;
-const isStep = ({ period }: DatedEvent) => !period.isOngoing && nbMonths(period) <= STEP_MAX_MONTHS;
+const countMonths = ({ first, last }: EventPeriod) => last - first + 1;
+const isStep = ({ period }: DatedEvent) => !period.isOngoing && countMonths(period) <= STEP_MAX_MONTHS;
 
 const isInside = (period: EventPeriod, other: EventPeriod) =>
-  other.first <= period.first && period.last <= other.last && nbMonths(period) < nbMonths(other);
+  other.first <= period.first && period.last <= other.last && countMonths(period) < countMonths(other);
 
 /** Most recent first. */
 export const toMonths = ({ first, last }: Pick<EventPeriod, 'first' | 'last'>): Month[] =>
@@ -51,9 +51,9 @@ export function toStretches(datedEvents: readonly DatedEvent[], skipMinLength = 
   const stretches: Month[][] = [];
   for (const month of [...busyMonths].sort((a, b) => b - a)) {
     const stretch = stretches.at(-1);
-    const nbEmptyMonths = (stretch?.at(-1) ?? Infinity) - month - 1;
-    if (stretch && nbEmptyMonths < skipMinLength)
-      stretch.push(...toMonths({ first: month, last: month + nbEmptyMonths }));
+    const emptyMonthCount = (stretch?.at(-1) ?? Infinity) - month - 1;
+    if (stretch && emptyMonthCount < skipMinLength)
+      stretch.push(...toMonths({ first: month, last: month + emptyMonthCount }));
     else stretches.push([month]);
   }
   return stretches;
@@ -99,14 +99,13 @@ export function toTimelineItems(
   ];
 }
 
-/** What stands out while the visitor is on an event. */
-export type Lit = {
+export type Highlight = {
   itemId: string;
   /** Those of the event alone, not of the other steps of its list. */
   months: readonly Month[];
 };
 
-export function findLit(items: readonly TimelineItem[], eventId: null | string): Lit | undefined {
+export function findHighlight(items: readonly TimelineItem[], eventId: null | string): Highlight | undefined {
   for (const item of items) {
     const datedEvents = item.type === 'steps' ? item.steps : [item.dated];
     const dated = datedEvents.find(({ event }) => event.id === eventId);

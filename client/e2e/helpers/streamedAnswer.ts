@@ -12,7 +12,7 @@ export function startStream(socket: ChatSocket, id: string): void {
 
 /**
  * Steps 1 and 2: streams the text of an answer, all at once or with `wordDelay` ms between two words.
- * @returns step 3, for the test to end the answer with its layouts and its replies
+ * @returns step 3, for the test to end the answer with what follows its text
  */
 export function streamAnswer(socket: ChatSocket, answer: ServerResponses, wordDelay = 0): () => void {
   const [streamed] = answer.responses;

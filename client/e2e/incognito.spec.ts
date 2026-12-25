@@ -1,7 +1,7 @@
 /** The read-only mode that `?incognito` turns on: the page sends nothing, and says so. */
 import { expect } from '@playwright/test';
 
-import { ask, chat, chatInput, menuButton, openPage, reply } from './helpers/chatPage.ts';
+import { ask, chat, chatInput, menuButton, openPage, suggestedReply } from './helpers/chatPage.ts';
 import { GREETING, startFormApi } from './helpers/formApi.ts';
 import { testWith } from './helpers/test.ts';
 
@@ -29,7 +29,7 @@ for (const flag of ['true', 'yes'])
     await expect(chat(page).getByText(GREETING)).toBeVisible();
     await expect(page.getByText('Read only: nothing is sent.')).toBeVisible();
     await expect(chatInput(page)).toHaveCount(0);
-    await expect(reply(page, 'Skills')).toHaveCount(0);
+    await expect(suggestedReply(page, 'Skills')).toHaveCount(0);
 
     // the menu still shows the items that would send something, disabled, with the reason
     await menuButton(page).click();

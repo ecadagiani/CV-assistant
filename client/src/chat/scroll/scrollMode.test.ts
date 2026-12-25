@@ -163,43 +163,43 @@ describe('modeAfterResize', () => {
 
 describe('decideFollow', () => {
   it('should leave the page still when the visitor reads above', () => {
-    const decision = decideFollow('above', { behavior: 'auto', distance: 500 });
+    const decision = decideFollow('above', { behavior: 'auto', distanceToTarget: 500 });
 
     expect(decision).toStrictEqual({ mode: 'above', shouldScroll: false });
   });
 
   it('should leave the page still when the visitor reads the rest of a long answer', () => {
-    const decision = decideFollow('under', { behavior: 'auto', distance: -500 });
+    const decision = decideFollow('under', { behavior: 'auto', distanceToTarget: -500 });
 
     expect(decision).toStrictEqual({ mode: 'under', shouldScroll: false });
   });
 
   it('should glide when a new message comes', () => {
-    const decision = decideFollow('following', { behavior: 'auto', distance: 300 });
+    const decision = decideFollow('following', { behavior: 'auto', distanceToTarget: 300 });
 
     expect(decision).toStrictEqual({ mode: 'gliding', shouldScroll: true });
   });
 
   it('should scroll at once when an answer grows', () => {
-    const decision = decideFollow('following', { behavior: 'instant', distance: 24 });
+    const decision = decideFollow('following', { behavior: 'instant', distanceToTarget: 24 });
 
     expect(decision).toStrictEqual({ mode: 'following', shouldScroll: true });
   });
 
   it('should let the smooth scroll land when the answer grows meanwhile', () => {
-    const decision = decideFollow('gliding', { behavior: 'instant', distance: 24 });
+    const decision = decideFollow('gliding', { behavior: 'instant', distanceToTarget: 24 });
 
     expect(decision).toStrictEqual({ mode: 'gliding', shouldScroll: false });
   });
 
   it('should glide further when another message comes during a smooth scroll', () => {
-    const decision = decideFollow('gliding', { behavior: 'auto', distance: 300 });
+    const decision = decideFollow('gliding', { behavior: 'auto', distanceToTarget: 300 });
 
     expect(decision).toStrictEqual({ mode: 'gliding', shouldScroll: true });
   });
 
   it('should not wait for the end of a scroll when a zoomed Chromium already rests 1.33 px from the target', () => {
-    const decision = decideFollow('gliding', { behavior: 'auto', distance: 1.33 });
+    const decision = decideFollow('gliding', { behavior: 'auto', distanceToTarget: 1.33 });
 
     expect(decision).toStrictEqual({ mode: 'following', shouldScroll: false });
   });

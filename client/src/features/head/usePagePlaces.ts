@@ -13,9 +13,7 @@ type ElementRef = RefObject<HTMLElement | null>;
 export type PageRefs = {
   footerRef: ElementRef;
   listRef: ElementRef;
-  /** The page, which the canvas of the head covers. */
   pageRef: ElementRef;
-  /** The place that the layout gives to the head. */
   slotRef: ElementRef;
 };
 

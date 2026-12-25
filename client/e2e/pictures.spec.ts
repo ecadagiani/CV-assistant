@@ -8,8 +8,8 @@ import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 import type { FakeApi } from './helpers/fakeApi.ts';
 
 import { DATE, serverText } from '../test/helpers/textMessages.ts';
-import { ask, boxOf, chat, reply } from './helpers/chatPage.ts';
-import { SKILLS_REPLY, startFakeApi } from './helpers/fakeApi.ts';
+import { ask, boxOf, chat, suggestedReply } from './helpers/chatPage.ts';
+import { SKILLS_BUTTON, startFakeApi } from './helpers/fakeApi.ts';
 import { holdRequests, PICTURES, servePictures } from './helpers/network.ts';
 import { readPixels } from './helpers/pixels.ts';
 import { waitForScrollEnd } from './helpers/scroll.ts';
@@ -49,13 +49,13 @@ const test = testWith(() =>
 /** Opens the page and asks a question, which gets this answer. */
 async function askForPicture(page: Page, api: FakeApi, answer: ServerMessage[]) {
   api.handlers.userMessage = (_message, socket) => {
-    socket.sendResponses({ buttons: [SKILLS_REPLY], responses: answer });
+    socket.sendResponses({ buttons: [SKILLS_BUTTON], responses: answer });
   };
   // not until the load event: Firefox holds it until the pictures are there
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await expect(chat(page).getByText('Hello.')).toBeVisible();
   await ask(page, 'Show me a boat');
-  await expect(reply(page, 'Skills')).toBeVisible();
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
 }
 
 /** The picture, which is a button that enlarges it. */

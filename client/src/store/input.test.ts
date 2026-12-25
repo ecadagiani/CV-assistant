@@ -5,13 +5,13 @@ import { INPUT_TYPE, USER_MESSAGE_TYPE } from 'src/constants';
 
 import { storedQuestion } from '../../test/helpers/textMessages';
 import {
-  chooseInputState,
+  chooseInputAction,
   contactInputValueState,
   currentInputState,
   isContactEmptyState,
   questionValueState,
-  showInputState,
-  typeTextState,
+  showInputAction,
+  typeTextAction,
 } from './input';
 import { messagesState } from './messages';
 
@@ -27,11 +27,11 @@ const SENT_CONTACT = {
   content: { content: TYPED, language: 'en', type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND },
 };
 
-describe('typeTextState', () => {
+describe('typeTextAction', () => {
   it('should start a command when the visitor types a slash alone', () => {
     const store = createStore();
 
-    store.set(typeTextState, '/');
+    store.set(typeTextAction, '/');
 
     expect(store.get(questionValueState)).toStrictEqual({ isCommand: true, value: '/' });
   });
@@ -40,7 +40,7 @@ describe('typeTextState', () => {
     const store = createStore();
     store.set(questionValueState, { isCommand: true, value: '/' });
 
-    store.set(typeTextState, '/theme');
+    store.set(typeTextAction, '/theme');
 
     expect(store.get(questionValueState)).toStrictEqual({ isCommand: true, value: '/theme' });
   });
@@ -49,7 +49,7 @@ describe('typeTextState', () => {
     const store = createStore();
     store.set(questionValueState, { isCommand: true, value: '/theme' });
 
-    store.set(typeTextState, 'theme');
+    store.set(typeTextAction, 'theme');
 
     expect(store.get(questionValueState)).toStrictEqual({ isCommand: false, value: 'theme' });
   });
@@ -58,7 +58,7 @@ describe('typeTextState', () => {
     const store = createStore();
     store.set(questionValueState, { value: 'What?' });
 
-    store.set(typeTextState, '/What?');
+    store.set(typeTextAction, '/What?');
 
     expect(store.get(questionValueState)).toStrictEqual({ isCommand: false, value: '/What?' });
   });
@@ -67,7 +67,7 @@ describe('typeTextState', () => {
     const store = createStore();
     store.set(questionValueState, { payload: 'skills', value: 'Show the skills' });
 
-    store.set(typeTextState, 'Show the skills of Alex');
+    store.set(typeTextAction, 'Show the skills of Alex');
 
     expect(store.get(questionValueState)).toStrictEqual({ isCommand: false, value: 'Show the skills of Alex' });
   });
@@ -85,22 +85,22 @@ describe('isContactEmptyState', () => {
   });
 });
 
-describe('chooseInputState', () => {
+describe('chooseInputAction', () => {
   it('should show the form without what the server knew of the last one', () => {
     const store = createStore();
     store.set(currentInputState, { data: TYPED, refusedField: 'email', type: INPUT_TYPE.CONTACT_SIMPLE });
 
-    store.set(chooseInputState, INPUT_TYPE.CONTACT_SIMPLE);
+    store.set(chooseInputAction, INPUT_TYPE.CONTACT_SIMPLE);
 
     expect(store.get(currentInputState)).toStrictEqual({ data: {}, type: 'CONTACT_SIMPLE' });
   });
 });
 
-describe('showInputState', () => {
+describe('showInputAction', () => {
   it('should fill the contact form with the fields that the server knows', () => {
     const store = createStore();
 
-    store.set(showInputState, { data: { email: 'sam@example.test' }, type: INPUT_TYPE.CONTACT_SIMPLE });
+    store.set(showInputAction, { data: { email: 'sam@example.test' }, type: INPUT_TYPE.CONTACT_SIMPLE });
 
     expect(store.get(contactInputValueState)).toStrictEqual({ body: '', email: 'sam@example.test', name: '' });
   });
@@ -109,7 +109,7 @@ describe('showInputState', () => {
     const store = createStore();
     store.set(contactInputValueState, TYPED);
 
-    store.set(showInputState, { data: { body: 'An earlier text' }, type: INPUT_TYPE.CONTACT_SIMPLE });
+    store.set(showInputAction, { data: { body: 'An earlier text' }, type: INPUT_TYPE.CONTACT_SIMPLE });
 
     expect(store.get(contactInputValueState)).toStrictEqual(TYPED);
   });
@@ -119,7 +119,7 @@ describe('showInputState', () => {
     store.set(contactInputValueState, TYPED);
     store.set(messagesState, [SENT_CONTACT]);
 
-    store.set(showInputState, { data: {}, type: INPUT_TYPE.DEFAULT });
+    store.set(showInputAction, { data: {}, type: INPUT_TYPE.DEFAULT });
 
     expect(store.get(contactInputValueState)).toStrictEqual({ body: '', email: '', name: '' });
   });
@@ -128,7 +128,7 @@ describe('showInputState', () => {
     const store = createStore();
     store.set(contactInputValueState, TYPED);
 
-    store.set(showInputState, { data: {}, type: INPUT_TYPE.DEFAULT });
+    store.set(showInputAction, { data: {}, type: INPUT_TYPE.DEFAULT });
 
     expect(store.get(contactInputValueState)).toStrictEqual(TYPED);
   });
@@ -138,7 +138,7 @@ describe('showInputState', () => {
     store.set(messagesState, [CANCELED_CONTACT]);
     store.set(currentInputState, { data: {}, type: INPUT_TYPE.CONTACT_SIMPLE });
 
-    store.set(showInputState, { data: {}, type: INPUT_TYPE.DEFAULT });
+    store.set(showInputAction, { data: {}, type: INPUT_TYPE.DEFAULT });
 
     expect(store.get(currentInputState)).toStrictEqual({ data: {}, type: 'CONTACT_SIMPLE' });
   });

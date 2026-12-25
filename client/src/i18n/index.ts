@@ -20,15 +20,14 @@ declare module 'i18next' {
 
 const DEFAULT_LANGUAGE: Language = 'en';
 
-/** Where the browser keeps the language that the visitor chose. */
-const CHOICE_KEY = 'chosenLanguage';
+const CHOSEN_LANGUAGE_KEY = 'chosenLanguage';
 
 // past versions saved a language there that the visitor had not chosen
 safeLocalStorage.removeItem('i18nextLng');
 
 /** The choice of the last visit, or the first language of the browser that the page has: "fr" for "fr-CA". */
 function getFirstLanguage(): Language {
-  const tags = [safeLocalStorage.getItem(CHOICE_KEY) ?? '', ...navigator.languages];
+  const tags = [safeLocalStorage.getItem(CHOSEN_LANGUAGE_KEY) ?? '', ...navigator.languages];
   return tags.map((tag) => tag.replace(/-.*/, '')).find(isLanguage) ?? DEFAULT_LANGUAGE;
 }
 
@@ -51,7 +50,7 @@ let canAnswerChangeLanguage = false;
 
 export function chooseLanguage(code: Language): void {
   canAnswerChangeLanguage = false;
-  safeLocalStorage.setItem(CHOICE_KEY, code);
+  safeLocalStorage.setItem(CHOSEN_LANGUAGE_KEY, code);
   void i18n.changeLanguage(code);
 }
 
@@ -62,11 +61,10 @@ export function letAnswerChangeLanguage(): void {
 
 export function followAnswerLanguage(code: string, source: LanguageSource): void {
   if (!canAnswerChangeLanguage || !isLanguage(code)) return;
-  if (source === 'request') safeLocalStorage.setItem(CHOICE_KEY, code);
+  if (source === 'request') safeLocalStorage.setItem(CHOSEN_LANGUAGE_KEY, code);
   void i18n.changeLanguage(code);
 }
 
-/** The language of the page. */
 export function useLanguage(): Language {
   const { language } = useTranslation().i18n;
   return isLanguage(language) ? language : DEFAULT_LANGUAGE;

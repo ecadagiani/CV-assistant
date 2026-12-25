@@ -9,7 +9,7 @@ import type { ChatButton, ServerMessage } from '@cv-assistant/contract/payloads.
 import type { FakeApi } from './fakeApi.ts';
 
 import { DATE, serverLlmText, serverText } from '../../test/helpers/textMessages.ts';
-import { ask, chat, reply, restart } from './chatPage.ts';
+import { ask, chat, restart, suggestedReply } from './chatPage.ts';
 import { holdNextMessage, startFakeApi } from './fakeApi.ts';
 import { expectAtTop, waitForScrollEnd, wheel } from './scroll.ts';
 import { startStream } from './streamedAnswer.ts';
@@ -42,8 +42,8 @@ export const TIMELINE: ServerMessage = {
 export const SHORT_ANSWER_QUESTION = 'Where does Alex live?';
 export const SHORT_ANSWER = 'Alex lives in a small harbor, by the sea.';
 
-/** Two replies of 60 characters: the API accepts none longer. */
-export const LONG_REPLIES = [
+/** Two texts of 60 characters: the API accepts none longer. */
+export const LONG_SUGGESTED_REPLIES = [
   'What did Alex build at Acme Robotics between 2018 and 2022 ?',
   'Which technologies does Alex use every day at work nowadays?',
 ] as const;
@@ -81,10 +81,10 @@ export function startRealisticApi(): Promise<FakeApi> {
   });
 }
 
-/** Asks a question, then waits for the replies that end its answer, and for the end of the scroll. */
+/** Asks a question, then waits for the suggested replies that end its answer, and for the end of the scroll. */
 export async function askAndWait(page: Page, question: string): Promise<void> {
   await ask(page, question);
-  await expect(reply(page, 'Skills')).toBeVisible();
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
   await waitForScrollEnd(page);
 }
 
@@ -93,7 +93,7 @@ export async function askForLongAnswer(page: Page, api: FakeApi, question: strin
   const answer = holdAnswer(api);
   await ask(page, question);
   await answer.finish(40);
-  await expect(reply(page, 'Skills')).toBeVisible();
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
   await expectAtTop(page, question);
 }
 

@@ -1,7 +1,6 @@
 import type { FaceFrame } from '../face';
 import type { Placement, Size } from '../placement';
 
-/** All that an image shows. */
 export type Scene = {
   /** In CSS pixels. `scale` is the number of pixels drawn for each of them. */
   canvas: { scale: number } & Size;

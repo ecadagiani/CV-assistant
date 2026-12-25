@@ -7,7 +7,7 @@ import { answerState } from 'src/store/answer';
 import { connectionPhaseState } from 'src/store/connection';
 import { currentInputState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
-import { repliesState } from 'src/store/replies';
+import { suggestedRepliesState } from 'src/store/suggestedReplies';
 import { delay } from 'src/utils/delay';
 
 import {
@@ -54,7 +54,7 @@ describe('showServerResponses', () => {
 
     await showServerResponses(store, { buttons: [{ payload: 'cv', text: 'CV' }], input, responses: [] }, HANDLERS);
 
-    expect(store.get(repliesState)).toMatchObject([{ payload: 'cv', text: 'CV' }]);
+    expect(store.get(suggestedRepliesState)).toMatchObject([{ payload: 'cv', text: 'CV' }]);
     expect(store.get(currentInputState)).toStrictEqual(input);
   });
 
@@ -62,11 +62,11 @@ describe('showServerResponses', () => {
     vi.mocked(delay).mockReturnValueOnce(new Promise(() => undefined));
     const store = createStore();
     store.set(connectionPhaseState, 'open');
-    store.set(repliesState, OLD_BUTTONS);
+    store.set(suggestedRepliesState, OLD_BUTTONS);
 
     void showServerResponses(store, { buttons: [], responses: [serverText('a1', 'One')] }, HANDLERS);
 
-    expect(store.get(repliesState)).toStrictEqual(OLD_BUTTONS);
+    expect(store.get(suggestedRepliesState)).toStrictEqual(OLD_BUTTONS);
   });
 
   it('should keep the question field until the last message shows', () => {
@@ -82,11 +82,11 @@ describe('showServerResponses', () => {
 
   it('should keep the buttons on the page when the answer brings none', async () => {
     const store = createStore();
-    store.set(repliesState, OLD_BUTTONS);
+    store.set(suggestedRepliesState, OLD_BUTTONS);
 
     await showServerResponses(store, { responses: [serverText('a1', 'One')] }, HANDLERS);
 
-    expect(store.get(repliesState)).toStrictEqual(OLD_BUTTONS);
+    expect(store.get(suggestedRepliesState)).toStrictEqual(OLD_BUTTONS);
   });
 
   it('should keep the contact form open when the answer brings no form', async () => {
@@ -101,7 +101,7 @@ describe('showServerResponses', () => {
   it('should go on waiting, with the same buttons, when the server says that the rest is on its way', async () => {
     const store = createStore();
     store.set(answerState, 'pending');
-    store.set(repliesState, OLD_BUTTONS);
+    store.set(suggestedRepliesState, OLD_BUTTONS);
 
     await showServerResponses(
       store,
@@ -110,7 +110,7 @@ describe('showServerResponses', () => {
     );
 
     expect(store.get(answerState)).toBe('pending');
-    expect(store.get(repliesState)).toStrictEqual(OLD_BUTTONS);
+    expect(store.get(suggestedRepliesState)).toStrictEqual(OLD_BUTTONS);
   });
 
   it('should await the rest of an answer that was given up', async () => {
@@ -175,12 +175,12 @@ describe('showServerResponses, when the visitor wrote again before the end of a 
       storedQuestion('q2', 'What does Alex do?'),
     ]);
     store.set(answerState, 'pending');
-    store.set(repliesState, OLD_BUTTONS);
+    store.set(suggestedRepliesState, OLD_BUTTONS);
 
     await showServerResponses(store, { buttons: [], completesResponseId: 'a1', responses: [] }, HANDLERS);
 
     expect(store.get(answerState)).toBe('pending');
-    expect(store.get(repliesState)).toStrictEqual(OLD_BUTTONS);
+    expect(store.get(suggestedRepliesState)).toStrictEqual(OLD_BUTTONS);
   });
 
   it('should leave the language of the page to the next answer', async () => {

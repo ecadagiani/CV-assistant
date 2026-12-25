@@ -13,8 +13,8 @@ import {
   contactForm,
   menuButton,
   openPageAt,
-  reply,
   sendButton,
+  suggestedReply,
 } from './helpers/chatPage.ts';
 import { startFormApi } from './helpers/formApi.ts';
 import { waitForScrollEndOf } from './helpers/scroll.ts';
@@ -157,7 +157,7 @@ for (const [name, height] of [
 ] as const)
   test(`keeps the buttons of the contact form in view above ${name}`, async ({ page }) => {
     await openPageAt(page, PHONE.width, PHONE.height);
-    await reply(page, 'Write to Eden').click();
+    await suggestedReply(page, 'Write to Eden').click();
     const message = page.getByRole('textbox', { name: 'Message' });
 
     await openKeyboard(page, message, height);
@@ -178,7 +178,7 @@ test('hides the title of the contact form above the keyboard of the smallest pho
   page,
 }) => {
   await openPageAt(page, 320, 568);
-  await reply(page, 'Write to Eden').click();
+  await suggestedReply(page, 'Write to Eden').click();
   const field = page.getByRole('textbox', { name: 'Email address' });
 
   await openKeyboard(page, field, 256);
@@ -191,7 +191,7 @@ test('hides the title of the contact form above the keyboard of the smallest pho
 for (const label of ['Email address', 'Message'])
   test(`shows the field "${label}" alone, in full, when the contact form has only 50 px`, async ({ page }) => {
     await openPageAt(page, LANDSCAPE.width, LANDSCAPE.height);
-    await reply(page, 'Write to Eden').click();
+    await suggestedReply(page, 'Write to Eden').click();
     const field = page.getByRole('textbox', { name: label });
 
     await openKeyboard(page, field, 50);
