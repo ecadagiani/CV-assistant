@@ -1,173 +1,94 @@
 import type { ClientToServerEvents, ServerToClientEvents, Unvalidated } from '@cv-assistant/contract/events.ts';
 import type { Server as HttpServer } from 'node:http';
-import type { RateLimiterRes } from 'rate-limiter-flexible';
 import type { Socket } from 'socket.io';
 
 import { Server } from 'socket.io';
+import { z } from 'zod';
 
-import type { ChatSocket } from './types.ts';
+import type { ChatSocket, Visitor } from './types.ts';
 
-import rateLimiters from '../infra/rateLimiters/index.ts';
-import Conversation from '../models/conversation/index.ts';
-import User from '../models/user/index.ts';
-import { logError, logInfo } from '../utils/logger/index.ts';
-import { validObjectId } from '../utils/objectId/index.ts';
-import changeLanguageMiddleware from './middlewares/changeLanguage/index.ts';
-import checkBanIpSocketMiddleware from './middlewares/checkBanIp/index.ts';
-import checkUserMessageMiddleware from './middlewares/checkUserMessage/index.ts';
-import createInitMessageMiddleware from './middlewares/createInitMessage/index.ts';
-import createMessageMiddleware from './middlewares/createMessage/index.ts';
-import errorChatMiddleware from './middlewares/errorChat/index.ts';
-import execActionsMiddleware from './middlewares/execActions/index.ts';
-import findButtonsMiddleware from './middlewares/findButtons/index.ts';
-import findInputMiddleware from './middlewares/findInput/index.ts';
-import findIntentMiddleware from './middlewares/findIntent/index.ts';
-import findTextResponsesMiddleware from './middlewares/findTextResponses/index.ts';
-import llmResponseMiddleware from './middlewares/llmResponse/index.ts';
-import populateConversationMiddleware from './middlewares/populateConversation/index.ts';
-import { rateLimiteOneReplyAtTimeMiddleware, rateLimitSocketMiddleware } from './middlewares/rateLimit/index.ts';
-import sendResponseMiddleware from './middlewares/sendResponse/index.ts';
-import setInitBooleanMiddleware from './middlewares/setInitBoolean/index.ts';
-import setQuestionIdMiddleware from './middlewares/setQuestionId/index.ts';
-import setResponseIdMiddleware from './middlewares/setResponseId/index.ts';
-import validateUserMessageMiddleware from './middlewares/validateUserMessage/index.ts';
-import waitingMessageMiddleware from './middlewares/waitingMessage/index.ts';
-import ChatMiddlewareSystem from './middlewareSystem/index.ts';
+import { FRONT_URL, IS_PRODUCTION } from '../config.ts';
+import { SUPPORTED_LANGUAGES } from '../constants.ts';
+import { rateLimiters } from '../infra/rateLimiters.ts';
+import { UserModel } from '../models/user.ts';
+import { logError, logInfo } from '../utils/logger.ts';
+import { validObjectId } from '../utils/objectId.ts';
+import { greetVisitor } from './greet.ts';
+import { logContextOf } from './logContext.ts';
+import { replyToVisitor } from './reply.ts';
+import { loadConversation } from './storedConversation.ts';
 
 /** The API sends its dates as Date objects, which Socket.IO serializes. Nothing received is trusted. */
-type VisitorSocket = Socket<Unvalidated<ClientToServerEvents>, ServerToClientEvents<Date | string>>;
+export type VisitorSocket = Socket<Unvalidated<ClientToServerEvents>, ServerToClientEvents<Date | string>>;
 
-/** What the visitor says to be, in the `auth` of the connection: unchecked. */
-type Handshake = {
-  conversationId?: unknown;
-  userId?: unknown;
-};
+const objectId = z.custom<string>((id) => validObjectId(id) !== undefined);
+const authSchema = z.object({ conversationId: objectId, userId: objectId });
+const initSchema = z.object({
+  conversationId: objectId,
+  incognitoMode: z.boolean().optional(),
+  language: z.enum(SUPPORTED_LANGUAGES).optional().catch(undefined),
+});
 
-async function onConnection(socket: VisitorSocket): Promise<void> {
-  // the auth object comes from the visitor: an id that is not the string of an ObjectId counts as missing
-  const auth = socket.handshake.auth as Handshake;
-  const userId = validObjectId(auth.userId);
-  const conversationId = validObjectId(auth.conversationId);
-  void logInfo({ userId }, 'try to connect');
-  // rate limit of X connections per second per ip
-  try {
-    await rateLimiters.socketConnectionPerIp.consume(socket);
-  } catch (err) {
-    if (err instanceof Error) {
-      void logError({ userId }, `on consume socketConnectionPerIp rateLimiter ip[${socket.handshake.address}]`, err);
-    } else {
-      // the rejection of the rate limiter
-      socket.emit('blocked', { 'retry-ms': (err as RateLimiterRes).msBeforeNext });
-    }
-    socket.disconnect();
-    return;
-  }
-
-  // validate userId and conversationId
-  if (!userId || !conversationId) {
-    socket.disconnect();
-    return;
-  }
-  const userExist = await User.exists({ _id: userId });
-  const conversation = await Conversation.findByIdWithPopulate(conversationId);
-  if (!userExist || !conversation) {
-    socket.disconnect();
-    return;
-  }
-
-  void logInfo({ conversationId, userId }, 'connected');
-
-  const chatSocket: ChatSocket = Object.assign(socket, {
-    sendResponses: (serverResponses) => {
-      socket.emit('send_responses', serverResponses);
-    },
-    sendStream: (messageId, content, isDone) => {
-      socket.emit('send_stream', { content, isDone, messageId });
-    },
-  } satisfies Pick<ChatSocket, 'sendResponses' | 'sendStream'>);
-
-  // INIT MIDDLEWARES
-  const chatMiddlewareInitInstance = new ChatMiddlewareSystem(chatSocket, conversation);
-  chatMiddlewareInitInstance.onError(errorChatMiddleware);
-
-  chatMiddlewareInitInstance.use(createInitMessageMiddleware);
-  chatMiddlewareInitInstance.use(setInitBooleanMiddleware);
-  chatMiddlewareInitInstance.use(setQuestionIdMiddleware);
-  chatMiddlewareInitInstance.use(setResponseIdMiddleware);
-  chatMiddlewareInitInstance.use(findTextResponsesMiddleware);
-  chatMiddlewareInitInstance.use(findButtonsMiddleware);
-  chatMiddlewareInitInstance.use(findInputMiddleware);
-  chatMiddlewareInitInstance.use(sendResponseMiddleware);
-
-  // REPLY MIDDLEWARES
-  const chatMiddlewareReplyInstance = new ChatMiddlewareSystem(chatSocket, conversation);
-  chatMiddlewareReplyInstance.onError(errorChatMiddleware);
-
-  chatMiddlewareReplyInstance.use(rateLimitSocketMiddleware);
-  chatMiddlewareReplyInstance.use(checkBanIpSocketMiddleware);
-  chatMiddlewareReplyInstance.use(rateLimiteOneReplyAtTimeMiddleware);
-  chatMiddlewareReplyInstance.use(validateUserMessageMiddleware);
-  chatMiddlewareReplyInstance.use(createMessageMiddleware);
-  chatMiddlewareReplyInstance.use(waitingMessageMiddleware);
-  chatMiddlewareReplyInstance.use(populateConversationMiddleware);
-  chatMiddlewareReplyInstance.use(checkUserMessageMiddleware);
-  chatMiddlewareReplyInstance.use(findIntentMiddleware);
-  chatMiddlewareReplyInstance.use(setQuestionIdMiddleware);
-  chatMiddlewareReplyInstance.use(changeLanguageMiddleware);
-  chatMiddlewareReplyInstance.use(execActionsMiddleware);
-  chatMiddlewareReplyInstance.use(setResponseIdMiddleware);
-  chatMiddlewareReplyInstance.use(findTextResponsesMiddleware);
-  chatMiddlewareReplyInstance.use(llmResponseMiddleware);
-  chatMiddlewareReplyInstance.use(findButtonsMiddleware);
-  chatMiddlewareReplyInstance.use(findInputMiddleware);
-  chatMiddlewareReplyInstance.use(sendResponseMiddleware);
-
-  socket.on('send_init', async (arg) => {
-    // unchecked payload of the visitor: a payload without a valid conversation id finds no conversation
-    const initConversationId = validObjectId((arg as { conversationId?: unknown } | null | undefined)?.conversationId);
-    void logInfo({ conversationId: initConversationId, userId }, 'send_init');
-    // Socket.IO does not catch the rejection of a listener: one left here would end the process
-    try {
-      const newConversation = initConversationId && (await Conversation.findByIdWithPopulate(initConversationId));
-      if (!newConversation) {
-        void logError({ conversationId: initConversationId, userId }, 'send_init - conversation not found');
-        socket.disconnect();
-        return;
-      }
-      chatMiddlewareInitInstance.setConversation(newConversation);
-      chatMiddlewareReplyInstance.setConversation(newConversation);
-      await chatMiddlewareInitInstance.execute(arg);
-    } catch (err) {
-      void logError({ conversationId: initConversationId, userId }, 'ERROR - socket send_init', err);
-      socket.disconnect();
-    }
-  });
-
-  socket.on('send_userMessage', (arg) => {
-    void logInfo({ conversationId: chatMiddlewareReplyInstance.conversation._id, userId }, 'send_userMessage', arg);
-    void chatMiddlewareReplyInstance.execute(arg);
-  });
-
-  // deepcode ignore NoEffectExpression: because it is a socket event
-  socket.emit('ready', { conversationId, userId });
-}
-
-/** Attaches the chat to the HTTP server: each connection of a visitor gets its two middleware chains. */
-function createSocket(server: HttpServer): Server {
-  const io = new Server(server, {
-    cors: {
-      methods: ['GET', 'POST'],
-      origin: process.env['FRONT_URL'],
-    },
-  });
-  io.on('connection', async (socket) => {
-    try {
-      await onConnection(socket);
-    } catch (err) {
-      void logError({}, 'ERROR - socket onConnection', err);
-    }
-  });
+/** Opens the chat on the HTTP server. A page connects to it with the ids that `/api/start` gave it. */
+export function attachChat(server: HttpServer): Server {
+  const io = new Server(server, { cors: { methods: ['GET', 'POST'], origin: FRONT_URL } });
+  io.on('connection', connectVisitor);
   return io;
 }
 
-export default createSocket;
+/** Never rejects, like the other listeners: an unhandled rejection would end the process, for every visitor. */
+export async function connectVisitor(socket: VisitorSocket): Promise<void> {
+  try {
+    const chatSocket = toChatSocket(socket);
+    const permission = await rateLimiters.connectionPerIp.request(chatSocket.address);
+    if (!permission.isAllowed) {
+      socket.emit('blocked', { 'retry-ms': permission.retryAfterMs });
+      socket.disconnect();
+      return;
+    }
+
+    const { conversationId, userId } = authSchema.parse(socket.handshake.auth);
+    if (!(await UserModel.exists({ _id: userId }))) throw new Error(`Unknown user: ${userId}`);
+    const visitor: Visitor = { conversation: await loadConversation(conversationId), socket: chatSocket };
+
+    socket.on('send_init', (payload) => enterConversation(socket, visitor, payload));
+    socket.on('send_userMessage', (payload) => replyToVisitor(visitor, payload));
+    socket.emit('ready', { conversationId, userId });
+    logInfo({ conversationId, userId }, 'Visitor connected');
+  } catch (error) {
+    logError({}, 'Connection refused', error);
+    socket.disconnect();
+  }
+}
+
+/** Moves the visitor to the conversation that their page shows, a new one when they start again, and greets them. */
+export async function enterConversation(socket: VisitorSocket, visitor: Visitor, payload: unknown): Promise<void> {
+  try {
+    const { conversationId, incognitoMode, language } = initSchema.parse(payload);
+    visitor.conversation = await loadConversation(conversationId);
+    // incognito mode leaves no trace, and a greeting is stored
+    if (!incognitoMode) await greetVisitor(visitor, language);
+  } catch (error) {
+    logError(logContextOf(visitor.conversation), 'The conversation could not be opened', error);
+    socket.disconnect();
+  }
+}
+
+function toChatSocket(socket: VisitorSocket): ChatSocket {
+  return {
+    address: getVisitorAddress(socket),
+    sendResponses(serverResponses) {
+      socket.emit('send_responses', serverResponses);
+    },
+    sendStream(sentResponseId, content, isDone) {
+      socket.emit('send_stream', { content, isDone, messageId: sentResponseId });
+    },
+  };
+}
+
+/** The same address as `req.ip` on the HTTP routes: Socket.IO has no `trust proxy` of its own (see startup/app.ts). */
+function getVisitorAddress({ handshake: { address, headers } }: VisitorSocket): string {
+  // a single address, because nginx replaces the header. Without nginx, anyone could write it
+  const forwardedFor = headers['x-forwarded-for'];
+  return IS_PRODUCTION && typeof forwardedFor === 'string' ? forwardedFor : address;
+}

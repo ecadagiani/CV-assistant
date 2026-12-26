@@ -10,13 +10,6 @@ export {
   USER_MESSAGE_TYPE,
 } from '@cv-assistant/contract/constants.ts';
 
-export const ERROR_CODES = {
-  INVALID_EMAIL_ADDRESS_ERROR: 'InvalidEmailAddressError',
-  INVALID_EMAIL_FORMAT_ERROR: 'InvalidEmailFormatError',
-  TOO_MANY_EMAILS_SENDED_AT_TIME: 'TooManyEmailsSendedAtTime',
-  TOO_MANY_SIMPLE_CONTACT_BY_USER: 'TooManySimpleContactByUser',
-} as const;
-
 export const MODEL_SIZE = {
   LARGE: 'LARGE',
   SLIM: 'SLIM',

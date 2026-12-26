@@ -1,10 +1,10 @@
 /**
- * The messages that hold a text, which the server prepared or the LLM wrote: as the server sends them, then as the page
- * keeps them. The browser tests take the first ones from here, so this file runs no code of the page.
+ * The messages that hold a text: as the server sends them, then as the page keeps them. The browser tests import the
+ * first ones, so this file runs no code of the page.
  */
 import type { ServerMessage } from '@cv-assistant/contract/payloads.ts';
 
-import type { AnswerMessage } from '../../src/store/exchanges.ts';
+import type { AnswerMessage, VisitorMessage } from '../../src/store/exchanges';
 
 export const DATE = '2026-12-07T10:00:00.000Z';
 
@@ -19,3 +19,12 @@ export const storedText = (id: string, content: string) =>
 
 export const storedLlmText = (id: string, text: string) =>
   ({ ...serverLlmText(id, text), date: new Date(DATE), isOwn: false }) satisfies AnswerMessage;
+
+export const storedQuestion = (id: string, text: string) =>
+  ({
+    content: { content: { text }, language: 'en', type: 'DEFAULT' },
+    date: new Date(DATE),
+    id,
+    isOwn: true,
+    type: 'USER_MESSAGE',
+  }) satisfies VisitorMessage;

@@ -1,67 +1,44 @@
+import type { NextFunction, Request, Response } from 'express';
+
 import express from 'express';
 
 import { cleanDb } from '../controllers/dbController/cleanDb/index.ts';
-import { testMail } from '../controllers/emailController/index.ts';
-import adminRouter from './adminRoute/index.ts';
-import routerLLM from './llmRoute/index.ts';
-import { adminAuth, errorMessage } from './shared/index.ts';
-import start from './startRoute/index.ts';
+import { sendTestEmail } from '../controllers/emailController/index.ts';
+import { logError } from '../utils/logger.ts';
+import { requireBasicAuth } from './adminAuth.ts';
+import { adminRouter } from './adminRoute/index.ts';
+import { llmRouter } from './llmRoute/index.ts';
+import { startRoute } from './startRoute/index.ts';
 
-const router = express.Router();
+/** Every route under /api. */
+export const apiRouter = express.Router();
 
-router.get('/ping', (_req, res) => {
+apiRouter.get('/ping', (_req, res) => {
   res.send('pong');
 });
 
-router.get('/test_mail', adminAuth(), async (_req, res) => {
-  try {
-    await testMail();
-    res.send({
-      message: 'success',
-    });
-  } catch (e) {
-    res.status(500).send({
-      error: errorMessage(e),
-      message: 'error',
-    });
-  }
+apiRouter.get('/test_mail', requireBasicAuth, async (_req, res) => {
+  await sendTestEmail();
+  res.send({ message: 'success' });
 });
 
-router.post('/clean_db', adminAuth(), async (_req, res) => {
-  try {
-    const {
-      dataSizeGB,
-      deletedConversations,
-      deletedLlmLimiter,
-      deletedMessages,
-      deletedUsers,
-      removedDanglingCacheMessageIds,
-      removedDanglingConversationIds,
-      removedDanglingMessageIds,
-    } = await cleanDb();
-    res.send({
-      dataSizeGB,
-      deletedConversations,
-      deletedLlmLimiter,
-      deletedMessages,
-      deletedUsers,
-      message: 'success',
-      removedDanglingCacheMessageIds,
-      removedDanglingConversationIds,
-      removedDanglingMessageIds,
-    });
-  } catch (e) {
-    res.status(500).send({
-      error: errorMessage(e),
-      message: 'error',
-    });
-  }
+apiRouter.post('/clean_db', requireBasicAuth, async (_req, res) => {
+  const deletions = await cleanDb();
+  res.send({ message: 'success', ...deletions });
 });
 
-router.post('/start', start);
+apiRouter.post('/start', startRoute);
+apiRouter.use('/llm', llmRouter);
+apiRouter.use('/admin', adminRouter);
 
-router.use('/llm', routerLLM);
+apiRouter.use(answerError);
 
-router.use('/admin', adminRouter);
-
-export default router;
+/** Answers for the routes above when they throw. */
+function answerError(error: Error, req: Request, res: Response, next: NextFunction): void {
+  logError({ withStdOut: true }, `Route error: ${req.method} ${req.originalUrl}`, error);
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+  res.status(500).send({ error: error.message, message: 'error' });
+}

@@ -38,9 +38,9 @@ export const clientBans = [
       ],
     },
   },
-  // the zone of src/head in client.js refuses the other folders of src, and this one every package
+  // the zone of src/headEngine in client.js refuses the other folders of src, and this one every package
   {
-    files: ['client/src/head/**/*.ts'],
+    files: ['client/src/headEngine/**/*.ts'],
     ignores: ['**/*.test.ts'],
     rules: {
       'no-restricted-imports': [
@@ -49,7 +49,7 @@ export const clientBans = [
           patterns: [
             {
               message: 'the head is an engine without dependency: no React, no store, no package.',
-              regex: String.raw`^(?!\.|src/head(/|$))`,
+              regex: String.raw`^(?!\.|src/headEngine(/|$))`,
             },
           ],
         },
@@ -58,7 +58,7 @@ export const clientBans = [
   },
   // stylelint reads the CSS of the components: this one finds what comes to it by a constant, a style object or a prop
   {
-    files: ['client/src/{components,controllers}/**/*.{ts,tsx}', 'client/src/styles/!(headPalettes).ts'],
+    files: ['client/src/{answers,app,features,ui}/**/*.{ts,tsx}', 'client/src/styles/!(headPalettes).ts'],
     ignores: ['**/*.test.{ts,tsx}'],
     rules: {
       'no-restricted-syntax': [

@@ -1,0 +1,161 @@
+/* eslint-disable @typescript-eslint/naming-convention -- the names of the brokers */
+import _ from 'lodash';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { logError } from '../utils/logger.ts';
+import { getIpData } from './ipController.ts';
+
+beforeEach(() => {
+  // the brokers in their order in the file: ipapi, ip.guide, ipinfo, ipdata
+  vi.spyOn(_, 'shuffle').mockImplementation((brokers) => _.values(brokers));
+});
+
+describe('getIpData', () => {
+  it.each(['not-an-ip', undefined])('should refuse %o, which is not an IP address', async (ip) => {
+    await expect(getIpData(ip)).rejects.toThrow('Invalid IP address');
+  });
+
+  it('should give the location found by the first broker', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ city: 'Lyon', country: 'FR', region: 'ARA' }));
+
+    const location = await getIpData('203.0.113.7');
+
+    expect(location).toStrictEqual({ city: 'Lyon', country: 'FR', region: 'ARA' });
+  });
+
+  it('should ask no other broker once one has answered', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ country: 'FR' }));
+
+    await getIpData('203.0.113.7');
+
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  it('should ask the next broker when one cannot be reached', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockResolvedValueOnce(Response.json({ location: { city: 'Nantes', country: 'France' } }));
+
+    const location = await getIpData('203.0.113.7');
+
+    expect(location).toStrictEqual({ city: 'Nantes', country: 'France', region: null });
+  });
+
+  it.each([
+    ['an error status', Response.json({ country: 'FR' }, { status: 429 })],
+    ['an error in its body', Response.json({ error: true, reason: 'RateLimited' })],
+    ['a page instead of JSON', new Response('<html></html>')],
+  ])('should ask the next broker when one answers with %s', async (_case, answer) => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(answer)
+      .mockResolvedValueOnce(Response.json({ location: { city: 'Nantes', country: 'France' } }));
+
+    const location = await getIpData('203.0.113.7');
+
+    expect(location).toStrictEqual({ city: 'Nantes', country: 'France', region: null });
+  });
+
+  it('should ask every broker at its own address when none answers', async () => {
+    const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
+
+    await getIpData('203.0.113.7');
+
+    expect(fetch.mock.calls.map(([url]) => url)).toStrictEqual([
+      'https://ipapi.co/203.0.113.7/json/',
+      'https://ip.guide/203.0.113.7',
+      'https://ipinfo.io/203.0.113.7/json',
+      'https://api.ipdata.co/203.0.113.7?api-key=',
+    ]);
+  });
+
+  it('should give an empty location when no broker answers', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
+
+    const location = await getIpData('203.0.113.7');
+
+    expect(location).toStrictEqual({ city: null, country: null, region: null });
+  });
+
+  it('should ask the brokers in the order of the draw', async () => {
+    vi.spyOn(_, 'shuffle').mockImplementation((brokers) => _.values(brokers).slice(-1)); // only ipdata
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({}));
+
+    await getIpData('203.0.113.7');
+
+    expect(fetch.mock.calls[0]?.[0]).toBe('https://api.ipdata.co/203.0.113.7?api-key=');
+  });
+
+  it('should prefer the country code of the network in the answer of ip.guide', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockResolvedValueOnce(
+        Response.json({ location: { country: 'France' }, network: { autonomous_system: { country: 'FR' } } }),
+      );
+
+    const { country } = await getIpData('203.0.113.7');
+
+    expect(country).toBe('FR');
+  });
+
+  it('should read the country code in the answer of ipdata', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockResolvedValueOnce(Response.json({ city: 'Lille', country_code: 'FR', region: 'HDF' }));
+
+    const location = await getIpData('203.0.113.7');
+
+    expect(location).toStrictEqual({ city: 'Lille', country: 'FR', region: 'HDF' });
+  });
+
+  it('should leave out a place that is not a text', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ city: 42, country: 'FR', region: null }));
+
+    const location = await getIpData('203.0.113.7');
+
+    expect(location).toStrictEqual({ city: null, country: 'FR', region: null });
+  });
+
+  it('should drop the request to a broker after 2 seconds', async () => {
+    const { signal } = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(signal);
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ country: 'FR' }));
+
+    await getIpData('203.0.113.7');
+
+    expect(timeout).toHaveBeenCalledWith(2000);
+    expect(fetch.mock.calls[0]?.[1]?.signal).toBe(signal);
+  });
+
+  it('should share 4 seconds between the brokers', async () => {
+    // the search starts at 0, and its four brokers are due at 0, 1500, 3000 and 4000
+    vi.spyOn(Date, 'now')
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(1500)
+      .mockReturnValueOnce(3000)
+      .mockReturnValueOnce(4000);
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
+
+    await getIpData('203.0.113.7');
+
+    expect(timeout.mock.calls).toStrictEqual([[2000], [2000], [1000]]);
+  });
+
+  it('should log why a broker failed, without its URL', async () => {
+    const reason = Object.assign(new Error('other side closed'), { url: 'https://api.example.com?api-key=secret' });
+    vi.spyOn(globalThis, 'fetch')
+      .mockRejectedValueOnce(new TypeError('fetch failed', { cause: reason }))
+      .mockResolvedValueOnce(Response.json({}));
+
+    await getIpData('203.0.113.7');
+
+    expect(logError).toHaveBeenCalledExactlyOnceWith(
+      {},
+      'Fetching IP data from ipapi - ip=203.0.113.7',
+      'Error: other side closed',
+    );
+  });
+});

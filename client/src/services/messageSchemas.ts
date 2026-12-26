@@ -1,9 +1,7 @@
-/**
- * Validation of one message of the server, whatever it shows. Each schema is checked against its type of the contract by
- * `matches`, so the two cannot drift apart.
- */
+/** The schema of a message of the server. `matches` ties each part to its type of the contract. */
 import * as z from 'zod/mini';
 
+import type { ResponseType } from '@cv-assistant/contract/constants.ts';
 import type {
   EventSkill,
   FileContent,
@@ -18,7 +16,7 @@ import type {
 } from '@cv-assistant/contract/payloads.ts';
 
 import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '@cv-assistant/contract/constants.ts';
-import { matches } from 'src/utils/schema';
+import { matches } from '@cv-assistant/contract/schema.ts';
 
 export const localizedTextSchema = matches<LocalizedText>()(
   z.union([z.string(), z.object({ en: z.string(), fr: z.string() })]),
@@ -110,25 +108,23 @@ const messageBase = {
   noDelay: z.optional(z.boolean()),
 };
 
+const messageSchema = <Type extends ResponseType, Content extends z.ZodMiniType>(type: Type, content: Content) =>
+  z.object({ ...messageBase, content, type: z.literal(type) });
+
 export const serverMessageSchema = matches<ServerMessage>()(
   z.discriminatedUnion('type', [
-    z.object({ ...messageBase, content: fileSchema, type: z.literal(RESPONSE_TYPE.FILE) }),
-    z.object({ ...messageBase, content: historyUserMessageSchema, type: z.literal(RESPONSE_TYPE.USER_MESSAGE) }),
-    z.object({ ...messageBase, content: imageSchema, type: z.literal(RESPONSE_TYPE.IMAGE) }),
-    z.object({ ...messageBase, content: localizedTextSchema, type: z.literal(RESPONSE_TYPE.TEXT_RESPONSE) }),
-    z.object({ ...messageBase, content: z.array(skillCategorySchema), type: z.literal(RESPONSE_TYPE.SKILLS) }),
-    z.object({ ...messageBase, content: timelineSchema, type: z.literal(RESPONSE_TYPE.TIMELINE) }),
-    z.object({ ...messageBase, content: timelineEventSchema, type: z.literal(RESPONSE_TYPE.EVENT) }),
-    z.object({
-      ...messageBase,
-      content: z.object({ isVerified: z.boolean(), text: z.string() }),
-      type: z.literal(RESPONSE_TYPE.LLM_RESPONSE),
-    }),
-    z.object({
-      ...messageBase,
-      content: z.object({ picture: z.string(), pictureAlt: z.string(), text: localizedTextSchema }),
-      type: z.literal(RESPONSE_TYPE.TEXT_WITH_IMAGE),
-    }),
+    messageSchema(RESPONSE_TYPE.EVENT, timelineEventSchema),
+    messageSchema(RESPONSE_TYPE.FILE, fileSchema),
+    messageSchema(RESPONSE_TYPE.IMAGE, imageSchema),
+    messageSchema(RESPONSE_TYPE.LLM_RESPONSE, z.object({ isVerified: z.boolean(), text: z.string() })),
+    messageSchema(RESPONSE_TYPE.SKILLS, z.array(skillCategorySchema)),
+    messageSchema(RESPONSE_TYPE.TEXT_RESPONSE, localizedTextSchema),
+    messageSchema(
+      RESPONSE_TYPE.TEXT_WITH_IMAGE,
+      z.object({ picture: z.string(), pictureAlt: z.string(), text: localizedTextSchema }),
+    ),
+    messageSchema(RESPONSE_TYPE.TIMELINE, timelineSchema),
+    messageSchema(RESPONSE_TYPE.USER_MESSAGE, historyUserMessageSchema),
     z.object({ ...messageBase, type: z.literal(RESPONSE_TYPE.RESTART) }),
   ]),
 );

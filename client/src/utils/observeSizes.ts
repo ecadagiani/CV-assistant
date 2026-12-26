@@ -1,4 +1,4 @@
-/** Calls onChange when one of the elements changes its size, and once at first. Gives the function that stops it. */
+/** Calls `onChange` at once, then each time an element changes size, until the function that it returns is called. */
 export function observeSizes(elements: readonly Element[], onChange: () => void): () => void {
   const resizeObserver = new ResizeObserver(onChange);
   for (const element of elements) resizeObserver.observe(element);

@@ -1,15 +1,15 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import i18next from 'i18next';
+import { beforeEach, describe, expect, it } from 'vitest';
 
-import { withHeadline } from '../../../test/helpers/headline.ts';
-import initI18n from '../../infra/i18n/index.ts';
+import { initI18n } from '../../infra/i18n.ts';
 import { getHeadline } from './headline.ts';
 
-beforeAll(async () => {
+beforeEach(async () => {
   await initI18n();
 });
 
 describe('getHeadline', () => {
-  it('gives the text of the resources in both languages, with its lines', () => {
+  it('should give the text of the resources in both languages', () => {
     expect(getHeadline()).toStrictEqual({
       en: 'Fictional developer\nAvailable for fictional missions',
       fr: 'Développeur fictif\nDisponible pour des missions fictives',
@@ -17,18 +17,21 @@ describe('getHeadline', () => {
   });
 
   it.each([
-    ['no key', {}],
-    ['empty texts', { en: '', fr: '' }],
-    ['no English text', { fr: 'Développeur fictif' }],
-    ['an empty French text', { en: 'Fictional developer', fr: '' }],
-  ])('gives nothing when the resources have %s', async (_case, headline) => {
-    expect(await withHeadline(headline, getHeadline)).toBeUndefined();
+    ['both texts are missing', undefined, undefined],
+    ['both texts are empty', '', ''],
+    ['the English text is missing', undefined, 'Développeur fictif'],
+    ['the French text is empty', 'Fictional developer', ''],
+  ])('should give nothing when %s', (_case, en, fr) => {
+    i18next.addResources('en', 'message', { headline: en });
+    i18next.addResources('fr', 'message', { headline: fr });
+
+    expect(getHeadline()).toBeUndefined();
   });
 
-  it('shows the English text to a French visitor when the French one is missing, as every other text', async () => {
-    expect(await withHeadline({ en: 'Fictional developer' }, getHeadline)).toStrictEqual({
-      en: 'Fictional developer',
-      fr: 'Fictional developer',
-    });
+  it('should give the English text for both languages when the French one is missing', () => {
+    i18next.addResources('en', 'message', { headline: 'Fictional developer' });
+    i18next.addResources('fr', 'message', { headline: undefined });
+
+    expect(getHeadline()).toStrictEqual({ en: 'Fictional developer', fr: 'Fictional developer' });
   });
 });

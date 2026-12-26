@@ -1,53 +1,48 @@
 /**
- * The seed of the dev database (scripts/populateDb/): it writes its documents without the chat, so nothing else tells
- * when they no longer fit the models.
+ * The chats that scripts/populateDb/ writes in a dev database. It does without the chat of the API: only these tests tell
+ * when its documents no longer fit the models.
  */
 import _ from 'lodash';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RESPONSE_ID } from '#resources/constants/responseId.ts';
-
 import { createRandomChat } from '../../scripts/populateDb/chat.ts';
-import { MODEL_SIZE } from '../../src/constants.ts';
-import { getEmbedding } from '../../src/controllers/llmController/embedding/index.ts';
+import { getEmbedding } from '../../src/controllers/llmController/embedding.ts';
 import { getChatProvider } from '../../src/controllers/llmController/providers/index.ts';
-import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
-import getRedisClient from '../../src/infra/redis/index.ts';
-import Conversation from '../../src/models/conversation/index.ts';
-import LlmLimiter from '../../src/models/llmLimiter/index.ts';
-import Message from '../../src/models/message/index.ts';
-import SemanticCache from '../../src/models/semanticCache/index.ts';
-import { useTestDatabase } from '../helpers/database.ts';
+import { detectDialogflowIntent } from '../../src/controllers/nluController.ts';
+import { getRedisClient } from '../../src/infra/redis/client.ts';
+import { ConversationModel } from '../../src/models/conversation.ts';
+import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { changeSetting } from './helpers/settings.ts';
 
-const SEED_DATE = new Date('2026-06-10T10:00:00Z');
-const PREPARED_COUNT = 6;
-const LLM_COUNT = 20; // the default quota of a visitor: 5 answers of the large model, 15 of the slim one
+const DATE = new Date('2026-06-10T10:00:00Z');
 
 useTestDatabase();
 
 beforeEach(async () => {
-  await Promise.all([
-    Conversation.deleteMany({}),
-    LlmLimiter.deleteMany({}),
-    Message.deleteMany({}),
-    SemanticCache.deleteMany({}),
-  ]);
+  await ConversationModel.deleteMany({});
+  await LlmLimiterModel.deleteMany({});
+  await MessageModel.deleteMany({});
+  await SemanticCacheModel.deleteMany({});
+  await changeSetting('LLM_LARGE_MODEL_USER_LIMIT', 2);
+  await changeSetting('LLM_SLIM_MODEL_USER_LIMIT', 3);
   vi.spyOn(_, 'random').mockImplementation((_min?: unknown, max?: unknown) => Number(max)); // the longest chat
-  await createRandomChat(SEED_DATE);
+  await createRandomChat(DATE);
 });
 
-describe('createRandomChat', () => {
-  it('stores a whole chat, each message with its answer and its buttons in both languages', async () => {
-    const messages = await Message.find().lean();
-    const [conversation] = await Conversation.find().lean();
+describe('a random chat', () => {
+  it('should have answers, and buttons in both languages, in each of its messages', async () => {
+    const messages = await MessageModel.find().lean();
+    const [conversation] = await ConversationModel.find().lean();
 
-    expect(messages).toHaveLength(1 + PREPARED_COUNT + LLM_COUNT);
-    expect(conversation?.messages).toHaveLength(messages.length);
-
+    // the welcome, 6 prepared answers, and the 5 answers of the LLM that a visitor can get
+    expect(messages).toHaveLength(12);
+    expect(conversation?.messages).toHaveLength(12);
     for (const { buttons, responses } of messages) {
       expect(responses).not.toHaveLength(0);
       expect(buttons).toHaveLength(3);
-
       for (const { text } of buttons) {
         expect(text?.en).toMatch(/\S/);
         expect(text?.fr).toMatch(/\S/);
@@ -55,13 +50,12 @@ describe('createRandomChat', () => {
     }
   });
 
-  it('stores each LLM answer in a semantic cache, with the size of its model', async () => {
-    const messages = await Message.find({ responseId: RESPONSE_ID.R_LLM }).lean();
-    const caches = await SemanticCache.find().lean();
+  it('should have each answer of the LLM in the semantic cache, with the size of its model', async () => {
+    const messages = await MessageModel.find({ responseId: 'R_LLM' }).lean();
+    const caches = await SemanticCacheModel.find().lean();
 
-    expect(_.countBy(messages, 'modelSize')).toStrictEqual({ [MODEL_SIZE.LARGE]: 5, [MODEL_SIZE.SLIM]: 15 });
-    expect(caches).toHaveLength(LLM_COUNT);
-
+    expect(_.countBy(messages, 'modelSize')).toStrictEqual({ LARGE: 2, SLIM: 3 });
+    expect(caches).toHaveLength(5);
     for (const { language, model, modelSize, semanticCache } of messages) {
       expect(caches.find(({ _id }) => _id.equals(semanticCache))).toMatchObject({
         model,
@@ -72,16 +66,34 @@ describe('createRandomChat', () => {
     }
   });
 
-  it('counts the LLM answers in the month of the chat, not in the current one', async () => {
-    const [limiter] = await LlmLimiter.find().lean();
+  it('should count its LLM answers in its own month, not in the current one', async () => {
+    const [limiter] = await LlmLimiterModel.find().lean();
 
-    expect(limiter).toMatchObject({ largeModelCount: 5, slimModelCount: 15 });
+    expect(limiter).toMatchObject({ largeModelCount: 2, slimModelCount: 3 });
     expect(limiter?.createdAt.toISOString()).toMatch(/^2026-06-10/);
     expect(limiter?.updatedAt.toISOString()).toMatch(/^2026-06-10/);
   });
 
-  it('calls no outside service', () => {
-    expect(DFdetectIntent).not.toHaveBeenCalled();
+  it('should welcome the visitor on its own date, not on the day of the script', async () => {
+    const welcome = await MessageModel.findOne({ responseId: 'R_FIRST_WELCOME' }).lean();
+
+    expect(welcome).toMatchObject({
+      createdAt: new Date('2026-06-10T10:00:00.000Z'),
+      receivedAt: new Date('2026-06-10T10:00:00.000Z'),
+      repliedAt: new Date('2026-06-10T10:00:00.020Z'),
+    });
+  });
+
+  it('should have as many LLM answers when the chats before it spent the budget of the month', async () => {
+    await LlmLimiterModel.updateMany({}, { largeModelCount: 1_000_000, slimModelCount: 1_000_000 });
+
+    await createRandomChat(DATE);
+
+    expect(await MessageModel.countDocuments({ responseId: 'R_LLM' })).toBe(5 + 5);
+  });
+
+  it('should be written without any outside service', () => {
+    expect(detectDialogflowIntent).not.toHaveBeenCalled();
     expect(getChatProvider).not.toHaveBeenCalled();
     expect(getEmbedding).not.toHaveBeenCalled();
     expect(getRedisClient).not.toHaveBeenCalled();

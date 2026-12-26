@@ -1,7 +1,7 @@
 This site carries the work of others:
 
 1. its font, Iosevka Charon Mono, under the SIL Open Font License
-2. five functions of the shaders that draw the head, under the MIT License
+2. four functions of the shaders that draw the head, under the MIT License
 
 
 ================================================================================
@@ -107,15 +107,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 2. The shaders
 ================================================================================
 
-Five functions, in client/src/head/rendering/shaders/ of https://github.com/ecadagiani/resume-assistant, follow this
-code:
+Four functions, in client/src/headEngine/rendering/webgl/shaders/ of https://github.com/ecadagiani/CV-assistant, follow
+this code:
 
 - hash() in cells.frag.glsl, after "Hash without Sine", Copyright (c)2014 David Hoskins
   https://www.shadertoy.com/view/4djSRW
 - toTriangle() in distance.frag.glsl, after "Triangle - distance", Copyright (c) 2014 Inigo Quilez
   https://iquilezles.org/articles/triangledistance/
-- toHead() in distance.frag.glsl and lightBeside() in room.glsl, their smooth minimum after "smooth minimum",
-  Copyright (c) Inigo Quilez
+- smoothMin() in common.glsl, after "smooth minimum", Copyright (c) Inigo Quilez
   https://iquilezles.org/articles/smin/
 - crossBox() in view.frag.glsl, its normal after "boxIntersection", Copyright (c) Inigo Quilez
   https://iquilezles.org/articles/boxfunctions/

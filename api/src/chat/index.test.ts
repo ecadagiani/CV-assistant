@@ -1,206 +1,191 @@
-/**
- * The Socket.IO connection (src/chat/index.ts), with the server, the models and the middleware system
- * mocked: the guards before a visitor is connected, the two middleware chains and their events.
- * The send_init event is in index.sendInit.test.ts; the chains run for real in test/integration/chat.test.ts.
- */
-import type { Server as HttpServer } from 'node:http';
-import type { MockInstance } from 'vitest';
-
-import { RateLimiterRes } from 'rate-limiter-flexible';
+/** The two events of a connected page are covered by test/integration/chat*.test.ts, over a real socket. */
+import { createServer } from 'node:http';
+import { Server } from 'socket.io';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { FakeClientSocket, Handler } from '../../test/helpers/fakeSocketServer.ts';
+import { fakeConversation, fakeSocket, fakeVisitorSocket } from '../../test/helpers/chatFakes.ts';
+import { rateLimiters } from '../infra/rateLimiters.ts';
+import { ConversationModel } from '../models/conversation.ts';
+import { UserModel } from '../models/user.ts';
+import { greetVisitor } from './greet.ts';
+import { attachChat, connectVisitor, enterConversation } from './index.ts';
 
-import { chains, clientSocket, FAKE_IDS, FakeServer as Server } from '../../test/helpers/fakeSocketServer.ts';
-import allRateLimiters from '../infra/rateLimiters/index.ts';
-import Conversation from '../models/conversation/index.ts';
-import User from '../models/user/index.ts';
-import { logError } from '../utils/logger/index.ts';
-import createSocket from './index.ts';
-import changeLanguageMiddleware from './middlewares/changeLanguage/index.ts';
-import checkBanIpSocketMiddleware from './middlewares/checkBanIp/index.ts';
-import checkUserMessageMiddleware from './middlewares/checkUserMessage/index.ts';
-import createInitMessageMiddleware from './middlewares/createInitMessage/index.ts';
-import createMessageMiddleware from './middlewares/createMessage/index.ts';
-import errorChatMiddleware from './middlewares/errorChat/index.ts';
-import execActionsMiddleware from './middlewares/execActions/index.ts';
-import findButtonsMiddleware from './middlewares/findButtons/index.ts';
-import findInputMiddleware from './middlewares/findInput/index.ts';
-import findIntentMiddleware from './middlewares/findIntent/index.ts';
-import findTextResponsesMiddleware from './middlewares/findTextResponses/index.ts';
-import llmResponseMiddleware from './middlewares/llmResponse/index.ts';
-import populateConversationMiddleware from './middlewares/populateConversation/index.ts';
-import { rateLimiteOneReplyAtTimeMiddleware, rateLimitSocketMiddleware } from './middlewares/rateLimit/index.ts';
-import sendResponseMiddleware from './middlewares/sendResponse/index.ts';
-import setInitBooleanMiddleware from './middlewares/setInitBoolean/index.ts';
-import setQuestionIdMiddleware from './middlewares/setQuestionId/index.ts';
-import setResponseIdMiddleware from './middlewares/setResponseId/index.ts';
-import validateUserMessageMiddleware from './middlewares/validateUserMessage/index.ts';
-import waitingMessageMiddleware from './middlewares/waitingMessage/index.ts';
-
-vi.mock('socket.io', async () => ({ Server: (await import('../../test/helpers/fakeSocketServer.ts')).FakeServer }));
-vi.mock(import('./middlewareSystem/index.ts'), async () => ({
-  default: (await import('../../test/helpers/fakeSocketServer.ts')).FakeMiddlewareSystem as never,
-}));
-
-const connectionLimiter = allRateLimiters.socketConnectionPerIp;
-
-const conversation = { _id: FAKE_IDS.conversationId };
-
-/** Creates the server and connects the socket, as Socket.IO would. */
-async function connect(socket: FakeClientSocket): Promise<void> {
-  const io = createSocket({} as unknown as HttpServer) as unknown as { handlers: Record<string, Handler> };
-  await io.handlers['connection']?.(socket);
-}
-
-let consume: MockInstance;
-let findConversation: MockInstance;
-let userExists: MockInstance;
-beforeEach(() => {
-  chains.length = 0;
-  consume = vi.spyOn(connectionLimiter, 'consume').mockResolvedValue(new RateLimiterRes());
-  userExists = vi.spyOn(User, 'exists').mockResolvedValue({ _id: 'u1' } as never);
-  findConversation = vi.spyOn(Conversation, 'findByIdWithPopulate').mockResolvedValue(conversation as never);
-});
-
-describe('createSocket', () => {
-  it('accepts the methods and the origin of the front', () => {
-    createSocket({ server: true } as unknown as HttpServer);
-
-    expect(Server).toHaveBeenCalledWith(
-      { server: true },
-      { cors: { methods: ['GET', 'POST'], origin: 'http://localhost:3000' } },
-    );
-  });
-
-  it('logs an error thrown while connecting instead of crashing', async () => {
-    const error = new Error('Mongo down');
-    userExists.mockRejectedValueOnce(error);
-
-    await connect(clientSocket());
-
-    expect(logError).toHaveBeenCalledWith({}, 'ERROR - socket onConnection', error);
-  });
-});
-
-describe('connection guards', () => {
-  it('tells a visitor over 10 connections per second when to retry, and disconnects them', async () => {
-    const limited = new RateLimiterRes(0, 750);
-    consume.mockRejectedValueOnce(limited);
-    const socket = clientSocket();
-
-    await connect(socket);
-
-    expect(socket.emit).toHaveBeenCalledExactlyOnceWith('blocked', { 'retry-ms': 750 });
-    expect(socket.disconnect).toHaveBeenCalledOnce();
-    expect(userExists).not.toHaveBeenCalled();
-  });
-
-  it('disconnects without telling when the rate limiter fails', async () => {
-    consume.mockRejectedValueOnce(new Error('limiter failure'));
-    const socket = clientSocket();
-
-    await connect(socket);
-
-    expect(socket.emit).not.toHaveBeenCalled();
-    expect(socket.disconnect).toHaveBeenCalledOnce();
-    expect(logError).toHaveBeenCalled();
-  });
-
-  it.each([{ conversationId: FAKE_IDS.conversationId }, { userId: FAKE_IDS.userId }])(
-    'disconnects a socket without both ids: %o',
-    async (auth) => {
-      const socket = clientSocket(auth);
-
-      await connect(socket);
-
-      expect(socket.disconnect).toHaveBeenCalledOnce();
-      expect(userExists).not.toHaveBeenCalled();
+vi.mock('socket.io', () => ({
+  Server: vi.fn(
+    class {
+      on = vi.fn();
     },
-  );
+  ),
+}));
+vi.mock('../config.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  FRONT_URL: 'https://front.test',
+}));
+vi.mock('./greet.ts', () => ({ greetVisitor: vi.fn() }));
+vi.mock('./reply.ts', () => ({ replyToVisitor: vi.fn() }));
 
-  it('disconnects an unknown user', async () => {
-    userExists.mockResolvedValueOnce(null);
-    const socket = clientSocket();
+beforeEach(() => {
+  vi.spyOn(rateLimiters.connectionPerIp, 'request').mockResolvedValue({ isAllowed: true });
+  vi.spyOn(UserModel, 'exists').mockResolvedValue({ _id: '0000000000000000000000a1' } as never);
+  vi.spyOn(ConversationModel, 'findByIdWithPopulate').mockResolvedValue(fakeConversation());
+});
 
-    await connect(socket);
+describe('attachChat', () => {
+  it('should let only the pages of the site connect', () => {
+    const httpServer = createServer();
 
-    expect(socket.disconnect).toHaveBeenCalledOnce();
-    expect(chains).toHaveLength(0);
-  });
+    attachChat(httpServer);
 
-  it('disconnects an unknown conversation', async () => {
-    findConversation.mockResolvedValueOnce(null);
-    const socket = clientSocket();
-
-    await connect(socket);
-
-    expect(socket.disconnect).toHaveBeenCalledOnce();
-    expect(chains).toHaveLength(0);
+    expect(Server).toHaveBeenCalledExactlyOnceWith(httpServer, {
+      cors: { methods: ['GET', 'POST'], origin: 'https://front.test' },
+    });
   });
 });
 
-describe('connected visitor', () => {
-  it('builds the init and the reply chains in order, each with errorChat', async () => {
-    await connect(clientSocket());
+describe('connectVisitor', () => {
+  it('should tell the page that it can start when it sends known ids', async () => {
+    const { disconnect, emit, socket } = fakeVisitorSocket({
+      conversationId: '0000000000000000000000c1',
+      userId: '0000000000000000000000a1',
+    });
 
-    const [init, reply] = chains;
-    expect(init?.conversation).toBe(conversation);
-    expect(init?.errorMiddlewares).toStrictEqual([errorChatMiddleware]);
-    expect(init?.middlewares).toStrictEqual([
-      createInitMessageMiddleware,
-      setInitBooleanMiddleware,
-      setQuestionIdMiddleware,
-      setResponseIdMiddleware,
-      findTextResponsesMiddleware,
-      findButtonsMiddleware,
-      findInputMiddleware,
-      sendResponseMiddleware,
-    ]);
-    expect(reply?.errorMiddlewares).toStrictEqual([errorChatMiddleware]);
-    expect(reply?.middlewares).toStrictEqual([
-      rateLimitSocketMiddleware,
-      checkBanIpSocketMiddleware,
-      rateLimiteOneReplyAtTimeMiddleware,
-      validateUserMessageMiddleware,
-      createMessageMiddleware,
-      waitingMessageMiddleware,
-      populateConversationMiddleware,
-      checkUserMessageMiddleware,
-      findIntentMiddleware,
-      setQuestionIdMiddleware,
-      changeLanguageMiddleware,
-      execActionsMiddleware,
-      setResponseIdMiddleware,
-      findTextResponsesMiddleware,
-      llmResponseMiddleware,
-      findButtonsMiddleware,
-      findInputMiddleware,
-      sendResponseMiddleware,
-    ]);
+    await connectVisitor(socket);
+
+    expect(emit).toHaveBeenCalledExactlyOnceWith('ready', {
+      conversationId: '0000000000000000000000c1',
+      userId: '0000000000000000000000a1',
+    });
+    expect(disconnect).not.toHaveBeenCalled();
   });
 
-  it('emits ready, and sends responses and stream chunks through the socket', async () => {
-    const socket = clientSocket();
+  it('should tell the page when to try again when its IP connects too often', async () => {
+    vi.spyOn(rateLimiters.connectionPerIp, 'request').mockResolvedValue({
+      isAllowed: false,
+      isFirstRefusal: true,
+      retryAfterMs: 750,
+    });
+    const { disconnect, emit, socket } = fakeVisitorSocket();
 
-    await connect(socket);
-    await socket.sendResponses?.([{ content: 'hi' }]);
-    await socket.sendStream?.('m1', 'partial', false);
+    await connectVisitor(socket);
 
-    expect(socket.emit.mock.calls).toStrictEqual([
-      ['ready', FAKE_IDS],
-      ['send_responses', [{ content: 'hi' }]],
-      ['send_stream', { content: 'partial', isDone: false, messageId: 'm1' }],
-    ]);
+    expect(emit).toHaveBeenCalledExactlyOnceWith('blocked', { 'retry-ms': 750 });
+    expect(disconnect).toHaveBeenCalledOnce();
   });
 
-  it('on send_userMessage, runs the reply chain', async () => {
-    const socket = clientSocket();
-    await connect(socket);
+  it.each([
+    ['no conversation id', { userId: '0000000000000000000000a1' }],
+    ['no user id', { conversationId: '0000000000000000000000c1' }],
+    ['an object as user id', { conversationId: '0000000000000000000000c1', userId: { $ne: null } }],
+  ])('should disconnect the page, without reading the database, when it sends %s', async (_case, auth) => {
+    const findUser = vi.spyOn(UserModel, 'exists');
+    const { disconnect, socket } = fakeVisitorSocket(auth);
 
-    await socket.handlers['send_userMessage']?.({ text: 'Hello' });
+    await connectVisitor(socket);
 
-    expect(chains[1]?.execute).toHaveBeenCalledWith({ text: 'Hello' });
-    expect(chains[0]?.execute).not.toHaveBeenCalled();
+    expect(disconnect).toHaveBeenCalledOnce();
+    expect(findUser).not.toHaveBeenCalled();
+  });
+
+  it('should disconnect the page when its user is unknown', async () => {
+    vi.spyOn(UserModel, 'exists').mockResolvedValue(null);
+    const { disconnect, socket } = fakeVisitorSocket();
+
+    await connectVisitor(socket);
+
+    expect(disconnect).toHaveBeenCalledOnce();
+  });
+
+  it('should disconnect the page when its conversation is unknown', async () => {
+    vi.spyOn(ConversationModel, 'findByIdWithPopulate').mockResolvedValue(null);
+    const { disconnect, socket } = fakeVisitorSocket();
+
+    await connectVisitor(socket);
+
+    expect(disconnect).toHaveBeenCalledOnce();
+  });
+
+  it('should disconnect the page, without rejecting, when the database fails', async () => {
+    vi.spyOn(UserModel, 'exists').mockRejectedValue(new Error('Mongo down'));
+    const { disconnect, socket } = fakeVisitorSocket();
+
+    await connectVisitor(socket);
+
+    expect(disconnect).toHaveBeenCalledOnce();
+  });
+});
+
+describe('enterConversation', () => {
+  it('should greet the visitor in the conversation of their page', async () => {
+    const newConversation = fakeConversation();
+    vi.spyOn(ConversationModel, 'findByIdWithPopulate').mockResolvedValue(newConversation);
+    const visitor = { conversation: fakeConversation(), socket: fakeSocket() };
+
+    await enterConversation(fakeVisitorSocket().socket, visitor, {
+      conversationId: '0000000000000000000000c2',
+      language: 'fr',
+    });
+
+    expect(ConversationModel.findByIdWithPopulate).toHaveBeenCalledExactlyOnceWith('0000000000000000000000c2');
+    expect(visitor.conversation).toBe(newConversation);
+    expect(greetVisitor).toHaveBeenCalledExactlyOnceWith(visitor, 'fr');
+  });
+
+  it.each(['de', { $ne: 'en' }])('should ignore the language %j, which the site does not speak', async (language) => {
+    const visitor = { conversation: fakeConversation(), socket: fakeSocket() };
+
+    await enterConversation(fakeVisitorSocket().socket, visitor, {
+      conversationId: '0000000000000000000000c1',
+      language,
+    });
+
+    expect(greetVisitor).toHaveBeenCalledExactlyOnceWith(visitor, undefined);
+  });
+
+  it('should only change the conversation when the visitor is incognito', async () => {
+    const newConversation = fakeConversation();
+    vi.spyOn(ConversationModel, 'findByIdWithPopulate').mockResolvedValue(newConversation);
+    const visitor = { conversation: fakeConversation(), socket: fakeSocket() };
+
+    await enterConversation(fakeVisitorSocket().socket, visitor, {
+      conversationId: '0000000000000000000000c2',
+      incognitoMode: true,
+    });
+
+    expect(visitor.conversation).toBe(newConversation);
+    expect(greetVisitor).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no payload', null],
+    ['a malformed id', { conversationId: 'abc' }],
+    ['an object as id', { conversationId: { $ne: null } }],
+  ])('should disconnect the page, without reading the database, when it sends %s', async (_case, payload) => {
+    const { disconnect, socket } = fakeVisitorSocket();
+
+    await enterConversation(socket, { conversation: fakeConversation(), socket: fakeSocket() }, payload);
+
+    expect(disconnect).toHaveBeenCalledOnce();
+    expect(ConversationModel.findByIdWithPopulate).not.toHaveBeenCalled();
+  });
+
+  it('should disconnect the page when the conversation is unknown', async () => {
+    vi.spyOn(ConversationModel, 'findByIdWithPopulate').mockResolvedValue(null);
+    const { disconnect, socket } = fakeVisitorSocket();
+    const visitor = { conversation: fakeConversation(), socket: fakeSocket() };
+
+    await enterConversation(socket, visitor, { conversationId: '0000000000000000000000c2' });
+
+    expect(disconnect).toHaveBeenCalledOnce();
+    expect(greetVisitor).not.toHaveBeenCalled();
+  });
+
+  it('should disconnect the page, without rejecting, when the database fails', async () => {
+    vi.spyOn(ConversationModel, 'findByIdWithPopulate').mockRejectedValue(new Error('Mongo down'));
+    const { disconnect, socket } = fakeVisitorSocket();
+    const visitor = { conversation: fakeConversation(), socket: fakeSocket() };
+
+    await enterConversation(socket, visitor, { conversationId: '0000000000000000000000c2' });
+
+    expect(disconnect).toHaveBeenCalledOnce();
   });
 });

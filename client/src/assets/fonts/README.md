@@ -5,13 +5,13 @@ One family, [Iosevka Charon Mono](https://github.com/be5invis/Iosevka), under th
 | File                                 | Holds                                                                                          |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------- |
 | `latin-400.woff2`, `latin-700.woff2` | the Latin subsets of the package, untouched                                                    |
-| `icons-400.woff2`                    | the signs that the interface draws in one weight: `← → ↓ ↗ ↵ ↻ ⋮ ≡`. The menu sign `≡` is bold |
+| `icons-400.woff2`                    | the icons that the interface draws in one weight: `← → ↓ ↗ ↵ ↻ ⋮ ≡`. The menu icon `≡` is bold |
 
-`src/styles/fonts.css` declares them, and `src/components/Glyph` names the signs. Latin has `↓` too, thicker in bold: its declared range leaves it out, so that the arrows keep the same line.
+`src/styles/fonts.css` declares them, and `src/ui/Glyph` names the icons. Latin has `↓` too, thicker in bold: its declared range leaves it out, so that the arrows keep the same line.
 
-## Add a sign
+## Add an icon
 
-The package keeps these signs in its math subsets, 82 kB for the regular one. The commands below cut out the ones we use. They need Python: `pip install fonttools==4.69.1 brotli==1.2.1`, in a virtual environment.
+The package keeps these characters in its math subsets, 82 kB for the regular one. The commands below cut out the ones we use. They need Python: `pip install fonttools==4.69.1 brotli==1.2.1`, in a virtual environment.
 
 ```sh
 npm pack @fontsource/iosevka-charon-mono@5.3.1
@@ -29,4 +29,4 @@ pyftmerge --output-file=icons.ttf arrows.ttf menu.ttf
 fonttools ttLib.woff2 compress -o icons-400.woff2 icons.ttf
 ```
 
-Then add the code of the sign to both `unicode-range` of the icons in `src/styles/fonts.css`: `glyphs.test.ts` fails when a glyph is in no declared range.
+Then add the code of the icon to both `unicode-range` of the icons in `src/styles/fonts.css`: `glyphs.test.ts` fails when a glyph is in no declared range.

@@ -1,7 +1,4 @@
-/**
- * The media queries of the page, which jsdom does not have. test/setup.ts installs this one: no query matches, until a
- * test says which ones do.
- */
+/** The media queries, which jsdom does not have. test/setup.ts installs them: none matches until a test says which. */
 import { act } from '@testing-library/react';
 
 let matchingQueries: readonly string[] = [];
@@ -16,7 +13,7 @@ export const fakeMatchMedia = (query: string) => ({
   removeEventListener: changes.removeEventListener.bind(changes),
 });
 
-/** Makes these queries match, and no other. The components that follow a query learn it, as in a browser. */
+/** Makes these queries match, and no other. */
 export function matchQueries(...queries: string[]): void {
   matchingQueries = queries;
   act(() => {

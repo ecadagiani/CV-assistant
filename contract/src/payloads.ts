@@ -180,8 +180,9 @@ export type LanguageSource = 'detection' | 'request';
  * 2. `send_stream`, several times: the text of that response so far, `isDone` with the last one;
  * 3. `send_responses` without `keepWaiting`, with `completesResponseId`: the complete message. Its first response has the
  *    id of step 1 and replaces it, the layouts that the LLM displays follow, with the final buttons and input.
- * When the LLM fails after some text is shown, step 3 is an error response with a new id, and the text stays. When no
- * text is shown, or the LLM ends without any, the error response takes the id of step 1 and replaces the empty one.
+ * When the LLM fails after some text is shown, step 3 is an error response with a new id, and the text stays: /api/start
+ * then gives back the text and the error, as two responses of one message, each with its own id. When no text is shown,
+ * or the LLM ends without any, the error response takes the id of step 1 and replaces the empty one, also in /api/start.
  */
 export type ServerResponses<DateValue = string> = {
   buttons?: ChatButton[] | undefined;
@@ -228,6 +229,6 @@ export type StreamChunk = {
   content: string;
   /** The text is complete: the complete message follows, with its layouts, its buttons and its input. */
   isDone: boolean;
-  /** The id of the response in `send_responses`. */
+  /** The id of the response that streams, as in `completesResponseId`. Pages opened before a deploy read this name. */
   messageId: string;
 };

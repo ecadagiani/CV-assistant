@@ -1,26 +1,27 @@
-/**
- * The page of a message that the LLM answered: the knowledges of its question, and the tools the LLM called.
- */
-import { fakeId, FALLBACK_COUNT } from './fakeData.ts';
-import { expect, openSignedIn, test } from './fixtures.ts';
+/** The page of a message that the LLM answered. */
+import { fakeId } from './helpers/fakeData.ts';
+import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
-// the first message after the fallbacks
-const LLM_MESSAGE = `#/messages/${fakeId(3, FALLBACK_COUNT)}`;
+const MESSAGE_ID = fakeId('messages', 0);
 
-test('links an LLM message to the knowledges retrieved for its question', async ({ page }) => {
-  await openSignedIn(page, LLM_MESSAGE);
+test('links the knowledge entries retrieved for the question', async ({ api, page }) => {
+  const knowledges = [fakeId('knowledges', 0), fakeId('knowledges', 1)];
+  api.db.messages = [{ _id: MESSAGE_ID, knowledges }];
+  await openSignedIn(page, `#/messages/${MESSAGE_ID}`);
 
-  for (const id of [fakeId(4, 0), fakeId(4, 1)]) {
+  for (const id of knowledges) {
     await expect(page.getByRole('link', { exact: true, name: id })).toHaveAttribute('href', `#/knowledges/${id}`);
   }
 });
 
-test('shows the tools that the LLM called, with their input', async ({ page }) => {
-  await openSignedIn(page, LLM_MESSAGE);
+test('shows the tools that the LLM called, with their input', async ({ api, page }) => {
+  const toolCalls = [{ input: { query: 'Robin climbs' }, name: 'search_knowledge' }];
+  api.db.messages = [{ _id: MESSAGE_ID, toolCalls }];
+  await openSignedIn(page, `#/messages/${MESSAGE_ID}`);
 
   await expect(page.getByText('Tool calls')).toBeVisible();
   // from its opening bracket: the JSON of the whole message, below, holds the calls too
   await expect(
-    page.getByText(/^\[\s*\{\s*"input": \{\s*"query": "A sample search"\s*\},\s*"name": "search_knowledge"/),
+    page.getByText(/^\[\s*\{\s*"input": \{\s*"query": "Robin climbs"\s*\},\s*"name": "search_knowledge"/),
   ).toBeVisible();
 });

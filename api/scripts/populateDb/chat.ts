@@ -1,170 +1,109 @@
+import { SUPPORTED_LANGUAGES } from '@cv-assistant/contract/constants.ts';
+import { addMilliseconds, addSeconds } from 'date-fns';
 import _ from 'lodash';
 
-import { PAYLOADS } from '#resources/constants/payloads.ts';
-import { QUESTION_ID } from '#resources/constants/questionId.ts';
-import { RESPONSE_ID } from '#resources/constants/responseId.ts';
+import type { ConversationDocument } from '../../src/models/conversation.ts';
+import type { MessageContent } from './messages.ts';
 
-import type { UserDocument } from '../../src/models/user/index.ts';
-
-import { selectRandomButtons, translateButtons } from '../../src/chat/middlewares/findButtons/index.ts';
-import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
-import { getResponse } from '../../src/controllers/responsesController/responses/index.ts';
+import { INPUT_TYPE, MODEL_SIZE } from '../../src/constants.ts';
+import { selectRandomButtons, translateButton } from '../../src/controllers/responsesController/buttons.ts';
 import { getSettings } from '../../src/controllers/settingController/index.ts';
-import Conversation from '../../src/models/conversation/index.ts';
-import Message from '../../src/models/message/index.ts';
-import User from '../../src/models/user/index.ts';
-import { createLLMMessage, createMessage } from './messages.ts';
+import { ConversationModel } from '../../src/models/conversation.ts';
+import { LlmLimiterModel } from '../../src/models/llmLimiter.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
+import { UserModel } from '../../src/models/user.ts';
+import { getLlmAnswer, getPreparedAnswers, getWelcome, LLM_ANSWER, LLM_QUESTION } from './messages.ts';
 
-async function createRandomUser(date: Date) {
-  const user = new User();
-  user.createdAt = date;
-  user.updatedAt = date;
-  await user.save();
-  return user;
-}
+const SECONDS_BETWEEN_MESSAGES = 5;
 
-async function createRandomConversation(user: UserDocument, date: Date) {
-  const conversation = new Conversation({
-    ip: {
-      address: _.times(4, () => Math.floor(Math.random() * 256)).join('.'),
-      city: 'Paris',
-      country: 'FR',
-      region: 'France',
-    },
-    language: Math.random() < 0.5 ? 'en' : 'fr',
+/** Writes the chat of a new visitor on a past date. It calls neither Dialogflow, nor the LLM, nor Redis. */
+export async function createRandomChat(date: Date): Promise<void> {
+  const language = _.sample(SUPPORTED_LANGUAGES);
+  const user = new UserModel({ createdAt: date });
+  const conversation = new ConversationModel({
+    createdAt: date,
+    ip: { address: _.times(4, () => _.random(0, 255)).join('.'), city: 'Paris', country: 'FR', region: 'France' },
+    language,
     user: user._id,
     userAgent: 'Mozilla/5.0',
   });
-  conversation.createdAt = date;
-  conversation.updatedAt = date;
-  await conversation.save();
   user.conversations.push(conversation._id);
-  await user.save();
-  return conversation;
+
+  const { limiter, semanticCaches } = await buildLlmUsage(conversation);
+  const contents = [
+    getWelcome(language),
+    ...getPreparedAnswers(language),
+    ...semanticCaches.map((semanticCache) => getLlmAnswer(semanticCache, language)),
+  ];
+  const messages = contents.map((content, index) =>
+    buildMessage(content, conversation, addSeconds(date, index * SECONDS_BETWEEN_MESSAGES)),
+  );
+  conversation.messages = messages.map(({ _id }) => _id);
+
+  await Promise.all([
+    user.save(),
+    conversation.save(),
+    limiter.save(),
+    MessageModel.bulkSave(messages),
+    SemanticCacheModel.bulkSave(semanticCaches),
+  ]);
 }
 
-export async function createRandomChat(date: Date) {
-  const { LLM_LARGE_MODEL_USER_LIMIT, LLM_SLIM_MODEL_USER_LIMIT } = await getSettings(
+/** What a random number of LLM answers leave: a semantic cache for each one, and the limiter that counts them. */
+async function buildLlmUsage({ createdAt, ip, language, user }: ConversationDocument) {
+  const settings = await getSettings(
+    'LLM_LARGE_MODEL',
     'LLM_LARGE_MODEL_USER_LIMIT',
+    'LLM_SLIM_MODEL',
     'LLM_SLIM_MODEL_USER_LIMIT',
   );
-  const numMessages = _.random(2, 6);
-  const numLLMMessages = _.random(0, LLM_LARGE_MODEL_USER_LIMIT + LLM_SLIM_MODEL_USER_LIMIT);
-  const user = await createRandomUser(date);
-  const conversation = await createRandomConversation(user, date);
+  const largeModelLimit = settings.LLM_LARGE_MODEL_USER_LIMIT;
+  const slimModelLimit = settings.LLM_SLIM_MODEL_USER_LIMIT;
+  const answerCount = _.random(0, largeModelLimit + slimModelLimit);
+  // the slim model takes over once the quota of the large one is used
+  const largeModelCount = Math.min(answerCount, largeModelLimit);
+  const slimModelCount = answerCount - largeModelCount;
 
-  const initiateMessage = new Message({
-    buttons: translateButtons(selectRandomButtons(3, {})),
-    conversation: conversation._id,
-    input: {
-      type: INPUT_TYPE.DEFAULT,
-    },
-    language: conversation.language,
-    questionId: QUESTION_ID.Q_INITIATE,
-    receivedAt: new Date(),
-    repliedAt: new Date(Date.now() + 20),
-    responseId: RESPONSE_ID.R_FIRST_WELCOME,
-    responses: getResponse(RESPONSE_ID.R_FIRST_WELCOME)({ language: conversation.language }),
-    userMessage: {
-      type: USER_MESSAGE_TYPE.INITIATE,
-    },
-  });
-  initiateMessage.createdAt = date;
-  initiateMessage.updatedAt = date;
-  await initiateMessage.save();
-  conversation.messages.push(initiateMessage._id);
-  await conversation.save();
-
-  const messages = [
-    {
-      payload: PAYLOADS.DEGREE,
-      questionId: QUESTION_ID.Q_DEGREE,
-      responseId: RESPONSE_ID.R_DEGREE,
-      responsesFunction: getResponse(RESPONSE_ID.R_DEGREE),
-      userTextEn: 'What are your degrees?',
-      userTextFr: 'Quels sont vos diplômes ?',
-    },
-    {
-      payload: PAYLOADS.SUMMARY,
-      questionId: QUESTION_ID.Q_SUMMARY,
-      responseId: RESPONSE_ID.R_SUMMARY,
-      responsesFunction: getResponse(RESPONSE_ID.R_SUMMARY),
-      userTextEn: 'Can you give me a summary?',
-      userTextFr: 'Pouvez-vous me donner un résumé ?',
-    },
-    {
-      payload: PAYLOADS.ALL_POSSIBILITIES,
-      questionId: QUESTION_ID.Q_ALL_POSSIBILITIES,
-      responseId: RESPONSE_ID.R_ALL_POSSIBILITIES,
-      responsesFunction: getResponse(RESPONSE_ID.R_ALL_POSSIBILITIES),
-      userTextEn: 'What are all the possibilities?',
-      userTextFr: 'Quelles sont toutes les possibilités ?',
-    },
-    {
-      payload: PAYLOADS.PRICING,
-      questionId: QUESTION_ID.Q_PRICE,
-      responseId: RESPONSE_ID.R_PRICE,
-      responsesFunction: getResponse(RESPONSE_ID.R_PRICE),
-      userTextEn: 'What are your rates?',
-      userTextFr: 'Quels sont vos tarifs ?',
-    },
-    {
-      questionId: QUESTION_ID.Q_TIMELINE,
-      responseId: RESPONSE_ID.R_TIMELINE,
-      responsesFunction: getResponse(RESPONSE_ID.R_TIMELINE),
-      userTextEn: 'Can you show me the timeline?',
-      userTextFr: 'Pouvez-vous me montrer la chronologie ?',
-    },
-    {
-      payload: PAYLOADS.SKILLS,
-      questionId: QUESTION_ID.Q_SKILLS,
-      responseId: RESPONSE_ID.R_SKILLS,
-      responsesFunction: getResponse(RESPONSE_ID.R_SKILLS),
-      userTextEn: 'What are your skills?',
-      userTextFr: 'Quelles sont vos compétences ?',
-    },
-    {
-      questionId: QUESTION_ID.Q_WELCOME,
-      responseId: RESPONSE_ID.R_HELLO,
-      responsesFunction: getResponse(RESPONSE_ID.R_HELLO),
-      userTextEn: 'Hello',
-      userTextFr: 'Bonjour',
-    },
+  const models = [
+    ..._.times(largeModelCount, () => ({ model: settings.LLM_LARGE_MODEL, modelSize: MODEL_SIZE.LARGE })),
+    ..._.times(slimModelCount, () => ({ model: settings.LLM_SLIM_MODEL, modelSize: MODEL_SIZE.SLIM })),
   ];
+  return {
+    limiter: new LlmLimiterModel({
+      createdAt,
+      ipAddress: ip?.address,
+      largeModelCount,
+      largeModelLimit,
+      slimModelCount,
+      slimModelLimit,
+      user,
+    }),
+    semanticCaches: models.map(
+      (model) =>
+        new SemanticCacheModel({
+          ...model,
+          createdAt,
+          question: LLM_QUESTION,
+          responses: [{ language, response: LLM_ANSWER }],
+        }),
+    ),
+  };
+}
 
-  for (let i = 0; i < numMessages; i++) {
-    const randomMessage = _.sample(messages);
-    if (!randomMessage) throw new TypeError('No message to pick from');
-    const randomTimeIncrement = Math.floor(Math.random() * 3000) + 2000; // Random time increment between 2sec to 5sec
-    const messageDate = new Date(date.getTime() + randomTimeIncrement * (i + 1));
-
-    await createMessage({
-      conversation,
-      date: messageDate,
-      payload: randomMessage.payload,
-      questionId: randomMessage.questionId,
-      responseId: randomMessage.responseId,
-      responsesFunction: randomMessage.responsesFunction,
-      userTextEn: randomMessage.userTextEn,
-      userTextFr: randomMessage.userTextFr,
-    });
-  }
-
-  // Randomly add 0 to 3 LLM messages
-  for (let j = 0; j < numLLMMessages; j++) {
-    const randomTimeIncrement = Math.floor(Math.random() * 3000) + 2000; // Random time increment between 2sec to 5sec
-    const messageDate = new Date(date.getTime() + randomTimeIncrement * (numMessages + j + 1));
-
-    await createLLMMessage({
-      conversation,
-      date: messageDate,
-      responseText: 'llm response',
-      userText: 'Random user question',
-    });
-  }
-
-  conversation.updatedAt = date;
-  await conversation.save();
-
-  console.log(`Created ${String(numMessages + numLLMMessages)} messages on ${date.toISOString()}`);
+function buildMessage(
+  { answerTimeMs, ...content }: MessageContent,
+  { _id: conversation, language }: ConversationDocument,
+  receivedAt: Date,
+) {
+  return new MessageModel({
+    ...content,
+    buttons: selectRandomButtons(3, {}).map(translateButton),
+    conversation,
+    createdAt: receivedAt,
+    input: { type: INPUT_TYPE.DEFAULT },
+    language,
+    receivedAt,
+    repliedAt: addMilliseconds(receivedAt, answerTimeMs),
+  });
 }

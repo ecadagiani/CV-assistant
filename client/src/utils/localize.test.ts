@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { localize } from './localize.ts';
+import { localize } from './localize';
 
 describe('localize', () => {
   it.each([
     ['fr', 'Compétences'],
     ['en', 'Skills'],
-  ] as const)('reads a text in both languages in the one of the page, %s', (language, expected) => {
+  ] as const)('should give the text in %s when it comes in both languages', (language, expected) => {
     expect(localize({ en: 'Skills', fr: 'Compétences' }, language)).toBe(expected);
   });
 
-  it('gives a text in one language as it is', () => {
+  it('should give the text as it is when it comes in one language', () => {
     expect(localize('Compétences', 'en')).toBe('Compétences');
   });
 });

@@ -1,5 +1,5 @@
 /** What the page says to the head, for the tests that only change a part of it. */
-import type { HeadInput, HeadPalette } from '../../src/head/types.ts';
+import type { HeadInput, HeadPalette } from '../../src/headEngine/types';
 
 /** The same color everywhere: a test reads it on any part of the scene. */
 export const plainPalette = (color: `#${string}`): HeadPalette => ({
@@ -14,7 +14,7 @@ export const plainPalette = (color: `#${string}`): HeadPalette => ({
 /** The head on the right of a page of 1440 × 900 pixels, at rest. */
 export const HEAD_INPUT: HeadInput = {
   activity: 'idle',
-  isCalm: false,
+  isStill: false,
   palette: plainPalette('#000000'),
   places: {
     caret: { x: 200, y: 850 },

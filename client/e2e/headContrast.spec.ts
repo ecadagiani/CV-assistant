@@ -1,15 +1,16 @@
-/** The text that stands over the room of the head, whose light and shadows are only known once they are drawn. */
+/** The contrast of the text over the head and its room, whose colors only the drawn image tells. */
 import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import { expectActivity, HEAD_TEST_TIMEOUT, HEAD_WAIT, needWebgl2 } from './headPage.ts';
-import { visibleLines } from './headSlot.ts';
-import { askAndWait, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
-import { contrast, readPixels } from './pixels.ts';
-import { testWith } from './testWith.ts';
+import { openPageAt } from './helpers/chatPage.ts';
+import { expectActivity, HEAD_TEST_TIMEOUT, HEAD_WAIT, needWebgl2, waitForFade } from './helpers/headPage.ts';
+import { visibleLines } from './helpers/headSlot.ts';
+import { contrast, readPixels } from './helpers/pixels.ts';
+import { askAndWait, SHORT_ANSWER_QUESTION, startRealisticApi } from './helpers/realisticApi.ts';
+import { testWith } from './helpers/test.ts';
 
-const test = testWith(startPageApi);
+const test = testWith(startRealisticApi);
 
 test.describe.configure(HEAD_TEST_TIMEOUT);
 test.use({ hasWebgl2: true });
@@ -18,14 +19,14 @@ test.beforeEach(async ({ browserName, page }) => {
   await needWebgl2(page, browserName);
 });
 
-/** What the text stands on, without its underlines. */
+/** Leaves only what is behind the letters and their underlines. */
 const WITHOUT_TEXT = `#chat-container * {
   border-color: transparent !important;
   color: transparent !important;
   text-decoration-color: transparent !important;
 }`;
 
-/** The lines whose contrast with what is behind them is too low, but for a few of their pixels. */
+/** The lines with a contrast under 4.5, the minimum of WCAG for a text, on more than a twentieth of their pixels. */
 async function paleLines(page: Page) {
   const lines = await visibleLines(page);
   const { colorAt, height, width } = await readPixels(page, { style: WITHOUT_TEXT });
@@ -41,31 +42,32 @@ async function paleLines(page: Page) {
     .filter((line) => line.contrast < 4.5);
 }
 
+async function expectReadableLines(page: Page) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    // the language that is not in use is the palest text of the page, and the two are not at the same place
+    for (const language of ['Français', 'English']) {
+      await page.getByRole('radio', { name: language }).check();
+      // the room changes color a moment after the text
+      await expect.poll(() => paleLines(page), HEAD_WAIT).toStrictEqual([]);
+    }
+  }
+}
+
 for (const [width, height] of [
   [320, 568],
   [390, 844],
   [620, 900],
   [768, 1024],
 ] as const) {
-  test(`leaves every line its contrast at ${String(width)} × ${String(height)}`, async ({ page }) => {
-    await openPage(page, width, height);
+  test(`keeps every line readable at ${String(width)} × ${String(height)}, in both themes`, async ({ page }) => {
+    await openPageAt(page, width, height);
     await expectActivity(page, 'idle');
-    await page.waitForTimeout(700); // it fades in
+    await waitForFade(page);
+    await expectReadableLines(page);
 
-    const checkContrast = async () => {
-      for (const colorScheme of ['light', 'dark'] as const) {
-        await page.emulateMedia({ colorScheme });
-        // the language that is not in use is the palest text of the page, and each one has its place
-        for (const language of ['Français', 'English']) {
-          await page.getByRole('radio', { name: language }).check();
-          // the head draws its room again a moment after the text has changed its colors
-          await expect.poll(() => paleLines(page), HEAD_WAIT).toStrictEqual([]);
-        }
-      }
-    };
-    await checkContrast();
-    // the name goes up beside the language
-    await askAndWait(page, SHORT_QUESTION);
-    await checkContrast();
+    // the name then moves up beside the languages
+    await askAndWait(page, SHORT_ANSWER_QUESTION);
+    await expectReadableLines(page);
   });
 }

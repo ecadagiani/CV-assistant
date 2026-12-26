@@ -1,69 +1,48 @@
+/** The email that npm run build --workspace email last built: its French texts come from its template. */
 import { describe, expect, it } from 'vitest';
 
-import { FRONT_URL } from '../../config/index.ts';
 import { renderContactEmail } from './contactEmail.ts';
 
-const contact = { body: 'Hello', email: 'visitor@example.test', name: 'Visitor', userId: 'user-1' };
+const contact = { body: 'Hello', email: 'sam@example.test', name: 'Sam', userId: 'user-1' };
 
 describe('renderContactEmail', () => {
-  it('shows who wrote, their message, a reply link and the link to their conversations', () => {
-    const html = renderContactEmail(contact);
-
-    expect(html).toContain('<strong>Visitor</strong> vous a envoyé un message');
-    expect(html).toMatch(/<p[^>]*>\s*Hello\s*<\/p>/u);
-    expect(html).toContain('href="mailto:visitor@example.test"');
-    expect(html).toContain(
-      `href="${FRONT_URL}?userId=&quot;user-1&quot;&amp;allConversations=true&amp;incognito=true"`,
-    );
-    expect(html).toContain('>visitor@example.test</a');
+  it.each([
+    ['the name of the visitor', '<strong>Sam</strong> vous a envoyé un message'],
+    ['the message', 'Hello'],
+    ['the address of the visitor', '>sam@example.test</a'],
+    ['a link to reply', 'href="mailto:sam@example.test"'],
+    [
+      'a link to the conversations of the visitor',
+      'href="http://localhost:3000?userId=user-1&amp;allConversations=true&amp;incognito=true"',
+    ],
+  ])('should show %s', (_content, html) => {
+    expect(renderContactEmail(contact)).toContain(html);
   });
 
-  it('fills every placeholder of the template', () => {
+  it('should leave no placeholder of the template', () => {
     expect(renderContactEmail(contact)).not.toMatch(/\{\{\w+\}\}/u);
   });
 
-  it('escapes each field once, and shows an entity that the visitor typed as they typed it', () => {
-    const html = renderContactEmail({
-      ...contact,
-      body: "a <b>lead</b> & l'équipe, or &amp; in HTML",
-      name: "O'Neil",
-    });
-
-    expect(html).toContain('a &lt;b&gt;lead&lt;/b&gt; &amp; l&#39;équipe, or &amp;amp; in HTML');
-    expect(html).toContain('<strong>O&#39;Neil</strong>');
+  it.each([
+    ['message', { body: '<img src=x onerror=alert(1)>' }, '&lt;img src=x onerror=alert(1)&gt;'],
+    ['name', { name: "<b>Sam</b> O'Neil" }, '<strong>&lt;b&gt;Sam&lt;/b&gt; O&#39;Neil</strong>'],
+    ['address', { email: '"><script>' }, 'href="mailto:&quot;&gt;&lt;script&gt;"'],
+    ['user id', { userId: '"><script>' }, '?userId=&quot;&gt;&lt;script&gt;&amp;'],
+  ])('should show the markup of the %s as text when a visitor types some', (_field, typed, html) => {
+    expect(renderContactEmail({ ...contact, ...typed })).toContain(html);
   });
 
-  it('lets no field add markup to the email', () => {
-    const html = renderContactEmail({
-      body: '<img src=x onerror=alert(1)>',
-      email: '"><script>alert(1)</script>',
-      name: '<b>Visitor</b>',
-      userId: '"><script>',
-    });
-
-    expect(html).not.toContain('<img');
-    expect(html).not.toContain('<script');
-    expect(html).not.toContain('<b>');
-    expect(html).toContain('href="mailto:&quot;&gt;&lt;script&gt;');
+  it('should show an HTML entity as the visitor typed it', () => {
+    expect(renderContactEmail({ ...contact, body: '&amp; in HTML' })).toContain('&amp;amp; in HTML');
   });
 
-  it('keeps the line breaks of the message', () => {
+  it('should keep the line breaks of the message', () => {
     const html = renderContactEmail({ ...contact, body: 'First line\n\nSecond paragraph' });
 
     expect(html).toContain('First line<br /><br />Second paragraph');
   });
 
-  it('does not fill a placeholder that a visitor typed', () => {
-    const html = renderContactEmail({ ...contact, body: 'my {{email}}', name: '{{body}}' });
-
-    expect(html).toContain('my {{email}}');
-    expect(html).toContain('<strong>{{body}}</strong>');
-  });
-
-  it('leaves the name and the address empty when the visitor gave none', () => {
-    const html = renderContactEmail({ ...contact, email: undefined, name: undefined });
-
-    expect(html).toContain('<strong></strong> vous a envoyé un message');
-    expect(html).toContain('href="mailto:"');
+  it('should show a placeholder that the visitor typed', () => {
+    expect(renderContactEmail({ ...contact, body: 'my {{email}}' })).toContain('my {{email}}');
   });
 });

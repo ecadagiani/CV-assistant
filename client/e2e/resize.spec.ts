@@ -1,21 +1,29 @@
-/** What the visitor reads stays on the page when the page changes its size, played against the real client. */
+/** What the visitor reads stays in view when the page changes size: a window, a phone that turns, a keyboard. */
 import { expect } from '@playwright/test';
 
-import { ask, boxOf, chat, chatInput, exchangeOf, reply } from './chatPage.ts';
-import { pretendTouchScreen } from './formApi.ts';
-import { headSlot } from './headSlot.ts';
-import { askAndWait, askLongQuestion, holdAnswer, openPage, SHORT_QUESTION, startPageApi } from './pageApi.ts';
-import { expectAtTop, restingPlace, wheel } from './scroll.ts';
-import { testWith } from './testWith.ts';
+import { ask, boxOf, chat, chatInput, exchangeOf, openPageAt, suggestedReply } from './helpers/chatPage.ts';
+import { headSlot } from './helpers/headSlot.ts';
+import {
+  askAndWait,
+  askForLongAnswer,
+  holdAnswer,
+  SHORT_ANSWER,
+  SHORT_ANSWER_QUESTION,
+  startRealisticApi,
+} from './helpers/realisticApi.ts';
+import { distanceToEnd, expectAtTop, waitForScrollEnd, wheel } from './helpers/scroll.ts';
+import { testWith } from './helpers/test.ts';
+import { pretendTouchScreen } from './helpers/touchScreen.ts';
 
-const QUESTIONS = ['How does Alex draw a harbor?', 'With which compass?', 'And in the fog?'];
-const [FIRST = '', SECOND = '', LAST = ''] = QUESTIONS;
+const FIRST_QUESTION = 'How does Alex draw a harbor?';
+const SECOND_QUESTION = 'With which compass?';
+const LAST_QUESTION = 'And in the fog?';
 
-/** A phone, straight then turned. */
+/** A phone, upright then turned. */
 const PORTRAIT = { height: 844, width: 390 };
 const LANDSCAPE = { height: 390, width: 844 };
 
-const test = testWith(startPageApi);
+const test = testWith(startRealisticApi);
 
 for (const [from, to] of [
   [LANDSCAPE, PORTRAIT],
@@ -28,30 +36,41 @@ for (const [from, to] of [
     { height: 900, width: 1440 },
   ],
 ] as const) {
-  const name = `${String(from.width)} × ${String(from.height)} and ${String(to.width)} × ${String(to.height)}`;
-  test(`keeps the question of a long answer under the head between ${name}`, async ({ api, page }) => {
-    await openPage(page, from.width, from.height);
-    await askLongQuestion(page, api, LAST);
+  const sizes = `${String(from.width)} × ${String(from.height)} to ${String(to.width)} × ${String(to.height)}`;
+  test(`keeps the question of a long answer under the head from ${sizes} and back`, async ({ api, page }) => {
+    await openPageAt(page, from.width, from.height);
+    await askForLongAnswer(page, api, LAST_QUESTION);
 
     for (const size of [to, from]) {
       await page.setViewportSize(size);
       await expect(headSlot(page)).toBeVisible();
-      await expectAtTop(page, LAST);
+      await expectAtTop(page, LAST_QUESTION);
     }
   });
 }
+
+test('keeps the end of the conversation in view when the page gets shorter or narrower', async ({ page }) => {
+  await openPageAt(page, 1440, 900);
+  for (let count = 0; count < 5; count += 1) await askAndWait(page, SHORT_ANSWER_QUESTION);
+
+  for (const size of [
+    { height: 500, width: 1440 },
+    { height: 500, width: 860 },
+    { height: 800, width: 390 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect.poll(() => distanceToEnd(page)).toBeLessThanOrEqual(1);
+    await expect(chat(page).getByText(SHORT_ANSWER).last()).toBeInViewport();
+  }
+});
 
 test('gives the place of the head to the text while a keyboard is open, then goes back to the question', async ({
   api,
   page,
 }) => {
-  // a phone: Playwright gives a coarse pointer to Chromium only
-  await page.addInitScript(() => {
-    const matches = window.matchMedia.bind(window);
-    window.matchMedia = (query) => matches(query === '(pointer: coarse)' ? 'all' : query);
-  });
-  await openPage(page, 390, 844);
-  await askLongQuestion(page, api, LAST);
+  await pretendTouchScreen(page);
+  await openPageAt(page, 390, 844);
+  await askForLongAnswer(page, api, LAST_QUESTION);
   const html = page.locator('html');
   await chatInput(page).focus();
   await expect(html).not.toHaveAttribute('data-keyboard');
@@ -59,24 +78,24 @@ test('gives the place of the head to the text while a keyboard is open, then goe
   await page.setViewportSize({ height: 500, width: 390 });
   await expect(html).toHaveAttribute('data-keyboard');
   await expect(headSlot(page)).toHaveCount(0);
-  await expect(reply(page, 'Skills')).toBeHidden();
-  await expect(chat(page).getByText(LAST)).toBeInViewport({ ratio: 1 });
+  await expect(suggestedReply(page, 'Skills')).toBeHidden();
+  await expect(chat(page).getByText(LAST_QUESTION)).toBeInViewport({ ratio: 1 });
 
   await page.setViewportSize({ height: 844, width: 390 });
   await expect(html).not.toHaveAttribute('data-keyboard');
   await expect(headSlot(page)).toBeVisible();
-  await expectAtTop(page, LAST);
+  await expectAtTop(page, LAST_QUESTION);
 });
 
-test('keeps in place the exchange that a visitor reads above, whatever the width', async ({ api, page }) => {
-  await openPage(page, 1440, 900);
-  for (const question of QUESTIONS) await askLongQuestion(page, api, question);
-  // the end of the first answer, then the second question
-  const second = chat(page).getByText(SECOND);
-  const third = (await chat(page).getByText(LAST).boundingBox())?.y ?? NaN;
-  await wheel(page, ((await second.boundingBox())?.y ?? NaN) - third - 200);
-  const first = chat(page).locator('section').filter({ hasText: FIRST });
-  const place = async () => (await first.boundingBox())?.y ?? NaN;
+test('keeps in place the exchange that a visitor reads further up, whatever the width', async ({ api, page }) => {
+  await openPageAt(page, 1440, 900);
+  for (const question of [FIRST_QUESTION, SECOND_QUESTION, LAST_QUESTION]) await askForLongAnswer(page, api, question);
+  // to the end of the first answer, with the second question under it
+  const lastY = (await chat(page).getByText(LAST_QUESTION).boundingBox())?.y ?? NaN;
+  const secondY = (await chat(page).getByText(SECOND_QUESTION).boundingBox())?.y ?? NaN;
+  await wheel(page, secondY - lastY - 200);
+  const exchange = chat(page).locator('section').filter({ hasText: FIRST_QUESTION });
+  const place = async () => (await exchange.boundingBox())?.y ?? NaN;
 
   for (const size of [
     { height: 900, width: 1000 },
@@ -85,114 +104,119 @@ test('keeps in place the exchange that a visitor reads above, whatever the width
   ]) {
     const before = await place();
     await page.setViewportSize(size);
-    await page.waitForTimeout(300); // the end of a scroll that would move it
+    await page.waitForTimeout(300); // long enough for a scroll that would move it
     expect(Math.abs((await place()) - before)).toBeLessThanOrEqual(1);
   }
 });
 
-test('goes back to a short answer that the visitor has touched once their phone is straight again', async ({
-  page,
-}) => {
-  await openPage(page, PORTRAIT.width, PORTRAIT.height);
-  await askAndWait(page, SHORT_QUESTION);
-  const exchange = exchangeOf(page, SHORT_QUESTION);
+test('goes back to a short answer that the visitor tapped, once their phone is upright again', async ({ page }) => {
+  await openPageAt(page, PORTRAIT.width, PORTRAIT.height);
+  await askAndWait(page, SHORT_ANSWER_QUESTION);
+  const exchange = exchangeOf(page, SHORT_ANSWER_QUESTION);
   const { y } = await boxOf(exchange);
-  // a press, as to open an event: the next moves of the page can be theirs
-  await exchange.click();
+  await exchange.click(); // as to open an event: the next scroll could be theirs
 
   for (const size of [LANDSCAPE, PORTRAIT]) {
     await page.setViewportSize(size);
-    await restingPlace(page);
+    await waitForScrollEnd(page);
   }
+
   expect(Math.abs((await boxOf(exchange)).y - y)).toBeLessThanOrEqual(1);
 });
 
-test('stays at the question that the visitor has touched when Safari shows the start of the conversation in a turn', async ({
+test('stays at the question that the visitor tapped, even when Safari jumps to the first message as a phone turns', async ({
   api,
   page,
 }) => {
-  // on an iPhone, a text that was as high as the page is already back at its start when the page learns that it has
-  // turned: Safari must lay it out at its new width before its new height
+  // On an iPhone that turns, a text as high as the page is already back at its start when the page hears about it:
+  // Safari must apply the new width before the new height.
   await page.addInitScript(() => {
     window.addEventListener('resize', () => {
       document.querySelector('#message-list')?.scrollTo({ behavior: 'instant', top: 0 });
     });
   });
-  await openPage(page, PORTRAIT.width, PORTRAIT.height);
+  await openPageAt(page, PORTRAIT.width, PORTRAIT.height);
   const answer = holdAnswer(api);
-  await ask(page, LAST);
-  await answer.finish(8); // it fits in the page of a phone that is straight, and not in the other one
-  await expect(reply(page, 'Skills')).toBeVisible();
-  await expectAtTop(page, LAST);
-  await exchangeOf(page, LAST).click();
+  await ask(page, LAST_QUESTION);
+  await answer.finish(8); // it fits in the page of an upright phone, not of a turned one
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
+  await expectAtTop(page, LAST_QUESTION);
+  await exchangeOf(page, LAST_QUESTION).click();
 
   for (const size of [LANDSCAPE, PORTRAIT]) {
     await page.setViewportSize(size);
-    await restingPlace(page);
-    await expectAtTop(page, LAST);
+    await waitForScrollEnd(page);
+    await expectAtTop(page, LAST_QUESTION);
   }
 });
 
 test('keeps in place what a visitor reads above a short answer while their phone turns', async ({ api, page }) => {
-  await openPage(page, PORTRAIT.width, PORTRAIT.height);
-  await askLongQuestion(page, api, FIRST);
-  await askAndWait(page, SHORT_QUESTION);
+  await openPageAt(page, PORTRAIT.width, PORTRAIT.height);
+  await askForLongAnswer(page, api, FIRST_QUESTION);
+  await askAndWait(page, SHORT_ANSWER_QUESTION);
   await wheel(page, -200);
-  const exchange = exchangeOf(page, FIRST);
+  const exchange = exchangeOf(page, FIRST_QUESTION);
   const { y } = await boxOf(exchange);
 
   for (const size of [LANDSCAPE, PORTRAIT]) {
     await page.setViewportSize(size);
-    await restingPlace(page);
+    await waitForScrollEnd(page);
     expect(Math.abs((await boxOf(exchange)).y - y)).toBeLessThanOrEqual(1);
   }
 });
 
-test('keeps in sight the question that a visitor has started to pass when their phone turns', async ({ api, page }) => {
-  await openPage(page, PORTRAIT.width, PORTRAIT.height);
-  await askLongQuestion(page, api, FIRST);
-  await askLongQuestion(page, api, LAST);
+test('keeps in view the question that a visitor has started to scroll past when their phone turns', async ({
+  api,
+  page,
+}) => {
+  await openPageAt(page, PORTRAIT.width, PORTRAIT.height);
+  await askForLongAnswer(page, api, FIRST_QUESTION);
+  await askForLongAnswer(page, api, LAST_QUESTION);
   await wheel(page, 40);
 
-  // under the head, the question starts lower than the whole text of a phone that is turned, between the bars of Safari
+  // what the bars of Safari leave to a turned phone: less than the height of the head above the question
   await page.setViewportSize({ height: 292, width: 844 });
-  await restingPlace(page);
-  await expect(chat(page).getByText(LAST)).toBeInViewport({ ratio: 1 });
+
+  await waitForScrollEnd(page);
+  await expect(chat(page).getByText(LAST_QUESTION)).toBeInViewport({ ratio: 1 });
 });
 
-test('keeps in place an answer that a visitor has started to read when a keyboard makes the window shorter', async ({
+test('keeps in place an answer that a visitor has started to read when a keyboard opens, then closes', async ({
   api,
   page,
 }) => {
   await pretendTouchScreen(page);
-  await openPage(page, PORTRAIT.width, PORTRAIT.height);
-  await askLongQuestion(page, api, FIRST);
-  await askLongQuestion(page, api, LAST);
+  await openPageAt(page, PORTRAIT.width, PORTRAIT.height);
+  await askForLongAnswer(page, api, FIRST_QUESTION);
+  await askForLongAnswer(page, api, LAST_QUESTION);
   await wheel(page, 150);
-  const question = chat(page).getByText(LAST);
+  const question = chat(page).getByText(LAST_QUESTION);
   const { y } = await boxOf(question);
   await chatInput(page).focus();
 
   // the text takes the place of the head, then gives it back
-  for (const [height, nbHeads] of [
+  for (const [height, headCount] of [
     [430, 0],
     [PORTRAIT.height, 1],
   ] as const) {
     await page.setViewportSize({ height, width: PORTRAIT.width });
-    await expect(headSlot(page)).toHaveCount(nbHeads);
-    await restingPlace(page);
+    await expect(headSlot(page)).toHaveCount(headCount);
+    await waitForScrollEnd(page);
     expect(Math.abs((await boxOf(question)).y - y)).toBeLessThanOrEqual(1);
   }
 });
 
-test('does not take the turn of a phone for a visitor who leaves the answer that they read', async ({ api, page }) => {
-  await openPage(page, PORTRAIT.width, PORTRAIT.height);
-  // little text above the question: the page moves up in landscape, where the head needs less room
-  await askAndWait(page, SHORT_QUESTION);
+test('does not mistake a phone that turns for a visitor who scrolls away from a growing answer', async ({
+  api,
+  page,
+}) => {
+  await openPageAt(page, PORTRAIT.width, PORTRAIT.height);
+  // with so little text above the question, the page scrolls up in landscape, where the head needs less room
+  await askAndWait(page, SHORT_ANSWER_QUESTION);
   const answer = holdAnswer(api);
-  await ask(page, LAST);
+  await ask(page, LAST_QUESTION);
   await answer.write(40);
-  await expectAtTop(page, LAST);
+  await expectAtTop(page, LAST_QUESTION);
   await wheel(page, 60);
 
   let count = 40;
@@ -201,7 +225,7 @@ test('does not take the turn of a phone for a visitor who leaves the answer that
     count += 5;
     await answer.write(count);
     await expect(chat(page).getByText(`Buoy ${String(count)}.`)).toBeAttached();
-    await page.waitForTimeout(300); // the scroll event of the browser
+    await page.waitForTimeout(300); // the scroll event comes later
     await expect(page.getByRole('button', { name: 'New answer' })).toHaveCount(0);
   }
   await expect(headSlot(page)).toBeVisible();

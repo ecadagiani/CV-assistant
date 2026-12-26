@@ -1,58 +1,74 @@
-import type { AdminWriteError } from '@cv-assistant/contract/admin.ts';
 import type { CookieOptions, Request, Response } from 'express';
 
 import express from 'express';
 
-import { IS_PRODUCTION } from '../../config/index.ts';
+import { IS_PRODUCTION } from '../../config.ts';
 import {
   createSession,
   destroySession,
   isSessionLoginEnabled,
+  MIN_PRODUCTION_PASSWORD_LENGTH,
   SESSION_DURATION_MS,
-} from '../../controllers/adminController/auth/index.ts';
-import { loginBody } from '../../controllers/adminController/requestSchemas/index.ts';
-import { logError } from '../../utils/logger/index.ts';
-import { attemptAdminLogin } from '../shared/index.ts';
-import actionsRouter from './actions.ts';
+} from '../../controllers/adminController/auth.ts';
+import { loginBodySchema } from '../../controllers/adminController/requestSchemas/index.ts';
+import { logError } from '../../utils/logger.ts';
+import { attemptAdminLogin } from '../adminAuth.ts';
+import { actionsRouter } from './actions.ts';
+import { collectionRouter } from './collectionRouter/index.ts';
+import { sendError } from './errors.ts';
 import {
-  ADMIN_COOKIE_PATH,
-  ADMIN_SESSION_COOKIE,
   handleAdminError,
-  noStore,
+  preventCaching,
   readSessionToken,
+  refuseCrossOriginWrites,
   requireAdmin,
-  sameOriginWrites,
+  SESSION_COOKIE,
 } from './middlewares.ts';
-import resourceRouter from './resourceRouter/index.ts';
 
 const COOKIE_OPTIONS: CookieOptions = {
   httpOnly: true,
-  path: ADMIN_COOKIE_PATH,
+  path: '/api/admin',
   sameSite: 'strict',
   secure: IS_PRODUCTION,
 };
 
-function sendError(res: Response, status: number, error: string): void {
-  res.status(status).json({ error } satisfies AdminWriteError);
-}
+export const adminRouter = express.Router();
 
-/**
- * POST /api/admin/session { username, password }: 204 with the session cookie, 400, 401, 429 or 503.
- * A body other than exactly these two strings answers 400, without counting a failed login.
- */
+adminRouter.use(preventCaching, refuseCrossOriginWrites);
+adminRouter.post('/session', login);
+
+adminRouter.use(requireAdmin);
+
+adminRouter.get('/session', (_req, res) => {
+  res.status(204).end();
+});
+
+adminRouter.delete('/session', (req, res) => {
+  destroySession(readSessionToken(req.headers.cookie));
+  res.clearCookie(SESSION_COOKIE, COOKIE_OPTIONS);
+  res.status(204).end();
+});
+
+// before `/:collection`, which would catch /meta and /stats
+adminRouter.use(actionsRouter);
+adminRouter.use(collectionRouter);
+
+adminRouter.use(handleAdminError);
+
 async function login(req: Request, res: Response): Promise<void> {
   const ip = req.ip ?? 'undefined';
   if (!isSessionLoginEnabled()) {
-    void logError({}, `Admin login unavailable from IP ${ip}: ADMIN_PASSWORD has fewer than 16 characters`);
-    sendError(res, 503, 'Login disabled: ADMIN_PASSWORD must have at least 16 characters in production');
+    const rule = `ADMIN_PASSWORD must have at least ${String(MIN_PRODUCTION_PASSWORD_LENGTH)} characters in production`;
+    logError({}, `Admin login disabled, asked from IP ${ip}: ${rule}`);
+    sendError(res, 503, `Login disabled: ${rule}. Set a longer one in the .env of the server, then restart the API.`);
     return;
   }
-  const outcome = await attemptAdminLogin(ip, loginBody.safeParse(req.body).data, 'session');
+  const outcome = await attemptAdminLogin(ip, loginBodySchema.safeParse(req.body).data, 'session');
   switch (outcome.status) {
     case 'accepted':
-      // the session the browser held before, if any, ends with the new login
-      destroySession(readSessionToken(req));
-      res.cookie(ADMIN_SESSION_COOKIE, createSession(), { ...COOKIE_OPTIONS, maxAge: SESSION_DURATION_MS });
+      // the browser may still hold the cookie of an older session
+      destroySession(readSessionToken(req.headers.cookie));
+      res.cookie(SESSION_COOKIE, createSession(), { ...COOKIE_OPTIONS, maxAge: SESSION_DURATION_MS });
       res.status(204).end();
       return;
     case 'blocked':
@@ -67,31 +83,3 @@ async function login(req: Request, res: Response): Promise<void> {
       return;
   }
 }
-
-/** Mounted under /api/admin. Every response is `no-store`, and a cross-origin write is refused. */
-const adminRouter = express.Router();
-adminRouter.use(noStore, sameOriginWrites);
-
-adminRouter.post('/session', login);
-
-// every route declared below needs a session
-adminRouter.use(requireAdmin);
-
-adminRouter.get('/session', (_req, res) => {
-  res.status(204).end();
-});
-
-adminRouter.delete('/session', (req, res) => {
-  destroySession(readSessionToken(req));
-  res.clearCookie(ADMIN_SESSION_COOKIE, COOKIE_OPTIONS);
-  res.status(204).end();
-});
-
-// the fixed routes first: `/:resource` would catch /meta and /stats
-adminRouter.use(actionsRouter);
-adminRouter.use(resourceRouter);
-
-// last: the error middleware of every route above
-adminRouter.use(handleAdminError);
-
-export default adminRouter;

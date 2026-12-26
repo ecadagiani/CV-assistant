@@ -5,29 +5,18 @@ import type { ThemePreference } from 'src/constants/theme';
 import { THEME_PREFERENCES } from 'src/constants/theme';
 import { safeLocalStorage } from 'src/utils/safeLocalStorage';
 
-/** A place in the local storage for a setting that can only be one of `values`: anything else found there is ignored. */
-function settingStorage<Value>(values: readonly Value[]) {
+/** A setting that the browser keeps from one visit to the next. A saved value that is not in `values` is ignored. */
+function savedSetting<Value>(key: string, initialValue: Value, values: readonly Value[]) {
   const storage = createJSONStorage<Value>(() => safeLocalStorage);
-  return {
-    ...storage,
-    getItem(key: string, initialValue: Value): Value {
-      const saved = storage.getItem(key, initialValue);
-      return values.includes(saved) ? saved : initialValue;
-    },
+  const getItem = (): Value => {
+    const saved = storage.getItem(key, initialValue);
+    return values.includes(saved) ? saved : initialValue;
   };
+  // read before the first render, or the page would flash the initial value
+  return atomWithStorage<Value>(key, initialValue, { ...storage, getItem }, { getOnInit: true });
 }
 
-// The settings of the visitor. Read before the first render (getOnInit), so that the page never shows another choice.
+/** public/theme.js reads this key too. */
+export const themePreferenceState = savedSetting<ThemePreference>('theme', 'system', THEME_PREFERENCES);
 
-/** Also read by public/theme.js, which knows this key and these values. */
-export const themePreferenceState = atomWithStorage<ThemePreference>(
-  'theme',
-  'system',
-  settingStorage(THEME_PREFERENCES),
-  { getOnInit: true },
-);
-
-/** Whether the face stands still. */
-export const isFaceFrozenState = atomWithStorage('isFaceFrozen', false, settingStorage([false, true]), {
-  getOnInit: true,
-});
+export const isFaceFrozenState = savedSetting('isFaceFrozen', false, [false, true]);

@@ -1,7 +1,4 @@
-/**
- * The modal dialogs, which jsdom does not have: enough of them for a dialog to open and to close. test/setup.ts installs
- * them. The focus, Escape and the page behind the dialog belong to the browser: the browser tests check them.
- */
+/** jsdom has no modal dialogs: these ones open and close, no more. The browser tests check the focus and Escape. */
 import { act } from '@testing-library/react';
 
 export function installModalDialogs(): void {
@@ -9,7 +6,7 @@ export function installModalDialogs(): void {
     close(this: HTMLDialogElement) {
       if (!this.open) return;
       this.open = false;
-      // later, as in a browser: the dialog may be open again when its listeners learn that it was closed
+      // later, as in a browser: the dialog can be open again when it is told that it was closed
       setTimeout(() => {
         act(() => {
           this.dispatchEvent(new Event('close'));

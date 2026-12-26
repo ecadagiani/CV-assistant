@@ -1,12 +1,10 @@
 export type PausableTimeout = {
   pause: () => void;
-  /** Goes on with the time that was left: what was spent stays spent. */
   resume: () => void;
   /** In ms. */
   timeLeft: () => number;
 };
 
-/** Calls `onEnd` once `ms` milliseconds have passed, without the time spent in pause. */
 export function startPausableTimeout(onEnd: () => void, ms: number): PausableTimeout {
   let left = ms;
   let resumedAt = 0;

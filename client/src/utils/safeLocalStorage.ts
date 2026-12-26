@@ -1,6 +1,6 @@
 /**
- * Runs an access to the local storage, and gives null when it throws: a browser that blocks site data throws a
- * SecurityError on `window.localStorage` itself, and a full storage a QuotaExceededError on a write.
+ * Gives null when the storage throws: a browser that blocks site data refuses `window.localStorage` itself, and a full
+ * storage refuses a write.
  */
 function tryStorage<Result>(access: (storage: Storage) => Result): null | Result {
   try {

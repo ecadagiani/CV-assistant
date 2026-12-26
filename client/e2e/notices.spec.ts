@@ -1,32 +1,33 @@
-/** What stands above the input, played against the real client: its line of notices, and the replies. */
+/** The line above the input, where the page tells the visitor about a limit, a wait or a restart. */
 import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import { ask, chat, chatInput, notice, reply, restart, sendButton } from './chatPage.ts';
-import { openPage, SKILLS_QUESTION, startFormApi } from './formApi.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat, chatInput, notice, openPage, restart, sendButton, suggestedReply } from './helpers/chatPage.ts';
+import { startFormApi } from './helpers/formApi.ts';
+import { testWith } from './helpers/test.ts';
 
 const QUESTION = 'What does Alex do on weekends?';
 
 const test = testWith(startFormApi);
 
-const line = (page: Page) => page.getByRole('status');
+/** The line itself, empty when there is nothing to tell. */
+const noticeLine = (page: Page) => page.getByRole('status');
 
-test('takes 256 characters, and counts the last 40', async ({ page }) => {
+test('accepts 256 characters, and counts down the last 40', async ({ page }) => {
   await openPage(page);
   await chatInput(page).fill('a'.repeat(215));
-  await expect(line(page)).toBeEmpty();
+  await expect(noticeLine(page)).toBeEmpty();
 
   await page.keyboard.type('a');
-  await expect(line(page)).toHaveText('40 characters left.');
+  await expect(noticeLine(page)).toHaveText('40 characters left.');
 
   await page.keyboard.type('a'.repeat(45));
-  await expect(line(page)).toHaveText('Limit reached: 256 characters.');
+  await expect(noticeLine(page)).toHaveText('Limit reached: 256 characters.');
   await expect(chatInput(page)).toHaveValue('a'.repeat(256));
 });
 
-test('keeps the text that the visitor sends during an answer', async ({ api, page }) => {
+test('keeps in the input a question sent while an answer is on its way', async ({ api, page }) => {
   await openPage(page);
   api.handlers.userMessage = () => undefined;
   await ask(page, QUESTION);
@@ -37,24 +38,15 @@ test('keeps the text that the visitor sends during an answer', async ({ api, pag
   await expect(notice(page, 'An answer is on its way. Your text is kept.')).toBeVisible();
   await expect(chatInput(page)).toHaveValue('And before?');
   await expect(sendButton(page)).toBeDisabled();
-  await api.roundTrip();
+  await api.waitForMessagesInFlight();
   expect(api.userMessages).toHaveLength(1);
 });
 
-test('sends the whole text of a reply that shows a short label', async ({ api, page }) => {
-  await openPage(page);
-  await reply(page, 'Skills').click();
-
-  await expect(chat(page).getByText(SKILLS_QUESTION)).toBeVisible();
-  await api.roundTrip();
-  expect(api.userMessages).toMatchObject([{ content: { payload: 'skills', text: SKILLS_QUESTION } }]);
-});
-
-test('gives back the conversation that a restart took away, and goes on in it', async ({ api, page }) => {
+test('gives back the conversation cleared by a restart, and continues it', async ({ api, page }) => {
   await openPage(page);
   await ask(page, QUESTION);
   await expect(chat(page).getByText('An answer to conversation-1.')).toBeVisible();
-  await expect(reply(page, 'Skills')).toBeVisible();
+  await expect(suggestedReply(page, 'Skills')).toBeVisible();
   await chatInput(page).fill('A draft');
 
   await restart(page);
@@ -64,7 +56,7 @@ test('gives back the conversation that a restart took away, and goes on in it', 
 
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(chat(page).getByText(QUESTION)).toBeVisible();
-  await expect(reply(page, 'Skills')).toBeEnabled();
+  await expect(suggestedReply(page, 'Skills')).toBeEnabled();
   await expect(chatInput(page)).toHaveValue('A draft');
 
   await ask(page, 'What did Alex do before?');
@@ -72,7 +64,7 @@ test('gives back the conversation that a restart took away, and goes on in it', 
   expect(api.startRequests).toHaveLength(2);
 });
 
-test('forgets the last conversation after five seconds', async ({ page }) => {
+test('offers to undo a restart for five seconds', async ({ page }) => {
   await page.clock.install();
   await openPage(page);
   await restart(page);
@@ -80,34 +72,36 @@ test('forgets the last conversation after five seconds', async ({ page }) => {
 
   await page.clock.runFor(5000);
 
-  await expect(line(page)).toBeEmpty();
+  await expect(noticeLine(page)).toBeEmpty();
 });
 
-test('leaves the time to undo while the visitor points at the notice, or has the focus in it', async ({ page }) => {
+test('stops the undo countdown while the notice is hovered or focused', async ({ page }) => {
   await page.clock.install();
   await openPage(page);
   await restart(page);
   const cleared = notice(page, 'Conversation cleared.');
-  const undo = page.getByRole('button', { name: 'Undo' });
-  const cell = cleared.locator('i').first();
-  await expect(cell).toHaveCSS('animation-play-state', 'running');
+  const undoButton = page.getByRole('button', { name: 'Undo' });
+  const countdownCell = cleared.locator('i').first();
+  await expect(countdownCell).toHaveCSS('animation-play-state', 'running');
 
   await cleared.hover();
-  await expect(cell).toHaveCSS('animation-play-state', 'paused');
+  await expect(countdownCell).toHaveCSS('animation-play-state', 'paused');
   await page.clock.runFor(10_000);
   await expect(cleared).toBeVisible();
 
-  // the focus comes, the pointer leaves, then comes back before the focus leaves
-  await undo.focus();
+  // the focus takes over from the mouse
+  await undoButton.focus();
   await chat(page).hover();
   await page.clock.runFor(10_000);
   await expect(cleared).toBeVisible();
-  await undo.hover();
+
+  // and the mouse from the focus
+  await undoButton.hover();
   await chatInput(page).focus();
   await page.clock.runFor(10_000);
   await expect(cleared).toBeVisible();
 
   await chat(page).hover();
   await page.clock.runFor(5000);
-  await expect(line(page)).toBeEmpty();
+  await expect(noticeLine(page)).toBeEmpty();
 });

@@ -1,85 +1,72 @@
 /**
- * Questions that a Dialogflow intent and a prepared answer covered before the LLM took them over. The agent can still
- * know the intent, and a stored conversation can still offer the button.
+ * Questions that had a prepared answer before the LLM took them over. Dialogflow can still recognize their intent, and an
+ * old conversation can still show their button.
  */
 import { describe, expect, it } from 'vitest';
 
 import { QUESTION_ID } from '#resources/constants/questionId.ts';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
-import type { Visitor } from '../helpers/chatClient.ts';
-
 import { RESPONSE_TYPE } from '../../src/constants.ts';
-import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
-import Message from '../../src/models/message/index.ts';
-import { askLlmTurns } from '../helpers/askLlm.ts';
-import { ask, connectVisitor, eventsAfter, scriptIntent, useChatServer } from '../helpers/chatClient.ts';
-import { stringParameter } from '../helpers/chatFakes.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { lastLlmRequest, scriptLlmStream } from '../helpers/fakeChatProvider.ts';
+import { useChatServer } from './helpers/chatServer.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { lastLlmRequest, scriptLlm, streamChat } from './helpers/fakeChatProvider.ts';
+import { detectDialogflowIntent, scriptIntent } from './helpers/fakeDialogflow.ts';
+import { ask, click, connectVisitor } from './helpers/visitor.ts';
 
 useTestDatabase();
 useChatServer();
 
-const LLM_ANSWER = { content: { isVerified: false, text: 'An answer.' }, type: RESPONSE_TYPE.LLM_RESPONSE };
-const SAVED_BY_LLM = { questionId: QUESTION_ID.Q_UNKNOWN, responseId: RESPONSE_ID.R_LLM };
+/** An answer that the LLM wrote, sent and stored like the one to any unknown question. */
+const LLM_RESPONSES = [{ content: { isVerified: false, text: 'An answer.' }, type: RESPONSE_TYPE.LLM_RESPONSE }];
+const STORED_LLM_ANSWER = {
+  questionId: QUESTION_ID.Q_UNKNOWN,
+  responseId: RESPONSE_ID.R_LLM,
+  responses: LLM_RESPONSES,
+};
 
-/** The complete answer of the LLM, the second event: the first one starts the stream. */
-async function completeAnswer(visitor: Visitor, content: Record<string, string>) {
-  const [[, answer]] = await Promise.all([eventsAfter(visitor, 2), ask(visitor, content)]);
-  return answer;
-}
-
-describe('questions of the removed intents', () => {
+describe('a question whose prepared answer was removed', () => {
   it.each([
-    [
-      'with parameters',
-      'question.can_work_technology',
-      'Can Robin work with Rust?',
-      stringParameter('technology', 'rust'),
-    ],
-    ['without parameters', 'question.joke', 'Tell me a joke', null],
-  ])('gives an intent that the code no longer knows to the LLM, %s', async (_case, intent, question, parameters) => {
+    ['question.can_work_technology', 'Can Robin work with Rust?', { technology: { stringValue: 'rust' } }],
+    ['question.joke', 'Tell me a joke', null],
+    ['smalltalk.greetings.hello', 'Hello there, how are you doing?', null],
+  ])('should be answered by the LLM when Dialogflow recognizes %s', async (intent, question, parameters) => {
     const visitor = await connectVisitor();
-    scriptIntent(intent, { parameters });
-    scriptLlmStream(['An answer.'], 5);
+    scriptIntent(intent, parameters);
+    scriptLlm({ texts: ['An answer.'] });
 
-    const answer = await completeAnswer(visitor, { text: question });
+    const { answer, saved } = await ask(visitor, question);
 
-    expect(answer?.responses).toMatchObject([LLM_ANSWER]);
+    expect(streamChat).toHaveBeenCalledOnce();
     expect(lastLlmRequest().messages.at(-1)).toStrictEqual({ content: question, role: 'user' });
-    await expect
-      .poll(() => Message.findOne({ conversation: visitor.conversationId }).lean())
-      .toMatchObject(SAVED_BY_LLM);
+    expect(answer.responses).toMatchObject(LLM_RESPONSES);
+    expect(saved).toMatchObject(STORED_LLM_ANSWER);
   });
 
   it.each([
     ['who_is_eden', 'Who is Robin?'],
     ['joke', 'A joke'],
-  ])('answers the text of an old button %s with the LLM', async (payload, text) => {
+  ])('should be answered by the LLM when the visitor clicks on an old button: %s', async (payload, text) => {
     const visitor = await connectVisitor();
-    scriptLlmStream(['An answer.'], 5);
+    scriptLlm({ texts: ['An answer.'] });
 
-    const answer = await completeAnswer(visitor, { payload, text });
+    const { answer, saved } = await click(visitor, { payload, text });
 
-    expect(answer?.responses).toMatchObject([LLM_ANSWER]);
-    expect(answer?.buttons).toHaveLength(3);
-    expect(DFdetectIntent).not.toHaveBeenCalled();
+    expect(detectDialogflowIntent).not.toHaveBeenCalled();
     expect(lastLlmRequest().messages.at(-1)).toStrictEqual({ content: text, role: 'user' });
-    await expect
-      .poll(() => Message.findOne({ conversation: visitor.conversationId }).lean())
-      .toMatchObject(SAVED_BY_LLM);
+    expect(answer.responses).toMatchObject(LLM_RESPONSES);
+    expect(answer.buttons).toHaveLength(3);
+    expect(saved).toMatchObject(STORED_LLM_ANSWER);
   });
 
   it.each([
     ['show_joke', { joke: 'placeholder_joke' }, 'placeholder_joke'],
     ['show_photo', {}, 'profile_picture'],
-  ])('keeps the image of the prepared answer, which the LLM displays with %s', async (name, input, id) => {
+  ])('should keep its image, which the LLM shows with %s', async (name, input, id) => {
     const visitor = await connectVisitor();
+    scriptLlm({ calls: [{ input, name }], texts: ['Here it is.'] });
 
-    const { answer } = await askLlmTurns(visitor, 'Can you show me the image?', [
-      { calls: [{ input, name }], texts: ['Here it is.'] },
-    ]);
+    const { answer } = await ask(visitor, 'Can you show me the image?');
 
     expect(answer.responses).toMatchObject([
       { content: { text: 'Here it is.' }, type: RESPONSE_TYPE.LLM_RESPONSE },

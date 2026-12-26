@@ -1,58 +1,132 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  countFilters,
+  countPages,
   isObjectId,
-  listApiPath,
-  readFilterValues,
+  listPath,
+  readFilters,
   readPage,
   readSort,
   withFilters,
   withPage,
   withSort,
-} from './listQuery.ts';
+} from './listQuery';
 
-const query = (search: string) => new URLSearchParams(search);
-const BY_DATE = { by: 'createdAt', direction: 'desc' } as const;
+const NEWEST_FIRST = { by: 'createdAt', direction: 'desc' } as const;
 const BY_KEY = { by: 'key', direction: 'asc' } as const;
 
-describe('listQuery', () => {
-  it('reads the page and the sort, with their defaults', () => {
-    expect(readPage(query(''))).toBe(1);
-    expect(readPage(query('page=3'))).toBe(3);
-    expect(readPage(query('page=-2'))).toBe(1);
-    expect(readSort(query(''), BY_DATE)).toStrictEqual(BY_DATE);
-    expect(readSort(query('sortBy=type&direction=asc'), BY_DATE)).toStrictEqual({ by: 'type', direction: 'asc' });
+describe('isObjectId', () => {
+  it.each([
+    ['64b7f0c2a1b2c3d4e5f60718', true],
+    ['64b7f0c2', false],
+    ['64b7f0c2a1b2c3d4e5f6071z', false],
+  ])('should tell whether %s is an id of MongoDB: %s', (text, isId) => {
+    expect(isObjectId(text)).toBe(isId);
+  });
+});
+
+describe('readPage', () => {
+  it.each([
+    ['page=3', 3],
+    ['', 1],
+    ['page=-2', 1],
+    ['page=abc', 1],
+  ])('should read the page of "%s" as %d', (search, page) => {
+    expect(readPage(new URLSearchParams(search))).toBe(page);
+  });
+});
+
+describe('countPages', () => {
+  it.each([
+    { pages: 3, search: '', total: 45 }, // 20 a page by default
+    { pages: 1, search: 'perPage=50', total: 45 },
+    { pages: 1, search: '', total: 0 },
+  ])('should give $pages to $total documents when the query is "$search"', ({ pages, search, total }) => {
+    expect(countPages(total, new URLSearchParams(search))).toBe(pages);
+  });
+});
+
+describe('readSort', () => {
+  it('should read the sort of the query', () => {
+    const query = new URLSearchParams('sortBy=type&direction=asc');
+
+    expect(readSort(query, NEWEST_FIRST)).toStrictEqual({ by: 'type', direction: 'asc' });
   });
 
-  it('sorts descending first, then flips the direction of the same column, back to page 1', () => {
-    const first = withSort(query('page=4'), 'type', BY_DATE);
-    expect(first.toString()).toBe('sortBy=type&direction=desc');
-    expect(withSort(first, 'type', BY_DATE).toString()).toBe('sortBy=type&direction=asc');
-    expect(withSort(withSort(first, 'type', BY_DATE), 'value', BY_DATE).toString()).toBe('sortBy=value&direction=desc');
+  it('should give the default sort when the query has none', () => {
+    expect(readSort(new URLSearchParams(), BY_KEY)).toStrictEqual({ by: 'key', direction: 'asc' });
+  });
+});
+
+describe('withSort', () => {
+  it.each([
+    { by: 'type', next: 'sortBy=type&direction=desc', search: '' },
+    { by: 'type', next: 'sortBy=type&direction=asc', search: 'sortBy=type&direction=desc' },
+    { by: 'type', next: 'sortBy=type&direction=desc', search: 'sortBy=type&direction=asc' },
+    { by: 'value', next: 'sortBy=value&direction=desc', search: 'sortBy=type&direction=asc' },
+    { by: 'createdAt', next: 'sortBy=createdAt&direction=asc', search: '' },
+  ])('should give "$next" when "$search" is sorted by $by', ({ by, next, search }) => {
+    expect(withSort(new URLSearchParams(search), by, NEWEST_FIRST).toString()).toBe(next);
   });
 
-  it('flips the default sort at the first click on its column, as its header shows it', () => {
-    expect(withSort(query(''), 'createdAt', BY_DATE).toString()).toBe('sortBy=createdAt&direction=asc');
-    expect(withSort(query(''), 'key', BY_KEY).toString()).toBe('sortBy=key&direction=desc');
+  it('should go back to the first page', () => {
+    const sorted = withSort(new URLSearchParams('page=4'), 'type', NEWEST_FIRST);
+
+    expect(sorted.get('page')).toBeNull();
+  });
+});
+
+describe('withPage', () => {
+  it('should ask for the page', () => {
+    expect(withPage(new URLSearchParams('sortBy=type'), 3).toString()).toBe('sortBy=type&page=3');
   });
 
-  it('replaces the filters, keeps the sort, and leaves page 1 out of the hash', () => {
-    const before = query('page=2&sortBy=type&direction=asc&filters.value=old&filters.active=true');
-    const after = withFilters(before, { 'createdAt.from': '2026-11-01', type: 'IP', value: ' ' });
+  it('should leave the first page out', () => {
+    expect(withPage(new URLSearchParams('sortBy=type&page=3'), 1).toString()).toBe('sortBy=type');
+  });
+});
 
-    expect(after.toString()).toBe('sortBy=type&direction=asc&filters.createdAt.from=2026-11-01&filters.type=IP');
-    expect(readFilterValues(after)).toStrictEqual({ 'createdAt.from': '2026-11-01', type: 'IP' });
-    expect(withPage(after, 3).get('page')).toBe('3');
+describe('withFilters', () => {
+  it('should replace the filters, without the empty ones', () => {
+    const query = new URLSearchParams('filters.value=old&filters.active=true');
+
+    const filtered = withFilters(query, { 'createdAt.from': '2026-11-01', type: 'IP', value: ' ' });
+
+    expect(filtered.toString()).toBe('filters.createdAt.from=2026-11-01&filters.type=IP');
   });
 
-  it('adds the default page size to the API path only, and drops an invalid page', () => {
-    expect(listApiPath('bans', query('page=2'))).toBe('/bans?page=2&perPage=20');
-    expect(listApiPath('bans', query('perPage=50'))).toBe('/bans?perPage=50');
-    expect(listApiPath('bans', query('page=abc&perPage=0&filters.type=IP'))).toBe('/bans?perPage=20&filters.type=IP');
+  it('should keep the sort and the size of the pages', () => {
+    const query = new URLSearchParams('sortBy=type&direction=asc&perPage=50&filters.type=IP');
+
+    expect(withFilters(query, {}).toString()).toBe('sortBy=type&direction=asc&perPage=50');
   });
 
-  it('tells a MongoDB id', () => {
-    expect(isObjectId('64b7f0c2a1b2c3d4e5f60718')).toBe(true);
-    expect(isObjectId('64b7f0c2')).toBe(false);
+  it('should go back to the first page', () => {
+    expect(withFilters(new URLSearchParams('page=2'), { type: 'IP' }).toString()).toBe('filters.type=IP');
+  });
+});
+
+describe('readFilters', () => {
+  it('should read the filled filters by their path', () => {
+    const query = new URLSearchParams('page=2&filters.createdAt.from=2026-11-01&filters.type=IP&filters.value=');
+
+    expect(readFilters(query)).toStrictEqual({ 'createdAt.from': '2026-11-01', type: 'IP' });
+  });
+});
+
+describe('countFilters', () => {
+  it('should count the filled filters', () => {
+    expect(countFilters(new URLSearchParams('page=2&filters.type=IP&filters.value='))).toBe(1);
+  });
+});
+
+describe('listPath', () => {
+  it.each([
+    ['page=2', '/bans?page=2&perPage=20'],
+    ['perPage=50', '/bans?perPage=50'],
+    ['page=abc&perPage=0&filters.type=IP', '/bans?perPage=20&filters.type=IP'],
+  ])('should turn "%s" into %s', (search, path) => {
+    expect(listPath('bans', new URLSearchParams(search))).toBe(path);
   });
 });

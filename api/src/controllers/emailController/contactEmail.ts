@@ -1,29 +1,25 @@
+import { chatLink } from '@cv-assistant/contract/chatLink.ts';
 import _ from 'lodash';
 import { readFileSync } from 'node:fs';
 
-import { FRONT_URL } from '../../config/index.ts';
+import { FRONT_URL } from '../../config.ts';
+
+export type ContactMessage = { body: string; email: string; name: string; userId: string };
 
 /** Built from `email/emails/NewContactSimple.tsx` by `npm run build` in `email/`, and committed. */
 // eslint-disable-next-line security/detect-non-literal-fs-filename -- path built by the code, not by a visitor
 const TEMPLATE = readFileSync(new URL(import.meta.resolve('@cv-assistant/email/dist/NewContactSimple.html')), 'utf8');
 
-type ContactEmail = {
-  body: string;
-  email: string | undefined;
-  name: string | undefined;
-  userId: string;
-};
-
-/** The HTML of the email that tells the owner of the CV about a message of the contact form. */
-export function renderContactEmail(contact: ContactEmail): string {
-  // the fields arrive as the visitor typed them: this is where they become HTML
+/** The HTML email of a contact message, with a link to the conversations of its author. */
+export function renderContactEmail({ body, email, name, userId }: ContactMessage): string {
+  // the fields are the raw text of a visitor: they become HTML here
   const values: Record<string, string> = {
-    // an email client ignores the line breaks of the text
-    body: _.escape(contact.body).replaceAll('\n', '<br />'),
-    conversationsLink: _.escape(`${FRONT_URL}?userId="${contact.userId}"&allConversations=true&incognito=true`),
-    email: _.escape(contact.email),
-    name: _.escape(contact.name),
+    // an email client ignores the line breaks of a text
+    body: _.escape(body).replaceAll('\n', '<br />'),
+    conversationsLink: _.escape(chatLink(FRONT_URL, 'userId', userId)),
+    email: _.escape(email),
+    name: _.escape(name),
   };
-  // one pass: a value that holds a placeholder is not filled again
+  // in one pass, so that a value cannot hold a placeholder
   return TEMPLATE.replaceAll(/\{\{(?<key>\w+)\}\}/gu, (placeholder, key: string) => values[key] ?? placeholder);
 }

@@ -1,49 +1,58 @@
-/** The registry of the providers and the parsing of the LLM settings. */
 import { describe, expect, it } from 'vitest';
 
-import { anthropicProvider } from './anthropic/index.ts';
+import { anthropicProvider } from './anthropic.ts';
 import { getChatProvider, getEmbeddingProvider, parseModelId, parseReasoningEffort } from './index.ts';
-import { openAiProvider } from './openai/index.ts';
+import { openAiProvider } from './openai.ts';
 import { openRouterProvider } from './openrouter/index.ts';
 
 describe('parseModelId', () => {
-  it('splits the provider from the model at the first colon', () => {
-    expect(parseModelId('openai:gpt-test')).toStrictEqual({ model: 'gpt-test', provider: 'openai' });
-    expect(parseModelId('openrouter:openai/gpt-oss-20b:free')).toStrictEqual({
-      model: 'openai/gpt-oss-20b:free',
-      provider: 'openrouter',
-    });
+  it.each([
+    ['openai:gpt-test', { model: 'gpt-test', provider: 'openai' }],
+    ['openrouter:openai/gpt-oss-20b:free', { model: 'openai/gpt-oss-20b:free', provider: 'openrouter' }],
+  ])('should split %s at its first colon', (modelId, expected) => {
+    expect(parseModelId(modelId)).toStrictEqual(expected);
   });
 
-  it.each(['gpt-test', 'mistral:large', 'anthropic:', 'toString:model'])('throws on %s', (modelId) => {
-    expect(() => parseModelId(modelId)).toThrow(`Invalid model "${modelId}": expected provider:model`);
+  it.each(['gpt-test', 'mistral:large', 'anthropic:', 'toString:model'])('should refuse %s', (modelId) => {
+    expect(() => parseModelId(modelId)).toThrow(
+      `Invalid model "${modelId}": expected provider:model, with a provider among anthropic, openai, openrouter`,
+    );
   });
 });
 
-describe('providers', () => {
-  it('gives the chat adapter of each provider', () => {
-    expect(getChatProvider('anthropic')).toBe(anthropicProvider);
-    expect(getChatProvider('openai')).toBe(openAiProvider);
-    expect(getChatProvider('openrouter')).toBe(openRouterProvider);
+describe('getChatProvider', () => {
+  it.each([
+    ['anthropic', anthropicProvider],
+    ['openai', openAiProvider],
+    ['openrouter', openRouterProvider],
+  ] as const)('should give the adapter of %s', (name, provider) => {
+    expect(getChatProvider(name)).toBe(provider);
+  });
+});
+
+describe('getEmbeddingProvider', () => {
+  it.each([
+    ['openai', openAiProvider],
+    ['openrouter', openRouterProvider],
+  ] as const)('should give the adapter of %s', (name, provider) => {
+    expect(getEmbeddingProvider(name)).toBe(provider);
   });
 
-  it('gives the embeddings of OpenAI and OpenRouter, and refuses Anthropic', () => {
-    expect(getEmbeddingProvider('openai')).toBe(openAiProvider);
-    expect(getEmbeddingProvider('openrouter')).toBe(openRouterProvider);
+  it('should refuse Anthropic, which has no embeddings', () => {
     expect(() => getEmbeddingProvider('anthropic')).toThrow('The provider anthropic has no embeddings');
   });
 });
 
 describe('parseReasoningEffort', () => {
-  it.each(['', 0, null, undefined])('reads %j as the default of the provider', (value) => {
-    expect(parseReasoningEffort(value)).toBeUndefined();
+  it('should leave the effort to the provider when the setting is empty', () => {
+    expect(parseReasoningEffort('')).toBeUndefined();
   });
 
-  it('keeps a known effort', () => {
+  it('should give an effort that the providers know', () => {
     expect(parseReasoningEffort('low')).toBe('low');
   });
 
-  it('throws on an unknown effort', () => {
+  it('should refuse any other value', () => {
     expect(() => parseReasoningEffort('fast')).toThrow('Invalid LLM_REASONING_EFFORT "fast"');
   });
 });

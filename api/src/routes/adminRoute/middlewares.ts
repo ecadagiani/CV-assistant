@@ -1,88 +1,52 @@
-import type { AdminWriteError } from '@cv-assistant/contract/admin.ts';
-import type { ErrorRequestHandler, Request, RequestHandler } from 'express';
+import type { ErrorRequestHandler, RequestHandler } from 'express';
 
-import { hasSession } from '../../controllers/adminController/auth/index.ts';
-import { logError } from '../../utils/logger/index.ts';
+import { hasSession } from '../../controllers/adminController/auth.ts';
+import { logError } from '../../utils/logger.ts';
+import { sendError } from './errors.ts';
 
-/** The session cookie, scoped to the admin routes. */
-export const ADMIN_SESSION_COOKIE = 'admin_session';
-export const ADMIN_COOKIE_PATH = '/api/admin';
+export const SESSION_COOKIE = 'admin_session';
 
-const SAFE_METHODS = new Set(['GET', 'HEAD']);
+const READ_METHODS = ['GET', 'HEAD'];
 
-/** The value of a cookie in a `Cookie` header, read by hand: undefined when absent. */
-export function readCookie(header: string | undefined, name: string): string | undefined {
-  for (const pair of header?.split(';') ?? []) {
-    const separator = pair.indexOf('=');
-    if (separator !== -1 && pair.slice(0, separator).trim() === name) {
-      const value = pair.slice(separator + 1).trim();
-      try {
-        return decodeURIComponent(value);
-      } catch {
-        return value;
-      }
-    }
-  }
-  return undefined;
+/** Reads the session cookie by hand: its token is base64url, with nothing to decode. */
+export function readSessionToken(cookieHeader: string | undefined): string | undefined {
+  const cookies = cookieHeader?.split(';').map((cookie) => cookie.trim()) ?? [];
+  const prefix = `${SESSION_COOKIE}=`;
+  return cookies.find((cookie) => cookie.startsWith(prefix))?.slice(prefix.length);
 }
 
-/** The session token the request presents, undefined without the cookie. */
-export function readSessionToken(req: Request): string | undefined {
-  return readCookie(req.headers.cookie, ADMIN_SESSION_COOKIE);
-}
+export const requireAdmin: RequestHandler = (req, res, next) => {
+  if (hasSession(readSessionToken(req.headers.cookie))) next();
+  else sendError(res, 401, 'Not logged in');
+};
 
-/** No cache, browser or proxy, keeps an admin response. */
-export const noStore: RequestHandler = (_req, res, next) => {
+export const preventCaching: RequestHandler = (_req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 };
 
-/**
- * 403 for a request other than GET or HEAD whose `Origin` names another host than `Host`. Behind nginx
- * and behind the Vite proxy of the admin in dev, `Host` carries the host of the page.
- */
-export const sameOriginWrites: RequestHandler = (req, res, next) => {
-  const { origin } = req.headers;
-  if (SAFE_METHODS.has(req.method) || origin === undefined) {
+/** Refuses a write sent by a page of another site. A proxy in front of the API must keep the `Host` of the page. */
+export const refuseCrossOriginWrites: RequestHandler = (req, res, next) => {
+  const { host, origin } = req.headers;
+  if (READ_METHODS.includes(req.method) || origin === undefined || isSameHost(origin, host)) {
     next();
     return;
   }
-  let originHost: string | undefined;
-  try {
-    originHost = new URL(origin).host;
-  } catch {
-    // `Origin: null` (sandboxed page, file URL) or garbage: another origin
-  }
-  if (originHost === undefined || originHost !== req.headers.host?.toLowerCase()) {
-    void logError(
-      {},
-      `Admin request refused: Origin ${origin} for Host ${String(req.headers.host)}, from IP ${String(req.ip)}`,
-    );
-    res.status(403).json({ error: 'Cross-origin request refused' } satisfies AdminWriteError);
-    return;
-  }
-  next();
+  logError({}, `Admin request refused: Origin ${origin} for Host ${String(host)}, from IP ${String(req.ip)}`);
+  sendError(res, 403, 'Cross-origin request refused');
 };
 
-/** 401 without a valid session cookie. */
-export const requireAdmin: RequestHandler = (req, res, next) => {
-  if (!hasSession(readSessionToken(req))) {
-    res.status(401).json({ error: 'Not logged in' } satisfies AdminWriteError);
-    return;
-  }
-  next();
-};
+export function isSameHost(origin: string, host: string | undefined): boolean {
+  // a sandboxed page sends `Origin: null`
+  return URL.canParse(origin) && new URL(origin).host === host?.toLowerCase();
+}
 
-/**
- * Last middleware of the admin router: logs the error, then answers 500 `{ error }`. Express 5 sends it the
- * rejection of an async handler.
- */
+/** Answers for the routes of the admin when they throw. */
 export const handleAdminError: ErrorRequestHandler = (error: unknown, req, res, next) => {
-  void logError({ withStdOut: true }, `Admin route error: ${req.method} ${req.originalUrl}`, error);
+  logError({ withStdOut: true }, `Admin route error: ${req.method} ${req.originalUrl}`, error);
   if (res.headersSent) {
     next(error);
     return;
   }
-  const message = error instanceof Error ? error.message : 'Internal error';
-  res.status(500).json({ error: message } satisfies AdminWriteError);
+  sendError(res, 500, error instanceof Error ? error.message : 'Internal error');
 };

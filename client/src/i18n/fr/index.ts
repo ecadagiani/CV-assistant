@@ -9,7 +9,7 @@ import input from './input';
 import skills from './skills';
 import timeline from './timeline';
 
-/** The same texts, with the spaces of the French typography: the files above are written with ordinary ones. */
+/** The same texts, with the spaces of French typography: the files above are written with ordinary ones. */
 function typeset<Texts extends Record<string, string>>(texts: Texts): Texts {
   return Object.fromEntries(Object.entries(texts).map(([key, text]) => [key, frenchSpacing(text)])) as Texts;
 }

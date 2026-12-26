@@ -1,0 +1,74 @@
+name: Operate the server
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: What to do on the production server
+        type: choice
+        required: true
+        options:
+          - restart-nginx
+          - restart-mongo
+          - restart-redis
+          - restart-all
+          - start-all
+          - stop-all
+          - renew-certificate
+
+env:
+  AWS_REGION: eu-west-3
+
+jobs:
+  operate:
+    name: ${{ inputs.operation }}
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Get the IP of this runner
+        id: ip
+        uses: haythem/public-ip@bdddd92c198b0955f0b494a8ebeac529754262ff # v1.3
+
+      # only the steps that call AWS get its key, never the actions written by others
+      - name: Open SSH to this runner
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SG_NAME: ${{ vars.AWS_SG_NAME }}
+        run: aws ec2 authorize-security-group-ingress --group-name $AWS_SG_NAME --protocol tcp --port 22 --cidr ${{ steps.ip.outputs.ipv4 }}/32
+
+      - name: Run the operation on the server
+        uses: appleboy/ssh-action@c4f70287fc37c43b14b30b407224bbbc8e8c6327 # master of 2026-08-16
+        env:
+          OPERATION: ${{ inputs.operation }}
+        with:
+          host: ${{ secrets.SSH_HOSTNAME }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: OPERATION
+          # nginx starts again even when certbot fails: the site keeps its current certificate
+          script: |
+            cd /home/ec2-user/CV-assistant || exit 1
+            compose() { docker-compose -f docker-compose.prod.yml "$@"; }
+            case $OPERATION in
+              restart-nginx) compose pull nginx && compose up -d --no-deps --force-recreate nginx && docker system prune -f ;;
+              restart-mongo) compose pull mongo && compose up -d --no-deps mongo && docker system prune -f ;;
+              restart-redis) compose pull redis && compose up -d --no-deps redis && docker system prune -f ;;
+              restart-all) compose down --remove-orphans && compose up -d ;;
+              start-all) compose up -d ;;
+              stop-all) compose stop ;;
+              renew-certificate)
+                compose stop nginx &&
+                sudo certbot certonly --force-renew --standalone -d ecadagiani.fr --non-interactive --agree-tos -m e.cadagiani@gmail.com
+                compose pull nginx && compose up -d --no-deps --force-recreate nginx && docker system prune -f ;;
+              *) echo "Unknown operation: $OPERATION" && exit 1 ;;
+            esac
+
+      - name: Close SSH to this runner
+        if: always()
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SG_NAME: ${{ vars.AWS_SG_NAME }}
+        run: aws ec2 revoke-security-group-ingress --group-name $AWS_SG_NAME --protocol tcp --port 22 --cidr ${{ steps.ip.outputs.ipv4 }}/32

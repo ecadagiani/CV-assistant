@@ -1,23 +1,27 @@
 import { describe, expect, it } from 'vitest';
 
-import { isChartEmpty } from './chartData.ts';
+import { isChartEmpty } from './chartData';
 
 describe('isChartEmpty', () => {
-  it('is empty without days, without series, or with only missing values', () => {
-    expect(isChartEmpty({ datasets: [{ data: [], label: 'a' }], labels: [], type: 'line' })).toBe(true);
-    expect(isChartEmpty({ datasets: [], labels: ['2026-11-01'], type: 'line' })).toBe(true);
-    expect(isChartEmpty({ datasets: [{ data: [null, null], label: 'a' }], labels: ['d1', 'd2'], type: 'line' })).toBe(
-      true,
-    );
+  it('should be true when there is no line', () => {
+    expect(isChartEmpty({ labels: ['2026-11-01'], lines: [], title: 'Users', type: 'line' })).toBe(true);
   });
 
-  it('is not empty with a day at 0: zero activity is a value', () => {
-    expect(isChartEmpty({ datasets: [{ data: [0], label: 'a' }], labels: ['2026-11-01'], type: 'line' })).toBe(false);
+  it.each([
+    { isEmpty: true, values: [] },
+    { isEmpty: true, values: [null, null] },
+    { isEmpty: false, values: [null, 0] },
+  ])('should be $isEmpty when a line holds $values', ({ isEmpty, values }) => {
+    const chart = { labels: ['2026-11-01', '2026-11-02'], lines: [{ label: 'Users', values }], title: 'Users' };
+
+    expect(isChartEmpty({ ...chart, type: 'line' })).toBe(isEmpty);
   });
 
-  it('is empty for a pie whose slices add up to 0', () => {
-    expect(isChartEmpty({ data: [], labels: [], type: 'pie' })).toBe(true);
-    expect(isChartEmpty({ data: [0, 0], labels: ['a', 'b'], type: 'pie' })).toBe(true);
-    expect(isChartEmpty({ data: [0, 3], labels: ['a', 'b'], type: 'pie' })).toBe(false);
+  it.each([
+    { isEmpty: true, values: [] },
+    { isEmpty: true, values: [0, 0] },
+    { isEmpty: false, values: [0, 3] },
+  ])('should be $isEmpty when the slices of a pie are $values', ({ isEmpty, values }) => {
+    expect(isChartEmpty({ labels: ['FR', 'US'], title: 'Countries', type: 'pie', values })).toBe(isEmpty);
   });
 });

@@ -1,39 +1,30 @@
+/**
+ * Fills the database of the environment with a year of random chats, so that the statistics of the admin have data. Each
+ * run adds its own: two of them can use up the LLM budget of the current month.
+ */
+import { addSeconds, eachDayOfInterval, subDays, subYears } from 'date-fns';
+import { secondsInDay } from 'date-fns/constants';
 import _ from 'lodash';
 import mongoose from 'mongoose';
 
-import { DB_HOST, DB_NAME, DB_PASSWORD, DB_PORT, DB_USERNAME } from '../src/config/index.ts';
-import initI18n from '../src/infra/i18n/index.ts';
+import { IS_PRODUCTION } from '../src/config.ts';
+import { initI18n } from '../src/infra/i18n.ts';
+import { connectToMongo } from '../src/infra/mongo.ts';
+import { mapAsync } from '../src/utils/promise.ts';
 import { createRandomChat } from './populateDb/chat.ts';
 
-// Connect to the database
-void mongoose.connect(
-  `mongodb://${String(DB_USERNAME)}:${String(DB_PASSWORD)}@${String(DB_HOST)}:${String(DB_PORT)}/${String(DB_NAME)}`,
-);
+const MAX_CHATS_PER_DAY = 10;
 
-async function populateDb() {
-  await initI18n();
+if (IS_PRODUCTION) throw new Error('Refused in production: random chats would mix with those of the visitors');
 
-  const oneYearAgo = new Date();
-  oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
+await initI18n();
+await connectToMongo();
 
-  const currentDate = new Date(oneYearAgo);
-  while (currentDate <= yesterday) {
-    const numChats = _.random(0, 10); // Random number of chats between 0 and 10
-    for (let j = 0; j < numChats; j++) {
-      const randomHour = Math.floor(Math.random() * 24);
-      const randomMinute = Math.floor(Math.random() * 60);
-      const randomSecond = Math.floor(Math.random() * 60);
-      const randomDate = new Date(currentDate);
-      randomDate.setHours(randomHour, randomMinute, randomSecond);
-      await createRandomChat(randomDate);
-    }
-    currentDate.setDate(currentDate.getDate() + 1);
-  }
-  await mongoose.connection.close();
+const now = new Date();
+for (const day of eachDayOfInterval({ end: subDays(now, 1), start: subYears(now, 1) })) {
+  const dates = _.times(_.random(0, MAX_CHATS_PER_DAY), () => addSeconds(day, _.random(0, secondsInDay - 1)));
+  await mapAsync(dates, createRandomChat);
+  console.info(`${day.toDateString()}: ${String(dates.length)} chats`);
 }
 
-populateDb().catch((error: unknown) => {
-  console.error(error);
-});
+await mongoose.disconnect();

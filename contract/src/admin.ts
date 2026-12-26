@@ -7,7 +7,7 @@ import type { AdminSemanticCacheQuery, AdminSemanticCacheResponse } from './admi
 
 export type * from './adminDocuments.ts';
 
-export type AdminResourceName =
+export type AdminCollectionName =
   'bans' | 'conversations' | 'knowledges' | 'llm-limiters' | 'messages' | 'semantic-caches' | 'settings' | 'users';
 
 /** How a list filter reads its value: `date` takes `.from` and `.to`, `enum` one of its values. */
@@ -18,29 +18,32 @@ export type AdminSort = { by: string; direction: 'asc' | 'desc' };
 
 /** GET /api/admin/meta; `defaultSorts` is the order of a list whose query names none. */
 export type AdminMeta = {
-  defaultSorts: Record<AdminResourceName, AdminSort>;
-  filters: Record<AdminResourceName, Record<string, AdminFilterType>>;
+  defaultSorts: Record<AdminCollectionName, AdminSort>;
+  filters: Record<AdminCollectionName, Record<string, AdminFilterType>>;
   frontUrl: string;
 };
 
-/** GET /api/admin/:resource: one page of documents, each holding only the list fields of its resource. */
+/** GET /api/admin/:collection: one page of documents, each holding only the fields of the list. */
 export type AdminListResponse<Doc> = { items: Doc[]; total: number };
 
 /** Body of every admin error response; `fields` maps a field path to its error, on a 400 of a write. */
 export type AdminWriteError = { error: string; fields?: Record<string, string> | undefined };
 
 /** GET /api/admin/semantic-caches/:id/nearest: the closest caches first, the cache itself left out. */
-export type AdminNearestResponse = { nearest: { _id: string; question: string; score: number }[]; totalTokens: number };
+export type AdminNearestResponse = {
+  nearest: { _id: string; distance: number; question: string }[];
+  totalTokens: number;
+};
 
-/** POST /api/admin/:resource/bulk-delete */
+/** POST /api/admin/:collection/bulk-delete */
 export type AdminBulkDeleteInput = { ids: string[] };
 export type AdminBulkDeleteResponse = { deleted: number };
 
 /** POST /api/admin/session; the session itself travels in the httpOnly cookie, never in a body. */
 export type AdminLoginInput = { password: string; username: string };
 
-// Write bodies: POST /api/admin/:resource sends the whole input, PATCH /api/admin/:resource/:id any subset
-// of it (Partial). A resource without input is read-only, or update-only for the semantic caches.
+// Write bodies: POST /api/admin/:collection sends the whole input, PATCH /api/admin/:collection/:id any subset
+// of it (Partial). A document of a collection without an input can only be read and deleted.
 
 export type AdminBanInput = {
   active?: boolean | undefined;
@@ -52,7 +55,7 @@ export type AdminBanInput = {
 export type AdminSettingInput = {
   description?: string | undefined;
   key: string;
-  /** Any JSON value; an object key starting with `$` is refused. */
+  /** A key with a default keeps its type. Any other takes any JSON value, without an object key that starts with `$`. */
   value: unknown;
 };
 
@@ -83,48 +86,42 @@ export type AdminDayIds = { date: string; ids?: Record<string, number> | undefin
 
 /**
  * GET /api/admin/stats: the figures and daily series of the dashboard. A null is what MongoDB answers for an
- * average, a minimum, a maximum or a percentile over no value, and what JSON makes of NaN.
+ * average, a minimum, a maximum or a percentile over no value.
  */
 export type AdminStats = {
+  /** In ms. The maximum, the minimum and each quartile are null on a day whose messages were never answered. */
+  answerDurationsPerDay: {
+    date: string;
+    max?: null | number | undefined;
+    min?: null | number | undefined;
+    /** The first quartile, the median and the third quartile. */
+    quartiles?: (null | number)[] | undefined;
+  }[];
   averageConversationLength: number;
-  averageConversationLengthPerDayEvolution: { average?: null | number | undefined; date: string }[];
-  ipCountryRepartition: { count: number; country: string }[];
-  messageProcessDurationPerDayEvolution?:
-    | {
-        date: string;
-        /** Null, as the minimum, the maximum and each percentile, on a day whose messages have no `repliedAt`. */
-        processDurationAvg?: null | number | undefined;
-        processDurationMax?: null | number | undefined;
-        processDurationMin?: null | number | undefined;
-        /** [firstQuartile, median, thirdQuartile] */
-        processDurationPercentile?: (null | number)[] | undefined;
-      }[]
-    | undefined;
-  nbConversations: number;
-  nbFallbackNErrorPerDayEvolution: { date: string; isError: number; isFallback: number; isLlmTimeout: number }[];
-  nbLiveConversationPerDayEvolutionLastMonth: AdminDayCount[];
-  nbLiveConversationPerDayEvolutionLastYear: AdminDayCount[];
-  /** The global limit setting minus this month's consumption: null when the setting is not a number. */
-  nbLlmLargeGenerationRemaining: null | number;
-  nbLlmResponsePerDayEvolution?:
-    { date: string; isCached: number; isLargeGenerated: number; isSlimGenerated: number }[] | undefined;
-  nbLlmSlimGenerationRemaining: null | number;
-  nbMessages: number;
-  nbNewUserPerDayEvolution: AdminDayCount[];
-  nbQuestionIdPerDayEvolution: AdminDayIds[];
-  nbResponseIdPerDayEvolution: AdminDayIds[];
-  nbUserAskContactPerDayEvolution: AdminDayCount[];
-  nbUsers: number;
-  originPerDayEvolution: { date: string; origins?: Record<string, number> | undefined }[];
-  originRepartition: { count: number; origin: string }[];
-  pricePerDayEvolution?:
-    | {
-        date: string;
-        embeddingTokens?: number | undefined;
-        largeCompletionTokens?: number | undefined;
-        nbIntentRequest?: number | undefined;
-        price?: null | number | undefined;
-        slimCompletionTokens?: number | undefined;
-      }[]
-    | undefined;
+  averageConversationLengthPerDay: { average?: null | number | undefined; date: string }[];
+  contactingUsersPerDay: AdminDayCount[];
+  conversationCount: number;
+  conversationsByCountry: { count: number; country: string }[];
+  conversationsByOrigin: { count: number; origin: string }[];
+  failuresPerDay: { date: string; errors: number; llmTimeouts: number; quotaSpent: number }[];
+  liveConversationsPerDayLastMonth: AdminDayCount[];
+  liveConversationsPerDayLastYear: AdminDayCount[];
+  /** What the global limits still allow this month, by model size. */
+  llmAnswersLeft: { large: number; slim: number };
+  /** An answer from the semantic cache counts twice: in `fromCache`, and under the size of the model that wrote it. */
+  llmAnswersPerDay: { date: string; fromCache: number; large: number; slim: number }[];
+  messageCount: number;
+  newUsersPerDay: AdminDayCount[];
+  originsPerDay: { date: string; origins?: Record<string, number> | undefined }[];
+  pricePerDay: {
+    date: string;
+    embeddingTokens?: number | undefined;
+    intentRequests?: number | undefined;
+    largeCompletionTokens?: number | undefined;
+    price?: null | number | undefined;
+    slimCompletionTokens?: number | undefined;
+  }[];
+  questionIdsPerDay: AdminDayIds[];
+  responseIdsPerDay: AdminDayIds[];
+  userCount: number;
 };

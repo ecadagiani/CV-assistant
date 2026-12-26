@@ -1,0 +1,16 @@
+{
+  "absolute": false,
+  "gitignore": true,
+  "ignore": [
+    "**/node_modules/**",
+    "**/*.{spec,test}.{ts,tsx}",
+    "admin-build/**",
+    "client-build/**",
+    "dist/**",
+    "e2e/dist/**",
+    "resources/**"
+  ],
+  "pattern": "**/*.{ts,tsx}",
+  "reporters": ["console"],
+  "threshold": 0
+}

@@ -1,16 +1,15 @@
 /** The states that every control of the page shares. */
 import { css } from 'styled-components';
 
-/** A control that explains why it does nothing carries aria-disabled: it keeps the focus, which `disabled` would lose. */
+/** A control that says why it is disabled uses aria-disabled: `disabled` would take it out of reach of the keyboard. */
 export const DISABLED = ":is(:disabled, [aria-disabled='true'])";
 export const ENABLED = ":not(:disabled, [aria-disabled='true'])";
 
-/** The text and its ground change places. */
 export const invertedColors = css`
   background: var(--ink-1);
   color: var(--panel);
 
-  /* on a text, the browser would draw the color of the page behind each letter, and hide it */
+  /* or the browser would paint the color of the page behind each letter */
   @media (forced-colors: active) {
     --ink-1: Highlight;
     --ink-2: Highlight;
@@ -20,13 +19,12 @@ export const invertedColors = css`
   }
 `;
 
-/** Under the pointer, the colors of a control are inverted. */
 export const hoverColors = css`
   border-color: var(--ink-1);
   ${invertedColors}
 `;
 
-/** The colors of a control that stands out: inverted at rest. Its ring is inside, and its signal is the one of this ground. */
+/** For a control that stands out: inverted at rest, with its focus ring inside. */
 export const fullColors = css`
   --signal: var(--signal-inverted);
 
@@ -61,14 +59,13 @@ export const disabledColors = css`
   border-color: var(--rule);
   color: var(--ink-2);
 
-  /* where the tokens leave one color for every text */
+  /* there, the tokens give every text the same color */
   @media (forced-colors: active) {
     border-color: GrayText;
     color: GrayText;
   }
 `;
 
-/** All of them, for a control that carries its colors itself. */
 export const controlColors = css`
   @media (hover: hover) {
     &${ENABLED}:hover {

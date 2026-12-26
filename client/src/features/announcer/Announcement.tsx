@@ -1,0 +1,33 @@
+import { useTranslation } from 'react-i18next';
+
+import type { AnswerMessage } from 'src/store/exchanges';
+
+import { RESPONSE_TYPE, UNREADABLE } from 'src/constants';
+import PlainMarkdown from 'src/ui/Markdown/PlainMarkdown';
+
+/** What is announced of an answer: its text, or what it shows. The content itself is read in the conversation. */
+function Announcement({ answer }: { answer: AnswerMessage }) {
+  const { t } = useTranslation();
+
+  switch (answer.type) {
+    case RESPONSE_TYPE.EVENT:
+      return answer.content.title;
+    case RESPONSE_TYPE.FILE:
+      return t('announced_file', { name: answer.content.name });
+    case RESPONSE_TYPE.IMAGE:
+      return t('announced_picture', { alt: answer.content.alt });
+    case RESPONSE_TYPE.LLM_RESPONSE:
+    case RESPONSE_TYPE.TEXT_WITH_IMAGE:
+      return <PlainMarkdown text={answer.content.text} />;
+    case RESPONSE_TYPE.SKILLS:
+      return t('Skills');
+    case RESPONSE_TYPE.TEXT_RESPONSE:
+      return <PlainMarkdown text={answer.content} />;
+    case RESPONSE_TYPE.TIMELINE:
+      return t('announced_career', { count: answer.content.events.length });
+    case UNREADABLE:
+      return t('This message cannot be displayed');
+  }
+}
+
+export default Announcement;

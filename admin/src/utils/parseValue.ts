@@ -1,30 +1,25 @@
 /**
- * The value of a setting, typed as text in a text area. The API stores it as it is sent (a Mongoose Mixed), and its
- * readers rely on its type: the LLM providers read an emptied value as the number 0.
+ * A value of any type, typed as a text: the value of a setting. The type counts, because the API stores the value as it
+ * receives it.
  */
 
-/** Reads the value typed in the form as JSON, else as a number or a boolean, else leaves it a string. */
-export function parseValue(value: string): unknown {
-  let parsedValue: unknown = value;
+/** Reads a text as JSON, else as a number, else as a boolean, else as itself. An empty text is 0. */
+export function parseValue(text: string): unknown {
   try {
-    parsedValue = JSON.parse(value);
+    return JSON.parse(text);
   } catch {
-    if (!Number.isNaN(Number(value))) {
-      parsedValue = Number(value);
-    } else if (value.toLowerCase() === 'true' || value.toLowerCase() === 'false') {
-      parsedValue = value.toLowerCase() === 'true';
-    }
+    const number = Number(text);
+    if (Number.isFinite(number)) return number; // JSON has no Infinity: it would be stored as null
+    const lowerCase = text.toLowerCase();
+    if (lowerCase === 'true') return true;
+    if (lowerCase === 'false') return false;
+    return text;
   }
-  return parsedValue;
 }
 
-/**
- * The text a stored value is edited as, which `parseValue` reads back to the same value: an object as indented
- * JSON, and a string as it is unless it would read as another type ("42", "true", ""), then quoted as JSON.
- */
+/** The text that `parseValue` reads back as the same value: `42` for a number, `"42"` in quotes for a string. */
 export function toValueText(value: unknown): string {
   if (value === undefined) return '';
   if (typeof value === 'string') return parseValue(value) === value ? value : JSON.stringify(value);
-  if (typeof value === 'number') return String(value);
   return JSON.stringify(value, null, 2);
 }

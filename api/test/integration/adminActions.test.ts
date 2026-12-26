@@ -1,85 +1,92 @@
-import type { AdminNearestResponse } from '@cv-assistant/contract/admin.ts';
+/** The routes of the admin that are not those of a collection. The statistics of its dashboard are in adminStats*.test.ts. */
+import type { AdminMeta, AdminNearestResponse } from '@cv-assistant/contract/admin.ts';
 
-/**
- * The fixed routes of the admin (src/routes/adminRoute/actions.ts): the background reindex and re-embedding,
- * and the nearest semantic caches. The dashboard stats are in adminStats.test.ts.
- */
-import mongoose from 'mongoose';
+import { Types } from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 
-import { reindexEmbeddings } from '../../src/controllers/llmController/reindex/index.ts';
-import {
-  createSemanticCache,
-  reEmbedAllSemanticCache,
-} from '../../src/controllers/llmController/semanticCache/index.ts';
-import SemanticCache from '../../src/models/semanticCache/index.ts';
-import { useAdminApi } from '../helpers/adminClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { fakeEmbedding } from '../helpers/fakeVectorStore.ts';
+import { reindexEmbeddings } from '../../src/controllers/llmController/reindex.ts';
+import { reEmbedAllSemanticCache } from '../../src/controllers/llmController/semanticCache.ts';
+import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
+import { useAdminApi } from './helpers/adminClient.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { createCache, scriptNearestCaches } from './helpers/semanticCache.ts';
 
-vi.mock(import('../../src/controllers/llmController/reindex/index.ts'), () => ({
+vi.mock('../../src/controllers/llmController/reindex.ts', () => ({
   reindexEmbeddings: vi.fn(() => Promise.resolve({ knowledgeTokens: 0, semanticCacheTokens: 0 })),
 }));
-vi.mock(import('../../src/controllers/llmController/semanticCache/index.ts'), async (importOriginal) => ({
-  ...(await importOriginal()),
+vi.mock('../../src/controllers/llmController/semanticCache.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   reEmbedAllSemanticCache: vi.fn(() => Promise.resolve(0)),
 }));
 
 useTestDatabase();
 const admin = useAdminApi();
 
-function cacheOf(question: string) {
-  return createSemanticCache({
-    language: 'en',
-    model: 'openai:test-model',
-    modelSize: 'LARGE',
-    prompt: 'prompt',
-    question,
-    questionEmbedding: fakeEmbedding(question),
-    response: `Answer to ${question}`,
+describe('GET /api/admin/meta', () => {
+  it('should give the filters and the default sort of each collection, and the URL of the chat', async () => {
+    const { body } = await admin.json<AdminMeta>('/meta');
+
+    expect(Object.keys(body.filters).sort()).toStrictEqual([
+      'bans',
+      'conversations',
+      'knowledges',
+      'llm-limiters',
+      'messages',
+      'semantic-caches',
+      'settings',
+      'users',
+    ]);
+    expect(body.filters.messages).toMatchObject({ createdAt: 'date', isError: 'boolean', isFreeText: 'boolean' });
+    expect(body.filters.messages['llm']).toStrictEqual({ enum: ['cached', 'generated', 'quota', 'timeout'] });
+    expect(body.filters.bans['type']).toStrictEqual({ enum: ['COUNTRY', 'IP', 'IP_REGEX'] });
+    expect(body.defaultSorts.conversations).toStrictEqual({ by: 'updatedAt', direction: 'desc' });
+    expect(body.defaultSorts.settings).toStrictEqual({ by: 'key', direction: 'asc' });
+    expect(body.frontUrl).toBe('http://localhost:3000'); // FRONT_URL, in vitest.config.ts
   });
-}
+});
 
-describe('background actions', () => {
-  it('starts the reindex of the embeddings and answers 202 at once', async () => {
-    const response = await admin.call('/knowledges/reindex', { method: 'POST' });
+describe('an action that embeds every text again', () => {
+  it('should start, and answer at once, when it is for the whole of Redis', async () => {
+    const { status } = await admin.call('/knowledges/reindex', { method: 'POST' });
 
-    expect(response.status).toBe(202);
+    expect(status).toBe(202);
     expect(reindexEmbeddings).toHaveBeenCalledOnce();
   });
 
-  it('starts the re-embedding of the semantic caches and answers 202 at once', async () => {
-    const response = await admin.call('/semantic-caches/re-embed', { method: 'POST' });
+  it('should start, and answer at once, when it is for the semantic caches alone', async () => {
+    const { status } = await admin.call('/semantic-caches/re-embed', { method: 'POST' });
 
-    expect(response.status).toBe(202);
+    expect(status).toBe(202);
     expect(reEmbedAllSemanticCache).toHaveBeenCalledOnce();
   });
 });
 
 describe('GET /api/admin/semantic-caches/:id/nearest', () => {
-  it('answers the caches closest to the question, nearest first, the cache itself left out', async () => {
-    const cache = await cacheOf('what are your skills');
-    const close = await cacheOf('what are your main skills');
-    const far = await cacheOf('zzz');
+  it('should give the caches that Redis finds, in the same order, without the cache itself', async () => {
+    const far = await createCache('Where do you live?');
+    const near = await createCache('What are your main skills?');
+    const cache = await createCache('What are your skills?');
+    scriptNearestCaches({ cache, distance: 0 }, { cache: near, distance: 0.1 }, { cache: far, distance: 0.4 });
 
-    const { body, status } = await admin.json<AdminNearestResponse>(`/semantic-caches/${cache._id.toString()}/nearest`);
+    const { body, status } = await admin.json<AdminNearestResponse>(`/semantic-caches/${String(cache._id)}/nearest`);
 
     expect(status).toBe(200);
-    const questions = body.nearest.map((item) => item.question);
-    expect(questions).not.toContain('what are your skills');
-    expect(questions.indexOf(close.question ?? '')).toBeLessThan(questions.indexOf(far.question ?? ''));
-    expect(body.nearest.every((item) => typeof item.score === 'number')).toBe(true);
-    expect(body.nearest.map((item) => item.score)).toStrictEqual(
-      body.nearest.map((item) => item.score).toSorted((a, b) => a - b),
-    );
-    expect(body.totalTokens).toBeGreaterThan(0);
+    expect(body).toStrictEqual({
+      nearest: [
+        { _id: String(near._id), distance: 0.1, question: 'What are your main skills?' },
+        { _id: String(far._id), distance: 0.4, question: 'Where do you live?' },
+      ],
+      totalTokens: 4, // the fake embeddings cost a token a word
+    });
   });
 
-  it('answers 404 to an absent cache, and 400 to one without question', async () => {
-    const absent = new mongoose.Types.ObjectId().toString();
-    const noQuestion = await SemanticCache.create({ responses: [] });
+  it('should answer 404 when no cache has this id, and 400 when the cache has no question', async () => {
+    const withoutQuestion = await SemanticCacheModel.create({ responses: [] });
 
-    expect((await admin.call(`/semantic-caches/${absent}/nearest`)).status).toBe(404);
-    expect((await admin.call(`/semantic-caches/${noQuestion._id.toString()}/nearest`)).status).toBe(400);
+    const { status: unknownId } = await admin.call(`/semantic-caches/${String(new Types.ObjectId())}/nearest`);
+    const { status: noQuestion } = await admin.call(`/semantic-caches/${String(withoutQuestion._id)}/nearest`);
+
+    expect(unknownId).toBe(404);
+    expect(noQuestion).toBe(400);
   });
 });

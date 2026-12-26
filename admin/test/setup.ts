@@ -1,7 +1,4 @@
-/**
- * Runs before every test file: each test starts on a blank page, and jsdom gets the browser APIs that Mantine
- * calls and jsdom lacks.
- */
+/** Runs before each test file: gives jsdom what it lacks of a browser, and each test a blank page. */
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 

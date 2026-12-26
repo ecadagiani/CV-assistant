@@ -52,11 +52,11 @@ type NewContactSimpleProps = {
 };
 
 /**
- * The email that tells the owner of the CV about a message of the contact form. `npm run build`
- * renders it once, with a `{{placeholder}}` in each prop, into `dist/NewContactSimple.html`: the API
- * fills that file (`api/src/controllers/emailController/contactEmail.ts`) and never loads React.
+ * The email that tells the owner of the CV about a message of the contact form. `npm run build` renders it once, with a
+ * `{{placeholder}}` in each prop, into `dist/NewContactSimple.html`: the API fills that file
+ * (`api/src/controllers/emailController/contactEmail.ts`) and never loads React.
  */
-export function NewContactSimple({ body, conversationsLink, email, name }: NewContactSimpleProps) {
+function NewContactSimple({ body, conversationsLink, email, name }: NewContactSimpleProps) {
   return (
     <Html>
       <Head />
@@ -99,10 +99,10 @@ export function NewContactSimple({ body, conversationsLink, email, name }: NewCo
   );
 }
 
-// shown by `npm run email:dev`
+// shown by `npm run dev --workspace email`
 NewContactSimple.PreviewProps = {
   body: 'Bonjour,\n\nJe cherche un développeur pour un projet de six mois.\nPouvons-nous en parler cette semaine ?',
-  conversationsLink: 'http://localhost:3001?userId="123456"&allConversations=true&incognito=true',
+  conversationsLink: 'http://localhost:3000?userId=123456&allConversations=true&incognito=true',
   email: 'john.doe@example.com',
   name: 'John Doe',
 } satisfies NewContactSimpleProps;

@@ -1,0 +1,31 @@
+import type { z } from 'zod';
+
+import type { ResponseTemplate } from '../../resourceShapes.ts';
+import type { DisplayedLayout } from './layouts/types.ts';
+
+import { RESPONSE_TYPE } from '../../constants.ts';
+import { cv } from './layouts/cv.ts';
+import { skills } from './layouts/skills.ts';
+import { timeline } from './layouts/timeline/index.ts';
+
+const LAYOUT_TYPES = [RESPONSE_TYPE.FILE, RESPONSE_TYPE.SKILLS, RESPONSE_TYPE.TIMELINE] as const;
+
+export type LayoutTemplate = Extract<ResponseTemplate, { type: (typeof LAYOUT_TYPES)[number] }>;
+
+export function isLayoutTemplate(template: ResponseTemplate): template is LayoutTemplate {
+  return LAYOUT_TYPES.some((type) => type === template.type);
+}
+
+export function getTemplateLayout(template: LayoutTemplate): DisplayedLayout {
+  switch (template.type) {
+    case RESPONSE_TYPE.FILE:
+      return { layout: cv, parameters: {} };
+    case RESPONSE_TYPE.SKILLS:
+      return { layout: skills, parameters: {} };
+    case RESPONSE_TYPE.TIMELINE:
+      return {
+        layout: timeline,
+        parameters: { categories: template.categories } satisfies z.output<typeof timeline.parametersSchema>,
+      };
+  }
+}

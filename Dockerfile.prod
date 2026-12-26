@@ -1,6 +1,5 @@
 # The dev tools and the dependencies of the client and the admin, installed once for their two builds
-FROM --platform=linux/arm64/v8 node:24-bookworm-slim as front_deps
-LABEL maintainer = "Eden Cadagiani <e.cadagiani@gmail.com>"
+FROM --platform=linux/arm64/v8 node:24-bookworm-slim AS front_deps
 
 WORKDIR /build
 COPY ./package.json ./package-lock.json ./.npmrc ./
@@ -8,49 +7,44 @@ COPY ./api/package.json ./api/
 COPY ./client/package.json ./client/
 COPY ./admin/package.json ./admin/
 COPY ./email/package.json ./email/
-# the payload types and constants shared with the API, a package the client and the admin bundle
+# the client and the admin bundle the contract
 COPY ./contract ./contract
-# the root holds the build tools (Vite, TypeScript), so it is installed with the two packages
+# with the root, which holds the build tools
 RUN npm ci --workspace client --workspace admin --include-workspace-root
-# client/tsconfig.json and admin/tsconfig.json extend it, and Vite 8 (Oxc) reads tsconfig.json when it transforms the code
+# the tsconfig.json of the client and of the admin extend it
 COPY ./tsconfig.base.json ./
 
 
-FROM front_deps as build_client
+FROM front_deps AS build_client
 
 ARG VITE_API_URL
-ENV VITE_API_URL $VITE_API_URL
-ENV ENVIRONMENT PRODUCTION
-# not NODE_ENV=production because vite is install in devDependencies, and build is already a production mode
+ENV VITE_API_URL=$VITE_API_URL
+ENV ENVIRONMENT=PRODUCTION
 
 COPY ./client ./client
 RUN npm run build --workspace client
 
 
-FROM front_deps as build_admin
-
-# no VITE_API_URL: the admin calls /api with a relative path, on the origin that serves it
+# without VITE_API_URL: the API serves the admin, which calls /api on its own origin
+FROM front_deps AS build_admin
 
 COPY ./admin ./admin
 RUN npm run build --workspace admin
 
 
-FROM --platform=linux/arm64/v8 node:24-bookworm-slim as production
-LABEL maintainer = "Eden Cadagiani <e.cadagiani@gmail.com>"
+FROM --platform=linux/arm64/v8 node:24-bookworm-slim AS production
+LABEL maintainer="Eden Cadagiani <e.cadagiani@gmail.com>"
 
-ENV PORT 3000
-ENV NODE_ENV production
-ENV ENVIRONMENT PRODUCTION
+ENV PORT=3000
+ENV NODE_ENV=production
+ENV ENVIRONMENT=PRODUCTION
 
 RUN apt-get update && apt-get install -y --no-install-recommends dumb-init
 
-# The repository as npm workspaces: node_modules at the root, the API in api/, and next to it the two packages
-# it reads, the contract and the built emails
+# the npm workspaces that the API needs: node_modules at the root, api/, contract/ and email/
 WORKDIR /home/node/cv-assistant
-# /home/node/app was the folder of the API before the workspaces. The .env files (GOOGLE_APPLICATION_CREDENTIALS)
-# and the volumes of the compose files still name it.
+# the .env files (GOOGLE_APPLICATION_CREDENTIALS) and the volumes of the compose files name this folder
 RUN ln -s cv-assistant/api /home/node/app
-ENV NODE_APP_PATH /home/node/app
 
 COPY --chown=node:node ./package.json ./package-lock.json ./.npmrc ./
 COPY --chown=node:node ./api/package.json ./api/
@@ -68,8 +62,8 @@ COPY --chown=node:node --from=build_admin /build/admin/dist ./api/admin-build
 
 WORKDIR /home/node/app
 
-# Fails the build when a module of the chat cannot be loaded, an unconverted api/resources for example.
-# Not as production: the logger would send its lines to CloudWatch.
+# Fails the build when a module of the chat cannot be loaded, because of api/resources for example.
+# Not as production, where the logger sends its lines to CloudWatch.
 RUN ENVIRONMENT=build node --input-type=module -e "await import('./src/chat/index.ts'); process.exit(0)"
 
 USER node

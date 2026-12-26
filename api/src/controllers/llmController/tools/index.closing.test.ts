@@ -1,76 +1,186 @@
-/** streamWithTools, when the requests allowed end without text: the closing request, where the model can only write. */
+/** The tools withheld from one request to the next, down to the closing request, where the model can only write. */
+import { Readable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
 
-import { answer, text, turnOf } from '../../../../test/helpers/scriptedAnswer.ts';
-import { TEXT_MISSING } from './index.ts';
+import type { ChatEvent, ChatRequest } from '../providers/types.ts';
 
+import { fakeToolContext } from '../../../../test/helpers/fakeToolContext.ts';
+import { searchKnowledgeBase } from '../knowledgeSearch.ts';
+import { streamWithTools } from './index.ts';
+
+// one tool of each kind: a lookup and an action
 vi.mock('./registry.ts', async () => {
-  const { lookup, mark } = await import('../../../../test/helpers/fakeTools.ts');
-  return { TOOLS: [lookup, mark] };
+  const { searchKnowledge } = await import('./searchKnowledge.ts');
+  const { suggestReplies } = await import('./suggestReplies.ts');
+  return { TOOLS: [searchKnowledge, suggestReplies] };
+});
+vi.mock('../knowledgeSearch.ts', () => ({
+  searchKnowledgeBase: vi.fn(() =>
+    Promise.resolve({
+      knowledges: [{ distance: 0.1, knowledgeId: '1', knowledgeText: 'Robin hikes in the Alps.' }],
+      totalTokens: 3,
+    }),
+  ),
+}));
+
+const REQUEST: ChatRequest = {
+  messages: [{ content: 'Does Robin hike?', role: 'user' }],
+  model: 'large',
+  system: 'You are the assistant of Robin.',
+  userId: 'visitor',
+};
+
+// what the model can stream
+const TEXT: ChatEvent = { text: 'Robin hikes.', type: 'text' };
+const SEARCH: ChatEvent = {
+  calls: [{ id: 'search', input: { query: 'hiking' }, name: 'search_knowledge' }],
+  turn: 'turn 1',
+  type: 'toolCalls',
+};
+const SUGGESTION: ChatEvent = {
+  calls: [{ id: 'suggestion', input: { replies: [] }, name: 'suggest_replies' }],
+  turn: 'turn 2',
+  type: 'toolCalls',
+};
+
+describe('streamWithTools, for the tools it withholds', () => {
+  it('should withhold the search in the last round, then every tool when the text is still missing', async () => {
+    const streamChat = vi
+      .fn()
+      .mockReturnValueOnce(Readable.from([SEARCH]))
+      .mockReturnValueOnce(Readable.from([SEARCH]))
+      .mockReturnValueOnce(Readable.from([SUGGESTION]))
+      .mockReturnValueOnce(Readable.from([TEXT]));
+
+    await Readable.from(streamWithTools({ streamChat }, REQUEST, fakeToolContext(), { maxRounds: 2 })).toArray();
+
+    expect(streamChat.mock.calls).toMatchObject([
+      [{ withheldTools: [] }, undefined],
+      [{ withheldTools: [] }, undefined],
+      [{ withheldTools: ['search_knowledge'] }, undefined],
+      [{ withheldTools: ['search_knowledge', 'suggest_replies'] }, undefined],
+    ]);
+  });
+
+  it('should keep declaring the tools that it withholds', async () => {
+    const streamChat = vi
+      .fn()
+      .mockReturnValueOnce(Readable.from([SUGGESTION]))
+      .mockReturnValueOnce(Readable.from([SUGGESTION]))
+      .mockReturnValueOnce(Readable.from([TEXT]));
+
+    await Readable.from(streamWithTools({ streamChat }, REQUEST, fakeToolContext(), { maxRounds: 1 })).toArray();
+
+    expect(streamChat.mock.lastCall?.[0]).toMatchObject({
+      tools: [{ name: 'search_knowledge' }, { name: 'suggest_replies' }],
+    });
+  });
+
+  it('should tell with each round which tools its request withheld', async () => {
+    const streamChat = vi
+      .fn()
+      .mockReturnValueOnce(Readable.from([SEARCH]))
+      .mockReturnValueOnce(Readable.from([SUGGESTION]))
+      .mockReturnValueOnce(Readable.from([TEXT]));
+
+    await Readable.from(streamWithTools({ streamChat }, REQUEST, fakeToolContext(), { maxRounds: 1 })).toArray();
+
+    expect(streamChat.mock.lastCall?.[0]).toMatchObject({
+      rounds: [{ turn: 'turn 1' }, { turn: 'turn 2', withheldTools: ['search_knowledge'] }],
+    });
+  });
+
+  it('should not run a search that it withheld', async () => {
+    const streamChat = vi
+      .fn()
+      .mockReturnValueOnce(Readable.from([SEARCH]))
+      .mockReturnValueOnce(Readable.from([SEARCH]))
+      .mockReturnValueOnce(Readable.from([TEXT]));
+
+    await Readable.from(streamWithTools({ streamChat }, REQUEST, fakeToolContext(), { maxRounds: 1 })).toArray();
+
+    expect(searchKnowledgeBase).toHaveBeenCalledOnce();
+  });
 });
 
-describe('streamWithTools, closing request', () => {
-  it('asks for the text alone when the last request allowed only called an action', async () => {
-    const { events, requests, toolCalls } = await answer([
-      [turnOf(['lookup', { word: 'zebu' }])],
-      [turnOf(['mark', { color: 'blue' }])],
-      [text('A zebu.')],
-    ]);
+describe('streamWithTools, for the closing request', () => {
+  it.each([
+    ['only suggests replies', SUGGESTION],
+    ['only writes a line break', { text: '\n', type: 'text' }],
+  ])('should send one when no round is left and the model %s', async (_case, event) => {
+    const streamChat = vi
+      .fn()
+      .mockReturnValueOnce(Readable.from([event]))
+      .mockReturnValueOnce(Readable.from([TEXT]));
 
-    expect(requests).toHaveLength(3);
-    expect(requests[2]).toStrictEqual({
-      ...requests[0],
+    await Readable.from(streamWithTools({ streamChat }, REQUEST, fakeToolContext(), { maxRounds: 0 })).toArray();
+
+    expect(streamChat.mock.calls).toMatchObject([
+      [{ withheldTools: [] }, undefined],
+      [{ withheldTools: ['suggest_replies'] }, undefined],
+    ]);
+  });
+
+  it('should send only one, whose calls do not run, when the model still writes nothing', async () => {
+    const context = fakeToolContext();
+    const streamChat = vi
+      .fn()
+      .mockReturnValueOnce(Readable.from([SUGGESTION]))
+      .mockReturnValueOnce(Readable.from([SUGGESTION]));
+
+    const answer = streamWithTools({ streamChat }, REQUEST, context, { maxRounds: 0 });
+
+    expect(await Readable.from(answer).toArray()).toStrictEqual([]);
+    expect(streamChat).toHaveBeenCalledTimes(2);
+    expect(context.toolTrace.toolCalls).toHaveLength(1);
+  });
+});
+
+describe('streamWithTools, for the reminder that the text is missing', () => {
+  it('should add it to the last result when an answer has no text yet', async () => {
+    const turn: ChatEvent = {
+      calls: [
+        { id: 'first', input: { replies: [] }, name: 'suggest_replies' },
+        { id: 'second', input: { replies: [] }, name: 'suggest_replies' },
+      ],
+      turn: 'turn 1',
+      type: 'toolCalls',
+    };
+    const streamChat = vi
+      .fn()
+      .mockReturnValueOnce(Readable.from([turn]))
+      .mockReturnValueOnce(Readable.from([TEXT]));
+
+    await Readable.from(streamWithTools({ streamChat }, REQUEST, fakeToolContext(), { maxRounds: 1 })).toArray();
+
+    expect(streamChat.mock.lastCall?.[0]).toMatchObject({
       rounds: [
-        { results: [{ callId: 'call-0', text: 'found zebu' }], turn: 'the turn' },
         {
-          results: [{ callId: 'call-0', text: `Done.\n${TEXT_MISSING}` }],
-          turn: 'the turn',
-          withheldTools: ['lookup'],
+          results: [
+            { callId: 'first', text: 'Done.' },
+            {
+              callId: 'second',
+              text: 'Done.\nThe visitor has received no text yet: write your answer to their question now.',
+            },
+          ],
         },
       ],
-      withheldTools: ['lookup', 'mark'],
     });
-    expect(events).toStrictEqual([text('A zebu.')]);
-    expect(toolCalls.map(({ name }) => name)).toStrictEqual(['lookup', 'mark']);
-  });
-
-  it('says once, after the results of a turn without text, that the text is missing', async () => {
-    const { requests } = await answer([[turnOf(['mark', {}], ['mark', { color: 'green' }])], [text('Blue.')]]);
-
-    const results = requests[1]?.rounds?.[0]?.results.map((result) => result.text);
-    expect(results).toStrictEqual(['Done.', expect.stringMatching(/^Error: invalid input\./)]);
-    expect(results?.[1]?.endsWith(`\n${TEXT_MISSING}`)).toBe(true);
-  });
-
-  it('does not say it beside the result of a lookup, nor after a text', async () => {
-    const lookupAndAction = [turnOf(['lookup', { word: 'zebu' }], ['mark', {}])];
-
-    const silent = await answer([lookupAndAction, [text('A zebu.')]]);
-    const written = await answer([[text('Let me see.'), ...lookupAndAction], [text('A zebu.')]]);
-
-    for (const { requests } of [silent, written]) {
-      expect(requests[1]?.rounds?.[0]?.results.map((result) => result.text)).toStrictEqual(['found zebu', 'Done.']);
-    }
   });
 
   it.each([
-    ['called an action', [turnOf(['mark', {}])]],
-    ['neither wrote nor called', [text('\n')]],
-  ])('sends the closing request even without rounds, when the model %s', async (_case, turn) => {
-    const { events, requests } = await answer([turn, [text('An answer.')]], { maxRounds: 0 });
+    ['a search asks for an answer anyway', [SEARCH]],
+    ['the visitor already has a text', [TEXT, SEARCH]],
+  ])('should leave it out when %s', async (_case, turn) => {
+    const streamChat = vi
+      .fn()
+      .mockReturnValueOnce(Readable.from(turn))
+      .mockReturnValueOnce(Readable.from([TEXT]));
 
-    expect(requests.map(({ withheldTools }) => withheldTools)).toStrictEqual([[], ['mark']]);
-    expect(events.at(-1)).toStrictEqual(text('An answer.'));
-  });
+    await Readable.from(streamWithTools({ streamChat }, REQUEST, fakeToolContext(), { maxRounds: 1 })).toArray();
 
-  it('sends the closing request once, even when it writes nothing and calls a tool', async () => {
-    const action = [turnOf(['mark', {}])];
-
-    const { events, requests, toolCalls } = await answer([action, action, action, action]);
-
-    expect(requests).toHaveLength(3);
-    expect(events).toStrictEqual([]);
-    // nothing of the closing request runs
-    expect(toolCalls).toHaveLength(2);
+    expect(streamChat.mock.lastCall?.[0]).toMatchObject({
+      rounds: [{ results: [{ text: 'Robin hikes in the Alps.' }] }],
+    });
   });
 });

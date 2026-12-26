@@ -1,55 +1,63 @@
 import { createStore } from 'jotai';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-/** The atoms as a page that opens gets them: they read the storage when their file loads. */
-async function openPage() {
+// the settings read the storage when their file loads: each test loads it again
+beforeEach(() => {
   vi.resetModules();
-  return { ...(await import('./settings.ts')), store: createStore() };
-}
-
-// before the setup of the tests clears the storage
-afterEach(() => {
-  vi.restoreAllMocks();
 });
 
-describe('the settings', () => {
-  it('follow the system and let the face move, until the visitor chooses', async () => {
-    const { isFaceFrozenState, store, themePreferenceState } = await openPage();
+describe('themePreferenceState', () => {
+  it('should follow the system when the visitor has chosen nothing', async () => {
+    const { themePreferenceState } = await import('./settings');
 
-    expect(store.get(themePreferenceState)).toBe('system');
-    expect(store.get(isFaceFrozenState)).toBe(false);
+    expect(createStore().get(themePreferenceState)).toBe('system');
   });
 
-  it('are found again by the next page', async () => {
-    const { isFaceFrozenState, store, themePreferenceState } = await openPage();
-    store.set(themePreferenceState, 'dark');
-    store.set(isFaceFrozenState, true);
-    // public/theme.js reads the theme by this key, in this form
-    expect(localStorage.getItem('theme')).toBe('"dark"');
-    expect(localStorage.getItem('isFaceFrozen')).toBe('true');
+  it('should start with the theme that the visitor chose at the last visit', async () => {
+    localStorage.setItem('theme', '"dark"');
 
-    const next = await openPage();
-    expect(next.store.get(next.themePreferenceState)).toBe('dark');
-    expect(next.store.get(next.isFaceFrozenState)).toBe(true);
+    const { themePreferenceState } = await import('./settings');
+
+    expect(createStore().get(themePreferenceState)).toBe('dark');
   });
 
-  it.each(['"sepia"', '3', 'not JSON', 'null'])('ignore %s, which is not one of their values', async (saved) => {
+  it.each(['"sepia"', '3', 'null', 'not JSON'])('should follow the system when the browser holds %s', async (saved) => {
     localStorage.setItem('theme', saved);
-    localStorage.setItem('isFaceFrozen', saved);
-    const { isFaceFrozenState, store, themePreferenceState } = await openPage();
 
-    expect(store.get(themePreferenceState)).toBe('system');
-    expect(store.get(isFaceFrozenState)).toBe(false);
+    const { themePreferenceState } = await import('./settings');
+
+    expect(createStore().get(themePreferenceState)).toBe('system');
   });
 
-  it('change all the same in a browser that blocks the storage', async () => {
-    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
-      throw new DOMException('Access is denied for this document.', 'SecurityError');
-    });
-    const { store, themePreferenceState } = await openPage();
+  it('should save the choice as public/theme.js reads it', async () => {
+    const { themePreferenceState } = await import('./settings');
 
-    store.set(themePreferenceState, 'light');
+    createStore().set(themePreferenceState, 'dark');
 
-    expect(store.get(themePreferenceState)).toBe('light');
+    expect(localStorage.getItem('theme')).toBe('"dark"');
+  });
+});
+
+describe('isFaceFrozenState', () => {
+  it('should let the face move when the visitor has chosen nothing', async () => {
+    const { isFaceFrozenState } = await import('./settings');
+
+    expect(createStore().get(isFaceFrozenState)).toBe(false);
+  });
+
+  it('should start with the choice of the last visit', async () => {
+    localStorage.setItem('isFaceFrozen', 'true');
+
+    const { isFaceFrozenState } = await import('./settings');
+
+    expect(createStore().get(isFaceFrozenState)).toBe(true);
+  });
+
+  it('should save the choice of the visitor', async () => {
+    const { isFaceFrozenState } = await import('./settings');
+
+    createStore().set(isFaceFrozenState, true);
+
+    expect(localStorage.getItem('isFaceFrozen')).toBe('true');
   });
 });

@@ -1,46 +1,41 @@
-/** The layouts that the LLM displays under its text, over a real socket: the provider is scripted to call their tools. */
+/** What the LLM shows under its text by calling its tools: a timeline, the skills, the contact form... */
 import _ from 'lodash';
 import { describe, expect, it } from 'vitest';
 
 import { INPUT_TYPE, RESPONSE_TYPE } from '../../src/constants.ts';
-import { formatConversationToFront } from '../../src/controllers/formatController/index.ts';
-import Conversation from '../../src/models/conversation/index.ts';
-import Message from '../../src/models/message/index.ts';
-import { askLlmTurns } from '../helpers/askLlm.ts';
-import { connectVisitor, useChatServer } from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { lastLlmRequest } from '../helpers/fakeChatProvider.ts';
+import { formatConversationToFront } from '../../src/controllers/responsesController/sentResponses.ts';
+import { ConversationModel } from '../../src/models/conversation.ts';
+import { MessageModel } from '../../src/models/message/index.ts';
+import { useChatServer } from './helpers/chatServer.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { ANY_ANSWER, lastLlmRequest, scriptBrokenLlm, scriptLlm } from './helpers/fakeChatProvider.ts';
+import { ask, connectVisitor } from './helpers/visitor.ts';
 
 useTestDatabase();
 useChatServer();
 
 const LOCALIZED_TEXT = { en: expect.any(String) as string, fr: expect.any(String) as string };
 
-describe('layouts of an LLM answer', () => {
-  it('streams the text, then sends the complete answer once, with its layout and its buttons', async () => {
+describe('a layout of the LLM', () => {
+  it('should come once the text is written, with the buttons', async () => {
     const visitor = await connectVisitor();
-    const calls = [{ input: { events: ['globex_mission'] }, name: 'show_timeline' }];
+    const eventNames: string[] = [];
+    visitor.socket.onAny((name: string) => eventNames.push(name));
+    scriptLlm({
+      calls: [{ input: { events: ['globex_mission'] }, name: 'show_timeline' }],
+      texts: ['Here is ', 'the mission.'],
+    });
 
-    const { answer, events, saved } = await askLlmTurns(visitor, 'What does Robin do for Globex?', [
-      { calls, texts: ['Here is ', 'the mission.'] },
-    ]);
+    const { answer, saved, start, stream } = await ask(visitor, 'What does Robin do for Globex?');
 
-    expect(events.map(([name]) => name)).toStrictEqual([
-      'send_responses',
-      'send_stream',
-      'send_stream',
-      'send_responses',
-    ]);
+    expect(eventNames).toStrictEqual(['send_responses', 'send_stream', 'send_stream', 'send_stream', 'send_responses']);
     const textId = `${String(saved._id)}_response0`;
-    expect(events[0]?.[1]).toMatchObject({
+    expect(start).toMatchObject({
       buttons: [],
       keepWaiting: true,
       responses: [{ content: { text: '' }, id: textId, noDelay: true, type: RESPONSE_TYPE.LLM_RESPONSE }],
     });
-    // the complete message differs from the streamed one by its content alone
-    const [streamed] = (events[0]?.[1] as typeof answer).responses;
-    expect(answer.responses[0]).toMatchObject(_.pick(streamed, ['date', 'type']));
-    expect(events[2]?.[1]).toStrictEqual({ content: 'Here is the mission.', isDone: true, messageId: textId });
+    expect(stream.at(-1)).toStrictEqual({ content: 'Here is the mission.', isDone: true, messageId: textId });
     expect(answer).toMatchObject({
       buttons: [{ text: LOCALIZED_TEXT }, { text: LOCALIZED_TEXT }, { text: LOCALIZED_TEXT }],
       completesResponseId: textId,
@@ -54,21 +49,24 @@ describe('layouts of an LLM answer', () => {
         },
       ],
     });
+    // the complete answer only changes the content of the streamed text
+    expect(answer.responses[0]).toMatchObject(_.pick(start?.responses[0], ['date', 'type']));
   });
 
-  it('saves the whole answer, which the history gives back', async () => {
+  it('should be shown again when the visitor comes back', async () => {
     const visitor = await connectVisitor();
     const calls = [{ input: { company: 'acme_robotics' }, name: 'show_company_experience' }];
+    scriptLlm({ calls, texts: ['This:'], tokens: 10 });
 
-    const { answer, saved } = await askLlmTurns(visitor, 'What did Robin do at Acme?', [{ calls, texts: ['This:'] }]);
+    const { answer, saved } = await ask(visitor, 'What did Robin do at Acme?');
 
-    expect(saved.toObject()).toMatchObject({
+    expect(saved).toMatchObject({
       responses: [{ type: RESPONSE_TYPE.LLM_RESPONSE }, { type: RESPONSE_TYPE.EVENT }],
       tokens: { completion: 10 },
       toolCalls: calls,
     });
-    const conversation = await Conversation.findByIdWithPopulate(visitor.conversationId);
-    if (!conversation) throw new Error('The conversation is not saved');
+    const conversation = await ConversationModel.findByIdWithPopulate(visitor.conversationId);
+    if (!conversation) throw new Error('The conversation is not stored');
     const history = JSON.parse(JSON.stringify(formatConversationToFront(conversation))) as typeof answer;
     expect(history.responses.slice(1).map(({ id, type }) => [id, type])).toStrictEqual(
       answer.responses.map(({ id, type }) => [id, type]),
@@ -80,15 +78,16 @@ describe('layouts of an LLM answer', () => {
   });
 
   it.each([
-    [{ categories: ['freelance'] }, 'show_timeline', '<timeline(freelance)/>'],
-    // the database does not store an empty input
-    [{}, 'show_timeline', '<timeline_all/>'],
-    [{}, 'show_skills', '<skills_tree/>'],
-  ])('gives the LLM, at the next question, the marker of the layout displayed with %j', async (input, name, marker) => {
+    ['a timeline of freelance work', { categories: ['freelance'] }, 'show_timeline', '<timeline(freelance)/>'],
+    // the stored call has no input: Mongoose leaves out an empty object
+    ['the whole timeline', {}, 'show_timeline', '<timeline_all/>'],
+    ['the skills', {}, 'show_skills', '<skills_tree/>'],
+  ])('should be a marker in the history of the next question: %s', async (_layout, input, name, marker) => {
     const visitor = await connectVisitor();
-    await askLlmTurns(visitor, 'What did Robin do?', [{ calls: [{ input, name }], texts: ['This:'] }]);
+    scriptLlm({ calls: [{ input, name }], texts: ['This:'] }, ANY_ANSWER);
+    await ask(visitor, 'What did Robin do?');
 
-    await askLlmTurns(visitor, 'Why?', [{ texts: ['By choice.'] }]);
+    await ask(visitor, 'Why?');
 
     expect(lastLlmRequest().messages).toStrictEqual([
       { content: 'What did Robin do?', role: 'user' },
@@ -97,25 +96,23 @@ describe('layouts of an LLM answer', () => {
     ]);
   });
 
-  it('opens the contact form at the end, without buttons', async () => {
+  it('should be the contact form, alone and without buttons, when the LLM opens it', async () => {
     const visitor = await connectVisitor();
+    scriptLlm({ calls: [{ input: {}, name: 'show_contact_form' }], texts: ['Yes, ', 'here.'] });
 
-    const { answer, events } = await askLlmTurns(visitor, 'May a visitor write to Robin?', [
-      { calls: [{ input: {}, name: 'show_contact_form' }], texts: ['Yes, ', 'here.'] },
-    ]);
+    const { answer, start } = await ask(visitor, 'May a visitor write to Robin?');
 
-    expect(events[0]?.[1]).not.toHaveProperty('input');
+    expect(start).not.toHaveProperty('input'); // the form comes with the end of the answer
     expect(answer).toMatchObject({ buttons: [], input: { type: INPUT_TYPE.CONTACT_SIMPLE } });
     expect(answer.responses).toHaveLength(1);
   });
 
-  it('displays a layout once, and at most two', async () => {
+  it('should be shown once, and with only one other', async () => {
     const visitor = await connectVisitor();
-    const show = (name: string) => ({ input: {}, name });
+    const names = ['show_skills', 'show_skills', 'show_timeline', 'show_cv'];
+    scriptLlm({ calls: names.map((name) => ({ input: {}, name })), texts: ['All:'] });
 
-    const { answer, saved } = await askLlmTurns(visitor, 'Can Robin show everything at once?', [
-      { calls: [show('show_skills'), show('show_skills'), show('show_timeline'), show('show_cv')], texts: ['All:'] },
-    ]);
+    const { answer, saved } = await ask(visitor, 'Can Robin show everything at once?');
 
     expect(answer.responses.map(({ type }) => type)).toStrictEqual([
       RESPONSE_TYPE.LLM_RESPONSE,
@@ -125,34 +122,30 @@ describe('layouts of an LLM answer', () => {
     expect(saved.toolCalls.map(({ name }) => name)).toStrictEqual(['show_skills', 'show_timeline']);
   });
 
-  it('replaces the empty text by the error alone when the LLM displays a layout and never writes', async () => {
+  it('should give way to an error when the LLM never writes its text', async () => {
     const visitor = await connectVisitor();
+    scriptLlm({ calls: [{ input: {}, name: 'show_timeline' }] }, {}, {});
 
-    const { answer, saved } = await askLlmTurns(visitor, 'Will Robin show it in silence?', [
-      { calls: [{ input: {}, name: 'show_timeline' }] },
-      {},
-      {},
-    ]);
+    const { answer, saved } = await ask(visitor, 'Will Robin show it in silence?');
 
     const error = { content: 'An error occurred.', type: RESPONSE_TYPE.TEXT_RESPONSE };
     expect(answer.responses).toHaveLength(1);
     expect(answer.responses).toMatchObject([{ ...error, id: `${String(saved._id)}_response0` }]);
     expect(saved.toolCalls.map(({ name }) => name)).toStrictEqual(['show_timeline']);
-    expect(saved.toObject().responses).toHaveLength(1);
-    expect(saved.toObject().responses).toMatchObject([error]);
+    expect(saved.responses).toHaveLength(1);
+    expect(saved.responses).toMatchObject([error]);
   });
 
-  it('displays nothing when the stream fails after the call', async () => {
+  it('should give way to an error when the LLM breaks off after its text', async () => {
     const visitor = await connectVisitor();
     const search = { input: { query: 'anything' }, name: 'search_knowledge' };
+    scriptLlm({ calls: [{ input: {}, name: 'show_timeline' }, search], texts: ['Here ', 'it is.'] });
+    scriptBrokenLlm(); // the request that follows the search
 
-    // the search asks for a second request, which has no script: it fails
-    const { answer, saved } = await askLlmTurns(visitor, 'Will this answer break?', [
-      { calls: [{ input: {}, name: 'show_timeline' }, search], texts: ['Here ', 'it is.'] },
-    ]);
+    const { answer, saved } = await ask(visitor, 'Will this answer break?');
 
     expect(answer.responses).toMatchObject([{ content: 'An error occurred.' }]);
-    expect(saved.responses).toHaveLength(1);
-    expect(await Message.countDocuments({ conversation: visitor.conversationId })).toBe(1);
+    expect(saved.responses).toMatchObject([{ content: { text: 'Here it is.' } }, { content: 'An error occurred.' }]);
+    expect(await MessageModel.countDocuments({ conversation: visitor.conversationId })).toBe(1);
   });
 });

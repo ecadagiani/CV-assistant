@@ -1,10 +1,6 @@
-/** The error boundaries whose error is already in the console. */
 const reportedBoundaries = new WeakSet();
 
-/**
- * Reports an error that an error boundary caught, in place of the default of React: only the first one of each
- * boundary, since the text of a streamed message can fail again at each chunk.
- */
+/** Reports only the first error of each error boundary: a streamed text can fail again at every chunk. */
 export function reportCaughtError(
   error: unknown,
   { componentStack, errorBoundary }: { componentStack?: string | undefined; errorBoundary?: object | undefined },

@@ -1,59 +1,59 @@
+/**
+ * Replaces every outside service of the integration tests: no network, no secret, no Docker. MongoDB runs in memory
+ * (helpers/database.ts), and the rest is the real code.
+ *
+ * A test can give a replacement another answer. The next test gets the one below again: see mockReset in vitest.config.ts.
+ */
 import { vi } from 'vitest';
 
-/**
- * Fakes every external service for the integration tests: no network, no secret, no Docker.
- * Real: MongoDB (in memory, see test/helpers/database.ts), the socket server, the middlewares, i18n.
- *
- * The fakes are vi.fn: a test scripts them with vi.mocked(...), and mockReset (vitest.config.ts)
- * restores the default behavior below after each test.
- */
-import type * as RedisModule from '../../src/infra/redis/index.ts';
-
-// Dialogflow and Google Translate: each test scripts DFdetectIntent
-vi.mock(import('../../src/controllers/nluController/index.ts'), async (importOriginal) => ({
-  ...(await importOriginal()),
-  detectLanguageGT: vi.fn(() => Promise.resolve(null)),
-  DFdetectIntent: vi.fn(),
-}));
-
-// Embedding API and Redis Stack: a deterministic in-memory vector store
-vi.mock(import('../../src/controllers/llmController/embedding/index.ts'), async (importOriginal) => {
-  const { fakeGetEmbedding } = await import('../helpers/fakeVectorStore.ts');
-  return { ...(await importOriginal()), getEmbedding: vi.fn(fakeGetEmbedding) };
-});
-// the string form: the fake client holds only the commands the code calls
-vi.mock('../../src/infra/redis/index.ts', async (importOriginal) => {
-  const { fakeDeleteVectorDocuments, fakeListVectorDocumentIds, fakeQuerySimilarVectorByKNN, fakeRedisClient } =
-    await import('../helpers/fakeVectorStore.ts');
-  const original = await importOriginal<typeof RedisModule>();
+// Dialogflow, which recognizes nothing by default, and Google Translate, which finds no language
+vi.mock('../../src/controllers/nluController.ts', async (importOriginal) => {
+  const { detectDialogflowIntent } = await import('./helpers/fakeDialogflow.ts');
   return {
-    ...original,
-    default: vi.fn(() => Promise.resolve(fakeRedisClient)),
-    // the functions of the module call its real client, not the mocked default export
-    deleteVectorDocuments: vi.fn(fakeDeleteVectorDocuments),
-    ensureVectorIndexes: vi.fn(() => Promise.resolve({ created: false })),
-    initRedis: vi.fn(() => Promise.resolve({ created: false })),
-    listVectorDocumentIds: vi.fn(fakeListVectorDocumentIds),
-    querySimilarVectorByKNN: vi.fn(fakeQuerySimilarVectorByKNN),
+    ...(await importOriginal<object>()),
+    detectDialogflowIntent,
+    detectLanguageWithGoogle: vi.fn(() => Promise.resolve(null)),
   };
 });
 
-// LLM: each test scripts what the provider streams
-vi.mock(import('../../src/controllers/llmController/providers/index.ts'), async (importOriginal) => {
-  const { streamChat } = await import('../helpers/fakeChatProvider.ts');
-  return { ...(await importOriginal()), getChatProvider: vi.fn(() => ({ streamChat })) };
+// the LLM, whose answers each test scripts
+vi.mock('../../src/controllers/llmController/providers/index.ts', async (importOriginal) => {
+  const { streamChat } = await import('./helpers/fakeChatProvider.ts');
+  return { ...(await importOriginal<object>()), getChatProvider: vi.fn(() => ({ streamChat })) };
 });
 
-// Emails: nothing is sent, and the address check makes no DNS query
-vi.mock(import('../../src/controllers/emailController/index.ts'), () => ({
-  createTransporter: vi.fn(),
-  sendContactSimpleMail: vi.fn(() => Promise.resolve()),
-  sendEmail: vi.fn(() => Promise.resolve()),
-  testMail: vi.fn(),
+// the embeddings and Redis: vectors in memory, where the same text always gets the same one
+vi.mock('../../src/controllers/llmController/embedding.ts', async (importOriginal) => {
+  const { fakeGetEmbedding } = await import('./helpers/fakeVectorStore.ts');
+  return { ...(await importOriginal<object>()), getEmbedding: vi.fn(fakeGetEmbedding) };
+});
+vi.mock('../../src/infra/redis/client.ts', async () => {
+  const { fakeRedisClient } = await import('./helpers/fakeVectorStore.ts');
+  return { getRedisClient: vi.fn(() => Promise.resolve(fakeRedisClient)) };
+});
+vi.mock('../../src/infra/redis/vectorDocuments.ts', async (importOriginal) => {
+  const fake = await import('./helpers/fakeVectorStore.ts');
+  return {
+    ...(await importOriginal<object>()),
+    deleteVectorDocuments: vi.fn(fake.fakeDeleteVectorDocuments),
+    findNearestDocuments: vi.fn(fake.fakeFindNearestDocuments),
+    listVectorDocumentIds: vi.fn(fake.fakeListVectorDocumentIds),
+  };
+});
+vi.mock('../../src/infra/redis/vectorIndexes.ts', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  dropLegacyIndexes: vi.fn(() => Promise.resolve()),
+  ensureVectorIndexes: vi.fn(() => Promise.resolve({ created: false })),
+}));
+
+// the emails, and the DNS that tells whether an address exists: every domain has a mail server
+vi.mock('../../src/controllers/emailController/index.ts', () => ({
+  sendContactEmail: vi.fn(() => Promise.resolve()),
+  sendTestEmail: vi.fn(() => Promise.resolve()),
 }));
 vi.mock('node:dns/promises', async (importOriginal) => {
+  // a test changes the answer of the Resolver through this function
   const resolveMx = vi.fn(() => Promise.resolve([{ exchange: 'mail.example.com', priority: 10 }]));
-  // the Resolver that checkUserMessage builds looks up through `resolveMx`, which a test changes for one call
   return {
     ...(await importOriginal<object>()),
     resolveMx,
@@ -63,8 +63,7 @@ vi.mock('node:dns/promises', async (importOriginal) => {
   };
 });
 
-// IP geolocation brokers (ipapi, ipinfo...): an unknown location
-vi.mock(import('../../src/controllers/ipController/index.ts'), async (importOriginal) => ({
-  ...(await importOriginal()),
+// the location of an IP: unknown
+vi.mock('../../src/controllers/ipController.ts', () => ({
   getIpData: vi.fn(() => Promise.resolve({ city: null, country: null, region: null })),
 }));

@@ -1,111 +1,149 @@
 import { createStore } from 'jotai';
 import { describe, expect, it } from 'vitest';
 
-import type { AnswerMessage, VisitorMessage } from './exchanges.ts';
+import { USER_MESSAGE_TYPE } from 'src/constants';
 
-import { SERVER_MESSAGES } from '../../test/helpers/serverPayloads.ts';
-import { storedText } from '../../test/helpers/textMessages.ts';
-import { RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../constants/index.ts';
-import { currentExchangeState, exchangesState, groupExchanges, hasLayoutAnswer, isAsked } from './exchanges.ts';
-import { messagesState } from './messages.ts';
+import type { AnswerMessage, VisitorMessage } from './exchanges';
 
-const DATE = new Date('2026-12-07T10:00:00.000Z');
+import { storedQuestion, storedText } from '../../test/helpers/textMessages';
+import {
+  currentExchangeState,
+  exchangesState,
+  groupExchanges,
+  hasTallAnswer,
+  isAsked,
+  isConversationStart,
+} from './exchanges';
+import { messagesState } from './messages';
+import { showAllConversationsState } from './urlFlags';
 
-const answer = (id: string, content = 'Hello') => storedText(id, content);
-const question = (id: string, type: 'DEFAULT' | 'INITIATE' = USER_MESSAGE_TYPE.DEFAULT): VisitorMessage => ({
-  content: { type },
-  date: DATE,
-  id,
-  isOwn: true,
-  type: RESPONSE_TYPE.USER_MESSAGE,
+/** The opening of a conversation, which the server stores at each visit. */
+const opening = (id: string): VisitorMessage => ({
+  ...storedQuestion(id, ''),
+  content: { type: USER_MESSAGE_TYPE.INITIATE },
 });
 
 describe('groupExchanges', () => {
-  it('puts each answer under the question before it', () => {
-    expect(
-      groupExchanges([question('q1'), answer('a1'), answer('a2'), question('q2'), answer('b1')], false),
-    ).toStrictEqual([
-      { answers: [answer('a1'), answer('a2')], id: 'q1', question: question('q1') },
-      { answers: [answer('b1')], id: 'q2', question: question('q2') },
+  it('should put each answer under the question before it', () => {
+    const messages = [
+      storedQuestion('q1', 'What does Alex do?'),
+      storedText('a1', 'One'),
+      storedText('a2', 'Two'),
+      storedQuestion('q2', 'What does Alex do?'),
+    ];
+
+    expect(groupExchanges(messages)).toStrictEqual([
+      {
+        answers: [storedText('a1', 'One'), storedText('a2', 'Two')],
+        id: 'q1',
+        question: storedQuestion('q1', 'What does Alex do?'),
+      },
+      { answers: [], id: 'q2', question: storedQuestion('q2', 'What does Alex do?') },
     ]);
   });
 
-  it('gives the greeting an exchange without a question, named by its first answer', () => {
-    expect(groupExchanges([answer('a1'), answer('a2'), question('q1')], false)).toStrictEqual([
-      { answers: [answer('a1'), answer('a2')], id: 'a1', question: null },
-      { answers: [], id: 'q1', question: question('q1') },
+  it('should have no question and the id of the first answer when nothing comes before the greeting', () => {
+    expect(groupExchanges([storedText('a1', 'Hello'), storedText('a2', 'Ask me')])).toStrictEqual([
+      { answers: [storedText('a1', 'Hello'), storedText('a2', 'Ask me')], id: 'a1', question: null },
     ]);
-  });
-
-  it('starts an exchange with the opening of a conversation that the server greets', () => {
-    const opening = question('init', USER_MESSAGE_TYPE.INITIATE);
-
-    expect(groupExchanges([question('q1'), opening, answer('a1')], false)).toStrictEqual([
-      { answers: [], id: 'q1', question: question('q1') },
-      { answers: [answer('a1')], id: 'init', question: opening },
-    ]);
-  });
-
-  it.each([
-    [false, ['visit1', 'q1', 'q2']],
-    // the last visit before a question draws a line above it. The others would draw it above another line, or above nothing
-    [true, ['visit1', 'q1', 'visit3', 'q2']],
-  ])('leaves out the visits that the server did not answer (all the conversations shown: %s)', (showsAll, ids) => {
-    const visit = (id: string) => question(id, USER_MESSAGE_TYPE.INITIATE);
-    const messages = [visit('visit1'), answer('a1'), question('q1'), answer('a2')];
-    messages.push(visit('visit2'), visit('visit3'), question('q2'), answer('a3'), visit('visit4'));
-
-    expect(groupExchanges(messages, showsAll).map(({ id }) => id)).toStrictEqual(ids);
-  });
-
-  it('makes nothing of an empty conversation', () => {
-    expect(groupExchanges([], false)).toStrictEqual([]);
   });
 });
 
-describe('the exchanges of the conversation', () => {
-  it('leave out a message without content, and keep the last one at hand', () => {
+describe('exchangesState', () => {
+  const HISTORY = [
+    opening('greeted-visit'),
+    storedText('greeting', 'Hello'),
+    storedQuestion('q1', 'What does Alex do?'),
+    storedText('a1', 'One'),
+    opening('second-visit'),
+    opening('third-visit'),
+    storedQuestion('q2', 'What does Alex do?'),
+    storedText('a2', 'Two'),
+    opening('last-visit'),
+  ];
+
+  it('should leave out the visits that nothing answered', () => {
     const store = createStore();
-    expect(store.get(currentExchangeState)).toBeUndefined();
+    store.set(messagesState, HISTORY);
 
-    store.set(messagesState, [question('q1'), answer('a1', ''), answer('a2'), question('q2')]);
+    expect(store.get(exchangesState).map(({ id }) => id)).toStrictEqual(['greeted-visit', 'q1', 'q2']);
+  });
 
-    const last = { answers: [], id: 'q2', question: question('q2') };
-    expect(store.get(exchangesState)).toStrictEqual([
-      { answers: [answer('a2')], id: 'q1', question: question('q1') },
-      last,
+  it('should keep the visit right before a question when the page shows every conversation', () => {
+    const store = createStore();
+    store.set(messagesState, HISTORY);
+    store.set(showAllConversationsState, true);
+
+    expect(store.get(exchangesState).map(({ id }) => id)).toStrictEqual(['greeted-visit', 'q1', 'third-visit', 'q2']);
+  });
+});
+
+describe('currentExchangeState', () => {
+  it('should give the last exchange', () => {
+    const store = createStore();
+    store.set(messagesState, [
+      storedQuestion('q1', 'What does Alex do?'),
+      storedText('a1', 'One'),
+      storedQuestion('q2', 'What does Alex do?'),
     ]);
-    expect(store.get(currentExchangeState)).toStrictEqual(last);
+
+    expect(store.get(currentExchangeState)).toStrictEqual({
+      answers: [],
+      id: 'q2',
+      question: storedQuestion('q2', 'What does Alex do?'),
+    });
+  });
+
+  it('should be undefined when the conversation is empty', () => {
+    expect(createStore().get(currentExchangeState)).toBeUndefined();
   });
 });
 
 describe('isAsked', () => {
   it.each([
-    ['a question', question('q1'), true],
-    ['the opening of the page', question('q1', USER_MESSAGE_TYPE.INITIATE), false],
-    ['a message stored without what the visitor sent', { ...question('q1'), content: {} }, false],
-    ['no message', null, false],
-  ])('tells whether the visitor asked for what follows %s', (_label, message, expected) => {
-    expect(isAsked({ answers: [answer('a1')], id: 'q1', question: message })).toBe(expected);
+    [true, 'a question', storedQuestion('q1', 'What does Alex do?')],
+    [false, 'the opening of a conversation', opening('visit')],
+    [false, 'a message stored without its type', { ...storedQuestion('q1', 'What does Alex do?'), content: {} }],
+    [false, 'nothing', null],
+  ])('should be %s when the answers follow %s', (expected, _message, visitorMessage) => {
+    expect(isAsked({ answers: [], id: 'exchange', question: visitorMessage })).toBe(expected);
   });
 });
 
-describe('hasLayoutAnswer', () => {
+describe('isConversationStart', () => {
   it.each([
-    ['EVENT', true],
-    ['FILE', false],
-    ['IMAGE', false],
-    ['LLM_RESPONSE', false],
-    ['SKILLS', true],
-    ['TEXT_RESPONSE', false],
-    ['TIMELINE', true],
-  ] as const)('tells whether an exchange with an answer %s has a layout: %s', (type, expected) => {
-    const last = { ...SERVER_MESSAGES[type], date: DATE, isOwn: false } as AnswerMessage;
+    [true, 'the opening of a conversation', opening('visit')],
+    [false, 'a question', storedQuestion('q1', 'What does Alex do?')],
+    [false, 'nothing', null],
+  ])('should be %s when the answers follow %s', (expected, _message, visitorMessage) => {
+    expect(isConversationStart({ answers: [], id: 'exchange', question: visitorMessage })).toBe(expected);
+  });
+});
 
-    expect(hasLayoutAnswer({ answers: [answer('a1'), last], id: 'q1', question: question('q1') })).toBe(expected);
+describe('hasTallAnswer', () => {
+  it.each([
+    [true, 'EVENT'],
+    [true, 'SKILLS'],
+    [true, 'TIMELINE'],
+    [false, 'FILE'],
+    [false, 'IMAGE'],
+    [false, 'LLM_RESPONSE'],
+    [false, 'TEXT_RESPONSE'],
+    [false, 'TEXT_WITH_IMAGE'],
+    [false, 'UNREADABLE'],
+  ] as const)('should be %s when one of the answers is of type %s', (expected, type) => {
+    // a cast, because the content of the answer does not matter
+    const answer = { date: new Date('2026-12-07T10:00:00.000Z'), id: 'a2', isOwn: false, type } as AnswerMessage;
+    const exchange = {
+      answers: [storedText('a1', 'Here it is'), answer],
+      id: 'q1',
+      question: storedQuestion('q1', 'What does Alex do?'),
+    };
+
+    expect(hasTallAnswer(exchange)).toBe(expected);
   });
 
-  it('says no without an exchange', () => {
-    expect(hasLayoutAnswer(undefined)).toBe(false);
+  it('should be false when the conversation is empty', () => {
+    expect(hasTallAnswer(undefined)).toBe(false);
   });
 });

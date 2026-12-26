@@ -1,29 +1,28 @@
-/** The contact form, played against the real client: what it refuses, what it keeps, and what it says of its message. */
+/** The contact form: what it refuses, what it keeps, and what it says about the message. */
 import type { Page } from '@playwright/test';
 
 import { expect } from '@playwright/test';
 
-import type { FakeApi } from './fakeApi.ts';
+import type { FakeApi } from './helpers/fakeApi.ts';
 
-import { chat, chatInput, reply } from './chatPage.ts';
-import { holdNextMessage } from './fakeApi.ts';
-import { botText, confirm, openPage, SENT_ANSWER, startFormApi } from './formApi.ts';
-import { testWith } from './testWith.ts';
+import { button, chat, chatInput, contactForm, openPage, suggestedReply } from './helpers/chatPage.ts';
+import { holdNextMessage } from './helpers/fakeApi.ts';
+import { botText, confirmMessage, SENT_ANSWER, startFormApi } from './helpers/formApi.ts';
+import { testWith } from './helpers/test.ts';
 
 const VALUES = { body: 'Are you available\nin January?', email: 'sam@example.test', name: 'Sam Visitor' };
-
-const LABELS = { body: 'Message', email: 'Email address', name: 'Name' } as const;
+const LABELS = { body: 'Message', email: 'Email address', name: 'Name' };
+/** From top to bottom. */
 const FIELDS = ['name', 'email', 'body'] as const;
-const field = (page: Page, name: keyof typeof LABELS) => page.getByRole('textbox', { name: LABELS[name] });
-const button = (page: Page, name: string) => page.getByRole('button', { exact: true, name });
-const form = (page: Page) => page.getByRole('form', { name: 'Write to Eden' });
 
 const test = testWith(startFormApi);
 
+const field = (page: Page, name: keyof typeof LABELS) => page.getByRole('textbox', { name: LABELS[name] });
+
 async function openForm(page: Page) {
   await openPage(page);
-  await reply(page, 'Write to Eden').click();
-  await expect(form(page)).toBeVisible();
+  await suggestedReply(page, 'Write to Eden').click();
+  await expect(contactForm(page)).toBeVisible();
 }
 
 async function fillForm(page: Page) {
@@ -34,13 +33,14 @@ async function expectValues(page: Page) {
   for (const name of FIELDS) await expect(field(page, name)).toHaveValue(VALUES[name]);
 }
 
+/** The messages of the form that the server has received. */
 const contactMessages = (api: FakeApi) => api.userMessages.filter(({ type }) => type === 'CONTACT_SIMPLE_SEND');
 
-test('says what each field lacks, and goes to the first one', async ({ api, page }) => {
+test('says what is missing in each field, and focuses the first one', async ({ api, page }) => {
   await openForm(page);
   await expect(field(page, 'name')).toBeFocused();
 
-  // an empty field that the visitor leaves is no error
+  // no error yet for the fields that the visitor leaves empty on their way
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('alert')).toHaveCount(0);
@@ -51,7 +51,7 @@ test('says what each field lacks, and goes to the first one', async ({ api, page
   expect(contactMessages(api)).toStrictEqual([]);
 });
 
-test('checks the address once the visitor leaves it', async ({ page }) => {
+test('checks the email address once the visitor leaves the field', async ({ page }) => {
   await openForm(page);
   await field(page, 'email').fill('sam@example');
   await expect(page.getByRole('alert')).toHaveCount(0);
@@ -63,7 +63,7 @@ test('checks the address once the visitor leaves it', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('keeps the three fields when the server refuses the address', async ({ api, page }) => {
+test('keeps the three fields when the server refuses the email address', async ({ api, page }) => {
   await openForm(page);
   await fillForm(page);
   api.handlers.userMessage = (_message, socket) => {
@@ -80,17 +80,17 @@ test('keeps the three fields when the server refuses the address', async ({ api,
   await expectValues(page);
   await expect(field(page, 'email')).toBeFocused();
 
-  // the next address leaves, with the rest as it was
+  // the visitor only has to correct the address
   api.handlers.userMessage = (_message, socket) => {
-    confirm(socket);
+    confirmMessage(socket);
   };
   await field(page, 'email').fill('sam@example.org');
   await button(page, 'Send').click();
-  await expect(form(page)).toBeHidden();
+  await expect(contactForm(page)).toBeHidden();
   expect(contactMessages(api).at(-1)).toMatchObject({ content: { ...VALUES, email: 'sam@example.org' } });
 });
 
-test('stays, with its three fields, when the server fails', async ({ api, page }) => {
+test('stays open with its three fields when the server fails', async ({ api, page }) => {
   await openForm(page);
   await fillForm(page);
   api.handlers.userMessage = (_message, socket) => {
@@ -105,7 +105,10 @@ test('stays, with its three fields, when the server fails', async ({ api, page }
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
-test('sends again after a silence, once, and a late confirmation closes the form', async ({ api, page }) => {
+test('sends once per double click, again after 8 seconds of silence, and closes on a late confirmation', async ({
+  api,
+  page,
+}) => {
   await page.clock.install();
   await openForm(page);
   await fillForm(page);
@@ -115,7 +118,7 @@ test('sends again after a silence, once, and a late confirmation closes the form
   const socket = await firstMessage;
   await expect(button(page, 'Sending')).toBeDisabled();
   await expect(button(page, 'Cancel')).toBeDisabled();
-  await api.roundTrip();
+  await api.waitForMessagesInFlight();
   expect(contactMessages(api)).toHaveLength(1);
 
   await page.clock.runFor(8000);
@@ -126,20 +129,20 @@ test('sends again after a silence, once, and a late confirmation closes the form
   await button(page, 'Send again').dblclick();
   await secondMessage;
   await expect(button(page, 'Sending')).toBeVisible();
-  await api.roundTrip();
+  await api.waitForMessagesInFlight();
   expect(contactMessages(api)).toHaveLength(2);
 
-  confirm(socket);
-  await expect(form(page)).toBeHidden();
+  confirmMessage(socket);
+  await expect(contactForm(page)).toBeHidden();
   await expect(chat(page).getByText(SENT_ANSWER)).toBeVisible();
 });
 
-test('keeps the draft of a cancelled form in the page, and nowhere else', async ({ page }) => {
+test('keeps the draft of a canceled form in the page, and nowhere else', async ({ page }) => {
   await openForm(page);
   await fillForm(page);
 
   await button(page, 'Cancel').click();
-  await expect(form(page)).toBeHidden();
+  await expect(contactForm(page)).toBeHidden();
   await expect(chatInput(page)).toBeFocused();
   await button(page, 'Resume').click();
   await expectValues(page);
@@ -147,11 +150,11 @@ test('keeps the draft of a cancelled form in the page, and nowhere else', async 
   const stored = await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]));
   for (const value of ['Sam Visitor', VALUES.email, 'January']) expect(stored).not.toContain(value);
 
+  // once the message is sent, the form opens empty again
   await button(page, 'Send').click();
-  await expect(form(page)).toBeHidden();
-  // the message left: the next one starts empty
-  await reply(page, 'Skills').click();
-  await reply(page, 'Write to Eden').click();
-  await expect(form(page)).toBeVisible();
+  await expect(contactForm(page)).toBeHidden();
+  await suggestedReply(page, 'Skills').click();
+  await suggestedReply(page, 'Write to Eden').click();
+  await expect(contactForm(page)).toBeVisible();
   for (const name of FIELDS) await expect(field(page, name)).toHaveValue('');
 });

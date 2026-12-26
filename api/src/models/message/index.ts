@@ -1,138 +1,59 @@
-import type { InputType, ResponseType, UserMessageType } from '@cv-assistant/contract/constants.ts';
-import type { LanguageSource } from '@cv-assistant/contract/payloads.ts';
-import type { HydratedDocument, Types } from 'mongoose';
+import type { Types } from 'mongoose';
 
 import mongoose from 'mongoose';
 
-import type { ModelSize } from '../../constants.ts';
+import type { SchemaFields } from '../schemaFields.ts';
+import type { Message, MessageDocument } from './types.ts';
 
 import { MODEL_SIZE, RESPONSE_TYPE, USER_MESSAGE_TYPE } from '../../constants.ts';
 import { toolCallsSchema } from './toolCallsSchema.ts';
 
+export type { Message, MessageDocument, StoredButton, StoredResponse } from './types.ts';
+
 const { Schema } = mongoose;
 
-/** A response of the chatbot, as stored: its content is checked by nothing. */
-export type StoredResponse = {
-  _id?: Types.ObjectId | undefined;
-  content?: unknown;
-  noDelay?: boolean | undefined;
-  type?: ResponseType | undefined;
-};
+// a schema of its own, because Mongoose gives an empty object for nested fields that were never stored
+const inputSchema = new Schema(
+  {
+    type: { type: String },
+    data: {
+      email: { type: String },
+      name: { type: String },
+      body: { type: String },
+    },
+    refusedField: { type: String },
+  },
+  // `data` is given back even when it is empty: the page reads it
+  { _id: false, minimize: false },
+);
 
-export type StoredButton = {
-  _id?: Types.ObjectId | undefined;
-  payload?: string | undefined;
-  text?: { en?: string | undefined; fr?: string | undefined } | undefined;
-};
-
-/**
- * One exchange of a conversation: what the visitor sent, how the chat understood it, and what it answered.
- * The middlewares of the chat fill it step by step, which is why almost every field is optional.
- * Written by hand: the schema below must follow it, nothing checks one against the other.
- */
-export type Message = {
-  buttons: StoredButton[];
-  conversation?: Types.ObjectId | undefined;
-  createdAt: Date;
-  /** Null when the text is too short to tell its language. */
-  detectedLanguage?: null | string | undefined;
-  error?: { message?: string | undefined; name?: string | undefined; stack?: string | undefined } | undefined;
-  /** Whether the LLM generated the response. With `semanticCache` and `semanticCacheCreated`: see the schema. */
-  generated?: boolean | undefined;
-  input?:
-    | {
-        data?: { body?: string | undefined; email?: string | undefined; name?: string | undefined } | undefined;
-        refusedField?: 'email' | undefined;
-        type?: InputType | undefined;
-      }
-    | null
-    | undefined;
-  /** The intent of Dialogflow, whose fields can be null, or a static intent. */
-  intent?: { displayName?: null | string | undefined; isFallback?: boolean | null | undefined } | undefined;
-  isDifferentLanguage?: boolean | undefined;
-  isInitiate?: boolean | undefined;
-  isLongTimeNoSee?: boolean | undefined;
-  isNewConversation?: boolean | undefined;
-  isNewUser?: boolean | undefined;
-  isSupportedLanguage?: boolean | undefined;
-  /**
-   * The knowledge entries of a question that reached the LLM step: those the LLM searched for (search_knowledge), then
-   * those retrieved for the question, the closest first. Kept even when no answer followed (timeout, error).
-   */
-  knowledges: Types.ObjectId[];
-  /** The one of the answer: `userMessage.language`, or the one of the conversation, unless `languageSource` gave another. */
-  language?: string | undefined;
-  languageSource?: LanguageSource | undefined;
-  /** The model that generated the response, or that the semantic cache search used. */
-  model?: null | string | undefined;
-  /** Null when it is copied from a semantic cache saved without it. */
-  modelSize?: ModelSize | null | undefined;
-  /** The parameters Dialogflow extracted from the visitor message. */
-  parameters?: null | Record<string, unknown> | undefined;
-  questionId?: string | undefined;
-  /** When the server received the message. */
-  receivedAt: Date;
-  /** When the server replied. */
-  repliedAt?: Date | undefined;
-  responseId?: string | undefined;
-  responses: StoredResponse[];
-  semanticCache?: Types.ObjectId | undefined;
-  semanticCacheCreated?: boolean | undefined;
-  tokens?: { completion?: number | undefined; embedding?: number | undefined } | undefined;
-  /**
-   * The tools the LLM called for its answer, in order: what its layouts and its replies are read from. Their input
-   * passed the schema of the tool. An answer from the semantic cache has those of the answer cached.
-   */
-  toolCalls: { input?: unknown; name?: string | undefined }[];
-  updatedAt: Date;
-  userMessage?:
-    | {
-        content?:
-          | {
-              body?: string | undefined;
-              email?: string | undefined;
-              name?: string | undefined;
-              payload?: string | undefined;
-              text?: string | undefined;
-            }
-          | undefined;
-        language?: string | undefined;
-        type?: undefined | UserMessageType;
-      }
-    | undefined;
-};
-
-/** `model` is also a method of every Mongoose document: the path of the schema replaces it on a message. */
-export type MessageDocument = Omit<HydratedDocument<Message>, 'model'> & Pick<Message, 'model'>;
-
-const Message = new Schema<Message>(
+const messageSchema = new Schema<Message>(
   {
     conversation: { type: Schema.Types.ObjectId, ref: 'Conversation' },
 
-    // user message fields
+    // what the visitor sent
     userMessage: {
       type: { type: String, enum: Object.values(USER_MESSAGE_TYPE) },
       content: {
-        // type: DEFAULT
+        // of a question
         text: { type: String },
         payload: { type: String },
-
-        // type: CONTACT_SIMPLE_SEND
+        // of the contact form
         email: { type: String },
         name: { type: String },
         body: { type: String },
       },
       language: { type: String },
     },
+    receivedAt: { type: Date, default: Date.now },
 
-    // process fields
+    // how the chat understood it
+    questionId: { type: String },
     intent: {
       displayName: { type: String },
       isFallback: { type: Boolean },
     },
     parameters: { type: Object },
-    language: { type: String },
-    languageSource: { type: String },
     detectedLanguage: { type: String },
     isDifferentLanguage: { type: Boolean },
     isSupportedLanguage: { type: Boolean },
@@ -146,37 +67,12 @@ const Message = new Schema<Message>(
       stack: { type: String },
     },
 
-    // stats fields
-    questionId: { type: String },
+    // what it answered
     responseId: { type: String },
-    receivedAt: { type: Date, default: Date.now }, // when the message is received by the server
-    repliedAt: { type: Date }, // when the message is replied by the server
-
-    // llm fields
-    model: { type: String }, // model used to generate the response, or used by the semanticCache find
-    modelSize: { type: String, enum: Object.values(MODEL_SIZE) },
-    tokens: {
-      embedding: { type: Number },
-      completion: { type: Number },
-    },
-    // only the entries of its own question: those of the previous answers, also in the prompt, stay on their messages
-    knowledges: [{ type: Schema.Types.ObjectId, ref: 'Knowledge' }],
-    toolCalls: toolCallsSchema,
-    semanticCache: { type: Schema.Types.ObjectId, ref: 'SemanticCache' },
-    semanticCacheCreated: { type: Boolean },
-    generated: { type: Boolean },
-    // if generated=true && semanticCacheCreated=true, this is a new question, with a new response saved in semanticCache
-    // if generated=true && semanticCache && semanticCacheCreated=false, this is NOT a question, but semanticCache have shouldUseCache===false,
-    // or no response in the language of the question
-    // if generated=false && semanticCache && semanticCacheCreated=false, this is NOT a question, with a usable cache
-    // generated=false && semanticCacheCreated=true, CANNOT be possible
-    // !semanticCache && semanticCacheCreated=true, CANNOT be possible
-
-    // responses fields
     responses: [
       {
         type: { type: String, enum: Object.values(RESPONSE_TYPE) },
-        content: { type: Schema.Types.Mixed }, // string or object or array
+        content: { type: Schema.Types.Mixed },
       },
     ],
     buttons: [
@@ -188,21 +84,28 @@ const Message = new Schema<Message>(
         payload: { type: String },
       },
     ],
-    input: {
-      type: { type: String },
-      data: {
-        // type: CONTACT_SIMPLE
-        email: { type: String },
-        name: { type: String },
-        body: { type: String },
-      },
-      refusedField: { type: String },
+    input: { type: inputSchema },
+    language: { type: String },
+    languageSource: { type: String },
+    repliedAt: { type: Date },
+
+    // how the LLM or the semantic cache answered
+    generated: { type: Boolean },
+    model: { type: String },
+    modelSize: { type: String, enum: Object.values(MODEL_SIZE) },
+    tokens: {
+      embedding: { type: Number },
+      completion: { type: Number },
     },
-  },
-  { timestamps: true, strict: false },
+    knowledges: [{ type: Schema.Types.ObjectId, ref: 'Knowledge' }],
+    toolCalls: toolCallsSchema,
+    semanticCache: { type: Schema.Types.ObjectId, ref: 'SemanticCache' },
+    semanticCacheCreated: { type: Boolean },
+  } satisfies SchemaFields<Message>,
+  { timestamps: true },
 );
 
-Message.index({
+messageSchema.index({
   conversation: 1,
   responseId: 1,
   semanticCacheCreated: 1,
@@ -211,13 +114,20 @@ Message.index({
   updatedAt: 1,
 });
 
-/**
- * Unsets the reference to these messages in the queries of the semantic caches, keeping the queries. Through
- * the collection, which keeps `updatedAt`: importing the SemanticCache model here would load Redis with every
- * message, and a model taken by its name throws where nothing imported it, as in a script.
- */
+messageSchema.post('findOneAndDelete', async (message: MessageDocument | null) => {
+  if (!message) return;
+  // by its name: importing the Conversation model would be a cycle. The nightly clean deletes the conversations by their
+  // last update, which a deletion is not
+  await mongoose
+    .model('Conversation')
+    .updateOne({ _id: message.conversation }, { $pull: { messages: message._id } }, { timestamps: false });
+  await unsetSemanticCacheMessages([message._id]);
+});
+
+/** Removes these messages from the queries of the semantic caches. The queries stay. */
 export async function unsetSemanticCacheMessages(messageIds: Types.ObjectId[]): Promise<void> {
   if (messageIds.length === 0) return;
+  // through the collection: the SemanticCache model would load Redis with every message, and it would change `updatedAt`
   await mongoose.connection
     .collection('semanticcaches')
     .updateMany(
@@ -227,18 +137,4 @@ export async function unsetSemanticCacheMessages(messageIds: Types.ObjectId[]): 
     );
 }
 
-Message.post('findOneAndDelete', async (message: MessageDocument | null) => {
-  if (!message) return;
-  // by its name: the Conversation model imports this one. Without timestamps: removing a reference is not an
-  // activity of the conversation, and the nightly clean reads updatedAt to find the old ones
-  if (message.conversation) {
-    await mongoose
-      .model('Conversation')
-      .updateOne({ _id: message.conversation }, { $pull: { messages: message._id } }, { timestamps: false });
-  }
-  await unsetSemanticCacheMessages([message._id]);
-});
-
-const MessageModel = mongoose.model('Message', Message);
-
-export default MessageModel;
+export const MessageModel = mongoose.model('Message', messageSchema);

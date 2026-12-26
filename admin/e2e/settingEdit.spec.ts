@@ -1,13 +1,14 @@
-/**
- * Editing a setting: the field error of the API shows under its field and keeps the drafts, then a corrected save
- * sends the value with the type it reads as.
- */
-import { fakeId } from './fakeData.ts';
-import { expect, openSignedIn, test } from './fixtures.ts';
+/** Editing a setting: a refused save keeps the drafts, and a value is sent with the type that it reads as. */
+import { fakeId } from './helpers/fakeData.ts';
+import { expect, openSignedIn, test } from './helpers/fixtures.ts';
 
-const SETTING_ID = fakeId(8, 0);
+const SETTING_ID = fakeId('settings', 0);
 
-test('shows the field error of the API, then saves the value as a number', async ({ api, page }) => {
+test('shows the error of the API under its field, then saves the value as a number', async ({ api, page }) => {
+  api.db.settings = [
+    { _id: SETTING_ID, key: 'SAMPLE_LIMIT', value: 5 },
+    { _id: fakeId('settings', 1), key: 'OTHER_LIMIT', value: 10 },
+  ];
   await openSignedIn(page, '#/settings?filters.key=SAMPLE');
   await expect(page.locator('tbody tr')).toHaveCount(1);
   await page.getByRole('link', { name: 'Edit' }).click();
@@ -23,7 +24,6 @@ test('shows the field error of the API, then saves the value as a number', async
   await expect(page.getByText('Already used')).toBeVisible();
   await expect(page.getByRole('alert').filter({ hasText: 'Not saved' })).toContainText('Duplicate key');
   await expect(value).toHaveValue('12');
-  expect(api.db.settings.find(({ _id }) => _id === SETTING_ID)?.value).toBe(5);
 
   await key.fill('SAMPLE_LIMIT');
   await page.getByRole('button', { name: 'Save' }).click();

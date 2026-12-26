@@ -1,5 +1,5 @@
 {
-  "name": "resume-assistant-api",
+  "name": "@cv-assistant/api",
   "version": "1.0.0",
   "description": "The api of Eden Cadagiani's resume assistant",
   "exports": "./index.ts",
@@ -26,19 +26,15 @@
     "format": "prettier --write . --ignore-path ../.gitignore --ignore-path ../.prettierignore",
     "format:check": "prettier --check . --ignore-path ../.gitignore --ignore-path ../.prettierignore",
     "knip": "knip --directory .. --workspace api",
-    "duplicates": "jscpd ."
+    "duplicates": "jscpd --config ../.jscpd.json ."
   },
   "private": true,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ecadagiani/resume-assistant"
+    "url": "git+https://github.com/ecadagiani/CV-assistant.git"
   },
   "author": "Eden Cadagiani <e.cadagiani@gmail.com>",
-  "license": "Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)",
-  "bugs": {
-    "url": "https://github.com/ecadagiani/node-bdd-template/issues"
-  },
-  "homepage": "https://github.com/ecadagiani/node-bdd-template#readme",
+  "license": "CC-BY-NC-4.0",
   "dependencies": {
     "@anthropic-ai/sdk": "1.14.0",
     "@aws-sdk/client-cloudwatch-logs": "3.1177.0",
@@ -47,10 +43,8 @@
     "@google-cloud/dialogflow": "8.4.0",
     "@google-cloud/translate": "10.3.0",
     "@openrouter/sdk": "1.5.139",
-    "axios": "1.21.1",
     "cors": "2.8.6",
     "date-fns": "4.4.0",
-    "dotenv": "18.0.10",
     "express": "5.3.0",
     "helmet": "8.3.0",
     "i18next": "27.2.9",

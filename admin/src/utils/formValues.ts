@@ -1,45 +1,28 @@
-/**
- * The values of a form, kept as text while edited and converted on submit, by the kind of input of each field.
- */
-import { parseValue, toValueText } from './parseValue.ts';
+/** The value of a form field, edited as a text and converted when the form is sent. */
+import { parseValue, toValueText } from './parseValue';
 
-/** `mixed`: a value of any type, typed as text and read by `parseValue` (the value of a setting). */
+/** `mixed`: a value of any type, such as the value of a setting. */
 export type FormInput = 'boolean' | 'json' | 'mixed' | 'number' | 'select' | 'text' | 'textarea';
 
-/** The converted value, `skip` to leave the field out of the body, or the error shown under the field. */
+/** The value to send, what is wrong with the draft, or nothing to send. */
 export type ParsedDraft = { error: string } | { skip: true } | { value: unknown };
 
-/** The text an input starts from, for a stored value that may be missing or of another type. */
+/** The text that a stored value starts from. It can be missing, or of another type in an old document. */
 export function toDraft(input: FormInput, value: unknown): string {
-  // a stored null is a value of a mixed field, and its absence elsewhere
   if (input === 'mixed') return toValueText(value);
   if (value === undefined || value === null) return '';
-  switch (input) {
-    case 'boolean':
-      return typeof value === 'boolean' ? String(value) : '';
-    case 'json':
-      return JSON.stringify(value, null, 2);
-    case 'number':
-    case 'select':
-    case 'text':
-    case 'textarea':
-      if (typeof value === 'string') return value;
-      return typeof value === 'number' || typeof value === 'boolean' ? String(value) : JSON.stringify(value);
-  }
+  if (input === 'boolean') return typeof value === 'boolean' ? String(value) : '';
+  if (input === 'json') return JSON.stringify(value, null, 2);
+  return typeof value === 'string' ? value : JSON.stringify(value);
 }
 
-/** The value sent for a draft. An empty number, select or JSON is left out; an empty text is sent as it is. */
+/** The value of a draft. Only a text can be empty: any other empty draft is left out. */
 export function fromDraft(input: FormInput, draft: string): ParsedDraft {
   switch (input) {
     case 'boolean':
       return { value: draft === 'true' };
     case 'json':
-      if (draft.trim() === '') return { skip: true };
-      try {
-        return { value: JSON.parse(draft) as unknown };
-      } catch {
-        return { error: 'Invalid JSON' };
-      }
+      return draft.trim() === '' ? { skip: true } : parseJson(draft);
     case 'mixed':
       return { value: parseValue(draft) };
     case 'number': {
@@ -52,5 +35,13 @@ export function fromDraft(input: FormInput, draft: string): ParsedDraft {
     case 'text':
     case 'textarea':
       return { value: draft };
+  }
+}
+
+function parseJson(draft: string): ParsedDraft {
+  try {
+    return { value: JSON.parse(draft) as unknown };
+  } catch {
+    return { error: 'Invalid JSON' };
   }
 }

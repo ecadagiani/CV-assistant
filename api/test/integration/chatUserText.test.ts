@@ -1,19 +1,16 @@
-/**
- * The text of the visitor goes through the chat as they typed it: to Dialogflow, to the LLM, to the database and back
- * to the contact form. Only the HTML of the contact email escapes it.
- */
+/** The text of a visitor goes everywhere as they typed it: only the HTML of the contact email escapes it. */
 import { describe, expect, it, vi } from 'vitest';
 
 import type * as EmailController from '../../src/controllers/emailController/index.ts';
 
 import { INPUT_TYPE, USER_MESSAGE_TYPE } from '../../src/constants.ts';
-import { sendContactSimpleMail } from '../../src/controllers/emailController/index.ts';
-import { DFdetectIntent } from '../../src/controllers/nluController/index.ts';
-import { getSetting } from '../../src/controllers/settingController/index.ts';
-import Message from '../../src/models/message/index.ts';
-import { ask, collectStream, connectVisitor, scriptFallbackIntent, useChatServer } from '../helpers/chatClient.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { lastLlmRequest, scriptLlmStream } from '../helpers/fakeChatProvider.ts';
+import { sendContactEmail } from '../../src/controllers/emailController/index.ts';
+import { useChatServer } from './helpers/chatServer.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { ANY_ANSWER, lastLlmRequest, scriptLlm } from './helpers/fakeChatProvider.ts';
+import { detectDialogflowIntent } from './helpers/fakeDialogflow.ts';
+import { changeSetting } from './helpers/settings.ts';
+import { ask, connectVisitor, sendMessage } from './helpers/visitor.ts';
 
 const { sendMail } = vi.hoisted(() => ({ sendMail: vi.fn() }));
 vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail }) } }));
@@ -21,49 +18,44 @@ vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail }) 
 useTestDatabase();
 useChatServer();
 
-const contact = {
+const CONTACT = {
   body: "J'ai un projet <urgent> & l'équipe est prête",
   email: "o'neil@example.com",
   name: "Sam O'Neil",
 };
 
-describe('the text of the visitor', () => {
-  it('reaches Dialogflow, the LLM and the database as typed, within the limit of Dialogflow', async () => {
-    const text = "Qu'est-ce que Robin a fait dans l'entreprise d'avant ? ".repeat(5).slice(0, 250);
-    expect(text).toHaveLength(250);
-    expect(text.length).toBeLessThanOrEqual(await getSetting('USER_TEXT_INTENT_MAX_LENGTH'));
+describe('the text of a visitor', () => {
+  it('should reach Dialogflow, the LLM and MongoDB as typed', async () => {
     const visitor = await connectVisitor({ language: 'fr' });
-    scriptFallbackIntent();
-    scriptLlmStream(['Des projets fictifs.'], 5);
+    await changeSetting('USER_TEXT_INTENT_MAX_LENGTH', 250);
+    // as long as the limit: once escaped, it would be longer, and cut
+    const text = "Qu'est-ce que Robin a fait dans l'entreprise d'avant ? ".repeat(5).slice(0, 250);
+    scriptLlm(ANY_ANSWER);
 
-    await Promise.all([ask(visitor, { text }), collectStream(visitor.socket)]);
+    const { saved } = await ask(visitor, text);
 
-    expect(vi.mocked(DFdetectIntent)).toHaveBeenCalledExactlyOnceWith(expect.anything(), 'fr', text);
+    expect(detectDialogflowIntent).toHaveBeenCalledExactlyOnceWith(expect.anything(), 'fr', text);
     expect(lastLlmRequest().messages.at(-1)).toStrictEqual({ content: text, role: 'user' });
-    const saved = await Message.findOne({ conversation: visitor.conversationId }).lean();
-    expect(saved?.userMessage?.content?.text).toBe(text);
+    expect(saved.userMessage?.content?.text).toBe(text);
   });
 
-  it('comes back as typed in the contact form after a refused email', async () => {
-    const visitor = await connectVisitor({ ipAddress: '10.31.0.1' });
+  it('should come back as typed in the contact form when the email address is refused', async () => {
+    const visitor = await connectVisitor();
+    const content = { ...CONTACT, email: 'not-an-email' };
 
-    const answer = await ask(visitor, { ...contact, email: 'not-an-email' }, USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND);
+    const { answer } = await sendMessage(visitor, { content, type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND });
 
-    expect(answer.input).toStrictEqual({
-      data: { body: contact.body, email: 'not-an-email', name: contact.name },
-      refusedField: 'email',
-      type: INPUT_TYPE.CONTACT_SIMPLE,
-    });
+    expect(answer.input).toStrictEqual({ data: content, refusedField: 'email', type: INPUT_TYPE.CONTACT_SIMPLE });
   });
 
-  it('is escaped once in the HTML of the contact email, and not in its subject', async () => {
-    const { sendContactSimpleMail: sendForReal } = await vi.importActual<typeof EmailController>(
+  it('should be escaped once in the HTML of the contact email, and not in its subject', async () => {
+    const visitor = await connectVisitor();
+    const { sendContactEmail: sendRealEmail } = await vi.importActual<typeof EmailController>(
       '../../src/controllers/emailController/index.ts',
     );
-    vi.mocked(sendContactSimpleMail).mockImplementationOnce(sendForReal);
-    const visitor = await connectVisitor({ ipAddress: '10.31.0.2' });
+    vi.mocked(sendContactEmail).mockImplementationOnce(sendRealEmail);
 
-    await ask(visitor, contact, USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND);
+    await sendMessage(visitor, { content: CONTACT, type: USER_MESSAGE_TYPE.CONTACT_SIMPLE_SEND });
 
     expect(sendMail).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({

@@ -1,0 +1,46 @@
+import type { Month } from 'src/utils/eventPeriod';
+
+import type { TimelineLayout } from './layoutTimeline';
+import type { Level } from './monthLevels';
+
+import { toThinningSquares } from './layoutTimeline';
+import { isCareerOngoing } from './monthLevels';
+import * as Styled from './styles';
+
+type MonthSquaresProps = {
+  highlightedMonths: readonly Month[] | undefined;
+  layout: TimelineLayout;
+  /** Most recent first. */
+  levels: ReadonlyMap<Month, Level>;
+};
+
+/** One square per month, and smaller ones that thin out above the current month of an ongoing career. */
+function MonthSquares({ highlightedMonths, layout, levels }: MonthSquaresProps) {
+  const { cellSize, monthTops } = layout;
+  const [currentMonth = 0] = levels.keys();
+  const isFaded = (month: Month) => highlightedMonths !== undefined && !highlightedMonths.includes(month);
+
+  return (
+    <Styled.Months style={{ width: cellSize }}>
+      {isCareerOngoing(levels) &&
+        toThinningSquares(layout).map(({ left, side, top }) => (
+          <Styled.ThinningSquare
+            $isFaded={isFaded(currentMonth)}
+            key={side}
+            style={{ height: side, left, top, width: side }}
+          />
+        ))}
+      {[...levels].map(([month, level]) => (
+        <Styled.Month
+          $isFaded={isFaded(month)}
+          $level={level}
+          data-level={level}
+          key={month}
+          style={{ height: cellSize, top: monthTops.get(month), width: cellSize }}
+        />
+      ))}
+    </Styled.Months>
+  );
+}
+
+export default MonthSquares;

@@ -1,42 +1,36 @@
-/**
- * The reference conversation, played against the real client:
- * welcome, a button, a free question answered by the LLM in streaming, the contact form,
- * and the conversation found again after a reload.
- */
+/** A whole conversation, from the welcome to the contact form, then what the visitor finds after a reload. */
 import { expect } from '@playwright/test';
 
-import type { ChatInput, StartResponse } from '@cv-assistant/contract/payloads.ts';
+import type { ChatInput } from '@cv-assistant/contract/payloads.ts';
 
-import type { ChatSocket } from './fakeApi.ts';
+import type { ChatSocket } from './helpers/fakeApi.ts';
 
 import { DATE, serverLlmText, serverText } from '../test/helpers/textMessages.ts';
-import { ask, chat, reply, sendButton } from './chatPage.ts';
-import { startFakeApi, streamAnswer } from './fakeApi.ts';
-import { pastMessages, pastText, serveHistory } from './pastConversation.ts';
-import { testWith } from './testWith.ts';
+import { ask, chat, sendButton, suggestedReply } from './helpers/chatPage.ts';
+import { startFakeApi } from './helpers/fakeApi.ts';
+import { pastMessages, pastText, serveHistory } from './helpers/pastConversation.ts';
+import { streamAnswer } from './helpers/streamedAnswer.ts';
+import { testWith } from './helpers/test.ts';
+
+const GREETING = 'Hello, I am the assistant of Alex Martin.';
+const SKILLS_ANSWER = 'Alex works with TypeScript and React.';
+const LLM_QUESTION = 'What does Alex do on weekends?';
+const LLM_ANSWER = 'Alex goes hiking in the Alps.';
 
 const SKILLS_BUTTON = { payload: 'skills', text: { en: 'Skills', fr: 'Compétences' } };
 const CONTACT_BUTTON = { payload: 'contact_simple', text: { en: 'Contact', fr: 'Contact' } };
 const DEFAULT_INPUT: ChatInput = { data: {}, type: 'DEFAULT' };
 
-const newConversation = (conversationId: string): StartResponse => ({
-  buttons: [],
-  conversationId,
-  input: null,
-  responses: [],
-  userId: 'user-1',
-});
-
-const welcome = (socket: ChatSocket) => {
+const greet = (socket: ChatSocket) => {
   socket.sendResponses({
     buttons: [SKILLS_BUTTON, CONTACT_BUTTON],
     input: DEFAULT_INPUT,
     language: 'en',
-    responses: [serverText('init_response0', 'Hello, I am the assistant of Alex Martin.')],
+    responses: [serverText('init_response0', GREETING)],
   });
 };
 
-// says that it thinks, then streams the answer, as llmResponse does
+/** Asks the visitor to wait, then streams the answer, as the API does when the LLM answers. */
 const answerWithLlm = (socket: ChatSocket) => {
   socket.sendResponses({
     keepWaiting: true,
@@ -46,7 +40,7 @@ const answerWithLlm = (socket: ChatSocket) => {
     const finishAnswer = streamAnswer(socket, {
       buttons: [SKILLS_BUTTON, CONTACT_BUTTON],
       input: DEFAULT_INPUT,
-      responses: [serverLlmText('q2_response0', 'Alex goes hiking in the Alps.')],
+      responses: [serverLlmText('q2_response0', LLM_ANSWER)],
     });
     finishAnswer();
   }, 300);
@@ -55,10 +49,16 @@ const answerWithLlm = (socket: ChatSocket) => {
 const test = testWith(() => {
   let conversationCount = 0;
   return startFakeApi({
-    init: welcome,
+    init: greet,
     start: () => {
       conversationCount += 1;
-      return newConversation(`conversation-${String(conversationCount)}`);
+      return {
+        buttons: [],
+        conversationId: `conversation-${String(conversationCount)}`,
+        input: null,
+        responses: [],
+        userId: 'user-1',
+      };
     },
     userMessage: (message, socket) => {
       const payload = message.type === 'DEFAULT' ? message.content.payload : undefined;
@@ -66,7 +66,7 @@ const test = testWith(() => {
         socket.sendResponses({
           buttons: [CONTACT_BUTTON],
           input: DEFAULT_INPUT,
-          responses: [serverText('q1_response0', 'Alex works with TypeScript and React.')],
+          responses: [serverText('q1_response0', SKILLS_ANSWER)],
         });
       } else if (payload === 'contact_simple') {
         socket.sendResponses({
@@ -87,89 +87,97 @@ const test = testWith(() => {
   });
 });
 
-test('plays the reference conversation', async ({ api, page }) => {
-  await page.goto('/?o=e2e');
+test('holds a whole conversation, from the welcome to a message sent with the contact form', async ({ api, page }) => {
+  await test.step('the welcome', async () => {
+    await page.goto('/?o=e2e');
 
-  await expect(chat(page).getByText('Hello, I am the assistant of Alex Martin.')).toBeVisible();
-  expect(api.startRequests.at(-1)).toMatchObject({ conversationId: null, language: 'en', origin: 'e2e', userId: null });
-
-  // a button
-  await reply(page, 'Skills').click();
-  await expect(chat(page).getByText('Alex works with TypeScript and React.')).toBeVisible();
-  await expect(reply(page, 'Skills')).toHaveCount(0);
-
-  // a free question, answered in streaming
-  await ask(page, 'What does Alex do on weekends?');
-  await expect(chat(page).getByText('What does Alex do on weekends?')).toBeVisible();
-  await expect(chat(page).getByText('Let me think...')).toBeVisible();
-  await expect(chat(page).getByText('Alex goes hiking in the Alps.')).toBeVisible();
-  await expect(chat(page)).toContainText(/on weekends\?.*Let me think.*Alex goes hiking/s);
-  expect(api.userMessages.at(-1)).toStrictEqual({
-    content: { payload: '', text: 'What does Alex do on weekends?' },
-    language: 'en',
-    type: 'DEFAULT',
+    await expect(chat(page).getByText(GREETING)).toBeVisible();
+    expect(api.startRequests.at(-1)).toMatchObject({
+      conversationId: null,
+      language: 'en',
+      origin: 'e2e',
+      userId: null,
+    });
   });
 
-  // the contact form
-  await reply(page, 'Write to Eden').click();
-  await page.getByRole('textbox', { name: 'Name' }).fill('Sam Visitor');
-  await page.getByRole('textbox', { name: 'Email address' }).fill('sam@example.test');
-  await page.getByRole('textbox', { name: 'Message' }).fill('Are you available in January?');
-  await sendButton(page).click();
-  await expect(chat(page).getByText('Your message is on its way.')).toBeVisible();
-  expect(api.userMessages.at(-1)).toStrictEqual({
-    content: { body: 'Are you available in January?', email: 'sam@example.test', name: 'Sam Visitor' },
-    language: 'en',
-    type: 'CONTACT_SIMPLE_SEND',
+  await test.step('a suggested reply', async () => {
+    await suggestedReply(page, 'Skills').click();
+
+    await expect(chat(page).getByText(SKILLS_ANSWER)).toBeVisible();
+    await expect(suggestedReply(page, 'Skills')).toHaveCount(0);
+  });
+
+  await test.step('a typed question, whose answer is streamed', async () => {
+    await ask(page, LLM_QUESTION);
+
+    await expect(chat(page).getByText(LLM_QUESTION)).toBeVisible();
+    await expect(chat(page).getByText('Let me think...')).toBeVisible();
+    await expect(chat(page).getByText(LLM_ANSWER)).toBeVisible();
+    await expect(chat(page)).toContainText(/on weekends\?.*Let me think.*Alex goes hiking/s);
+    expect(api.userMessages.at(-1)).toStrictEqual({
+      content: { payload: '', text: LLM_QUESTION },
+      language: 'en',
+      type: 'DEFAULT',
+    });
+  });
+
+  await test.step('the contact form', async () => {
+    await suggestedReply(page, 'Write to Eden').click();
+    await page.getByRole('textbox', { name: 'Name' }).fill('Sam Visitor');
+    await page.getByRole('textbox', { name: 'Email address' }).fill('sam@example.test');
+    await page.getByRole('textbox', { name: 'Message' }).fill('Are you available in January?');
+    await sendButton(page).click();
+
+    await expect(chat(page).getByText('Your message is on its way.')).toBeVisible();
+    expect(api.userMessages.at(-1)).toStrictEqual({
+      content: { body: 'Are you available in January?', email: 'sam@example.test', name: 'Sam Visitor' },
+      language: 'en',
+      type: 'CONTACT_SIMPLE_SEND',
+    });
   });
 });
 
-test('finds the conversation again after a reload', async ({ api, page }) => {
+test('restores the conversation after a reload', async ({ api, page }) => {
   await page.goto('/');
-  await expect(chat(page).getByText('Hello, I am the assistant of Alex Martin.')).toBeVisible();
+  await expect(chat(page).getByText(GREETING)).toBeVisible();
+  const exchange = { answers: [pastText('q1_response0', SKILLS_ANSWER)], question: 'Skills' };
+  serveHistory(api, pastMessages(pastText('init_response0', GREETING), [[exchange], []]), [CONTACT_BUTTON]);
 
-  const answer = { answers: [pastText('q1_response0', 'Alex works with TypeScript and React.')], question: 'Skills' };
-  serveHistory(
-    api,
-    pastMessages(pastText('init_response0', 'Hello, I am the assistant of Alex Martin.'), [[answer], []]),
-    [CONTACT_BUTTON],
-  );
   await page.reload();
 
-  await expect(reply(page, 'Write to Eden')).toBeEnabled();
-  await expect(chat(page).getByText('Alex works with TypeScript and React.')).toBeVisible();
+  await expect(suggestedReply(page, 'Write to Eden')).toBeEnabled();
+  await expect(chat(page).getByText(SKILLS_ANSWER)).toBeVisible();
   await expect(chat(page).getByText('Skills')).toBeVisible();
   expect(api.startRequests.at(-1)).toMatchObject({ conversationId: 'conversation-1', userId: 'user-1' });
 });
 
-test('starts a new conversation when the server restarts it', async ({ api, page }) => {
+test('starts a new conversation when the server asks for a restart', async ({ api, page }) => {
   await page.goto('/');
-  await expect(chat(page).getByText('Hello, I am the assistant of Alex Martin.')).toBeVisible();
-  await reply(page, 'Skills').click();
-  await expect(chat(page).getByText('Alex works with TypeScript and React.')).toBeVisible();
-
-  // the API restarts through an action of its intents: the fake server answers RESTART to anything
+  await expect(chat(page).getByText(GREETING)).toBeVisible();
+  await suggestedReply(page, 'Skills').click();
+  await expect(chat(page).getByText(SKILLS_ANSWER)).toBeVisible();
   api.handlers.userMessage = (_message, socket) => {
     socket.sendResponses({ responses: [{ date: DATE, id: 'q2_response0', type: 'RESTART' }] });
   };
+
   await ask(page, 'Start again');
 
-  await expect(chat(page).getByText('Alex works with TypeScript and React.')).toHaveCount(0);
-  await expect(chat(page).getByText('Hello, I am the assistant of Alex Martin.')).toBeVisible();
+  await expect(chat(page).getByText(SKILLS_ANSWER)).toHaveCount(0);
+  await expect(chat(page).getByText(GREETING)).toBeVisible();
   expect(api.startRequests.at(-1)).toMatchObject({ conversationId: null, userId: 'user-1' });
   await expect.poll(() => page.evaluate(() => localStorage.getItem('conversationId'))).toBe('"conversation-2"');
 });
 
 test('speaks French once the visitor picks it', async ({ api, page }) => {
   await page.goto('/');
-  await expect(chat(page).getByText('Hello, I am the assistant of Alex Martin.')).toBeVisible();
+  await expect(chat(page).getByText(GREETING)).toBeVisible();
 
   await page.getByRole('radio', { name: 'Français' }).check();
+  await expect(suggestedReply(page, 'Compétences')).toBeVisible();
 
-  await expect(reply(page, 'Compétences')).toBeVisible();
   const input = page.getByRole('textbox', { name: 'Votre question' });
   await input.fill('Que fait Alex le week-end ?');
   await input.press('Enter');
-  await expect(chat(page).getByText('Alex goes hiking in the Alps.')).toBeVisible();
+  await expect(chat(page).getByText(LLM_ANSWER)).toBeVisible();
   expect(api.userMessages.at(-1)).toMatchObject({ language: 'fr' });
 });

@@ -1,4 +1,4 @@
-/** The SKILLS and TIMELINE messages of serverPayloads.ts, the two long ones. */
+/** The long parts of serverPayloads.ts. */
 export const SKILLS_MESSAGE = {
   content: [
     {
@@ -31,6 +31,34 @@ export const SKILLS_MESSAGE = {
   type: 'SKILLS',
 };
 
+/** The content of an EVENT message, and one of the events of a TIMELINE. */
+export const JOB_EVENT = {
+  captures: ['http://localhost:3000/images/placeholder.png'],
+  categories: ['company'],
+  end: '2022-02-01T00:00:00.000Z',
+  entityCompany: 'acme_robotics',
+  id: 'acme_robotics_job',
+  kind: 'work' as const,
+  skills: [
+    {
+      id: 'javascript',
+      name: 'JavaScript',
+      usageRatio: 0.7,
+    },
+    {
+      id: 'python',
+      name: 'Python',
+      usageRatio: 0.3,
+    },
+  ],
+  start: '2018-09-01T00:00:00.000Z',
+  summarizedText: 'Robots fictifs.',
+  text: 'Robin a construit des tableaux de bord fictifs pour robots.',
+  title: 'Acme Robotics',
+  withEventDetail: true,
+  withSkillsDetails: true,
+};
+
 export const TIMELINE_MESSAGE = {
   content: {
     events: [
@@ -51,32 +79,7 @@ export const TIMELINE_MESSAGE = {
         title: 'École Initech',
         withEventDetail: false,
       },
-      {
-        captures: ['http://localhost:3000/images/placeholder.png'],
-        categories: ['company'],
-        end: '2022-02-01T00:00:00.000Z',
-        entityCompany: 'acme_robotics',
-        id: 'acme_robotics_job',
-        kind: 'work' as const,
-        skills: [
-          {
-            id: 'javascript',
-            name: 'JavaScript',
-            usageRatio: 0.7,
-          },
-          {
-            id: 'python',
-            name: 'Python',
-            usageRatio: 0.3,
-          },
-        ],
-        start: '2018-09-01T00:00:00.000Z',
-        summarizedText: 'Robots fictifs.',
-        text: 'Robin a construit des tableaux de bord fictifs pour robots.',
-        title: 'Acme Robotics',
-        withEventDetail: true,
-        withSkillsDetails: true,
-      },
+      JOB_EVENT,
       {
         categories: ['reward', 'freelance'],
         id: 'hackathon_award',

@@ -4,14 +4,14 @@ import { getEventKind } from './eventKind.ts';
 
 describe('getEventKind', () => {
   it.each([
-    [['school'], 'study'],
-    [['school', 'reward'], 'study'],
-    [['school', 'company'], 'work'],
-    [['project', 'school'], 'work'],
-    [['company'], 'work'],
-    [['reward', 'freelance'], 'work'],
-    [[], 'work'],
-  ])('reads %j as %s', (categories, kind) => {
+    ['study', ['school']],
+    ['study', ['school', 'reward']],
+    ['work', ['school', 'company']],
+    ['work', ['project', 'school']],
+    ['work', ['company']],
+    ['work', ['reward', 'freelance']],
+    ['work', []],
+  ])('should give %s for the categories %j', (kind, categories) => {
     expect(getEventKind(categories)).toBe(kind);
   });
 });

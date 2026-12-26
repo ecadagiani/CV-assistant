@@ -1,38 +1,21 @@
-/**
- * The semantic cache (src/controllers/llmController/semanticCache/index.ts), in MongoDB and in the fake vector store
- * of test/helpers/fakeVectorStore.ts. Default setting: LLM_SEMANTIC_CACHE_MAX_DISTANCE = 0.19, compared with
- * the score of Redis, the squared L2 distance.
- */
-import mongoose from 'mongoose';
-import { describe, expect, it, vi } from 'vitest';
+/** The semantic cache itself: what it stores of an answer, and which cache a close question finds. */
+import { Types } from 'mongoose';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { MODEL_SIZE } from '../../src/constants.ts';
-import {
-  checkSemanticCache,
-  createSemanticCache,
-  getNearestSemanticCache,
-} from '../../src/controllers/llmController/semanticCache/index.ts';
-import { querySimilarVectorByKNN, vectorStoreKeys } from '../../src/infra/redis/index.ts';
-import SemanticCache from '../../src/models/semanticCache/index.ts';
-import { useTestDatabase } from '../helpers/database.ts';
-import { fakeEmbedding, fakeRedisClient, storedKeys } from '../helpers/fakeVectorStore.ts';
-import { newCache } from '../helpers/semanticCache.ts';
+import { createSemanticCache, findCloseCache, recordQuery } from '../../src/controllers/llmController/semanticCache.ts';
+import { SemanticCacheModel } from '../../src/models/semanticCache.ts';
+import { useTestDatabase } from './helpers/database.ts';
+import { fakeEmbedding, storedVector } from './helpers/fakeVectorStore.ts';
+import { createCache, scriptNearestCaches } from './helpers/semanticCache.ts';
+import { changeSetting } from './helpers/settings.ts';
 
 useTestDatabase();
 
-// the Redis keys of the default LLM_EMBEDDING_MODEL setting
-const { semanticCache: SEMANTIC_CACHE } = vectorStoreKeys('openai:text-embedding-3-large', 3072);
+describe('a new answer', () => {
+  it('should be stored in MongoDB, and the vector of its question in Redis', async () => {
+    const messageId = new Types.ObjectId();
 
-/** Redis returns the score as a string, as the squared L2 distance. */
-function scriptKnnResult(score: number, semanticCacheId: unknown): void {
-  vi.mocked(querySimilarVectorByKNN).mockResolvedValueOnce([
-    { score: String(score), semanticCacheId: String(semanticCacheId) },
-  ] as never);
-}
-
-describe('semantic cache', () => {
-  it('stores a new entry in MongoDB and its vector in the store', async () => {
-    const messageId = new mongoose.Types.ObjectId();
     const cache = await createSemanticCache({
       language: 'en',
       messageId,
@@ -50,49 +33,62 @@ describe('semantic cache', () => {
       responses: [{ language: 'en', response: 'This one.' }],
       shouldUseCache: false,
     });
-    expect(await fakeRedisClient.json.get(`${SEMANTIC_CACHE.keyPrefix}:${String(cache._id)}`)).toStrictEqual({
+    expect(storedVector('semanticCache', cache._id)).toStrictEqual({
       semanticCacheId: String(cache._id),
       semanticCacheQuestion: 'What is the stored question?',
       semanticCacheVector: [0.5, 0.5],
     });
   });
+});
 
-  it('finds no entry when the store is far from the question', async () => {
-    const result = await checkSemanticCache('A question nobody asked before', 'en');
+describe('a question', () => {
+  beforeEach(async () => {
+    await changeSetting('LLM_SEMANTIC_CACHE_MAX_DISTANCE', 0.2);
+  });
 
-    expect(result.semanticCache).toBeNull();
-    expect(result.questionEmbedding).toStrictEqual(fakeEmbedding('A question nobody asked before'));
-    expect(result.totalTokens).toBe(5);
+  it('should find nothing when it is far from every cache', async () => {
+    const question = 'A question nobody asked before';
+
+    const { match, questionEmbedding, totalTokens } = await findCloseCache(question);
+
+    expect(match).toBeUndefined();
+    expect(questionEmbedding).toStrictEqual(fakeEmbedding(question));
+    expect(totalTokens).toBe(5); // the fake embeddings cost a token a word
+  });
+
+  it('should find the closest cache when it is at LLM_SEMANTIC_CACHE_MAX_DISTANCE', async () => {
+    const cache = await createCache('Close enough?');
+    scriptNearestCaches({ cache, distance: 0.2 });
+
+    const { match } = await findCloseCache('A close question');
+
+    expect(String(match?.cache._id)).toBe(String(cache._id));
+    expect(match?.distance).toBe(0.2);
+  });
+
+  it('should find nothing when the closest cache is just beyond LLM_SEMANTIC_CACHE_MAX_DISTANCE', async () => {
+    const cache = await createCache('Too far?');
+    scriptNearestCaches({ cache, distance: 0.21 });
+
+    const { match } = await findCloseCache('A close question');
+
+    expect(match).toBeUndefined();
   });
 
   it.each([
-    [0.19, true],
-    [0.2, false],
-  ])('matches an entry at the distance %f: %s', async (score, matches) => {
-    const cache = await newCache(`Distance ${String(score)}?`);
-    scriptKnnResult(score, cache._id);
-
-    const { semanticCache } = await checkSemanticCache('A close question', 'en');
-
-    expect(semanticCache?._id.toString()).toBe(matches ? String(cache._id) : undefined);
-  });
-
-  it.each([
-    { cachedQuestion: 'Where is Robin based?', language: 'en', shouldUseCache: false, wasUsed: false },
-    { cachedQuestion: 'Where does Robin come from?', language: 'en', shouldUseCache: true, wasUsed: true },
-    // approved, but its only answer is in English
-    { cachedQuestion: 'Where is the home of Robin?', language: 'fr', shouldUseCache: true, wasUsed: false },
+    { language: 'en', shouldUseCache: false, wasUsed: false },
+    { language: 'en', shouldUseCache: true, wasUsed: true },
+    { language: 'fr', shouldUseCache: true, wasUsed: false }, // the only answer of the cache is in English
   ])(
-    'records a new close question in the queries of the entry, with the message: $language, usable $shouldUseCache, used $wasUsed',
-    async ({ cachedQuestion, language, shouldUseCache, wasUsed }) => {
-      const cache = await newCache(cachedQuestion);
-      await SemanticCache.updateOne({ _id: cache._id }, { shouldUseCache });
-      const messageId = new mongoose.Types.ObjectId();
-      scriptKnnResult(0.1, cache._id);
+    'should be recorded on the cache that it finds, wasUsed $wasUsed, when it is in $language and shouldUseCache is $shouldUseCache',
+    async ({ language, shouldUseCache, wasUsed }) => {
+      const cache = await createCache('Where is Robin based?');
+      cache.shouldUseCache = shouldUseCache;
+      const messageId = new Types.ObjectId();
 
-      await checkSemanticCache('Where does Robin live?', language, messageId);
+      await recordQuery({ cache, distance: 0.1 }, { language, messageId, question: 'Where does Robin live?' });
 
-      const saved = await SemanticCache.findById(cache._id).lean();
+      const saved = await SemanticCacheModel.findById(cache._id).lean();
       expect(saved?.queries[1]).toMatchObject({
         distance: 0.1,
         message: messageId,
@@ -102,34 +98,23 @@ describe('semantic cache', () => {
     },
   );
 
-  it('removes from the store a vector whose MongoDB entry was deleted', async () => {
-    const cache = await newCache('An orphan question?');
-    await SemanticCache.deleteOne({ _id: cache._id }); // deleteOne skips the findOneAndDelete hook
+  it('should find nothing, and delete the vector, when the cache is gone from MongoDB', async () => {
+    const cache = await createCache('An orphan question?');
+    await SemanticCacheModel.deleteOne({ _id: cache._id }); // unlike findOneAndDelete, it leaves the vector
 
-    const { semanticCache } = await checkSemanticCache('An orphan question?', 'en');
+    const { match } = await findCloseCache('An orphan question?');
 
-    expect(semanticCache).toBeNull();
-    expect(storedKeys()).not.toContain(`${SEMANTIC_CACHE.keyPrefix}:${String(cache._id)}`);
+    expect(match).toBeUndefined();
+    expect(storedVector('semanticCache', cache._id)).toBeUndefined();
   });
+});
 
-  it('removes the vector when the entry is deleted with findOneAndDelete, as the admin does', async () => {
-    const cache = await newCache('A deleted question?');
+describe('a cache', () => {
+  it('should lose its vector when findOneAndDelete deletes it, as the admin does', async () => {
+    const cache = await createCache('A deleted question?');
 
-    await SemanticCache.findOneAndDelete({ _id: cache._id });
+    await SemanticCacheModel.findOneAndDelete({ _id: cache._id });
 
-    expect(storedKeys()).not.toContain(`${SEMANTIC_CACHE.keyPrefix}:${String(cache._id)}`);
-  });
-
-  it('lists the nearest entries, closest first', async () => {
-    const near = await newCache('Nearest entries test');
-    const far = await newCache('zzz');
-
-    const { nearest } = (await getNearestSemanticCache('Nearest entries test', 50)) as {
-      nearest: { _id: unknown; score: string }[];
-    };
-
-    const ids = nearest.map((entry) => String(entry._id));
-    expect(ids.indexOf(String(near._id))).toBeLessThan(ids.indexOf(String(far._id)));
-    expect(nearest[0]?.score).toBe('0');
+    expect(storedVector('semanticCache', cache._id)).toBeUndefined();
   });
 });

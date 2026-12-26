@@ -1,0 +1,24 @@
+import { useTranslation } from 'react-i18next';
+
+import type { FileContent } from '@cv-assistant/contract/payloads.ts';
+
+import Glyph from 'src/ui/Glyph';
+
+import * as Styled from './styles';
+
+function AnswerFile({ file: { fileType, name, url } }: { file: FileContent }) {
+  const { t } = useTranslation();
+  // "pdf", or "application/pdf"
+  const type = fileType.slice(fileType.lastIndexOf('/') + 1).toUpperCase();
+
+  return (
+    // target: a browser ignores `download` for a file of another site, and opens it
+    <Styled.File aria-label={t('download_x', { name, type })} download href={url} rel="noopener" target="_blank">
+      <Styled.Name>{name}</Styled.Name>
+      <Styled.Type>{type}</Styled.Type>
+      <Glyph name="down" />
+    </Styled.File>
+  );
+}
+
+export default AnswerFile;

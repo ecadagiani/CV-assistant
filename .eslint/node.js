@@ -4,7 +4,7 @@ import n from 'eslint-plugin-n';
 import globals from 'globals';
 import path from 'node:path';
 
-import { ROOT } from './shared.js';
+import { inFolder, ROOT } from './shared.js';
 
 const TOOLS = ['*.config.{js,ts}', '.eslint/**/*.{js,ts}'];
 
@@ -20,7 +20,7 @@ export const node = [
     },
     settings: {
       'import-x/resolver-next': [createNodeResolver({ conditionNames: ['fixtures', 'node', 'import', 'default'] })],
-      node: { version: '>=20.19.0' },
+      node: { version: '>=24.0.0' },
     },
   },
   // Files and folders
@@ -53,6 +53,7 @@ export const node = [
     rules: {
       'check-file/filename-naming-convention': 'off',
       'n/no-unsupported-features/node-builtins': 'off', // dev tooling, run on the Node.js of CI
+      'security/detect-non-literal-fs-filename': 'off', // a tool reads the files of its own repository
     },
   },
   // The tools of the root are dev tools: the root package.json declares what they import
@@ -68,12 +69,26 @@ export const contract = [
     rules: {
       'import-x/no-extraneous-dependencies': [
         'error',
-        { devDependencies: false, packageDir: [path.join(ROOT, 'contract'), ROOT] },
+        { devDependencies: inFolder('contract', '**/*.test.ts'), packageDir: [path.join(ROOT, 'contract'), ROOT] },
       ],
-      // the client and the admin bundle the contract as it is: it imports only its own files
-      'no-restricted-imports': [
+    },
+  },
+  {
+    files: ['contract/**/*.ts'],
+    ignores: ['contract/**/*.test.ts'],
+    rules: {
+      // the client and the admin bundle the contract as it is: a package would weigh on both, but its types do not
+      '@typescript-eslint/no-restricted-imports': [
         'error',
-        { patterns: [{ message: 'the contract imports only its own files.', regex: '^(?!\\./[^/]+$)' }] },
+        {
+          patterns: [
+            {
+              allowTypeImports: true,
+              message: 'the contract imports only its own files, and types.',
+              regex: '^(?!\\./[^/]+$)',
+            },
+          ],
+        },
       ],
     },
   },

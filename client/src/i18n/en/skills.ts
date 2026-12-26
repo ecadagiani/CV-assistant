@@ -1,4 +1,3 @@
-/** The cards of the skills. */
 export default {
   '5 cells = mastery': '5 cells: mastery',
   card_x_of_x: 'Card {{position}} of {{total}}: {{title}}',

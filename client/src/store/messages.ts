@@ -4,19 +4,26 @@ import type { ResponseBody, UserMessage } from '@cv-assistant/contract/payloads.
 
 import { RESPONSE_TYPE, UNREADABLE } from 'src/constants';
 
-/** A message of the conversation as the page keeps it: a reply of the bot, or a message of the visitor. */
 export type ChatMessage = {
   date: Date;
   id: string;
   isOwn: boolean;
-  /** The message comes back, from the history of /api/start or by an undo: nothing announces it as a new one. */
+  /** Set on the history and on what an undo gives back: a screen reader does not announce them. */
   isPast?: boolean | undefined;
 } & ({ type: typeof UNREADABLE } | ResponseBody);
 
+export const isFromVisitor = <Message extends Pick<ChatMessage, 'type'>>(
+  message: Message,
+): message is Extract<Message, { type: typeof RESPONSE_TYPE.USER_MESSAGE }> =>
+  message.type === RESPONSE_TYPE.USER_MESSAGE;
+
+/** Whether a text of the LLM has something to read: it is empty when its stream begins. */
+export const isTextStarted = (message: ChatMessage): boolean =>
+  message.type === RESPONSE_TYPE.LLM_RESPONSE && message.content.text.trim() !== '';
+
 export const messagesState = atom<ChatMessage[]>([]);
 
-/** A message of the visitor that is still to send: its content is what the socket sends. */
-export type OutgoingMessage = {
+type OutgoingMessage = {
   content: UserMessage;
   date: Date;
   id: string;
@@ -24,43 +31,33 @@ export type OutgoingMessage = {
   type: typeof RESPONSE_TYPE.USER_MESSAGE;
 };
 
-/**
- * The message that waits for the conversation to open, or for the connection to come back. It is shown under all the
- * others: the history and the greeting, which arrive after it, come before it.
- */
+/** What the visitor sent while the conversation was not open. It shows under the others, even those that come later. */
 export const waitingMessageState = atom<null | OutgoingMessage>(null);
 
-/** Compares two messages as JSON: they come from the server, through one schema that sets the order of their keys. */
+/** Compared as JSON: both come from the server, through one schema that sets the order of their keys. */
 const isSameMessage = (one: ChatMessage, other: ChatMessage): boolean => JSON.stringify(one) === JSON.stringify(other);
 
-/**
- * Write-only: adds a message, or replaces the message with the same id. A message equal to the one shown changes
- * nothing, so the chat does not scroll for it.
- */
-export const addMessageState = atom(null, (_get, set, message: ChatMessage) => {
-  set(messagesState, (oldMessages) => {
-    const shown = oldMessages.find(({ id }) => id === message.id);
-    if (!shown) return [...oldMessages, message];
-    if (isSameMessage(shown, message)) return oldMessages;
-    return oldMessages.map((oldMessage) => (oldMessage === shown ? message : oldMessage));
+/** Adds a message, or replaces the one with its id. An identical one changes nothing: nothing scrolls. */
+export const addMessageAction = atom(null, (_get, set, message: ChatMessage) => {
+  set(messagesState, (messages) => {
+    const shown = messages.find(({ id }) => id === message.id);
+    if (!shown) return [...messages, message];
+    if (isSameMessage(shown, message)) return messages;
+    return messages.map((other) => (other === shown ? message : other));
   });
 });
 
-/**
- * Write-only: the language that the last question was answered in. The visitor sends the one of the page with it. A
- * question of the history already has its own.
- */
-export const setQuestionLanguageState = atom(null, (_get, set, language: string) => {
+/** Gives the last question the language of its answer. A question of the history already has it. */
+export const setQuestionLanguageAction = atom(null, (_get, set, language: string) => {
   set(messagesState, (messages) => {
-    const question = messages.findLast(({ type }) => type === RESPONSE_TYPE.USER_MESSAGE);
-    if (question?.type !== RESPONSE_TYPE.USER_MESSAGE || question.isPast) return messages;
-    if (question.content.language === language) return messages;
+    const question = messages.findLast(isFromVisitor);
+    if (!question || question.isPast || question.content.language === language) return messages;
     const answered = { ...question, content: { ...question.content, language } };
     return messages.map((message) => (message === question ? answered : message));
   });
 });
 
-/** A message that has its place in the conversation: a restart only empties it. */
+/** A message that has a place in the conversation: a restart only empties it. */
 export type ShownMessage = Exclude<ChatMessage, { type: typeof RESPONSE_TYPE.RESTART }>;
 
 const isShown = (message: ChatMessage): message is ShownMessage =>

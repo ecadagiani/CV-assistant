@@ -1,4 +1,4 @@
-/** What axe finds wrong for a visitor who cannot see, point or tell two colors apart, in each state of the page. */
+/** What axe finds in each state of the page, for a visitor who cannot see, point, or tell two colors apart. */
 import type { Page } from '@playwright/test';
 
 import { AxeBuilder } from '@axe-core/playwright';
@@ -6,15 +6,15 @@ import { expect } from '@playwright/test';
 
 import type { TimelineEvent } from '@cv-assistant/contract/payloads.ts';
 
-import type { FakeApi } from './fakeApi.ts';
+import type { FakeApi } from './helpers/fakeApi.ts';
 
-import { DENSE_TIMELINE, DENSE_TIMELINE_NOW } from '../test/helpers/denseTimeline.ts';
 import { DATE, serverLlmText } from '../test/helpers/textMessages.ts';
-import { chat, reply } from './chatPage.ts';
-import { expectFront, startDeckApi } from './deck.ts';
-import { openPage, startFormApi } from './formApi.ts';
-import { DESKTOP, openAnswer, startLayoutApi } from './layoutApi.ts';
-import { test } from './test.ts';
+import { chat, menuButton, openPage, sendButton, suggestedReply } from './helpers/chatPage.ts';
+import { DENSE_TIMELINE_NOW, startTimelineApi, timeline } from './helpers/denseTimeline.ts';
+import { startFormApi } from './helpers/formApi.ts';
+import { DESKTOP, openAnswer, startOneAnswerApi } from './helpers/oneAnswerApi.ts';
+import { expectFront, startDeckApi } from './helpers/skillDeck.ts';
+import { test } from './helpers/test.ts';
 
 const TITLE = 'Acme Robotics';
 const EVENT: TimelineEvent = {
@@ -29,7 +29,15 @@ const EVENT: TimelineEvent = {
   text: 'Alex built fictional robots. '.repeat(30),
   title: TITLE,
 };
+const startEventApi = () => startOneAnswerApi({ content: EVENT, date: DATE, id: 'answer', type: 'EVENT' });
 
+const openDetail = async (page: Page) => {
+  await openAnswer(page, DESKTOP);
+  await page.getByRole('button', { name: `Read more: ${TITLE}` }).click();
+  await expect(page.getByRole('dialog', { exact: true, name: TITLE })).toBeVisible();
+};
+
+/** A title, links, two levels of list, a quote and a long line of code. */
 const RULES = `# Rules of the harbor
 
 Write to the [harbor master](https://harbor.test), or :intent-link[ask the robot]{input="Ask" autoSend=true}.
@@ -46,79 +54,71 @@ Write to the [harbor master](https://harbor.test), or :intent-link[ask the robot
 const boat = createBoat({ sails: 3, color: "red", harbor: "north", captain: "Alex", crew: ["Sam", "Lou", "Max"] });
 \`\`\``;
 
-const MESSAGE = { date: DATE, id: 'answer' };
-const startEventApi = () => startLayoutApi({ ...MESSAGE, content: EVENT, type: 'EVENT' });
+type State = { open: (page: Page) => Promise<void>; startApi: () => Promise<FakeApi> };
 
-const openDetail = async (page: Page) => {
-  await openAnswer(page, DESKTOP);
-  await page.getByRole('button', { name: `Read more: ${TITLE}` }).click();
-  await expect(page.getByRole('dialog', { exact: true, name: TITLE })).toBeVisible();
-};
-
-/** Each state of the page: the server that it needs, and the way to it. */
-const STATES: Record<string, { api: () => Promise<FakeApi>; open: (page: Page) => Promise<void> }> = {
+const STATES: Record<string, State> = {
   'a form with errors': {
-    api: startFormApi,
     open: async (page) => {
       await openPage(page);
-      await reply(page, 'Write to Eden').click();
-      await page.getByRole('button', { exact: true, name: 'Send' }).click();
+      await suggestedReply(page, 'Write to Eden').click();
+      await sendButton(page).click();
       await expect(page.getByRole('alert')).toHaveCount(3);
     },
+    startApi: startFormApi,
   },
-  'a page that sends nothing': {
-    api: startFormApi,
+  'a read-only page': {
     open: async (page) => {
       await page.goto('/?incognito=true');
       await expect(page.getByText('Read only: nothing is sent.')).toBeVisible();
     },
+    startApi: startFormApi,
   },
   'a written answer': {
-    api: () => startLayoutApi(serverLlmText('answer', RULES)),
     open: async (page) => {
       await openAnswer(page, DESKTOP);
       await page.getByRole('button', { name: 'Written by an AI' }).click();
       await expect(chat(page).getByText('Eden does not guarantee')).toBeVisible();
     },
+    startApi: () => startOneAnswerApi(serverLlmText('answer', RULES)),
   },
-  'the detail of an event': { api: startEventApi, open: openDetail },
+  'the detail of an event': { open: openDetail, startApi: startEventApi },
   'the menu': {
-    api: startFormApi,
     open: async (page) => {
       await openPage(page);
-      await page.getByRole('button', { name: 'Menu' }).click();
+      await menuButton(page).click();
       await expect(page.getByRole('menu')).toBeVisible();
     },
+    startApi: startFormApi,
   },
   'the skills': {
-    api: startDeckApi,
     open: async (page) => {
       await openAnswer(page, DESKTOP);
       await expectFront(page, 'Cooking');
     },
+    startApi: startDeckApi,
   },
   'the timeline': {
-    api: () => startLayoutApi({ ...MESSAGE, content: { events: DENSE_TIMELINE }, type: 'TIMELINE' }),
     open: async (page) => {
       await page.clock.setFixedTime(DENSE_TIMELINE_NOW);
       await openAnswer(page, DESKTOP);
-      await expect(page.getByRole('region', { name: 'Career, most recent first' })).toBeVisible();
+      await expect(timeline(page)).toBeVisible();
     },
+    startApi: startTimelineApi,
   },
-  'the viewer of the captures': {
-    api: startEventApi,
+  'the viewer of the screenshots': {
     open: async (page) => {
       await openDetail(page);
-      await page.getByRole('dialog').getByRole('button', { name: 'Enlarge capture 1 of 2' }).click();
-      await expect(page.getByRole('dialog', { name: `${TITLE}, captures` })).toBeVisible();
+      await page.getByRole('dialog').getByRole('button', { name: 'Enlarge screenshot 1 of 2' }).click();
+      await expect(page.getByRole('dialog', { name: `${TITLE}, screenshots` })).toBeVisible();
     },
+    startApi: startEventApi,
   },
-  'the welcome': { api: startFormApi, open: openPage },
+  'the welcome': { open: openPage, startApi: startFormApi },
 };
 
 /**
- * The head and its room are drawings, and axe measures no contrast in front of one: the text gets the plain color that it
- * has under it beside the head. headContrast.spec.ts measures the text that stands over the room.
+ * axe measures no contrast in front of a drawing: here the text stands on the plain color that it has beside the head.
+ * headContrast.spec.ts measures it in front of the room of the head.
  */
 const PLAIN_GROUND = `
   canvas { display: none !important; }
@@ -131,13 +131,13 @@ let api: FakeApi | undefined;
 test.skip(({ browserName }) => browserName !== 'chromium', 'axe reads the page, which is the same in every browser');
 
 test.afterEach(async () => {
-  await api?.close();
+  await api?.close(); // a skipped test has none
 });
 
-for (const [name, state] of Object.entries(STATES))
-  test(`leaves nothing to axe in ${name}`, async ({ page }) => {
-    api = await state.api();
-    await state.open(page);
+for (const [name, { open, startApi }] of Object.entries(STATES))
+  test(`has no axe violation in ${name}`, async ({ page }) => {
+    api = await startApi();
+    await open(page);
     await page.addStyleTag({ content: PLAIN_GROUND });
 
     for (const colorScheme of ['light', 'dark'] as const) {

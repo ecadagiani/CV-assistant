@@ -2,7 +2,7 @@ import type { RESPONSE_TYPE } from '@cv-assistant/contract/constants.ts';
 import type {
   EventSkill,
   ImageContent,
-  SkillItem,
+  SkillCategory,
   TimelineContent,
   TimelineEvent,
 } from '@cv-assistant/contract/payloads.ts';
@@ -26,12 +26,8 @@ export type PhotoData = ImageContent;
 /** The CV as a file, one per language. */
 export type CvData = { fileType: string; name: string; urlByLanguage: Record<string, string> };
 
-/** One category of the skills grid, before its names are translated and its images resolved. */
-export type SkillCategoryData = {
-  key: string;
-  links: { from: string; to: string }[];
-  skills: Record<string, { item: SkillItem; variant?: SkillItem | undefined }>;
-};
+/** One category of the skills grid: its names and tooltips are translation keys of the skills locale. */
+export type SkillCategoryData = SkillCategory;
 
 /** One event of the career timeline, with what the chat uses to find it. The API reads its kind in its categories. */
 export type TimelineEventData = {

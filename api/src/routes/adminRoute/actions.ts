@@ -1,62 +1,36 @@
-import type { AdminMeta, AdminNearestResponse, AdminStats, AdminWriteError } from '@cv-assistant/contract/admin.ts';
+import type { AdminMeta, AdminNearestResponse } from '@cv-assistant/contract/admin.ts';
 import type { Request, Response } from 'express';
 
 import express from 'express';
 import _ from 'lodash';
 
-import { FRONT_URL } from '../../config/index.ts';
-import { runInBackground } from '../../controllers/adminController/background/index.ts';
-import { declaredFilters } from '../../controllers/adminController/requestSchemas/index.ts';
-import { ADMIN_RESOURCES } from '../../controllers/adminController/resources/index.ts';
+import { FRONT_URL } from '../../config.ts';
+import { ADMIN_COLLECTIONS } from '../../controllers/adminController/collections/index.ts';
+import { getFilterTypes } from '../../controllers/adminController/requestSchemas/listQuery.ts';
 import { getStats } from '../../controllers/dbController/stats/index.ts';
-import { reindexEmbeddings } from '../../controllers/llmController/reindex/index.ts';
-import {
-  getNearestSemanticCache,
-  reEmbedAllSemanticCache,
-} from '../../controllers/llmController/semanticCache/index.ts';
-import SemanticCacheModel from '../../models/semanticCache/index.ts';
-import { idOf, sendNotFound } from './resourceRouter/params.ts';
+import { reindexEmbeddings } from '../../controllers/llmController/reindex.ts';
+import { getNearestSemanticCaches, reEmbedAllSemanticCache } from '../../controllers/llmController/semanticCache.ts';
+import { SemanticCacheModel } from '../../models/semanticCache.ts';
+import { runInBackground } from '../../utils/background.ts';
+import { getIdOr400 } from './collectionRouter/params.ts';
+import { sendError, sendNotFound } from './errors.ts';
 
-// the cache itself comes back first: one more than the 5 nearest shown
-const NEAREST_COUNT = 6;
-
-/** GET /api/admin/semantic-caches/:id/nearest: the caches closest to its question, the cache left out. */
-async function nearest(req: Request, res: Response): Promise<void> {
-  const id = idOf(req, res);
-  if (!id) return;
-  const semanticCache = await SemanticCacheModel.findById(id, { question: 1 }).lean();
-  if (!semanticCache) {
-    sendNotFound(res);
-    return;
-  }
-  if (typeof semanticCache.question !== 'string') {
-    res.status(400).json({ error: 'The semantic cache has no question' } satisfies AdminWriteError);
-    return;
-  }
-  const result = await getNearestSemanticCache(semanticCache.question, NEAREST_COUNT);
-  const items = result.nearest
-    .filter((cache) => cache._id.toString() !== id)
-    // Redis returns the score as a string: sorted as a number, `1e-5` comes first
-    .map((cache) => ({ _id: cache._id.toString(), question: cache.question ?? '', score: Number(cache.score) }));
-  res.json({ nearest: _.sortBy(items, 'score'), totalTokens: result.totalTokens } satisfies AdminNearestResponse);
-}
-
-/** The fixed routes of the admin: mounted before the generic `/:resource` routes. */
-const actionsRouter = express.Router();
+/** The routes of the admin that are not the generic ones of a collection. */
+export const actionsRouter = express.Router();
 
 actionsRouter.get('/meta', (_req, res) => {
   res.json({
-    defaultSorts: _.mapValues(ADMIN_RESOURCES, (resource) => resource.defaultSort),
-    filters: _.mapValues(ADMIN_RESOURCES, declaredFilters),
+    defaultSorts: _.mapValues(ADMIN_COLLECTIONS, (collection) => collection.defaultSort),
+    filters: _.mapValues(ADMIN_COLLECTIONS, getFilterTypes),
     frontUrl: FRONT_URL,
   } satisfies AdminMeta);
 });
 
 actionsRouter.get('/stats', async (_req, res) => {
-  res.json((await getStats()) satisfies AdminStats);
+  res.json(await getStats());
 });
 
-// embeds every knowledge and semantic cache question again with the current model: costs money
+// the two routes below cost money: every text is embedded again
 actionsRouter.post('/knowledges/reindex', (_req, res) => {
   runInBackground('Reindexing the embeddings', reindexEmbeddings);
   res.status(202).end();
@@ -67,6 +41,26 @@ actionsRouter.post('/semantic-caches/re-embed', (_req, res) => {
   res.status(202).end();
 });
 
-actionsRouter.get('/semantic-caches/:id/nearest', nearest);
+actionsRouter.get('/semantic-caches/:id/nearest', listNearestCaches);
 
-export default actionsRouter;
+/** Lists the 5 caches whose questions are the closest to the one of this cache. */
+async function listNearestCaches(req: Request, res: Response): Promise<void> {
+  const id = getIdOr400(req, res);
+  if (!id) return;
+  const semanticCache = await SemanticCacheModel.findById(id, { question: 1 }).lean();
+  if (!semanticCache) {
+    sendNotFound(res);
+    return;
+  }
+  if (!semanticCache.question) {
+    sendError(res, 400, 'The semantic cache has no question');
+    return;
+  }
+  // one more than the 5 to show: the closest is the cache itself
+  const { nearest, totalTokens } = await getNearestSemanticCaches(semanticCache.question, 6);
+  const others = nearest.filter((cache) => cache._id.toString() !== id);
+  res.json({
+    nearest: others.map(({ _id, distance, question }) => ({ _id: _id.toString(), distance, question: question ?? '' })),
+    totalTokens,
+  } satisfies AdminNearestResponse);
+}
