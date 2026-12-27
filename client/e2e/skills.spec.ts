@@ -99,6 +99,8 @@ test('turns the cards and picks a skill with the keyboard alone', async ({ page 
 test('slides the previous card in from the left, always in the same direction', async ({ page }) => {
   await openAnswer(page, DESKTOP);
   await expectFront(page, 'Cooking');
+  // slower than for a visitor, whose first step lasts 32 ms: a busy machine would miss it
+  await page.addStyleTag({ content: ':root { --d-card: 2s steps(5, end); }' });
 
   /** How far the last card is from the place in front, in px, at each frame. */
   const distances = await deck(page).evaluate(async (section) => {
