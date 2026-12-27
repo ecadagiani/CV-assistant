@@ -36,7 +36,7 @@ export type AdminCollection = {
   onCreateFailed?: (doc: AdminDocument) => Promise<void>;
   /**
    * The paths hidden from the read key when it shows one document: they would let it do more than read. Avoid naming one
-   * in `listFields` or in the `select` of a populated document, which do not apply this.
+   * in `listFields` or `filters`, and give every populated document a `select` without it: none of them applies this.
    */
   sessionOnlyFields?: readonly string[];
   /** The documents that come with one document when it is shown. */
