@@ -144,7 +144,10 @@ describe('the dashboard', () => {
         tokens: { completion: 500_000, embedding: 2_000_000 },
       },
       { createdAt: SATURDAY, intent: { displayName: null }, modelSize: 'SLIM', tokens: { completion: 250_000 } },
+      // answered by the LLM while Dialogflow was down
       { createdAt: SATURDAY, modelSize: 'LARGE', tokens: { completion: 9_000_000 } },
+      // a click on a button, which costs nothing
+      { createdAt: new Date('2026-03-15T10:00:00Z'), userMessage: { content: { payload: 'skills' }, type: 'DEFAULT' } },
     ]);
 
     const { pricePerDay } = await getStats();
@@ -161,8 +164,8 @@ describe('the dashboard', () => {
         date: '2026-03-14',
         embeddingTokens: 2_000_000,
         intentRequests: 2,
-        largeCompletionTokens: 500_000,
-        price: 12, // in $: 2 for the embeddings, 8 for the large model, 1 for the slim one, 1 for the intents
+        largeCompletionTokens: 9_500_000,
+        price: 156, // in $: 2 for the embeddings, 152 for the large model, 1 for the slim one, 1 for the intents
         slimCompletionTokens: 250_000,
       },
       { ...emptyDay, date: '2026-03-15' },
