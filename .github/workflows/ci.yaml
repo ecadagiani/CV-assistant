@@ -83,6 +83,11 @@ jobs:
   client-browser:
     name: Client in ${{ matrix.browser }}, ${{ matrix.part }}
     runs-on: ubuntu-latest
+    # the browsers and their system packages come with the image: installed from Ubuntu's mirror, they took over 8 minutes
+    # one day and stopped a deploy. Its version is the one of @playwright/test in package.json: change both together
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --user 1001
     timeout-minutes: 9
     strategy:
       fail-fast: false
@@ -102,9 +107,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install the browser
-        run: npx playwright install --with-deps ${{ matrix.browser }}
-
       - name: Browser tests
         run: npm run test:e2e --workspace client -- --project=${{ matrix.browser }} --shard=${{ matrix.part }}
 
@@ -121,6 +123,10 @@ jobs:
   admin:
     name: Admin
     runs-on: ubuntu-latest
+    # as in client-browser
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --user 1001
     timeout-minutes: 9
     steps:
       - name: Checkout
@@ -140,9 +146,6 @@ jobs:
 
       - name: Build
         run: npm run build --workspace admin
-
-      - name: Install Chromium for the browser tests
-        run: npx playwright install --with-deps chromium
 
       - name: Browser tests
         run: npm run test:e2e --workspace admin
