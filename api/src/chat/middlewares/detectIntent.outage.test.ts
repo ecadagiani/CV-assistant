@@ -81,4 +81,18 @@ describe('detectIntent, for the language of the text when Dialogflow fails', () 
     expect(message).not.toHaveProperty('isDifferentLanguage');
     expect(message).not.toHaveProperty('isSupportedLanguage');
   });
+
+  it.each([
+    ['is another one than those of the site', 'la'],
+    ['is unknown', null],
+  ])('should store no language when the local guess %s and Google fails too', async (_case, localLanguage) => {
+    vi.mocked(detectLanguageLocally).mockReturnValue(localLanguage);
+    const message = textMessage('Tu connais React et Node ?', { language: 'fr' });
+
+    await detectIntent(fakeContext({ message }), vi.fn());
+
+    expect(message.detectedLanguage).toBeNull();
+    expect(message).not.toHaveProperty('isDifferentLanguage');
+    expect(message).not.toHaveProperty('isSupportedLanguage');
+  });
 });

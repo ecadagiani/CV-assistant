@@ -48,13 +48,19 @@ async function understand(text: string, { conversation, message }: ChatContext):
     askDialogflow(conversation, language, text),
     detectLanguage(text),
   ]);
-  const isUnderstood = understood && !understood.intent.isFallback;
+  if (!understood) {
+    // No second call: the visitor would only wait longer. Google Translate, which has the same credentials, often fails
+    // too, and leaves the guess of the local library: on a short text, it is often a wrong language
+    if (!isLanguage(detectedLanguage)) return { detectedLanguage: null };
+    if (detectedLanguage === language) return { detectedLanguage };
+    return { detectedLanguage, isDifferentLanguage: true, isSupportedLanguage: true };
+  }
+  const isUnderstood = !understood.intent.isFallback;
   if (isUnderstood || !detectedLanguage || detectedLanguage === language) return { ...understood, detectedLanguage };
 
   // the text may be in the other language of the site, even when a third one is detected: the detection can be wrong
   const otherLanguage = getOtherLanguage(language);
-  // when the first call failed, a second one would only make the visitor wait longer
-  const secondTry = understood && (await askDialogflow(conversation, otherLanguage, text));
+  const secondTry = await askDialogflow(conversation, otherLanguage, text);
   if (secondTry && !secondTry.intent.isFallback) {
     return { ...secondTry, detectedLanguage: otherLanguage, isDifferentLanguage: true, isSupportedLanguage: true };
   }

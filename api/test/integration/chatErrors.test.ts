@@ -1,9 +1,11 @@
 /** What the visitor gets when their message cannot be read or understood. The LLM fails in chatLlmErrors.test.ts. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { RESPONSE_TYPE } from '../../src/constants.ts';
+import { detectLanguageLocally, detectLanguageWithGoogle } from '../../src/controllers/nluController.ts';
+import { ConversationModel } from '../../src/models/conversation.ts';
 import { contentOf } from './helpers/chatEvents.ts';
 import { useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
@@ -52,5 +54,19 @@ describe('a question typed while Dialogflow fails', () => {
     const { saved } = await ask(visitor, 'Quels sont les loisirs de Robin pendant le weekend ?');
 
     expect(saved).toMatchObject({ language: 'fr', responseId: RESPONSE_ID.R_LLM });
+  });
+
+  it('should be answered in the language of the page when Google Translate fails too, on a wrong local guess', async () => {
+    const visitor = await connectVisitor({ language: 'fr' });
+    const question = 'Tu connais React et Node ?';
+    detectDialogflowIntent.mockRejectedValueOnce(new Error('UNAUTHENTICATED'));
+    vi.mocked(detectLanguageWithGoogle).mockRejectedValueOnce(new Error('UNAUTHENTICATED'));
+    scriptLlm(ANY_ANSWER);
+
+    const { saved } = await ask(visitor, question);
+
+    expect(detectLanguageLocally(question)).toBe('la'); // Latin: without a wrong guess, this test checks nothing
+    expect(saved).toMatchObject({ detectedLanguage: null, language: 'fr', responseId: RESPONSE_ID.R_LLM });
+    expect(await ConversationModel.findById(visitor.conversationId).lean()).toMatchObject({ language: 'fr' });
   });
 });
