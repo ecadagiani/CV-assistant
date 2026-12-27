@@ -48,7 +48,7 @@ After a change of `.env`, recreate the containers with `npm run dev_api_restart`
 | `dev_populate_db`     | fills the database with sample conversations                               |
 | `dev_ports`           | gives another checkout ports of its own (see below)                        |
 | `preprod_start`       | builds the production image and runs it on this computer                   |
-| `preprod_ecr_start`   | runs the last image that a deploy pushed (needs access to the AWS account) |
+| `preprod_ecr_start`   | runs the image tagged as `latest` in ECR (needs access to the AWS account) |
 
 **Two checkouts at once.** `npm run dev_ports -- 3200` rewrites the ports of `.env`: the client on 3200, the API on 3201, the Redis dashboard on 3202, the browser tests of the client on 3203 and 3204, the admin on 3205 and its browser tests on 3206 and 3207. Without a number, it restores the defaults. Each checkout has its own containers and databases, named after its folder.
 
@@ -134,6 +134,7 @@ Always fetch a submodule by its path. The checks need neither: they run on [api/
 - A pull request is squash-merged into `main`, which deploys nothing. The CI runs the checks and the browser tests, and builds the production image for arm64.
 - Only a push to `prod` deploys: the workflow checks the code again, builds the image, and restarts the server.
 - The **Operate the server** workflow, run by hand from the Actions tab, restarts nginx, MongoDB, Redis or the whole stack, stops it, and renews the certificate.
+- To go back to a version deployed before, run it with `roll-back` and the full SHA of that commit: each deploy tags its image in ECR with this SHA. It restores the image, which holds the API, the chat and the admin, but not the database, nor what the server reads from its checkout: the documents and images of the resume, `nginx.conf` and the compose file. The next push to `prod` deploys as usual.
 
 ## Manual test before a release
 

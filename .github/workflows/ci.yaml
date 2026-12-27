@@ -41,6 +41,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # once, before the tests: with an empty cache, they download it at the same time, and one can fail on its lock
+      - name: Download MongoDB
+        run: node -e "require('mongodb-memory-server').MongoBinary.getPath()"
+
       # the contract and the emails are the two small packages the API reads
       - name: Lint, typecheck and test
         run: npm run check --workspace api --workspace contract --workspace email

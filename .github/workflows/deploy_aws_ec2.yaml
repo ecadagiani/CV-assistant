@@ -55,11 +55,12 @@ jobs:
           API_URL: ${{ vars.API_URL }}
           ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
         run: |
-          # the server pulls this tag in the job below
+          # the server pulls latest in the job below; the SHA stays, for the roll-back of operate_server.yaml
           docker buildx build \
             --file ./Dockerfile.prod \
             --platform linux/arm64,linux/amd64 \
             --tag $ECR_REGISTRY/$ECR_REPOSITORY:latest \
+            --tag $ECR_REGISTRY/$ECR_REPOSITORY:$GITHUB_SHA \
             --build-arg VITE_API_URL=${API_URL} \
             --push .
           echo "image=$ECR_REGISTRY/$ECR_REPOSITORY:latest" >> $GITHUB_OUTPUT

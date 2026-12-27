@@ -15,6 +15,10 @@ on:
           - start-all
           - stop-all
           - renew-certificate
+          - roll-back
+      version:
+        description: For roll-back only, the full SHA of the deployed commit to go back to
+        type: string
 
 env:
   AWS_REGION: eu-west-3
@@ -26,11 +30,26 @@ jobs:
     environment: production
 
     steps:
+      # only the steps that call AWS get its key, never the actions written by others
+      - name: Put latest back on the version
+        if: inputs.operation == 'roll-back'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          REGISTRY: ${{ secrets.AWS_ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com
+          REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+          VERSION: ${{ inputs.version }}
+        # without a version, or with one that ECR does not hold, the job stops here: nothing has changed
+        run: |
+          : "${VERSION:?roll-back needs a version, the full SHA of a deployed commit}"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY"
+          docker buildx imagetools create --tag "$REGISTRY/$REPOSITORY:latest" "$REGISTRY/$REPOSITORY:$VERSION"
+          docker logout "$REGISTRY"
+
       - name: Get the IP of this runner
         id: ip
         uses: haythem/public-ip@bdddd92c198b0955f0b494a8ebeac529754262ff # v1.3
 
-      # only the steps that call AWS get its key, never the actions written by others
       - name: Open SSH to this runner
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -41,12 +60,13 @@ jobs:
       - name: Run the operation on the server
         uses: appleboy/ssh-action@c4f70287fc37c43b14b30b407224bbbc8e8c6327 # master of 2026-08-16
         env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
           OPERATION: ${{ inputs.operation }}
         with:
           host: ${{ secrets.SSH_HOSTNAME }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          envs: OPERATION
+          envs: AWS_ACCOUNT_ID,AWS_REGION,OPERATION
           # nginx starts again even when certbot fails: the site keeps its current certificate
           script: |
             cd /home/ec2-user/CV-assistant || exit 1
@@ -62,11 +82,14 @@ jobs:
                 compose stop nginx &&
                 sudo certbot certonly --force-renew --standalone -d ecadagiani.fr --non-interactive --agree-tos -m e.cadagiani@gmail.com
                 compose pull nginx && compose up -d --no-deps --force-recreate nginx && docker system prune -f ;;
+              roll-back)
+                aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com &&
+                compose pull api && compose up -d --no-deps --force-recreate api && docker system prune -f ;;
               *) echo "Unknown operation: $OPERATION" && exit 1 ;;
             esac
 
       - name: Close SSH to this runner
-        if: always()
+        if: always() && steps.ip.outputs.ipv4
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
