@@ -136,7 +136,7 @@ Always fetch a submodule by its path. The checks need neither: they run on [api/
 - A pull request is squash-merged into `main`, which deploys nothing. The [CI](.github/workflows/ci.yaml) runs the checks and the browser tests, and builds the production image for arm64, all without the private submodules.
 - Each job of the CI is cut at 9 minutes, so that a slow run fails instead of hanging. The browser tests run in the official image of Playwright, which holds the browsers and their system packages: on 2026-12-27, installing these packages from Ubuntu's mirror took more than 8 minutes and stopped a deploy.
 - Only a push to `prod` deploys: the workflow checks the code again, builds the image, and restarts the server.
-- The **Operate the server** workflow, run by hand from the Actions tab, restarts nginx, MongoDB, Redis or the whole stack, stops it, and renews the certificate.
+- The **Operate the server** workflow, run by hand from the Actions tab, restarts nginx, MongoDB, Redis or the whole stack, stops it, and renews the certificate. A change of `.docker/nginx.conf` applies only once this workflow has run with `restart-nginx`, because a deploy recreates only the API.
 - To go back to a version deployed before, run it with `roll-back` and the full SHA of that commit: each deploy tags its image in ECR with this SHA. It restores the image, which holds the API, the chat and the admin, but not the database, nor what the server reads from its checkout: the documents and images of the resume, `nginx.conf` and the compose file. The next push to `prod` deploys as usual.
 
 ## Manual test before a release
