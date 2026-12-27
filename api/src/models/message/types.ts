@@ -28,7 +28,10 @@ export type Message = {
   buttons: StoredButton[];
   conversation?: Types.ObjectId | undefined;
   createdAt: Date;
-  /** Null when the text is too short to tell. */
+  /**
+   * Null when no language was found, as in a text too short to tell, or when Dialogflow failed and the site does not
+   * speak it.
+   */
   detectedLanguage?: null | string | undefined;
   error?: { message?: string | undefined; name?: string | undefined; stack?: string | undefined } | undefined;
   /**
