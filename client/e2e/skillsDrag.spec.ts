@@ -5,7 +5,7 @@ import { expect } from '@playwright/test';
 
 import { boxOf } from './helpers/chatPage.ts';
 import { DESKTOP, openAnswer, SMALL_PHONE } from './helpers/oneAnswerApi.ts';
-import { scrollTop } from './helpers/scroll.ts';
+import { scrollTop, waitForScrollEnd } from './helpers/scroll.ts';
 import { card, deck, expectFront, middleOf, skill, startDeckApi } from './helpers/skillDeck.ts';
 import { testWith } from './helpers/test.ts';
 import { slideFinger } from './helpers/touchScreen.ts';
@@ -95,8 +95,12 @@ test.describe('on a touch screen', () => {
     const top = await scrollTop(page);
     await slideFinger(page, await middleOf(page, /^Bread,/), { across: 20, down: 120 });
     await expect.poll(() => scrollTop(page)).toBeLessThan(top - 50);
+    await waitForScrollEnd(page);
     await expectFront(page, 'Cooking');
 
+    // the scroll has left the skill behind the input
+    await skill(page, /^Bread,/).scrollIntoViewIfNeeded();
+    await waitForScrollEnd(page);
     await slideFinger(page, await middleOf(page, /^Bread,/), { across: -80, down: 10 });
     await expectFront(page, 'Wine');
   });
