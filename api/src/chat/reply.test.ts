@@ -55,11 +55,11 @@ describe('replyToVisitor', () => {
     const socket = fakeSocket();
     vi.mocked(refreshConversation).mockResolvedValue(conversation);
     vi.mocked(createMessage).mockResolvedValue(message);
-    vi.mocked(runChain).mockRejectedValue(new Error('Dialogflow down'));
+    vi.mocked(runChain).mockRejectedValue(new Error('Mongo down'));
 
     await replyToVisitor({ conversation: fakeConversation(), socket }, HELLO);
 
-    expect(answerWithError).toHaveBeenCalledExactlyOnceWith(new Error('Dialogflow down'), {
+    expect(answerWithError).toHaveBeenCalledExactlyOnceWith(new Error('Mongo down'), {
       conversation,
       message,
       socket,
@@ -205,7 +205,7 @@ describe('replyToVisitor, one answer at a time', () => {
   });
 
   it('should answer the next message when the answer to this one failed', async () => {
-    vi.mocked(runChain).mockRejectedValueOnce(new Error('Dialogflow down'));
+    vi.mocked(runChain).mockRejectedValueOnce(new Error('Mongo down'));
     const visitor = { conversation: fakeConversation(), socket: fakeSocket() };
 
     await replyToVisitor(visitor, HELLO);

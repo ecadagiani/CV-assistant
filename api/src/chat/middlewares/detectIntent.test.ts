@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  CONVERSATION_ID,
   fakeContext,
   fakeConversation,
   fakeMessage,
   payloadMessage,
   stringParameter,
   textMessage,
+  USER_ID,
 } from '../../../test/helpers/chatFakes.ts';
 import {
   detectDialogflowIntent,
@@ -14,6 +16,7 @@ import {
   detectLanguageWithGoogle,
 } from '../../controllers/nluController.ts';
 import { getSetting } from '../../controllers/settingController/index.ts';
+import { logError } from '../../utils/logger.ts';
 import { detectIntent, findStaticIntent } from './detectIntent.ts';
 
 const FALLBACK = { intent: { displayName: 'Default Fallback Intent', isFallback: true }, parameters: null };
@@ -84,13 +87,59 @@ describe('detectIntent', () => {
     expect(detectDialogflowIntent).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledOnce();
   });
+});
 
-  it('should fail when Dialogflow fails', async () => {
+describe('detectIntent, when Dialogflow fails', () => {
+  it('should go on without an intent', async () => {
+    vi.mocked(detectDialogflowIntent).mockRejectedValue(new Error('DEADLINE_EXCEEDED'));
+    const message = textMessage('hobbies?');
+    const next = vi.fn();
+
+    await detectIntent(fakeContext({ message }), next);
+
+    expect(next).toHaveBeenCalledOnce();
+    expect(message).not.toHaveProperty('intent');
+  });
+
+  it('should log the failure', async () => {
     vi.mocked(detectDialogflowIntent).mockRejectedValue(new Error('DEADLINE_EXCEEDED'));
 
-    const detection = detectIntent(fakeContext({ message: textMessage('hobbies?') }), vi.fn());
+    await detectIntent(fakeContext({ message: textMessage('hobbies?') }), vi.fn());
 
-    await expect(detection).rejects.toThrow('DEADLINE_EXCEEDED');
+    expect(logError).toHaveBeenCalledExactlyOnceWith(
+      { conversationId: CONVERSATION_ID, userId: USER_ID },
+      'Dialogflow failed',
+      new Error('DEADLINE_EXCEEDED'),
+    );
+  });
+
+  it.each([
+    ['fr', true],
+    ['de', false],
+  ])('should still tell that the text is in %s, after a single call', async (detectedLanguage, isSupportedLanguage) => {
+    vi.mocked(detectLanguageLocally).mockReturnValue(detectedLanguage);
+    vi.mocked(detectLanguageWithGoogle).mockResolvedValue(detectedLanguage);
+    vi.mocked(detectDialogflowIntent).mockRejectedValue(new Error('DEADLINE_EXCEEDED'));
+    const message = textMessage('A text in another language', { language: 'en' });
+
+    await detectIntent(fakeContext({ message }), vi.fn());
+
+    expect(message).toMatchObject({ detectedLanguage, isDifferentLanguage: true, isSupportedLanguage });
+    expect(detectDialogflowIntent).toHaveBeenCalledOnce();
+  });
+
+  it('should keep what the first call gave when only the second one fails', async () => {
+    vi.mocked(detectLanguageLocally).mockReturnValue('fr');
+    vi.mocked(detectDialogflowIntent).mockResolvedValueOnce(FALLBACK).mockRejectedValueOnce(new Error('UNAVAILABLE'));
+    const message = textMessage('Que fait Robin le week-end ?', { language: 'en' });
+
+    await detectIntent(fakeContext({ message }), vi.fn());
+
+    expect(message).toMatchObject({
+      detectedLanguage: 'fr',
+      intent: { displayName: 'Default Fallback Intent' },
+      isDifferentLanguage: true,
+    });
   });
 });
 

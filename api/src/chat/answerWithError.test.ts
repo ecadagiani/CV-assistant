@@ -15,7 +15,7 @@ describe('answerWithError', () => {
   it('should send an error with buttons to go on, in the language of the conversation', async () => {
     const socket = fakeSocket();
 
-    await answerWithError(new Error('Dialogflow down'), {
+    await answerWithError(new Error('LLM down'), {
       conversation: fakeConversation({ language: 'fr' }),
       socket,
     });
@@ -74,7 +74,7 @@ describe('answerWithError', () => {
       responses: [{ content: 'Prepared, but never sent.', type: 'TEXT_RESPONSE' }],
     });
 
-    await answerWithError(new Error('Dialogflow down'), {
+    await answerWithError(new Error('LLM down'), {
       conversation: fakeConversation(),
       message,
       socket: fakeSocket(),
@@ -82,7 +82,7 @@ describe('answerWithError', () => {
 
     expect(message.toObject()).toMatchObject({
       buttons: [{ payload: 'summary' }, { payload: 'experience' }, { payload: 'skills' }],
-      error: { message: 'Dialogflow down', name: 'Error' },
+      error: { message: 'LLM down', name: 'Error' },
       responseId: 'R_ERROR',
       responses: [{ content: 'An error occurred.', type: 'TEXT_RESPONSE' }],
     });

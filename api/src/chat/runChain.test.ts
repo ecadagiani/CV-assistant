@@ -22,12 +22,9 @@ describe('runChain', () => {
   });
 
   it('should fail with the error of a step, whatever its place', async () => {
-    const answer = runChain(
-      [(_context, next) => next(), () => Promise.reject(new Error('Dialogflow down'))],
-      fakeContext(),
-    );
+    const answer = runChain([(_context, next) => next(), () => Promise.reject(new Error('Mongo down'))], fakeContext());
 
-    await expect(answer).rejects.toThrow('Dialogflow down');
+    await expect(answer).rejects.toThrow('Mongo down');
   });
 
   it('should end when the last step calls next', async () => {

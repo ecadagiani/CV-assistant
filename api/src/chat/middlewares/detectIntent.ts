@@ -1,5 +1,6 @@
 import { STATIC_INTENTS } from '#resources/constants/intents.ts';
 
+import type { PopulatedConversation } from '../../models/conversation.ts';
 import type { ChatContext, ChatMessage, ChatMiddleware } from '../types.ts';
 
 import { isLanguage, USER_MESSAGE_TYPE } from '../../constants.ts';
@@ -9,7 +10,9 @@ import {
   detectLanguageWithGoogle,
 } from '../../controllers/nluController.ts';
 import { getSetting } from '../../controllers/settingController/index.ts';
+import { logError } from '../../utils/logger.ts';
 import { withTimeout } from '../../utils/promise.ts';
+import { logContextOf } from '../logContext.ts';
 import { getOtherLanguage } from '../visitorRequest.ts';
 
 type Understanding = Pick<
@@ -42,16 +45,17 @@ export function findStaticIntent(text: string): undefined | Understanding {
 async function understand(text: string, { conversation, message }: ChatContext): Promise<Understanding> {
   const { language } = message;
   const [understood, detectedLanguage] = await Promise.all([
-    detectDialogflowIntent(conversation, language, text),
+    askDialogflow(conversation, language, text),
     detectLanguage(text),
   ]);
-  const isUnderstood = !understood.intent.isFallback;
+  const isUnderstood = understood && !understood.intent.isFallback;
   if (isUnderstood || !detectedLanguage || detectedLanguage === language) return { ...understood, detectedLanguage };
 
   // the text may be in the other language of the site, even when a third one is detected: the detection can be wrong
   const otherLanguage = getOtherLanguage(language);
-  const secondTry = await detectDialogflowIntent(conversation, otherLanguage, text);
-  if (!secondTry.intent.isFallback) {
+  // when the first call failed, a second one would only make the visitor wait longer
+  const secondTry = understood && (await askDialogflow(conversation, otherLanguage, text));
+  if (secondTry && !secondTry.intent.isFallback) {
     return { ...secondTry, detectedLanguage: otherLanguage, isDifferentLanguage: true, isSupportedLanguage: true };
   }
   return {
@@ -60,6 +64,16 @@ async function understand(text: string, { conversation, message }: ChatContext):
     isDifferentLanguage: true,
     isSupportedLanguage: isLanguage(detectedLanguage),
   };
+}
+
+/** What Dialogflow understands, or undefined when it fails: the LLM then answers, as for a text without an intent. */
+async function askDialogflow(conversation: PopulatedConversation, language: string | undefined, text: string) {
+  try {
+    return await detectDialogflowIntent(conversation, language, text);
+  } catch (error) {
+    logError(logContextOf(conversation), 'Dialogflow failed', error);
+    return undefined;
+  }
 }
 
 /** The language of a text, or null when it is too short to tell. */

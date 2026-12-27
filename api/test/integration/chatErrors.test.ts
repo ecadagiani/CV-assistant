@@ -7,6 +7,7 @@ import { RESPONSE_TYPE } from '../../src/constants.ts';
 import { contentOf } from './helpers/chatEvents.ts';
 import { useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
+import { ANY_ANSWER, scriptLlm } from './helpers/fakeChatProvider.ts';
 import { detectDialogflowIntent } from './helpers/fakeDialogflow.ts';
 import { ask, connectVisitor, sendMessage } from './helpers/visitor.ts';
 
@@ -27,24 +28,29 @@ describe('a message that fails', () => {
     expect(contentOf(answer.responses[0])).toBe('An error occurred.');
     expect(saved.responseId).toBe(RESPONSE_ID.R_ERROR);
   });
+});
 
-  it('should be answered with an error, which is stored, when Dialogflow fails', async () => {
+describe('a question typed while Dialogflow fails', () => {
+  it('should be answered by the LLM, without an error nor an intent', async () => {
     const visitor = await connectVisitor();
     detectDialogflowIntent.mockRejectedValueOnce(new Error('DEADLINE_EXCEEDED'));
+    scriptLlm({ texts: ['Robin ', 'sails.'] });
 
     const { answer, saved } = await ask(visitor, 'Is Dialogflow up?');
 
-    expect(answer.responses.map(contentOf)).toStrictEqual(['An error occurred.']);
-    expect(saved.error).toMatchObject({ message: 'DEADLINE_EXCEEDED' });
-    expect(saved.responseId).toBe(RESPONSE_ID.R_ERROR);
+    expect(answer.responses.map(contentOf)).toStrictEqual([{ isVerified: false, text: 'Robin sails.' }]);
+    expect(saved.responseId).toBe(RESPONSE_ID.R_LLM);
+    expect(saved).not.toHaveProperty('error');
+    expect(saved).not.toHaveProperty('intent');
   });
 
-  it('should store what the admin shows of the error, and nothing else', async () => {
-    const visitor = await connectVisitor();
-    detectDialogflowIntent.mockRejectedValueOnce(Object.assign(new Error('UNAVAILABLE'), { code: 14, metadata: {} }));
+  it('should be answered in French when it is in French, on a page in English', async () => {
+    const visitor = await connectVisitor({ language: 'en' });
+    detectDialogflowIntent.mockRejectedValueOnce(new Error('DEADLINE_EXCEEDED'));
+    scriptLlm(ANY_ANSWER);
 
-    const { saved } = await ask(visitor, 'Is Dialogflow back?');
+    const { saved } = await ask(visitor, 'Quels sont les loisirs de Robin pendant le weekend ?');
 
-    expect(Object.keys(saved.error ?? {}).sort()).toStrictEqual(['message', 'name', 'stack']);
+    expect(saved).toMatchObject({ language: 'fr', responseId: RESPONSE_ID.R_LLM });
   });
 });
