@@ -98,6 +98,7 @@ test.describe('under a finger', () => {
       const { width, x, y } = await boxOf(element);
       await slideFinger(page, { x: x + width / 2, y: y + 10 }, { across: 0, down: 60 });
       await expect.poll(() => box.evaluate(({ scrollTop }) => scrollTop)).toBeLessThan(start - 5);
+      await waitForScrollEndOf(box);
     };
 
     await test.step('the conversation', async () => {
