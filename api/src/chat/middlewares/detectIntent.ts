@@ -72,7 +72,7 @@ async function understand(text: string, { conversation, message }: ChatContext):
   };
 }
 
-/** What Dialogflow understands, or undefined when it fails: the LLM then answers, as for a text without an intent. */
+/** What Dialogflow understands, or undefined when it fails: the visitor must get an answer all the same. */
 async function askDialogflow(conversation: PopulatedConversation, language: string | undefined, text: string) {
   try {
     return await detectDialogflowIntent(conversation, language, text);
