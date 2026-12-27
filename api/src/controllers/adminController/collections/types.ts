@@ -34,6 +34,8 @@ export type AdminCollection = {
   name: AdminCollectionName;
   /** Undoes what `beforeSave` wrote outside MongoDB, when the save of a new document then fails. */
   onCreateFailed?: (doc: AdminDocument) => Promise<void>;
+  /** The paths that the read key does not show: they would let it do more than read. */
+  sessionOnlyFields?: readonly string[];
   /** The documents that come with one document when it is shown. */
   showPopulate?: PopulateOptions[];
   /** Without it, the admin cannot update a document. */

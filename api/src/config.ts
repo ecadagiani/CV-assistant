@@ -5,7 +5,7 @@ import type { Language } from '@cv-assistant/contract/constants.ts';
 
 export const PORT = 3000;
 export const IS_PRODUCTION = process.env['ENVIRONMENT'] === 'PRODUCTION';
-export const { ADMIN_PASSWORD, ADMIN_USER, API_URL } = process.env;
+export const { ADMIN_PASSWORD, ADMIN_READ_KEY, ADMIN_USER, API_URL } = process.env;
 export const FRONT_URL = process.env['FRONT_URL'] || 'https://ecadagiani.fr';
 
 /** The CV content, from the `api` folder, where the API runs: the private submodule, or the fixtures in the tests. */

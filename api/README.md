@@ -112,6 +112,16 @@ The scripts that write in the agent need your own login (`gcloud auth applicatio
 | `script:sync-entity`                 | makes an entity type match its file                 |
 | `script:delete-intents`              | deletes the intents whose name starts with a prefix |
 
+## Read the data from a script
+
+With `ADMIN_READ_KEY` in `.env`, of 32 characters or more, a script reads what the admin shows, without a login:
+
+```bash
+curl -H "Authorization: Bearer $ADMIN_READ_KEY" "$API_URL/api/admin/conversations?filters.updatedAt.from=2026-12-01&perPage=100"
+```
+
+The key opens every `GET` under `/api/admin`, and no write. It does not show the `secret` of a user, which would let its holder write in their chat. The answers hold the IP addresses and the messages of the contact form: keep the key as you keep the password. To revoke it, change it in `.env` and recreate the container of the API: a restart keeps the old one.
+
 ## Sync the knowledge base
 
 At startup, the API only inserts the new keys of `resources/LLM/knowledges.json`. To make a running API match the file, with the texts that changed and without the keys that left:

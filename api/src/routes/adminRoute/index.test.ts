@@ -134,6 +134,12 @@ describe('GET /admin/session', () => {
     });
   });
 
+  it('should log the IP, not the key, when a read key is wrong', async () => {
+    await request('/session', { headers: { authorization: 'Bearer wrong' } });
+
+    expect(logError).toHaveBeenCalledWith({}, 'Admin read key refused from IP 127.0.0.1');
+  });
+
   it('should forbid the browser to cache its answer', async () => {
     const response = await request('/session');
 

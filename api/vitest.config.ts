@@ -12,6 +12,7 @@ export default defineConfig({
     // the tests give the same result whatever the shell of the developer exports
     env: {
       ADMIN_PASSWORD: 'test-admin-password',
+      ADMIN_READ_KEY: 'test-read-key-of-32-characters-or-more',
       ADMIN_USER: 'test-admin',
       ANTHROPIC_API_KEY: 'test-key',
       ANTHROPIC_BASE_URL: 'http://127.0.0.1:9', // no test reaches a provider: nothing answers on this port
