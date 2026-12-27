@@ -12,7 +12,7 @@ import { getSetting } from './settingController/index.ts';
 type LoadedConversation = Pick<PopulatedConversation, '_id' | 'ip' | 'messages'>;
 
 /** A user with their conversations, the oldest first. */
-type LoadedUser = { _id: Types.ObjectId; conversations: LoadedConversation[] };
+type LoadedUser = { _id: Types.ObjectId; conversations: LoadedConversation[]; secret: string };
 
 type KnownVisitor = { conversation?: LoadedConversation | undefined; user?: LoadedUser | undefined };
 
@@ -25,18 +25,21 @@ type ConversationDetails = {
   userAgent: string | undefined;
 };
 
-/** Finds the user of a visitor who comes back, and the conversation that they go on with. */
+/**
+ * Finds the user of a visitor who comes back, and the conversation that they go on with. The only place that decides who
+ * may open a conversation: a visitor who holds the secret of its user.
+ */
 export async function findConversation({
-  allConversations,
+  allConversations = false,
   conversationId,
-  userId,
+  userSecret,
 }: {
   /** Without a conversation id, goes on with the last conversation instead of a new one. */
-  allConversations: boolean;
+  allConversations?: boolean;
   conversationId: string | undefined;
-  userId: string | undefined;
+  userSecret: string | undefined;
 }): Promise<KnownVisitor> {
-  const user = await findUser(userId ?? (await findOwnerId(conversationId)));
+  const user = await findUser(userSecret);
   if (!user) return {};
   if (conversationId) return { conversation: user.conversations.find(({ _id }) => _id.equals(conversationId)), user };
   if (allConversations) return { conversation: user.conversations.at(-1), user };
@@ -53,19 +56,16 @@ export async function openConversation({
 
   const owner = user ?? (await createUser());
   const created = await createConversation(owner._id, details);
-  return { conversation: created, user: { _id: owner._id, conversations: [...owner.conversations, created] } };
+  return {
+    conversation: created,
+    user: { _id: owner._id, conversations: [...owner.conversations, created], secret: owner.secret },
+  };
 }
 
-/** The link to a conversation holds its id, without the one of its user. */
-async function findOwnerId(conversationId: string | undefined): Promise<Types.ObjectId | undefined> {
-  if (!conversationId) return undefined;
-  const conversation = await ConversationModel.findById(conversationId);
-  return conversation?.user;
-}
-
-async function findUser(id: string | Types.ObjectId | undefined): Promise<LoadedUser | null> {
-  if (!id) return null;
-  return UserModel.findById(id)
+async function findUser(secret: string | undefined): Promise<LoadedUser | null> {
+  // without this line, a missing secret would match a user stored without one
+  if (!secret) return null;
+  return UserModel.findOne({ secret })
     .populate<{ conversations: LoadedConversation[] }>({ path: 'conversations', populate: 'messages' })
     .exec();
 }
@@ -73,7 +73,7 @@ async function findUser(id: string | Types.ObjectId | undefined): Promise<Loaded
 async function createUser(): Promise<LoadedUser> {
   const user = await UserModel.create({});
   logInfo({ userId: user._id }, 'user created');
-  return { _id: user._id, conversations: [] };
+  return { _id: user._id, conversations: [], secret: user.secret };
 }
 
 async function createConversation(

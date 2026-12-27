@@ -193,6 +193,8 @@ export type AdminConversationShow = {
 /** GET /api/admin/users/:id: the conversations populated, their message count read from `messages`. */
 export type AdminUserShow = {
   conversations?: Pick<AdminConversation, '_id' | 'createdAt' | 'messages' | 'updatedAt'>[] | undefined;
+  /** For the link to the chat of the user. */
+  secret: string;
 } & Omit<AdminUser, 'conversations'>;
 
 /** GET /api/admin/:collection/:id */

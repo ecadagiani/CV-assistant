@@ -5,13 +5,13 @@ import type { ServerResponses, StreamChunk, UserMessage } from './payloads.ts';
 /** DateValue: see ServerMessage. */
 export type ServerToClientEvents<DateValue = string> = {
   blocked: (payload: { 'retry-ms': number }) => void;
-  ready: (payload: { conversationId: string; userId: string }) => void;
+  ready: () => void;
   send_responses: (payload: ServerResponses<DateValue>) => void;
   send_stream: (payload: StreamChunk) => void;
 };
 
 export type ClientToServerEvents = {
-  send_init: (payload: { conversationId: string; incognitoMode: boolean; language: string; userId: string }) => void;
+  send_init: (payload: { language: string }) => void;
   send_userMessage: (payload: UserMessage) => void;
 };
 

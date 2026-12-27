@@ -5,7 +5,7 @@ import { atom } from 'jotai';
 /**
  * Where the conversation is with the server:
  * - `starting`: /api/start has not answered yet
- * - `joining`: the socket has the ids, but the server takes no message yet
+ * - `joining`: the socket has the id and the secret, but the server takes no message yet
  * - `open`
  * - `lost`: the socket is down, and reconnects by itself
  * - `failed`: the conversation did not open, and only the visitor can try again

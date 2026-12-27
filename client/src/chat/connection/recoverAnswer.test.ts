@@ -99,7 +99,7 @@ describe('recoverAnswer', () => {
     buttons: [{ payload: 'skills', text: 'Skills' }],
     conversationId: 'conversation-1',
     responses: [serverQuestion('Who is Alex?'), serverText('a1', 'A developer.')],
-    userId: 'user-1',
+    userSecret: 'secret-1',
   };
 
   it('should show the answer of the history as if it had just come', async () => {

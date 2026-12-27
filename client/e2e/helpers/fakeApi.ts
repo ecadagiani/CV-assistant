@@ -44,7 +44,7 @@ type Handlers = {
 const SILENT_SERVER: Handlers = {
   block: () => null,
   init: () => undefined,
-  start: () => ({ conversationId: 'conversation-1', responses: [], userId: 'user-1' }),
+  start: () => ({ conversationId: 'conversation-1', responses: [], userSecret: 'secret-1' }),
   userMessage: () => undefined,
 };
 
@@ -146,7 +146,7 @@ function acceptConnection(api: FakeApi, socket: ServerSocket): void {
     return;
   }
 
-  const visitor = socket.handshake.auth as { conversationId: string; userId: string };
+  const visitor = socket.handshake.auth as { conversationId: string; userSecret: string };
   const chatSocket: ChatSocket = {
     conversationId: visitor.conversationId,
     sendResponses: (responses) => {
@@ -164,7 +164,7 @@ function acceptConnection(api: FakeApi, socket: ServerSocket): void {
     api.userMessages.push(message);
     api.handlers.userMessage(message, chatSocket);
   });
-  socket.emit('ready', visitor);
+  socket.emit('ready');
 }
 
 /** Resolves on the answer to the next ping: both travel behind the messages that their side has already sent. */

@@ -11,7 +11,7 @@ export function readUrlFlag(search: string, name: string): boolean {
   return value !== null && !OFF_VALUES.has(value.trim().toLowerCase());
 }
 
-/** `?incognito=true`: the conversation is read-only. Nothing is sent, and the browser does not save its ids. */
+/** `?incognito=true`: the conversation is read-only. Nothing is sent, and the browser saves neither its id nor its secret. */
 export const isReadOnlyState = atomWithDefault(() => readUrlFlag(window.location.search, 'incognito'));
 
 /** `?allConversations=true`: the page shows every conversation of the visitor, not only the last one. */

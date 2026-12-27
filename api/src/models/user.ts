@@ -1,6 +1,7 @@
 import type { HydratedDocument, InferSchemaType } from 'mongoose';
 
 import mongoose from 'mongoose';
+import { randomBytes } from 'node:crypto';
 
 import { mapAsync } from '../utils/promise.ts';
 
@@ -9,6 +10,8 @@ const { Schema } = mongoose;
 const userSchema = new Schema(
   {
     conversations: [{ type: Schema.Types.ObjectId, ref: 'Conversation' }],
+    /** Opens the conversations of the user, to read them and to write in them: an id is not enough. */
+    secret: { type: String, default: () => randomBytes(32).toString('base64url'), required: true },
   },
   { timestamps: true },
 );
@@ -16,6 +19,7 @@ const userSchema = new Schema(
 export type UserDocument = HydratedDocument<InferSchemaType<typeof userSchema>>;
 
 userSchema.index({ createdAt: 1, updatedAt: 1 });
+userSchema.index({ secret: 1 });
 
 // The LLM limiters of the user stay: the monthly budget and the quota of the IP are read from them.
 userSchema.post('findOneAndDelete', async (user: null | UserDocument) => {

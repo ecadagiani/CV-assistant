@@ -9,8 +9,8 @@ import type { ChatSocket, Visitor } from './types.ts';
 
 import { FRONT_URL, IS_PRODUCTION } from '../config.ts';
 import { SUPPORTED_LANGUAGES } from '../constants.ts';
+import { findConversation } from '../controllers/conversationController.ts';
 import { rateLimiters } from '../infra/rateLimiters.ts';
-import { UserModel } from '../models/user.ts';
 import { logError, logInfo } from '../utils/logger.ts';
 import { validObjectId } from '../utils/objectId.ts';
 import { greetVisitor } from './greet.ts';
@@ -21,15 +21,15 @@ import { loadConversation } from './storedConversation.ts';
 /** The API sends its dates as Date objects, which Socket.IO serializes. Nothing received is trusted. */
 export type VisitorSocket = Socket<Unvalidated<ClientToServerEvents>, ServerToClientEvents<Date | string>>;
 
-const objectId = z.custom<string>((id) => validObjectId(id) !== undefined);
-const authSchema = z.object({ conversationId: objectId, userId: objectId });
+const authSchema = z.object({
+  conversationId: z.custom<string>((id) => validObjectId(id) !== undefined),
+  userSecret: z.string(),
+});
 const initSchema = z.object({
-  conversationId: objectId,
-  incognitoMode: z.boolean().optional(),
   language: z.enum(SUPPORTED_LANGUAGES).optional().catch(undefined),
 });
 
-/** Opens the chat on the HTTP server. A page connects to it with the ids that `/api/start` gave it. */
+/** Opens the chat on the HTTP server. A page connects to it with what `/api/start` gave it. */
 export function attachChat(server: HttpServer): Server {
   const io = new Server(server, { cors: { methods: ['GET', 'POST'], origin: FRONT_URL } });
   io.on('connection', connectVisitor);
@@ -47,29 +47,28 @@ export async function connectVisitor(socket: VisitorSocket): Promise<void> {
       return;
     }
 
-    const { conversationId, userId } = authSchema.parse(socket.handshake.auth);
-    if (!(await UserModel.exists({ _id: userId }))) throw new Error(`Unknown user: ${userId}`);
-    const visitor: Visitor = { conversation: await loadConversation(conversationId), socket: chatSocket };
+    const { conversationId, userSecret } = authSchema.parse(socket.handshake.auth);
+    const { conversation } = await findConversation({ conversationId, userSecret });
+    if (!conversation) throw new Error(`Not a conversation of this visitor: ${conversationId}`);
+    const visitor: Visitor = { conversation: await loadConversation(conversation._id), socket: chatSocket };
 
-    socket.on('send_init', (payload) => enterConversation(socket, visitor, payload));
+    socket.on('send_init', (payload) => openPage(socket, visitor, payload));
     socket.on('send_userMessage', (payload) => replyToVisitor(visitor, payload));
-    socket.emit('ready', { conversationId, userId });
-    logInfo({ conversationId, userId }, 'Visitor connected');
+    socket.emit('ready');
+    logInfo(logContextOf(visitor.conversation), 'Visitor connected');
   } catch (error) {
     logError({}, 'Connection refused', error);
     socket.disconnect();
   }
 }
 
-/** Moves the visitor to the conversation that their page shows, a new one when they start again, and greets them. */
-export async function enterConversation(socket: VisitorSocket, visitor: Visitor, payload: unknown): Promise<void> {
+/** Greets the visitor, whose page has just opened. A read-only page never asks for it. */
+export async function openPage(socket: VisitorSocket, visitor: Visitor, payload: unknown): Promise<void> {
   try {
-    const { conversationId, incognitoMode, language } = initSchema.parse(payload);
-    visitor.conversation = await loadConversation(conversationId);
-    // incognito mode leaves no trace, and a greeting is stored
-    if (!incognitoMode) await greetVisitor(visitor, language);
+    const { language } = initSchema.parse(payload);
+    await greetVisitor(visitor, language);
   } catch (error) {
-    logError(logContextOf(visitor.conversation), 'The conversation could not be opened', error);
+    logError(logContextOf(visitor.conversation), 'The page could not be opened', error);
     socket.disconnect();
   }
 }

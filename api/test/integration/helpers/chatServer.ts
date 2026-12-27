@@ -35,13 +35,13 @@ export function useChatServer(): void {
   });
 }
 
-/** The ids that a page connects with. A test can send anything in their place. */
-type PageIds = { conversationId: unknown; userId: unknown };
+/** What a page connects with. A test can send anything in its place. */
+type PageAuth = { conversationId: unknown; userSecret: unknown };
 
 /** Opens a connection that the server may refuse. `forwardedFor` is the address that a proxy would add. */
-export function openSocket({ conversationId, userId }: PageIds, forwardedFor?: string): Socket {
+export function openSocket({ conversationId, userSecret }: PageAuth, forwardedFor?: string): Socket {
   const socket = io(serverUrl, {
-    auth: { conversationId, userId },
+    auth: { conversationId, userSecret },
     ...(forwardedFor && { extraHeaders: { 'X-Forwarded-For': forwardedFor } }),
     reconnection: false,
     transports: ['websocket'],
@@ -51,7 +51,7 @@ export function openSocket({ conversationId, userId }: PageIds, forwardedFor?: s
 }
 
 /** Opens a connection, and waits until the server accepts it. */
-export async function connectSocket(ids: PageIds): Promise<Socket> {
+export async function connectSocket(ids: PageAuth): Promise<Socket> {
   await resetConnectionLimit();
   const socket = openSocket(ids);
   await nextEvent(socket, 'ready');

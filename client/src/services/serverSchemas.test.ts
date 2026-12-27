@@ -95,7 +95,7 @@ describe('parseStartResponse', () => {
     const answer = {
       conversationId: 'conversation-1',
       responses: [SERVER_MESSAGES.USER_MESSAGE, SERVER_MESSAGES.USER_MESSAGE_WITHOUT_TYPE, SERVER_MESSAGES.FILE],
-      userId: 'user-1',
+      userSecret: 'secret-1',
     };
 
     expect(parseStartResponse(answer)).toStrictEqual(answer);
@@ -104,14 +104,14 @@ describe('parseStartResponse', () => {
   it.each([{ en: 'Fictional developer', fr: 'Développeur fictif' }, 'Fictional developer'])(
     'should read the headline %j',
     (headline) => {
-      const parsed = parseStartResponse({ conversationId: 'c', headline, responses: [], userId: 'u' });
+      const parsed = parseStartResponse({ conversationId: 'c', headline, responses: [], userSecret: 'u' });
 
       expect(parsed?.headline).toStrictEqual(headline);
     },
   );
 
   it('should leave out only the headline when it lacks a language', () => {
-    const answer = { conversationId: 'conversation-1', responses: [HELLO], userId: 'user-1' };
+    const answer = { conversationId: 'conversation-1', responses: [HELLO], userSecret: 'secret-1' };
 
     const parsed = parseStartResponse({ ...answer, headline: { en: 'Fictional developer' } });
 
@@ -120,9 +120,9 @@ describe('parseStartResponse', () => {
 
   it.each([
     { conversationId: 'conversation-1', responses: [] },
-    { responses: [], userId: 'user-1' },
-    { conversationId: 1, responses: [], userId: 'user-1' },
-  ])('should give nothing when an id is missing: %j', (answer) => {
+    { responses: [], userSecret: 'secret-1' },
+    { conversationId: 1, responses: [], userSecret: 'secret-1' },
+  ])('should give nothing when the conversation id or the secret is missing: %j', (answer) => {
     expect(parseStartResponse(answer)).toBeNull();
   });
 });

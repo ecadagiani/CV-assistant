@@ -57,7 +57,7 @@ const test = testWith(() => {
         conversationId: `conversation-${String(conversationCount)}`,
         input: null,
         responses: [],
-        userId: 'user-1',
+        userSecret: 'secret-1',
       };
     },
     userMessage: (message, socket) => {
@@ -96,7 +96,7 @@ test('holds a whole conversation, from the welcome to a message sent with the co
       conversationId: null,
       language: 'en',
       origin: 'e2e',
-      userId: null,
+      userSecret: null,
     });
   });
 
@@ -148,7 +148,7 @@ test('restores the conversation after a reload', async ({ api, page }) => {
   await expect(suggestedReply(page, 'Write to Eden')).toBeEnabled();
   await expect(chat(page).getByText(SKILLS_ANSWER)).toBeVisible();
   await expect(chat(page).getByText('Skills')).toBeVisible();
-  expect(api.startRequests.at(-1)).toMatchObject({ conversationId: 'conversation-1', userId: 'user-1' });
+  expect(api.startRequests.at(-1)).toMatchObject({ conversationId: 'conversation-1', userSecret: 'secret-1' });
 });
 
 test('starts a new conversation when the server asks for a restart', async ({ api, page }) => {
@@ -164,7 +164,7 @@ test('starts a new conversation when the server asks for a restart', async ({ ap
 
   await expect(chat(page).getByText(SKILLS_ANSWER)).toHaveCount(0);
   await expect(chat(page).getByText(GREETING)).toBeVisible();
-  expect(api.startRequests.at(-1)).toMatchObject({ conversationId: null, userId: 'user-1' });
+  expect(api.startRequests.at(-1)).toMatchObject({ conversationId: null, userSecret: 'secret-1' });
   await expect.poll(() => page.evaluate(() => localStorage.getItem('conversationId'))).toBe('"conversation-2"');
 });
 

@@ -5,7 +5,7 @@ import type { PopulatedConversation } from '../models/conversation.ts';
 import { ConversationModel } from '../models/conversation.ts';
 
 /** @throws {Error} When no conversation has this id. */
-export async function loadConversation(id: string | Types.ObjectId): Promise<PopulatedConversation> {
+export async function loadConversation(id: Types.ObjectId): Promise<PopulatedConversation> {
   const conversation = await ConversationModel.findByIdWithPopulate(id);
   if (!conversation) throw new Error(`Unknown conversation: ${String(id)}`);
   return conversation;

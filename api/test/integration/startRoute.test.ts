@@ -81,16 +81,16 @@ describe('POST /api/start', () => {
       origin: 'linkedin', // trimmed, then cut at ORIGIN_QUERY_MAX_LENGTH
       userAgent: 'vitest',
     });
-    expect(String(conversation?.user)).toBe(opened.userId);
+    expect(await UserModel.findById(conversation?.user).lean()).toMatchObject({ secret: opened.userSecret });
   });
 
   it('should resume the conversation, with its messages, when the visitor comes back', async () => {
-    const { conversationId, userId } = await start({ language: 'en' });
+    const { conversationId, userSecret } = await start({ language: 'en' });
     await saveExchange(conversationId);
 
-    const resumed = await start({ conversationId, language: 'en', userId });
+    const resumed = await start({ conversationId, language: 'en', userSecret });
 
-    expect(resumed).toMatchObject({ conversationId, userId });
+    expect(resumed).toMatchObject({ conversationId, userSecret });
     expect(messagesOf(resumed)).toStrictEqual(SAVED_EXCHANGE);
     // a page that lost its connection before the answer still has to change its language
     expect(resumed).toMatchObject({ language: 'fr', languageSource: 'detection' });
@@ -103,13 +103,13 @@ describe('POST /api/start', () => {
     const opened = await start({
       conversationId: somebody.conversationId,
       language: 'en',
-      userId: visitor.userId,
+      userSecret: visitor.userSecret,
     });
 
-    expect(opened.userId).toBe(visitor.userId);
+    expect(opened.userSecret).toBe(visitor.userSecret);
     expect(opened.conversationId).not.toBe(somebody.conversationId);
     expect(opened.conversationId).not.toBe(visitor.conversationId);
-    expect((await UserModel.findById(visitor.userId).lean())?.conversations).toHaveLength(2);
+    expect((await UserModel.findOne({ secret: visitor.userSecret }).lean())?.conversations).toHaveLength(2);
   });
 
   it('should give the messages of the former conversations with a new one when the visitor asks for all', async () => {
@@ -122,17 +122,17 @@ describe('POST /api/start', () => {
       allConversations: true,
       conversationId: somebody.conversationId,
       language: 'en',
-      userId: visitor.userId,
+      userSecret: visitor.userSecret,
     });
 
     expect(opened.conversationId).not.toBe(visitor.conversationId);
     expect(messagesOf(opened)).toStrictEqual(SAVED_EXCHANGE);
-    expect((await UserModel.findById(visitor.userId).lean())?.conversations).toHaveLength(2);
+    expect((await UserModel.findOne({ secret: visitor.userSecret }).lean())?.conversations).toHaveLength(2);
   });
 
   it('should give the headline of the page in both languages, whatever the visitor asks for', async () => {
     const opened = await start({ language: 'en' });
-    const ids = { conversationId: opened.conversationId, userId: opened.userId };
+    const ids = { conversationId: opened.conversationId, userSecret: opened.userSecret };
     const resumed = await start({ ...ids, language: 'fr' });
     const withAllConversations = await start({ ...ids, allConversations: true, language: 'en' });
 
@@ -154,29 +154,69 @@ describe('POST /api/start', () => {
     onTestFinished(initI18n);
 
     const opened = await start({ language: 'en' });
-    const withAllConversations = await start({ allConversations: true, language: 'en', userId: opened.userId });
+    const withAllConversations = await start({ allConversations: true, language: 'en', userSecret: opened.userSecret });
 
     expect(opened).not.toHaveProperty('headline');
     expect(withAllConversations).not.toHaveProperty('headline');
   });
 
-  it.each([
-    ['MongoDB operators', { $ne: null }, { $ne: null }],
-    ['malformed', 'abc', 'aaaaaaaaaaaa'], // MongoDB would read 12 characters as an id
-  ])('should open the conversation of a new visitor when the ids are %s', async (_problem, userId, conversationId) => {
+  it('should give each visitor a secret of their own', async () => {
+    const somebody = await start({ language: 'en' });
+    const visitor = await start({ language: 'en' });
+
+    expect(visitor.userSecret).toMatch(/^[\w-]{43}$/); // 32 random bytes
+    expect(visitor.userSecret).not.toBe(somebody.userSecret);
+  });
+});
+
+describe('POST /api/start, for a stranger', () => {
+  it('should open the conversation of a new visitor when they know only the ids of somebody', async () => {
     const somebody = await start({ language: 'en' });
     await saveExchange(somebody.conversationId);
+    const userId = String(await UserModel.findOne({ secret: somebody.userSecret }).distinct('_id'));
 
-    for (const ids of [{ userId }, { conversationId }, { conversationId, userId }]) {
-      await forgetCalls();
-      const existingUsers = (await UserModel.distinct('_id')).map(String);
+    const opened = await start({
+      allConversations: true,
+      conversationId: somebody.conversationId,
+      language: 'en',
+      userId,
+      userSecret: userId,
+    });
 
-      const opened = await start({ allConversations: true, language: 'en', ...ids });
-
-      expect(existingUsers).not.toContain(opened.userId);
-      expect(opened.responses).toStrictEqual([]);
-    }
+    expect(opened.userSecret).not.toBe(somebody.userSecret);
+    expect(opened.conversationId).not.toBe(somebody.conversationId);
+    expect(opened.responses).toStrictEqual([]);
   });
+
+  it.each([
+    ['is missing', undefined],
+    ['is null', null],
+    ['is a MongoDB operator', { $ne: null }],
+  ])('should open the conversation of a new visitor when the secret %s', async (_problem, userSecret) => {
+    // a user stored before the secrets has none, which must not match a missing one
+    await UserModel.collection.insertOne({ conversations: [] });
+    const usersBefore = await UserModel.countDocuments();
+
+    const opened = await start({ allConversations: true, language: 'en', userSecret });
+
+    expect(await UserModel.countDocuments()).toBe(usersBefore + 1);
+    expect(opened.responses).toStrictEqual([]);
+  });
+
+  it.each([
+    ['a MongoDB operator', { $ne: null }],
+    ['malformed', 'aaaaaaaaaaaa'], // MongoDB would read 12 characters as an id
+  ])(
+    'should open a new conversation of the visitor when the conversation id is %s',
+    async (_problem, conversationId) => {
+      const visitor = await start({ language: 'en' });
+
+      const opened = await start({ conversationId, language: 'en', userSecret: visitor.userSecret });
+
+      expect(opened.userSecret).toBe(visitor.userSecret);
+      expect(opened.conversationId).not.toBe(visitor.conversationId);
+    },
+  );
 });
 
 describe('POST /api/start, for a visitor who is refused', () => {

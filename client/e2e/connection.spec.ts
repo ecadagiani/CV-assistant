@@ -21,7 +21,7 @@ const LOST = 'Connection lost';
 const FAILED = 'The conversation could not be opened.';
 const SLOW = 'The conversation is slow to open.';
 
-const FIRST_CONVERSATION: StartResponse = { conversationId: 'conversation-1', responses: [], userId: 'user-1' };
+const FIRST_CONVERSATION: StartResponse = { conversationId: 'conversation-1', responses: [], userSecret: 'secret-1' };
 
 const answer = (socket: ChatSocket) => {
   socket.sendResponses({ responses: [serverText('answer', ANSWER)] });
@@ -186,7 +186,7 @@ test('keeps a late answer out of the conversation started since', async ({ api, 
   api.handlers.start = () => ({ ...FIRST_CONVERSATION, conversationId: 'conversation-2' });
   await restart(page);
   await expect(texts(page)).toHaveText([GREETING]);
-  expect(api.startRequests).toMatchObject([{}, { conversationId: null, userId: 'user-1' }]);
+  expect(api.startRequests).toMatchObject([{}, { conversationId: null, userSecret: 'secret-1' }]);
 
   answer(socket);
   await api.waitForMessagesInFlight();

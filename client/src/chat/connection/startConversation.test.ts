@@ -6,7 +6,7 @@ import i18n, { letAnswerChangeLanguage } from 'src/i18n';
 import { postStart } from 'src/services/api';
 import { answerState } from 'src/store/answer';
 import { headlineState } from 'src/store/headline';
-import { conversationIdState, userIdState } from 'src/store/identity';
+import { conversationIdState, userSecretState } from 'src/store/identity';
 import { contactInputValueState, currentInputState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
 import { suggestedRepliesState } from 'src/store/suggestedReplies';
@@ -17,7 +17,11 @@ import { startConversation } from './startConversation';
 
 vi.mock('src/services/api');
 
-const START = { conversationId: 'conversation-1', responses: [serverText('greeting', 'Hello')], userId: 'user-1' };
+const START = {
+  conversationId: 'conversation-1',
+  responses: [serverText('greeting', 'Hello')],
+  userSecret: 'secret-1',
+};
 
 const { signal } = new AbortController();
 
@@ -26,7 +30,7 @@ describe('startConversation', () => {
     window.history.replaceState(null, '', '/?o=linkedin');
     vi.mocked(postStart).mockResolvedValue(START);
     const store = createStore();
-    store.set(userIdState, 'user-0');
+    store.set(userSecretState, 'secret-0');
     store.set(conversationIdState, 'conversation-0');
 
     await startConversation(store, signal);
@@ -37,7 +41,7 @@ describe('startConversation', () => {
         conversationId: 'conversation-0',
         language: 'en',
         origin: 'linkedin',
-        userId: 'user-0',
+        userSecret: 'secret-0',
       },
       signal,
     );
@@ -53,14 +57,14 @@ describe('startConversation', () => {
     expect(postStart).toHaveBeenCalledWith(expect.objectContaining({ allConversations: true }), signal);
   });
 
-  it('should keep the ids that the server gives', async () => {
+  it('should keep the conversation id and the secret that the server gives', async () => {
     vi.mocked(postStart).mockResolvedValue(START);
     const store = createStore();
 
-    const ids = await startConversation(store, signal);
+    const identity = await startConversation(store, signal);
 
-    expect(ids).toStrictEqual({ conversationId: 'conversation-1', userId: 'user-1' });
-    expect(store.get(userIdState)).toBe('user-1');
+    expect(identity).toStrictEqual({ conversationId: 'conversation-1', userSecret: 'secret-1' });
+    expect(store.get(userSecretState)).toBe('secret-1');
     expect(store.get(conversationIdState)).toBe('conversation-1');
   });
 
@@ -120,7 +124,7 @@ describe('startConversation', () => {
     expect(i18n.language).toBe('en');
   });
 
-  it('should reject when the API answers without the ids', async () => {
+  it('should reject when the API answers without the conversation id and the secret', async () => {
     vi.spyOn(console, 'error').mockReturnValue();
     vi.mocked(postStart).mockResolvedValue({ responses: [] });
 

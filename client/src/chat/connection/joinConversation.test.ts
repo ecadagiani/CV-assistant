@@ -13,7 +13,7 @@ import { recoverAnswer } from './recoverAnswer';
 
 vi.mock('./recoverAnswer');
 
-const NEW_CONVERSATION = { conversationId: 'conversation-1', isGreeted: false, userId: 'user-1' };
+const NEW_CONVERSATION = { conversationId: 'conversation-1', isGreeted: false, userSecret: 'secret-1' };
 const GREETED_CONVERSATION = { ...NEW_CONVERSATION, isGreeted: true };
 
 const HANDLERS = {
@@ -35,13 +35,13 @@ afterEach(() => {
 });
 
 describe('joinConversation, until the greeting', () => {
-  it('should connect with the ids of the visitor', () => {
+  it('should connect with the conversation and the secret of the visitor', () => {
     const connect = vi.spyOn(socket, 'connect').mockReturnValue(socket);
 
     joinConversation(createStore(), NEW_CONVERSATION, HANDLERS);
 
     expect(connect).toHaveBeenCalledOnce();
-    expect(socket.auth).toStrictEqual({ conversationId: 'conversation-1', userId: 'user-1' });
+    expect(socket.auth).toStrictEqual({ conversationId: 'conversation-1', userSecret: 'secret-1' });
   });
 
   it('should ask for the greeting when the server is ready', () => {
@@ -50,12 +50,7 @@ describe('joinConversation, until the greeting', () => {
 
     socket.listeners('ready')[0]?.({});
 
-    expect(emit).toHaveBeenCalledExactlyOnceWith('send_init', {
-      conversationId: 'conversation-1',
-      incognitoMode: false,
-      language: 'en',
-      userId: 'user-1',
-    });
+    expect(emit).toHaveBeenCalledExactlyOnceWith('send_init', { language: 'en' });
   });
 
   it('should open when the greeting comes', async () => {
@@ -107,7 +102,8 @@ describe('joinConversation, until the greeting', () => {
     expect(onGreetingLost).toHaveBeenCalledExactlyOnceWith(store);
   });
 
-  it('should open as soon as the server is ready when the conversation is read-only', () => {
+  it('should open without a greeting when the conversation is read-only', () => {
+    const emit = vi.spyOn(socket, 'emit').mockReturnValue(socket);
     const store = createStore();
     store.set(isReadOnlyState, true);
     joinConversation(store, NEW_CONVERSATION, HANDLERS);
@@ -115,6 +111,7 @@ describe('joinConversation, until the greeting', () => {
     socket.listeners('ready')[0]?.({});
 
     expect(store.get(connectionPhaseState)).toBe('open');
+    expect(emit).not.toHaveBeenCalled();
   });
 
   it('should open without another greeting when the visitor comes back to a greeted conversation', () => {

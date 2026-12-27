@@ -1,19 +1,11 @@
 import { chatLink } from '@cv-assistant/contract/chatLink.ts';
 import { useMeta } from 'src/hooks/useMeta';
 import Link from 'src/ui/Link';
-import { EMPTY } from 'src/utils/format';
 
-type ChatLinkProps = {
-  id: string | undefined;
-  /** What the id names: the chat opens every conversation of a user, or only one. */
-  parameter: 'conversationId' | 'userId';
-};
-
-/** Opens the chat as the visitor saw it. */
-function ChatLink({ id, parameter }: ChatLinkProps) {
+/** Opens every conversation of a user in the chat, as they saw it. */
+function ChatLink({ userSecret }: { userSecret: string }) {
   const { frontUrl } = useMeta();
-  if (!id) return EMPTY;
-  const href = chatLink(frontUrl, parameter, id);
+  const href = chatLink(frontUrl, userSecret);
   return (
     <Link external href={href}>
       {href}

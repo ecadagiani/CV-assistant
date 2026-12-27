@@ -44,7 +44,7 @@ describe('the contact form', () => {
 
     expect(answer.responses.map(contentOf)).toContain('Message sent.');
     expect(answer.input?.type).toBe(INPUT_TYPE.DEFAULT);
-    expect(sendContactEmail).toHaveBeenCalledExactlyOnceWith({ ...CONTACT, userId: visitor.userId });
+    expect(sendContactEmail).toHaveBeenCalledExactlyOnceWith({ ...CONTACT, userSecret: visitor.userSecret });
   });
 
   it('should close when the visitor cancels', async () => {

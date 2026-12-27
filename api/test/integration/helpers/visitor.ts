@@ -12,7 +12,9 @@ import { UserModel } from '../../../src/models/user.ts';
 import { EVENT_TIMEOUT_MS, nextReply } from './chatEvents.ts';
 import { connectSocket } from './chatServer.ts';
 
-export type Visitor = { conversationId: string; socket: Socket; userId: string };
+type VisitorIds = { conversationId: string; userId: string; userSecret: string };
+
+export type Visitor = { socket: Socket } & VisitorIds;
 
 type VisitorOptions = { country?: string; ipAddress?: string; language?: string };
 
@@ -21,7 +23,7 @@ export async function createVisitor({
   country,
   ipAddress = nextIpAddress(),
   language = 'en',
-}: VisitorOptions = {}): Promise<{ conversationId: string; userId: string }> {
+}: VisitorOptions = {}): Promise<VisitorIds> {
   const user = await UserModel.create({});
   const conversation = await ConversationModel.create({
     ip: { address: ipAddress, country },
@@ -30,7 +32,7 @@ export async function createVisitor({
   });
   user.conversations.push(conversation._id);
   await user.save();
-  return { conversationId: String(conversation._id), userId: String(user._id) };
+  return { conversationId: String(conversation._id), userId: String(user._id), userSecret: user.secret };
 }
 
 export async function connectVisitor(options: VisitorOptions = {}): Promise<Visitor> {
@@ -48,7 +50,7 @@ function nextIpAddress(): string {
 
 /** Opens the page on the conversation of the visitor. The reply is the greeting. */
 export function openPage(visitor: Visitor, language?: string) {
-  return exchange(visitor, 'send_init', { conversationId: visitor.conversationId, language });
+  return exchange(visitor, 'send_init', { language });
 }
 
 /** Sends a question that the visitor types. */

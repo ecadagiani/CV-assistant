@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { RESPONSE_ID } from '#resources/constants/responseId.ts';
 
 import { MessageModel } from '../../src/models/message/index.ts';
-import { answersDuring, contentOf } from './helpers/chatEvents.ts';
+import { contentOf } from './helpers/chatEvents.ts';
 import { connectSocket, useChatServer } from './helpers/chatServer.ts';
 import { useTestDatabase } from './helpers/database.ts';
 import { changeSetting } from './helpers/settings.ts';
@@ -17,16 +17,6 @@ useChatServer();
 const HOUR_MS = 3_600_000;
 
 describe('opening the page', () => {
-  it('should send nothing and store nothing when the page is in incognito mode', async () => {
-    const { conversationId, socket } = await connectVisitor();
-
-    const answers = answersDuring(socket, 300);
-    socket.emit('send_init', { conversationId, incognitoMode: true });
-
-    expect(await answers).toStrictEqual([]);
-    expect(await MessageModel.countDocuments({ conversation: conversationId })).toBe(0);
-  });
-
   it('should show the same buttons, without greeting again, when the visitor reloads the page', async () => {
     const visitor = await connectVisitor();
     const { answer: greeting } = await openPage(visitor);

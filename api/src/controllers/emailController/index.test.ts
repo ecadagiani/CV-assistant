@@ -28,7 +28,7 @@ describe('sendContactEmail', () => {
       body: 'Hello from the contact form',
       email: 'sam@example.test',
       name: "Sam O'Neil",
-      userId: '64b000000000000000000001',
+      userSecret: 'secret-1',
     });
 
     expect(sendMail).toHaveBeenCalledExactlyOnceWith({

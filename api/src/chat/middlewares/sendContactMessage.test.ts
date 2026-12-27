@@ -16,7 +16,7 @@ beforeEach(async () => {
 });
 
 describe('sendContactMessage', () => {
-  it('should email the form with the id of the visitor', async () => {
+  it('should email the form with the secret of the visitor, for the link to their chat', async () => {
     const message = fakeMessage({ userMessage: { content: FORM, type: 'CONTACT_SIMPLE_SEND' } });
 
     await sendContactMessage(fakeContext({ message }), vi.fn());
@@ -25,7 +25,7 @@ describe('sendContactMessage', () => {
       body: 'Hello',
       email: 'sam@example.test',
       name: 'Sam',
-      userId: '0000000000000000000000a1',
+      userSecret: 'secret-1',
     });
     expect(message.error).toBeUndefined();
   });

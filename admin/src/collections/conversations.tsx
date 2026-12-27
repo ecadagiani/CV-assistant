@@ -7,7 +7,6 @@ import TextCell from 'src/ui/TextCell';
 import type { CollectionDescriptor } from './descriptor';
 
 import { ROW_NUMBER, TIMESTAMP_COLUMNS, TIMESTAMP_FIELDS } from './shared';
-import ChatLink from './views/ChatLink';
 import ReferenceCell from './views/ReferenceCell';
 import ReferenceLink from './views/ReferenceLink';
 
@@ -43,13 +42,8 @@ export const conversations: CollectionDescriptor<'conversations'> = {
       fields: [
         {
           label: 'User',
-          span: 6,
+          span: 12,
           value: (conversation) => <ReferenceLink collection="users" id={conversation.user} />,
-        },
-        {
-          label: 'Chat of the user',
-          span: 6,
-          value: (conversation) => <ChatLink id={conversation.user} parameter="userId" />,
         },
         ...TIMESTAMP_FIELDS,
       ],
