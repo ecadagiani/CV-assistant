@@ -1,9 +1,5 @@
 name: CI
 
-# Checks and tests of the api, the client and the admin, and the production image build, without the private resources
-# submodule: the api tests and the image build use api/resources.fixtures.
-# The repository is one npm workspace: each job installs it at the root, then checks its packages.
-# It lasts less than 10 minutes in every case: a job that takes longer than its limit fails.
 on:
   pull_request:
   workflow_call:
@@ -83,8 +79,8 @@ jobs:
   client-browser:
     name: Client in ${{ matrix.browser }}, ${{ matrix.part }}
     runs-on: ubuntu-latest
-    # the browsers and their system packages come with the image: installed from Ubuntu's mirror, they took over 8 minutes
-    # one day and stopped a deploy. Its version is the one of @playwright/test in package.json: change both together
+    # it holds the browsers and their system packages, so the job does not depend on the speed of Ubuntu's mirror.
+    # Same version as @playwright/test, which finds only its own browsers
     container:
       image: mcr.microsoft.com/playwright:v1.65.1-noble
       options: --user 1001

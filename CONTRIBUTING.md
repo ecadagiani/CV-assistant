@@ -112,6 +112,8 @@ The root `.npmrc` protects the installs:
 - `ignore-scripts`: no dependency runs a script when it is installed. One that needs it gets an explicit command, like `npx playwright install`.
 - `min-release-age`: only versions published at least 14 days ago. For an urgent fix, add `--min-release-age-exclude=<package>` to the command.
 
+Upgrade `@playwright/test` together with the version of its image, named twice in [ci.yaml](.github/workflows/ci.yaml): Playwright finds only the browsers of its own version.
+
 After a change of a `package.json`, of the lockfile or of `Dockerfile.prod`, build the production image, which `npm run check` does not:
 
 ```bash
@@ -131,7 +133,8 @@ Always fetch a submodule by its path. The checks need neither: they run on [api/
 
 ## Branches, CI and deploy
 
-- A pull request is squash-merged into `main`, which deploys nothing. The CI runs the checks and the browser tests, and builds the production image for arm64.
+- A pull request is squash-merged into `main`, which deploys nothing. The [CI](.github/workflows/ci.yaml) runs the checks and the browser tests, and builds the production image for arm64, all without the private submodules.
+- Each job of the CI is cut at 9 minutes, so that a slow run fails instead of hanging. The browser tests run in the official image of Playwright, which holds the browsers and their system packages: on 2026-12-27, installing these packages from Ubuntu's mirror took more than 8 minutes and stopped a deploy.
 - Only a push to `prod` deploys: the workflow checks the code again, builds the image, and restarts the server.
 - The **Operate the server** workflow, run by hand from the Actions tab, restarts nginx, MongoDB, Redis or the whole stack, stops it, and renews the certificate.
 - To go back to a version deployed before, run it with `roll-back` and the full SHA of that commit: each deploy tags its image in ECR with this SHA. It restores the image, which holds the API, the chat and the admin, but not the database, nor what the server reads from its checkout: the documents and images of the resume, `nginx.conf` and the compose file. The next push to `prod` deploys as usual.
