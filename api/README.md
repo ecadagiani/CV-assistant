@@ -53,7 +53,7 @@ A step is a function `(context, next)`, as in Koa. It reads the message, complet
 
 A step that throws stops the chain, and the visitor gets the text of an error ([answerWithError.ts](src/chat/answerWithError.ts)). What the LLM had already written stays above it, on the page and in MongoDB.
 
-A failure of Dialogflow does not stop the chain: `detectIntent` logs it and goes on without an intent, so `answerWithLlm` takes the typed questions, even those that have a prepared answer. The buttons keep theirs.
+A failure of Dialogflow does not stop the chain: `detectIntent` logs it and goes on without an intent, so `answerWithLlm` takes the typed questions, even those that have a prepared answer. The buttons, and the few texts recognized without Dialogflow (`findStaticIntent`), keep theirs.
 
 ## When the LLM answers
 
