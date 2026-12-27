@@ -112,6 +112,17 @@ describe('a question that the LLM fails to answer', () => {
     expect(buttons).toHaveLength(3);
     expect(input).toBeNull();
   });
+
+  it('should store what the admin shows of the error, and nothing else', async () => {
+    const visitor = await connectVisitor();
+    streamChat.mockImplementationOnce(() => {
+      throw Object.assign(new Error('Overloaded'), { headers: {}, status: 529 });
+    });
+
+    const { saved } = await ask(visitor, 'Is the LLM up?');
+
+    expect(Object.keys(saved.error ?? {}).sort()).toStrictEqual(['message', 'name', 'stack']);
+  });
 });
 
 describe('a question that the LLM answers', () => {

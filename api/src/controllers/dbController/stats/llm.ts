@@ -42,12 +42,19 @@ export async function getPricePerDay(since: Date) {
     'PRICE_LLM_SLIM_MODEL_M_TOKEN',
   );
   return MessageModel.aggregate<PriceOfDay>([
-    { $match: { createdAt: { $gte: since }, 'intent.displayName': { $exists: true } } },
+    {
+      $match: {
+        // an LLM answer has tokens but no intent when Dialogflow failed
+        $or: [{ 'intent.displayName': { $exists: true } }, { tokens: { $exists: true } }],
+        createdAt: { $gte: since },
+      },
+    },
     {
       $group: {
         _id: dayOf('$createdAt'),
         embeddingTokens: { $sum: '$tokens.embedding' },
-        intentRequests: countIf({ $ne: ['$intent.displayName', null] }),
+        // not `$ne: null`, which a missing name passes
+        intentRequests: countIf({ $ifNull: ['$intent.displayName', false] }),
         largeCompletionTokens: { $sum: { $cond: [isLarge, '$tokens.completion', 0] } },
         slimCompletionTokens: { $sum: { $cond: [isSlim, '$tokens.completion', 0] } },
       },

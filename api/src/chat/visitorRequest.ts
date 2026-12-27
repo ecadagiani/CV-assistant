@@ -1,4 +1,7 @@
-/** What the visitor asks for. A button tells it by its payload, a typed text by its intent: a message has one or the other. */
+/**
+ * What the visitor asks for. A button tells it by its payload, a typed text by its intent, which is missing when
+ * Dialogflow failed.
+ */
 import type { Language } from '@cv-assistant/contract/constants.ts';
 
 import _ from 'lodash';

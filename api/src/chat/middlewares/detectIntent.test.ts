@@ -84,14 +84,6 @@ describe('detectIntent', () => {
     expect(detectDialogflowIntent).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledOnce();
   });
-
-  it('should fail when Dialogflow fails', async () => {
-    vi.mocked(detectDialogflowIntent).mockRejectedValue(new Error('DEADLINE_EXCEEDED'));
-
-    const detection = detectIntent(fakeContext({ message: textMessage('hobbies?') }), vi.fn());
-
-    await expect(detection).rejects.toThrow('DEADLINE_EXCEEDED');
-  });
 });
 
 describe('detectIntent, for the language of the text', () => {

@@ -12,7 +12,7 @@ How to run, check and ship this repository. The [README](README.md) explains wha
 
 ## Run it locally
 
-You need Node.js 24 with npm 11.17 or later, and Docker. Real answers also need a Dialogflow project ([api/README.md](api/README.md#dialogflow)) and the key of an LLM provider.
+You need Node.js 24 with npm 11.17 or later, and Docker. Real answers also need the key of an LLM provider, and a Dialogflow project ([api/README.md](api/README.md#dialogflow)) for the typed questions to get the prepared answers.
 
 ```bash
 git clone https://github.com/ecadagiani/CV-assistant.git
