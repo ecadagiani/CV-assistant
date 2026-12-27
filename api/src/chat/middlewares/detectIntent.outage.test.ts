@@ -2,7 +2,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { CONVERSATION_ID, fakeContext, textMessage, USER_ID } from '../../../test/helpers/chatFakes.ts';
-import { detectDialogflowIntent, detectLanguageLocally } from '../../controllers/nluController.ts';
+import {
+  detectDialogflowIntent,
+  detectLanguageLocally,
+  detectLanguageWithGoogle,
+} from '../../controllers/nluController.ts';
 import { logError } from '../../utils/logger.ts';
 import { detectIntent } from './detectIntent.ts';
 
@@ -88,6 +92,28 @@ describe('detectIntent, for the language of the text when Dialogflow fails', () 
   ])('should store no language when the local guess %s and Google fails too', async (_case, localLanguage) => {
     vi.mocked(detectLanguageLocally).mockReturnValue(localLanguage);
     const message = textMessage('Tu connais React et Node ?', { language: 'fr' });
+
+    await detectIntent(fakeContext({ message }), vi.fn());
+
+    expect(message.detectedLanguage).toBeNull();
+    expect(message).not.toHaveProperty('isDifferentLanguage');
+    expect(message).not.toHaveProperty('isSupportedLanguage');
+  });
+
+  it('should follow the other language of the site when Google finds it, whatever the local guess', async () => {
+    vi.mocked(detectLanguageLocally).mockReturnValue('la');
+    vi.mocked(detectLanguageWithGoogle).mockResolvedValue('fr');
+    const message = textMessage('Tu connais React et Node ?', { language: 'en' });
+
+    await detectIntent(fakeContext({ message }), vi.fn());
+
+    expect(message).toMatchObject({ detectedLanguage: 'fr', isDifferentLanguage: true, isSupportedLanguage: true });
+  });
+
+  it('should store no language when Google finds one that the site does not speak', async () => {
+    vi.mocked(detectLanguageLocally).mockReturnValue('la');
+    vi.mocked(detectLanguageWithGoogle).mockResolvedValue('de');
+    const message = textMessage('Kennst du React und Node?', { language: 'en' });
 
     await detectIntent(fakeContext({ message }), vi.fn());
 
