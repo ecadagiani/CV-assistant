@@ -37,7 +37,7 @@ export function startFormApi(): Promise<FakeApi> {
     },
     start: () => {
       conversationCount += 1;
-      return { conversationId: `conversation-${String(conversationCount)}`, responses: [], userId: 'user-1' };
+      return { conversationId: `conversation-${String(conversationCount)}`, responses: [], userSecret: 'secret-1' };
     },
     userMessage: (message, socket) => {
       if (message.type === 'CONTACT_SIMPLE_SEND') confirmMessage(socket);

@@ -48,7 +48,7 @@ export function fakeConversation(fields: Partial<PopulatedConversation> = {}): P
     language: 'en',
     messages: [],
     save: vi.fn(),
-    user: { _id: USER_ID, conversations: [] },
+    user: { _id: USER_ID, conversations: [], secret: 'secret-1' },
     ...fields,
   } as unknown as PopulatedConversation;
 }
@@ -57,9 +57,9 @@ export function fakeSocket(): ChatSocket {
   return { address: '10.0.0.1', sendResponses: vi.fn(), sendStream: vi.fn() };
 }
 
-/** The Socket.IO socket of a page, with the spies that tell what it received. By default, the page sends known ids. */
+/** The Socket.IO socket of a page, with the spies that tell what it received. By default, the page sends what it got. */
 export function fakeVisitorSocket(
-  auth: Record<string, unknown> = { conversationId: String(CONVERSATION_ID), userId: String(USER_ID) },
+  auth: Record<string, unknown> = { conversationId: String(CONVERSATION_ID), userSecret: 'secret-1' },
 ) {
   const disconnect = vi.fn();
   const emit = vi.fn();

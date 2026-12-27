@@ -25,7 +25,7 @@ A folder imports only what [.eslint/client.js](../.eslint/client.js) lists for i
 2. [joinConversation.ts](src/chat/connection/joinConversation.ts) listens to the socket. [services/serverSchemas.ts](src/services/serverSchemas.ts) parses each event, then [showServerResponses.ts](src/chat/connection/showServerResponses.ts) changes the atoms of [store/](src/store). An LLM answer is streamed: an empty message, its text in chunks ([showStreamedText.ts](src/chat/connection/showStreamedText.ts)), then the complete message, which replaces it.
 3. The features read the atoms and render.
 
-[conversation.ts](src/chat/connection/conversation.ts) opens the conversation: `/api/start` gives its ids and its history, then the socket joins it. An answer lost with the connection is recovered from the history.
+[conversation.ts](src/chat/connection/conversation.ts) opens the conversation: `/api/start` gives its id, the secret of the visitor and the history, then the socket joins it. An answer lost with the connection is recovered from the history.
 
 ## The scroll
 

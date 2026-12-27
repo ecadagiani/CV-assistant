@@ -11,14 +11,10 @@ useTestDatabase();
 const DETAILS = { ip: '10.70.0.1', language: 'en', location: undefined, origin: '', userAgent: 'vitest' } as const;
 
 describe('findConversation', () => {
-  it('should find the conversation and its user when the visitor gives a conversation id alone', async () => {
+  it('should find the conversation and its user when the visitor holds the secret', async () => {
     const { conversation, user } = await openConversation(DETAILS);
 
-    const found = await findConversation({
-      allConversations: false,
-      conversationId: String(conversation._id),
-      userId: undefined,
-    });
+    const found = await findConversation({ conversationId: String(conversation._id), userSecret: user.secret });
 
     expect([found.conversation?._id, found.user?._id]).toStrictEqual([conversation._id, user._id]);
   });
@@ -30,7 +26,7 @@ describe('findConversation', () => {
     const found = await findConversation({
       allConversations: true,
       conversationId: undefined,
-      userId: String(user._id),
+      userSecret: user.secret,
     });
 
     expect(found.conversation?._id).toStrictEqual(last._id);
@@ -39,23 +35,24 @@ describe('findConversation', () => {
   it('should find the user alone when the visitor gives no conversation id', async () => {
     const { user } = await openConversation(DETAILS);
 
-    const found = await findConversation({
-      allConversations: false,
-      conversationId: undefined,
-      userId: String(user._id),
-    });
+    const found = await findConversation({ conversationId: undefined, userSecret: user.secret });
 
     expect([found.conversation, found.user?._id]).toStrictEqual([undefined, user._id]);
   });
 
-  it('should find nothing when the user is unknown, even with the id of a conversation', async () => {
+  it('should find the user alone when the conversation is the one of somebody else', async () => {
+    const { conversation } = await openConversation(DETAILS);
+    const { user } = await openConversation(DETAILS);
+
+    const found = await findConversation({ conversationId: String(conversation._id), userSecret: user.secret });
+
+    expect([found.conversation, found.user?._id]).toStrictEqual([undefined, user._id]);
+  });
+
+  it.each([undefined, '', 'unknown'])('should find nothing with the secret %j', async (userSecret) => {
     const { conversation } = await openConversation(DETAILS);
 
-    const found = await findConversation({
-      allConversations: false,
-      conversationId: String(conversation._id),
-      userId: '64b000000000000000000001',
-    });
+    const found = await findConversation({ conversationId: String(conversation._id), userSecret });
 
     expect(found).toStrictEqual({});
   });

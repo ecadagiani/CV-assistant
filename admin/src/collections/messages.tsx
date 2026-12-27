@@ -5,7 +5,6 @@ import { formatDate } from 'src/utils/format';
 import type { CollectionDescriptor } from './descriptor';
 
 import { TIMESTAMP_COLUMNS, TIMESTAMP_FIELDS } from './shared';
-import ChatLink from './views/ChatLink';
 import ReferenceCell from './views/ReferenceCell';
 import ReferenceLink from './views/ReferenceLink';
 import ReferenceLinks from './views/ReferenceLinks';
@@ -69,13 +68,8 @@ export const messages: CollectionDescriptor<'messages'> = {
       fields: [
         {
           label: 'Conversation',
-          span: 6,
+          span: 12,
           value: (message) => <ReferenceLink collection="conversations" id={message.conversation} />,
-        },
-        {
-          label: 'Chat of the conversation',
-          span: 6,
-          value: (message) => <ChatLink id={message.conversation} parameter="conversationId" />,
         },
         ...TIMESTAMP_FIELDS,
         { label: 'Question ID', span: 6, value: (message) => message.questionId },

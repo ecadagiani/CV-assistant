@@ -7,7 +7,7 @@ import { postStart } from 'src/services/api';
 import { parseStartResponse } from 'src/services/serverSchemas';
 import { answerState } from 'src/store/answer';
 import { headlineState } from 'src/store/headline';
-import { conversationIdState, userIdState } from 'src/store/identity';
+import { conversationIdState, userSecretState } from 'src/store/identity';
 import { showInputAction } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
 import { showSuggestedRepliesAction } from 'src/store/suggestedReplies';
@@ -26,7 +26,7 @@ export async function fetchConversation(
       conversationId: store.get(conversationIdState),
       language: i18n.language,
       origin: new URLSearchParams(window.location.search).get(ORIGIN_QUERY_PARAM),
-      userId: store.get(userIdState),
+      userSecret: store.get(userSecretState),
     },
     signal,
   );
@@ -40,14 +40,14 @@ export async function fetchConversation(
 export async function startConversation(
   store: AppStore,
   signal: AbortSignal,
-): Promise<{ conversationId: string; userId: string }> {
-  const { buttons, conversationId, headline, input, responses, userId } = await fetchConversation(store, {
+): Promise<{ conversationId: string; userSecret: string }> {
+  const { buttons, conversationId, headline, input, responses, userSecret } = await fetchConversation(store, {
     allConversations: store.get(showAllConversationsState),
     signal,
   });
 
   store.set(headlineState, headline ?? null);
-  store.set(userIdState, userId);
+  store.set(userSecretState, userSecret);
   store.set(conversationIdState, conversationId);
   store.set(
     messagesState,
@@ -57,5 +57,5 @@ export async function startConversation(
   store.set(answerState, 'none');
   if (buttons) store.set(showSuggestedRepliesAction, buttons);
   if (input) store.set(showInputAction, input);
-  return { conversationId, userId };
+  return { conversationId, userSecret };
 }

@@ -18,7 +18,7 @@ type JoinedConversation = {
   conversationId: string;
   /** The server greets once per conversation: not again after an undo. */
   isGreeted: boolean;
-  userId: string;
+  userSecret: string;
 };
 
 type JoinHandlers = {
@@ -29,10 +29,11 @@ type JoinHandlers = {
 /** Connects the socket to a conversation. Each has its own connection: a late answer never lands in the next one. */
 export function joinConversation(
   store: AppStore,
-  { conversationId, isGreeted, userId }: JoinedConversation,
+  { conversationId, isGreeted, userSecret }: JoinedConversation,
   { onGreetingLost, onRestart, signal }: JoinHandlers,
 ): void {
-  let greeting: 'asked' | 'due' | 'given' = isGreeted ? 'given' : 'due';
+  // the server stores its greeting, and a read-only page leaves no trace
+  let greeting: 'asked' | 'due' | 'given' = isGreeted || store.get(isReadOnlyState) ? 'given' : 'due';
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
   const openToVisitor = () => {
@@ -44,11 +45,8 @@ export function joinConversation(
   };
 
   const askForGreeting = () => {
-    const incognitoMode = store.get(isReadOnlyState);
-    emitInitializeConversation({ conversationId, incognitoMode, language: i18n.language, userId });
+    emitInitializeConversation({ language: i18n.language });
     greeting = 'asked';
-    // the server sends no greeting in incognito mode
-    if (incognitoMode) openToVisitor();
   };
 
   // `ready`, not `connect`: the server ignores what it receives before it is ready
@@ -95,5 +93,5 @@ export function joinConversation(
     socket.disconnect();
   });
 
-  connect({ conversationId, userId });
+  connect({ conversationId, userSecret });
 }

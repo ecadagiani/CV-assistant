@@ -68,7 +68,7 @@ export function startRealisticApi(): Promise<FakeApi> {
         fr: 'Dessine des cartes.',
       },
       responses: [],
-      userId: 'user-1',
+      userSecret: 'secret-1',
     }),
     userMessage: (message, socket) => {
       count += 1;

@@ -34,7 +34,7 @@ export const users: CollectionDescriptor<'users'> = {
   sections: [
     {
       fields: [
-        { label: 'Chat of the user', span: 12, value: (user) => <ChatLink id={user._id} parameter="userId" /> },
+        { label: 'Chat of the user', span: 12, value: (user) => <ChatLink userSecret={user.secret} /> },
         ...TIMESTAMP_FIELDS,
       ],
     },

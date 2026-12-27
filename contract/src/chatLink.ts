@@ -1,4 +1,7 @@
-/** A link that shows the chat as the visitor saw it. In incognito mode, the chat stores nothing and takes no message. */
-export function chatLink(frontUrl: string, parameter: 'conversationId' | 'userId', id: string): string {
-  return `${frontUrl}?${parameter}=${id}&allConversations=true&incognito=true`;
+/**
+ * A link that shows every conversation of a user, as they saw it. In incognito mode, the page sends no message, and the
+ * browser saves nothing. The secret comes after the `#`, which a browser never sends: no server writes it in its logs.
+ */
+export function chatLink(frontUrl: string, userSecret: string): string {
+  return `${frontUrl}?allConversations=true&incognito=true#userSecret=${userSecret}`;
 }

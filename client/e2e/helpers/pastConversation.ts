@@ -48,7 +48,7 @@ export function serveHistory({ handlers }: FakeApi, responses: ServerMessage[], 
     conversationId: 'conversation-1',
     input: INPUT,
     responses,
-    userId: 'user-1',
+    userSecret: 'secret-1',
   });
   handlers.init = (socket) => {
     socket.sendResponses({ buttons, input: INPUT, language: 'en', responses: [] });

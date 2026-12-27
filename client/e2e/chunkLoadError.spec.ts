@@ -24,7 +24,7 @@ test('shows the skills once the network is back, without a reload', async ({ api
   await failure;
 
   await page.unroute(TALL_ANSWERS_FILE);
-  start.resolve({ conversationId: 'conversation-1', responses: [], userId: 'user-1' });
+  start.resolve({ conversationId: 'conversation-1', responses: [], userSecret: 'secret-1' });
   await answer;
 
   await expectFront(page, 'Cooking');

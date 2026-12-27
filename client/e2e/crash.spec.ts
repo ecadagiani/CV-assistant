@@ -46,8 +46,8 @@ test('holds a conversation when the browser blocks the storage of the site', asy
   await restart(page);
   await expect(chat(page).getByText(ANSWER)).toHaveCount(0);
   await expect(chat(page).getByText(GREETING)).toBeVisible();
-  // the page has kept the id of the visitor in its memory
-  expect(api.startRequests).toMatchObject([{ userId: null }, { conversationId: null, userId: 'user-1' }]);
+  // the page has kept the secret of the visitor in its memory
+  expect(api.startRequests).toMatchObject([{ userSecret: null }, { conversationId: null, userSecret: 'secret-1' }]);
 });
 
 /** Replaces the text after the name, as a browser that translates the page does. */

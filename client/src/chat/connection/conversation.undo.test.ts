@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerState, streamingMessageIdState } from 'src/store/answer';
 import { connectionPhaseState } from 'src/store/connection';
 import { undoableConversationState } from 'src/store/conversation';
-import { conversationIdState, userIdState } from 'src/store/identity';
+import { conversationIdState, userSecretState } from 'src/store/identity';
 import { questionValueState } from 'src/store/input';
 import { messagesState } from 'src/store/messages';
 
@@ -18,7 +18,7 @@ vi.mock('./joinConversation');
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.mocked(startConversation).mockResolvedValue({ conversationId: 'conversation-2', userId: 'user-1' });
+  vi.mocked(startConversation).mockResolvedValue({ conversationId: 'conversation-2', userSecret: 'secret-1' });
 });
 
 afterEach(() => {
@@ -107,7 +107,7 @@ describe('the time to undo a restart', () => {
 describe('undoRestart', () => {
   it('should give the page back as it was, with messages that nothing announces', () => {
     const store = createStore();
-    store.set(userIdState, 'user-1');
+    store.set(userSecretState, 'secret-1');
     store.set(conversationIdState, 'conversation-1');
     store.set(messagesState, [storedText('greeting', 'Hello')]);
     store.set(questionValueState, { value: 'What did' });
@@ -124,7 +124,7 @@ describe('undoRestart', () => {
 
   it('should join the last conversation, which has had its greeting', () => {
     const store = createStore();
-    store.set(userIdState, 'user-1');
+    store.set(userSecretState, 'secret-1');
     store.set(conversationIdState, 'conversation-1');
     store.set(messagesState, [storedText('greeting', 'Hello')]);
     restartConversation(store);
@@ -133,7 +133,7 @@ describe('undoRestart', () => {
 
     expect(joinConversation).toHaveBeenCalledExactlyOnceWith(
       store,
-      { conversationId: 'conversation-1', isGreeted: true, userId: 'user-1' },
+      { conversationId: 'conversation-1', isGreeted: true, userSecret: 'secret-1' },
       expect.anything(),
     );
     expect(store.get(connectionPhaseState)).toBe('joining');
@@ -141,7 +141,7 @@ describe('undoRestart', () => {
 
   it('should no longer offer the undo', () => {
     const store = createStore();
-    store.set(userIdState, 'user-1');
+    store.set(userSecretState, 'secret-1');
     store.set(conversationIdState, 'conversation-1');
     store.set(messagesState, [storedText('greeting', 'Hello')]);
     restartConversation(store);
@@ -153,7 +153,7 @@ describe('undoRestart', () => {
 
   it('should give back the conversation with messages when the visitor restarted twice', () => {
     const store = createStore();
-    store.set(userIdState, 'user-1');
+    store.set(userSecretState, 'secret-1');
     store.set(conversationIdState, 'conversation-1');
     store.set(messagesState, [storedText('greeting', 'Hello')]);
     restartConversation(store);
@@ -166,7 +166,7 @@ describe('undoRestart', () => {
 
   it('should no longer say that a text is being written, as its connection is closed', () => {
     const store = createStore();
-    store.set(userIdState, 'user-1');
+    store.set(userSecretState, 'secret-1');
     store.set(conversationIdState, 'conversation-1');
     store.set(messagesState, [storedLlmText('a1', 'Alex')]);
     store.set(answerState, 'pending');
@@ -180,7 +180,7 @@ describe('undoRestart', () => {
 
   it('should keep the new conversation when the time to undo is over', () => {
     const store = createStore();
-    store.set(userIdState, 'user-1');
+    store.set(userSecretState, 'secret-1');
     store.set(conversationIdState, 'conversation-1');
     store.set(messagesState, [storedText('greeting', 'Hello')]);
     restartConversation(store);

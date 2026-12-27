@@ -7,7 +7,7 @@ const REQUEST = {
   conversationId: 'conversation-1',
   language: 'fr',
   origin: 'linkedin',
-  userId: 'user-1',
+  userSecret: 'secret-1',
 };
 
 beforeEach(() => {
@@ -26,7 +26,7 @@ describe('postStart', () => {
     await postStart(REQUEST, signal);
 
     expect(fetchApi).toHaveBeenCalledExactlyOnceWith(new URL('https://api.example.test/api/start'), {
-      body: '{"allConversations":false,"conversationId":"conversation-1","language":"fr","origin":"linkedin","userId":"user-1"}',
+      body: '{"allConversations":false,"conversationId":"conversation-1","language":"fr","origin":"linkedin","userSecret":"secret-1"}',
       headers: { 'Content-Type': 'application/json' },
       method: 'POST',
       signal,
@@ -34,11 +34,11 @@ describe('postStart', () => {
   });
 
   it('should give the answer of the API as it is', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ userId: 'user-1' }));
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ userSecret: 'secret-1' }));
 
     const answer = await postStart(REQUEST, new AbortController().signal);
 
-    expect(answer).toStrictEqual({ userId: 'user-1' });
+    expect(answer).toStrictEqual({ userSecret: 'secret-1' });
   });
 
   it.each([

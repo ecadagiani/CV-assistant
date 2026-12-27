@@ -6,7 +6,7 @@ import { SERVER_SILENCE_DELAY, UNDO_DURATION } from 'src/constants';
 import { answerState, streamingMessageIdState } from 'src/store/answer';
 import { connectionPhaseState, isOpeningSlowState } from 'src/store/connection';
 import { conversationState, EMPTY_CONVERSATION, undoableConversationState } from 'src/store/conversation';
-import { userIdState } from 'src/store/identity';
+import { userSecretState } from 'src/store/identity';
 import { delay } from 'src/utils/delay';
 import { startPausableTimeout } from 'src/utils/pausableTimeout';
 
@@ -51,11 +51,11 @@ function enterConversation(store: AppStore, phase: 'joining' | 'starting'): Abor
 export async function openConversation(store: AppStore): Promise<void> {
   const signal = enterConversation(store, 'starting');
   try {
-    const ids = await startConversation(store, signal);
+    const identity = await startConversation(store, signal);
     store.set(connectionPhaseState, 'joining');
     joinConversation(
       store,
-      { ...ids, isGreeted: false },
+      { ...identity, isGreeted: false },
       { onGreetingLost: openConversation, onRestart: restartConversation, signal },
     );
   } catch (err: unknown) {
@@ -87,8 +87,8 @@ export function restartConversation(store: AppStore): void {
 
 export function undoRestart(store: AppStore): void {
   const undoable = store.get(undoableConversationState);
-  const userId = store.get(userIdState);
-  if (!undoable?.id || !userId) return;
+  const userSecret = store.get(userSecretState);
+  if (!undoable?.id || !userSecret) return;
 
   const signal = enterConversation(store, 'joining');
   store.set(conversationState, {
@@ -98,7 +98,7 @@ export function undoRestart(store: AppStore): void {
   store.set(undoableConversationState, null);
   joinConversation(
     store,
-    { conversationId: undoable.id, isGreeted: true, userId },
+    { conversationId: undoable.id, isGreeted: true, userSecret },
     { onGreetingLost: openConversation, onRestart: restartConversation, signal },
   );
 }

@@ -15,16 +15,14 @@ import { logError, logInfo } from '../../utils/logger.ts';
 import { validObjectId } from '../../utils/objectId.ts';
 import { getHeadline } from './headline.ts';
 
-const objectId = z.unknown().transform(validObjectId).optional();
-
 /** The StartRequest of the site. Anything unexpected in it counts as missing. */
 const startRequestSchema = z
   .object({
     allConversations: z.boolean().optional().catch(undefined),
-    conversationId: objectId,
+    conversationId: z.unknown().transform(validObjectId).optional(),
     language: z.enum(SUPPORTED_LANGUAGES).optional().catch(undefined),
     origin: z.string().optional().catch(undefined),
-    userId: objectId,
+    userSecret: z.string().optional().catch(undefined),
   })
   .catch({});
 
@@ -35,14 +33,14 @@ export async function startRoute(req: Request, res: Response): Promise<Response>
     conversationId,
     language,
     origin = '',
-    userId,
+    userSecret,
   } = startRequestSchema.parse(req.body);
   try {
     const { isAllowed } = await rateLimiters.startPerIp.request(req.ip ?? 'undefined');
     if (!isAllowed) return res.status(429).json('Too Many Requests');
     if (await isIpRefused(req.ip)) return res.status(403).json('Forbidden');
 
-    const known = await findConversation({ allConversations, conversationId, userId });
+    const known = await findConversation({ allConversations, conversationId, userSecret });
     const location = known.conversation ? known.conversation.ip : await findLocation(req.ip);
     if (await isCountryBanned(location?.country)) return res.status(403).json('Forbidden');
     if (!language) return res.status(400).json('Missing language');
@@ -63,10 +61,10 @@ export async function startRoute(req: Request, res: Response): Promise<Response>
       conversationId: String(conversation._id),
       headline: getHeadline(),
       responses: shown.flatMap(({ responses }) => responses),
-      userId: String(user._id),
+      userSecret: user.secret,
     } satisfies StartResponse<Date | string>);
   } catch (error) {
-    logError({ conversationId, userId }, 'start route error', error);
+    logError({ conversationId }, 'start route error', error);
     return res.status(500).json('Internal Server Error');
   }
 }

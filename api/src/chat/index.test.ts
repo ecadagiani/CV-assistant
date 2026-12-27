@@ -3,12 +3,18 @@ import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { fakeConversation, fakeSocket, fakeVisitorSocket } from '../../test/helpers/chatFakes.ts';
+import {
+  CONVERSATION_ID,
+  fakeConversation,
+  fakeSocket,
+  fakeVisitorSocket,
+  USER_ID,
+} from '../../test/helpers/chatFakes.ts';
+import { findConversation } from '../controllers/conversationController.ts';
 import { rateLimiters } from '../infra/rateLimiters.ts';
-import { ConversationModel } from '../models/conversation.ts';
-import { UserModel } from '../models/user.ts';
 import { greetVisitor } from './greet.ts';
-import { attachChat, connectVisitor, enterConversation } from './index.ts';
+import { attachChat, connectVisitor, openPage } from './index.ts';
+import { loadConversation } from './storedConversation.ts';
 
 vi.mock('socket.io', () => ({
   Server: vi.fn(
@@ -21,13 +27,18 @@ vi.mock('../config.ts', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   FRONT_URL: 'https://front.test',
 }));
+vi.mock('../controllers/conversationController.ts', () => ({ findConversation: vi.fn() }));
 vi.mock('./greet.ts', () => ({ greetVisitor: vi.fn() }));
 vi.mock('./reply.ts', () => ({ replyToVisitor: vi.fn() }));
+vi.mock('./storedConversation.ts', () => ({ loadConversation: vi.fn() }));
 
 beforeEach(() => {
   vi.spyOn(rateLimiters.connectionPerIp, 'request').mockResolvedValue({ isAllowed: true });
-  vi.spyOn(UserModel, 'exists').mockResolvedValue({ _id: '0000000000000000000000a1' } as never);
-  vi.spyOn(ConversationModel, 'findByIdWithPopulate').mockResolvedValue(fakeConversation());
+  vi.mocked(findConversation).mockResolvedValue({
+    conversation: { _id: CONVERSATION_ID, messages: [] },
+    user: { _id: USER_ID, conversations: [], secret: 'secret-1' },
+  });
+  vi.mocked(loadConversation).mockResolvedValue(fakeConversation());
 });
 
 describe('attachChat', () => {
@@ -43,18 +54,19 @@ describe('attachChat', () => {
 });
 
 describe('connectVisitor', () => {
-  it('should tell the page that it can start when it sends known ids', async () => {
+  it('should tell the page that it can start when the conversation is one of its visitor', async () => {
     const { disconnect, emit, socket } = fakeVisitorSocket({
       conversationId: '0000000000000000000000c1',
-      userId: '0000000000000000000000a1',
+      userSecret: 'secret-1',
     });
 
     await connectVisitor(socket);
 
-    expect(emit).toHaveBeenCalledExactlyOnceWith('ready', {
+    expect(findConversation).toHaveBeenCalledExactlyOnceWith({
       conversationId: '0000000000000000000000c1',
-      userId: '0000000000000000000000a1',
+      userSecret: 'secret-1',
     });
+    expect(emit).toHaveBeenCalledExactlyOnceWith('ready');
     expect(disconnect).not.toHaveBeenCalled();
   });
 
@@ -73,39 +85,35 @@ describe('connectVisitor', () => {
   });
 
   it.each([
-    ['no conversation id', { userId: '0000000000000000000000a1' }],
-    ['no user id', { conversationId: '0000000000000000000000c1' }],
-    ['an object as user id', { conversationId: '0000000000000000000000c1', userId: { $ne: null } }],
+    ['no conversation id', { userSecret: 'secret-1' }],
+    ['a malformed conversation id', { conversationId: 'abc', userSecret: 'secret-1' }],
+    ['no secret', { conversationId: '0000000000000000000000c1' }],
+    ['an object as secret', { conversationId: '0000000000000000000000c1', userSecret: { $ne: null } }],
   ])('should disconnect the page, without reading the database, when it sends %s', async (_case, auth) => {
-    const findUser = vi.spyOn(UserModel, 'exists');
     const { disconnect, socket } = fakeVisitorSocket(auth);
 
     await connectVisitor(socket);
 
     expect(disconnect).toHaveBeenCalledOnce();
-    expect(findUser).not.toHaveBeenCalled();
+    expect(findConversation).not.toHaveBeenCalled();
   });
 
-  it('should disconnect the page when its user is unknown', async () => {
-    vi.spyOn(UserModel, 'exists').mockResolvedValue(null);
-    const { disconnect, socket } = fakeVisitorSocket();
+  it('should disconnect the page, without loading the conversation, when it is not one of its visitor', async () => {
+    vi.mocked(findConversation).mockResolvedValue({
+      conversation: undefined,
+      user: { _id: USER_ID, conversations: [], secret: 'secret-1' },
+    });
+    const { disconnect, emit, socket } = fakeVisitorSocket();
 
     await connectVisitor(socket);
 
     expect(disconnect).toHaveBeenCalledOnce();
-  });
-
-  it('should disconnect the page when its conversation is unknown', async () => {
-    vi.spyOn(ConversationModel, 'findByIdWithPopulate').mockResolvedValue(null);
-    const { disconnect, socket } = fakeVisitorSocket();
-
-    await connectVisitor(socket);
-
-    expect(disconnect).toHaveBeenCalledOnce();
+    expect(emit).not.toHaveBeenCalled();
+    expect(loadConversation).not.toHaveBeenCalled();
   });
 
   it('should disconnect the page, without rejecting, when the database fails', async () => {
-    vi.spyOn(UserModel, 'exists').mockRejectedValue(new Error('Mongo down'));
+    vi.mocked(findConversation).mockRejectedValue(new Error('Mongo down'));
     const { disconnect, socket } = fakeVisitorSocket();
 
     await connectVisitor(socket);
@@ -114,78 +122,29 @@ describe('connectVisitor', () => {
   });
 });
 
-describe('enterConversation', () => {
-  it('should greet the visitor in the conversation of their page', async () => {
-    const newConversation = fakeConversation();
-    vi.spyOn(ConversationModel, 'findByIdWithPopulate').mockResolvedValue(newConversation);
+describe('openPage', () => {
+  it('should greet the visitor in the language of their page', async () => {
     const visitor = { conversation: fakeConversation(), socket: fakeSocket() };
 
-    await enterConversation(fakeVisitorSocket().socket, visitor, {
-      conversationId: '0000000000000000000000c2',
-      language: 'fr',
-    });
+    await openPage(fakeVisitorSocket().socket, visitor, { language: 'fr' });
 
-    expect(ConversationModel.findByIdWithPopulate).toHaveBeenCalledExactlyOnceWith('0000000000000000000000c2');
-    expect(visitor.conversation).toBe(newConversation);
     expect(greetVisitor).toHaveBeenCalledExactlyOnceWith(visitor, 'fr');
   });
 
   it.each(['de', { $ne: 'en' }])('should ignore the language %j, which the site does not speak', async (language) => {
     const visitor = { conversation: fakeConversation(), socket: fakeSocket() };
 
-    await enterConversation(fakeVisitorSocket().socket, visitor, {
-      conversationId: '0000000000000000000000c1',
-      language,
-    });
+    await openPage(fakeVisitorSocket().socket, visitor, { language });
 
     expect(greetVisitor).toHaveBeenCalledExactlyOnceWith(visitor, undefined);
   });
 
-  it('should only change the conversation when the visitor is incognito', async () => {
-    const newConversation = fakeConversation();
-    vi.spyOn(ConversationModel, 'findByIdWithPopulate').mockResolvedValue(newConversation);
-    const visitor = { conversation: fakeConversation(), socket: fakeSocket() };
-
-    await enterConversation(fakeVisitorSocket().socket, visitor, {
-      conversationId: '0000000000000000000000c2',
-      incognitoMode: true,
-    });
-
-    expect(visitor.conversation).toBe(newConversation);
-    expect(greetVisitor).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ['no payload', null],
-    ['a malformed id', { conversationId: 'abc' }],
-    ['an object as id', { conversationId: { $ne: null } }],
-  ])('should disconnect the page, without reading the database, when it sends %s', async (_case, payload) => {
+  it('should disconnect the page when it sends no payload', async () => {
     const { disconnect, socket } = fakeVisitorSocket();
 
-    await enterConversation(socket, { conversation: fakeConversation(), socket: fakeSocket() }, payload);
-
-    expect(disconnect).toHaveBeenCalledOnce();
-    expect(ConversationModel.findByIdWithPopulate).not.toHaveBeenCalled();
-  });
-
-  it('should disconnect the page when the conversation is unknown', async () => {
-    vi.spyOn(ConversationModel, 'findByIdWithPopulate').mockResolvedValue(null);
-    const { disconnect, socket } = fakeVisitorSocket();
-    const visitor = { conversation: fakeConversation(), socket: fakeSocket() };
-
-    await enterConversation(socket, visitor, { conversationId: '0000000000000000000000c2' });
+    await openPage(socket, { conversation: fakeConversation(), socket: fakeSocket() }, null);
 
     expect(disconnect).toHaveBeenCalledOnce();
     expect(greetVisitor).not.toHaveBeenCalled();
-  });
-
-  it('should disconnect the page, without rejecting, when the database fails', async () => {
-    vi.spyOn(ConversationModel, 'findByIdWithPopulate').mockRejectedValue(new Error('Mongo down'));
-    const { disconnect, socket } = fakeVisitorSocket();
-    const visitor = { conversation: fakeConversation(), socket: fakeSocket() };
-
-    await enterConversation(socket, visitor, { conversationId: '0000000000000000000000c2' });
-
-    expect(disconnect).toHaveBeenCalledOnce();
   });
 });

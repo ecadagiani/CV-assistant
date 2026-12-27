@@ -213,7 +213,8 @@ export type StartRequest = {
   language: string;
   /** The `o` query parameter of the page, null without one. */
   origin: null | string;
-  userId: null | string;
+  /** Null for a new visitor. */
+  userSecret: null | string;
 };
 
 /** Answer of POST /api/start. */
@@ -221,7 +222,8 @@ export type StartResponse<DateValue = string> = {
   conversationId: string;
   /** The lines under the name of the owner of the CV, one per `\n`. Absent when the resources have no such text. */
   headline?: LocalizedText | undefined;
-  userId: string;
+  /** What the browser keeps to open the conversations of this visitor again. Whoever holds it reads them. */
+  userSecret: string;
 } & ServerResponses<DateValue>;
 
 /** Payload of `send_stream`: the whole text of the streamed reply so far (see ServerResponses). */

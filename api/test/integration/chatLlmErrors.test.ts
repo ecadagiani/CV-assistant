@@ -25,9 +25,9 @@ useChatServer();
 const request = useRouter(apiRouter, '/api');
 
 /** Gives the conversation that the page shows once reloaded. */
-async function reloadPage({ conversationId, userId }: Visitor): Promise<StartResponse> {
+async function reloadPage({ conversationId, userSecret }: Visitor): Promise<StartResponse> {
   const response = await request('/start', {
-    body: JSON.stringify({ conversationId, language: 'en', userId }),
+    body: JSON.stringify({ conversationId, language: 'en', userSecret }),
     headers: { 'content-type': 'application/json' },
     method: 'POST',
   });

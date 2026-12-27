@@ -102,7 +102,7 @@ function NewContactSimple({ body, conversationsLink, email, name }: NewContactSi
 // shown by `npm run dev --workspace email`
 NewContactSimple.PreviewProps = {
   body: 'Bonjour,\n\nJe cherche un développeur pour un projet de six mois.\nPouvons-nous en parler cette semaine ?',
-  conversationsLink: 'http://localhost:3000?userId=123456&allConversations=true&incognito=true',
+  conversationsLink: 'http://localhost:3000?allConversations=true&incognito=true#userSecret=123456',
   email: 'john.doe@example.com',
   name: 'John Doe',
 } satisfies NewContactSimpleProps;

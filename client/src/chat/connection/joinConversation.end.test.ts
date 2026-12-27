@@ -9,7 +9,7 @@ import { messagesState } from 'src/store/messages';
 import { storedLlmText } from '../../../test/helpers/textMessages';
 import { joinConversation } from './joinConversation';
 
-const CONVERSATION = { conversationId: 'conversation-1', isGreeted: true, userId: 'user-1' };
+const CONVERSATION = { conversationId: 'conversation-1', isGreeted: true, userSecret: 'secret-1' };
 
 const HANDLERS = {
   onGreetingLost: () => Promise.resolve(),

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { answerState } from 'src/store/answer';
 import { connectionPhaseState, connectionState } from 'src/store/connection';
-import { conversationIdState, userIdState } from 'src/store/identity';
+import { conversationIdState, userSecretState } from 'src/store/identity';
 import { messagesState } from 'src/store/messages';
 
 import { storedText } from '../../../test/helpers/textMessages';
@@ -18,7 +18,7 @@ vi.mock('./recoverAnswer');
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.mocked(startConversation).mockResolvedValue({ conversationId: 'conversation-2', userId: 'user-1' });
+  vi.mocked(startConversation).mockResolvedValue({ conversationId: 'conversation-2', userSecret: 'secret-1' });
 });
 
 afterEach(() => {
@@ -34,7 +34,7 @@ describe('openConversation', () => {
 
     expect(joinConversation).toHaveBeenCalledExactlyOnceWith(
       store,
-      { conversationId: 'conversation-2', isGreeted: false, userId: 'user-1' },
+      { conversationId: 'conversation-2', isGreeted: false, userSecret: 'secret-1' },
       expect.anything(),
     );
     expect(store.get(connectionPhaseState)).toBe('joining');
@@ -114,7 +114,7 @@ describe('leaveConversation', () => {
 describe('restartConversation', () => {
   it('should empty the page and open another conversation of the same visitor', () => {
     const store = createStore();
-    store.set(userIdState, 'user-1');
+    store.set(userSecretState, 'secret-1');
     store.set(conversationIdState, 'conversation-1');
     store.set(messagesState, [storedText('greeting', 'Hello')]);
     store.set(answerState, 'pending');
@@ -124,7 +124,7 @@ describe('restartConversation', () => {
     expect(store.get(messagesState)).toStrictEqual([]);
     expect(store.get(answerState)).toBe('none');
     expect(store.get(conversationIdState)).toBeNull();
-    expect(store.get(userIdState)).toBe('user-1');
+    expect(store.get(userSecretState)).toBe('secret-1');
     expect(startConversation).toHaveBeenCalledOnce();
   });
 

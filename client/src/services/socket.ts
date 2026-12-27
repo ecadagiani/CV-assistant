@@ -12,8 +12,8 @@ export const socket: Socket<Unvalidated<ServerToClientEvents>, ClientToServerEve
   { autoConnect: false },
 );
 
-export function connect(ids: { conversationId: string; userId: string }): void {
-  socket.auth = ids;
+export function connect(auth: { conversationId: string; userSecret: string }): void {
+  socket.auth = auth;
   socket.connect();
 }
 

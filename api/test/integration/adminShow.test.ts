@@ -30,6 +30,14 @@ describe('GET /api/admin/:collection/:id', () => {
     ]);
   });
 
+  it('should give the secret of a user, which the link to their chat needs', async () => {
+    const user = await UserModel.create({ secret: 'secret-1' });
+
+    const { body } = await admin.json<{ secret: unknown }>(`/users/${String(user._id)}`);
+
+    expect(body.secret).toBe('secret-1');
+  });
+
   it('should give a message with the ids of its knowledge entries', async () => {
     const knowledgeId = new Types.ObjectId();
     const message = await MessageModel.create({ knowledges: [knowledgeId], responseId: 'R_LLM' });

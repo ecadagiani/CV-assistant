@@ -90,7 +90,7 @@ const startResponseSchema = matches<ReceivedStart>()(
     ...serverResponsesShape,
     conversationId: z.string(),
     headline: optionalPart('headline', localizedTextSchema),
-    userId: z.string(),
+    userSecret: z.string(),
   }),
 );
 
@@ -112,7 +112,7 @@ function parse<Schema extends z.ZodMiniType>(schema: Schema, name: string, paylo
 export const parseServerResponses = (payload: unknown): null | ReceivedResponses =>
   parse(serverResponsesSchema, 'send_responses payload', payload);
 
-/** Reads the answer of /api/start. Without the ids of the visitor, nothing of it is usable. */
+/** Reads the answer of /api/start. Without the conversation id and the secret, nothing of it is usable. */
 export const parseStartResponse = (payload: unknown): null | ReceivedStart =>
   parse(startResponseSchema, '/api/start answer', payload);
 
