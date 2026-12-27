@@ -1,6 +1,11 @@
 import type { ErrorRequestHandler, Request, RequestHandler, Response } from 'express';
 
-import { hasSession, isReadKey } from '../../controllers/adminController/auth.ts';
+import {
+  hasSession,
+  isReadKey,
+  isReadKeyTooShort,
+  MIN_READ_KEY_LENGTH,
+} from '../../controllers/adminController/auth.ts';
 import { logError } from '../../utils/logger.ts';
 import { sendError } from './errors.ts';
 
@@ -38,7 +43,10 @@ function carriesReadKey(req: Request): boolean {
   const [scheme, key] = req.headers.authorization?.split(' ') ?? [];
   if (scheme?.toLowerCase() !== 'bearer' || !key || !READ_METHODS.includes(req.method)) return false;
   if (isReadKey(key)) return true;
-  logError({}, `Admin read key refused from IP ${String(req.ip)}`);
+  const reason = isReadKeyTooShort()
+    ? `: ADMIN_READ_KEY must have at least ${String(MIN_READ_KEY_LENGTH)} characters`
+    : '';
+  logError({}, `Admin read key refused from IP ${String(req.ip)}${reason}`);
   return false;
 }
 

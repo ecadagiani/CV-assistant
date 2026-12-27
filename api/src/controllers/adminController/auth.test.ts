@@ -49,12 +49,35 @@ describe('isReadKey', () => {
     expect(auth.isReadKey(key)).toBe(false);
   });
 
+  it('should accept a key of 32 characters', async () => {
+    vi.stubEnv('ADMIN_READ_KEY', '12345678901234567890123456789012');
+    vi.resetModules();
+    const auth = await import('./auth.ts');
+
+    expect(auth.isReadKey('12345678901234567890123456789012')).toBe(true);
+  });
+
   it('should refuse every key when ADMIN_READ_KEY is not set', async () => {
     vi.stubEnv('ADMIN_READ_KEY', undefined);
     vi.resetModules();
     const auth = await import('./auth.ts');
 
     expect(auth.isReadKey('undefined')).toBe(false);
+  });
+});
+
+describe('isReadKeyTooShort', () => {
+  it.each([
+    { isTooShort: true, key: '1234567890123456789012345678901' },
+    { isTooShort: false, key: '12345678901234567890123456789012' },
+    { isTooShort: false, key: '' },
+    { isTooShort: false, key: undefined },
+  ])('should be $isTooShort when ADMIN_READ_KEY is "$key"', async ({ isTooShort, key }) => {
+    vi.stubEnv('ADMIN_READ_KEY', key);
+    vi.resetModules();
+    const auth = await import('./auth.ts');
+
+    expect(auth.isReadKeyTooShort()).toBe(isTooShort);
   });
 });
 

@@ -64,14 +64,16 @@ describe('a request with the read key', () => {
 });
 
 describe('a request with another Authorization header', () => {
-  it.each(['Bearer wrong', 'Bearer', 'Bearer ', 'test-read-key-of-32-characters-or-more'])(
-    'should be refused when the header is "%s"',
-    async (authorization) => {
-      const { status } = await admin.call('/conversations', { cookie: null, headers: { authorization } });
+  it.each([
+    'Bearer wrong',
+    'Bearer',
+    'test-read-key-of-32-characters-or-more',
+    'Basic test-read-key-of-32-characters-or-more',
+  ])('should be refused when the header is "%s"', async (authorization) => {
+    const { status } = await admin.call('/conversations', { cookie: null, headers: { authorization } });
 
-      expect(status).toBe(401);
-    },
-  );
+    expect(status).toBe(401);
+  });
 
   it('should be refused when it holds the credentials of the admin', async () => {
     const authorization = `Basic ${Buffer.from('test-admin:test-admin-password').toString('base64')}`;
