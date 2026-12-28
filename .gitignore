@@ -29,5 +29,8 @@ api/credentials/*
 .github/instructions/
 .github/skills/
 
+# settings of one developer's editor
+.vscode/settings.json
+
 *.log
 .DS_Store
