@@ -1,7 +1,7 @@
 /** The admin of vitest.config.ts, except in the tests that stub the environment, which the module reads when it loads. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { checkCredentials, createSession, destroySession, hasSession } from './auth.ts';
+import { checkCredentials, createSession, destroySession, hasSession, isReadKey } from './auth.ts';
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -26,6 +26,58 @@ describe('checkCredentials', () => {
     const auth = await import('./auth.ts');
 
     expect(auth.checkCredentials('test-admin', 'test-admin-password')).toBe(false);
+  });
+});
+
+describe('isReadKey', () => {
+  it('should accept the key of the environment', () => {
+    expect(isReadKey('test-read-key-of-32-characters-or-more')).toBe(true);
+  });
+
+  it.each(['', 'wrong', 'test-admin-password'])('should refuse the key "%s"', (key) => {
+    expect(isReadKey(key)).toBe(false);
+  });
+
+  it.each([
+    { key: '', reason: 'empty' },
+    { key: '1234567890123456789012345678901', reason: 'of 31 characters' },
+  ])('should refuse even the right key when it is $reason', async ({ key }) => {
+    vi.stubEnv('ADMIN_READ_KEY', key);
+    vi.resetModules();
+    const auth = await import('./auth.ts');
+
+    expect(auth.isReadKey(key)).toBe(false);
+  });
+
+  it('should accept a key of 32 characters', async () => {
+    vi.stubEnv('ADMIN_READ_KEY', '12345678901234567890123456789012');
+    vi.resetModules();
+    const auth = await import('./auth.ts');
+
+    expect(auth.isReadKey('12345678901234567890123456789012')).toBe(true);
+  });
+
+  it('should refuse every key when ADMIN_READ_KEY is not set', async () => {
+    vi.stubEnv('ADMIN_READ_KEY', undefined);
+    vi.resetModules();
+    const auth = await import('./auth.ts');
+
+    expect(auth.isReadKey('undefined')).toBe(false);
+  });
+});
+
+describe('isReadKeyTooShort', () => {
+  it.each([
+    { isTooShort: true, key: '1234567890123456789012345678901' },
+    { isTooShort: false, key: '12345678901234567890123456789012' },
+    { isTooShort: false, key: '' },
+    { isTooShort: false, key: undefined },
+  ])('should be $isTooShort when ADMIN_READ_KEY is "$key"', async ({ isTooShort, key }) => {
+    vi.stubEnv('ADMIN_READ_KEY', key);
+    vi.resetModules();
+    const auth = await import('./auth.ts');
+
+    expect(auth.isReadKeyTooShort()).toBe(isTooShort);
   });
 });
 

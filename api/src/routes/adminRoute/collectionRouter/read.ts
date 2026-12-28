@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 
 import { listQuerySchema } from '../../../controllers/adminController/requestSchemas/listQuery.ts';
 import { sendNotFound, sendRequestError } from '../errors.ts';
+import { isOpenedWithReadKey } from '../middlewares.ts';
 import { getCollectionOr404, getIdOr400 } from './params.ts';
 
 /** Answers one page of documents, with only the fields that the list shows. */
@@ -27,7 +28,8 @@ export async function showDocument(req: Request, res: Response): Promise<void> {
   const collection = getCollectionOr404(req, res);
   const id = collection && getIdOr400(req, res);
   if (!collection || !id) return;
-  const query = collection.model.findById(id);
+  const hiddenFields = isOpenedWithReadKey(res) ? (collection.sessionOnlyFields ?? []) : [];
+  const query = collection.model.findById(id, hiddenFields.map((path) => `-${path}`).join(' '));
   if (collection.showPopulate) query.populate(collection.showPopulate);
   const doc: unknown = await query.lean();
   if (doc) res.json(doc);

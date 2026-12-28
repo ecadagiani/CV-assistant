@@ -34,6 +34,7 @@ npm run dev_admin_start                           # http://localhost:3002/admin/
 | `EMAIL_APP_USER`, `EMAIL_APP_PASSWORD`                          | the Gmail account that sends them                                                 |
 | `REDIS_PASSWORD`                                                | any password                                                                      |
 | `ADMIN_USER`, `ADMIN_PASSWORD`                                  | the account of the admin; production refuses a password under 16 characters       |
+| `ADMIN_READ_KEY`                                                | optional: lets a script read the admin API, see [api/README.md](api/README.md)    |
 | `FRONT_URL`, `API_URL`, `NODE_PORT`, `ADMIN_PORT`, `E2E_*_PORT` | the ports; the defaults work, and `FRONT_URL` is also the origin that CORS allows |
 
 After a change of `.env`, recreate the containers with `npm run dev_api_restart`. The other scripts, from the root:

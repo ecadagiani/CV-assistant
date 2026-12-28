@@ -1,6 +1,11 @@
-import type { ErrorRequestHandler, RequestHandler } from 'express';
+import type { ErrorRequestHandler, Request, RequestHandler, Response } from 'express';
 
-import { hasSession } from '../../controllers/adminController/auth.ts';
+import {
+  hasSession,
+  isReadKey,
+  isReadKeyTooShort,
+  MIN_READ_KEY_LENGTH,
+} from '../../controllers/adminController/auth.ts';
 import { logError } from '../../utils/logger.ts';
 import { sendError } from './errors.ts';
 
@@ -15,10 +20,35 @@ export function readSessionToken(cookieHeader: string | undefined): string | und
   return cookies.find((cookie) => cookie.startsWith(prefix))?.slice(prefix.length);
 }
 
+/** Lets through a session, or a read that carries the read key: `Authorization: Bearer <ADMIN_READ_KEY>`. */
 export const requireAdmin: RequestHandler = (req, res, next) => {
-  if (hasSession(readSessionToken(req.headers.cookie))) next();
-  else sendError(res, 401, 'Not logged in');
+  if (hasSession(readSessionToken(req.headers.cookie))) {
+    next();
+    return;
+  }
+  if (carriesReadKey(req)) {
+    res.locals['withReadKey'] = true;
+    next();
+    return;
+  }
+  sendError(res, 401, 'Not logged in');
 };
+
+/** Whether the read key opened the request, rather than a session. */
+export function isOpenedWithReadKey(res: Response): boolean {
+  return res.locals['withReadKey'] === true;
+}
+
+function carriesReadKey(req: Request): boolean {
+  const [scheme, key] = req.headers.authorization?.split(' ') ?? [];
+  if (scheme?.toLowerCase() !== 'bearer' || !key || !READ_METHODS.includes(req.method)) return false;
+  if (isReadKey(key)) return true;
+  const reason = isReadKeyTooShort()
+    ? `: ADMIN_READ_KEY must have at least ${String(MIN_READ_KEY_LENGTH)} characters`
+    : '';
+  logError({}, `Admin read key refused from IP ${String(req.ip)}${reason}`);
+  return false;
+}
 
 export const preventCaching: RequestHandler = (_req, res, next) => {
   res.set('Cache-Control', 'no-store');

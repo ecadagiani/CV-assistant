@@ -2,7 +2,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useRouter } from '../../../test/helpers/httpServer.ts';
-import { createSession, hasSession, isSessionLoginEnabled } from '../../controllers/adminController/auth.ts';
+import {
+  createSession,
+  hasSession,
+  isReadKey,
+  isReadKeyTooShort,
+  isSessionLoginEnabled,
+} from '../../controllers/adminController/auth.ts';
 import { logError } from '../../utils/logger.ts';
 import { attemptAdminLogin } from '../adminAuth.ts';
 import { adminRouter } from './index.ts';
@@ -132,6 +138,24 @@ describe('GET /admin/session', () => {
       body: { error: 'Not logged in' },
       status: 401,
     });
+  });
+
+  it('should log the IP, not the key, when a read key is wrong', async () => {
+    await request('/session', { headers: { authorization: 'Bearer wrong' } });
+
+    expect(logError).toHaveBeenCalledWith({}, 'Admin read key refused from IP 127.0.0.1');
+  });
+
+  it('should log the rule when ADMIN_READ_KEY is too short', async () => {
+    vi.mocked(isReadKey).mockReturnValue(false);
+    vi.mocked(isReadKeyTooShort).mockReturnValue(true);
+
+    await request('/session', { headers: { authorization: 'Bearer short' } });
+
+    expect(logError).toHaveBeenCalledWith(
+      {},
+      'Admin read key refused from IP 127.0.0.1: ADMIN_READ_KEY must have at least 32 characters',
+    );
   });
 
   it('should forbid the browser to cache its answer', async () => {

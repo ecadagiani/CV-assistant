@@ -1,9 +1,11 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
-import { ADMIN_PASSWORD, ADMIN_USER, IS_PRODUCTION } from '../../config.ts';
+import { ADMIN_PASSWORD, ADMIN_READ_KEY, ADMIN_USER, IS_PRODUCTION } from '../../config.ts';
 
 export const SESSION_DURATION_MS = 12 * 60 * 60 * 1000;
 export const MIN_PRODUCTION_PASSWORD_LENGTH = 16;
+/** Nothing blocks an IP that tries keys: the length is what makes one impossible to guess. */
+export const MIN_READ_KEY_LENGTH = 32;
 
 /** When each session expires, by the hash of its token. In memory: a restart signs the admin out. */
 const sessions = new Map<string, number>();
@@ -15,6 +17,17 @@ export function checkCredentials(username: string, password: string): boolean {
   const isUserRight = timingSafeEqual(sha256(username), sha256(ADMIN_USER));
   const isPasswordRight = timingSafeEqual(sha256(password), sha256(ADMIN_PASSWORD));
   return isUserRight && isPasswordRight;
+}
+
+/** Refuses every key while ADMIN_READ_KEY is not set, or is too short. */
+export function isReadKey(key: string): boolean {
+  if (!ADMIN_READ_KEY || isReadKeyTooShort()) return false;
+  return timingSafeEqual(sha256(key), sha256(ADMIN_READ_KEY));
+}
+
+/** False when ADMIN_READ_KEY is not set: the read key is then off on purpose. */
+export function isReadKeyTooShort(): boolean {
+  return !!ADMIN_READ_KEY && ADMIN_READ_KEY.length < MIN_READ_KEY_LENGTH;
 }
 
 /** False in production while the password is too short. */

@@ -10,6 +10,8 @@ export const users: AdminCollection = {
   listFields: ['conversations', 'createdAt', 'updatedAt'],
   model: UserModel,
   name: 'users',
+  // it opens the chat of the user, to write in it too
+  sessionOnlyFields: ['secret'],
   showPopulate: [
     { options: { sort: { createdAt: 1 } }, path: 'conversations', select: '_id messages createdAt updatedAt' },
   ],
