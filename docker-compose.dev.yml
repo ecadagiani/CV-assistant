@@ -17,7 +17,7 @@ services:
       - ./email:/home/node/cv-assistant/email
 
   mongo:
-    image: mongo:7
+    image: mongo:8.0
     restart: always
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${DB_ROOT_USERNAME}
