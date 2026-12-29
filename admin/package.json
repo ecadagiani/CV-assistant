@@ -26,9 +26,9 @@
   },
   "dependencies": {
     "@cv-assistant/contract": "*",
-    "@mantine/core": "9.8.2",
-    "@mantine/hooks": "9.8.2",
-    "chart.js": "4.6.2",
+    "@mantine/core": "9.9.1",
+    "@mantine/hooks": "9.9.1",
+    "chart.js": "4.6.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "4.6.7"
