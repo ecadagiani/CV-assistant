@@ -1,5 +1,5 @@
 /**
- * The embedding API and Redis Stack in memory, for the integration tests (see setup.ts).
+ * The embedding API and Redis in memory, for the integration tests (see setup.ts).
  *
  * The same text always gets the same vector, so a question asked twice is found in the semantic cache. Two limits: an
  * anagram gets the same vector too, and a text without any letter from a to z gets the zero vector.
@@ -55,7 +55,7 @@ export const fakeRedisClient = {
   },
 };
 
-/** Measures the distance as the real indexes do: Redis Stack 7.4 gives 25 between [0,0] and [3,4]. */
+/** Measures the distance as the real indexes do: Redis 8.2 gives 25 between [0,0] and [3,4]. */
 export function fakeFindNearestDocuments<Field extends string>(
   embedding: number[],
   { indexKey, resultCount, returnFields, vectorField }: NearestQuery<Field>,

@@ -17,7 +17,7 @@ services:
       - ./email:/home/node/cv-assistant/email
 
   mongo:
-    image: mongo:7
+    image: mongo:8.0
     restart: always
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${DB_ROOT_USERNAME}
@@ -30,16 +30,30 @@ services:
       - .docker/mongo/01_init.js:/docker-entrypoint-initdb.d/01_init.js:ro
 
   redis:
-    image: redis/redis-stack:7.4.0-v8
+    image: redis:8.2.13
+    # Redis Stack wrote its data as root, and this image runs Redis as its own user: without chown, it cannot save them
+    command: sh -c 'chown -R redis:redis /data && exec docker-entrypoint.sh redis-server --requirepass "$$REDIS_PASSWORD"'
     restart: always
-    ports:
-      - "${REDIS_INSIGHT_PORT:-8001}:8001"
     environment:
-      REDIS_PORT: ${REDIS_PORT}
-      REDIS_ARGS: --requirepass ${REDIS_PASSWORD}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
     volumes:
       - redis_data:/data
+
+  # the dashboard of Redis
+  redis-insight:
+    image: redis/redisinsight:3.12.0
+    restart: always
+    depends_on:
+      - redis
+    ports:
+      - "127.0.0.1:${REDIS_INSIGHT_PORT:-8001}:5540"
+    environment:
+      RI_REDIS_HOST: redis
+      RI_REDIS_PASSWORD: ${REDIS_PASSWORD}
+    volumes:
+      - redis_insight_data:/data
 
 volumes:
   db_data:
   redis_data:
+  redis_insight_data:
