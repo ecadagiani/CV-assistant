@@ -9,15 +9,15 @@ describe('addReasoningPieces', () => {
     const details: Details = [];
 
     addReasoningPieces(details, [
-      { format: null, index: 0, text: 'Fi', type: 'reasoning.text' },
+      { index: 0, text: 'Fi', type: 'reasoning.text' },
       { index: 0, text: 'rst.', type: 'reasoning.text' },
-      { format: 'anthropic-claude-v1', index: 0, signature: 'one', type: 'reasoning.text' },
+      { index: 0, signature: 'one', type: 'reasoning.text' },
       { index: 0, text: 'Second.', type: 'reasoning.text' },
       { index: 0, signature: 'two', type: 'reasoning.text' },
     ]);
 
     expect(details).toStrictEqual([
-      { format: 'anthropic-claude-v1', index: 0, signature: 'one', text: 'First.', type: 'reasoning.text' },
+      { index: 0, signature: 'one', text: 'First.', type: 'reasoning.text' },
       { index: 0, signature: 'two', text: 'Second.', type: 'reasoning.text' },
     ]);
   });

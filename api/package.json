@@ -42,7 +42,7 @@
     "@cv-assistant/email": "*",
     "@google-cloud/dialogflow": "8.5.0",
     "@google-cloud/translate": "10.4.0",
-    "@openrouter/sdk": "1.5.139",
+    "@openrouter/sdk": "1.5.233",
     "cors": "2.8.6",
     "date-fns": "4.4.0",
     "express": "5.3.0",
