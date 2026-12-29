@@ -1,6 +1,4 @@
 /** For the tests of the config: a file that does not exist, linted by one rule with the options of the config. */
-import type { Linter as LinterType } from 'eslint';
-
 import { ESLint, Linter } from 'eslint';
 import { importX } from 'eslint-plugin-import-x';
 import path from 'node:path';
@@ -25,15 +23,15 @@ const resolver = {
 /** The lines of `code` that the rule reports, as the config sets it for this file: a path from the root. */
 export async function reportedLines(rule: string, file: string, code: string): Promise<string[]> {
   const filename = path.join(ROOT, file);
-  const config = (await eslint.calculateConfigForFile(filename)) as LinterType.Config;
-  const options = config.rules?.[rule];
+  const config = await eslint.calculateConfigForFile(filename);
+  const options = config?.rules?.[rule];
   if (!options) return [];
   const messages = linter.verify(
     code,
     {
       files: ['**/*.{ts,tsx}'],
       languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
-      plugins: { 'import-x': importX as unknown as NonNullable<LinterType.Config['plugins']>[string] },
+      plugins: { 'import-x': importX },
       rules: { [rule]: options },
       settings: { 'import-x/resolver-next': [resolver] },
     },

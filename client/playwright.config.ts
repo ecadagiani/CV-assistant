@@ -49,7 +49,7 @@ export default defineConfig({
     const { api, client } = portsOf(index);
     const outDir = `e2e/dist/${String(index)}`;
     return {
-      command: `vite build --outDir ${outDir} --emptyOutDir && vite preview --outDir ${outDir} --port ${String(client)} --strictPort`,
+      command: `vite build --outDir ${outDir} --emptyOutDir && vite preview --outDir ${outDir} --port ${String(client)} --strictPort --bypass-lock`,
       env: { VITE_API_URL: urlOf(api) },
       timeout: 120_000,
       url: urlOf(client),
