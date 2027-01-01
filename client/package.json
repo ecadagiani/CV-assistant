@@ -28,7 +28,7 @@
   },
   "dependencies": {
     "@cv-assistant/contract": "*",
-    "i18next": "27.2.13",
+    "i18next": "27.2.14",
     "jotai": "3.1.0",
     "mdast-util-gfm-table": "2.0.1",
     "micromark-extension-gfm-table": "2.1.2",
