@@ -31,7 +31,7 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ecadagiani/CV-assistant.git"
+    "url": "git+https://github.com/ecadagiani/cv-assistant.git"
   },
   "author": "Eden Cadagiani <e.cadagiani@gmail.com>",
   "license": "CC-BY-NC-4.0",

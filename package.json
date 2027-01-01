@@ -6,11 +6,11 @@
   "description": "Monorepo for Eden Cadagiani's resume assistant.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ecadagiani/CV-assistant.git"
+    "url": "git+https://github.com/ecadagiani/cv-assistant.git"
   },
   "homepage": "https://ecadagiani.fr?o=package",
   "bugs": {
-    "url": "https://github.com/ecadagiani/CV-assistant/issues"
+    "url": "https://github.com/ecadagiani/cv-assistant/issues"
   },
   "author": "Eden Cadagiani <e.cadagiani@gmail.com>",
   "license": "CC-BY-NC-4.0",

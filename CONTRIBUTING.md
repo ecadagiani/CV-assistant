@@ -15,8 +15,8 @@ How to run, check and ship this repository. The [README](README.md) explains wha
 You need Node.js 24 with npm 11.17 or later, and Docker. Real answers also need the key of an LLM provider, and a Dialogflow project ([api/README.md](api/README.md#dialogflow)) for the typed questions to get the prepared answers.
 
 ```bash
-git clone https://github.com/ecadagiani/CV-assistant.git
-cd CV-assistant
+git clone https://github.com/ecadagiani/cv-assistant.git
+cd cv-assistant
 npm ci                                            # one install at the root serves every package
 cp .env.dist .env                                 # then fill it in
 cp -r api/resources.fixtures/. api/resources      # a fictional resume; with access to the real one, npm run pull_submodules instead
