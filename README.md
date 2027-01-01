@@ -72,8 +72,8 @@ I designed this project and wrote its first version. AI coding agents now write 
 The checks need Node.js 24 with npm 11.17 or later. To start the site, with Docker, follow [CONTRIBUTING.md](CONTRIBUTING.md), which also has the conventions.
 
 ```bash
-git clone https://github.com/ecadagiani/CV-assistant.git
-cd CV-assistant
+git clone https://github.com/ecadagiani/cv-assistant.git
+cd cv-assistant
 npm ci
 npm run check
 ```
